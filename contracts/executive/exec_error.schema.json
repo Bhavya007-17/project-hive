@@ -1,0 +1,41 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.exec_error/v1",
+ "title": "Answer to a wrong request, or when the disk is full",
+ "description": "What the Executive answers when the request itself is wrong, or when its log cannot be written. A request that is right but cannot be done now gets hive.exec_refusal/v1. The app shows only the HTTP number; the text helps to find the mistake. It has no field \"schema\".",
+ "x-from": [
+  "executive.approve"
+ ],
+ "x-to": [
+  "app.mission"
+ ],
+ "x-carrier": "answers 403 (foreign page), 404 (no such thing), 413 (too long), 415 (not JSON), 421 (wrong host name), 422 (does not fit its page) and 507 (the disk takes no new row of the log, so nothing was done) of the /api/exec routes",
+ "x-label": "proposed",
+ "x-why": "No source gives the form of these answers. The Executive sends this one.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "detail"
+ ],
+ "properties": {
+  "detail": {
+   "anyOf": [
+    {
+     "type": "string",
+     "minLength": 1
+    },
+    {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    }
+   ],
+   "description": "One sentence. With 422 a list with one sentence for each mistake.",
+   "x-label": "proposed",
+   "x-why": "Two forms, because one wrong message can have several mistakes."
+  }
+ }
+}

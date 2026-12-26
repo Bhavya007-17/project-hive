@@ -1,0 +1,7 @@
+{
+ "schema": "hive.view_request/v1",
+ "request_id": "view-3c1c",
+ "operator_name": "Sam",
+ "target": "box_17",
+ "live": true
+}

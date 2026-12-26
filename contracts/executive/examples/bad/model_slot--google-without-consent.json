@@ -1,0 +1,9 @@
+{
+ "schema": "hive.model_slot/v1",
+ "job": "cloud_perception",
+ "endpoint": "https://generativelanguage.googleapis.com",
+ "model_id": "gemini-robotics-er-2-preview",
+ "runs_on": "cloud",
+ "vendor": "Google",
+ "chosen_by": "Sam"
+}

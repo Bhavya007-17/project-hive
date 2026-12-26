@@ -1,0 +1,9 @@
+{
+ "schema": "hive.model_slot/v1",
+ "job": "planner",
+ "endpoint": "https://llm-api.arc.vt.edu/api/v1",
+ "model_id": "example-model",
+ "runs_on": "campus",
+ "chosen_by": "Sam",
+ "api_key": "a key never stands in a message"
+}

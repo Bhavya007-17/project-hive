@@ -1,0 +1,25 @@
+{
+ "schema": "hive.hello/v1",
+ "robot_id": "rover-01",
+ "runtime_epoch": "rt-4c2e",
+ "started_at": 1797599400,
+ "package_hash": "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+ "last_seq": 412,
+ "live": [
+  {
+   "schema": "hive.status/v1",
+   "attempt_id": "m12.r3.t8.a1",
+   "robot_id": "rover-01",
+   "state": "working",
+   "at": 1797600800
+  },
+  {
+   "schema": "hive.status/v1",
+   "attempt_id": "m12.r3.t9.a1",
+   "robot_id": "rover-01",
+   "state": "submitted",
+   "at": 1797600800
+  }
+ ],
+ "grants_held": []
+}

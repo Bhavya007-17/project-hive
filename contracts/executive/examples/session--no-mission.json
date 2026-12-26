@@ -1,0 +1,7 @@
+{
+ "schema": "hive.session/v1",
+ "robot_id": "rover-01",
+ "executive_epoch": "ex-88f0",
+ "mission_epoch": 0,
+ "suspended": false
+}

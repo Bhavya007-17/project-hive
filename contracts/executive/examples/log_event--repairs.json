@@ -1,0 +1,13 @@
+{
+ "schema": "hive.log_event/v1",
+ "mission_id": "m12",
+ "seq": 97,
+ "at": 1797600911,
+ "event": "recovery",
+ "words": "The way was blocked. The drone looks at it, then the mule drives again.",
+ "attempt_id": "m12.r3.t10.a1",
+ "robot_id": "mule-01",
+ "reason": "PATH_BLOCKED",
+ "class": "world_changed",
+ "decided_by": "code"
+}

@@ -1,0 +1,551 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.package/v1",
+ "title": "Robot package",
+ "description": "Everything Hive knows about one version of one robot. The agent, the Executive, shared perception, the gateway and the app all read this one file.",
+ "x-carrier": "file robots/<robot_id>/v<version>/package.json on the desktop, written and served by the Composer program",
+ "x-from": [
+  "composer.agent-package"
+ ],
+ "x-to": [
+  "agent.package",
+  "executive.facts",
+  "onboard.review"
+ ],
+ "x-label": "draft",
+ "x-src": [
+  "04-composer/report.md:463-543",
+  "04-composer/report.md:1266-1327"
+ ],
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "robot_id",
+  "body",
+  "version",
+  "created_at",
+  "package_hash",
+  "calibrated",
+  "inputs",
+  "software",
+  "parts",
+  "facts",
+  "streams",
+  "skills",
+  "limits",
+  "remote_control",
+  "join",
+  "gaps",
+  "cannot",
+  "motion_card",
+  "worked_examples"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.package/v1"
+  },
+  "robot_id": {
+   "type": "string",
+   "pattern": "^[a-z]+-[0-9]{2}$",
+   "description": "Robot id.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:497"
+  },
+  "body": {
+   "enum": [
+    "wheeled_base_with_arm",
+    "wheeled_base",
+    "multirotor",
+    "fixed_arm"
+   ],
+   "description": "Kind of body.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1272"
+  },
+  "version": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "Counts up with every change. It is also the version of the limits and the skill cards.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:497"
+  },
+  "parent_version": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "Version it was made from. Left out in the first one.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:497"
+  },
+  "created_at": {
+   "type": "number",
+   "description": "When it was written.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:497"
+  },
+  "package_hash": {
+   "type": "string",
+   "pattern": "^sha256:[0-9a-f]{64}$",
+   "description": "SHA-256 of this file without this field, written as canonical JSON (RFC 8785). The approval names it, and the agent refuses a file that does not match.",
+   "x-label": "draft",
+   "x-src": "../plan/flow/_text/composer.md:510-540"
+  },
+  "calibrated": {
+   "type": "boolean",
+   "description": "True for the version after the onboarding tests. Only such a version can be approved for real use.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:259-265"
+  },
+  "inputs": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "kind",
+     "path",
+     "content_hash"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.]*$",
+      "description": "Name that sources point to.",
+      "x-label": "draft",
+      "x-src": "04-composer/report.md:497-502"
+     },
+     "kind": {
+      "type": "string",
+      "x-list": "onboarding:input_kind",
+      "description": "Kind of file.",
+      "x-label": "draft",
+      "x-src": "04-composer/report.md:497-502"
+     },
+     "path": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Where it is in the frozen copy.",
+      "x-label": "draft",
+      "x-src": "04-composer/report.md:497-502"
+     },
+     "content_hash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "Fingerprint. Any change voids the approval.",
+      "x-label": "draft",
+      "x-src": "04-composer/report.md:497-502"
+     },
+     "commit": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Version of the code repository.",
+      "x-label": "draft",
+      "x-src": "04-composer/report.md:497-502"
+     }
+    }
+   },
+   "description": "The files the package was read from. Empty in a package written by hand before the robot has code.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:497-502"
+  },
+  "software": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "version"
+    ],
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Program or firmware.",
+      "x-label": "draft",
+      "x-src": "04-composer/report.md:497-502"
+     },
+     "version": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Its version.",
+      "x-label": "draft",
+      "x-src": "04-composer/report.md:497-502"
+     }
+    }
+   },
+   "description": "Versions on the robot that Hive depends on. The drift check compares them.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:497-502"
+  },
+  "parts": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "kind",
+     "frame",
+     "what"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z]+-[0-9]{2}/[a-z][a-z0-9_]*$",
+      "description": "Name of the part, used everywhere in Hive.",
+      "x-label": "proposed",
+      "x-why": "README rule for the names of parts."
+     },
+     "kind": {
+      "type": "string",
+      "x-list": "package:part_kind",
+      "description": "Kind of part.",
+      "x-label": "draft",
+      "x-src": "04-composer/report.md:811-893"
+     },
+     "frame": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Its frame, with the robot's name in front.",
+      "x-label": "draft",
+      "x-src": "04-composer/report.md:811-893"
+     },
+     "what": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "One sentence on what it is for.",
+      "x-label": "draft",
+      "x-src": "04-composer/report.md:811-893"
+     }
+    }
+   },
+   "minItems": 1,
+   "description": "The body in parts. Checks, limits and streams name them.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:811-893"
+  },
+  "facts": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "kind",
+     "value",
+     "status",
+     "sources"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$",
+      "description": "Part, a dot and a kind from the list package:fact_kind, such as deck.height.",
+      "x-label": "draft",
+      "x-src": "04-composer/report.md:504"
+     },
+     "kind": {
+      "type": "string",
+      "x-list": "package:fact_kind",
+      "description": "The last word of the id. It fixes the unit.",
+      "x-label": "proposed",
+      "x-why": "A program cannot check the end of an id against a list, so the kind stands alone too."
+     },
+     "value": {
+      "type": [
+       "number",
+       "string",
+       "boolean",
+       "array"
+      ],
+      "items": {
+       "type": [
+        "number",
+        "string",
+        "array"
+       ],
+       "items": {
+        "type": "number"
+       }
+      },
+      "description": "A number, a word, yes or no, or a list. An outline is a list of corners, each [x, y] in the frame of its part.",
+      "x-label": "draft",
+      "x-src": "04-composer/report.md:504"
+     },
+     "unit": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unit, from the list. Left out for words.",
+      "x-label": "draft",
+      "x-src": "04-composer/report.md:504"
+     },
+     "status": {
+      "type": "string",
+      "x-list": "package:fact_status",
+      "description": "How sure it is. An \"unconfirmed\" fact never steers a robot.",
+      "x-label": "decided",
+      "x-src": "04-composer/report.md:505"
+     },
+     "sources": {
+      "type": "array",
+      "items": {
+       "$ref": "/hive.source/v1"
+      },
+      "description": "Every place that states it. New ones are added, none is changed.",
+      "x-label": "decided",
+      "x-src": "04-composer/report.md:505-511"
+     },
+     "derived_from": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "rule",
+       "facts"
+      ],
+      "properties": {
+       "rule": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Name of the rule, such as min_of_sources.",
+        "x-label": "draft",
+        "x-src": "04-composer/report.md:512"
+       },
+       "facts": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "pattern": "^[a-z][a-z0-9_.]*$"
+        },
+        "minItems": 1,
+        "description": "Facts it was worked out from.",
+        "x-label": "draft",
+        "x-src": "04-composer/report.md:512"
+       }
+      },
+      "description": "For a value that a rule worked out.",
+      "x-label": "draft",
+      "x-src": "04-composer/report.md:512"
+     },
+     "hint": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "What a document says. It puts the fact on the test list and is never a source.",
+      "x-label": "decided",
+      "x-src": "04-composer/report.md:513-515"
+     }
+    },
+    "dependentSchemas": {
+     "status": {
+      "allOf": [
+       {
+        "if": {
+         "properties": {
+          "status": {
+           "enum": [
+            "confirmed",
+            "conflict"
+           ]
+          }
+         },
+         "required": [
+          "status"
+         ]
+        },
+        "then": {
+         "properties": {
+          "sources": {
+           "minItems": 1
+          }
+         }
+        }
+       },
+       {
+        "if": {
+         "properties": {
+          "status": {
+           "const": "set_by_rule"
+          }
+         },
+         "required": [
+          "status"
+         ]
+        },
+        "then": {
+         "anyOf": [
+          {
+           "required": [
+            "derived_from"
+           ]
+          },
+          {
+           "properties": {
+            "sources": {
+             "minItems": 1
+            }
+           }
+          }
+         ]
+        }
+       }
+      ]
+     }
+    }
+   },
+   "description": "Sizes and other values, each with its source.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:503-515"
+  },
+  "streams": {
+   "type": "array",
+   "items": {
+    "$ref": "/hive.stream_card/v1"
+   },
+   "description": "What the robot sends.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:517"
+  },
+  "skills": {
+   "type": "array",
+   "items": {
+    "$ref": "/hive.skill_card/v1"
+   },
+   "description": "What the robot can do.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:520"
+  },
+  "limits": {
+   "type": "array",
+   "items": {
+    "$ref": "/hive.limit/v1"
+   },
+   "description": "The limits table. Code enforces it; the model only reads it.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1288-1290"
+  },
+  "remote_control": {
+   "$ref": "/hive.remote_control/v1",
+   "description": "Hand-drive buttons.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:519"
+  },
+  "join": {
+   "$ref": "/hive.join_record/v1",
+   "description": "How to reach and command it.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:518"
+  },
+  "gaps": {
+   "type": "array",
+   "items": {
+    "$ref": "/hive.gap/v1"
+   },
+   "description": "What is missing or not sure.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:521"
+  },
+  "cannot": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1
+   },
+   "description": "What this body can never do, in plain words. The agent and the Executive refuse such a task at once.",
+   "x-label": "draft",
+   "x-src": "../plan/flow/_text/composer.md:510-540"
+  },
+  "body_prompt": {
+   "type": "string",
+   "maxLength": 3000,
+   "description": "Text that tells the agent's model what body it has. Every number in it must stand in this file.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1274"
+  },
+  "motion_card": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "skill",
+     "asked",
+     "moved",
+     "unit",
+     "took_s",
+     "source"
+    ],
+    "properties": {
+     "skill": {
+      "type": "string",
+      "x-list": "package:skill",
+      "description": "The move.",
+      "x-label": "draft",
+      "x-src": "06-instance-agent/report.md:430"
+     },
+     "asked": {
+      "type": "number",
+      "description": "What was asked, in metres or radians.",
+      "x-label": "draft",
+      "x-src": "06-instance-agent/report.md:430"
+     },
+     "moved": {
+      "type": "number",
+      "description": "What the robot really did.",
+      "x-label": "draft",
+      "x-src": "06-instance-agent/report.md:430"
+     },
+     "unit": {
+      "enum": [
+       "m",
+       "rad"
+      ],
+      "description": "Unit of both.",
+      "x-label": "draft",
+      "x-src": "06-instance-agent/report.md:430"
+     },
+     "took_s": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Time it took.",
+      "x-label": "draft",
+      "x-src": "06-instance-agent/report.md:430"
+     },
+     "start_delay_s": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Time from command to first motion.",
+      "x-label": "draft",
+      "x-src": "06-instance-agent/report.md:430"
+     },
+     "stop_distance": {
+      "type": "number",
+      "minimum": 0,
+      "description": "How far it ran on after the stop, in the same unit.",
+      "x-label": "draft",
+      "x-src": "06-instance-agent/report.md:430"
+     },
+     "source": {
+      "$ref": "/hive.source/v1",
+      "description": "The run.",
+      "x-label": "draft",
+      "x-src": "06-instance-agent/report.md:430"
+     }
+    }
+   },
+   "description": "Measured moves, so that the model sees how this body really answers. Empty until the tests ran.",
+   "x-label": "draft",
+   "x-src": "06-instance-agent/report.md:430"
+  },
+  "worked_examples": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1
+   },
+   "description": "Files with short recorded tasks, shown to the model. Empty until the tests ran.",
+   "x-label": "draft",
+   "x-src": "06-instance-agent/report.md:430"
+  }
+ }
+}

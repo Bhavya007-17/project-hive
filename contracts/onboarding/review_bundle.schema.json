@@ -1,0 +1,255 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.review_bundle/v1",
+ "title": "What the reviewer looks at",
+ "description": "Ties together what a person sees before the first motion: the package with its facts, skills, limits and gaps, the test plan, and what only a person can settle. It holds no secret.",
+ "x-from": [
+  "onboard.plan",
+  "composer.gap-report"
+ ],
+ "x-to": [
+  "onboard.review"
+ ],
+ "x-carrier": "GET /api/composer/runs/{run_id}/bundle",
+ "x-label": "draft",
+ "x-src": "04-composer/report.md:1400-1413",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "run_id",
+  "robot_id",
+  "version",
+  "bundle_hash",
+  "package_hash",
+  "graph_hash",
+  "plan_hash",
+  "questions",
+  "warnings"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.review_bundle/v1"
+  },
+  "run_id": {
+   "type": "string",
+   "pattern": "^c[0-9]+$",
+   "description": "The onboarding run: c and a number.",
+   "x-label": "proposed",
+   "x-why": "The research says \"run id\" and gives no form. Short like m12 for a mission."
+  },
+  "robot_id": {
+   "type": "string",
+   "pattern": "^[a-z]+-[0-9]{2}$",
+   "description": "The robot this is about.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:23"
+  },
+  "version": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "The version under review.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1423"
+  },
+  "bundle_hash": {
+   "type": "string",
+   "pattern": "^sha256:[0-9a-f]{64}$",
+   "description": "The click sends it back, so it covers exactly what was shown. The hash covers the message without this field, as canonical JSON (RFC 8785).",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1414-1419"
+  },
+  "package_hash": {
+   "type": "string",
+   "pattern": "^sha256:[0-9a-f]{64}$",
+   "description": "The package of this version. The app loads it for the panes: facts, matches, skills, gaps, streams, join record, hand-drive buttons, body prompt.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1406-1413"
+  },
+  "graph_hash": {
+   "type": "string",
+   "pattern": "^sha256:[0-9a-f]{64}$",
+   "description": "The expected graph of this version.",
+   "x-label": "proposed",
+   "x-why": "It is a file of its own, so the click must cover it too."
+  },
+  "plan_hash": {
+   "type": "string",
+   "pattern": "^sha256:[0-9a-f]{64}$",
+   "description": "The test plan that goes with it. One click covers both.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:137-140"
+  },
+  "questions": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "item_id",
+     "kind",
+     "asks",
+     "skills"
+    ],
+    "properties": {
+     "item_id": {
+      "type": "string",
+      "pattern": "^q[0-9]+$",
+      "description": "The answer names it.",
+      "x-label": "proposed",
+      "x-why": "An answer needs something to point to."
+     },
+     "kind": {
+      "type": "string",
+      "x-list": "onboarding:review_item_kind",
+      "description": "What kind of question.",
+      "x-label": "decided",
+      "x-src": "08-hive-app/report.md:267"
+     },
+     "asks": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The question in one sentence.",
+      "x-label": "decided",
+      "x-src": "08-hive-app/report.md:267"
+     },
+     "about": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.]*$",
+      "description": "The fact, limit or gap in question. The app opens it with its evidence.",
+      "x-label": "decided",
+      "x-src": "04-composer/report.md:1407"
+     },
+     "choices": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "choice",
+        "says",
+        "source"
+       ],
+       "properties": {
+        "choice": {
+         "type": "string",
+         "pattern": "^[a-z][a-z0-9_.]*$",
+         "description": "Sent back to take this one.",
+         "x-label": "proposed",
+         "x-why": "The answer needs a name."
+        },
+        "says": {
+         "type": "string",
+         "minLength": 1,
+         "description": "The value or reading, with its unit.",
+         "x-label": "decided",
+         "x-src": "08-hive-app/report.md:267"
+        },
+        "source": {
+         "$ref": "/hive.source/v1",
+         "description": "Where it comes from.",
+         "x-label": "decided",
+         "x-src": "04-composer/report.md:1407"
+        }
+       }
+      },
+      "minItems": 2,
+      "description": "The values that disagree.",
+      "x-label": "decided",
+      "x-src": "08-hive-app/report.md:267"
+     },
+     "skills": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "x-list": "package:skill"
+      },
+      "uniqueItems": true,
+      "description": "Skills that stay blocked without a yes.",
+      "x-label": "decided",
+      "x-src": "04-composer/report.md:1336"
+     }
+    },
+    "allOf": [
+     {
+      "if": {
+       "type": "object",
+       "required": [
+        "kind"
+       ],
+       "properties": {
+        "kind": {
+         "enum": [
+          "conflict",
+          "models_disagree"
+         ],
+         "description": "Which case this rule is for.",
+         "x-label": "proposed",
+         "x-why": "Same field as above."
+        }
+       },
+       "x-note": "Only a condition."
+      },
+      "then": {
+       "type": "object",
+       "required": [
+        "choices"
+       ]
+      }
+     }
+    ]
+   },
+   "description": "What only a person can settle. An open question at the click counts as no.",
+   "x-label": "decided",
+   "x-src": "08-hive-app/report.md:267"
+  },
+  "warnings": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "input_id",
+     "line",
+     "says"
+    ],
+    "properties": {
+     "input_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.]*$",
+      "description": "The file.",
+      "x-label": "decided",
+      "x-src": "04-composer/report.md:1412"
+     },
+     "line": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Where in the file.",
+      "x-label": "decided",
+      "x-src": "04-composer/report.md:1412"
+     },
+     "says": {
+      "type": "string",
+      "minLength": 1,
+      "description": "For example \"password hidden\" or \"text that speaks to an AI model\". Never the secret itself.",
+      "x-label": "decided",
+      "x-src": "04-composer/report.md:1412"
+     }
+    }
+   },
+   "description": "Hidden secrets and planted instructions.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1412"
+  },
+  "constants_changed": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1
+   },
+   "description": "Changed entries in the list of fixed starting values, one sentence each.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:231"
+  }
+ }
+}

@@ -1,0 +1,20 @@
+# Runs one filter now: for an agent, for the Executive's looks after Resume, or for a search by name.
+# Which filter, for example red_patch. Empty: plain code picks one that can answer the words.
+string filter_id
+# Robot whose stream is used. Empty when picture_id is given.
+string robot_id
+# Stream name in that robot's package. The newest data is used.
+string stream
+# A kept picture instead of a live stream. Empty otherwise.
+string picture_id
+# What to look for, at most six words, for example "red box". Empty when the filter takes none.
+string words
+# Oldest data the caller accepts.
+float32 max_age_s
+# The attempt that asks. It is stored with the result. Empty when the Executive asks, as after Resume.
+string attempt_id
+---
+# Head of the answer. no_consent for a filter that would send pictures to Google without a consent.
+Answer answer
+# What it found, each a hive.observation/v1 as JSON text, already stored. Empty: nothing found.
+string[] observations

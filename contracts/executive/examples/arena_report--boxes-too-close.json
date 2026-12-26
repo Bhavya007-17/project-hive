@@ -1,0 +1,50 @@
+{
+ "schema": "hive.arena_report/v1",
+ "mission_id": "m12",
+ "made_at": 1797600210,
+ "tested_in": "map",
+ "rules_id": "arena-rules@1",
+ "verdict": "failed",
+ "rules": [
+  {
+   "rule": "count",
+   "verdict": "proved"
+  },
+  {
+   "rule": "spacing",
+   "verdict": "failed",
+   "value": 0.48,
+   "about": [
+    "box_14",
+    "box_17"
+   ],
+   "words": "Move box_14 and box_17 apart: 0.65 m between their centers."
+  },
+  {
+   "rule": "clearance",
+   "verdict": "proved",
+   "value": 0.62
+  },
+  {
+   "rule": "walls",
+   "verdict": "proved",
+   "value": 2.4
+  },
+  {
+   "rule": "no_grid",
+   "verdict": "proved"
+  },
+  {
+   "rule": "one_view",
+   "verdict": "proved"
+  },
+  {
+   "rule": "outlines_differ",
+   "verdict": "proved",
+   "value": 0.21
+  }
+ ],
+ "observation_ids": [
+  "o8801"
+ ]
+}

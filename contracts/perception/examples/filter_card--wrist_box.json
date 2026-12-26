@@ -1,0 +1,24 @@
+{
+ "schema": "hive.filter_card/v1",
+ "filter_id": "wrist_box",
+ "version": "1.0",
+ "title": "Finds a box in a gray wrist picture and gives its place, turn and size.",
+ "made_of": "plain",
+ "trigger": [
+  "on_demand"
+ ],
+ "reads": [
+  "mono_camera"
+ ],
+ "writes": [
+  "detection"
+ ],
+ "properties": [
+  "class",
+  "size",
+  "pose"
+ ],
+ "takes_words": false,
+ "timeout_s": 1,
+ "calibrations": []
+}

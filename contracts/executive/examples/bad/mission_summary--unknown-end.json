@@ -1,0 +1,8 @@
+{
+ "schema": "hive.mission_summary/v1",
+ "mission_id": "m12",
+ "words": "Bring the red box to home base.",
+ "started_at": 1797600000,
+ "ended_at": 1797601900,
+ "end_reason": "success"
+}

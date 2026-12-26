@@ -1,0 +1,32 @@
+{
+ "schema": "hive.mission_state/v1",
+ "last_event": 97,
+ "mission_id": "m12",
+ "state": "recovering",
+ "ask": {
+  "reason": "PROOF_FAILED",
+  "class": "unknown_outcome",
+  "words": "Neither the rover nor the drone sees box_17 on the deck. Look at the mule, then write what you see, or end the mission.",
+  "task_id": "t12",
+  "robot_id": "rover-01",
+  "observation_ids": [
+   "o745",
+   "o761"
+  ]
+ },
+ "grants": [
+  {
+   "schema": "hive.grant/v1",
+   "grant_id": "mule_deck-1",
+   "resource": "mule_deck",
+   "robot_id": "rover-01",
+   "holder": "m12.r1.t12.a1"
+  }
+ ],
+ "budgets_left": [
+  {
+   "margin": "M-budget-look-again",
+   "left": 0
+  }
+ ]
+}

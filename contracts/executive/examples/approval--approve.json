@@ -1,0 +1,14 @@
+{
+ "schema": "hive.approval/v1",
+ "plan_version": 3,
+ "digest": "e91a4ba763802508826be3d19db511feccf4551274e66ac49f0108b9febc64eb",
+ "decision": "approve",
+ "operator_name": "Sam",
+ "allow": [
+  "next_stage",
+  "extra_look",
+  "repeat_after_look",
+  "reorder"
+ ],
+ "watcher_name": "Alex"
+}

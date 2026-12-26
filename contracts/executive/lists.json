@@ -1,0 +1,2850 @@
+{
+ "attempt_state": {
+  "what": "Where one try at a task stands. The agent sends every word but unknown; the Executive sets that one. \"next\" names the states that may follow.",
+  "values": [
+   {
+    "value": "submitted",
+    "means": "The agent took the goal and has not started.",
+    "label": "decided",
+    "src": "00-network/report.md:562",
+    "next": [
+     "working",
+     "input_required",
+     "failed",
+     "canceled",
+     "unknown"
+    ],
+    "sent_by": "agent"
+   },
+   {
+    "value": "rejected",
+    "means": "The agent did not take the goal. Nothing started.",
+    "label": "decided",
+    "src": "00-network/report.md:563",
+    "next": [],
+    "sent_by": "agent"
+   },
+   {
+    "value": "working",
+    "means": "The robot is at it.",
+    "label": "decided",
+    "src": "00-network/report.md:562",
+    "next": [
+     "input_required",
+     "completed",
+     "failed",
+     "canceled",
+     "unknown"
+    ],
+    "sent_by": "agent"
+   },
+   {
+    "value": "input_required",
+    "means": "The agent holds and waits for an answer or for a right.",
+    "label": "decided",
+    "src": "00-network/report.md:567-569",
+    "next": [
+     "working",
+     "failed",
+     "canceled",
+     "unknown"
+    ],
+    "sent_by": "agent"
+   },
+   {
+    "value": "completed",
+    "means": "The agent says it is done and has sent a proof. The task is done only when the Executive has accepted the proof.",
+    "label": "decided",
+    "src": "00-network/report.md:565",
+    "next": [],
+    "sent_by": "agent"
+   },
+   {
+    "value": "failed",
+    "means": "The agent gave up, with a reason code.",
+    "label": "decided",
+    "src": "00-network/report.md:566",
+    "next": [],
+    "sent_by": "agent"
+   },
+   {
+    "value": "canceled",
+    "means": "The agent stopped the work because it was told to. Neither done nor failed.",
+    "label": "decided",
+    "src": "00-network/report.md:549",
+    "next": [],
+    "sent_by": "agent"
+   },
+   {
+    "value": "unknown",
+    "means": "The Executive lost the agent, or the agent restarted. It is not failed. A later message or a fresh look settles it.",
+    "label": "decided",
+    "src": "00-network/report.md:619",
+    "next": [
+     "working",
+     "input_required",
+     "completed",
+     "failed",
+     "canceled"
+    ],
+    "sent_by": "executive"
+   }
+  ]
+ },
+ "cancel_result": {
+  "what": "What an agent answers to a cancel, within 1 s.",
+  "values": [
+   {
+    "value": "canceling",
+    "means": "Written down. The robot is coming to a stop; status canceled follows.",
+    "label": "decided",
+    "src": "00-network/report.md:549"
+   },
+   {
+    "value": "canceled",
+    "means": "The attempt has ended by this cancel.",
+    "label": "decided",
+    "src": "00-network/report.md:549"
+   },
+   {
+    "value": "already_terminal",
+    "means": "The attempt had ended before. Its result stands.",
+    "label": "decided",
+    "src": "00-network/report.md:549"
+   }
+  ]
+ },
+ "task_kind": {
+  "what": "What kind of step a plan holds. Only task and observe go to an agent.",
+  "values": [
+   {
+    "value": "task",
+    "means": "A robot changes something: it drives, flies, picks or places.",
+    "label": "decided",
+    "src": "00-network/report.md:546",
+    "goes_to": "agent"
+   },
+   {
+    "value": "observe",
+    "means": "A robot looks and sends back what it saw. It gives no verdict.",
+    "label": "decided",
+    "src": "00-network/report.md:546",
+    "goes_to": "agent"
+   },
+   {
+    "value": "person",
+    "means": "A person does something by hand. The app shows a card.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:68",
+    "goes_to": "person"
+   }
+  ]
+ },
+ "person_step": {
+  "what": "What a person step asks for. After Done, the checks of the step are tested on fresh data.",
+  "values": [
+   {
+    "value": "place_robot",
+    "means": "Put a robot on its spot, power it up and re-arm it.",
+    "label": "draft",
+    "src": "07-executive/report.md:801"
+   },
+   {
+    "value": "swap_battery",
+    "means": "Change the battery of a robot and put it back on its spot. For version 1 this is the drone.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:68"
+   },
+   {
+    "value": "fix_layout",
+    "means": "Move boxes so that the floor meets the arena rules.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:321"
+   },
+   {
+    "value": "clear_arena",
+    "means": "Take the box, the boxes and the robots off the floor after the mission.",
+    "label": "draft",
+    "src": "07-executive/report.md:667"
+   },
+   {
+    "value": "pilot_ready",
+    "means": "The safety pilot holds the remote, has checked its switches and says so before a flight. Without the Done of this step the drone gets no right to move.",
+    "label": "proposed",
+    "why": "The flowchart asks for a \"pilot ready\" click before each flight of a mission, and no message carried it. A person step carries it without a new route."
+   }
+  ]
+ },
+ "task_state": {
+  "what": "Where one task of the plan stands, as the app shows it. An attempt has its own state.",
+  "values": [
+   {
+    "value": "waiting",
+    "means": "Not sent yet.",
+    "label": "draft",
+    "src": "07-executive/report.md:646"
+   },
+   {
+    "value": "running",
+    "means": "An attempt or a person is at it.",
+    "label": "draft",
+    "src": "07-executive/report.md:646"
+   },
+   {
+    "value": "done",
+    "means": "Every success check is proved, or a later look of the plan still has to prove the rest.",
+    "label": "decided",
+    "src": "07-executive/report.md:603"
+   },
+   {
+    "value": "failed",
+    "means": "It ended without success, and no repair is running.",
+    "label": "draft",
+    "src": "07-executive/report.md:646"
+   },
+   {
+    "value": "interrupted",
+    "means": "The mission was suspended or ended before it was done. After a suspension the new plan replaces it.",
+    "label": "draft",
+    "src": "07-executive/report.md:646"
+   },
+   {
+    "value": "skipped",
+    "means": "Not needed, or the mission ended before it was sent. A task that was not needed counts as done for the tasks after it.",
+    "label": "draft",
+    "src": "07-executive/report.md:660"
+   }
+  ]
+ },
+ "mission_state": {
+  "what": "Where the mission stands.",
+  "values": [
+   {
+    "value": "planning",
+    "means": "The planner or the plan check is at work.",
+    "label": "decided",
+    "src": "07-executive/report.md:634",
+    "next": [
+     "clarifying",
+     "awaiting_approval",
+     "suspended",
+     "ending"
+    ]
+   },
+   {
+    "value": "clarifying",
+    "means": "The operator has a question to answer.",
+    "label": "draft",
+    "src": "07-executive/report.md:634",
+    "next": [
+     "planning",
+     "suspended",
+     "ending"
+    ]
+   },
+   {
+    "value": "awaiting_approval",
+    "means": "A plan waits for the operator. There is no time limit.",
+    "label": "decided",
+    "src": "07-executive/report.md:634",
+    "next": [
+     "planning",
+     "executing",
+     "suspended",
+     "ending"
+    ]
+   },
+   {
+    "value": "executing",
+    "means": "Tasks are running or are due.",
+    "label": "decided",
+    "src": "07-executive/report.md:634",
+    "next": [
+     "recovering",
+     "awaiting_approval",
+     "suspended",
+     "ending"
+    ]
+   },
+   {
+    "value": "recovering",
+    "means": "A task failed or stayed unproven. The robots hold while code picks the next step, or while the lead is asked.",
+    "label": "decided",
+    "src": "07-executive/report.md:634",
+    "next": [
+     "executing",
+     "planning",
+     "awaiting_approval",
+     "suspended",
+     "ending"
+    ]
+   },
+   {
+    "value": "suspended",
+    "means": "Something stopped the mission. Only the lead goes on.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:107-111",
+    "next": [
+     "fresh_look",
+     "ending"
+    ]
+   },
+   {
+    "value": "fresh_look",
+    "means": "Resume was pressed. Sensing without motion runs; then a new plan is made.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:107-111",
+    "next": [
+     "planning",
+     "suspended",
+     "ending"
+    ]
+   },
+   {
+    "value": "ending",
+    "means": "The end checklist runs.",
+    "label": "decided",
+    "src": "07-executive/report.md:642",
+    "next": [
+     "ended"
+    ]
+   },
+   {
+    "value": "ended",
+    "means": "The mission is over. The end reason says how.",
+    "label": "decided",
+    "src": "07-executive/report.md:642",
+    "next": []
+   }
+  ]
+ },
+ "end_reason": {
+  "what": "Why a mission ended.",
+  "values": [
+   {
+    "value": "done",
+    "means": "The plan is done. Every check of the goal is proved, or the lead approved the plan without that proof.",
+    "label": "decided",
+    "src": "07-executive/report.md:603"
+   },
+   {
+    "value": "ended_by_lead",
+    "means": "The lead pressed End.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:107-111"
+   },
+   {
+    "value": "object_not_found",
+    "means": "Both search rounds are over and the object was not seen. The drone has landed.",
+    "label": "proposed",
+    "why": "The research ends such a search as failed with \"no box\" (07-executive/report.md:518). The mission list needs a word for it."
+   },
+   {
+    "value": "map_lost",
+    "means": "The rover's map session changed, so every stored place is worthless.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:107-111"
+   },
+   {
+    "value": "plan_rejected",
+    "means": "The operator rejected the first plan.",
+    "label": "draft",
+    "src": "07-executive/tracks/C4-api-tests-run.md:73"
+   },
+   {
+    "value": "goal_refused",
+    "means": "Hive cannot do the goal, or cannot prove it.",
+    "label": "draft",
+    "src": "07-executive/report.md:155"
+   },
+   {
+    "value": "answered",
+    "means": "It was a question, and Hive has answered it.",
+    "label": "proposed",
+    "why": "The planner may answer in plain words (list disposition, answer). Nothing was refused then, and no task ran."
+   },
+   {
+    "value": "not_clear",
+    "means": "The goal was still unclear after three questions.",
+    "label": "draft",
+    "src": "07-executive/tracks/R1-llm-mission-planning.md:48"
+   },
+   {
+    "value": "no_valid_plan",
+    "means": "The plan failed its check, and so did the one repair.",
+    "label": "proposed",
+    "why": "The chart says this stops the mission; it needs a word of its own so that the mission list can show it."
+   }
+  ]
+ },
+ "disposition": {
+  "what": "What the planner model answers with.",
+  "values": [
+   {
+    "value": "plan",
+    "means": "A plan follows.",
+    "label": "decided",
+    "src": "07-executive/report.md:155"
+   },
+   {
+    "value": "clarify",
+    "means": "One question to the operator, with at most four choices.",
+    "label": "decided",
+    "src": "07-executive/report.md:155"
+   },
+   {
+    "value": "reject",
+    "means": "Hive cannot do this, and why.",
+    "label": "decided",
+    "src": "07-executive/report.md:155"
+   },
+   {
+    "value": "answer",
+    "means": "A plain answer. No task runs.",
+    "label": "decided",
+    "src": "07-executive/report.md:155"
+   }
+  ]
+ },
+ "recovery_class": {
+  "what": "What kind of trouble a reason code stands for. Code reads the class first and only then asks a model. \"budget\" is per mission; a spent budget means ask.",
+  "values": [
+   {
+    "value": "retry_in_agent",
+    "means": "One failed path or grasp while the agent still has tries. The Executive never sees it.",
+    "label": "decided",
+    "src": "07-executive/report.md:493",
+    "number": 1,
+    "budget": "M-retry-signature, M-retry-family"
+   },
+   {
+    "value": "world_changed",
+    "means": "The box moved, is lost, or the world is not as the plan believed. Look, then repeat.",
+    "label": "decided",
+    "src": "07-executive/report.md:494",
+    "number": 2,
+    "budget": "M-budget-look-repeat"
+   },
+   {
+    "value": "cannot_here",
+    "means": "This robot cannot do it here. Another robot whose card fits, or the lead.",
+    "label": "decided",
+    "src": "07-executive/report.md:495",
+    "number": 3,
+    "budget": "none: asks when no other robot fits"
+   },
+   {
+    "value": "busy",
+    "means": "The robot is busy or in the way. Change the order of the tasks.",
+    "label": "decided",
+    "src": "07-executive/report.md:496",
+    "number": 4,
+    "budget": "M-budget-reorder"
+   },
+   {
+    "value": "person_or_stop",
+    "means": "A person or a safety stop took over. Suspend.",
+    "label": "decided",
+    "src": "07-executive/report.md:497",
+    "number": 5,
+    "budget": "none: always the lead"
+   },
+   {
+    "value": "unknown_outcome",
+    "means": "Nobody knows how it ended. Look once more, then ask.",
+    "label": "decided",
+    "src": "07-executive/report.md:498",
+    "number": 6,
+    "budget": "M-budget-look-again"
+   },
+   {
+    "value": "robot_health",
+    "means": "A sensor, a motor or the link of a robot is not well.",
+    "label": "decided",
+    "src": "07-executive/report.md:499",
+    "number": 7,
+    "budget": "none: always the lead"
+   },
+   {
+    "value": "hive_fault",
+    "means": "A fault in Hive itself: a model, the planner, a wrong version, a full disk.",
+    "label": "decided",
+    "src": "07-executive/report.md:500",
+    "number": 8,
+    "budget": "none: always the lead"
+   }
+  ]
+ },
+ "reason_code": {
+  "what": "Why an attempt was refused, waits or failed. Capitals: the robot was at work or could have been. Small letters: refused at the door. Each code has exactly one class. An unknown code has no class: the robots hold and the lead is asked. \"sent_by\" says which program may use it; \"both\" are the ones the Executive also uses when its own check finds the trouble.",
+  "values": [
+   {
+    "value": "PATH_BLOCKED",
+    "means": "No way through, and the agent has used up its ways around.",
+    "label": "draft",
+    "src": [
+     "06-instance-agent/tracks/T9-retry.md:74",
+     "07-executive/report.md:493-502"
+    ],
+    "class": "world_changed",
+    "next": "Fresh look at the way, then the task again.",
+    "asks_person": "after_budget",
+    "sent_by": "agent"
+   },
+   {
+    "value": "OBJECT_NOT_FOUND",
+    "means": "The object was not seen: after both search rounds, or after the looks that this task allows.",
+    "label": "draft",
+    "src": [
+     "06-instance-agent/tracks/T9-retry.md:75",
+     "07-executive/report.md:493-502"
+    ],
+    "class": "world_changed",
+    "next": "After both search rounds the drone lands and the mission ends. From any other task: the drone searches again, then the plan goes on.",
+    "asks_person": "after_budget",
+    "sent_by": "agent"
+   },
+   {
+    "value": "OBJECT_LOST",
+    "means": "The object was dropped or is no longer where it was.",
+    "label": "draft",
+    "src": [
+     "06-instance-agent/tracks/T9-retry.md:77",
+     "07-executive/report.md:493-502"
+    ],
+    "class": "world_changed",
+    "next": "The drone searches; then pick, load and carry again.",
+    "asks_person": "after_budget",
+    "sent_by": "both",
+    "note": "The last fresh look decides: a grasp that failed because the object moved is this, not GRASP_FAILED."
+   },
+   {
+    "value": "PRECONDITION_MISSING",
+    "means": "Something that must be true before the work is not true on fresh data.",
+    "label": "draft",
+    "class": "world_changed",
+    "next": "Look at the missing point, then plan again.",
+    "asks_person": "after_budget",
+    "sent_by": "both",
+    "src": "06-instance-agent/tracks/T9-retry.md:80",
+    "why": "The retry draft names the code and leaves the class open. A missing condition means the world is not as the plan believed."
+   },
+   {
+    "value": "GRASP_FAILED",
+    "means": "The agent used up its ways to grasp this object.",
+    "label": "draft",
+    "class": "cannot_here",
+    "next": "Another robot whose card fits; in version 1 there is none, so ask the lead.",
+    "asks_person": "yes",
+    "sent_by": "agent",
+    "src": [
+     "07-executive/report.md:493",
+     "06-instance-agent/tracks/T9-retry.md:76"
+    ],
+    "why": "The class table puts \"all ways used up\" in this class (07-executive/report.md:495). While tries last the agent keeps the failure to itself."
+   },
+   {
+    "value": "LIMIT_WOULD_BE_EXCEEDED",
+    "means": "Only a move outside a limit would do it.",
+    "label": "draft",
+    "src": [
+     "06-instance-agent/tracks/T9-retry.md:78",
+     "07-executive/report.md:493-502"
+    ],
+    "class": "cannot_here",
+    "next": "Another robot whose card fits, else ask the lead. A limit is never loosened.",
+    "asks_person": "if_no_robot",
+    "sent_by": "agent"
+   },
+   {
+    "value": "SKILL_NOT_GRANTED",
+    "means": "The body does not have the skill, or it was not approved.",
+    "label": "draft",
+    "src": [
+     "06-instance-agent/tracks/T9-retry.md:79",
+     "07-executive/report.md:493-502"
+    ],
+    "class": "cannot_here",
+    "next": "Another robot whose card fits, else ask the lead.",
+    "asks_person": "if_no_robot",
+    "sent_by": "agent"
+   },
+   {
+    "value": "SKILL_PAUSED",
+    "means": "The skill is paused because something on the robot differs from its approved version.",
+    "label": "draft",
+    "class": "cannot_here",
+    "next": "Another robot whose card fits, else ask the lead.",
+    "asks_person": "if_no_robot",
+    "sent_by": "both",
+    "src": "06-instance-agent/tracks/T9-retry.md:79",
+    "why": "The retry draft handles it like SKILL_NOT_GRANTED; the class table does not name it."
+   },
+   {
+    "value": "BUDGET_SPENT",
+    "means": "All tries are used up and they failed for different reasons.",
+    "label": "draft",
+    "src": [
+     "06-instance-agent/tracks/T9-retry.md:88",
+     "07-executive/report.md:493-502"
+    ],
+    "class": "cannot_here",
+    "next": "Another robot whose card fits, else ask the lead.",
+    "asks_person": "if_no_robot",
+    "sent_by": "agent",
+    "note": "With one reason, the agent sends that reason."
+   },
+   {
+    "value": "PROOF_FAILED",
+    "means": "The work ended, but the checks do not show the result.",
+    "label": "draft",
+    "src": [
+     "06-instance-agent/tracks/T9-retry.md:84",
+     "07-executive/report.md:493-502"
+    ],
+    "class": "unknown_outcome",
+    "next": "One more look, by another robot if it sees better.",
+    "asks_person": "after_budget",
+    "sent_by": "both",
+    "note": "Also when two boxes fit."
+   },
+   {
+    "value": "TIMEOUT",
+    "means": "One move or one skill ran out of its own time and its result is not clear.",
+    "label": "draft",
+    "src": [
+     "06-instance-agent/tracks/T9-retry.md:88",
+     "07-executive/report.md:493-502"
+    ],
+    "class": "unknown_outcome",
+    "next": "One more look.",
+    "asks_person": "after_budget",
+    "sent_by": "agent",
+    "note": "A slow task is never a timeout."
+   },
+   {
+    "value": "UNRESOLVED_UNCERTAINTY",
+    "means": "The agent asked, was told to give up, and still does not know.",
+    "label": "draft",
+    "class": "unknown_outcome",
+    "next": "One more look by another robot.",
+    "asks_person": "after_budget",
+    "sent_by": "agent",
+    "src": "06-instance-agent/tracks/T28-unsure.md:127",
+    "why": "The class table lists \"agent unsure\" under unknown outcome without naming this code.",
+    "note": "Also for a drone that landed because its hover time ran out before the answer came."
+   },
+   {
+    "value": "SAFETY_STOP",
+    "means": "The robot is stopped: a latch, a red button or the safety reflex.",
+    "label": "draft",
+    "src": [
+     "06-instance-agent/tracks/T9-retry.md:86",
+     "07-executive/report.md:493-502"
+    ],
+    "class": "person_or_stop",
+    "next": "Suspend the mission.",
+    "asks_person": "yes",
+    "sent_by": "agent"
+   },
+   {
+    "value": "MANUAL_OVERRIDE",
+    "means": "A person drives this robot.",
+    "label": "draft",
+    "src": [
+     "06-instance-agent/tracks/T9-retry.md:85",
+     "07-executive/report.md:493-502"
+    ],
+    "class": "person_or_stop",
+    "next": "Suspend the mission.",
+    "asks_person": "yes",
+    "sent_by": "agent"
+   },
+   {
+    "value": "NO_SAFE_STATE",
+    "means": "The robot could not come to a safe hold.",
+    "label": "proposed",
+    "why": "The chart asks for a reason of its own for this case; the drafts have no code for it.",
+    "class": "person_or_stop",
+    "next": "Suspend the mission and alert the lead at once.",
+    "asks_person": "yes",
+    "sent_by": "agent",
+    "note": "Sent before anything else."
+   },
+   {
+    "value": "BATTERY_LOW",
+    "means": "The battery does not cover the rest of the work.",
+    "label": "draft",
+    "src": "06-instance-agent/tracks/T9-retry.md:83",
+    "class": "world_changed",
+    "next": "The drone lands first, a person changes the battery, then only the rest is done. A rover or a mule holds, and the lead is asked.",
+    "asks_person": "after_budget",
+    "sent_by": "agent",
+    "why": "The retry draft names the code, and the class table leaves it out. A repeat with a full battery is what the search needs, so it counts as class 2 (proposed)."
+   },
+   {
+    "value": "STALE_SENSOR",
+    "means": "A sensor the work needs sends nothing new.",
+    "label": "draft",
+    "src": [
+     "06-instance-agent/tracks/T9-retry.md:81",
+     "07-executive/report.md:493-502"
+    ],
+    "class": "robot_health",
+    "next": "Hold and ask the lead.",
+    "asks_person": "yes",
+    "sent_by": "agent"
+   },
+   {
+    "value": "MOTOR_FAULT",
+    "means": "A motor or the gripper stalls or does not follow.",
+    "label": "proposed",
+    "why": "The class table names \"a motor stall\" (07-executive/report.md:499), but no code exists for it.",
+    "class": "robot_health",
+    "next": "Hold and ask the lead.",
+    "asks_person": "yes",
+    "sent_by": "agent"
+   },
+   {
+    "value": "LINK_LOST",
+    "means": "The agent lost the robot.",
+    "label": "draft",
+    "src": [
+     "06-instance-agent/tracks/T9-retry.md:82",
+     "07-executive/report.md:493-502"
+    ],
+    "class": "robot_health",
+    "next": "Suspend the mission. The gateway usually reports it first.",
+    "asks_person": "yes",
+    "sent_by": "agent"
+   },
+   {
+    "value": "MODEL_OUTAGE",
+    "means": "The agent's model gave no answer twice for 3 minutes. For a flying drone: its hover time ran out while it waited for the model.",
+    "label": "draft",
+    "src": [
+     "06-instance-agent/tracks/T9-retry.md:87",
+     "07-executive/report.md:493-502"
+    ],
+    "class": "hive_fault",
+    "next": "Suspend the mission.",
+    "asks_person": "yes",
+    "sent_by": "agent"
+   },
+   {
+    "value": "RECORD_FAILED",
+    "means": "The agent cannot write its own record, for example because the disk is full. It does not move.",
+    "label": "proposed",
+    "why": "The chart says the agent must not move and must report it; no code exists for it.",
+    "class": "hive_fault",
+    "next": "Hold and ask the lead.",
+    "asks_person": "yes",
+    "sent_by": "agent"
+   },
+   {
+    "value": "busy",
+    "means": "The agent already has a live attempt.",
+    "label": "decided",
+    "src": "00-network/report.md:579",
+    "class": "busy",
+    "next": "Wait for the live attempt to end, then send a new attempt.",
+    "asks_person": "after_budget",
+    "sent_by": "agent",
+    "note": "The Executive also writes it in a recovery row without a task: an idle robot is in the way and steps aside first."
+   },
+   {
+    "value": "package_mismatch",
+    "means": "The goal was made for another version of the robot's package than the one the agent runs.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:171",
+    "class": "hive_fault",
+    "next": "The approval is void. Hold and ask the lead.",
+    "asks_person": "yes",
+    "sent_by": "agent"
+   },
+   {
+    "value": "stale_session",
+    "means": "The goal carries an old mission number, or the mission is suspended.",
+    "label": "proposed",
+    "why": "The accept step checks \"mission number current\" but names no code for a refusal.",
+    "class": "hive_fault",
+    "next": "Send the session again. If it still differs, hold and ask the lead.",
+    "asks_person": "yes",
+    "sent_by": "agent"
+   },
+   {
+    "value": "no_provable_check",
+    "means": "This body can neither see a success check nor ask for the view that shows it.",
+    "label": "proposed",
+    "why": "The accept step refuses such a goal but names no code.",
+    "class": "cannot_here",
+    "next": "Another robot whose card fits, else ask the lead.",
+    "asks_person": "if_no_robot",
+    "sent_by": "agent"
+   },
+   {
+    "value": "ATTEMPT_UNKNOWN",
+    "means": "The agent went silent or restarted, and nothing says how the attempt ended.",
+    "label": "proposed",
+    "why": "The class table lists the uncertain attempt; recovery needs a code to log it under.",
+    "class": "unknown_outcome",
+    "next": "Suspend first. After Resume, a fresh look settles it.",
+    "asks_person": "yes",
+    "sent_by": "executive"
+   },
+   {
+    "value": "PLANNER_FAILED",
+    "means": "The planner gave no usable plan, and the one repair failed too.",
+    "label": "proposed",
+    "why": "The class table names \"planner error\" without a code.",
+    "class": "hive_fault",
+    "next": "Hold and show every finding to the lead.",
+    "asks_person": "yes",
+    "sent_by": "executive"
+   },
+   {
+    "value": "CONTEXT_TOO_BIG",
+    "means": "The facts for the planner do not fit its context. Hive never cuts them short.",
+    "label": "proposed",
+    "why": "The class table names \"context over budget\" without a code.",
+    "class": "hive_fault",
+    "next": "Hold and ask the lead.",
+    "asks_person": "yes",
+    "sent_by": "executive"
+   },
+   {
+    "value": "HANDOFF_BROKEN",
+    "means": "The loading stopped between its steps. The deck stays locked.",
+    "label": "proposed",
+    "why": "The handoff block reports a broken handoff to recovery; the three end states of the box are all \"unknown until seen\".",
+    "class": "unknown_outcome",
+    "next": "One more look at the deck, then ask the lead.",
+    "asks_person": "after_budget",
+    "sent_by": "executive"
+   }
+  ]
+ },
+ "check": {
+  "what": "The closed list of checks. A plan, a goal and a proof use nothing else. Each check ends as proved, failed or unproven. \"args\" gives the arguments in their order; a bound is always the id of a margin. \"anchor\" is the event the evidence must be newer than, unless the goal names another. FOUND has one meaning: located, color and class are all proved for the same object from at least two fresh views from different places, and there is exactly one box-sized candidate of that color. HELD, LOADED and DELIVERED are held_by, on, and the three checks in_zone, on and color from one drone picture.",
+  "values": [
+   {
+    "value": "mapped",
+    "means": "The map covers the zone to at least this share.",
+    "label": "decided",
+    "src": "07-executive/report.md:770",
+    "args": [
+     "zone",
+     "margin:min_coverage"
+    ],
+    "prover": "self",
+    "reads": "perception: coverage of the map",
+    "anchor": "move_end",
+    "max_age": "M-age-box",
+    "proves_with": "the mapping robot"
+   },
+   {
+    "value": "pose_known",
+    "means": "The robot's place in the common frame is known well enough.",
+    "label": "decided",
+    "src": "07-executive/report.md:771",
+    "args": [
+     "robot",
+     "margin:max_sigma_xy",
+     "margin:max_sigma_yaw"
+    ],
+    "prover": "executive",
+    "reads": "perception: get_robot_pose",
+    "anchor": "goal_sent",
+    "max_age": "M-age-telemetry",
+    "proves_with": "the robot's odometry and the map match"
+   },
+   {
+    "value": "at",
+    "means": "The robot stands at a named pose of the goal.",
+    "label": "decided",
+    "src": "07-executive/report.md:772",
+    "args": [
+     "robot",
+     "pose_ref",
+     "margin:tolerance"
+    ],
+    "prover": "self",
+    "reads": "perception: get_robot_pose",
+    "anchor": "move_end",
+    "max_age": "M-age-telemetry",
+    "proves_with": "the robot itself"
+   },
+   {
+    "value": "docked",
+    "means": "The part of one robot stands beside the other robot, and the gap between them lies inside the range of the margin.",
+    "label": "proposed",
+    "why": "The mule must stop 50 to 95 mm from the rover. The check \"at\" with its 0.25 m cannot show that, and no other check measures a gap between two robots.",
+    "args": [
+     "part",
+     "robot",
+     "margin:gap_range"
+    ],
+    "prover": "self",
+    "reads": "the robot's own scan, through its agent; gateway feed: speed",
+    "anchor": "move_end",
+    "max_age": "M-age-telemetry",
+    "proves_with": "the mule's front LiDAR",
+    "note": "The other robot must stand still while it is measured."
+   },
+   {
+    "value": "facing",
+    "means": "From where it stands, the sensor would see the target well enough. This is worked out, not seen.",
+    "label": "decided",
+    "src": "07-executive/report.md:773",
+    "args": [
+     "robot",
+     "sensor",
+     "target",
+     "margin:min_expected"
+    ],
+    "prover": "executive",
+    "reads": "perception: can_see",
+    "anchor": "move_end",
+    "max_age": "M-age-telemetry",
+    "proves_with": "the pose and the measured sensor mount"
+   },
+   {
+    "value": "still",
+    "means": "The robot does not move and says that it holds.",
+    "label": "decided",
+    "src": "07-executive/report.md:774",
+    "args": [
+     "robot"
+    ],
+    "prover": "self",
+    "reads": "gateway feed: speed; agent heartbeat: holding_still",
+    "anchor": "move_end",
+    "max_age": "M-age-telemetry",
+    "proves_with": "the robot's odometry"
+   },
+   {
+    "value": "airborne",
+    "means": "The drone's flight controller says it is in the air.",
+    "label": "decided",
+    "src": "07-executive/report.md:775",
+    "args": [
+     "robot"
+    ],
+    "prover": "self",
+    "reads": "gateway feed: landed state 2 (MAVLink EXTENDED_SYS_STATE)",
+    "anchor": "take_off_end",
+    "max_age": "M-age-telemetry",
+    "proves_with": "the flight controller"
+   },
+   {
+    "value": "landed",
+    "means": "The flight controller says it is on the ground, and the pose is inside the zone.",
+    "label": "decided",
+    "src": "07-executive/report.md:776",
+    "args": [
+     "robot",
+     "zone"
+    ],
+    "prover": "self",
+    "reads": "gateway feed: landed state 1; perception: get_robot_pose and get_zone",
+    "anchor": "move_end",
+    "max_age": "M-age-telemetry",
+    "proves_with": "the flight controller and the pose"
+   },
+   {
+    "value": "located",
+    "means": "The map knows where the object is, with an error inside the bound.",
+    "label": "decided",
+    "src": "07-executive/report.md:777",
+    "args": [
+     "object",
+     "margin:max_sigma"
+    ],
+    "prover": "self",
+    "reads": "perception: find_object",
+    "anchor": "goal_sent",
+    "max_age": "M-age-relation",
+    "proves_with": "any robot that sees the place"
+   },
+   {
+    "value": "color",
+    "means": "The object has this color.",
+    "label": "decided",
+    "src": "07-executive/report.md:778",
+    "args": [
+     "object",
+     "color_word"
+    ],
+    "prover": "self",
+    "reads": "perception: find_object",
+    "anchor": "goal_sent",
+    "max_age": "M-age-relation",
+    "proves_with": "only the drone's color camera"
+   },
+   {
+    "value": "class",
+    "means": "The object is of this kind and has its size.",
+    "label": "decided",
+    "src": "07-executive/report.md:779",
+    "args": [
+     "object",
+     "class_word"
+    ],
+    "prover": "self",
+    "reads": "perception: find_object",
+    "anchor": "goal_sent",
+    "max_age": "M-age-relation",
+    "proves_with": "the drone's depth or the rover's LiDAR"
+   },
+   {
+    "value": "bound",
+    "means": "The colored thing the drone sees is one box the rover sees. A goal leaves the second argument out, because nobody knows it yet; the proof fills it in.",
+    "label": "decided",
+    "src": "07-executive/report.md:780",
+    "args": [
+     "object",
+     "object:optional"
+    ],
+    "prover": "executive",
+    "reads": "perception: the stored tie between picture and LiDAR cluster",
+    "anchor": "hover_start",
+    "max_age": "M-bind-window",
+    "proves_with": "one drone picture and the rover's LiDAR",
+    "note": "M-bind-window is the longest time between the drone's picture and the rover's box groups; the match record shows it. In a check message \"max_age\" is M-age-relation."
+   },
+   {
+    "value": "refound",
+    "means": "The robot sees exactly one object where the map says it is, with the right size.",
+    "label": "decided",
+    "src": "07-executive/report.md:781",
+    "args": [
+     "object",
+     "robot"
+    ],
+    "prover": "self",
+    "reads": "perception: find_object with the robot's new observations",
+    "anchor": "move_end",
+    "max_age": "M-age-relation",
+    "proves_with": "the robot that will act on it"
+   },
+   {
+    "value": "held_by",
+    "means": "The gripper holds the object.",
+    "label": "decided",
+    "src": "07-executive/report.md:782",
+    "args": [
+     "object",
+     "gripper"
+    ],
+    "prover": "self",
+    "reads": "perception: get_relations; gateway feed: gripper",
+    "anchor": "grasp_end",
+    "max_age": "M-age-relation",
+    "proves_with": "gripper state and a wrist picture",
+    "note": "The gripper reading itself may be at most M-age-gripper old."
+   },
+   {
+    "value": "on",
+    "means": "The object lies on the surface.",
+    "label": "decided",
+    "src": "07-executive/report.md:783",
+    "args": [
+     "object",
+     "surface"
+    ],
+    "prover": "executive",
+    "reads": "perception: get_relations",
+    "anchor": "release_end",
+    "max_age": "M-age-relation",
+    "proves_with": "the wrist camera, the rover's LiDAR or the drone"
+   },
+   {
+    "value": "in_zone",
+    "means": "The middle of the object or robot is inside the zone.",
+    "label": "decided",
+    "src": "07-executive/report.md:784",
+    "args": [
+     "entity",
+     "zone"
+    ],
+    "prover": "executive",
+    "reads": "perception: get_relations and get_zone",
+    "anchor": "move_end",
+    "max_age": "M-age-relation",
+    "proves_with": "a camera that sees both; for a robot, its own pose",
+    "note": "For a robot's own pose the limit is M-age-telemetry and the prover is self."
+   },
+   {
+    "value": "empty",
+    "means": "Nothing is in the place. Counts only where can_see says the place was covered.",
+    "label": "decided",
+    "src": "07-executive/report.md:785",
+    "args": [
+     "region"
+    ],
+    "prover": "executive",
+    "reads": "perception: observation that saw nothing, plus can_see",
+    "anchor": "move_end",
+    "max_age": "M-age-relation",
+    "proves_with": "any sensor that covers the place"
+   },
+   {
+    "value": "clear",
+    "means": "Nothing stands in the zone, apart from the things named after it.",
+    "label": "decided",
+    "src": "07-executive/report.md:786",
+    "args": [
+     "zone",
+     "entity:any_number"
+    ],
+    "prover": "executive",
+    "reads": "perception: free space of the map, and get_zone",
+    "anchor": "goal_sent",
+    "max_age": "M-age-relation",
+    "proves_with": "any sensor that covers the zone"
+   },
+   {
+    "value": "arena_ok",
+    "means": "The floor meets the layout rules.",
+    "label": "decided",
+    "src": "07-executive/report.md:787",
+    "args": [
+     "rules_id"
+    ],
+    "prover": "executive",
+    "reads": "executive: the last arena report",
+    "anchor": "goal_sent",
+    "max_age": "M-age-box",
+    "proves_with": "the arena check",
+    "system": true
+   },
+   {
+    "value": "saved",
+    "means": "Every file of the mission is written and its checksum is stored.",
+    "label": "decided",
+    "src": "07-executive/report.md:787",
+    "args": [
+     "mission"
+    ],
+    "prover": "executive",
+    "reads": "perception: the answer to \"save the mission\"",
+    "anchor": "ending",
+    "max_age": "none",
+    "proves_with": "the world store",
+    "system": true,
+    "note": "A saved folder does not age. A check message still needs \"max_age\": it carries M-age-relation."
+   }
+  ]
+ },
+ "verdict": {
+  "what": "How a check or a proof ended.",
+  "values": [
+   {
+    "value": "proved",
+    "means": "Fresh evidence shows it.",
+    "label": "decided",
+    "src": "07-executive/report.md:756"
+   },
+   {
+    "value": "failed",
+    "means": "Fresh evidence shows the opposite.",
+    "label": "decided",
+    "src": "07-executive/report.md:756"
+   },
+   {
+    "value": "unproven",
+    "means": "The evidence is missing, too old, from the wrong sensor, or a judge model objected. Look again. Never treat it as failed.",
+    "label": "decided",
+    "src": "07-executive/report.md:756"
+   }
+  ]
+ },
+ "prover": {
+  "what": "Who tests a check and signs the proof.",
+  "values": [
+   {
+    "value": "self",
+    "means": "The agent of the robot that acted. Only for checks about its own work.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:168"
+   },
+   {
+    "value": "executive",
+    "means": "The Executive, over the facts of shared perception. For handoff and mission checks.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:59"
+   },
+   {
+    "value": "observer",
+    "means": "The Executive too, but over a look by another robot, because the acting robot cannot see it. The goal ends unproven until that look is in.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:168"
+   }
+  ]
+ },
+ "anchor": {
+  "what": "The event the evidence must be newer than, by the delay of its stream (M-delay-stream). After a Resume the evidence must also be newer than the Resume, whatever event is named (07-executive/report.md:648).",
+  "values": [
+   {
+    "value": "goal_sent",
+    "means": "The goal was sent.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:77"
+   },
+   {
+    "value": "move_end",
+    "means": "The robot came to a stop after a drive or a flight.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:75"
+   },
+   {
+    "value": "take_off_end",
+    "means": "The drone reached its first hover.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:76"
+   },
+   {
+    "value": "hover_start",
+    "means": "The drone reached the hover the picture is taken from.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:78"
+   },
+   {
+    "value": "grasp_end",
+    "means": "The gripper closed and the arm lifted.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:83"
+   },
+   {
+    "value": "release_end",
+    "means": "The gripper opened and the arm is clear.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:84"
+   },
+   {
+    "value": "person_done",
+    "means": "A person pressed Done on a person step.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:76"
+   },
+   {
+    "value": "ending",
+    "means": "The end checklist began.",
+    "label": "proposed",
+    "why": "The end checks need a start point, and the drafts give none for saved()."
+   }
+  ]
+ },
+ "margin": {
+  "what": "Every number Hive chose itself. The lead signs the list; each entry has one owner and a reason. \"start\" is the first value: a number, a range [low, high], or \"not set\". \"start_label\" says how sure the start value is, and \"start_src\" where it comes from; both come from start-values.json. A program that needs a margin that is not set must say so and not start.",
+  "values": [
+   {
+    "value": "M-age-relation",
+    "means": "Oldest evidence for on, in_zone, held_by, color, class and located.",
+    "label": "draft",
+    "src": "07-executive/report.md:814",
+    "unit": "s",
+    "start": 300,
+    "start_label": "guessed",
+    "start_src": "07-executive/tracks/X4-predicates-goal-contract.md:99",
+    "note": "A stored \"red\" does not expire: the limit holds for the proof of a task, not for the stored fact."
+   },
+   {
+    "value": "M-age-gripper",
+    "means": "Oldest gripper reading in a held_by proof.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:100",
+    "unit": "s",
+    "start": 1,
+    "start_label": "guessed",
+    "start_src": "07-executive/tracks/X4-predicates-goal-contract.md:100"
+   },
+   {
+    "value": "M-age-telemetry",
+    "means": "Oldest pose, landed state or hold report in a proof.",
+    "label": "draft",
+    "src": "07-executive/report.md:815",
+    "unit": "s",
+    "start": 3,
+    "start_label": "guessed",
+    "start_src": "07-executive/tracks/X4-predicates-goal-contract.md:101"
+   },
+   {
+    "value": "M-age-box",
+    "means": "Oldest box position or map coverage a plan may use. Never proof of a box.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:102",
+    "unit": "s",
+    "start": 600,
+    "start_label": "guessed",
+    "start_src": "07-executive/tracks/X4-predicates-goal-contract.md:102"
+   },
+   {
+    "value": "M-delay-stream",
+    "means": "Delay added to the anchor time until a stream has its own measured delay.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:98",
+    "unit": "s",
+    "start": 1
+   },
+   {
+    "value": "M-bind-window",
+    "means": "Most time between the drone's picture and the rover's scan when red is tied to a box.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:103",
+    "unit": "s",
+    "start": 5
+   },
+   {
+    "value": "M-dwell-lidar",
+    "means": "How long a LiDAR looks for a proof.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:104",
+    "unit": "s",
+    "start": [
+     2,
+     3
+    ]
+   },
+   {
+    "value": "M-pts-min",
+    "means": "Fewest LiDAR points on a box.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:105",
+    "unit": "points",
+    "start": 30
+   },
+   {
+    "value": "M-px-min",
+    "means": "Fewest pixels across a box in a color proof.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:106",
+    "unit": "pixels",
+    "start": 12,
+    "start_label": "guessed",
+    "start_src": "07-executive/tracks/X4-predicates-goal-contract.md:106"
+   },
+   {
+    "value": "M-gate-bind",
+    "means": "Largest distance from the red box to the nearest LiDAR cluster.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:107",
+    "unit": "m",
+    "start": 0.2
+   },
+   {
+    "value": "M-gate-bind-ratio",
+    "means": "How many times farther the second-nearest cluster must be.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:107",
+    "unit": "times",
+    "start": 2
+   },
+   {
+    "value": "M-gate-bind-extra",
+    "means": "Distance added on top of that.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:107",
+    "unit": "m",
+    "start": 0.1
+   },
+   {
+    "value": "M-gate-refind",
+    "means": "Gate for finding a box again: chi-square with 2 degrees of freedom, 99 %.",
+    "label": "decided",
+    "src": "07-executive/report.md:816",
+    "unit": "chi-square",
+    "start": 9.21
+   },
+   {
+    "value": "M-gate-map",
+    "means": "Gate for tying a new sighting to a known object. Worked out for each sighting from its error.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:109",
+    "unit": "m",
+    "start": 0.43,
+    "note": "Worked out new for each sighting; 0.43 m comes from the errors guessed today.",
+    "start_label": "inferred",
+    "start_src": "05-shared-perception/report.md:1291"
+   },
+   {
+    "value": "M-sigma-pose",
+    "means": "Largest error of a robot pose that still counts as known.",
+    "label": "proposed",
+    "why": "pose_known takes a bound; the drafts name the bound but give it no id.",
+    "unit": "m",
+    "start": 0.15,
+    "start_label": "guessed",
+    "start_src": "05-shared-perception/report.md:687"
+   },
+   {
+    "value": "M-sigma-yaw",
+    "means": "Largest heading error of a robot pose that still counts as known.",
+    "label": "proposed",
+    "why": "As M-sigma-pose.",
+    "unit": "rad",
+    "start": 0.035,
+    "start_label": "guessed",
+    "start_src": "05-shared-perception/report.md:687"
+   },
+   {
+    "value": "M-sigma-object",
+    "means": "Largest error of an object's place that still counts as located.",
+    "label": "proposed",
+    "why": "located takes a bound; the drafts name the bound but give it no id.",
+    "unit": "m",
+    "start": 0.13,
+    "start_label": "guessed",
+    "start_src": "05-shared-perception/report.md:556"
+   },
+   {
+    "value": "M-at-tol",
+    "means": "Arrival distance for a ground robot. Read from the robot's own navigation settings.",
+    "label": "decided",
+    "src": "07-executive/report.md:823",
+    "unit": "m",
+    "start": 0.25,
+    "note": "Nav2's default."
+   },
+   {
+    "value": "M-at-tol-yaw",
+    "means": "Arrival heading for a ground robot. Read from the same settings.",
+    "label": "decided",
+    "src": "07-executive/report.md:823",
+    "unit": "rad",
+    "start": 0.25,
+    "note": "Nav2's default."
+   },
+   {
+    "value": "M-at-tol-drone",
+    "means": "Arrival distance for the drone, across the floor.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:118",
+    "unit": "m",
+    "start": 0.25,
+    "start_label": "guessed",
+    "start_src": "07-executive/tracks/X4-predicates-goal-contract.md:118"
+   },
+   {
+    "value": "M-at-tol-drone-z",
+    "means": "Arrival height for the drone.",
+    "label": "proposed",
+    "why": "The start value of the drone's arrival has three parts, and one id holds one number.",
+    "unit": "m",
+    "start": 0.2,
+    "start_label": "guessed",
+    "start_src": "07-executive/tracks/X4-predicates-goal-contract.md:118"
+   },
+   {
+    "value": "M-at-tol-drone-yaw",
+    "means": "Arrival heading for the drone. 10 degrees.",
+    "label": "proposed",
+    "why": "The start value of the drone's arrival has three parts, and one id holds one number.",
+    "unit": "rad",
+    "start": 0.175,
+    "start_label": "guessed",
+    "start_src": "07-executive/tracks/X4-predicates-goal-contract.md:118"
+   },
+   {
+    "value": "M-still",
+    "means": "Highest speed that counts as standing still.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:119",
+    "unit": "m/s",
+    "start": 0.005,
+    "start_label": "inferred",
+    "start_src": "02-safety/sections/32-stops-and-asks.md:196"
+   },
+   {
+    "value": "M-still-yaw",
+    "means": "Highest turning speed that counts as standing still.",
+    "label": "proposed",
+    "why": "A robot that turns on the spot has no speed forward, and one id holds one number.",
+    "unit": "rad/s",
+    "start": 0.017,
+    "start_label": "inferred",
+    "start_src": "02-safety/sections/32-stops-and-asks.md:196"
+   },
+   {
+    "value": "M-still-time",
+    "means": "How long the speed must stay below it. Measured at calibration.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:119",
+    "unit": "s",
+    "start": 1,
+    "start_label": "guessed",
+    "start_src": "07-executive/tracks/X4-predicates-goal-contract.md:119"
+   },
+   {
+    "value": "M-coverage",
+    "means": "Share of a zone the map must cover.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:120",
+    "unit": "share 0 to 1",
+    "start": 0.95,
+    "start_label": "guessed",
+    "start_src": "06-instance-agent/tracks/T40-search-retry.md:90"
+   },
+   {
+    "value": "M-pad",
+    "means": "Edge added around the drone's pad.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:121",
+    "unit": "m",
+    "start": 0.1,
+    "start_label": "guessed",
+    "start_src": "07-executive/tracks/X4-predicates-goal-contract.md:121"
+   },
+   {
+    "value": "M-held-gap",
+    "means": "How far the gripper gap may be off the width of the box: from 3 mm less to 1 mm more.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:122",
+    "unit": "m",
+    "start": [
+     -0.003,
+     0.001
+    ],
+    "start_label": "inferred",
+    "start_src": "01-hardware/sections/34-rover-arm.md:127"
+   },
+   {
+    "value": "M-on",
+    "means": "Largest gap between the box and the surface it lies on.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:123",
+    "unit": "m",
+    "start": 0.03,
+    "start_label": "guessed",
+    "start_src": "05-shared-perception/report.md:1102"
+   },
+   {
+    "value": "M-on-overlap",
+    "means": "Smallest share of the box outline that lies over the surface.",
+    "label": "proposed",
+    "why": "The perception research asks for a gap and an overlap, and one id holds one number.",
+    "unit": "share 0 to 1",
+    "start": 0.9,
+    "start_label": "guessed",
+    "start_src": "05-shared-perception/report.md:1102"
+   },
+   {
+    "value": "M-park",
+    "means": "Distance from the boxes at which the rover parks.",
+    "label": "decided",
+    "src": "07-executive/report.md:817",
+    "unit": "m",
+    "start": [
+     1,
+     2.5
+    ]
+   },
+   {
+    "value": "M-standoff",
+    "means": "Distance from the box at which the rover stops for the pick.",
+    "label": "decided",
+    "src": "07-executive/report.md:818",
+    "unit": "m",
+    "start": [
+     0.3,
+     0.5
+    ]
+   },
+   {
+    "value": "M-hover-arrival",
+    "means": "Distance beside home base for the proof flight.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:112",
+    "unit": "m",
+    "start": [
+     1,
+     3
+    ]
+   },
+   {
+    "value": "M-deck-gap",
+    "means": "Gap between rover and deck at the loading spot.",
+    "label": "proposed",
+    "why": "The hardware draft works with these limits and aims for 0.070 m; the list of margins has no id for them.",
+    "unit": "m",
+    "start": [
+     0.05,
+     0.095
+    ],
+    "start_label": "inferred",
+    "start_src": "02-safety/report.md:413"
+   },
+   {
+    "value": "M-mule-place",
+    "means": "How far the mule's own place may be from the place the rover's LiDAR sees, when a person has put the mule down.",
+    "label": "proposed",
+    "why": "The Executive accepts the mule's place with this number, and the list of margins has no id for it.",
+    "unit": "m",
+    "start": 0.2,
+    "start_label": "guessed",
+    "start_src": "02-safety/sections/31-stack-rules.md:347"
+   },
+   {
+    "value": "M-mule-place-yaw",
+    "means": "How far the two headings of the mule may differ. 10 degrees.",
+    "label": "proposed",
+    "why": "As M-mule-place.",
+    "unit": "rad",
+    "start": 0.175,
+    "start_label": "guessed",
+    "start_src": "02-safety/sections/31-stack-rules.md:347"
+   },
+   {
+    "value": "M-hover-cap",
+    "means": "Longest hover while a drone waits.",
+    "label": "decided",
+    "src": "07-executive/report.md:819",
+    "unit": "s",
+    "start": 120
+   },
+   {
+    "value": "M-slow",
+    "means": "After this time the app shows a model step as slow.",
+    "label": "proposed",
+    "why": "A decided number of the agent work without an id in this list.",
+    "unit": "s",
+    "start": 90,
+    "start_label": "inferred",
+    "start_src": "06-instance-agent/report.md:113"
+   },
+   {
+    "value": "M-quiet",
+    "means": "After this time a model counts as quiet.",
+    "label": "decided",
+    "src": "07-executive/report.md:820",
+    "unit": "s",
+    "start": 180
+   },
+   {
+    "value": "M-retry-signature",
+    "means": "Failures of the same approach before it is spent.",
+    "label": "decided",
+    "src": "07-executive/report.md:821",
+    "unit": "tries",
+    "start": 2
+   },
+   {
+    "value": "M-retry-family",
+    "means": "Failed approaches of one kind in a row before the kind is spent.",
+    "label": "decided",
+    "src": "07-executive/report.md:821",
+    "unit": "tries",
+    "start": 3
+   },
+   {
+    "value": "M-search-rounds",
+    "means": "Search rounds before \"no box\".",
+    "label": "decided",
+    "src": "07-executive/report.md:822",
+    "unit": "rounds",
+    "start": 2
+   },
+   {
+    "value": "M-budget-look-repeat",
+    "means": "Look-and-repeat cycles per mission.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:211",
+    "unit": "cycles",
+    "start": 2
+   },
+   {
+    "value": "M-budget-reorder",
+    "means": "Changes of the task order per mission.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:211-212",
+    "unit": "changes",
+    "start": 3
+   },
+   {
+    "value": "M-budget-look-again",
+    "means": "Extra looks per mission after an unknown outcome.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:211-212",
+    "unit": "looks",
+    "start": 1
+   },
+   {
+    "value": "M-deadline",
+    "means": "Deadline of a task: this many times its measured time. Passing it only shows the task as slow.",
+    "label": "draft",
+    "src": "07-executive/report.md:824",
+    "unit": "times",
+    "start": 2
+   },
+   {
+    "value": "M-agent-silent",
+    "means": "After this time without an event an agent or a gateway counts as silent.",
+    "label": "decided",
+    "src": "00-network/report.md:614",
+    "unit": "s",
+    "start": 3
+   },
+   {
+    "value": "M-link-lost",
+    "means": "After this time without a message a robot counts as cut off.",
+    "label": "decided",
+    "src": "00-network/report.md:616",
+    "unit": "s",
+    "start": 1
+   },
+   {
+    "value": "M-cancel-answer",
+    "means": "An agent answers a cancel within this time.",
+    "label": "decided",
+    "src": "00-network/report.md:549",
+    "unit": "s",
+    "start": 1
+   },
+   {
+    "value": "M-reconnect",
+    "means": "Time between tries to open an event stream again.",
+    "label": "draft",
+    "src": "00-network/report.md:590",
+    "unit": "s",
+    "start": 1
+   },
+   {
+    "value": "M-app-gone",
+    "means": "After this time without an open app the Executive suspends and stops the robots.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:146",
+    "unit": "s",
+    "start": 10
+   },
+   {
+    "value": "M-lease-motion",
+    "means": "How long the right to move lasts without renewal.",
+    "label": "proposed",
+    "why": "The lease needs an end, and no source gives a length.",
+    "unit": "s",
+    "start": 3,
+    "start_label": "guessed",
+    "start_src": "06-instance-agent/tracks/T10-executive-interface.md:32",
+    "note": "Renewed every 1 s with the heartbeat."
+   },
+   {
+    "value": "M-box-gap",
+    "means": "Smallest distance between two box centers.",
+    "label": "decided",
+    "src": "07-executive/report.md:828",
+    "unit": "m",
+    "start": 0.65
+   },
+   {
+    "value": "M-box-gap-band",
+    "means": "Band below M-box-gap where the operator is asked, in standard deviations of the distance.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:314",
+    "unit": "times sigma",
+    "start": 2
+   },
+   {
+    "value": "M-box-clear",
+    "means": "Smallest distance from a box to a wall or another object.",
+    "label": "decided",
+    "src": "07-executive/report.md:828",
+    "unit": "m",
+    "start": 0.5
+   },
+   {
+    "value": "M-walls",
+    "means": "Some wall or fixed object must stand within this distance of the search area.",
+    "label": "decided",
+    "src": "07-executive/report.md:828",
+    "unit": "m",
+    "start": 4
+   },
+   {
+    "value": "M-grid",
+    "means": "Three boxes count as a line when the middle one lies within this distance of the line through the other two.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:317",
+    "unit": "m",
+    "start": 0.1,
+    "start_label": "guessed",
+    "start_src": "07-executive/tracks/X4-predicates-goal-contract.md:317"
+   },
+   {
+    "value": "M-grid-gap",
+    "means": "A line of three boxes counts as a grid when its two gaps are equal within this distance.",
+    "label": "proposed",
+    "why": "The no-grid rule has two numbers, and one id holds one number.",
+    "unit": "m",
+    "start": 0.1,
+    "start_label": "guessed",
+    "start_src": "07-executive/tracks/X4-predicates-goal-contract.md:317"
+   },
+   {
+    "value": "M-outline",
+    "means": "Least difference between the outlines of rover and mule.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:319",
+    "unit": "m",
+    "start": 0.15
+   }
+  ]
+ },
+ "arena_rule": {
+  "what": "The layout rules the Executive tests before the binding flight and again in the picture.",
+  "values": [
+   {
+    "value": "count",
+    "means": "Exactly 6 boxes.",
+    "label": "decided",
+    "src": "07-executive/report.md:828",
+    "margin": "M-pts-min"
+   },
+   {
+    "value": "spacing",
+    "means": "Box centers are far enough apart.",
+    "label": "decided",
+    "src": "07-executive/report.md:828",
+    "margin": "M-box-gap"
+   },
+   {
+    "value": "clearance",
+    "means": "Every box is far enough from walls and other objects.",
+    "label": "decided",
+    "src": "07-executive/report.md:828",
+    "margin": "M-box-clear"
+   },
+   {
+    "value": "walls",
+    "means": "A wall or fixed object is near the search area.",
+    "label": "decided",
+    "src": "07-executive/report.md:828",
+    "margin": "M-walls"
+   },
+   {
+    "value": "no_grid",
+    "means": "The boxes do not stand in even rows.",
+    "label": "decided",
+    "src": "07-executive/report.md:828",
+    "margin": "M-grid"
+   },
+   {
+    "value": "one_view",
+    "means": "One hover sees all boxes and the rover.",
+    "label": "decided",
+    "src": "07-executive/report.md:828",
+    "margin": "M-px-min"
+   },
+   {
+    "value": "outlines_differ",
+    "means": "Rover and mule can be told apart from above.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:319",
+    "margin": "M-outline"
+   }
+  ]
+ },
+ "shared_resource": {
+  "what": "What only one holder may have at a time. The Executive owns all of them.",
+  "values": [
+   {
+    "value": "motion",
+    "means": "The right to move, one for the fleet. Driving, moving an arm, taking off, flying and landing by plan need it. A hover does not, and a stop, a hold and a forced landing never wait for it.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:62",
+    "grant_sent": true,
+    "ends": "expires, unless renewed",
+    "freed_by_lead": "proposed: only when the robot is latched and still"
+   },
+   {
+    "value": "mule_deck",
+    "means": "The right to work over the mule's deck. While it is held, the mule does not move.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:218",
+    "grant_sent": true,
+    "ends": "never by itself",
+    "freed_by_lead": "yes, with Release"
+   },
+   {
+    "value": "body",
+    "means": "One robot's body. It is held by the one live attempt of that robot, so no grant is sent.",
+    "label": "draft",
+    "src": "07-executive/tracks/R2-execution-allocation-handoffs.md:217-224",
+    "grant_sent": false,
+    "ends": "with the attempt"
+   },
+   {
+    "value": "home_base_slot",
+    "means": "A robot's place on the home base. It is claimed in the world store, so no grant is sent.",
+    "label": "draft",
+    "src": "07-executive/tracks/R2-execution-allocation-handoffs.md:217-224",
+    "grant_sent": false,
+    "ends": "with the claim"
+   }
+  ]
+ },
+ "suspend_cause": {
+  "what": "Why the mission is suspended. \"latch_causes\" are the gateway's words that lead to it. A lost map is not here: it ends the mission.",
+  "values": [
+   {
+    "value": "stop_all",
+    "means": "The operator pressed STOP ALL.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:107",
+    "seen_in": "gateway feed",
+    "latch_causes": [
+     "stop_all"
+    ],
+    "before_resume": "Re-arm every robot that the mission still needs."
+   },
+   {
+    "value": "robot_stop",
+    "means": "A person stopped one robot in the app.",
+    "label": "decided",
+    "src": "07-executive/report.md:621",
+    "seen_in": "gateway feed",
+    "latch_causes": [
+     "robot_stop"
+    ],
+    "before_resume": "Re-arm that robot."
+   },
+   {
+    "value": "physical_stop",
+    "means": "A red button or the drone's kill switch.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:107",
+    "seen_in": "gateway feed",
+    "latch_causes": [
+     "physical_stop"
+    ],
+    "before_resume": "Release the button, then re-arm."
+   },
+   {
+    "value": "safety_stop",
+    "means": "The robot or its gateway stopped by itself, or a drone came down without a plan.",
+    "label": "decided",
+    "src": "07-executive/report.md:623",
+    "seen_in": "gateway feed",
+    "latch_causes": [
+     "robot_fault",
+     "drone_down"
+    ],
+    "before_resume": "A person looks at the robot, then re-arms it."
+   },
+   {
+    "value": "manual",
+    "means": "A person took over the driving.",
+    "label": "decided",
+    "src": "07-executive/report.md:624",
+    "seen_in": "gateway feed, control mode",
+    "latch_causes": [],
+    "before_resume": "Hand the robot back."
+   },
+   {
+    "value": "app_gone",
+    "means": "No app was open for 10 s, so nobody could watch.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:146",
+    "seen_in": "the Executive's own count of open apps",
+    "latch_causes": [
+     "app_gone"
+    ],
+    "before_resume": "Open the app and re-arm every robot that the mission still needs."
+   },
+   {
+    "value": "link_lost",
+    "means": "A robot's Wi-Fi link is lost.",
+    "label": "decided",
+    "src": [
+     "07-executive/lead-answers.md:107",
+     "00-network/report.md:616"
+    ],
+    "seen_in": "gateway feed",
+    "latch_causes": [
+     "link_lost"
+    ],
+    "before_resume": "The link is back; re-arm that robot."
+   },
+   {
+    "value": "agent_down",
+    "means": "An agent's program died or restarted.",
+    "label": "decided",
+    "src": "00-network/report.md:613",
+    "seen_in": "event stream",
+    "latch_causes": [],
+    "before_resume": "The agent has said hello again."
+   },
+   {
+    "value": "agent_silent",
+    "means": "An agent sent no event for 3 s.",
+    "label": "decided",
+    "src": "00-network/report.md:614",
+    "seen_in": "event stream",
+    "latch_causes": [],
+    "before_resume": "The agent has said hello again."
+   },
+   {
+    "value": "gateway_down",
+    "means": "A gateway died, hangs or restarted.",
+    "label": "decided",
+    "src": "00-network/report.md:617",
+    "seen_in": "gateway feed",
+    "latch_causes": [
+     "gateway_start"
+    ],
+    "before_resume": "The gateway is back; re-arm that robot."
+   },
+   {
+    "value": "model_outage",
+    "means": "The planner gave no answer for 3 minutes, or an agent's model gave none for 3 minutes and again none after the one repeat.",
+    "label": "decided",
+    "src": "07-executive/report.md:626",
+    "seen_in": "agent status failed with MODEL_OUTAGE, or the planner call",
+    "latch_causes": [],
+    "before_resume": "The model answers again."
+   },
+   {
+    "value": "executive_restart",
+    "means": "The Executive itself restarted.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:107",
+    "seen_in": "the mission log at start-up",
+    "latch_causes": [],
+    "before_resume": "Every agent has answered for its attempts."
+   },
+   {
+    "value": "person_step",
+    "means": "A person must do something that is not in the approved plan.",
+    "label": "decided",
+    "src": [
+     "07-executive/report.md:635",
+     "08-hive-app/report.md:401"
+    ],
+    "seen_in": "the operator, or recovery",
+    "latch_causes": [],
+    "before_resume": "The person step is done."
+   },
+   {
+    "value": "lead_hold",
+    "means": "The lead pressed \"Hold and ask me\".",
+    "label": "proposed",
+    "why": "The route /api/exec/mission/suspend had no cause to write down.",
+    "seen_in": "the app",
+    "latch_causes": [],
+    "before_resume": "Nothing. Press Resume or End."
+   },
+   {
+    "value": "failure",
+    "means": "A task failed with a code of the class robot_health or hive_fault. The recovery row before it holds the code.",
+    "label": "proposed",
+    "why": "These two classes suspend the mission, and no cause fitted a dead sensor or a full disk.",
+    "seen_in": "agent status, or the Executive itself",
+    "latch_causes": [],
+    "before_resume": "A person has dealt with the cause."
+   }
+  ]
+ },
+ "model_state": {
+  "what": "How the agent's model is doing.",
+  "values": [
+   {
+    "value": "ok",
+    "means": "It answers in time.",
+    "label": "decided",
+    "src": "00-network/report.md:586"
+   },
+   {
+    "value": "slow",
+    "means": "The running call is older than M-slow. Shown, nothing else.",
+    "label": "decided",
+    "src": "00-network/report.md:586"
+   },
+   {
+    "value": "quiet",
+    "means": "No complete answer for M-quiet. The robot holds.",
+    "label": "decided",
+    "src": "00-network/report.md:586"
+   }
+  ]
+ },
+ "model_job": {
+  "what": "The jobs that an AI model does in Hive. Each job has one model, and no second one behind it.",
+  "values": [
+   {
+    "value": "decide",
+    "means": "Drives one robot: reads the snapshot and picks the next action.",
+    "label": "decided",
+    "src": "08-hive-app/report.md:558"
+   },
+   {
+    "value": "look",
+    "means": "Answers the agent's question about a picture.",
+    "label": "decided",
+    "src": "08-hive-app/report.md:558"
+   },
+   {
+    "value": "veto",
+    "means": "Answers one yes-or-no question at a grasp, a release, a placing or a done claim. It can only object.",
+    "label": "decided",
+    "src": "08-hive-app/report.md:558"
+   },
+   {
+    "value": "done_judge",
+    "means": "A model from another maker looks at a whole task that is said to be done. It can only object.",
+    "label": "decided",
+    "src": "08-hive-app/report.md:558"
+   },
+   {
+    "value": "planner",
+    "means": "Turns the lead's sentence into a plan.",
+    "label": "decided",
+    "src": "08-hive-app/report.md:559"
+   },
+   {
+    "value": "cloud_perception",
+    "means": "Points at things in a picture when the other filters cannot. Google's model for now. Off until somebody's consent is recorded.",
+    "label": "decided",
+    "src": "08-hive-app/report.md:560"
+   },
+   {
+    "value": "code_reader",
+    "means": "Reads a robot's code for the Composer.",
+    "label": "decided",
+    "src": "08-hive-app/report.md:561"
+   },
+   {
+    "value": "code_checker",
+    "means": "A model from another maker that checks what the reader found.",
+    "label": "decided",
+    "src": "08-hive-app/report.md:561"
+   },
+   {
+    "value": "prompt_writer",
+    "means": "Writes the text about its body that an agent starts with.",
+    "label": "decided",
+    "src": "08-hive-app/report.md:561"
+   }
+  ]
+ },
+ "model_place": {
+  "what": "Where a model runs.",
+  "values": [
+   {
+    "value": "campus",
+    "means": "On Virginia Tech's servers.",
+    "label": "decided",
+    "src": "08-hive-app/report.md:568"
+   },
+   {
+    "value": "cloud",
+    "means": "At a company, over the internet.",
+    "label": "decided",
+    "src": "08-hive-app/report.md:568"
+   },
+   {
+    "value": "desktop",
+    "means": "On the team's own graphics card. Perception only.",
+    "label": "decided",
+    "src": "08-hive-app/report.md:568"
+   }
+  ]
+ },
+ "call_result": {
+  "what": "How one call to a model ended.",
+  "values": [
+   {
+    "value": "answered",
+    "means": "A complete answer that can be read.",
+    "label": "decided",
+    "src": "06-instance-agent/report.md:113"
+   },
+   {
+    "value": "unreadable",
+    "means": "An answer that does not have the asked form. It counts as failed.",
+    "label": "proposed",
+    "why": "The chart asks the model again after an answer that cannot be read; the record must tell this from silence."
+   },
+   {
+    "value": "quiet",
+    "means": "No complete answer for M-quiet.",
+    "label": "decided",
+    "src": "06-instance-agent/report.md:709"
+   },
+   {
+    "value": "refused",
+    "means": "The service said no: too many calls at once, a wrong key, or a request that it does not take.",
+    "label": "proposed",
+    "why": "The campus service refuses above its limits; that is no fault of the model."
+   },
+   {
+    "value": "dropped",
+    "means": "Hive no longer needed it: a stop, a suspend or a cancel came first.",
+    "label": "proposed",
+    "why": "An answer from before a stop must never move a robot, and the record must say why nothing came of it."
+   }
+  ]
+ },
+ "yield_state": {
+  "what": "Where a robot stands in making way for another. Not used in the first demo.",
+  "values": [
+   {
+    "value": "none",
+    "means": "No conflict.",
+    "label": "draft",
+    "src": "00-network/report.md:586"
+   },
+   {
+    "value": "paused",
+    "means": "It was moving and waits because another robot is in its way.",
+    "label": "proposed",
+    "why": "The network page has a field \"yield status\" without words for it."
+   },
+   {
+    "value": "asked_to_move",
+    "means": "It stands in the way and waits for the right to move.",
+    "label": "proposed",
+    "why": "As above."
+   },
+   {
+    "value": "stuck",
+    "means": "Two moves did not clear the conflict. The lead is asked.",
+    "label": "proposed",
+    "why": "As above. The chart limits it to two moves per conflict."
+   }
+  ]
+ },
+ "hand_up_kind": {
+  "what": "Why the agent hands something up.",
+  "values": [
+   {
+    "value": "retriable",
+    "means": "It failed, but the Executive could still help. May I try again?",
+    "label": "decided",
+    "src": "00-network/report.md:567"
+   },
+   {
+    "value": "unsure",
+    "means": "It does not know enough and has looked already.",
+    "label": "decided",
+    "src": "00-network/report.md:568"
+   },
+   {
+    "value": "awaiting_grant",
+    "means": "It waits for a right, such as the deck.",
+    "label": "decided",
+    "src": "00-network/report.md:569"
+   },
+   {
+    "value": "failed",
+    "means": "It gave up. No answer is expected.",
+    "label": "decided",
+    "src": "00-network/report.md:566"
+   }
+  ]
+ },
+ "question_kind": {
+  "what": "What an agent asks. \"settled_by\" says who answers first: code gives a right or an answer, look means code sends an observe task and answers from the new facts, model may answer only when nothing irreversible follows, lead is a person. If a hand-up says that a grasp, a release or a place comes next, only a look or the lead may settle it. If a look does not settle it, the lead is asked.",
+  "values": [
+   {
+    "value": "need_right",
+    "means": "I need the deck or the right to move.",
+    "label": "decided",
+    "src": "07-executive/report.md:505",
+    "settled_by": "code"
+   },
+   {
+    "value": "which_object",
+    "means": "More than one object fits.",
+    "label": "proposed",
+    "why": "The hand-up rules give the order code, model, lead (07-executive/report.md:504-508). This list applies it to the triggers of the unsure state.",
+    "settled_by": "look"
+   },
+   {
+    "value": "result_not_seen",
+    "means": "I acted and cannot see the result.",
+    "label": "proposed",
+    "why": "The hand-up rules give the order code, model, lead (07-executive/report.md:504-508). This list applies it to the triggers of the unsure state.",
+    "settled_by": "look"
+   },
+   {
+    "value": "facts_disagree",
+    "means": "Two sources say different things.",
+    "label": "decided",
+    "src": "07-executive/report.md:505",
+    "settled_by": "look"
+   },
+   {
+    "value": "fact_too_weak",
+    "means": "A key fact is too old, too uncertain or was seen only once.",
+    "label": "proposed",
+    "why": "The hand-up rules give the order code, model, lead (07-executive/report.md:504-508). This list applies it to the triggers of the unsure state.",
+    "settled_by": "look"
+   },
+   {
+    "value": "cannot_see_it",
+    "means": "This body cannot observe the goal at all.",
+    "label": "proposed",
+    "why": "The hand-up rules give the order code, model, lead (07-executive/report.md:504-508). This list applies it to the triggers of the unsure state.",
+    "settled_by": "look"
+   },
+   {
+    "value": "where_next",
+    "means": "My search area is done, or my way is blocked twice. Where next?",
+    "label": "draft",
+    "src": "07-executive/report.md:506",
+    "settled_by": "model"
+   },
+   {
+    "value": "try_again",
+    "means": "My tries for this approach are spent. May I go on?",
+    "label": "decided",
+    "src": "00-network/report.md:567",
+    "settled_by": "lead"
+   },
+   {
+    "value": "judge_picture",
+    "means": "Someone must look at a picture.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:200",
+    "settled_by": "lead"
+   },
+   {
+    "value": "other",
+    "means": "None of these.",
+    "label": "proposed",
+    "why": "An open case must go to a person and not be forced into a wrong word.",
+    "settled_by": "lead"
+   }
+  ]
+ },
+ "answer_kind": {
+  "what": "What the Executive answers to a hand-up.",
+  "values": [
+   {
+    "value": "retry",
+    "means": "Try again. The tries already spent stay spent, plus the extra tries named in the answer.",
+    "label": "decided",
+    "src": "00-network/report.md:550"
+   },
+   {
+    "value": "give_up",
+    "means": "Stop and report failed.",
+    "label": "decided",
+    "src": "00-network/report.md:550"
+   },
+   {
+    "value": "clarify",
+    "means": "Here is the missing fact. Take a fresh snapshot and go on.",
+    "label": "decided",
+    "src": "00-network/report.md:550"
+   },
+   {
+    "value": "grant_ref",
+    "means": "The right is granted, under this grant id.",
+    "label": "decided",
+    "src": "00-network/report.md:550"
+   }
+  ]
+ },
+ "answered_by": {
+  "what": "Who gave an answer or approved a plan.",
+  "values": [
+   {
+    "value": "code",
+    "means": "Code, from facts.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:56"
+   },
+   {
+    "value": "model",
+    "means": "The Executive's model, only for reversible choices and only from facts.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:56"
+   },
+   {
+    "value": "lead",
+    "means": "A person, with a name.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:56"
+   },
+   {
+    "value": "envelope",
+    "means": "Code, because the operator allowed this kind of change at approval.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:23"
+   }
+  ]
+ },
+ "envelope_class": {
+  "what": "Kinds of change the operator may allow in advance. A change that fits none of them always asks. \"budget\" is the margin that limits it. A pilot-ready step, a battery change, a look or a landing that a repair needs comes with its class and does not suspend the mission (proposed).",
+  "values": [
+   {
+    "value": "next_stage",
+    "means": "The next stage runs exactly as previewed.",
+    "label": "decided",
+    "src": "07-executive/report.md:340",
+    "default": "on",
+    "budget": "none"
+   },
+   {
+    "value": "extra_look",
+    "means": "One more look, added to the plan, by a robot and in an area already in the mission.",
+    "label": "decided",
+    "src": "07-executive/report.md:341",
+    "default": "on",
+    "budget": "M-budget-look-again"
+   },
+   {
+    "value": "repeat_after_look",
+    "means": "Steps repeat after a fresh look: same goal, object, robots, kinds of skill and areas.",
+    "label": "decided",
+    "src": "07-executive/report.md:342",
+    "default": "the operator chooses",
+    "budget": "M-budget-look-repeat"
+   },
+   {
+    "value": "other_robot_looks",
+    "means": "A look that is already in the plan goes to another robot of the mission.",
+    "label": "decided",
+    "src": "07-executive/report.md:343",
+    "default": "the operator chooses",
+    "budget": "M-budget-look-again"
+   },
+   {
+    "value": "reorder",
+    "means": "Only the order of the tasks changes, because a robot is busy or in the way.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:216",
+    "default": "always on",
+    "budget": "M-budget-reorder"
+   }
+  ]
+ },
+ "refusal": {
+  "what": "Why the Executive refuses a call from the app or the Composer. It comes with HTTP 409.",
+  "values": [
+   {
+    "value": "plan_changed",
+    "means": "The plan or one of its inputs changed since it was shown. A new one comes.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:272"
+   },
+   {
+    "value": "mission_running",
+    "means": "Version 1 runs one mission at a time.",
+    "label": "proposed",
+    "why": "The Executive's routes refuse for these reasons in the chart; the drafts give only an HTTP code."
+   },
+   {
+    "value": "calibration_running",
+    "means": "The Composer holds the right to move.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:251"
+   },
+   {
+    "value": "wrong_state",
+    "means": "The mission is not in a state where this can be done.",
+    "label": "proposed",
+    "why": "The Executive's routes refuse for these reasons in the chart; the drafts give only an HTTP code."
+   },
+   {
+    "value": "robot_not_ready",
+    "means": "A robot the plan needs is not re-armed, not live or not in agent mode.",
+    "label": "proposed",
+    "why": "The Executive's routes refuse for these reasons in the chart; the drafts give only an HTTP code."
+   },
+   {
+    "value": "map_lost",
+    "means": "The rover's map session changed. The mission can only end.",
+    "label": "decided",
+    "src": "07-executive/report.md:675"
+   },
+   {
+    "value": "drone_in_air",
+    "means": "The drone is neither on the ground nor with the pilot.",
+    "label": "proposed",
+    "why": "The Executive's routes refuse for these reasons in the chart; the drafts give only an HTTP code."
+   },
+   {
+    "value": "person_on_floor",
+    "means": "A person step is open, so nobody gets the right to move.",
+    "label": "proposed",
+    "why": "The Executive's routes refuse for these reasons in the chart; the drafts give only an HTTP code."
+   },
+   {
+    "value": "not_safe_to_free",
+    "means": "The robot that holds the right is not latched and still, so the right stays with it.",
+    "label": "proposed",
+    "why": "The Executive's routes refuse for these reasons in the chart; the drafts give only an HTTP code."
+   },
+   {
+    "value": "planner_down",
+    "means": "The planner model does not answer.",
+    "label": "proposed",
+    "why": "The Executive's routes refuse for these reasons in the chart; the drafts give only an HTTP code."
+   },
+   {
+    "value": "check_failed",
+    "means": "The fixed test steps failed with this model. The job keeps the model it had.",
+    "label": "proposed",
+    "why": "The Models page needs an answer when a choice is not allowed; no source names one."
+   },
+   {
+    "value": "model_not_allowed",
+    "means": "This address has no key of its own on the desktop, so nothing is sent there.",
+    "label": "proposed",
+    "why": "The Models page needs an answer when a choice is not allowed; no source names one."
+   }
+  ]
+ },
+ "log_event": {
+  "what": "What the mission log records. \"write: before\" means the row is on disk before the Executive acts. \"message\" is the message that stands inside the event.",
+  "values": [
+   {
+    "value": "executive_started",
+    "means": "The Executive started or restarted.",
+    "label": "decided",
+    "src": "07-executive/report.md:838",
+    "write": "after",
+    "message": "none"
+   },
+   {
+    "value": "mission_created",
+    "means": "The operator typed a goal.",
+    "label": "decided",
+    "src": "07-executive/report.md:838",
+    "write": "before",
+    "message": "hive.mission_request/v1"
+   },
+   {
+    "value": "operator_message",
+    "means": "The operator sent guidance during the mission.",
+    "label": "proposed",
+    "why": "A step of the chart that a replay must be able to show, and that has no event yet.",
+    "write": "after",
+    "message": "hive.operator_message/v1"
+   },
+   {
+    "value": "question_asked",
+    "means": "The operator was asked something about the goal.",
+    "label": "proposed",
+    "why": "A step of the chart that a replay must be able to show, and that has no event yet.",
+    "write": "before",
+    "message": "hive.question/v1"
+   },
+   {
+    "value": "question_answered",
+    "means": "The operator answered.",
+    "label": "proposed",
+    "why": "A step of the chart that a replay must be able to show, and that has no event yet.",
+    "write": "after",
+    "message": "hive.question_answer/v1"
+   },
+   {
+    "value": "plan_proposed",
+    "means": "A plan passed its check.",
+    "label": "decided",
+    "src": "07-executive/report.md:838",
+    "write": "before",
+    "message": "hive.plan/v1"
+   },
+   {
+    "value": "plan_approved",
+    "means": "A person or the envelope decided on a plan: approved, rejected or sent back.",
+    "label": "decided",
+    "src": "07-executive/report.md:838",
+    "write": "before",
+    "message": "hive.approval/v1"
+   },
+   {
+    "value": "arena_checked",
+    "means": "The floor layout was tested.",
+    "label": "proposed",
+    "why": "A step of the chart that a replay must be able to show, and that has no event yet.",
+    "write": "before",
+    "message": "hive.arena_report/v1"
+   },
+   {
+    "value": "dispatch_intent",
+    "means": "A goal is about to be sent.",
+    "label": "decided",
+    "src": "07-executive/report.md:838",
+    "write": "before",
+    "message": "hive.goal/v1"
+   },
+   {
+    "value": "dispatch_receipt",
+    "means": "The agent took or refused the goal.",
+    "label": "decided",
+    "src": "07-executive/report.md:838",
+    "write": "after",
+    "message": "hive.status/v1"
+   },
+   {
+    "value": "agent_event",
+    "means": "An agent reported a change of state. Heartbeats are not logged. While the mission is suspended such a report starts no recovery.",
+    "label": "decided",
+    "src": "07-executive/report.md:838",
+    "write": "after",
+    "message": "hive.status/v1"
+   },
+   {
+    "value": "model_checked",
+    "means": "A model got its fixed test steps: at the start of a session, or because a person tested or picked it. When the service put a new version behind the name and the check passed, the approved plan stands.",
+    "label": "decided",
+    "src": "07-executive/report.md:446",
+    "write": "after",
+    "message": "hive.model_slot/v1"
+   },
+   {
+    "value": "proof",
+    "means": "A proof was made or accepted.",
+    "label": "decided",
+    "src": "07-executive/report.md:838",
+    "write": "before",
+    "message": "hive.proof/v1"
+   },
+   {
+    "value": "answered",
+    "means": "A hand-up got its answer.",
+    "label": "proposed",
+    "why": "A step of the chart that a replay must be able to show, and that has no event yet.",
+    "write": "before",
+    "message": "hive.answer/v1"
+   },
+   {
+    "value": "recovery",
+    "means": "A failure got its class, and code picked the next step.",
+    "label": "proposed",
+    "why": "A step of the chart that a replay must be able to show, and that has no event yet.",
+    "write": "before",
+    "message": "none",
+    "note": "Without reason and class nothing failed: the work waits, and the words ask the lead how to go on. For example after a changed plan was rejected."
+   },
+   {
+    "value": "person_step",
+    "means": "A person step was shown, done or could not be done.",
+    "label": "proposed",
+    "why": "A step of the chart that a replay must be able to show, and that has no event yet.",
+    "write": "after",
+    "message": "none",
+    "note": "With operator_name: the person pressed Done. Without it: the card was shown, or the person cannot do the step. Then the words say so, and a suspended row follows."
+   },
+   {
+    "value": "grant",
+    "means": "A right is about to be given.",
+    "label": "decided",
+    "src": "07-executive/report.md:838",
+    "write": "before",
+    "message": "hive.grant/v1"
+   },
+   {
+    "value": "revoke",
+    "means": "A right is about to be taken back.",
+    "label": "decided",
+    "src": "07-executive/report.md:838",
+    "write": "before",
+    "message": "none"
+   },
+   {
+    "value": "released",
+    "means": "The holder reported that it gave a right back, or the lead freed it.",
+    "label": "decided",
+    "src": "07-executive/report.md:838",
+    "write": "after",
+    "message": "none"
+   },
+   {
+    "value": "cancel_intent",
+    "means": "A cancel is about to be sent.",
+    "label": "decided",
+    "src": "07-executive/report.md:837",
+    "write": "before",
+    "message": "hive.cancel/v1"
+   },
+   {
+    "value": "stop_seen",
+    "means": "A gateway reported a latch, or a further cause came while the mission was suspended.",
+    "label": "decided",
+    "src": "07-executive/report.md:838",
+    "write": "after",
+    "message": "none"
+   },
+   {
+    "value": "suspended",
+    "means": "The mission is suspended, with its cause.",
+    "label": "decided",
+    "src": "07-executive/report.md:838",
+    "write": "before",
+    "message": "none"
+   },
+   {
+    "value": "rearm_seen",
+    "means": "A gateway reported a robot armed again, and by whom.",
+    "label": "decided",
+    "src": "07-executive/report.md:838",
+    "write": "after",
+    "message": "none"
+   },
+   {
+    "value": "handed_back",
+    "means": "A person gave a robot back to its agent after driving or flying it.",
+    "label": "proposed",
+    "why": "The log must stamp a name on hand-backs, and no row existed for one.",
+    "write": "after",
+    "message": "none"
+   },
+   {
+    "value": "resume_requested",
+    "means": "The lead pressed Resume.",
+    "label": "decided",
+    "src": "07-executive/report.md:838",
+    "write": "after",
+    "message": "none"
+   },
+   {
+    "value": "fresh_look",
+    "means": "The looks after Resume are in.",
+    "label": "decided",
+    "src": "07-executive/report.md:838",
+    "write": "after",
+    "message": "none"
+   },
+   {
+    "value": "replan_approved",
+    "means": "The lead approved the plan made after Resume.",
+    "label": "decided",
+    "src": "07-executive/report.md:838",
+    "write": "before",
+    "message": "hive.approval/v1"
+   },
+   {
+    "value": "ending",
+    "means": "The end checklist began.",
+    "label": "decided",
+    "src": "07-executive/report.md:838",
+    "write": "before",
+    "message": "none"
+   },
+   {
+    "value": "ended",
+    "means": "The last row: end reason and the result of each end point.",
+    "label": "decided",
+    "src": "07-executive/report.md:838",
+    "write": "after",
+    "message": "none"
+   }
+  ]
+ },
+ "end_point": {
+  "what": "The end checklist. Sensor data decides each point, not the command that was sent.",
+  "values": [
+   {
+    "value": "robots_still",
+    "means": "Every robot stands still.",
+    "label": "decided",
+    "src": "07-executive/report.md:654"
+   },
+   {
+    "value": "drone_down",
+    "means": "The drone is on the ground, or the pilot has it.",
+    "label": "decided",
+    "src": "07-executive/report.md:655"
+   },
+   {
+    "value": "load_safe",
+    "means": "An arm with a load holds it.",
+    "label": "decided",
+    "src": "07-executive/report.md:656"
+   },
+   {
+    "value": "box_state",
+    "means": "It is known where the box is.",
+    "label": "decided",
+    "src": "07-executive/report.md:657"
+   },
+   {
+    "value": "rights_back",
+    "means": "Every right is given back.",
+    "label": "decided",
+    "src": "07-executive/report.md:658"
+   },
+   {
+    "value": "attempts_closed",
+    "means": "Every attempt has ended or is marked unknown.",
+    "label": "decided",
+    "src": "07-executive/report.md:659"
+   },
+   {
+    "value": "tasks_closed",
+    "means": "Every waiting task is marked skipped.",
+    "label": "decided",
+    "src": "07-executive/report.md:660"
+   },
+   {
+    "value": "poses_written",
+    "means": "The last place of each robot is written down.",
+    "label": "decided",
+    "src": "07-executive/report.md:661"
+   },
+   {
+    "value": "log_saved",
+    "means": "The mission log is saved.",
+    "label": "decided",
+    "src": "07-executive/report.md:662"
+   },
+   {
+    "value": "world_saved",
+    "means": "The map and the world store are saved.",
+    "label": "decided",
+    "src": "07-executive/report.md:663"
+   },
+   {
+    "value": "recording_closed",
+    "means": "The recording is closed.",
+    "label": "decided",
+    "src": "07-executive/report.md:664"
+   },
+   {
+    "value": "files_copied",
+    "means": "Export and command files are in the mission folder.",
+    "label": "decided",
+    "src": "07-executive/report.md:665"
+   },
+   {
+    "value": "agents_told",
+    "means": "Every agent knows that the mission is over.",
+    "label": "decided",
+    "src": "07-executive/report.md:666"
+   },
+   {
+    "value": "arena_handed_back",
+    "means": "A person was asked to clear the floor.",
+    "label": "decided",
+    "src": "07-executive/report.md:667"
+   }
+  ]
+ },
+ "end_result": {
+  "what": "How one point of the end checklist came out.",
+  "values": [
+   {
+    "value": "done",
+    "means": "Shown by sensor data or by the file.",
+    "label": "decided",
+    "src": "07-executive/report.md:653"
+   },
+   {
+    "value": "needs_person",
+    "means": "A person must do it.",
+    "label": "decided",
+    "src": "07-executive/report.md:653"
+   },
+   {
+    "value": "unknown",
+    "means": "It cannot be shown. A person checks it.",
+    "label": "decided",
+    "src": "07-executive/report.md:653"
+   }
+  ]
+ }
+}

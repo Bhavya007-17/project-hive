@@ -1,0 +1,36 @@
+{
+ "schema": "hive.filter_card/v1",
+ "filter_id": "deck_view",
+ "version": "1.0",
+ "title": "Finds a deck or a place spot in a gray wrist picture by its measured outline and says whether it is empty.",
+ "made_of": "plain",
+ "trigger": [
+  "on_demand"
+ ],
+ "reads": [
+  "mono_camera"
+ ],
+ "writes": [
+  "pose",
+  "absence"
+ ],
+ "properties": [
+  "pose",
+  "presence"
+ ],
+ "takes_words": false,
+ "timeout_s": 1,
+ "calibrations": [
+  {
+   "calibration_id": "wrist_surface_01",
+   "robot_id": "rover-01",
+   "stream": "wrist_camera",
+   "words": "deck",
+   "real": true,
+   "min_score_suggest": 0.5,
+   "min_score_prove": 0.9,
+   "recall": 0.95,
+   "file": "calibration/wrist_surface_01.json"
+  }
+ ]
+}

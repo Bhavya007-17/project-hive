@@ -1,0 +1,424 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.log_event/v1",
+ "title": "Mission log event",
+ "description": "One row of the mission log. The log is the only record from which the Executive rebuilds a mission after a restart. The app, the recorder and the replay read the same rows.",
+ "x-from": [
+  "executive.log"
+ ],
+ "x-to": [
+  "app.replay",
+  "perception.record",
+  "app.live"
+ ],
+ "x-carrier": "GET /api/exec/events; topic /hive/executive/events; the log file of the mission",
+ "x-label": "decided",
+ "x-src": "07-executive/report.md:837-838",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "mission_id",
+  "seq",
+  "at",
+  "event",
+  "words"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.log_event/v1"
+  },
+  "mission_id": {
+   "type": "string",
+   "pattern": "^m[0-9]+$",
+   "description": "The mission.",
+   "x-label": "draft",
+   "x-src": "07-executive/report.md:826"
+  },
+  "seq": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "Goes up by one with each row. After a gap in the stream, ask from the last one.",
+   "x-label": "decided",
+   "x-src": "07-executive/report.md:835-838"
+  },
+  "at": {
+   "type": "number",
+   "minimum": 1600000000,
+   "description": "When it was written.",
+   "x-label": "proposed",
+   "x-why": "The routes name no time field; a reader needs it to tell an old message from a new one."
+  },
+  "event": {
+   "type": "string",
+   "x-list": "executive:log_event",
+   "description": "What happened.",
+   "x-label": "draft",
+   "x-src": "07-executive/report.md:838"
+  },
+  "words": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 300,
+   "description": "One sentence for the app.",
+   "x-label": "decided",
+   "x-src": "CLAUDE.md, the idea: Safety"
+  },
+  "attempt_id": {
+   "type": "string",
+   "pattern": "^m[0-9]+\\.r[0-9]+\\.t[0-9]+\\.a[0-9]+$",
+   "description": "The attempt it is about.",
+   "x-label": "draft",
+   "x-src": "07-executive/report.md:838"
+  },
+  "task_id": {
+   "type": "string",
+   "pattern": "^t[0-9]+$",
+   "description": "The task it is about.",
+   "x-label": "draft",
+   "x-src": "07-executive/report.md:838"
+  },
+  "robot_id": {
+   "type": "string",
+   "pattern": "^[a-z]+-[0-9]{2}$",
+   "description": "The robot it is about. When a robot steps aside, it is that robot; the words name the one that waits.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:23"
+  },
+  "reason": {
+   "type": "string",
+   "x-list": "executive:reason_code",
+   "description": "The code of the failure, or why a task was cancelled. A recovery row leaves it out, with class, when nothing failed and the words only ask the lead.",
+   "x-label": "decided",
+   "x-src": "07-executive/report.md:491"
+  },
+  "class": {
+   "type": "string",
+   "x-list": "executive:recovery_class",
+   "description": "For recovery: the class of the reason.",
+   "x-label": "decided",
+   "x-src": "07-executive/report.md:491"
+  },
+  "cause": {
+   "type": "string",
+   "x-list": "executive:suspend_cause",
+   "description": "For suspended and stop_seen.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:107"
+  },
+  "grant_id": {
+   "type": "string",
+   "pattern": "^(motion|mule_deck)-[0-9]+$",
+   "description": "For grant, revoke and released.",
+   "x-label": "draft",
+   "x-src": "07-executive/report.md:838"
+  },
+  "observation_ids": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^o[0-9]+$"
+   },
+   "description": "For fresh_look, arena_checked and recovery: the looks that the row rests on.",
+   "x-label": "draft",
+   "x-src": "07-executive/report.md:838"
+  },
+  "decided_by": {
+   "type": "string",
+   "x-list": "executive:answered_by",
+   "description": "For plan_approved, answered and recovery.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:56"
+  },
+  "operator_name": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 60,
+   "description": "The person, when one acted. Left out when code applied a plan; the approval in message then has the name \"envelope\".",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:46"
+  },
+  "end_reason": {
+   "type": "string",
+   "x-list": "executive:end_reason",
+   "description": "On ending and ended.",
+   "x-label": "draft",
+   "x-src": "07-executive/report.md:838"
+  },
+  "points": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "point",
+     "result"
+    ],
+    "properties": {
+     "point": {
+      "type": "string",
+      "x-list": "executive:end_point",
+      "description": "The point.",
+      "x-label": "draft",
+      "x-src": "07-executive/tracks/X5-stop-resume-abort.md:213"
+     },
+     "result": {
+      "type": "string",
+      "x-list": "executive:end_result",
+      "description": "Its result.",
+      "x-label": "draft",
+      "x-src": "07-executive/tracks/X5-stop-resume-abort.md:213"
+     },
+     "words": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "What a person must do.",
+      "x-label": "draft",
+      "x-src": "07-executive/tracks/X5-stop-resume-abort.md:213"
+     }
+    }
+   },
+   "maxItems": 14,
+   "description": "For ended.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X5-stop-resume-abort.md:213"
+  },
+  "message": {
+   "type": "object",
+   "description": "The whole message named for this event in the list.",
+   "x-label": "decided",
+   "x-src": "07-executive/report.md:837",
+   "x-note": "Any message of these pages. Its first field says which; the reader checks it against that schema."
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "event": {
+      "type": "string",
+      "enum": [
+       "suspended"
+      ],
+      "description": "What happened.",
+      "x-label": "draft",
+      "x-src": "07-executive/report.md:838"
+     }
+    },
+    "required": [
+     "event"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "required": [
+     "cause"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "event": {
+      "type": "string",
+      "enum": [
+       "ended"
+      ],
+      "description": "What happened.",
+      "x-label": "draft",
+      "x-src": "07-executive/report.md:838"
+     }
+    },
+    "required": [
+     "event"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "required": [
+     "end_reason",
+     "points"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "event": {
+      "type": "string",
+      "enum": [
+       "recovery"
+      ],
+      "description": "What happened.",
+      "x-label": "draft",
+      "x-src": "07-executive/report.md:838"
+     }
+    },
+    "required": [
+     "event"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "required": [
+     "decided_by"
+    ],
+    "dependentRequired": {
+     "reason": [
+      "class"
+     ],
+     "class": [
+      "reason"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "event": {
+      "type": "string",
+      "enum": [
+       "grant",
+       "revoke",
+       "released"
+      ],
+      "description": "What happened.",
+      "x-label": "draft",
+      "x-src": "07-executive/report.md:838"
+     }
+    },
+    "required": [
+     "event"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "required": [
+     "grant_id"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "event": {
+      "type": "string",
+      "enum": [
+       "dispatch_intent",
+       "plan_proposed",
+       "plan_approved",
+       "proof",
+       "agent_event"
+      ],
+      "description": "What happened.",
+      "x-label": "draft",
+      "x-src": "07-executive/report.md:838"
+     }
+    },
+    "required": [
+     "event"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "required": [
+     "message"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "event": {
+      "type": "string",
+      "enum": [
+       "stop_seen"
+      ],
+      "description": "What happened.",
+      "x-label": "draft",
+      "x-src": "07-executive/report.md:838"
+     }
+    },
+    "required": [
+     "event"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "required": [
+     "cause",
+     "robot_id"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "event": {
+      "type": "string",
+      "enum": [
+       "rearm_seen",
+       "handed_back"
+      ],
+      "description": "What happened.",
+      "x-label": "draft",
+      "x-src": "07-executive/report.md:838"
+     }
+    },
+    "required": [
+     "event"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "required": [
+     "robot_id",
+     "operator_name"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "event": {
+      "type": "string",
+      "enum": [
+       "suspended"
+      ],
+      "description": "What happened.",
+      "x-label": "draft",
+      "x-src": "07-executive/report.md:838"
+     },
+     "cause": {
+      "type": "string",
+      "description": "For suspended and stop_seen.",
+      "x-label": "decided",
+      "x-src": "07-executive/lead-answers.md:107",
+      "enum": [
+       "robot_stop",
+       "physical_stop",
+       "safety_stop",
+       "manual",
+       "link_lost",
+       "agent_down",
+       "agent_silent",
+       "gateway_down"
+      ]
+     }
+    },
+    "required": [
+     "event",
+     "cause"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "required": [
+     "robot_id"
+    ]
+   }
+  }
+ ]
+}

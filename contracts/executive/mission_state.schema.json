@@ -1,0 +1,444 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.mission_state/v1",
+ "title": "State of the mission",
+ "description": "All the app needs to draw the mission after opening or reloading. After that it follows the events from last_event on.",
+ "x-from": [
+  "executive.track",
+  "executive.goal",
+  "executive.approve",
+  "executive.done"
+ ],
+ "x-to": [
+  "app.live",
+  "app.mission"
+ ],
+ "x-carrier": "GET /api/exec/state; also the answer of every POST route of /api/exec that changes the mission",
+ "x-label": "draft",
+ "x-src": "07-executive/tracks/C4-api-tests-run.md:67",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "last_event",
+  "grants"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.mission_state/v1"
+  },
+  "last_event": {
+   "type": "integer",
+   "minimum": 0,
+   "description": "Number of the newest log event in this state.",
+   "x-label": "draft",
+   "x-src": "07-executive/report.md:845"
+  },
+  "mission_id": {
+   "type": "string",
+   "pattern": "^m[0-9]+$",
+   "description": "The mission. Left out before the first one.",
+   "x-label": "draft",
+   "x-src": "07-executive/report.md:826"
+  },
+  "state": {
+   "type": "string",
+   "x-list": "executive:mission_state",
+   "description": "Where it stands.",
+   "x-label": "draft",
+   "x-src": "07-executive/report.md:634"
+  },
+  "suspend_cause": {
+   "type": "string",
+   "x-list": "executive:suspend_cause",
+   "description": "Why it is suspended: the first cause. A later one gets its own row in the log, and Resume stays closed until every cause is cleared.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:107"
+  },
+  "suspend_robot_id": {
+   "type": "string",
+   "pattern": "^[a-z]+-[0-9]{2}$",
+   "description": "The robot it is about. Left out when it is about no single robot.",
+   "x-label": "proposed",
+   "x-why": "After a reload the app must still say which robot stopped the mission."
+  },
+  "question": {
+   "$ref": "/hive.question/v1",
+   "description": "The open question about the goal.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/C4-api-tests-run.md:67"
+  },
+  "plan": {
+   "$ref": "/hive.plan/v1",
+   "description": "GET /api/exec/state: the plan that waits for approval, else the approved plan. The answer to a click carries it only in state awaiting_approval.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/C4-api-tests-run.md:67"
+  },
+  "tasks": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "task_id",
+     "state"
+    ],
+    "properties": {
+     "task_id": {
+      "type": "string",
+      "pattern": "^t[0-9]+$",
+      "description": "The task.",
+      "x-label": "draft",
+      "x-src": "07-executive/report.md:646"
+     },
+     "state": {
+      "type": "string",
+      "x-list": "executive:task_state",
+      "description": "Where it stands.",
+      "x-label": "draft",
+      "x-src": "07-executive/report.md:646"
+     },
+     "attempt_id": {
+      "type": "string",
+      "pattern": "^m[0-9]+\\.r[0-9]+\\.t[0-9]+\\.a[0-9]+$",
+      "description": "Its newest attempt.",
+      "x-label": "draft",
+      "x-src": "07-executive/report.md:646"
+     },
+     "attempt_state": {
+      "type": "string",
+      "x-list": "executive:attempt_state",
+      "description": "Where that stands.",
+      "x-label": "decided",
+      "x-src": "00-network/report.md:562"
+     },
+     "reason": {
+      "type": "string",
+      "x-list": "executive:reason_code",
+      "description": "Why it failed. Left out for an interrupted task, because it did not fail.",
+      "x-label": "decided",
+      "x-src": "00-network/report.md:566"
+     },
+     "proof": {
+      "$ref": "/hive.proof/v1",
+      "description": "Its newest proof, for the \"why?\" link.",
+      "x-label": "draft",
+      "x-src": "08-hive-app/report.md:501"
+     }
+    }
+   },
+   "description": "One line for each task of the plan.",
+   "x-label": "draft",
+   "x-src": "07-executive/report.md:646"
+  },
+  "hand_ups": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "attempt_id",
+     "robot_id",
+     "hand_up"
+    ],
+    "properties": {
+     "attempt_id": {
+      "type": "string",
+      "pattern": "^m[0-9]+\\.r[0-9]+\\.t[0-9]+\\.a[0-9]+$",
+      "description": "The try at a task: mission, plan version, task, attempt. Never used twice.",
+      "x-label": "decided",
+      "x-src": "00-network/report.md:492"
+     },
+     "robot_id": {
+      "type": "string",
+      "pattern": "^[a-z]+-[0-9]{2}$",
+      "description": "Who asks.",
+      "x-label": "decided",
+      "x-src": "00-network/report.md:23"
+     },
+     "hand_up": {
+      "$ref": "/hive.hand_up/v1",
+      "description": "The question.",
+      "x-label": "decided",
+      "x-src": "07-executive/lead-answers.md:56"
+     }
+    }
+   },
+   "description": "Questions that wait for the lead.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:214"
+  },
+  "ask": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "words"
+   ],
+   "dependentRequired": {
+    "reason": [
+     "class"
+    ],
+    "class": [
+     "reason"
+    ]
+   },
+   "properties": {
+    "reason": {
+     "type": "string",
+     "x-list": "executive:reason_code",
+     "description": "What went wrong. Left out, with class, when nothing failed: for example after a changed plan was rejected.",
+     "x-label": "proposed",
+     "x-why": "See ask."
+    },
+    "class": {
+     "type": "string",
+     "x-list": "executive:recovery_class",
+     "description": "The class of the reason.",
+     "x-label": "proposed",
+     "x-why": "See ask."
+    },
+    "words": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 300,
+     "description": "What happened and what the lead can do, in one or two sentences.",
+     "x-label": "proposed",
+     "x-why": "See ask."
+    },
+    "task_id": {
+     "type": "string",
+     "pattern": "^t[0-9]+$",
+     "description": "The task it is about.",
+     "x-label": "proposed",
+     "x-why": "See ask."
+    },
+    "robot_id": {
+     "type": "string",
+     "pattern": "^[a-z]+-[0-9]{2}$",
+     "description": "The robot it is about.",
+     "x-label": "proposed",
+     "x-why": "See ask."
+    },
+    "observation_ids": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^o[0-9]+$"
+     },
+     "description": "What was seen last, for the pictures on the card.",
+     "x-label": "proposed",
+     "x-why": "See ask."
+    }
+   },
+   "description": "A question of the Executive itself: code may not repair this failure, and no agent waits for the answer. The lead answers with a message, which leads to a new plan, or with End.",
+   "x-label": "proposed",
+   "x-why": "hand_ups holds only questions of an agent with a live attempt. After a finished or refused attempt, or a spent budget, \"ask the lead\" had no message."
+  },
+  "arena": {
+   "$ref": "/hive.arena_report/v1",
+   "description": "The newest layout report.",
+   "x-label": "decided",
+   "x-src": [
+    "07-executive/report.md:828",
+    "07-executive/lead-answers.md:203-204"
+   ]
+  },
+  "grants": {
+   "type": "array",
+   "items": {
+    "$ref": "/hive.grant/v1"
+   },
+   "description": "Who holds the right to move and the deck.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:62"
+  },
+  "budgets_left": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "margin",
+     "left"
+    ],
+    "properties": {
+     "margin": {
+      "type": "string",
+      "pattern": "^M-budget-[a-z-]+$",
+      "description": "The budget.",
+      "x-label": "decided",
+      "x-src": "07-executive/lead-answers.md:211"
+     },
+     "left": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "What is left of it.",
+      "x-label": "decided",
+      "x-src": "07-executive/lead-answers.md:211"
+     }
+    }
+   },
+   "description": "How often code may still repair without asking.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:211"
+  },
+  "end": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "reason",
+    "points"
+   ],
+   "properties": {
+    "reason": {
+     "type": "string",
+     "x-list": "executive:end_reason",
+     "description": "Why it ended.",
+     "x-label": "draft",
+     "x-src": "07-executive/report.md:642"
+    },
+    "points": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "point",
+       "result"
+      ],
+      "properties": {
+       "point": {
+        "type": "string",
+        "x-list": "executive:end_point",
+        "description": "The point.",
+        "x-label": "draft",
+        "x-src": "07-executive/tracks/X5-stop-resume-abort.md:213"
+       },
+       "result": {
+        "type": "string",
+        "x-list": "executive:end_result",
+        "description": "Its result.",
+        "x-label": "draft",
+        "x-src": "07-executive/tracks/X5-stop-resume-abort.md:213"
+       },
+       "words": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "description": "What a person must do.",
+        "x-label": "draft",
+        "x-src": "07-executive/tracks/X5-stop-resume-abort.md:213"
+       }
+      }
+     },
+     "maxItems": 14,
+     "description": "The end checklist.",
+     "x-label": "draft",
+     "x-src": "07-executive/tracks/X5-stop-resume-abort.md:213"
+    }
+   },
+   "description": "Present once the end began.",
+   "x-label": "draft",
+   "x-src": "07-executive/report.md:642"
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "state": {
+      "type": "string",
+      "enum": [
+       "suspended"
+      ],
+      "description": "Where it stands.",
+      "x-label": "draft",
+      "x-src": "07-executive/report.md:634"
+     }
+    },
+    "required": [
+     "state"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "required": [
+     "suspend_cause"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "state": {
+      "type": "string",
+      "enum": [
+       "ended"
+      ],
+      "description": "Where it stands.",
+      "x-label": "draft",
+      "x-src": "07-executive/report.md:634"
+     }
+    },
+    "required": [
+     "state"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "required": [
+     "end"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "state": {
+      "type": "string",
+      "enum": [
+       "awaiting_approval"
+      ],
+      "description": "Where it stands.",
+      "x-label": "draft",
+      "x-src": "07-executive/report.md:634"
+     }
+    },
+    "required": [
+     "state"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "required": [
+     "plan"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "state": {
+      "type": "string",
+      "enum": [
+       "clarifying"
+      ],
+      "description": "Where it stands.",
+      "x-label": "draft",
+      "x-src": "07-executive/report.md:634"
+     }
+    },
+    "required": [
+     "state"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "required": [
+     "question"
+    ]
+   }
+  }
+ ],
+ "x-note": "One program sends it, the Executive, and one reads it, the app. The blocks named are the steps of the Executive that change the state and the two screens that draw it."
+}

@@ -1,0 +1,134 @@
+{
+ "id": "propeller",
+ "name": "HQProp 9x4.5 propeller",
+ "short": "Propeller",
+ "count": 4,
+ "on": [{"robot": "drone", "count": 4}],
+ "versions": [
+  {
+   "id": "hq-9x4-5",
+   "name": "HQProp MR 9X4.5 (CCW) and MR 9X4.5R (CW), two blades",
+   "assumed": true,
+   "links": [
+    {
+     "title": "HQProp MR 9X4.5 (CCW), maker's product page",
+     "kind": "shop page",
+     "url": "https://www.hqprop.com/multi-rotor-prop-9x45ccw-p0297.html",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "HQProp MR 9X4.5R (CW), maker's product page",
+     "kind": "shop page",
+     "url": "https://www.hqprop.com/multi-rotor-pusher-prop-9x45rcw-p0153.html",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "Hobbywing XRotor 3115 900KV data sheet (shaft and nut drawing on the last page)",
+     "kind": "data sheet",
+     "url": "https://www.hobbywing.com/en/uploads/file/20251117/d033a5d81f23ba27cb86ab0c6b29bc31.pdf",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "HQProp 9x4.5 CW at ReadyMadeRC (lists the 6 mm center hole)",
+     "kind": "shop page",
+     "url": "https://www.readymaderc.com/products/details/86718-hqprop-9x4-5-cw-multirotor-pusher-propeller",
+     "opened": "2026-12-25"
+    }
+   ],
+   "key": [
+    ["Nut", "One flanged M5 × 0.8, 7.8 mm flats", "verified"],
+    ["Motor shaft", "Ø5 mm, 16 mm long", "verified"],
+    ["Adapter ring", "5 mm", "inferred"],
+    ["Hub hole", "measure it", "measure"],
+    ["Free space", "Ø228.6 mm disc plus 15 mm all round", "inferred"],
+    ["Direction, two of each", "9X4.5 CCW, 9X4.5R CW", "verified"],
+    ["Weight of one", "9.11 g", "verified"]
+   ],
+   "drawings": [
+    {
+     "title": "Hub, seen from the top, with the 5 mm adapter ring in the bore",
+     "shapes": [
+      {"t": "circle", "x": 0, "y": 0, "d": 16, "k": "body", "label": "Hub Ø16, 8.5 mm thick"},
+      {"t": "circle", "x": 0, "y": 0, "d": 5, "k": "shaft", "label": "Motor shaft Ø5"}
+     ],
+     "holes": [{"x": 0, "y": 0, "d": 5, "kind": "through"}],
+     "dims": [{"circle": [0, 0, 16], "text": "Ø16"}, {"circle": [0, 0, 5], "text": "Ø5"}],
+     "note": "No screw holes. One nut holds it. Measure the bare hub hole.",
+     "state": "inferred",
+     "src": "https://www.hqprop.com/multi-rotor-prop-9x45ccw-p0297.html"
+    },
+    {
+     "title": "Disc the blades sweep, seen from above (keep this free)",
+     "shapes": [
+      {"t": "circle", "x": 0, "y": 0, "d": 228.6, "k": "keepout", "label": "Blade disc Ø228.6 (9 in)"},
+      {"t": "circle", "x": 0, "y": 0, "d": 16, "k": "body", "label": "Hub Ø16"}
+     ],
+     "holes": [{"x": 0, "y": 0, "d": 5, "kind": "through"}],
+     "dims": [{"circle": [0, 0, 228.6], "text": "Ø228.6"}],
+     "note": "Keep the big circle free. The drone has no propeller guards.",
+     "state": "inferred",
+     "src": "https://www.hqprop.com/multi-rotor-prop-9x45ccw-p0297.html"
+    }
+   ]
+  },
+  {
+   "id": "hq-macroquad-9x4-5x3",
+   "name": "HQProp MacroQuad 9X4.5X3 (CCW) and 9X4.5X3R (CW), three blades",
+   "links": [
+    {
+     "title": "HQProp MacroQuad 9X4.5X3, set of 2 CCW and 2 CW, maker's product page",
+     "kind": "shop page",
+     "url": "https://www.hqprop.com/hq-macroquad-prop-9x45x3ccw-black-glass-fiber-reinforced-nylon-p0347.html",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "HQProp MacroQuad 9X4.5X3R (CW), maker's product page",
+     "kind": "shop page",
+     "url": "https://www.hqprop.com/hq-macroquad-prop-9x45x3rcw-black-glass-fiber-reinforced-nylon-p0348.html",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "Hobbywing XRotor 3115 900KV data sheet (shaft and nut drawing on the last page)",
+     "kind": "data sheet",
+     "url": "https://www.hobbywing.com/en/uploads/file/20251117/d033a5d81f23ba27cb86ab0c6b29bc31.pdf",
+     "opened": "2026-12-25"
+    }
+   ],
+   "key": [
+    ["Nut", "One flanged M5 × 0.8, 7.8 mm flats", "verified"],
+    ["Motor shaft", "Ø5 mm, 16 mm long", "verified"],
+    ["Adapter ring", "None", "verified"],
+    ["Thread above the hub", "6.3 mm for a 6 mm nut", "inferred"],
+    ["Free space", "Ø228.6 mm disc plus 15 mm all round", "inferred"],
+    ["Direction, two of each", "9X4.5X3 CCW, 9X4.5X3R CW", "verified"],
+    ["Weight of one", "18.4 g", "verified"]
+   ],
+   "drawings": [
+    {
+     "title": "Hub, seen from the top",
+     "shapes": [
+      {"t": "circle", "x": 0, "y": 0, "d": 17.5, "k": "body", "label": "Hub Ø17.5, 9.7 mm thick"},
+      {"t": "circle", "x": 0, "y": 0, "d": 5, "k": "shaft", "label": "Motor shaft Ø5"}
+     ],
+     "holes": [{"x": 0, "y": 0, "d": 5, "kind": "through"}],
+     "dims": [{"circle": [0, 0, 17.5], "text": "Ø17.5"}, {"circle": [0, 0, 5], "text": "Ø5"}],
+     "note": "No screw holes. One nut holds it.",
+     "state": "verified",
+     "src": "https://www.hqprop.com/hq-macroquad-prop-9x45x3ccw-black-glass-fiber-reinforced-nylon-p0347.html"
+    },
+    {
+     "title": "Disc the blades sweep, seen from above (keep this free)",
+     "shapes": [
+      {"t": "circle", "x": 0, "y": 0, "d": 228.6, "k": "keepout", "label": "Blade disc Ø228.6 (9 in)"},
+      {"t": "circle", "x": 0, "y": 0, "d": 17.5, "k": "body", "label": "Hub Ø17.5"}
+     ],
+     "holes": [{"x": 0, "y": 0, "d": 5, "kind": "through"}],
+     "dims": [{"circle": [0, 0, 228.6], "text": "Ø228.6"}],
+     "note": "Keep the big circle free. The drone has no propeller guards.",
+     "state": "inferred",
+     "src": "https://www.hqprop.com/hq-macroquad-prop-9x45x3ccw-black-glass-fiber-reinforced-nylon-p0347.html"
+    }
+   ]
+  }
+ ]
+}

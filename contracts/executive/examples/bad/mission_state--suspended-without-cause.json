@@ -1,0 +1,7 @@
+{
+ "schema": "hive.mission_state/v1",
+ "last_event": 101,
+ "mission_id": "m12",
+ "state": "suspended",
+ "grants": []
+}

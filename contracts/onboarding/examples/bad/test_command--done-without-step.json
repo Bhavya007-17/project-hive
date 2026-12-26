@@ -1,0 +1,5 @@
+{
+ "schema": "hive.test_command/v1",
+ "command": "done",
+ "by": "Maya"
+}

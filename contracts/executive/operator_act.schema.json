@@ -1,0 +1,54 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.operator_act/v1",
+ "title": "A click in the app",
+ "description": "Hold, Resume, End, Release, or Done on a person's card. The address says which; the message says who.",
+ "x-from": [
+  "app.live"
+ ],
+ "x-to": [
+  "executive.resume",
+  "executive.end",
+  "executive.handoff",
+  "executive.track"
+ ],
+ "x-carrier": "the POST routes of /api/exec/mission and /api/exec/leases that name it",
+ "x-label": "decided",
+ "x-src": "07-executive/lead-answers.md:107",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "act_id",
+  "operator_name"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.operator_act/v1"
+  },
+  "act_id": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9_-]{4,64}$",
+   "description": "Made by the app. The same id again changes nothing.",
+   "x-label": "proposed",
+   "x-why": "A double click must not act twice."
+  },
+  "operator_name": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 60,
+   "description": "Who clicked.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:46"
+  },
+  "words": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 300,
+   "description": "What the person saw or did. Needed when a person's step cannot be done.",
+   "x-label": "proposed",
+   "x-why": "The next plan needs the reason."
+  }
+ },
+ "x-note": "Done and Can't on a person step go to the part of the Executive that tracks the tasks."
+}

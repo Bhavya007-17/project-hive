@@ -1,0 +1,854 @@
+{
+ "area": "composer",
+ "blocks": [
+  {
+   "id": "composer.intake",
+   "kind": "input",
+   "title": "Take a frozen copy of the robot's code",
+   "line": "Code, parameters, URDF and deployment files, each pinned by a hash. Read-only.",
+   "todo": [
+    "Take a read-only copy and hash every file",
+    "Add launch files, parameters and the URDF",
+    "For a drone, take parameters and firmware version",
+    "List every missing file as a gap"
+   ],
+   "tools": [{"name": "CycloneDX", "repo": "https://github.com/CycloneDX/specification"}]
+  },
+  {
+   "id": "composer.setup",
+   "kind": "decision",
+   "title": "More than one setup in the code?",
+   "line": "One repository can hold several robot variants or launch arguments.",
+   "todo": [
+    "List launch files, xacro arguments, start scripts",
+    "Expand each launch file with every argument choice",
+    "Ask a person if there are several setups"
+   ],
+   "pending": ["Read-only copy of the robot's code"]
+  },
+  {
+   "id": "composer.pick-setup",
+   "kind": "person",
+   "title": "A person picks the setup",
+   "line": "The person who adds the robot says which setup it really runs.",
+   "todo": ["Show the setups found in the code", "Let a person pick the one the robot runs", "Save the pick with its launch arguments"],
+   "pending": ["List of setups in the code"]
+  },
+  {
+   "id": "composer.sandbox",
+   "kind": "step",
+   "title": "Expand launch files and URDF in a sandbox",
+   "line": "xacro and Python launch files run code, so they run locked, with no network.",
+   "todo": [
+    "Build a Jazzy image, run it in Podman offline",
+    "Add gVisor, never with --ignore-cgroups",
+    "Limit a job to 4 GB, 2 cores and 120 s",
+    "Save expanded xacro and launch files as text"
+   ],
+   "pending": ["Chosen setup of the robot", "Test of gVisor on the Hive desktop"],
+   "tools": [
+    {"name": "Podman", "repo": "https://github.com/containers/podman"},
+    {"name": "gVisor (runsc)", "repo": "https://github.com/google/gvisor"},
+    {"name": "ROS 2 Jazzy container image", "repo": "https://github.com/osrf/docker_images"},
+    {"name": "xacro", "repo": "https://github.com/ros/xacro"},
+    {"name": "ros2launch", "repo": "https://github.com/ros2/launch_ros"},
+    {"name": "launch", "repo": "https://github.com/ros2/launch"}
+   ]
+  },
+  {
+   "id": "composer.redact",
+   "kind": "step",
+   "title": "Remove secrets before any model reads",
+   "line": "A secret scan and a field-name filter run before any AI model sees a file.",
+   "todo": [
+    "Scan every text file with Betterleaks",
+    "Hide passwords and keys, keep the line numbers",
+    "Let no AI read a file before the scan",
+    "Never send a PDF that holds a secret"
+   ],
+   "pending": ["Expanded files from the sandbox"],
+   "tools": [{"name": "Betterleaks", "repo": "https://github.com/betterleaks/betterleaks"}]
+  },
+  {
+   "id": "composer.parse-ros",
+   "kind": "step",
+   "title": "Parse ROS 2 code into facts",
+   "line": "Plain parsers read packages, settings, URDF, launch files and source. No AI here.",
+   "todo": [
+    "Read packages, parameters, URDF and launch files",
+    "Find topics, services, actions and speed limits",
+    "Save file, line and hash with every fact",
+    "List unclear names, never guess them"
+   ],
+   "pending": ["Read-only copy of the robot's code"],
+   "tools": [
+    {"name": "tree-sitter", "repo": "https://github.com/tree-sitter/tree-sitter"},
+    {"name": "tree-sitter-cpp", "repo": "https://github.com/tree-sitter/tree-sitter-cpp"},
+    {"name": "tree-sitter-python", "repo": "https://github.com/tree-sitter/tree-sitter-python"},
+    {"name": "lxml", "repo": "https://github.com/lxml/lxml"},
+    {"name": "PyYAML", "repo": "https://github.com/yaml/pyyaml"}
+   ]
+  },
+  {
+   "id": "composer.parse-setup",
+   "kind": "step",
+   "title": "Add the expanded files to the facts",
+   "line": "The expanded URDF and launch files give the final names, values and limits.",
+   "todo": [
+    "Read the expanded URDF and launch files",
+    "Apply renamed topics and namespaces",
+    "Add delivery settings (QoS) and frames",
+    "Find command timeouts and other command sources"
+   ],
+   "pending": ["Expanded files from the sandbox", "Facts from the plain code files"],
+   "tools": [
+    {"name": "ast-grep", "repo": "https://github.com/ast-grep/ast-grep"},
+    {"name": "urdf_parser_py (package urdfdom_py)", "repo": "https://github.com/ros/urdf_parser_py"},
+    {"name": "srdfdom", "repo": "https://github.com/moveit/srdfdom"},
+    {"name": "rosdistro", "repo": "https://github.com/ros/rosdistro"},
+    {"name": "rosdep", "repo": "https://github.com/ros-infrastructure/rosdep"}
+   ]
+  },
+  {
+   "id": "composer.parse-mavlink",
+   "kind": "step",
+   "title": "Parse the drone's firmware and parameters",
+   "line": "A drone has no URDF. Its parameter file and firmware version take its place.",
+   "todo": [
+    "Read the PX4 parameters, never write them",
+    "Use the metadata of the same firmware version",
+    "Save speed, tilt, fence and failsafe settings",
+    "Flag every other ground station"
+   ],
+   "pending": ["Parameter file and firmware of the drone"],
+   "tools": [
+    {"name": "PX4 parameter metadata, airframes and dds_topics.yaml", "repo": "https://github.com/PX4/PX4-Autopilot"},
+    {"name": "MAVLink dialect files", "repo": "https://github.com/mavlink/mavlink"},
+    {"name": "tree-sitter", "repo": "https://github.com/tree-sitter/tree-sitter"}
+   ]
+  },
+  {
+   "id": "composer.fill-gaps",
+   "kind": "step",
+   "title": "AI reads what the parsers could not",
+   "line": "One read-only AI agent per package. Every fact it proposes must quote the code.",
+   "todo": [
+    "Start one AI agent per package for open items",
+    "Let it only list, read and search files",
+    "Ask for file, lines and exact quote every time",
+    "Run twice, let a person settle differences"
+   ],
+   "pending": ["Items the parsers could not read", "Cleaned copy from the secret scan"],
+   "tools": [{"name": "Pydantic AI", "repo": "https://github.com/pydantic/pydantic-ai"}]
+  },
+  {
+   "id": "composer.check-quotes",
+   "kind": "decision",
+   "title": "Quote real, and second model agrees?",
+   "line": "A program checks the quote; then a model from another vendor must agree.",
+   "todo": [
+    "Reject a fact if its quote is not in the code",
+    "Ask a second AI model from another vendor",
+    "Give it the code, not the first answer",
+    "Let a person decide when the models disagree"
+   ],
+   "pending": ["Facts proposed by the AI agents"],
+   "tools": [
+    {"name": "jsonschema", "repo": "https://github.com/python-jsonschema/jsonschema"},
+    {"name": "Pydantic AI", "repo": "https://github.com/pydantic/pydantic-ai"}
+   ]
+  },
+  {
+   "id": "composer.doc-hints",
+   "kind": "step",
+   "title": "Turn documents into things to check",
+   "line": "A datasheet is never a source. It only adds checks to the calibration work list.",
+   "todo": [
+    "Take the text from every PDF page",
+    "Let the AI suggest hints with page and quote",
+    "Drop a hint if its quote is not on the page",
+    "Use hints only as things to test, never as facts"
+   ],
+   "pending": ["Cleaned documents from the secret scan"],
+   "tools": [{"name": "pdfplumber", "repo": "https://github.com/jsvine/pdfplumber"}]
+  },
+  {
+   "id": "composer.manifest",
+   "kind": "store",
+   "title": "The robot description (manifest)",
+   "line": "One YAML file per robot. Every fact has a value, a unit, a status and its sources.",
+   "todo": [
+    "Write one YAML file per robot",
+    "Give every fact a value, unit, status and source",
+    "Keep the lower value when limits differ",
+    "Make unknown values a gap, never a default"
+   ],
+   "pending": ["Facts from the parsers", "Facts checked by the second AI model"],
+   "tools": [{"name": "jsonschema", "repo": "https://github.com/python-jsonschema/jsonschema"}, {"name": "PyYAML", "repo": "https://github.com/yaml/pyyaml"}]
+  },
+  {
+   "id": "composer.bricks",
+   "kind": "store",
+   "title": "Brick library: what known code means",
+   "line": "A database of code patterns from about 50 open-source robots, tied to plain roles.",
+   "todo": [
+    "Generate a list of ROS and MAVLink messages",
+    "Write 80 to 120 robot roles by hand",
+    "Collect code patterns from 41 open robots",
+    "Leave the 10 test robots closed until the test"
+   ],
+   "pending": ["Team OK on the patterns"],
+   "tools": [
+    {"name": "PyYAML", "repo": "https://github.com/yaml/pyyaml"},
+    {"name": "jsonschema", "repo": "https://github.com/python-jsonschema/jsonschema"},
+    {"name": "rosidl_parser", "repo": "https://github.com/ros2/rosidl"},
+    {"name": "MAVLink dialect files", "repo": "https://github.com/mavlink/mavlink"},
+    {"name": "PX4 parameter metadata and dds_topics.yaml", "repo": "https://github.com/PX4/PX4-Autopilot"},
+    {"name": "rosdistro", "repo": "https://github.com/ros/rosdistro"},
+    {"name": "common_interfaces (sensor, geometry, nav messages)", "repo": "https://github.com/ros2/common_interfaces"},
+    {"name": "px4_msgs", "repo": "https://github.com/PX4/px4_msgs"},
+    {"name": "control_msgs", "repo": "https://github.com/ros-controls/control_msgs"},
+    {"name": "ros2_controllers", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "nav2_msgs", "repo": "https://github.com/ros-navigation/navigation2"},
+    {"name": "MAVROS", "repo": "https://github.com/mavlink/mavros"},
+    {"name": "VDA 5050", "repo": "https://github.com/VDA5050/VDA5050"},
+    {"name": "clearpath_robot", "repo": "https://github.com/clearpathrobotics/clearpath_robot"},
+    {"name": "husarion_ugv_ros", "repo": "https://github.com/husarion/husarion_ugv_ros"},
+    {"name": "Universal_Robots_ROS2_Driver", "repo": "https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver"},
+    {"name": "rosbot_ros", "repo": "https://github.com/husarion/rosbot_ros"},
+    {"name": "franka_ros2", "repo": "https://github.com/frankaemika/franka_ros2"},
+    {"name": "bunker_ros2", "repo": "https://github.com/agilexrobotics/bunker_ros2"}
+   ]
+  },
+  {
+   "id": "composer.match",
+   "kind": "step",
+   "title": "Match robot code to known bricks",
+   "line": "Finds which known job each part of the robot's code does, and collects the proof.",
+   "todo": [
+    "Build and measure the code comparison first",
+    "Compare package names with rosdistro",
+    "Ask two AI models for the rest, check their quotes",
+    "Never match on the message type alone"
+   ],
+   "pending": ["Library of code patterns", "Description file of the robot"],
+   "tools": [
+    {"name": "rosdistro", "repo": "https://github.com/ros/rosdistro"},
+    {"name": "NetworkX", "repo": "https://github.com/networkx/networkx"},
+    {"name": "Sentence Transformers", "repo": "https://github.com/huggingface/sentence-transformers"},
+    {"name": "Valentine", "repo": "https://github.com/delftdata/valentine"},
+    {"name": "Qwen3-Embedding-0.6B", "repo": "https://github.com/QwenLM/Qwen3-Embedding"}
+   ]
+  },
+  {
+   "id": "composer.level",
+   "kind": "decision",
+   "title": "How sure is the match?",
+   "line": "Gives each match a level from L4 to L0. L4 and L3 bind, L2 needs a person, the rest is a gap.",
+   "todo": [
+    "Give each match a level, L4 surest to L0 none",
+    "Accept L4 and L3, ask a person about L2",
+    "Turn L1 and L0 into gaps",
+    "Never let an AI model set the level"
+   ],
+   "pending": ["Matched robot code"]
+  },
+  {
+   "id": "composer.modules",
+   "kind": "store",
+   "title": "Library of tested modules",
+   "line": "Ready-made open-source software for driving, arms, grippers, flight and mapping.",
+   "todo": [
+    "List what each module needs from the robot",
+    "Keep a module off if anything is missing",
+    "Write a safe test for each module",
+    "Add skills for search, view sharing, moving aside"
+   ],
+   "pending": ["Library of code patterns", "Team OK on each module"],
+   "tools": [
+    {"name": "Nav2", "repo": "https://github.com/ros-navigation/navigation2"},
+    {"name": "ros2_controllers", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "MoveIt 2 (with MoveIt Servo)", "repo": "https://github.com/moveit/moveit2"},
+    {"name": "MoveIt Task Constructor", "repo": "https://github.com/moveit/moveit_task_constructor"},
+    {"name": "MAVSDK", "repo": "https://github.com/mavlink/MAVSDK"},
+    {"name": "twist_mux", "repo": "https://github.com/ros-teleop/twist_mux"},
+    {"name": "nav2_velocity_smoother", "repo": "https://github.com/ros-navigation/navigation2"},
+    {"name": "nav2_collision_monitor", "repo": "https://github.com/ros-navigation/navigation2"},
+    {"name": "GLIM", "repo": "https://github.com/koide3/glim"},
+    {"name": "small_gicp", "repo": "https://github.com/koide3/small_gicp"},
+    {"name": "Beluga AMCL", "repo": "https://github.com/Ekumen-OS/beluga"},
+    {"name": "Pinocchio", "repo": "https://github.com/stack-of-tasks/pinocchio"},
+    {"name": "Shapely", "repo": "https://github.com/shapely/shapely"},
+    {"name": "trimesh", "repo": "https://github.com/mikedh/trimesh"},
+    {"name": "srdfdom", "repo": "https://github.com/moveit/srdfdom"},
+    {"name": "rtabmap_ros", "repo": "https://github.com/introlab/rtabmap_ros"}
+   ]
+  },
+  {
+   "id": "composer.configure",
+   "kind": "step",
+   "title": "Set up modules and grant skills",
+   "line": "Turns bound roles into skills with limits, conditions and a test. No skill without proof.",
+   "todo": [
+    "Fill in settings, limits and test for each skill",
+    "Block a skill if one of the four checks fails",
+    "Block motion if the robot's command timeout is off",
+    "Keep untested skills out of missions"
+   ],
+   "pending": ["Levels of the matches", "Library of tested modules"],
+   "tools": [
+    {"name": "PyYAML", "repo": "https://github.com/yaml/pyyaml"},
+    {"name": "jsonschema", "repo": "https://github.com/python-jsonschema/jsonschema"},
+    {"name": "twist_mux", "repo": "https://github.com/ros-teleop/twist_mux"},
+    {"name": "nav2_velocity_smoother", "repo": "https://github.com/ros-navigation/navigation2"},
+    {"name": "nav2_collision_monitor", "repo": "https://github.com/ros-navigation/navigation2"},
+    {"name": "MuJoCo", "repo": "https://github.com/google-deepmind/mujoco"},
+    {"name": "py_trees_ros", "repo": "https://github.com/splintered-reality/py_trees_ros"}
+   ]
+  },
+  {
+   "id": "composer.stream-cards",
+   "kind": "output",
+   "title": "Stream cards",
+   "line": "One card per sensor stream: what it is, its format, its frame, its rate and its size.",
+   "todo": [
+    "Write a card per sensor: format, frame, rate, size",
+    "Set depth units: mm for 16UC1, meters for 32FC1",
+    "Mark missing fields, never guess them",
+    "Never take a color from a mono camera"
+   ],
+   "pending": ["Granted skills of each robot"],
+   "tools": [
+    {"name": "jsonschema", "repo": "https://github.com/python-jsonschema/jsonschema"},
+    {"name": "sensor_msgs (common_interfaces)", "repo": "https://github.com/ros2/common_interfaces"},
+    {"name": "image_transport_plugins", "repo": "https://github.com/ros-perception/image_transport_plugins"}
+   ]
+  },
+  {
+   "id": "composer.join-record",
+   "kind": "output",
+   "title": "Join record",
+   "line": "One file that says who the robot is, how to reach it, and how it takes commands and stops.",
+   "todo": [
+    "Write robot id, fixed IP and ROS domain id",
+    "List every command source, timeout and stop",
+    "Block commands while a command source is unknown",
+    "Refuse offboard control if PX4 failsafes are wrong"
+   ],
+   "pending": ["Robots on the Wi-Fi", "PX4 failsafe test in the simulator"],
+   "tools": [
+    {"name": "jsonschema", "repo": "https://github.com/python-jsonschema/jsonschema"},
+    {"name": "rclpy", "repo": "https://github.com/ros2/rclpy"},
+    {"name": "MAVSDK", "repo": "https://github.com/mavlink/MAVSDK"},
+    {"name": "Fast DDS", "repo": "https://github.com/eProsima/Fast-DDS"},
+    {"name": "domain_bridge", "repo": "https://github.com/ros2/domain_bridge"},
+    {"name": "twist_mux", "repo": "https://github.com/ros-teleop/twist_mux"},
+    {"name": "mavlink-router", "repo": "https://github.com/mavlink-router/mavlink-router"}
+   ]
+  },
+  {
+   "id": "composer.remote-list",
+   "kind": "output",
+   "title": "Remote-control list",
+   "line": "The manual buttons this robot gets, each tied to a command found in its code.",
+   "todo": [
+    "Add a button only if its command is in the code",
+    "Use one fixed speed, stop when released",
+    "Gray out a button until its test passes",
+    "Let the RC transmitter always win over the app"
+   ],
+   "pending": ["Granted skills of each robot", "Test of the 0.5 s hold signal limit"],
+   "tools": [
+    {"name": "jsonschema", "repo": "https://github.com/python-jsonschema/jsonschema"},
+    {"name": "geometry_msgs (common_interfaces)", "repo": "https://github.com/ros2/common_interfaces"},
+    {"name": "ros2_controllers", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "MoveIt 2 (with MoveIt Servo)", "repo": "https://github.com/moveit/moveit2"},
+    {"name": "control_msgs", "repo": "https://github.com/ros-controls/control_msgs"},
+    {"name": "twist_mux", "repo": "https://github.com/ros-teleop/twist_mux"},
+    {"name": "nav2_velocity_smoother", "repo": "https://github.com/ros-navigation/navigation2"},
+    {"name": "MAVSDK", "repo": "https://github.com/mavlink/MAVSDK"},
+    {"name": "nav2_collision_monitor", "repo": "https://github.com/ros-navigation/navigation2"}
+   ]
+  },
+  {
+   "id": "composer.agent-package",
+   "kind": "output",
+   "title": "Agent package",
+   "line": "Everything the robot's agent needs to know about its body, in eight hashed parts.",
+   "todo": [
+    "Put body, tools, limits and refusals in one file",
+    "Check every number in the prompt with a program",
+    "Load only a package with an approved hash",
+    "Refuse flight if PX4 can trigger Return"
+   ],
+   "pending": ["Granted skills of each robot", "Someone's OK on the prompt"],
+   "tools": [
+    {"name": "jsonschema", "repo": "https://github.com/python-jsonschema/jsonschema"},
+    {"name": "MCP Python SDK", "repo": "https://github.com/modelcontextprotocol/python-sdk"},
+    {"name": "A2A agent card", "repo": "https://github.com/a2aproject/A2A"}
+   ]
+  },
+  {
+   "id": "composer.gap-report",
+   "kind": "output",
+   "title": "Gap report",
+   "line": "What is missing, weak or unsafe, which skills it blocks, and what would fix it.",
+   "todo": [
+    "Write down each gap, what it blocks and the fix",
+    "Block only the skills that need it",
+    "Never fill a gap with a guess",
+    "Let only the robot's owner clear unsafe settings"
+   ],
+   "pending": ["Results of the earlier Composer steps"],
+   "tools": [
+    {"name": "jsonschema", "repo": "https://github.com/python-jsonschema/jsonschema"},
+    {"name": "tf2_ros", "repo": "https://github.com/ros2/geometry2"},
+    {"name": "topic_tools", "repo": "https://github.com/ros-tooling/topic_tools"},
+    {"name": "message_filters", "repo": "https://github.com/ros2/message_filters"}
+   ]
+  },
+  {
+   "id": "composer.test-plan",
+   "kind": "output",
+   "title": "Test plan and expected graph",
+   "line": "The list of live tests to run at onboarding, and what the live robot should look like.",
+   "todo": [
+    "List every test, speed and stopping first",
+    "List the nodes and topics that should exist",
+    "Put a person at the stop, a safety pilot for drones",
+    "Run no test before a person approves the plan"
+   ],
+   "pending": ["List of gaps, sensor cards and button list", "Partner robots for some tests"],
+   "tools": [
+    {"name": "jsonschema", "repo": "https://github.com/python-jsonschema/jsonschema"},
+    {"name": "rclpy", "repo": "https://github.com/ros2/rclpy"},
+    {"name": "rosgraph_monitor", "repo": "https://github.com/ros-tooling/graph-monitor"},
+    {"name": "ros2_snapshot", "repo": "https://github.com/CNURobotics/ros2_snapshot"},
+    {"name": "greenwave_monitor", "repo": "https://github.com/NVIDIA-ISAAC-ROS/greenwave_monitor"}
+   ]
+  }
+ ],
+ "arrows": [
+  {
+   "from": "composer.gap-report",
+   "to": "app.composer",
+   "label": "what is missing or unclear",
+   "kind": "data",
+   "how": "HTTP under /api/composer/, 127.0.0.1:8780 to 8789"
+  },
+  {"from": "composer.intake", "to": "composer.setup", "label": "frozen files", "kind": "main", "how": "inside the Composer service program"},
+  {"from": "composer.setup", "to": "composer.pick-setup", "label": "yes, several", "kind": "yes", "how": "inside the Composer service program"},
+  {"from": "composer.setup", "to": "composer.sandbox", "label": "no, only one", "kind": "no", "how": "inside the Composer service program"},
+  {"from": "composer.pick-setup", "to": "composer.sandbox", "label": "the chosen setup", "kind": "main", "how": "inside the Composer service program"},
+  {
+   "from": "composer.intake",
+   "to": "composer.parse-mavlink",
+   "label": "drone parameters and firmware",
+   "kind": "main",
+   "how": "inside the Composer service program"
+  },
+  {"from": "composer.intake", "to": "composer.redact", "label": "all text files", "kind": "data", "how": "inside the Composer service program"},
+  {
+   "from": "composer.intake",
+   "to": "composer.gap-report",
+   "label": "missing or unreadable input",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.sandbox",
+   "to": "composer.parse-setup",
+   "label": "expanded URDF and launch text",
+   "kind": "main",
+   "how": "text files in the one writable output folder"
+  },
+  {
+   "from": "composer.sandbox",
+   "to": "composer.gap-report",
+   "label": "file that would not expand",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.parse-mavlink",
+   "to": "composer.parse-ros",
+   "label": "companion code",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {"from": "composer.parse-ros", "to": "composer.parse-setup", "label": "facts from the plain files", "kind": "main", "how": "inside the Composer service program"},
+  {"from": "composer.parse-setup", "to": "composer.manifest", "label": "sourced facts", "kind": "main", "how": "inside the Composer service program"},
+  {
+   "from": "composer.parse-mavlink",
+   "to": "composer.manifest",
+   "label": "sourced drone facts",
+   "kind": "main",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.parse-setup",
+   "to": "composer.fill-gaps",
+   "label": "unresolved items",
+   "kind": "main",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.parse-mavlink",
+   "to": "composer.fill-gaps",
+   "label": "unresolved items",
+   "kind": "main",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.redact",
+   "to": "composer.fill-gaps",
+   "label": "code without secrets",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.redact",
+   "to": "composer.doc-hints",
+   "label": "documents without secrets",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.fill-gaps",
+   "to": "composer.check-quotes",
+   "label": "proposed facts with quotes",
+   "kind": "main",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.check-quotes",
+   "to": "composer.manifest",
+   "label": "yes, both checks pass",
+   "kind": "yes",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.check-quotes",
+   "to": "composer.gap-report",
+   "label": "no, a check failed",
+   "kind": "no",
+   "how": "inside the Composer service program"
+  },
+  {"from": "composer.doc-hints", "to": "composer.manifest", "label": "checked hints", "kind": "data", "how": "inside the Composer service program"},
+  {
+   "from": "composer.doc-hints",
+   "to": "composer.test-plan",
+   "label": "things to check live",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {"from": "composer.manifest", "to": "composer.match", "label": "the robot's facts", "kind": "main", "how": "inside the Composer service program"},
+  {
+   "from": "composer.manifest",
+   "to": "composer.gap-report",
+   "label": "missing or conflicting facts",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.intake",
+   "to": "composer.parse-ros",
+   "label": "source and parameter files",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {"from": "composer.sandbox", "to": "composer.redact", "label": "expanded files", "kind": "data", "how": "inside the Composer service program"},
+  {
+   "from": "composer.fill-gaps",
+   "to": "composer.gap-report",
+   "label": "items not settled",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.check-quotes",
+   "to": "onboard.review",
+   "label": "models disagree: a person decides",
+   "kind": "no",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.fill-gaps",
+   "to": "onboard.review",
+   "label": "text that tries to give orders",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {"from": "composer.manifest", "to": "onboard.review", "label": "facts with evidence", "kind": "data", "how": "inside the Composer service program"},
+  {"from": "composer.redact", "to": "onboard.review", "label": "list of hidden places", "kind": "data", "how": "inside the Composer service program"},
+  {
+   "from": "composer.bricks",
+   "to": "composer.match",
+   "label": "gives known patterns to",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.match",
+   "to": "composer.level",
+   "label": "sends matches with proof to",
+   "kind": "main",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.level",
+   "to": "composer.configure",
+   "label": "L4, L3, confirmed L2: binds in",
+   "kind": "yes",
+   "how": "inside the Composer service program"
+  },
+  {"from": "composer.level", "to": "onboard.review", "label": "L2: asks a person at", "kind": "data", "how": "inside the Composer service program"},
+  {
+   "from": "composer.level",
+   "to": "composer.gap-report",
+   "label": "L1 or L0: writes a gap in",
+   "kind": "no",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.bricks",
+   "to": "composer.modules",
+   "label": "names the module to use in",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.modules",
+   "to": "composer.configure",
+   "label": "gives tested modules to",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.configure",
+   "to": "composer.stream-cards",
+   "label": "writes stream facts into",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.configure",
+   "to": "composer.join-record",
+   "label": "writes command inputs into",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.configure",
+   "to": "composer.remote-list",
+   "label": "writes matched controls into",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.configure",
+   "to": "composer.agent-package",
+   "label": "writes granted skills into",
+   "kind": "main",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.configure",
+   "to": "composer.gap-report",
+   "label": "writes blocked skills into",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.configure",
+   "to": "composer.test-plan",
+   "label": "writes pending tests into",
+   "kind": "main",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.stream-cards",
+   "to": "network.budget",
+   "label": "gives rates and sizes to",
+   "kind": "data",
+   "how": "written to the rate table in the desktop's settings"
+  },
+  {
+   "from": "composer.stream-cards",
+   "to": "composer.test-plan",
+   "label": "lists fields to measure in",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.join-record",
+   "to": "network.addresses",
+   "label": "gives id, MAC and IP to",
+   "kind": "data",
+   "how": "one fixed-address entry per robot"
+  },
+  {
+   "from": "composer.join-record",
+   "to": "composer.gap-report",
+   "label": "reports unsafe settings to",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.remote-list",
+   "to": "app.manual",
+   "label": "gives the buttons to",
+   "kind": "data",
+   "how": "The app reads the card over HTTP under /api/composer"
+  },
+  {
+   "from": "composer.remote-list",
+   "to": "composer.test-plan",
+   "label": "adds a first test to",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.agent-package",
+   "to": "executive.facts",
+   "label": "gives card and limits to",
+   "kind": "data",
+   "how": "Files of the approved package on the desktop disk, read only after the robot went live"
+  },
+  {
+   "from": "composer.gap-report",
+   "to": "composer.test-plan",
+   "label": "adds live checks to",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.test-plan",
+   "to": "onboard.review",
+   "label": "goes with the bundle to",
+   "kind": "main",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.test-plan",
+   "to": "onboard.still-tests",
+   "label": "gives no-motion tests to",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.test-plan",
+   "to": "onboard.motion-tests",
+   "label": "gives small-motion tests to",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.test-plan",
+   "to": "onboard.skill-tests",
+   "label": "gives skill tests to",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.agent-package",
+   "to": "agent.package",
+   "label": "the approved package",
+   "kind": "data",
+   "how": "The robot's body server loads the files and offers the tools"
+  },
+  {
+   "from": "composer.gap-report",
+   "to": "onboard.review",
+   "label": "gaps and blocked skills",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.join-record",
+   "to": "network.gateway",
+   "label": "command inputs and timeouts",
+   "kind": "data",
+   "how": "read from the Composer's JSON files on the desktop disk"
+  },
+  {
+   "from": "composer.stream-cards",
+   "to": "perception.streams",
+   "label": "says what each sensor is",
+   "kind": "data",
+   "how": "read from the Composer's JSON files on the desktop disk"
+  },
+  {"from": "composer.test-plan", "to": "onboard.graph-check", "label": "expected graph", "kind": "data", "how": "inside the Composer service program"},
+  {"from": "composer.test-plan", "to": "onboard.plan", "label": "facts to check live", "kind": "main", "how": "inside the Composer service program"},
+  {
+   "from": "composer.agent-package",
+   "to": "onboard.review",
+   "label": "body prompt to approve",
+   "kind": "main",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.join-record",
+   "to": "onboard.join",
+   "label": "how to reach the robot",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.stream-cards",
+   "to": "onboard.still-tests",
+   "label": "expected rate, size and color",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.configure",
+   "to": "onboard.skill-tests",
+   "label": "skills pending their test",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.manifest",
+   "to": "onboard.changed",
+   "label": "which file each fact came from",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "composer.stream-cards",
+   "to": "perception.red-gate",
+   "label": "says color or gray",
+   "kind": "data",
+   "how": "read from the Composer's JSON files on the desktop disk"
+  },
+  {
+   "from": "composer.stream-cards",
+   "to": "perception.detect",
+   "label": "gives stream and filter cards",
+   "kind": "data",
+   "how": "read from the Composer's JSON files on the desktop disk"
+  },
+  {
+   "from": "composer.stream-cards",
+   "to": "perception.observation",
+   "label": "says what each sensor can see",
+   "kind": "data",
+   "how": "read from the Composer's JSON files on the desktop disk"
+  },
+  {
+   "from": "composer.join-record",
+   "to": "perception.world",
+   "label": "once approved: adds the robot",
+   "kind": "data",
+   "how": "read from the Composer's JSON files on the desktop disk"
+  },
+  {
+   "from": "composer.gap-report",
+   "to": "safety.says-cannot",
+   "label": "what the robot lacks",
+   "kind": "data",
+   "how": "GET /api/composer/robots/{robot_id}/gaps on 127.0.0.1:8789"
+  }
+ ]
+}

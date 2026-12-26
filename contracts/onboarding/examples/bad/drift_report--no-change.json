@@ -1,0 +1,20 @@
+{
+ "schema": "hive.drift_report/v1",
+ "robot_id": "rover-01",
+ "version": 2,
+ "found_at": 1805500000,
+ "changes": [],
+ "stale_facts": [
+  "arm.joint1.velocity_limit"
+ ],
+ "paused": [
+  {
+   "skill": "pick",
+   "fact_id": "arm.joint1.velocity_limit"
+  },
+  {
+   "skill": "place",
+   "fact_id": "arm.joint1.velocity_limit"
+  }
+ ]
+}

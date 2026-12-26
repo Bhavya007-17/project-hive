@@ -1,0 +1,21 @@
+{
+ "schema": "hive.onboarding_run/v1",
+ "run_id": "c7",
+ "robot_id": "rover-01",
+ "state": "calibrating",
+ "changed_at": 1805000300,
+ "now": {
+  "test_id": "base_motion",
+  "step": 2,
+  "hold_button": "c7-base_motion-1-2"
+ },
+ "tests": [
+  {
+   "test_id": "streams",
+   "result": "passed"
+  },
+  {
+   "test_id": "base_motion"
+  }
+ ]
+}

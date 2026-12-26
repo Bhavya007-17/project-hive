@@ -1,0 +1,97 @@
+# Runs the checks of every part that exists. A part without files yet is skipped.
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shared-pages:
+    name: Shared pages
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --prefix tools
+      - run: node tools/check-contracts.mjs
+
+  python:
+    name: Python parts
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Install the system libraries that Open3D loads
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libidn2-0 libudev1 libusb-1.0-0 libx11-6
+      - run: uv sync --all-packages --locked
+      - run: uv run ruff check .
+      - run: uv run pytest
+
+  website:
+    name: Website
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+      - run: node site/tools/check-data.mjs
+      - run: node --test "site/tests/*.test.mjs"
+
+  app:
+    name: App
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+      - name: Test and build
+        if: hashFiles('desktop/app/package-lock.json') != ''
+        working-directory: desktop/app
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+  ros:
+    name: ROS 2 packages
+    runs-on: ubuntu-24.04
+    container: ros:jazzy
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Install what the packages need
+        run: |
+          apt-get update
+          rosdep update --rosdistro jazzy
+          rosdep install --from-paths contracts/ros robots firmware desktop sim --ignore-src --rosdistro jazzy -y
+      - run: tools/test-ros.sh
+        env:
+          HIVE_BUILD: /tmp/hive-build
+
+  firmware:
+    name: Firmware (${{ matrix.board }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [wheels, arm, gimbal]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Test on this computer, then build for the board
+        if: hashFiles(format('firmware/{0}/platformio.ini', matrix.board)) != ''
+        working-directory: firmware/${{ matrix.board }}
+        run: |
+          uvx platformio test -e native
+          uvx platformio run

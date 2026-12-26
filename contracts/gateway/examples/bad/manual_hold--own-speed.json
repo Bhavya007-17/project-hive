@@ -1,0 +1,8 @@
+{
+ "schema": "hive.manual_hold/v1",
+ "hold_id": "hold-0192d0",
+ "by": "Sam",
+ "button": "drive_forward",
+ "pressed": true,
+ "speed_mps": 0.4
+}

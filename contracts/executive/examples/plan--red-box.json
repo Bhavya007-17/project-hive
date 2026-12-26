@@ -1,0 +1,495 @@
+{
+ "schema": "hive.plan/v1",
+ "mission_id": "m12",
+ "plan_version": 3,
+ "made_at": 1797600005,
+ "words": "Bring the red box to home base.",
+ "goal_checks": [
+  {
+   "pred": "in_zone",
+   "args": [
+    "target",
+    "home_base"
+   ],
+   "fresh": {
+    "after": "move_end",
+    "max_age": "M-age-relation"
+   },
+   "prover": "executive"
+  },
+  {
+   "pred": "color",
+   "args": [
+    "target",
+    "red"
+   ],
+   "fresh": {
+    "after": "move_end",
+    "max_age": "M-age-relation"
+   },
+   "prover": "executive"
+  }
+ ],
+ "stages": [
+  {
+   "stage": 1,
+   "words": "Map the floor and check the layout.",
+   "preview": false
+  },
+  {
+   "stage": 2,
+   "words": "Find the red box and tie it to one LiDAR box.",
+   "preview": true
+  },
+  {
+   "stage": 3,
+   "words": "Fetch it and bring it home.",
+   "preview": true
+  },
+  {
+   "stage": 4,
+   "words": "Prove from the air that it is there.",
+   "preview": true
+  }
+ ],
+ "tasks": [
+  {
+   "task_id": "t1",
+   "stage": 1,
+   "kind": "task",
+   "words": "Drive a lap, map the floor and park facing the boxes.",
+   "robot_id": "rover-01",
+   "why_robot": "The only robot that makes the map.",
+   "needs": [
+    "motion"
+   ],
+   "pre": [
+    {
+     "pred": "pose_known",
+     "args": [
+      "rover-01",
+      "M-sigma-pose",
+      "M-sigma-yaw"
+     ],
+     "fresh": {
+      "after": "goal_sent",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "executive"
+    }
+   ],
+   "success": [
+    {
+     "pred": "mapped",
+     "args": [
+      "search_area",
+      "M-coverage"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-box"
+     },
+     "prover": "self"
+    },
+    {
+     "pred": "still",
+     "args": [
+      "rover-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ]
+  },
+  {
+   "task_id": "t2",
+   "stage": 2,
+   "kind": "person",
+   "words": "Put the drone on its pad and re-arm it.",
+   "person": {
+    "step": "place_robot",
+    "about": [
+     "drone-01"
+    ]
+   },
+   "after": [
+    "t1"
+   ],
+   "success": [
+    {
+     "pred": "pose_known",
+     "args": [
+      "drone-01",
+      "M-sigma-pose",
+      "M-sigma-yaw"
+     ],
+     "fresh": {
+      "after": "person_done",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "executive"
+    }
+   ]
+  },
+  {
+   "task_id": "t3",
+   "stage": 2,
+   "kind": "task",
+   "words": "Search for the red box and hover where all boxes are in view.",
+   "robot_id": "drone-01",
+   "why_robot": "The only one with a color camera.",
+   "after": [
+    "t2"
+   ],
+   "needs": [
+    "motion"
+   ],
+   "pre": [
+    {
+     "pred": "arena_ok",
+     "args": [
+      "arena-rules@1"
+     ],
+     "fresh": {
+      "after": "goal_sent",
+      "max_age": "M-age-box"
+     },
+     "prover": "executive"
+    }
+   ],
+   "success": [
+    {
+     "pred": "located",
+     "args": [
+      "target",
+      "M-sigma-object"
+     ],
+     "fresh": {
+      "after": "hover_start",
+      "max_age": "M-age-relation"
+     },
+     "prover": "self"
+    },
+    {
+     "pred": "color",
+     "args": [
+      "target",
+      "red"
+     ],
+     "fresh": {
+      "after": "hover_start",
+      "max_age": "M-age-relation"
+     },
+     "prover": "self"
+    },
+    {
+     "pred": "class",
+     "args": [
+      "target",
+      "box"
+     ],
+     "fresh": {
+      "after": "hover_start",
+      "max_age": "M-age-relation"
+     },
+     "prover": "self"
+    },
+    {
+     "pred": "bound",
+     "args": [
+      "target"
+     ],
+     "fresh": {
+      "after": "hover_start",
+      "max_age": "M-age-relation"
+     },
+     "prover": "executive"
+    }
+   ]
+  },
+  {
+   "task_id": "t4",
+   "stage": 2,
+   "kind": "observe",
+   "words": "Look again at the likely box and confirm its color.",
+   "robot_id": "drone-01",
+   "why_robot": "The only one with a color camera.",
+   "after": [
+    "t3"
+   ],
+   "only_if_unproven": "t3",
+   "success": [
+    {
+     "pred": "bound",
+     "args": [
+      "target"
+     ],
+     "fresh": {
+      "after": "hover_start",
+      "max_age": "M-age-relation"
+     },
+     "prover": "executive"
+    }
+   ]
+  },
+  {
+   "task_id": "t5",
+   "stage": 2,
+   "kind": "task",
+   "words": "Land on the pad.",
+   "robot_id": "drone-01",
+   "after": [
+    "t4"
+   ],
+   "needs": [
+    "motion"
+   ],
+   "success": [
+    {
+     "pred": "landed",
+     "args": [
+      "drone-01",
+      "landing_pad"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ]
+  },
+  {
+   "task_id": "t6",
+   "stage": 3,
+   "kind": "person",
+   "words": "Change the drone battery and put the drone back on its pad.",
+   "person": {
+    "step": "swap_battery",
+    "about": [
+     "drone-01"
+    ]
+   },
+   "after": [
+    "t5"
+   ],
+   "success": [
+    {
+     "pred": "pose_known",
+     "args": [
+      "drone-01",
+      "M-sigma-pose",
+      "M-sigma-yaw"
+     ],
+     "fresh": {
+      "after": "person_done",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "executive"
+    }
+   ]
+  },
+  {
+   "task_id": "t7",
+   "stage": 3,
+   "kind": "person",
+   "words": "Put the mule on the square and re-arm it.",
+   "person": {
+    "step": "place_robot",
+    "about": [
+     "mule-01"
+    ]
+   },
+   "after": [
+    "t5"
+   ],
+   "success": [
+    {
+     "pred": "pose_known",
+     "args": [
+      "mule-01",
+      "M-sigma-pose",
+      "M-sigma-yaw"
+     ],
+     "fresh": {
+      "after": "person_done",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "executive"
+    }
+   ]
+  },
+  {
+   "task_id": "t8",
+   "stage": 3,
+   "kind": "task",
+   "words": "Grip the red box and hold it.",
+   "robot_id": "rover-01",
+   "why_robot": "The only one with an arm.",
+   "after": [
+    "t6",
+    "t7"
+   ],
+   "handoff_id": "h1",
+   "needs": [
+    "motion",
+    "mule_deck"
+   ],
+   "hold": [
+    {
+     "pred": "still",
+     "args": [
+      "mule-01"
+     ],
+     "fresh": {
+      "after": "goal_sent",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "executive"
+    }
+   ],
+   "success": [
+    {
+     "pred": "held_by",
+     "args": [
+      "target",
+      "rover-01/gripper"
+     ],
+     "fresh": {
+      "after": "grasp_end",
+      "max_age": "M-age-relation"
+     },
+     "prover": "self"
+    }
+   ]
+  },
+  {
+   "task_id": "t9",
+   "stage": 3,
+   "kind": "task",
+   "words": "Set the box on the deck and let go.",
+   "robot_id": "rover-01",
+   "after": [
+    "t8"
+   ],
+   "handoff_id": "h1",
+   "needs": [
+    "motion",
+    "mule_deck"
+   ],
+   "success": [
+    {
+     "pred": "on",
+     "args": [
+      "target",
+      "mule-01/deck"
+     ],
+     "fresh": {
+      "after": "release_end",
+      "max_age": "M-age-relation"
+     },
+     "prover": "executive"
+    }
+   ]
+  },
+  {
+   "task_id": "t10",
+   "stage": 3,
+   "kind": "task",
+   "words": "Carry the box to the square.",
+   "robot_id": "mule-01",
+   "why_robot": "The only one with a deck.",
+   "after": [
+    "t9"
+   ],
+   "needs": [
+    "motion"
+   ],
+   "success": [
+    {
+     "pred": "at",
+     "args": [
+      "mule-01",
+      "home_base.slot_mule",
+      "M-at-tol"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ]
+  },
+  {
+   "task_id": "t11",
+   "stage": 4,
+   "kind": "observe",
+   "words": "Fly beside home base and take one color picture of it.",
+   "robot_id": "drone-01",
+   "why_robot": "The only one with a color camera.",
+   "after": [
+    "t10"
+   ],
+   "needs": [
+    "motion"
+   ],
+   "success": [
+    {
+     "pred": "in_zone",
+     "args": [
+      "target",
+      "home_base"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-relation"
+     },
+     "prover": "executive"
+    },
+    {
+     "pred": "color",
+     "args": [
+      "target",
+      "red"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-relation"
+     },
+     "prover": "executive"
+    }
+   ]
+  }
+ ],
+ "cannot_prove": [],
+ "versions": {
+  "packages": [
+   {
+    "robot_id": "rover-01",
+    "package_hash": "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+   },
+   {
+    "robot_id": "mule-01",
+    "package_hash": "sha256:b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
+   },
+   {
+    "robot_id": "drone-01",
+    "package_hash": "sha256:c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
+   }
+  ],
+  "margins_version": "margins@4",
+  "checks_version": "checks@1",
+  "zones_hash": "sha256:7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c",
+  "arena_rules": "arena-rules@1",
+  "envelope_rules": "envelope@1",
+  "planner": "example-model, prompt@1",
+  "agent_models": [
+   "rover-01 decide example-model"
+  ]
+ },
+ "digest": "e91a4ba763802508826be3d19db511feccf4551274e66ac49f0108b9febc64eb"
+}

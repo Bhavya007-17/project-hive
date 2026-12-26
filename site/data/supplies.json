@@ -1,0 +1,613 @@
+{
+ "groups": [
+  {
+   "title": "Heat-set inserts",
+   "rows": [
+    {
+     "name": "M2, hole 3.3 mm",
+     "sizes": [
+      [
+       "2.5 mm",
+       "https://www.mcmaster.com/94459A110/"
+      ],
+      [
+       "4 mm",
+       "https://www.mcmaster.com/94459A120/"
+      ]
+     ],
+     "count": "150"
+    },
+    {
+     "name": "M2.5, hole 4.0 mm",
+     "sizes": [
+      [
+       "4 mm",
+       "https://www.mcmaster.com/94459A768/"
+      ],
+      [
+       "5.9 mm",
+       "https://www.mcmaster.com/94459A439/"
+      ]
+     ],
+     "count": "75"
+    },
+    {
+     "name": "M3, hole 4.0 mm",
+     "sizes": [
+      [
+       "3.4 mm",
+       "https://www.mcmaster.com/94459A769/"
+      ],
+      [
+       "5.7 mm",
+       "https://www.mcmaster.com/94459A140/"
+      ]
+     ],
+     "count": "300"
+    },
+    {
+     "name": "M4, hole 5.6 mm",
+     "sizes": [
+      [
+       "4.7 mm",
+       "https://www.mcmaster.com/94459A150/"
+      ],
+      [
+       "8.2 mm",
+       "https://www.mcmaster.com/94459A170/"
+      ]
+     ],
+     "count": "100"
+    },
+    {
+     "name": "M5, hole 6.5 mm",
+     "sizes": [
+      [
+       "5.7 mm",
+       "https://www.mcmaster.com/94459A774/"
+      ],
+      [
+       "9.5 mm",
+       "https://www.mcmaster.com/94459A180/"
+      ]
+     ],
+     "count": "75"
+    },
+    {
+     "name": "1/4-20, hole 8.0 mm",
+     "sizes": [
+      [
+       "1/4 in",
+       "https://www.mcmaster.com/94459A737/"
+      ],
+      [
+       "1/2 in",
+       "https://www.mcmaster.com/94459A390/"
+      ]
+     ],
+     "count": "50"
+    }
+   ]
+  },
+  {
+   "title": "Screws",
+   "rows": [
+    {
+     "name": "M2",
+     "sizes": [
+      [
+       "6",
+       ""
+      ],
+      [
+       "8 mm",
+       "https://www.mcmaster.com/91292A832/"
+      ]
+     ],
+     "count": "1 pack each"
+    },
+    {
+     "name": "M2.5",
+     "sizes": [
+      [
+       "6",
+       "https://www.mcmaster.com/91292A010/"
+      ],
+      [
+       "8",
+       "https://www.mcmaster.com/91292A012/"
+      ],
+      [
+       "10",
+       "https://www.mcmaster.com/91292A014/"
+      ],
+      [
+       "12",
+       "https://www.mcmaster.com/91292A016/"
+      ],
+      [
+       "20 mm",
+       "https://www.mcmaster.com/91292A019/"
+      ]
+     ],
+     "count": "100 each"
+    },
+    {
+     "name": "M3",
+     "sizes": [
+      [
+       "6",
+       "https://www.mcmaster.com/91292A111/"
+      ],
+      [
+       "8",
+       "https://www.mcmaster.com/91292A112/"
+      ],
+      [
+       "10",
+       "https://www.mcmaster.com/91292A113/"
+      ],
+      [
+       "12",
+       "https://www.mcmaster.com/91292A114/"
+      ],
+      [
+       "16",
+       "https://www.mcmaster.com/91292A115/"
+      ],
+      [
+       "20",
+       "https://www.mcmaster.com/91292A123/"
+      ],
+      [
+       "25",
+       "https://www.mcmaster.com/91292A020/"
+      ],
+      [
+       "30 mm",
+       "https://www.mcmaster.com/91292A022/"
+      ]
+     ],
+     "count": "100 each"
+    },
+    {
+     "name": "M4",
+     "sizes": [
+      [
+       "8",
+       "https://www.mcmaster.com/91292A108/"
+      ],
+      [
+       "10",
+       "https://www.mcmaster.com/91292A116/"
+      ],
+      [
+       "12",
+       "https://www.mcmaster.com/91292A117/"
+      ],
+      [
+       "16",
+       "https://www.mcmaster.com/91292A118/"
+      ],
+      [
+       "20",
+       "https://www.mcmaster.com/91292A121/"
+      ],
+      [
+       "25 mm",
+       "https://www.mcmaster.com/91292A122/"
+      ]
+     ],
+     "count": "1 pack each"
+    },
+    {
+     "name": "M5",
+     "sizes": [
+      [
+       "10",
+       "https://www.mcmaster.com/91292A124/"
+      ],
+      [
+       "12",
+       "https://www.mcmaster.com/91292A125/"
+      ],
+      [
+       "16",
+       "https://www.mcmaster.com/91292A126/"
+      ],
+      [
+       "20",
+       "https://www.mcmaster.com/91292A128/"
+      ],
+      [
+       "25 mm",
+       "https://www.mcmaster.com/91292A129/"
+      ]
+     ],
+     "count": "1 pack each"
+    },
+    {
+     "name": "Round or flat head",
+     "sizes": [
+      [
+       "M3 round",
+       "https://www.mcmaster.com/92095A181/"
+      ],
+      [
+       "M4 round",
+       "https://www.mcmaster.com/92095A190/"
+      ],
+      [
+       "M3 flat",
+       "https://www.mcmaster.com/92125A128/"
+      ],
+      [
+       "M4 flat",
+       "https://www.mcmaster.com/92125A192/"
+      ]
+     ],
+     "count": "1 pack each"
+    },
+    {
+     "name": "Extra strong, for motors",
+     "sizes": [
+      [
+       "M3 × 8",
+       "https://www.mcmaster.com/91290A113/"
+      ],
+      [
+       "M4 × 10",
+       "https://www.mcmaster.com/91290A144/"
+      ],
+      [
+       "M4 × 12",
+       "https://www.mcmaster.com/91290A148/"
+      ],
+      [
+       "M5 × 16",
+       "https://www.mcmaster.com/91290A232/"
+      ]
+     ],
+     "count": "1 pack each"
+    },
+    {
+     "name": "Set screws",
+     "sizes": [
+      [
+       "M3 × 4",
+       "https://www.mcmaster.com/91390A098/"
+      ],
+      [
+       "M3 × 6",
+       "https://www.mcmaster.com/91390A100/"
+      ],
+      [
+       "M4 × 5",
+       "https://www.mcmaster.com/91390A111/"
+      ],
+      [
+       "M4 × 8",
+       "https://www.mcmaster.com/91390A113/"
+      ]
+     ],
+     "count": "100 each"
+    },
+    {
+     "name": "Nylon, for circuit boards",
+     "sizes": [
+      [
+       "M3 × 6",
+       "https://www.mcmaster.com/93640A142/"
+      ]
+     ],
+     "count": "100"
+    },
+    {
+     "name": "Mixed box, stainless",
+     "sizes": [
+      [
+       "M2 to M4",
+       ""
+      ]
+     ],
+     "count": "1"
+    }
+   ]
+  },
+  {
+   "title": "Nuts, washers and standoffs",
+   "rows": [
+    {
+     "name": "Lock nuts",
+     "sizes": [
+      [
+       "M2.5",
+       "https://www.mcmaster.com/93625A103/"
+      ],
+      [
+       "M3",
+       "https://www.mcmaster.com/93625A100/"
+      ],
+      [
+       "M4",
+       "https://www.mcmaster.com/93625A150/"
+      ],
+      [
+       "M5",
+       "https://www.mcmaster.com/93625A200/"
+      ]
+     ],
+     "count": "100 each"
+    },
+    {
+     "name": "Hex nuts",
+     "sizes": [
+      [
+       "M2.5",
+       "https://www.mcmaster.com/91828A113/"
+      ],
+      [
+       "M3",
+       "https://www.mcmaster.com/91828A211/"
+      ],
+      [
+       "M4",
+       "https://www.mcmaster.com/91828A231/"
+      ],
+      [
+       "M5",
+       "https://www.mcmaster.com/91828A241/"
+      ]
+     ],
+     "count": "100 each"
+    },
+    {
+     "name": "Washers",
+     "sizes": [
+      [
+       "M2.5",
+       "https://www.mcmaster.com/93475A196/"
+      ],
+      [
+       "M3",
+       "https://www.mcmaster.com/93475A210/"
+      ],
+      [
+       "M4",
+       "https://www.mcmaster.com/93475A230/"
+      ],
+      [
+       "M5",
+       "https://www.mcmaster.com/93475A240/"
+      ]
+     ],
+     "count": "100 each"
+    },
+    {
+     "name": "Standoffs M2.5",
+     "sizes": [
+      [
+       "6",
+       "https://www.mcmaster.com/98952A103/"
+      ],
+      [
+       "10",
+       "https://www.mcmaster.com/98952A107/"
+      ],
+      [
+       "20 mm",
+       "https://www.mcmaster.com/98952A117/"
+      ]
+     ],
+     "count": "48"
+    },
+    {
+     "name": "Standoffs M3",
+     "sizes": [
+      [
+       "6",
+       "https://www.mcmaster.com/98952A104/"
+      ],
+      [
+       "10",
+       "https://www.mcmaster.com/98952A108/"
+      ],
+      [
+       "20 mm",
+       "https://www.mcmaster.com/98952A118/"
+      ]
+     ],
+     "count": "24"
+    },
+    {
+     "name": "Nylon standoffs M3",
+     "sizes": [
+      [
+       "6",
+       "https://www.mcmaster.com/95783A053/"
+      ],
+      [
+       "8 mm",
+       "https://www.mcmaster.com/95783A055/"
+      ]
+     ],
+     "count": "12"
+    },
+    {
+     "name": "Mixed boxes",
+     "sizes": [
+      [
+       "M2 standoffs",
+       ""
+      ],
+      [
+       "nuts, washers",
+       ""
+      ],
+      [
+       "spacers",
+       ""
+      ]
+     ],
+     "count": "1 each"
+    }
+   ]
+  },
+  {
+   "title": "Frame rails (80/20, 1 in)",
+   "rows": [
+    {
+     "name": "Rail nuts, 1/4-20",
+     "sizes": [
+      [
+       "with screw",
+       "https://www.mcmaster.com/3136N405/"
+      ],
+      [
+       "with spring",
+       "https://www.mcmaster.com/6000N501/"
+      ]
+     ],
+     "count": "80"
+    },
+    {
+     "name": "Rail screws, 1/4-20",
+     "sizes": [
+      [
+       "3/8",
+       "https://www.mcmaster.com/97654A261/"
+      ],
+      [
+       "1/2",
+       "https://www.mcmaster.com/97654A262/"
+      ],
+      [
+       "5/8",
+       "https://www.mcmaster.com/97654A353/"
+      ],
+      [
+       "3/4 in",
+       "https://www.mcmaster.com/97654A264/"
+      ]
+     ],
+     "count": "65"
+    },
+    {
+     "name": "Gussets",
+     "sizes": [
+      [
+       "with screws",
+       "https://www.mcmaster.com/47065T216/"
+      ]
+     ],
+     "count": "16"
+    },
+    {
+     "name": "Corner brackets",
+     "sizes": [
+      [
+       "with screws",
+       "https://www.mcmaster.com/47065T236/"
+      ]
+     ],
+     "count": "8"
+    }
+   ]
+  },
+  {
+   "title": "Wire and plugs",
+   "rows": [
+    {
+     "name": "Silicone wire",
+     "sizes": [
+      [
+       "all sizes",
+       ""
+      ]
+     ],
+     "count": "1 set"
+    },
+    {
+     "name": "Shielded cable",
+     "sizes": [
+      [
+       "6 cores, 24 AWG",
+       ""
+      ]
+     ],
+     "count": "10 m"
+    },
+    {
+     "name": "Terminals and sleeves",
+     "sizes": [
+      [
+       "kit",
+       ""
+      ]
+     ],
+     "count": "1"
+    },
+    {
+     "name": "XT30 plugs",
+     "sizes": [
+      [
+       "pairs",
+       ""
+      ]
+     ],
+     "count": "10"
+    },
+    {
+     "name": "Motor and encoder plugs",
+     "sizes": [
+      [
+       "JST kit",
+       ""
+      ]
+     ],
+     "count": "1"
+    },
+    {
+     "name": "Blade fuses",
+     "sizes": [
+      [
+       "mixed box",
+       ""
+      ]
+     ],
+     "count": "1"
+    },
+    {
+     "name": "Wattmeter",
+     "sizes": [
+      [
+       "inline",
+       ""
+      ]
+     ],
+     "count": "1"
+    },
+    {
+     "name": "Rubber grommets",
+     "sizes": [
+      [
+       "mixed",
+       ""
+      ]
+     ],
+     "count": "1 box"
+    },
+    {
+     "name": "Capacitors",
+     "sizes": [
+      [
+       "0.1 µF",
+       ""
+      ]
+     ],
+     "count": "10"
+    }
+   ]
+  }
+ ]
+}

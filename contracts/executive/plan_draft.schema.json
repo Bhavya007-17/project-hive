@@ -1,0 +1,199 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.plan_draft/v1",
+ "title": "What the planner model writes",
+ "description": "The planner's answer. It holds no robot choice, no numbers and no poses: code adds those. Code checks it and may send it back once for repair.",
+ "x-from": [
+  "models.planner"
+ ],
+ "x-to": [
+  "executive.plan"
+ ],
+ "x-carrier": "the JSON answer of the model",
+ "x-label": "draft",
+ "x-src": "07-executive/report.md:187",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "disposition"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.plan_draft/v1"
+  },
+  "disposition": {
+   "type": "string",
+   "x-list": "executive:disposition",
+   "description": "Plan, question, refusal or plain answer.",
+   "x-label": "decided",
+   "x-src": "07-executive/report.md:155"
+  },
+  "words": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 500,
+   "description": "The question, the reason for the refusal, or the answer.",
+   "x-label": "draft",
+   "x-src": "07-executive/report.md:155"
+  },
+  "choices": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 80
+   },
+   "maxItems": 4,
+   "description": "Choices for a question.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/R1-llm-mission-planning.md:48"
+  },
+  "goal_checks": {
+   "type": "array",
+   "items": {
+    "$ref": "/hive.check/v1"
+   },
+   "minItems": 1,
+   "description": "What must be proved at the end of the mission.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:59"
+  },
+  "tasks": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "task_id",
+     "kind",
+     "words",
+     "success"
+    ],
+    "properties": {
+     "task_id": {
+      "type": "string",
+      "pattern": "^t[0-9]+$",
+      "description": "Name within the plan.",
+      "x-label": "draft",
+      "x-src": "07-executive/report.md:187"
+     },
+     "kind": {
+      "type": "string",
+      "x-list": "executive:task_kind",
+      "description": "Task, look or person's step.",
+      "x-label": "draft",
+      "x-src": "07-executive/report.md:187"
+     },
+     "words": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "One sentence.",
+      "x-label": "draft",
+      "x-src": "07-executive/report.md:187"
+     },
+     "skill": {
+      "type": "string",
+      "x-list": "package:skill",
+      "description": "The skill that does it. Code looks for robots that have it.",
+      "x-label": "draft",
+      "x-src": "07-executive/report.md:187"
+     },
+     "person": {
+      "type": "string",
+      "x-list": "executive:person_step",
+      "description": "What a person does. Needed for a person's step; the Executive sends a draft without it back to the model.",
+      "x-label": "draft",
+      "x-src": "07-executive/lead-answers.md:68"
+     },
+     "after": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^t[0-9]+$"
+      },
+      "description": "Tasks that come first.",
+      "x-label": "draft",
+      "x-src": "07-executive/report.md:202"
+     },
+     "only_if_unproven": {
+      "type": "string",
+      "pattern": "^t[0-9]+$",
+      "description": "For a planned extra look.",
+      "x-label": "proposed",
+      "x-why": "See hive.plan/v1."
+     },
+     "success": {
+      "type": "array",
+      "items": {
+       "$ref": "/hive.check/v1"
+      },
+      "minItems": 1,
+      "description": "What proves it.",
+      "x-label": "decided",
+      "x-src": "07-executive/lead-answers.md:59"
+     }
+    }
+   },
+   "minItems": 1,
+   "maxItems": 30,
+   "description": "The tasks.",
+   "x-label": "draft",
+   "x-src": "07-executive/report.md:187"
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "disposition": {
+      "type": "string",
+      "enum": [
+       "plan"
+      ],
+      "description": "Plan, question, refusal or plain answer.",
+      "x-label": "decided",
+      "x-src": "07-executive/report.md:155"
+     }
+    },
+    "required": [
+     "disposition"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "required": [
+     "goal_checks",
+     "tasks"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "disposition": {
+      "type": "string",
+      "enum": [
+       "clarify",
+       "reject",
+       "answer"
+      ],
+      "description": "Plan, question, refusal or plain answer.",
+      "x-label": "decided",
+      "x-src": "07-executive/report.md:155"
+     }
+    },
+    "required": [
+     "disposition"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "required": [
+     "words"
+    ]
+   }
+  }
+ ]
+}

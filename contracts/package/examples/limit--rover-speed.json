@@ -1,0 +1,15 @@
+{
+ "id": "base.speed",
+ "quantity": "speed",
+ "max": 0.3,
+ "unit": "m/s",
+ "applies_to": "rover-01/base",
+ "status": "unconfirmed",
+ "source": {
+  "kind": "safety_margin",
+  "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+  "stated_at": 1798070400,
+  "reason": "Chart, rover area: the 4 in wheels turn too slowly for more, a guess until the drive tests."
+ },
+ "calibrated": false
+}

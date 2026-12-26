@@ -1,0 +1,593 @@
+{
+ "area": "onboard",
+ "blocks": [
+  {
+   "id": "onboard.plan",
+   "kind": "step",
+   "title": "Build the test plan and rehearse it",
+   "line": "Code turns the work list into ordered tests. The simulation twin rehearses the order.",
+   "todo": [
+    "Turn the Composer's work list into tests",
+    "Put speed and stopping before other motion tests",
+    "Mark tests that need a missing robot as deferred",
+    "Rehearse in simulation, keep none of its values"
+   ],
+   "pending": ["Work list from the Composer"],
+   "tools": [
+    {"name": "Gazebo with ros_gz", "repo": "https://github.com/gazebosim/ros_gz"},
+    {"name": "launch_testing", "repo": "https://github.com/ros2/launch"}
+   ]
+  },
+  {
+   "id": "onboard.review",
+   "kind": "person",
+   "title": "A person reviews the bundle",
+   "line": "One click approves the description and the test plan. Only then may calibration move the robot.",
+   "todo": [
+    "Show facts, skills and gaps with their code lines",
+    "Let a person confirm or reject each partial match",
+    "Block all motion until a person clicks approve",
+    "Void the approval when any input changes"
+   ],
+   "pending": ["Finished test plan"],
+   "tools": [
+    {"name": "Shiki", "repo": "https://github.com/shikijs/shiki"},
+    {"name": "TanStack Table", "repo": "https://github.com/TanStack/table"},
+    {"name": "react-resizable-panels", "repo": "https://github.com/bvaughn/react-resizable-panels"},
+    {"name": "@codemirror/merge", "repo": "https://code.haverbeke.berlin/codemirror/merge"}
+   ]
+  },
+  {
+   "id": "onboard.join",
+   "kind": "step",
+   "title": "The robot joins the network",
+   "line": "A person types one Wi-Fi password. The desktop does the rest and installs nothing on the robot.",
+   "todo": [
+    "Give the robot a fixed address and its own password",
+    "Read the robot through its gateway, install nothing",
+    "Check the link, refuse to arm if the clock is off",
+    "Save how to reach and command the robot"
+   ],
+   "pending": ["VT's OK for the access point", "First network test"],
+   "tools": [
+    {"name": "domain_bridge", "repo": "https://github.com/ros2/domain_bridge"},
+    {"name": "rmw_fastrtps_cpp (Fast DDS)", "repo": "https://github.com/ros2/rmw_fastrtps"},
+    {"name": "tf_namespace_bridge", "repo": "https://github.com/husarion/tf_namespace_bridge"},
+    {"name": "MAVSDK", "repo": "https://github.com/mavlink/MAVSDK"},
+    {"name": "OpenWrt", "repo": "https://github.com/openwrt/openwrt"},
+    {"name": "hostapd", "repo": "https://w1.fi/hostapd/"},
+    {"name": "dnsmasq", "repo": "https://thekelleys.org.uk/dnsmasq/doc.html"},
+    {"name": "nftables", "repo": "https://git.netfilter.org/nftables/"},
+    {"name": "chrony", "repo": "https://github.com/mlichvar/chrony"},
+    {"name": "Lowest-round-trip clock filter (Hive code on rclpy)", "repo": "https://github.com/ros2/rclpy"}
+   ]
+  },
+  {
+   "id": "onboard.graph-check",
+   "kind": "decision",
+   "title": "Live robot matches the description?",
+   "line": "A program compares the running robot with what its code said, and lists every difference.",
+   "todo": [
+    "Compare the running robot with what its code says",
+    "Block motion tests if an unknown program steers",
+    "Listen for a second ground station on the drone",
+    "Show only the differences in the app"
+   ],
+   "pending": ["Gateway that reads the robot", "Test of the compare tool inside the gateway"],
+   "tools": [
+    {"name": "rclpy", "repo": "https://github.com/ros2/rclpy"},
+    {"name": "rosgraph_monitor (graph-monitor)", "repo": "https://github.com/ros-tooling/graph-monitor"},
+    {"name": "ros2_snapshot", "repo": "https://github.com/CNURobotics/ros2_snapshot"},
+    {"name": "MAVSDK", "repo": "https://github.com/mavlink/MAVSDK"}
+   ]
+  },
+  {
+   "id": "onboard.still-tests",
+   "kind": "step",
+   "title": "Test everything that needs no motion",
+   "line": "Streams, stamps, parameters and a zero command are checked while the robot stands still.",
+   "todo": [
+    "Check rate and time stamps of every stream",
+    "Block motion if timeout or drone failsafes are wrong",
+    "Check camera pictures for real color",
+    "Send a zero command, check the robot accepts it"
+   ],
+   "pending": ["Result of the comparison with the live robot", "First try of the color check"],
+   "tools": [
+    {"name": "greenwave_monitor", "repo": "https://github.com/NVIDIA-ISAAC-ROS/greenwave_monitor"},
+    {"name": "Equal-channel color check (Hive code on OpenCV)", "repo": "https://github.com/opencv/opencv"},
+    {"name": "Stamp-jump filter (Hive code on rclpy)", "repo": "https://github.com/ros2/rclpy"},
+    {"name": "Lowest-round-trip clock filter (Hive code on rclpy)", "repo": "https://github.com/ros2/rclpy"},
+    {"name": "MAVSDK", "repo": "https://github.com/mavlink/MAVSDK"},
+    {"name": "rosbag2 with MCAP storage", "repo": "https://github.com/ros2/rosbag2"}
+   ]
+  },
+  {
+   "id": "onboard.person-steps",
+   "kind": "person",
+   "title": "People get the floor ready",
+   "line": "A named person stands at the stop, clears the lane, places the box or flies as safety pilot.",
+   "todo": [
+    "Make step cards with Done and Can't buttons",
+    "Ask for the name of the person at the stop",
+    "Stop the robot when the hold button is let go",
+    "Ask for a pilot, plus a tether or net at first hover"
+   ],
+   "pending": ["Result of the tests without motion"]
+  },
+  {
+   "id": "onboard.motion-tests",
+   "kind": "step",
+   "title": "Move in small, capped steps",
+   "line": "Starts at creep speed with a time and distance cap. One robot moves at a time, model off.",
+   "todo": [
+    "Move one robot at a time, AI model off",
+    "Start at creep speed, go up step by step",
+    "Cap distance or time, record every step",
+    "Ask for Re-arm at the start and after every stop"
+   ],
+   "pending": ["Step cards for the people on the floor", "Drone failsafe values tried in simulation"],
+   "tools": [
+    {"name": "twist_mux", "repo": "https://github.com/ros-teleop/twist_mux"},
+    {"name": "nav2_velocity_smoother", "repo": "https://github.com/ros-navigation/navigation2"},
+    {"name": "nav2_collision_monitor", "repo": "https://github.com/ros-navigation/navigation2"},
+    {"name": "robot_calibration", "repo": "https://github.com/mikeferguson/robot_calibration"},
+    {"name": "domain_bridge", "repo": "https://github.com/ros2/domain_bridge"},
+    {"name": "MAVSDK", "repo": "https://github.com/mavlink/MAVSDK"},
+    {"name": "ros2_controllers: joint_trajectory_controller", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "rosbag2 with MCAP storage", "repo": "https://github.com/ros2/rosbag2"},
+    {"name": "PlotJuggler", "repo": "https://github.com/PlotJuggler/PlotJuggler"}
+   ]
+  },
+  {
+   "id": "onboard.measure",
+   "kind": "step",
+   "title": "Work out the measured values",
+   "line": "Recordings become numbers: mounts, delays, footprints, deck height. Each names its source.",
+   "todo": [
+    "Measure the rover's own sensor mounts first",
+    "Measure mule size and deck height with the rover",
+    "Find the time offsets between the sensors",
+    "Save source and error, never fill in a default"
+   ],
+   "pending": ["Exact LiDAR and camera models", "First try of the methods on a real robot"],
+   "tools": [
+    {"name": "Open3D plane fit", "repo": "https://github.com/isl-org/Open3D"},
+    {"name": "direct_visual_lidar_calibration", "repo": "https://github.com/koide3/direct_visual_lidar_calibration"},
+    {"name": "Autoware time_delay_estimator", "repo": "https://github.com/autowarefoundation/autoware_tools"},
+    {"name": "robot_calibration", "repo": "https://github.com/mikeferguson/robot_calibration"},
+    {"name": "tf2_ros", "repo": "https://github.com/ros2/geometry2"},
+    {"name": "rosbag2 with MCAP storage", "repo": "https://github.com/ros2/rosbag2"},
+    {"name": "PlotJuggler", "repo": "https://github.com/PlotJuggler/PlotJuggler"}
+   ]
+  },
+  {
+   "id": "onboard.skill-tests",
+   "kind": "decision",
+   "title": "Did the skill pass its test?",
+   "line": "Each skill runs once for real. Pass: it stays. Fail: it is taken away.",
+   "todo": [
+    "Run each skill once with a person at the stop",
+    "Test driving, stopping, picking, loading and flight",
+    "Judge the result from fresh sensor data",
+    "Remove a failed skill, no automatic retry"
+   ],
+   "pending": ["Passed motion tests", "Gripper numbers from the bench"],
+   "tools": [
+    {"name": "Nav2", "repo": "https://github.com/ros-navigation/navigation2"},
+    {"name": "nav2_collision_monitor", "repo": "https://github.com/ros-navigation/navigation2"},
+    {"name": "MoveIt 2", "repo": "https://github.com/moveit/moveit2"},
+    {"name": "MoveIt Task Constructor", "repo": "https://github.com/moveit/moveit_task_constructor"},
+    {"name": "MAVSDK", "repo": "https://github.com/mavlink/MAVSDK"},
+    {"name": "rosbag2 with MCAP storage", "repo": "https://github.com/ros2/rosbag2"}
+   ]
+  },
+  {
+   "id": "onboard.deferred",
+   "kind": "state",
+   "title": "Test waits for another robot",
+   "line": "The skill stays \"granted, pending test\" and cannot be used until the partner joins.",
+   "todo": ["Save which robot or sensor the test waits for", "Show the blocked skills, use none in a mission", "Add the test to the missing robot's plan"],
+   "pending": ["Rover base, expected March 2027"]
+  },
+  {
+   "id": "onboard.tighten",
+   "kind": "step",
+   "title": "Tighten limits, remove failed skills",
+   "line": "Code may only make the robot more careful. It never adds a skill or raises a limit.",
+   "todo": [
+    "Keep the lower limit, creep speed if never measured",
+    "Set top speed from stopping distance and delay",
+    "Remove each failed skill, note the failed step",
+    "Build the new version and its agent package"
+   ],
+   "pending": ["Measured values", "Results of the skill tests"]
+  },
+  {
+   "id": "onboard.approve",
+   "kind": "person",
+   "title": "Final approval of one version",
+   "line": "One person approves the calibrated version. The approval is tied to its hash.",
+   "todo": [
+    "Show measured values beside the code values",
+    "Show lowered limits, removed and waiting skills",
+    "Save name, time and file hashes with one click",
+    "Void the approval when a file changes"
+   ],
+   "pending": ["New version with the lowered limits"],
+   "tools": [
+    {"name": "@codemirror/merge", "repo": "https://code.haverbeke.berlin/codemirror/merge"},
+    {"name": "Lichtblick", "repo": "https://github.com/lichtblick-suite/lichtblick"},
+    {"name": "Caddy", "repo": "https://github.com/caddyserver/caddy"}
+   ]
+  },
+  {
+   "id": "onboard.go-live",
+   "kind": "step",
+   "title": "Start the robot's agent",
+   "line": "The agent starts with its approved package. The Executive may now give the robot tasks.",
+   "todo": [
+    "Check the signed sheet for stop, hold and limits",
+    "Start only the approved agent package",
+    "Show \"live\" only after the agent's first heartbeat"
+   ],
+   "pending": ["Final OK on the version", "Signed sheet of the three controls"],
+   "tools": [{"name": "systemd", "repo": "https://github.com/systemd/systemd"}]
+  },
+  {
+   "id": "onboard.changed",
+   "kind": "decision",
+   "title": "Did the robot change later?",
+   "line": "New code, new firmware or a different live graph pauses the skills it touches.",
+   "todo": [
+    "Compare new files with the approved ones",
+    "Compare robot and drone firmware at every start",
+    "Pause only the skills the change touches",
+    "Write down what changed"
+   ],
+   "pending": ["First robot with a final OK"],
+   "tools": [
+    {"name": "CycloneDX", "repo": "https://github.com/CycloneDX/specification"},
+    {"name": "rosgraph_monitor (graph-monitor)", "repo": "https://github.com/ros-tooling/graph-monitor"},
+    {"name": "MAVSDK", "repo": "https://github.com/mavlink/MAVSDK"}
+   ]
+  },
+  {
+   "id": "onboard.paused",
+   "kind": "state",
+   "title": "Changed skills are paused",
+   "line": "The Executive refuses them until the robot is added again.",
+   "todo": [
+    "Show each paused skill and what changed",
+    "Refuse every plan that needs a paused skill",
+    "Stop the robot when its running skill is paused",
+    "Add an \"Add again\" button for full onboarding"
+   ],
+   "pending": ["List of changes from the change check"]
+  }
+ ],
+ "arrows": [
+  {
+   "from": "onboard.go-live",
+   "to": "app.fleet",
+   "label": "the approved robot list",
+   "kind": "main",
+   "how": "HTTP under /api/composer/, 127.0.0.1:8780 to 8789"
+  },
+  {"from": "onboard.review", "to": "app.composer", "label": "facts, matches, skills, gaps", "kind": "main", "how": "HTTP GET /api/composer/* on 8789"},
+  {
+   "from": "onboard.changed",
+   "to": "app.composer",
+   "label": "a change in a live robot",
+   "kind": "loop",
+   "how": "HTTP under /api/composer/, 127.0.0.1:8780 to 8789"
+  },
+  {
+   "from": "onboard.motion-tests",
+   "to": "app.calibrate",
+   "label": "live test values",
+   "kind": "data",
+   "how": "HTTP under /api/composer/, 127.0.0.1:8780 to 8789"
+  },
+  {
+   "from": "onboard.measure",
+   "to": "app.calibrate",
+   "label": "measured values",
+   "kind": "data",
+   "how": "HTTP under /api/composer/, 127.0.0.1:8780 to 8789"
+  },
+  {
+   "from": "onboard.skill-tests",
+   "to": "app.calibrate",
+   "label": "skill test results",
+   "kind": "data",
+   "how": "HTTP under /api/composer/, 127.0.0.1:8780 to 8789"
+  },
+  {
+   "from": "onboard.changed",
+   "to": "composer.intake",
+   "label": "changed: add the robot again",
+   "kind": "loop",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "onboard.join",
+   "to": "composer.join-record",
+   "label": "writes live results into",
+   "kind": "data",
+   "how": "Read-only calls on the robot's own ROS 2 domain"
+  },
+  {
+   "from": "onboard.review",
+   "to": "composer.level",
+   "label": "answers on the L2 matches in",
+   "kind": "loop",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "onboard.graph-check",
+   "to": "network.budget",
+   "label": "gives measured rates to",
+   "kind": "data",
+   "how": "written to the rate table in the desktop's settings"
+  },
+  {"from": "onboard.plan", "to": "onboard.review", "label": "test plan with its hash", "kind": "main", "how": "inside the Composer service program"},
+  {
+   "from": "onboard.review",
+   "to": "onboard.join",
+   "label": "approved: calibration may move it",
+   "kind": "main",
+   "how": "inside the Composer service program"
+  },
+  {"from": "onboard.join", "to": "network.gateway", "label": "start this robot's gateway", "kind": "data", "how": "starts the service hive-gw@<id>"},
+  {
+   "from": "onboard.join",
+   "to": "onboard.graph-check",
+   "label": "live graph and parameters",
+   "kind": "main",
+   "how": "one read-only read from the robot side: graph, parameters, /robot_description, /tf_static"
+  },
+  {
+   "from": "onboard.graph-check",
+   "to": "onboard.still-tests",
+   "label": "yes, it matches",
+   "kind": "yes",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "onboard.graph-check",
+   "to": "composer.gap-report",
+   "label": "no: each difference is a gap",
+   "kind": "no",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "onboard.still-tests",
+   "to": "onboard.person-steps",
+   "label": "ready to move",
+   "kind": "main",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "onboard.still-tests",
+   "to": "composer.gap-report",
+   "label": "unsafe settings",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {"from": "onboard.still-tests", "to": "onboard.measure", "label": "values seen live", "kind": "data", "how": "inside the Composer service program"},
+  {
+   "from": "onboard.person-steps",
+   "to": "onboard.motion-tests",
+   "label": "floor clear, person at the stop",
+   "kind": "main",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "onboard.motion-tests",
+   "to": "onboard.person-steps",
+   "label": "next test needs a person",
+   "kind": "loop",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "onboard.motion-tests",
+   "to": "network.gateway",
+   "label": "test steps, model off",
+   "kind": "data",
+   "how": "HTTP to the robot's gateway, 127.0.0.1:8811 to 8813, with the keep-alive of hand driving but a cap for each test"
+  },
+  {
+   "from": "onboard.motion-tests",
+   "to": "onboard.measure",
+   "label": "recordings of each step",
+   "kind": "data",
+   "how": "one MCAP recording per run on the desktop's disk"
+  },
+  {
+   "from": "onboard.motion-tests",
+   "to": "onboard.skill-tests",
+   "label": "it moves as commanded",
+   "kind": "main",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "onboard.person-steps",
+   "to": "onboard.skill-tests",
+   "label": "test box placed, person at stop",
+   "kind": "main",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "onboard.skill-tests",
+   "to": "onboard.deferred",
+   "label": "needs an absent robot",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "onboard.plan",
+   "to": "onboard.deferred",
+   "label": "tests that need another robot",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "onboard.deferred",
+   "to": "onboard.plan",
+   "label": "runs when the partner is added",
+   "kind": "loop",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "onboard.measure",
+   "to": "onboard.tighten",
+   "label": "measured limits and delays",
+   "kind": "main",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "onboard.measure",
+   "to": "perception.frames",
+   "label": "sensor mounts, position error",
+   "kind": "data",
+   "how": "Measured values in the approved package, robots/<robot_id>/v<version>/package.json on the desktop disk"
+  },
+  {
+   "from": "onboard.tighten",
+   "to": "composer.agent-package",
+   "label": "new limits, fewer skills",
+   "kind": "loop",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "onboard.tighten",
+   "to": "onboard.approve",
+   "label": "calibrated version and changes",
+   "kind": "main",
+   "how": "inside the Composer service program"
+  },
+  {"from": "onboard.approve", "to": "onboard.go-live", "label": "one approved version", "kind": "main", "how": "inside the Composer service program"},
+  {
+   "from": "onboard.go-live",
+   "to": "onboard.changed",
+   "label": "checked at start and at upload",
+   "kind": "main",
+   "how": "inside the Composer service program"
+  },
+  {"from": "onboard.changed", "to": "onboard.go-live", "label": "no change: stays live", "kind": "no", "how": "inside the Composer service program"},
+  {
+   "from": "onboard.changed",
+   "to": "onboard.paused",
+   "label": "yes: pause what it touches",
+   "kind": "yes",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "onboard.paused",
+   "to": "composer.intake",
+   "label": "changed: add the robot again",
+   "kind": "loop",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "onboard.paused",
+   "to": "executive.check",
+   "label": "skills it must refuse",
+   "kind": "data",
+   "how": "The Executive reads GET /api/composer/robots on 127.0.0.1:8789, the list of paused skills, before each check"
+  },
+  {
+   "from": "onboard.approve",
+   "to": "app.composer",
+   "label": "not approved: stays not live",
+   "kind": "no",
+   "how": "HTTP under /api/composer/, 127.0.0.1:8780 to 8789"
+  },
+  {
+   "from": "onboard.go-live",
+   "to": "agent.package",
+   "label": "go-live: starts the agent",
+   "kind": "main",
+   "how": "starts the service hive-agent@<id>"
+  },
+  {
+   "from": "onboard.go-live",
+   "to": "executive.facts",
+   "label": "gives approved skill cards",
+   "kind": "data",
+   "how": "The Executive reads GET /api/composer/robots on 127.0.0.1:8789: state, version, package hash and paused skills"
+  },
+  {"from": "onboard.join", "to": "network.addresses", "label": "name, address and MAC", "kind": "data", "how": "one fixed-address entry per robot"},
+  {
+   "from": "onboard.measure",
+   "to": "composer.manifest",
+   "label": "measured values, new version",
+   "kind": "loop",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "onboard.measure",
+   "to": "executive.predicates",
+   "label": "replaces the starting margins",
+   "kind": "data",
+   "how": "Measured values in the approved package, robots/<robot_id>/v<version>/package.json on the desktop disk"
+  },
+  {
+   "from": "onboard.motion-tests",
+   "to": "executive.lease",
+   "label": "asks to move one robot",
+   "kind": "data",
+   "how": "POST /api/exec/leases/motion to ask, PUT and DELETE /api/exec/leases/motion/{grant_id} to renew and give back, 127.0.0.1:8788"
+  },
+  {
+   "from": "onboard.skill-tests",
+   "to": "onboard.tighten",
+   "label": "passed: stays; failed: removed",
+   "kind": "main",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "onboard.tighten",
+   "to": "safety.limits",
+   "label": "measured, tighter limits",
+   "kind": "data",
+   "how": "written to the constants file on the desktop"
+  },
+  {
+   "from": "onboard.measure",
+   "to": "onboard.skill-tests",
+   "label": "mounts and deck measured first",
+   "kind": "data",
+   "how": "inside the Composer service program"
+  },
+  {
+   "from": "onboard.motion-tests",
+   "to": "app.manual",
+   "label": "unlocks each tested button",
+   "kind": "data",
+   "how": "HTTP under /api/composer/, 127.0.0.1:8780 to 8789"
+  },
+  {
+   "from": "onboard.paused",
+   "to": "executive.track",
+   "label": "a skill was paused",
+   "kind": "data",
+   "how": "The robot event on GET /api/composer/events"
+  },
+  {
+   "from": "onboard.measure",
+   "to": "perception.home",
+   "label": "gives measured robot sizes",
+   "kind": "data",
+   "how": "Measured values in the approved package, robots/<robot_id>/v<version>/package.json on the desktop disk"
+  },
+  {
+   "from": "onboard.measure",
+   "to": "perception.mule-pose",
+   "label": "gives the LiDAR height",
+   "kind": "data",
+   "how": "Measured values in the approved package, robots/<robot_id>/v<version>/package.json on the desktop disk"
+  }
+ ]
+}

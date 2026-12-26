@@ -1,0 +1,115 @@
+{
+ "schema": "hive.test_plan/v1",
+ "run_id": "c7",
+ "robot_id": "rover-01",
+ "version": 1,
+ "plan_hash": "sha256:64879f7d6b960a01909762d911a32d4582c20010c5641ee90278b644a9e3b525",
+ "tests": [
+  {
+   "test_id": "streams",
+   "kind": "streams_live",
+   "tier": 1,
+   "robot_id": "rover-01",
+   "needs": [],
+   "about": [
+    "lidar.stream_rate"
+   ],
+   "skills": [
+    "navigate_to"
+   ],
+   "steps": [
+    {
+     "kind": "observe",
+     "says": "Read every stream for 30 s.",
+     "max_time_s": 30
+    }
+   ]
+  },
+  {
+   "test_id": "base_motion",
+   "kind": "ground_motion",
+   "tier": 2,
+   "robot_id": "rover-01",
+   "needs": [
+    "streams"
+   ],
+   "about": [
+    "base.stop_distance",
+    "base.speed"
+   ],
+   "skills": [
+    "navigate_to",
+    "drive_step"
+   ],
+   "steps": [
+    {
+     "kind": "person",
+     "says": "Clear the lane in front of the rover."
+    },
+    {
+     "kind": "move",
+     "says": "Drive 0.2 m forward.",
+     "motion": "drive",
+     "distance_m": 0.2,
+     "speed_mps": 0.1,
+     "max_distance_m": 0.25,
+     "max_time_s": 5
+    },
+    {
+     "kind": "compute",
+     "says": "Work out the stopping distance."
+    }
+   ]
+  },
+  {
+   "test_id": "pick_box",
+   "kind": "skill",
+   "tier": 3,
+   "robot_id": "rover-01",
+   "needs": [
+    "base_motion"
+   ],
+   "about": [],
+   "skills": [
+    "pick"
+   ],
+   "steps": [
+    {
+     "kind": "person",
+     "says": "Put the light test box in front of the rover."
+    },
+    {
+     "kind": "skill",
+     "says": "Pick the box up and hold it.",
+     "skill": "pick",
+     "max_time_s": 120
+    }
+   ]
+  },
+  {
+   "test_id": "place_on_mule",
+   "kind": "skill",
+   "tier": 3,
+   "robot_id": "rover-01",
+   "needs": [
+    "pick_box"
+   ],
+   "about": [],
+   "skills": [
+    "place"
+   ],
+   "deferred": {
+    "robot_id": "mule-01",
+    "says": "Needs the deck of the mule."
+   },
+   "steps": [
+    {
+     "kind": "skill",
+     "says": "Place the box on the deck.",
+     "skill": "place",
+     "max_time_s": 120
+    }
+   ]
+  }
+ ]
+}

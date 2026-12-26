@@ -1,0 +1,27 @@
+{
+ "schema": "hive.filter_card/v1",
+ "filter_id": "depth_pieces",
+ "version": "1.0",
+ "title": "Cuts out what stands above the floor in a depth picture and fits a box to each piece.",
+ "made_of": "plain",
+ "trigger": [
+  "continuous",
+  "on_demand"
+ ],
+ "reads": [
+  "depth_camera"
+ ],
+ "writes": [
+  "detection",
+  "absence"
+ ],
+ "properties": [
+  "class",
+  "size",
+  "pose",
+  "presence"
+ ],
+ "takes_words": false,
+ "timeout_s": 2,
+ "calibrations": []
+}

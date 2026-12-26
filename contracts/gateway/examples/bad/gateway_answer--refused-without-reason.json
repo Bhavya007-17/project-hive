@@ -1,0 +1,7 @@
+{
+ "schema": "hive.gateway_answer/v1",
+ "id": "rearm-0192c4",
+ "accepted": false,
+ "refused": [],
+ "latch_epoch": 12
+}

@@ -1,0 +1,856 @@
+{
+ "belief_state": {
+  "what": "How much a stored fact can be trusted right now. A proof accepts only observed.",
+  "values": [
+   {
+    "value": "observed",
+    "means": "A sensor that can see this property saw it, and the fact is still fresh.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1334"
+   },
+   {
+    "value": "predicted",
+    "means": "A rule worked it out, for example a carried box that moves with the mule. Never a proof.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1334"
+   },
+   {
+    "value": "stale",
+    "means": "It was observed, but it is older than its limit, or the robot has moved or stopped since.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1334"
+   },
+   {
+    "value": "contested",
+    "means": "Two fresh observations disagree. The Executive is asked for a new look.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1334"
+   },
+   {
+    "value": "declared",
+    "means": "True by definition, for example the home base. No sensor saw it, and in version 1 no person types one in.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1334"
+   }
+  ]
+ },
+ "observation_kind": {
+  "what": "What sort of thing one stored observation says.",
+  "values": [
+   {
+    "value": "detection",
+    "means": "A filter saw a thing at a place.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:889"
+   },
+   {
+    "value": "attribute",
+    "means": "A filter saw one property of a thing, for example its color.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:889"
+   },
+   {
+    "value": "relation",
+    "means": "A filter saw how two things relate, for example the box on the deck.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:889"
+   },
+   {
+    "value": "absence",
+    "means": "A sensor looked at a place where the thing should show, and it was not there.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:889"
+   },
+   {
+    "value": "pose",
+    "means": "A program located a robot or an object in the common frame.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:889"
+   },
+   {
+    "value": "association",
+    "means": "A program tied two sightings to one object, for example the red patch to one box group.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:889"
+   }
+  ]
+ },
+ "property": {
+  "what": "The closed list of properties a belief can be about. A filter may only write those on its card.",
+  "values": [
+   {
+    "value": "color",
+    "means": "Color name. Only a color camera can say it.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:889"
+   },
+   {
+    "value": "luminance",
+    "means": "How bright a surface looks to a camera without color. It never stands for color.",
+    "label": "draft",
+    "src": "05-shared-perception/tracks/T9-world-store.md:117"
+   },
+   {
+    "value": "class",
+    "means": "What kind of thing it is.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:889"
+   },
+   {
+    "value": "size",
+    "means": "Length, width and height in metres.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:889"
+   },
+   {
+    "value": "pose",
+    "means": "Where it is in the common frame.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:889"
+   },
+   {
+    "value": "presence",
+    "means": "Whether it is still where it was last seen.",
+    "label": "proposed",
+    "why": "The rule for absence needs a property to change; the report names only the value not_at_last_location."
+   }
+  ]
+ },
+ "presence": {
+  "what": "Values of the property presence.",
+  "values": [
+   {
+    "value": "present",
+    "means": "Seen at its last place.",
+    "label": "proposed",
+    "why": "The opposite of the value the report names."
+   },
+   {
+    "value": "not_at_last_location",
+    "means": "A sensor looked at its last place and it was not there.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:950"
+   }
+  ]
+ },
+ "relation": {
+  "what": "How two things relate. The first thing named is the smaller one.",
+  "values": [
+   {
+    "value": "on",
+    "means": "It rests on the other, for example the box on the mule's deck.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1102"
+   },
+   {
+    "value": "in",
+    "means": "It lies inside a zone, for example the box in the home base.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1102"
+   },
+   {
+    "value": "held_by",
+    "means": "A gripper holds it.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1102"
+   }
+  ]
+ },
+ "object_class": {
+  "what": "The kinds of objects the first demo's plain filters can name.",
+  "values": [
+   {
+    "value": "box",
+    "means": "A group of LiDAR points of box size, or a box seen by a camera.",
+    "label": "proposed",
+    "why": "The first demo needs only boxes and the landing pad. AI models join later and may add values."
+   },
+   {
+    "value": "landing_pad",
+    "means": "The blue landing pad.",
+    "label": "proposed",
+    "why": "Same reason as box."
+   },
+   {
+    "value": "unknown_thing",
+    "means": "Something stands there, but no filter can say what.",
+    "label": "proposed",
+    "why": "The arena check must also see things that are not box-sized."
+   }
+  ]
+ },
+ "color_name": {
+  "what": "The color words a filter may store.",
+  "values": [
+   {
+    "value": "red",
+    "means": "The red filter saw enough red on it.",
+    "label": "proposed",
+    "why": "The first demo runs a red filter and a blue filter only."
+   },
+   {
+    "value": "blue",
+    "means": "The blue filter saw enough blue on it.",
+    "label": "proposed",
+    "why": "Used for the landing pad."
+   },
+   {
+    "value": "not_red",
+    "means": "A color camera saw it well and the red filter found no red.",
+    "label": "proposed",
+    "why": "The gray boxes: the first demo has no filter for gray."
+   }
+  ]
+ },
+ "size_word": {
+  "what": "Size words a search by words accepts. Both compare the boxes that fit the other words.",
+  "values": [
+   {
+    "value": "largest",
+    "means": "The biggest one by its floor area times height.",
+    "label": "proposed",
+    "why": "The lead allows words for kind, color and size, and no source lists the size words. These two need no limit in centimetres."
+   },
+   {
+    "value": "smallest",
+    "means": "The smallest one.",
+    "label": "proposed",
+    "why": "As largest."
+   }
+  ]
+ },
+ "zone_type": {
+  "what": "What a zone is for.",
+  "values": [
+   {
+    "value": "parking",
+    "means": "Robots stand here. The home base is one, with a slot for each robot.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1090"
+   },
+   {
+    "value": "keep_out",
+    "means": "No robot plans a path through it.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1090"
+   },
+   {
+    "value": "flight_volume",
+    "means": "The drone stays inside it.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1090"
+   },
+   {
+    "value": "speed_limit",
+    "means": "Robots drive slower inside it.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1090"
+   },
+   {
+    "value": "search",
+    "means": "The floor a mission searches: the floor inside the walls of the rover's map. Shared perception makes it during the mapping lap, with the source observed.",
+    "label": "proposed",
+    "why": "Goals and the coverage question name the zone search_area, and no listed kind fits it."
+   }
+  ]
+ },
+ "zone_source": {
+  "what": "Where a zone's outline comes from.",
+  "values": [
+   {
+    "value": "read_from_code",
+    "means": "Read from the robot's own code.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1091"
+   },
+   {
+    "value": "measured",
+    "means": "A robot measured it.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1091"
+   },
+   {
+    "value": "observed",
+    "means": "Seen live.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1091"
+   },
+   {
+    "value": "declared",
+    "means": "Fixed by definition for the whole mission, for example the home base. Only these zones count for the approval of a plan.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1091"
+   },
+   {
+    "value": "stated_margin",
+    "means": "A known outline made larger by a margin from the margins table.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1091"
+   }
+  ]
+ },
+ "pose_purpose": {
+  "what": "What a pose is asked for.",
+  "values": [
+   {
+    "value": "view",
+    "means": "A sensor of the robot can see the target from there.",
+    "label": "decided",
+    "src": "07-executive/report.md:704"
+   },
+   {
+    "value": "reach",
+    "means": "The arm can reach the target from there.",
+    "label": "decided",
+    "src": "07-executive/report.md:704"
+   },
+   {
+    "value": "beside",
+    "means": "The robot stands next to the target, for example the mule beside the rover.",
+    "label": "decided",
+    "src": "07-executive/report.md:704"
+   },
+   {
+    "value": "hover_view",
+    "means": "The drone hovers there and sees all targets in one picture.",
+    "label": "decided",
+    "src": "07-executive/report.md:704"
+   },
+   {
+    "value": "face",
+    "means": "The robot stays on its spot and turns until its sensor points at the target.",
+    "label": "decided",
+    "src": "07-executive/report.md:704"
+   }
+  ]
+ },
+ "camera_kind": {
+  "what": "What a camera can see. The robot's stream card says which one it is.",
+  "values": [
+   {
+    "value": "color",
+    "means": "Sees color. Only the drone has one.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1341"
+   },
+   {
+    "value": "mono",
+    "means": "Sees brightness only. It can never say a color.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1341"
+   },
+   {
+    "value": "depth",
+    "means": "Measures distance for each pixel.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1341"
+   }
+  ]
+ },
+ "plan_kind": {
+  "what": "What the Executive writes into the world store before a robot moves.",
+  "values": [
+   {
+    "value": "path",
+    "means": "The path a robot is about to take, as a band on the floor or in the air.",
+    "label": "draft",
+    "src": "05-shared-perception/tracks/T20-robots-paths-zones.md:89"
+   },
+   {
+    "value": "wait_spot",
+    "means": "A spot where a robot will stand aside.",
+    "label": "draft",
+    "src": "05-shared-perception/tracks/T20-robots-paths-zones.md:89"
+   },
+   {
+    "value": "handoff_spot",
+    "means": "A spot for loading the mule.",
+    "label": "decided",
+    "src": "07-executive/report.md:705"
+   },
+   {
+    "value": "look_spot",
+    "means": "A spot from which a robot will look.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:203-206"
+   }
+  ]
+ },
+ "plan_state": {
+  "what": "State of a stored plan. Only active plans count for free spots and paths.",
+  "values": [
+   {
+    "value": "active",
+    "means": "It counts now.",
+    "label": "draft",
+    "src": "05-shared-perception/tracks/T20-robots-paths-zones.md:89"
+   },
+   {
+    "value": "done",
+    "means": "The robot got there or finished.",
+    "label": "draft",
+    "src": "05-shared-perception/tracks/T20-robots-paths-zones.md:89"
+   },
+   {
+    "value": "cancelled",
+    "means": "The Executive took it back.",
+    "label": "draft",
+    "src": "05-shared-perception/tracks/T20-robots-paths-zones.md:89"
+   },
+   {
+    "value": "superseded",
+    "means": "A newer plan replaced it.",
+    "label": "draft",
+    "src": "05-shared-perception/tracks/T20-robots-paths-zones.md:89"
+   },
+   {
+    "value": "expired",
+    "means": "Its end time passed.",
+    "label": "draft",
+    "src": "05-shared-perception/tracks/T20-robots-paths-zones.md:89"
+   }
+  ]
+ },
+ "change_kind": {
+  "what": "What one entry on the change feed says.",
+  "values": [
+   {
+    "value": "created",
+    "means": "A thing, fact, zone or plan is new.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1340"
+   },
+   {
+    "value": "updated",
+    "means": "It has a new value or a new state.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1340"
+   },
+   {
+    "value": "retracted",
+    "means": "It no longer holds, for example after a wrong match was undone.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1340"
+   }
+  ]
+ },
+ "changed_thing": {
+  "what": "What sort of record a change is about.",
+  "values": [
+   {
+    "value": "entity",
+    "means": "An object, robot, surface or zone.",
+    "label": "proposed",
+    "why": "The reader must know where to look; the four words are the tables of the store."
+   },
+   {
+    "value": "belief",
+    "means": "One fact about it.",
+    "label": "proposed",
+    "why": "As above."
+   },
+   {
+    "value": "plan",
+    "means": "A path or a claimed spot.",
+    "label": "proposed",
+    "why": "As above."
+   },
+   {
+    "value": "match",
+    "means": "A red patch tied to a box group, or the tie undone.",
+    "label": "proposed",
+    "why": "As above."
+   },
+   {
+    "value": "mission",
+    "means": "The mission was opened, saved or closed, or a new map began.",
+    "label": "proposed",
+    "why": "As above; robots must drop poses of an older map."
+   }
+  ]
+ },
+ "find_status": {
+  "what": "Answer to: where is this thing?",
+  "values": [
+   {
+    "value": "found",
+    "means": "Exactly one object fits every word.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1187"
+   },
+   {
+    "value": "ambiguous",
+    "means": "More than one fits. The answer lists them.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1187"
+   },
+   {
+    "value": "not_seen",
+    "means": "Nothing fits, and not every place was looked at.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1187"
+   },
+   {
+    "value": "seen_absent",
+    "means": "Nothing fits, and a sensor that would show it looked everywhere asked.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1187"
+   },
+   {
+    "value": "stale",
+    "means": "One fits, but the sighting is older than asked.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1187"
+   }
+  ]
+ },
+ "match_result": {
+  "what": "Outcome of tying the red patch to one box group.",
+  "values": [
+   {
+    "value": "bound",
+    "means": "Both checks name the same box group. The box is red.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1262-1268"
+   },
+   {
+    "value": "ambiguous",
+    "means": "The checks disagree or two groups are too close. Look again.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1262-1268"
+   },
+   {
+    "value": "not_visible_to_rover",
+    "means": "The red patch lies where the rover's LiDAR has no box group.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1262-1268"
+   },
+   {
+    "value": "ruled_out",
+    "means": "After pointing at this box group, the drone sees it is not the red one.",
+    "label": "proposed",
+    "why": "Point and confirm needs a word for the other outcome."
+   }
+  ]
+ },
+ "match_method": {
+  "what": "How the match was made.",
+  "values": [
+   {
+    "value": "two_checks",
+    "means": "Nearest group plus the pattern of all boxes, in one drone picture.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1262-1268"
+   },
+   {
+    "value": "point_and_confirm",
+    "means": "The rover stops 0.3 to 0.5 m short of one box, and the drone looks which box that is.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1262-1268"
+   }
+  ]
+ },
+ "frame_state": {
+  "what": "How well a robot is placed in the common frame.",
+  "values": [
+   {
+    "value": "good",
+    "means": "Its pose error is inside the limit for its next task.",
+    "label": "proposed",
+    "why": "The report asks for a quality flag and gives no words."
+   },
+   {
+    "value": "degraded",
+    "means": "It has a pose, but the error is too large to act on. The robot must stand still.",
+    "label": "proposed",
+    "why": "As above."
+   },
+   {
+    "value": "lost",
+    "means": "No usable pose.",
+    "label": "proposed",
+    "why": "As above."
+   }
+  ]
+ },
+ "filter_kind": {
+  "what": "What a filter is made of.",
+  "values": [
+   {
+    "value": "plain",
+    "means": "Plain code on the CPU. The first demo runs only these.",
+    "label": "decided",
+    "src": "CLAUDE.md, decision 21"
+   },
+   {
+    "value": "model",
+    "means": "An AI model. It joins after the first demo.",
+    "label": "decided",
+    "src": "CLAUDE.md, decision 21"
+   }
+  ]
+ },
+ "trigger": {
+  "what": "When a filter runs.",
+  "values": [
+   {
+    "value": "continuous",
+    "means": "On every frame it gets.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:891"
+   },
+   {
+    "value": "on_demand",
+    "means": "Only when an agent or a step asks.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:891"
+   }
+  ]
+ },
+ "keyframe_reason": {
+  "what": "Why a picture was kept.",
+  "values": [
+   {
+    "value": "motion",
+    "means": "The robot moved or turned enough, or a second passed.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1443"
+   },
+   {
+    "value": "detection",
+    "means": "A filter found something in it.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1443"
+   },
+   {
+    "value": "look",
+    "means": "An agent or the Executive asked for a look.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1443"
+   },
+   {
+    "value": "proof",
+    "means": "A finished task rests on it. It is never deleted.",
+    "label": "proposed",
+    "why": "Proof pictures must outlive the clean-up of keyframes."
+   }
+  ]
+ },
+ "answer_code": {
+  "what": "Short answer of every question and write. ok means done; every other code comes with one plain sentence.",
+  "values": [
+   {
+    "value": "ok",
+    "means": "Done.",
+    "label": "proposed",
+    "why": "Every program needs one word to test."
+   },
+   {
+    "value": "no_mission",
+    "means": "No mission is open.",
+    "label": "proposed",
+    "why": "The store holds one mission at a time."
+   },
+   {
+    "value": "bad_request",
+    "means": "A field is missing or outside its list.",
+    "label": "proposed",
+    "why": "A typing error of a program must not look like an empty world."
+   },
+   {
+    "value": "unknown_name",
+    "means": "No robot, object, zone, filter or plan has this name.",
+    "label": "proposed",
+    "why": "As above."
+   },
+   {
+    "value": "map_changed",
+    "means": "The question names an older map. Its poses mean nothing now.",
+    "label": "proposed",
+    "why": "Every mission builds a new map."
+   },
+   {
+    "value": "not_allowed",
+    "means": "The caller may not write this, for example a color from a gray camera.",
+    "label": "proposed",
+    "why": "The write check refuses it."
+   },
+   {
+    "value": "robot_not_placed",
+    "means": "The robot has no usable pose in the common frame.",
+    "label": "proposed",
+    "why": "No spot can be worked out without it."
+   },
+   {
+    "value": "no_fresh_view",
+    "means": "No kept picture shows the target recently enough. The answer lists who could look.",
+    "label": "proposed",
+    "why": "The report describes the case without a word for it."
+   },
+   {
+    "value": "no_pose",
+    "means": "No pose fits. The sentence names the check that failed most often.",
+    "label": "proposed",
+    "why": "The Executive must know why it cannot plan."
+   },
+   {
+    "value": "spot_taken",
+    "means": "Another active plan already claims this spot.",
+    "label": "proposed",
+    "why": "Two robots must not get the same spot."
+   },
+   {
+    "value": "no_consent",
+    "means": "This filter sends pictures to Google and nobody has recorded a consent.",
+    "label": "proposed",
+    "why": "The lead wants it off until a consent is recorded; the caller must see why."
+   },
+   {
+    "value": "save_failed",
+    "means": "A mission file could not be written or checked.",
+    "label": "proposed",
+    "why": "The mission is not done until its files are saved."
+   }
+  ]
+ },
+ "world_question": {
+  "what": "The four quick questions that share the service /hive/world/query.",
+  "values": [
+   {
+    "value": "find_object",
+    "means": "Where is it, and how sure?",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1339"
+   },
+   {
+    "value": "get_relations",
+    "means": "What is it on, in or held by?",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1339"
+   },
+   {
+    "value": "get_robot_pose",
+    "means": "Where is this robot, and how large is the error?",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1339"
+   },
+   {
+    "value": "get_zone",
+    "means": "The outline of a zone and its slots.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1339"
+   }
+  ]
+ },
+ "match_action": {
+  "what": "What the Executive asks about a match of the red patch.",
+  "values": [
+   {
+    "value": "read",
+    "means": "Give me the newest match, or the one I name.",
+    "label": "proposed",
+    "why": "The Executive reads the counts and gaps for its second floor check."
+   },
+   {
+    "value": "accept",
+    "means": "The floor check passed in this picture. Store the box as red.",
+    "label": "proposed",
+    "why": "This is the message that the layout is fine, which had no name."
+   },
+   {
+    "value": "refuse",
+    "means": "The floor check failed in this picture. Store no color.",
+    "label": "proposed",
+    "why": "The rule says the match is refused even if it looked good."
+   },
+   {
+    "value": "confirm",
+    "means": "The rover stands in front of this box. Look in the newest drone picture whether it is the red one.",
+    "label": "proposed",
+    "why": "Point and confirm needs a start signal, because only the Executive knows which box the rover points at."
+   }
+  ]
+ },
+ "layout_state": {
+  "what": "Whether the floor layout passed in the picture of a match.",
+  "values": [
+   {
+    "value": "waiting",
+    "means": "The Executive has not answered yet. No color is stored.",
+    "label": "proposed",
+    "why": "The match runs by itself, so its record exists before the floor check."
+   },
+   {
+    "value": "passed",
+    "means": "Checked and fine.",
+    "label": "proposed",
+    "why": "As above."
+   },
+   {
+    "value": "failed",
+    "means": "Checked and wrong. The match counts for nothing.",
+    "label": "proposed",
+    "why": "As above."
+   }
+  ]
+ },
+ "mission_file": {
+  "what": "The kinds of files in a mission folder.",
+  "values": [
+   {
+    "value": "world_log",
+    "means": "Every observation and change, in order. The record of truth for the world.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1108"
+   },
+   {
+    "value": "mission_log",
+    "means": "The Executive's own log. The record of truth for decisions.",
+    "label": "decided",
+    "src": "07-executive/report.md:835"
+   },
+   {
+    "value": "model_calls",
+    "means": "Every call to an AI model, one hive.model_call/v1 per line, one file for each program that asks, and the pictures they were sent.",
+    "label": "proposed",
+    "why": "The app shows what the model saw (08-hive-app/report.md:855), and the pictures of a call must outlive the mission."
+   },
+   {
+    "value": "keyframes",
+    "means": "The kept pictures.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1341"
+   },
+   {
+    "value": "recording",
+    "means": "The small streams from start to end, with the Executive's events beside them.",
+    "label": "decided",
+    "src": "00-network/report.md:882"
+   },
+   {
+    "value": "event_recording",
+    "means": "Raw camera and LiDAR data around one event.",
+    "label": "decided",
+    "src": "00-network/report.md:882"
+   },
+   {
+    "value": "map",
+    "means": "The LiDAR mapping program's own database.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1144"
+   },
+   {
+    "value": "floor_plan",
+    "means": "The map as a floor picture with free and occupied cells.",
+    "label": "decided",
+    "src": "05-shared-perception/report.md:1144"
+   },
+   {
+    "value": "filter_cards",
+    "means": "The filter cards used in this mission.",
+    "label": "proposed",
+    "why": "A replay must know which filter version wrote a fact."
+   }
+  ]
+ }
+}

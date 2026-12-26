@@ -1,0 +1,12 @@
+# Gives the changes after a number, for a reader that missed some.
+# The last number the reader has. 0: from the start of the mission.
+uint64 seq
+# Most changes to return.
+uint16 max_count
+---
+# Head of the answer.
+Answer answer
+# In order.
+Change[] changes
+# True when there are more. Ask again with the last number.
+bool more

@@ -1,0 +1,12 @@
+{
+ "schema": "hive.approval/v1",
+ "plan_version": 3,
+ "decision": "approve",
+ "operator_name": "Sam",
+ "allow": [
+  "next_stage",
+  "extra_look",
+  "repeat_after_look",
+  "reorder"
+ ]
+}

@@ -1,0 +1,50 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.cancel/v1",
+ "title": "Cancel",
+ "description": "Ends one attempt. The robot comes to a safe hold. A stop never waits for this message: the gateway stops the robot.",
+ "x-from": [
+  "executive.suspend"
+ ],
+ "x-to": [
+  "agent.skill"
+ ],
+ "x-carrier": "POST /v1/attempts/{attempt_id}/cancel",
+ "x-label": "decided",
+ "x-src": "00-network/report.md:549",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "cancel_id",
+  "attempt_id",
+  "words"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.cancel/v1"
+  },
+  "cancel_id": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9_-]{4,64}$",
+   "description": "Made by the Executive. The same id again changes nothing.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:549"
+  },
+  "attempt_id": {
+   "type": "string",
+   "pattern": "^m[0-9]+\\.r[0-9]+\\.t[0-9]+\\.a[0-9]+$",
+   "description": "The try at a task: mission, plan version, task, attempt. Never used twice.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:492"
+  },
+  "words": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200,
+   "description": "Why, for the log and the agent.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X5-stop-resume-abort.md:163"
+  }
+ }
+}

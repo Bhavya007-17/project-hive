@@ -1,0 +1,10 @@
+{
+ "schema": "hive.log_event/v1",
+ "mission_id": "m12",
+ "seq": 98,
+ "at": 1797600930,
+ "event": "rearm_seen",
+ "words": "Sam re-armed mule-01.",
+ "robot_id": "mule-01",
+ "operator_name": "Sam"
+}

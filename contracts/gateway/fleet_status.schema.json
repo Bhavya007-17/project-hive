@@ -1,0 +1,748 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.fleet_status/v1",
+ "title": "Fleet status",
+ "description": "Everything the Fleet page shows, for all robots, each value with its source and its time. The fleet service only reads; it cannot command a robot. A field that is always there says unknown when nobody knows its value, for example while a gateway is down; any other field is then left out.",
+ "x-carrier": "GET /api/fleet and GET /api/fleet/events (server-sent events, event \"fleet\")",
+ "x-from": [
+  "network.gateway"
+ ],
+ "x-to": [
+  "app.fleet"
+ ],
+ "x-label": "draft",
+ "x-src": "08-hive-app/report.md:168",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "schema": {
+   "const": "hive.fleet_status/v1"
+  },
+  "sent_at": {
+   "type": "number",
+   "minimum": 0,
+   "description": "When this was put together, UTC.",
+   "x-label": "proposed",
+   "x-why": "An old page must be seen as old."
+  },
+  "robots": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "robot_id": {
+      "type": "string",
+      "pattern": "^[a-z]+-[0-9]{2}$",
+      "description": "Robot id.",
+      "x-label": "draft",
+      "x-src": "08-hive-app/report.md:168"
+     },
+     "onboarding": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "value": {
+        "anyOf": [
+         {
+          "type": "string",
+          "x-list": "onboarding:robot_state"
+         },
+         {
+          "const": "unknown"
+         }
+        ],
+        "description": "The value, or the word unknown.",
+        "x-label": "draft",
+        "x-src": "04-composer/requests-from-regions-7-8.md:30"
+       },
+       "from": {
+        "type": "string",
+        "enum": [
+         "gateway",
+         "agent",
+         "executive",
+         "composer"
+        ],
+        "description": "Who said it. The app shows it as the source badge.",
+        "x-label": "draft",
+        "x-src": "08-hive-app/report.md:168"
+       },
+       "seen_at": {
+        "type": "number",
+        "minimum": 0,
+        "description": "When the source said it, UTC.",
+        "x-label": "proposed",
+        "x-why": "Lets the page show an old value as old."
+       }
+      },
+      "required": [
+       "value",
+       "from",
+       "seen_at"
+      ],
+      "description": "Onboarding state, from the approved package.",
+      "x-label": "draft",
+      "x-src": "08-hive-app/report.md:168"
+     },
+     "link": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "value": {
+        "anyOf": [
+         {
+          "type": "string",
+          "x-list": "gateway:link_state"
+         },
+         {
+          "const": "unknown"
+         }
+        ],
+        "description": "The value, or the word unknown.",
+        "x-label": "draft",
+        "x-src": "00-network/report.md:1116-1126"
+       },
+       "from": {
+        "type": "string",
+        "enum": [
+         "gateway",
+         "agent",
+         "executive",
+         "composer"
+        ],
+        "description": "Who said it. The app shows it as the source badge.",
+        "x-label": "draft",
+        "x-src": "08-hive-app/report.md:168"
+       },
+       "seen_at": {
+        "type": "number",
+        "minimum": 0,
+        "description": "When the source said it, UTC.",
+        "x-label": "proposed",
+        "x-why": "Lets the page show an old value as old."
+       }
+      },
+      "required": [
+       "value",
+       "from",
+       "seen_at"
+      ],
+      "description": "Link to the robot.",
+      "x-label": "draft",
+      "x-src": "08-hive-app/report.md:168"
+     },
+     "link_age_s": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "value": {
+        "type": "number",
+        "minimum": 0,
+        "description": "The value.",
+        "x-label": "draft",
+        "x-src": "00-network/report.md:1116-1126"
+       },
+       "from": {
+        "type": "string",
+        "enum": [
+         "gateway",
+         "agent",
+         "executive",
+         "composer"
+        ],
+        "description": "Who said it. The app shows it as the source badge.",
+        "x-label": "draft",
+        "x-src": "08-hive-app/report.md:168"
+       },
+       "seen_at": {
+        "type": "number",
+        "minimum": 0,
+        "description": "When the source said it, UTC.",
+        "x-label": "proposed",
+        "x-why": "Lets the page show an old value as old."
+       }
+      },
+      "required": [
+       "value",
+       "from",
+       "seen_at"
+      ],
+      "description": "Age of the last message.",
+      "x-label": "draft",
+      "x-src": "08-hive-app/report.md:168"
+     },
+     "clock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "value": {
+        "type": "string",
+        "x-list": "gateway:clock_state",
+        "description": "The value. Unknown is a word of the list.",
+        "x-label": "draft",
+        "x-src": "00-network/report.md:1395-1420"
+       },
+       "from": {
+        "type": "string",
+        "enum": [
+         "gateway",
+         "agent",
+         "executive",
+         "composer"
+        ],
+        "description": "Who said it. The app shows it as the source badge.",
+        "x-label": "draft",
+        "x-src": "08-hive-app/report.md:168"
+       },
+       "seen_at": {
+        "type": "number",
+        "minimum": 0,
+        "description": "When the source said it, UTC.",
+        "x-label": "proposed",
+        "x-why": "Lets the page show an old value as old."
+       }
+      },
+      "required": [
+       "value",
+       "from",
+       "seen_at"
+      ],
+      "description": "Clock check.",
+      "x-label": "draft",
+      "x-src": "08-hive-app/report.md:168"
+     },
+     "stop": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "value": {
+        "anyOf": [
+         {
+          "type": "string",
+          "x-list": "gateway:stop_state"
+         },
+         {
+          "const": "unknown"
+         }
+        ],
+        "description": "The value, or the word unknown.",
+        "x-label": "draft",
+        "x-src": "00-network/report.md:1116-1126"
+       },
+       "from": {
+        "type": "string",
+        "enum": [
+         "gateway",
+         "agent",
+         "executive",
+         "composer"
+        ],
+        "description": "Who said it. The app shows it as the source badge.",
+        "x-label": "draft",
+        "x-src": "08-hive-app/report.md:168"
+       },
+       "seen_at": {
+        "type": "number",
+        "minimum": 0,
+        "description": "When the source said it, UTC.",
+        "x-label": "proposed",
+        "x-why": "Lets the page show an old value as old."
+       }
+      },
+      "required": [
+       "value",
+       "from",
+       "seen_at"
+      ],
+      "description": "none means not latched.",
+      "x-label": "draft",
+      "x-src": "08-hive-app/report.md:168"
+     },
+     "stop_cause": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "value": {
+        "type": "string",
+        "x-list": "gateway:latch_cause",
+        "description": "The value.",
+        "x-label": "draft",
+        "x-src": "00-network/report.md:1116-1126"
+       },
+       "from": {
+        "type": "string",
+        "enum": [
+         "gateway",
+         "agent",
+         "executive",
+         "composer"
+        ],
+        "description": "Who said it. The app shows it as the source badge.",
+        "x-label": "draft",
+        "x-src": "08-hive-app/report.md:168"
+       },
+       "seen_at": {
+        "type": "number",
+        "minimum": 0,
+        "description": "When the source said it, UTC.",
+        "x-label": "proposed",
+        "x-why": "Lets the page show an old value as old."
+       }
+      },
+      "required": [
+       "value",
+       "from",
+       "seen_at"
+      ],
+      "description": "Why it is latched.",
+      "x-label": "draft",
+      "x-src": "08-hive-app/report.md:168"
+     },
+     "latch_epoch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "value": {
+        "anyOf": [
+         {
+          "type": "integer",
+          "minimum": 0
+         },
+         {
+          "const": "unknown"
+         }
+        ],
+        "description": "The value, or the word unknown.",
+        "x-label": "draft",
+        "x-src": "00-network/report.md:1095"
+       },
+       "from": {
+        "type": "string",
+        "enum": [
+         "gateway",
+         "agent",
+         "executive",
+         "composer"
+        ],
+        "description": "Who said it. The app shows it as the source badge.",
+        "x-label": "draft",
+        "x-src": "08-hive-app/report.md:168"
+       },
+       "seen_at": {
+        "type": "number",
+        "minimum": 0,
+        "description": "When the source said it, UTC.",
+        "x-label": "proposed",
+        "x-why": "Lets the page show an old value as old."
+       }
+      },
+      "required": [
+       "value",
+       "from",
+       "seen_at"
+      ],
+      "description": "The app sends it back when a person re-arms.",
+      "x-label": "proposed",
+      "x-why": "See the re-arm request."
+     },
+     "e_stop": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "value": {
+        "type": "string",
+        "x-list": "gateway:e_stop_state",
+        "description": "The value. Unknown is a word of the list.",
+        "x-label": "draft",
+        "x-src": "00-network/report.md:1116-1126"
+       },
+       "from": {
+        "type": "string",
+        "enum": [
+         "gateway",
+         "agent",
+         "executive",
+         "composer"
+        ],
+        "description": "Who said it. The app shows it as the source badge.",
+        "x-label": "draft",
+        "x-src": "08-hive-app/report.md:168"
+       },
+       "seen_at": {
+        "type": "number",
+        "minimum": 0,
+        "description": "When the source said it, UTC.",
+        "x-label": "proposed",
+        "x-why": "Lets the page show an old value as old."
+       }
+      },
+      "required": [
+       "value",
+       "from",
+       "seen_at"
+      ],
+      "description": "Physical stop.",
+      "x-label": "draft",
+      "x-src": "08-hive-app/report.md:168"
+     },
+     "mode": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "value": {
+        "anyOf": [
+         {
+          "type": "string",
+          "x-list": "gateway:control_mode"
+         },
+         {
+          "const": "unknown"
+         }
+        ],
+        "description": "The value, or the word unknown.",
+        "x-label": "draft",
+        "x-src": "00-network/report.md:1116-1126"
+       },
+       "from": {
+        "type": "string",
+        "enum": [
+         "gateway",
+         "agent",
+         "executive",
+         "composer"
+        ],
+        "description": "Who said it. The app shows it as the source badge.",
+        "x-label": "draft",
+        "x-src": "08-hive-app/report.md:168"
+       },
+       "seen_at": {
+        "type": "number",
+        "minimum": 0,
+        "description": "When the source said it, UTC.",
+        "x-label": "proposed",
+        "x-why": "Lets the page show an old value as old."
+       }
+      },
+      "required": [
+       "value",
+       "from",
+       "seen_at"
+      ],
+      "description": "Who may move it.",
+      "x-label": "draft",
+      "x-src": "08-hive-app/report.md:168"
+     },
+     "mode_by": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "value": {
+        "type": "string",
+        "minLength": 1,
+        "description": "The value.",
+        "x-label": "draft",
+        "x-src": "00-network/report.md:1116-1126"
+       },
+       "from": {
+        "type": "string",
+        "enum": [
+         "gateway",
+         "agent",
+         "executive",
+         "composer"
+        ],
+        "description": "Who said it. The app shows it as the source badge.",
+        "x-label": "draft",
+        "x-src": "08-hive-app/report.md:168"
+       },
+       "seen_at": {
+        "type": "number",
+        "minimum": 0,
+        "description": "When the source said it, UTC.",
+        "x-label": "proposed",
+        "x-why": "Lets the page show an old value as old."
+       }
+      },
+      "required": [
+       "value",
+       "from",
+       "seen_at"
+      ],
+      "description": "Name of the person who set the mode. Left out when the gateway names nobody, for example when the safety pilot took over by radio.",
+      "x-label": "draft",
+      "x-src": "08-hive-app/report.md:168"
+     },
+     "battery_v": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "value": {
+        "type": "number",
+        "minimum": 0,
+        "description": "The value.",
+        "x-label": "proposed",
+        "x-why": "See battery_v in hive.gateway_state/v1: no page names a source."
+       },
+       "from": {
+        "type": "string",
+        "enum": [
+         "gateway",
+         "agent",
+         "executive",
+         "composer"
+        ],
+        "description": "Who said it. The app shows it as the source badge.",
+        "x-label": "draft",
+        "x-src": "08-hive-app/report.md:168"
+       },
+       "seen_at": {
+        "type": "number",
+        "minimum": 0,
+        "description": "When the source said it, UTC.",
+        "x-label": "proposed",
+        "x-why": "Lets the page show an old value as old."
+       }
+      },
+      "required": [
+       "value",
+       "from",
+       "seen_at"
+      ],
+      "description": "A plain number, without colour or warning.",
+      "x-label": "proposed",
+      "x-why": "From the gateway feed."
+     },
+     "thinking_s": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "value": {
+        "type": "number",
+        "minimum": 0,
+        "description": "The value.",
+        "x-label": "draft",
+        "x-src": "06-instance-agent/report.md:339"
+       },
+       "from": {
+        "type": "string",
+        "enum": [
+         "gateway",
+         "agent",
+         "executive",
+         "composer"
+        ],
+        "description": "Who said it. The app shows it as the source badge.",
+        "x-label": "draft",
+        "x-src": "08-hive-app/report.md:168"
+       },
+       "seen_at": {
+        "type": "number",
+        "minimum": 0,
+        "description": "When the source said it, UTC.",
+        "x-label": "proposed",
+        "x-why": "Lets the page show an old value as old."
+       }
+      },
+      "required": [
+       "value",
+       "from",
+       "seen_at"
+      ],
+      "description": "How long the model has been thinking. Left out when it is not.",
+      "x-label": "draft",
+      "x-src": "06-instance-agent/report.md:339"
+     },
+     "clean_runs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "value": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "The value.",
+        "x-label": "draft",
+        "x-src": "07-executive/lead-answers.md:248-250"
+       },
+       "from": {
+        "type": "string",
+        "enum": [
+         "gateway",
+         "agent",
+         "executive",
+         "composer"
+        ],
+        "description": "Who said it. The app shows it as the source badge.",
+        "x-label": "draft",
+        "x-src": "08-hive-app/report.md:168"
+       },
+       "seen_at": {
+        "type": "number",
+        "minimum": 0,
+        "description": "When the source said it, UTC.",
+        "x-label": "proposed",
+        "x-why": "Lets the page show an old value as old."
+       }
+      },
+      "required": [
+       "value",
+       "from",
+       "seen_at"
+      ],
+      "description": "Clean runs at the current speed cap.",
+      "x-label": "draft",
+      "x-src": "08-hive-app/report.md:127"
+     },
+     "speed_level": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "value": {
+        "type": "string",
+        "pattern": "^L[0-3]$",
+        "description": "The value.",
+        "x-label": "draft",
+        "x-src": "07-executive/lead-answers.md:248-250"
+       },
+       "from": {
+        "type": "string",
+        "enum": [
+         "gateway",
+         "agent",
+         "executive",
+         "composer"
+        ],
+        "description": "Who said it. The app shows it as the source badge.",
+        "x-label": "draft",
+        "x-src": "08-hive-app/report.md:168"
+       },
+       "seen_at": {
+        "type": "number",
+        "minimum": 0,
+        "description": "When the source said it, UTC.",
+        "x-label": "proposed",
+        "x-why": "Lets the page show an old value as old."
+       }
+      },
+      "required": [
+       "value",
+       "from",
+       "seen_at"
+      ],
+      "description": "The speed cap level the clean runs belong to.",
+      "x-label": "draft",
+      "x-src": "02-safety/sections/32-stops-and-asks.md:430"
+     },
+     "hover_left_s": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "value": {
+        "type": "number",
+        "minimum": 0,
+        "description": "The value.",
+        "x-label": "draft",
+        "x-src": "00-network/report.md:1105"
+       },
+       "from": {
+        "type": "string",
+        "enum": [
+         "gateway",
+         "agent",
+         "executive",
+         "composer"
+        ],
+        "description": "Who said it. The app shows it as the source badge.",
+        "x-label": "draft",
+        "x-src": "08-hive-app/report.md:168"
+       },
+       "seen_at": {
+        "type": "number",
+        "minimum": 0,
+        "description": "When the source said it, UTC.",
+        "x-label": "proposed",
+        "x-why": "Lets the page show an old value as old."
+       }
+      },
+      "required": [
+       "value",
+       "from",
+       "seen_at"
+      ],
+      "description": "Drone only: seconds until it lands.",
+      "x-label": "decided",
+      "x-src": "00-network/report.md:1105"
+     },
+     "failsafes_fit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "value": {
+        "type": "boolean",
+        "description": "The value.",
+        "x-label": "draft",
+        "x-src": "00-network/report.md:1127"
+       },
+       "from": {
+        "type": "string",
+        "enum": [
+         "gateway",
+         "agent",
+         "executive",
+         "composer"
+        ],
+        "description": "Who said it. The app shows it as the source badge.",
+        "x-label": "draft",
+        "x-src": "08-hive-app/report.md:168"
+       },
+       "seen_at": {
+        "type": "number",
+        "minimum": 0,
+        "description": "When the source said it, UTC.",
+        "x-label": "proposed",
+        "x-why": "Lets the page show an old value as old."
+       }
+      },
+      "required": [
+       "value",
+       "from",
+       "seen_at"
+      ],
+      "description": "Drone only: its own loss settings are right.",
+      "x-label": "decided",
+      "x-src": "00-network/report.md:1127"
+     },
+     "rearm_blocked": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "x-list": "gateway:refusal"
+      },
+      "description": "Checks that would refuse a re-arm now, worked out from the feed. The gateway decides again when the button is pressed.",
+      "x-label": "draft",
+      "x-src": "02-safety/sections/32-stops-and-asks.md:186-201"
+     }
+    },
+    "required": [
+     "robot_id",
+     "onboarding",
+     "link",
+     "clock",
+     "stop",
+     "latch_epoch",
+     "e_stop",
+     "mode",
+     "rearm_blocked"
+    ]
+   },
+   "description": "One entry per approved robot.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/report.md:168"
+  }
+ },
+ "required": [
+  "schema",
+  "sent_at",
+  "robots"
+ ]
+}

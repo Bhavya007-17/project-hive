@@ -1,0 +1,20 @@
+# Gives kept pictures of a target, from any robot. It never moves a robot and never starts a camera.
+# What should be in the picture.
+Target target
+# List perception:camera_kind. Empty: any.
+string camera_kind
+# Only pictures of this robot. Empty: any robot.
+string robot_id
+# Only pictures newer than this, for example the release of the gripper. 0: no limit.
+builtin_interfaces/Time taken_after
+# Oldest picture the caller accepts. 0: no limit.
+float32 max_age_s
+# Most pictures to return.
+uint8 max_count
+---
+# Head of the answer. no_fresh_view when nothing fits.
+Answer answer
+# Newest first.
+View[] views
+# When nothing fits: who could look, and from where. The caller asks the Executive for that look.
+PlaceOption[] could_look

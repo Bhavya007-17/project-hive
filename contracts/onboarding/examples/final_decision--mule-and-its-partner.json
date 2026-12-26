@@ -1,0 +1,17 @@
+{
+ "schema": "hive.final_decision/v1",
+ "versions": [
+  {
+   "robot_id": "mule-01",
+   "version": 2,
+   "package_hash": "sha256:bc14c2e928489155f6f14732ab4eb3c74d5039e271ee532790d7351cfd73c241"
+  },
+  {
+   "robot_id": "rover-01",
+   "version": 3,
+   "package_hash": "sha256:029fe10138cb79ad412fd5d0add5d46b276f351bfdc921927aadab441bc2e673"
+  }
+ ],
+ "verdict": "approve",
+ "by": "Maya"
+}

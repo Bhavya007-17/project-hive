@@ -1,0 +1,12 @@
+{
+ "pred": "held_by",
+ "args": [
+  "box_17",
+  "rover-01/gripper"
+ ],
+ "fresh": {
+  "after": "grasp_end",
+  "max_age": "M-age-relation"
+ },
+ "prover": "self"
+}

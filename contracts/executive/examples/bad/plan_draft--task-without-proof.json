@@ -1,0 +1,109 @@
+{
+ "schema": "hive.plan_draft/v1",
+ "disposition": "plan",
+ "goal_checks": [
+  {
+   "pred": "in_zone",
+   "args": [
+    "target",
+    "home_base"
+   ],
+   "fresh": {
+    "after": "move_end",
+    "max_age": "M-age-relation"
+   },
+   "prover": "executive"
+  },
+  {
+   "pred": "color",
+   "args": [
+    "target",
+    "red"
+   ],
+   "fresh": {
+    "after": "move_end",
+    "max_age": "M-age-relation"
+   },
+   "prover": "executive"
+  }
+ ],
+ "tasks": [
+  {
+   "task_id": "t1",
+   "kind": "task",
+   "words": "Drive a lap and map the floor.",
+   "skill": "map_area"
+  },
+  {
+   "task_id": "t2",
+   "kind": "person",
+   "words": "Put the drone on its pad.",
+   "person": "place_robot",
+   "after": [
+    "t1"
+   ],
+   "success": [
+    {
+     "pred": "pose_known",
+     "args": [
+      "drone-01",
+      "M-sigma-pose",
+      "M-sigma-yaw"
+     ],
+     "fresh": {
+      "after": "person_done",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "executive"
+    }
+   ]
+  },
+  {
+   "task_id": "t3",
+   "kind": "task",
+   "words": "Search for the red box from the air.",
+   "skill": "search_area",
+   "after": [
+    "t2"
+   ],
+   "success": [
+    {
+     "pred": "located",
+     "args": [
+      "target",
+      "M-sigma-object"
+     ],
+     "fresh": {
+      "after": "hover_start",
+      "max_age": "M-age-relation"
+     },
+     "prover": "self"
+    },
+    {
+     "pred": "color",
+     "args": [
+      "target",
+      "red"
+     ],
+     "fresh": {
+      "after": "hover_start",
+      "max_age": "M-age-relation"
+     },
+     "prover": "self"
+    },
+    {
+     "pred": "class",
+     "args": [
+      "target",
+      "box"
+     ],
+     "fresh": {
+      "after": "hover_start",
+      "max_age": "M-age-relation"
+     },
+     "prover": "self"
+    }
+   ]
+  }
+ ]
+}

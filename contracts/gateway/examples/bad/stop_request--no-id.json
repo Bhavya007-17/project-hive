@@ -1,0 +1,4 @@
+{
+ "schema": "hive.stop_request/v1",
+ "cause": "stop_all"
+}

@@ -1,0 +1,17 @@
+{
+ "id": "heartbeat",
+ "kind": "robot_state",
+ "mavlink_message": "HEARTBEAT",
+ "part": "drone-01/base",
+ "stamp_means": "arrival_at_desktop",
+ "can_prove": [],
+ "field_status": [
+  {
+   "fields": [
+    "mavlink_message",
+    "stamp_means"
+   ],
+   "status": "unconfirmed"
+  }
+ ]
+}

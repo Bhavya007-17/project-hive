@@ -1,0 +1,576 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.test_plan/v1",
+ "title": "The test plan",
+ "description": "The tests in the order they run. Code writes it, no AI model. The first click approves it with the bundle.",
+ "x-from": [
+  "onboard.plan"
+ ],
+ "x-to": [
+  "onboard.review",
+  "onboard.motion-tests",
+  "app.calibrate"
+ ],
+ "x-carrier": "GET /api/composer/runs/{run_id}/plan",
+ "x-label": "draft",
+ "x-src": "08-hive-app/tracks/X3-calibration-runner.md:177",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "run_id",
+  "robot_id",
+  "version",
+  "plan_hash",
+  "tests"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.test_plan/v1"
+  },
+  "run_id": {
+   "type": "string",
+   "pattern": "^c[0-9]+$",
+   "description": "The onboarding run: c and a number.",
+   "x-label": "proposed",
+   "x-why": "The research says \"run id\" and gives no form. Short like m12 for a mission."
+  },
+  "robot_id": {
+   "type": "string",
+   "pattern": "^[a-z]+-[0-9]{2}$",
+   "description": "The robot that is being added.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:23"
+  },
+  "version": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "The version the tests are for.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1423"
+  },
+  "plan_hash": {
+   "type": "string",
+   "pattern": "^sha256:[0-9a-f]{64}$",
+   "description": "The first click stores it. The hash covers the message without this field, as canonical JSON (RFC 8785).",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:137-140"
+  },
+  "tests": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "test_id",
+     "kind",
+     "tier",
+     "robot_id",
+     "needs",
+     "about",
+     "skills",
+     "steps"
+    ],
+    "properties": {
+     "test_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.]*$",
+      "description": "The test, by its name in the plan.",
+      "x-label": "proposed",
+      "x-why": "The research numbers the work items; a name reads better in an address."
+     },
+     "kind": {
+      "type": "string",
+      "x-list": "onboarding:test_kind",
+      "description": "Which test program runs.",
+      "x-label": "draft",
+      "x-src": "08-hive-app/tracks/X3-calibration-runner.md:86-108"
+     },
+     "tier": {
+      "enum": [
+       1,
+       2,
+       3
+      ],
+      "description": "1: nothing moves. 2: small capped motion. 3: whole skill. Motion tests need a watcher and the right to move.",
+      "x-label": "decided",
+      "x-src": "04-composer/report.md:936-943"
+     },
+     "robot_id": {
+      "type": "string",
+      "pattern": "^[a-z]+-[0-9]{2}$",
+      "description": "The robot under test. Differs from the added robot only for a test that waited for a partner.",
+      "x-label": "draft",
+      "x-src": "08-hive-app/tracks/X3-calibration-runner.md:152"
+     },
+     "observer": {
+      "type": "string",
+      "pattern": "^[a-z]+-[0-9]{2}$",
+      "description": "Another robot that measures. Its own sensor mount must be measured already.",
+      "x-label": "draft",
+      "x-src": "08-hive-app/tracks/X3-calibration-runner.md:151"
+     },
+     "needs": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[a-z][a-z0-9_.]*$"
+      },
+      "uniqueItems": true,
+      "description": "Tests that must have passed. If one did not, this one is skipped.",
+      "x-label": "draft",
+      "x-src": "08-hive-app/tracks/X3-calibration-runner.md:153"
+     },
+     "about": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[a-z][a-z0-9_.]*$"
+      },
+      "uniqueItems": true,
+      "description": "Facts and limits it measures or confirms.",
+      "x-label": "decided",
+      "x-src": "04-composer/report.md:1457-1469"
+     },
+     "skills": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "x-list": "package:skill"
+      },
+      "uniqueItems": true,
+      "description": "Skills that are taken away if it fails.",
+      "x-label": "decided",
+      "x-src": "04-composer/report.md:1424-1428"
+     },
+     "deferred": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "robot_id",
+       "says"
+      ],
+      "properties": {
+       "robot_id": {
+        "type": "string",
+        "pattern": "^[a-z]+-[0-9]{2}$",
+        "description": "The robot it waits for.",
+        "x-label": "decided",
+        "x-src": "07-executive/lead-answers.md:124-125"
+       },
+       "says": {
+        "type": "string",
+        "minLength": 1,
+        "description": "What that robot brings, for example its deck.",
+        "x-label": "draft",
+        "x-src": "08-hive-app/tracks/X3-calibration-runner.md:152"
+       }
+      },
+      "description": "Set when the partner is not there. The test does not run now.",
+      "x-label": "decided",
+      "x-src": "07-executive/lead-answers.md:124-125"
+     },
+     "pilot": {
+      "const": true,
+      "description": "A safety pilot must hold the radio. Set for every test that flies.",
+      "x-label": "decided",
+      "x-src": "07-executive/lead-answers.md:137-140"
+     },
+     "steps": {
+      "type": "array",
+      "items": {
+       "$ref": "#/$defs/step"
+      },
+      "minItems": 1,
+      "maxItems": 20,
+      "description": "What happens, in order. For a move the Composer copies the numbers into hive.calibration_step/v1.",
+      "x-label": "draft",
+      "x-src": "08-hive-app/tracks/X3-calibration-runner.md:188"
+     }
+    },
+    "allOf": [
+     {
+      "if": {
+       "type": "object",
+       "required": [
+        "tier"
+       ],
+       "properties": {
+        "tier": {
+         "enum": [
+          2,
+          3
+         ],
+         "description": "Which case this rule is for.",
+         "x-label": "proposed",
+         "x-why": "Same field as above."
+        }
+       },
+       "x-note": "Only a condition."
+      },
+      "then": {
+       "type": "object",
+       "required": [
+        "needs"
+       ]
+      }
+     },
+     {
+      "if": {
+       "type": "object",
+       "required": [
+        "kind"
+       ],
+       "properties": {
+        "kind": {
+         "enum": [
+          "flight_motion"
+         ],
+         "description": "Which case this rule is for.",
+         "x-label": "proposed",
+         "x-why": "Same field as above."
+        }
+       },
+       "x-note": "Only a condition."
+      },
+      "then": {
+       "type": "object",
+       "required": [
+        "pilot"
+       ]
+      }
+     },
+     {
+      "if": {
+       "type": "object",
+       "required": [
+        "kind"
+       ],
+       "properties": {
+        "kind": {
+         "enum": [
+          "skill"
+         ],
+         "description": "Which case this rule is for.",
+         "x-label": "proposed",
+         "x-why": "Same field as above."
+        }
+       },
+       "x-note": "Only a condition."
+      },
+      "then": {
+       "type": "object",
+       "required": [
+        "skills"
+       ]
+      }
+     }
+    ]
+   },
+   "minItems": 1,
+   "description": "In the order they run. There is no retry count: a failed test runs again only when a person asks for it.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/tracks/X3-calibration-runner.md:153"
+  }
+ },
+ "$defs": {
+  "step": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "kind",
+    "says"
+   ],
+   "properties": {
+    "kind": {
+     "type": "string",
+     "x-list": "onboarding:step_kind",
+     "description": "Who does it.",
+     "x-label": "draft",
+     "x-src": "08-hive-app/tracks/X3-calibration-runner.md:188"
+    },
+    "says": {
+     "type": "string",
+     "minLength": 1,
+     "description": "What happens, in one sentence. For a person this is the card.",
+     "x-label": "draft",
+     "x-src": "08-hive-app/report.md:274"
+    },
+    "motion": {
+     "type": "string",
+     "x-list": "gateway:calibration_step_kind",
+     "description": "Which motion the gateway runs. Only for \"move\".",
+     "x-label": "draft",
+     "x-src": "08-hive-app/tracks/X3-calibration-runner.md:188"
+    },
+    "skill": {
+     "type": "string",
+     "x-list": "package:skill",
+     "description": "Which skill is called. Only for \"skill\".",
+     "x-label": "proposed",
+     "x-why": "The test calls the skill code of the agent."
+    },
+    "part": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Which joint, by its name in the description. Only for one joint.",
+     "x-label": "draft",
+     "x-src": "08-hive-app/tracks/X3-calibration-runner.md:94"
+    },
+    "distance_m": {
+     "type": "number",
+     "description": "How far to drive or fly. Minus is backwards.",
+     "x-label": "draft",
+     "x-src": "08-hive-app/tracks/X3-calibration-runner.md:191"
+    },
+    "angle_rad": {
+     "type": "number",
+     "description": "How far to turn the body or the joint. Plus is to the left.",
+     "x-label": "draft",
+     "x-src": "08-hive-app/tracks/X3-calibration-runner.md:191"
+    },
+    "height_m": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "description": "Height of a take-off.",
+     "x-label": "draft",
+     "x-src": "08-hive-app/tracks/X3-calibration-runner.md:191"
+    },
+    "gap_m": {
+     "type": "number",
+     "minimum": 0,
+     "description": "Opening of the gripper.",
+     "x-label": "draft",
+     "x-src": "08-hive-app/tracks/X3-calibration-runner.md:94"
+    },
+    "hold_s": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "description": "How long to hover.",
+     "x-label": "draft",
+     "x-src": "08-hive-app/tracks/X3-calibration-runner.md:191"
+    },
+    "speed_mps": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "description": "How fast. Never above the limit in the code.",
+     "x-label": "draft",
+     "x-src": "08-hive-app/tracks/X3-calibration-runner.md:191"
+    },
+    "speed_radps": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "description": "How fast to turn.",
+     "x-label": "draft",
+     "x-src": "08-hive-app/tracks/X3-calibration-runner.md:191"
+    },
+    "max_distance_m": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "description": "Cap on the way. The gateway stops there.",
+     "x-label": "draft",
+     "x-src": "08-hive-app/tracks/X3-calibration-runner.md:191"
+    },
+    "max_angle_rad": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "description": "Cap on the turn.",
+     "x-label": "draft",
+     "x-src": "08-hive-app/tracks/X3-calibration-runner.md:191"
+    },
+    "max_time_s": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "description": "Cap on the time. The gateway or the skill stops after it.",
+     "x-label": "draft",
+     "x-src": "08-hive-app/tracks/X3-calibration-runner.md:191"
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "type": "object",
+      "required": [
+       "kind"
+      ],
+      "properties": {
+       "kind": {
+        "enum": [
+         "move"
+        ],
+        "description": "Which case this rule is for.",
+        "x-label": "proposed",
+        "x-why": "Same field as above."
+       }
+      },
+      "x-note": "Only a condition."
+     },
+     "then": {
+      "type": "object",
+      "required": [
+       "motion",
+       "max_time_s"
+      ]
+     }
+    },
+    {
+     "if": {
+      "type": "object",
+      "required": [
+       "kind"
+      ],
+      "properties": {
+       "kind": {
+        "enum": [
+         "skill"
+        ],
+        "description": "Which case this rule is for.",
+        "x-label": "proposed",
+        "x-why": "Same field as above."
+       }
+      },
+      "x-note": "Only a condition."
+     },
+     "then": {
+      "type": "object",
+      "required": [
+       "skill",
+       "max_time_s"
+      ]
+     }
+    },
+    {
+     "if": {
+      "type": "object",
+      "required": [
+       "motion"
+      ],
+      "properties": {
+       "motion": {
+        "enum": [
+         "drive",
+         "fly"
+        ],
+        "description": "Which case this rule is for.",
+        "x-label": "proposed",
+        "x-why": "Same field as above."
+       }
+      },
+      "x-note": "Only a condition."
+     },
+     "then": {
+      "type": "object",
+      "required": [
+       "distance_m",
+       "speed_mps",
+       "max_distance_m"
+      ]
+     }
+    },
+    {
+     "if": {
+      "type": "object",
+      "required": [
+       "motion"
+      ],
+      "properties": {
+       "motion": {
+        "enum": [
+         "turn",
+         "joint"
+        ],
+        "description": "Which case this rule is for.",
+        "x-label": "proposed",
+        "x-why": "Same field as above."
+       }
+      },
+      "x-note": "Only a condition."
+     },
+     "then": {
+      "type": "object",
+      "required": [
+       "angle_rad",
+       "speed_radps",
+       "max_angle_rad"
+      ]
+     }
+    },
+    {
+     "if": {
+      "type": "object",
+      "required": [
+       "kind"
+      ],
+      "properties": {
+       "kind": {
+        "enum": [
+         "observe",
+         "person",
+         "compute"
+        ],
+        "description": "Which case this rule is for.",
+        "x-label": "proposed",
+        "x-why": "Same field as above."
+       }
+      },
+      "x-note": "Only a condition."
+     },
+     "then": {
+      "not": {
+       "anyOf": [
+        {
+         "type": "object",
+         "required": [
+          "motion"
+         ]
+        },
+        {
+         "type": "object",
+         "required": [
+          "skill"
+         ]
+        },
+        {
+         "type": "object",
+         "required": [
+          "distance_m"
+         ]
+        },
+        {
+         "type": "object",
+         "required": [
+          "angle_rad"
+         ]
+        },
+        {
+         "type": "object",
+         "required": [
+          "height_m"
+         ]
+        },
+        {
+         "type": "object",
+         "required": [
+          "gap_m"
+         ]
+        },
+        {
+         "type": "object",
+         "required": [
+          "speed_mps"
+         ]
+        },
+        {
+         "type": "object",
+         "required": [
+          "speed_radps"
+         ]
+        }
+       ]
+      }
+     }
+    }
+   ]
+  }
+ }
+}

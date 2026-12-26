@@ -1,0 +1,160 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.flight_command/v1",
+ "title": "Flight command",
+ "description": "One command from the drone's agent to the drone's gateway. The gateway checks it, sends the targets 20 times a second and reports the end in the state feed. It replaces the running command.",
+ "x-carrier": "POST /v1/flight",
+ "x-from": [
+  "agent.reflex"
+ ],
+ "x-to": [
+  "network.drone-link"
+ ],
+ "x-label": "proposed",
+ "x-why": "The drafts say that the agent asks and the gateway flies, but give no message.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "schema": {
+   "const": "hive.flight_command/v1"
+  },
+  "action_id": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Made by the agent, one per command. The feed reports the end under it.",
+   "x-label": "proposed",
+   "x-why": "A repeat must not fly twice."
+  },
+  "attempt_id": {
+   "type": "string",
+   "minLength": 1,
+   "description": "The task attempt this belongs to, for the log.",
+   "x-label": "proposed",
+   "x-why": "Joins the flight to the mission log.",
+   "pattern": "^m[0-9]+\\.r[0-9]+\\.t[0-9]+\\.a[0-9]+$"
+  },
+  "grant_id": {
+   "type": "string",
+   "minLength": 1,
+   "description": "The motion grant. Needed for take_off and go_to. Hold and land never need one.",
+   "x-label": "proposed",
+   "x-why": "Only one robot moves at a time; a hover does not count as moving.",
+   "pattern": "^(motion|mule_deck)-[0-9]+$"
+  },
+  "kind": {
+   "type": "string",
+   "enum": [
+    "take_off",
+    "go_to",
+    "hold",
+    "land"
+   ],
+   "description": "take_off arms and climbs. hold stays on the spot under Offboard, never PX4's own Hold mode.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:1103-1107"
+  },
+  "height_m": {
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "description": "Height to climb to, above the take-off point.",
+   "x-label": "proposed",
+   "x-why": "Take-off needs one number."
+  },
+  "x_m": {
+   "type": "number",
+   "description": "Target in the drone's own odometry frame (drone_01/odom).",
+   "x-label": "proposed",
+   "x-why": "The gateway has no map. The agent turns map targets into this frame."
+  },
+  "y_m": {
+   "type": "number",
+   "description": "Same frame.",
+   "x-label": "proposed",
+   "x-why": "See x_m."
+  },
+  "z_m": {
+   "type": "number",
+   "description": "Same frame, up is positive.",
+   "x-label": "proposed",
+   "x-why": "See x_m. ROS axes; the gateway turns them for PX4."
+  },
+  "yaw_rad": {
+   "type": "number",
+   "description": "Heading at the target, same frame.",
+   "x-label": "proposed",
+   "x-why": "See x_m."
+  },
+  "reset_counter": {
+   "type": "integer",
+   "minimum": 0,
+   "description": "The counter the agent read with its position. If the drone's position has jumped since, the gateway refuses.",
+   "x-label": "proposed",
+   "x-why": "A target from before a jump would send the drone to a wrong place."
+  },
+  "max_time_s": {
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "description": "After this time the gateway ends the command and holds.",
+   "x-label": "proposed",
+   "x-why": "Every motion ends by itself."
+  }
+ },
+ "required": [
+  "schema",
+  "action_id",
+  "kind",
+  "max_time_s"
+ ],
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "take_off",
+      "description": "Which case this is.",
+      "x-label": "proposed",
+      "x-why": "Case split."
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "additionalProperties": true,
+    "x-note": "Only a test on one field."
+   },
+   "then": {
+    "required": [
+     "height_m",
+     "grant_id"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "go_to",
+      "description": "Which case this is.",
+      "x-label": "proposed",
+      "x-why": "Case split."
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "additionalProperties": true,
+    "x-note": "Only a test on one field."
+   },
+   "then": {
+    "required": [
+     "x_m",
+     "y_m",
+     "z_m",
+     "yaw_rad",
+     "reset_counter",
+     "grant_id"
+    ]
+   }
+  }
+ ]
+}

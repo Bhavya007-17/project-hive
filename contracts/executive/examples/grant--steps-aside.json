@@ -1,0 +1,8 @@
+{
+ "schema": "hive.grant/v1",
+ "grant_id": "motion-58",
+ "resource": "motion",
+ "robot_id": "mule-01",
+ "holder": "yield:mule-01",
+ "expires_mono_s": 18351.5
+}

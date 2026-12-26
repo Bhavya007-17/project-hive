@@ -1,0 +1,269 @@
+{
+ "$id": "https://hive.local/hive.mission_folder/v1",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "What is in a mission folder",
+ "description": "The list of files that shared perception saved for one mission. It is written when the mission is closed. The Executive takes it as the proof that the mission is saved.",
+ "x-from": [
+  "perception.record"
+ ],
+ "x-to": [
+  "executive.done",
+  "app.replay"
+ ],
+ "x-carrier": "file contents.json in the mission folder; its path is the answer of ROS 2 service /hive/world/close_mission",
+ "x-label": "decided",
+ "x-src": "05-shared-perception/report.md:1108",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "schema": {
+   "const": "hive.mission_folder/v1",
+   "description": "Name and version of this format.",
+   "x-label": "proposed",
+   "x-why": "Every message starts with its name."
+  },
+  "mission_id": {
+   "type": "string",
+   "description": "The mission.",
+   "pattern": "^m[0-9]+$",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1082"
+  },
+  "map_session": {
+   "type": "string",
+   "description": "The map of this mission. Its poses are valid only here.",
+   "pattern": "^m[0-9]+\\.s[0-9]+$",
+   "x-label": "proposed",
+   "x-why": "Same as in hive.pose/v1."
+  },
+  "opened_at": {
+   "type": "number",
+   "description": "When the folder was made.",
+   "exclusiveMinimum": 0,
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1082"
+  },
+  "saved_at": {
+   "type": "number",
+   "description": "When this list was written.",
+   "exclusiveMinimum": 0,
+   "x-label": "proposed",
+   "x-why": "The replay page sorts by it."
+  },
+  "code_version": {
+   "type": "string",
+   "description": "Version of Hive's code. A replay must use the same rules.",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1082"
+  },
+  "packages": {
+   "type": "array",
+   "description": "Robots that took part and the package each one ran with.",
+   "minItems": 1,
+   "items": {
+    "$ref": "#/$defs/package"
+   },
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1108"
+  },
+  "files": {
+   "type": "array",
+   "description": "Every file or folder that was saved.",
+   "minItems": 3,
+   "items": {
+    "$ref": "#/$defs/file"
+   },
+   "allOf": [
+    {
+     "contains": {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "world_log",
+        "description": "What it is.",
+        "x-label": "decided",
+        "x-src": "05-shared-perception/report.md:1108"
+       }
+      },
+      "required": [
+       "kind"
+      ],
+      "x-note": "Only a condition on fields that are described above."
+     }
+    },
+    {
+     "contains": {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "mission_log",
+        "description": "What it is.",
+        "x-label": "decided",
+        "x-src": "05-shared-perception/report.md:1108"
+       }
+      },
+      "required": [
+       "kind"
+      ],
+      "x-note": "Only a condition on fields that are described above."
+     }
+    },
+    {
+     "contains": {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "recording",
+        "description": "What it is.",
+        "x-label": "decided",
+        "x-src": "05-shared-perception/report.md:1108"
+       }
+      },
+      "required": [
+       "kind"
+      ],
+      "x-note": "Only a condition on fields that are described above."
+     }
+    }
+   ],
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1108"
+  }
+ },
+ "required": [
+  "schema",
+  "mission_id",
+  "map_session",
+  "opened_at",
+  "saved_at",
+  "code_version",
+  "packages",
+  "files"
+ ],
+ "$defs": {
+  "package": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "robot_id": {
+     "type": "string",
+     "description": "The robot.",
+     "pattern": "^[a-z]+-[0-9]{2}$",
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:1108"
+    },
+    "package_hash": {
+     "type": "string",
+     "description": "Hash of its approved package.",
+     "pattern": "^sha256:[0-9a-f]{64}$",
+     "x-label": "proposed",
+     "x-why": "A replay needs the same cards and mounts."
+    }
+   },
+   "required": [
+    "robot_id",
+    "package_hash"
+   ]
+  },
+  "file": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "kind": {
+     "type": "string",
+     "description": "What it is.",
+     "x-list": "perception:mission_file",
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:1108"
+    },
+    "path": {
+     "type": "string",
+     "description": "Path inside the mission folder. A folder ends with a slash.",
+     "pattern": "^[A-Za-z0-9_][A-Za-z0-9_./-]*$",
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:1108"
+    },
+    "finished": {
+     "type": "boolean",
+     "description": "False only for the mission log: the Executive still writes its last event after this list.",
+     "x-label": "proposed",
+     "x-why": "The End list writes \"ended\" last, after the save."
+    },
+    "size_bytes": {
+     "type": "integer",
+     "description": "Size of a finished file.",
+     "minimum": 0,
+     "x-label": "proposed",
+     "x-why": "A cut file shows by its size."
+    },
+    "sha256": {
+     "type": "string",
+     "description": "Hash of a finished single file.",
+     "pattern": "^[0-9a-f]{64}$",
+     "x-label": "proposed",
+     "x-why": "It shows a damaged copy."
+    },
+    "event": {
+     "type": "string",
+     "description": "Only for raw data around an event: the id of the entry in the mission log that asked for it.",
+     "x-label": "proposed",
+     "x-why": "The replay page must find the raw data of a failed step."
+    }
+   },
+   "required": [
+    "kind",
+    "path",
+    "finished"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "finished": {
+        "const": true,
+        "description": "False only for the mission log: the Executive still writes its last event after this list.",
+        "x-label": "proposed",
+        "x-why": "The End list writes \"ended\" last, after the save."
+       }
+      },
+      "x-note": "Only a condition on fields that are described above."
+     },
+     "then": {
+      "required": [
+       "size_bytes"
+      ]
+     },
+     "else": {
+      "properties": {
+       "kind": {
+        "const": "mission_log",
+        "description": "What it is.",
+        "x-label": "decided",
+        "x-src": "05-shared-perception/report.md:1108"
+       }
+      },
+      "x-note": "Only a condition on fields that are described above."
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "event_recording",
+        "description": "What it is.",
+        "x-label": "decided",
+        "x-src": "05-shared-perception/report.md:1108"
+       }
+      },
+      "x-note": "Only a condition on fields that are described above."
+     },
+     "then": {
+      "required": [
+       "event"
+      ]
+     }
+    }
+   ]
+  }
+ }
+}

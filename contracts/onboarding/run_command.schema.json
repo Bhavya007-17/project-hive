@@ -1,0 +1,81 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.run_command/v1",
+ "title": "A button on a run",
+ "description": "Picks the setup, or moves a waiting run on.",
+ "x-from": [
+  "app.composer",
+  "app.calibrate"
+ ],
+ "x-to": [
+  "composer.pick-setup",
+  "onboard.motion-tests"
+ ],
+ "x-carrier": "POST /api/composer/runs/{run_id}/commands",
+ "x-label": "proposed",
+ "x-why": "Smallest message for the few things a person does to a whole run.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "command",
+  "by"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.run_command/v1"
+  },
+  "command": {
+   "enum": [
+    "pick_setup",
+    "read_again",
+    "resume",
+    "close"
+   ],
+   "description": "read_again after a failure, resume after STOP ALL, close to give up.",
+   "x-label": "proposed",
+   "x-why": "One per waiting state."
+  },
+  "setup_id": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9_.]*$",
+   "description": "The picked setup.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:77"
+  },
+  "by": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Name the person gave in the app. A label for the record, not a login.",
+   "x-label": "decided",
+   "x-src": "08-hive-app/report.md:269"
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "type": "object",
+    "required": [
+     "command"
+    ],
+    "properties": {
+     "command": {
+      "enum": [
+       "pick_setup"
+      ],
+      "description": "Which case this rule is for.",
+      "x-label": "proposed",
+      "x-why": "Same field as above."
+     }
+    },
+    "x-note": "Only a condition."
+   },
+   "then": {
+    "type": "object",
+    "required": [
+     "setup_id"
+    ]
+   }
+  }
+ ]
+}

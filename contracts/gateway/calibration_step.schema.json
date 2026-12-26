@@ -1,0 +1,295 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.calibration_step/v1",
+ "title": "Calibration step",
+ "description": "One capped motion that the calibration run sends to a gateway in test mode. The gateway makes the motion itself and ends it at the first of: goal reached, a cap, a released button, a stop.",
+ "x-carrier": "POST /v1/calibration_steps",
+ "x-from": [
+  "onboard.motion-tests"
+ ],
+ "x-to": [
+  "network.gateway"
+ ],
+ "x-label": "draft",
+ "x-src": "08-hive-app/tracks/X3-calibration-runner.md:185-208",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "schema": {
+   "const": "hive.calibration_step/v1"
+  },
+  "action_id": {
+   "type": "string",
+   "minLength": 1,
+   "description": "One per step. The feed reports the end under it. The run shows the same value as \"hold_button\" of hive.onboarding_run/v1, and the app sends it as \"button\" of hive.manual_hold/v1.",
+   "x-label": "proposed",
+   "x-why": "A repeat must not move the robot twice."
+  },
+  "run_id": {
+   "type": "string",
+   "minLength": 1,
+   "description": "The onboarding run: c and a number, for the recording.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/tracks/X3-calibration-runner.md:185-208",
+   "pattern": "^c[0-9]+$"
+  },
+  "grant_id": {
+   "type": "string",
+   "minLength": 1,
+   "description": "The motion grant of the run.",
+   "x-label": "proposed",
+   "x-why": "One robot moves at a time, also in tests.",
+   "pattern": "^(motion|mule_deck)-[0-9]+$"
+  },
+  "kind": {
+   "type": "string",
+   "x-list": "gateway:calibration_step_kind",
+   "description": "What moves.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/tracks/X3-calibration-runner.md:80-113"
+  },
+  "joint": {
+   "type": "string",
+   "minLength": 1,
+   "description": "The joint, by its name in the robot's description. Only for joint.",
+   "x-label": "proposed",
+   "x-why": "An arm has more than one joint."
+  },
+  "distance_m": {
+   "type": "number",
+   "description": "How far: drive (minus is backwards) or fly forward.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/tracks/X3-calibration-runner.md:80-113"
+  },
+  "angle_rad": {
+   "type": "number",
+   "description": "How far: turn or joint. Plus is to the left, or the joint's own plus.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/tracks/X3-calibration-runner.md:80-113"
+  },
+  "gap_m": {
+   "type": "number",
+   "minimum": 0,
+   "description": "Wanted opening of the gripper.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/tracks/X3-calibration-runner.md:80-113"
+  },
+  "height_m": {
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "description": "Wanted height of a take-off.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/tracks/X3-calibration-runner.md:80-113"
+  },
+  "hold_s": {
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "description": "How long to hover.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/tracks/X3-calibration-runner.md:80-113"
+  },
+  "speed_mps": {
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "description": "How fast, for drive, fly and take_off. The gateway cuts it to the robot's limit.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/tracks/X3-calibration-runner.md:185-208"
+  },
+  "turn_radps": {
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "description": "How fast, for turn and joint.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/tracks/X3-calibration-runner.md:185-208"
+  },
+  "max_distance_m": {
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "description": "Cap measured on the robot's own position. Needed for drive and fly.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/tracks/X3-calibration-runner.md:185-208"
+  },
+  "max_angle_rad": {
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "description": "Same cap for turn and joint.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/tracks/X3-calibration-runner.md:185-208"
+  },
+  "max_time_s": {
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "description": "The step ends after this time in any case.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/tracks/X3-calibration-runner.md:185-208"
+  },
+  "hold_button": {
+   "type": "boolean",
+   "description": "True: it moves only while a person holds the button in the app. The app sends a manual hold whose \"button\" is this action_id.",
+   "x-label": "proposed",
+   "x-why": "First steps need a person at the button; later ones only a watcher."
+  },
+  "watcher": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Name of the person who watches and can stop the robot.",
+   "x-label": "proposed",
+   "x-why": "The three controls ask for a person who watches; the log must name them."
+  }
+ },
+ "required": [
+  "schema",
+  "action_id",
+  "run_id",
+  "grant_id",
+  "kind",
+  "max_time_s",
+  "hold_button",
+  "watcher"
+ ],
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "enum": [
+       "drive",
+       "fly"
+      ],
+      "description": "Which case this is.",
+      "x-label": "proposed",
+      "x-why": "Case split."
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "additionalProperties": true,
+    "x-note": "Only a test on one field."
+   },
+   "then": {
+    "required": [
+     "distance_m",
+     "speed_mps",
+     "max_distance_m"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "turn",
+      "description": "Which case this is.",
+      "x-label": "proposed",
+      "x-why": "Case split."
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "additionalProperties": true,
+    "x-note": "Only a test on one field."
+   },
+   "then": {
+    "required": [
+     "angle_rad",
+     "turn_radps",
+     "max_angle_rad"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "joint",
+      "description": "Which case this is.",
+      "x-label": "proposed",
+      "x-why": "Case split."
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "additionalProperties": true,
+    "x-note": "Only a test on one field."
+   },
+   "then": {
+    "required": [
+     "joint",
+     "angle_rad",
+     "turn_radps",
+     "max_angle_rad"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "gripper",
+      "description": "Which case this is.",
+      "x-label": "proposed",
+      "x-why": "Case split."
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "additionalProperties": true,
+    "x-note": "Only a test on one field."
+   },
+   "then": {
+    "required": [
+     "gap_m"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "take_off",
+      "description": "Which case this is.",
+      "x-label": "proposed",
+      "x-why": "Case split."
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "additionalProperties": true,
+    "x-note": "Only a test on one field."
+   },
+   "then": {
+    "required": [
+     "height_m",
+     "speed_mps"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "hover",
+      "description": "Which case this is.",
+      "x-label": "proposed",
+      "x-why": "Case split."
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "additionalProperties": true,
+    "x-note": "Only a test on one field."
+   },
+   "then": {
+    "required": [
+     "hold_s"
+    ]
+   }
+  }
+ ]
+}

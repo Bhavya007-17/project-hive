@@ -1,0 +1,206 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.intake/v1",
+ "title": "What a person hands in",
+ "description": "Starts an onboarding run, for a new robot or for one that is added again. What is missing becomes a gap; it does not refuse the robot.",
+ "x-from": [
+  "app.composer"
+ ],
+ "x-to": [
+  "composer.intake"
+ ],
+ "x-carrier": "POST /api/composer/runs",
+ "x-label": "draft",
+ "x-src": "08-hive-app/report.md:259-265",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "robot_id",
+  "inputs",
+  "not_provided",
+  "by"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.intake/v1"
+  },
+  "robot_id": {
+   "type": "string",
+   "pattern": "^[a-z]+-[0-9]{2}$",
+   "description": "The id the robot keeps for good. An id that exists means \"add again\".",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:23"
+  },
+  "inputs": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "kind",
+     "path"
+    ],
+    "properties": {
+     "kind": {
+      "type": "string",
+      "x-list": "onboarding:input_kind",
+      "description": "What it is; decides which reader gets it.",
+      "x-label": "decided",
+      "x-src": "04-composer/report.md:141-157"
+     },
+     "repo": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Address of the Git repository. For code.",
+      "x-label": "decided",
+      "x-src": "04-composer/report.md:141-157"
+     },
+     "commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$",
+      "description": "The exact commit. Goes with \"repo\".",
+      "x-label": "decided",
+      "x-src": "04-composer/report.md:141-157"
+     },
+     "content_hash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "Hash of a single uploaded file. The file was sent first, under this name.",
+      "x-label": "decided",
+      "x-src": "04-composer/report.md:157"
+     },
+     "path": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Path in the repository, or the name of the uploaded file. The reader and the review show it.",
+      "x-label": "decided",
+      "x-src": "04-composer/report.md:157"
+     },
+     "xacro_args": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      },
+      "description": "The arguments the real robot uses to build its body file, as name:=value.",
+      "x-label": "decided",
+      "x-src": "04-composer/report.md:142"
+     }
+    },
+    "oneOf": [
+     {
+      "type": "object",
+      "required": [
+       "repo",
+       "commit"
+      ]
+     },
+     {
+      "type": "object",
+      "required": [
+       "content_hash"
+      ]
+     }
+    ]
+   },
+   "minItems": 1,
+   "description": "Every file or repository handed in.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:141-157"
+  },
+  "not_provided": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "x-list": "onboarding:input_kind"
+   },
+   "uniqueItems": true,
+   "description": "Required inputs the person does not have. Each becomes a visible gap.",
+   "x-label": "decided",
+   "x-src": "08-hive-app/report.md:262"
+  },
+  "firmware": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "autopilot",
+    "version",
+    "build_target",
+    "airframe"
+   ],
+   "properties": {
+    "autopilot": {
+     "enum": [
+      "px4",
+      "ardupilot"
+     ],
+     "description": "Which parameter names the reader uses.",
+     "x-label": "decided",
+     "x-src": "04-composer/report.md:143-147"
+    },
+    "version": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Compared with the version the drone reports live.",
+     "x-label": "decided",
+     "x-src": "04-composer/report.md:143-147"
+    },
+    "build_target": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The board the firmware was built for.",
+     "x-label": "decided",
+     "x-src": "04-composer/report.md:143-147"
+    },
+    "airframe": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The airframe script or frame class.",
+     "x-label": "decided",
+     "x-src": "04-composer/report.md:143-147"
+    }
+   },
+   "description": "Only for a drone. Left out means a gap that blocks every flight skill.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:171-172"
+  },
+  "command_entry": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Join field: the topic or port that takes movement commands. Left out: Hive reads the robot but does not command it.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1163"
+  },
+  "security": {
+   "const": "none",
+   "description": "Join field. Version 1 knows only \"none\", which is a valid answer. Left out: no commanding.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1163"
+  },
+  "other_command_sources": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1
+   },
+   "description": "Join field: every other sender, such as the radio of the safety pilot. An empty list means there is none.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1163"
+  },
+  "mac": {
+   "type": "string",
+   "pattern": "^([0-9a-f]{2}:){5}[0-9a-f]{2}$",
+   "description": "Hardware address of the Wi-Fi radio. The network set-up binds password and address to it. Can follow later.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:1797"
+  },
+  "by": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Name the person gave in the app. A label for the record, not a login.",
+   "x-label": "decided",
+   "x-src": "08-hive-app/report.md:269"
+  }
+ }
+}

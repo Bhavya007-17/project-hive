@@ -1,0 +1,25 @@
+{
+ "schema": "hive.model_call/v1",
+ "call_id": "rover-01.c61",
+ "job": "veto",
+ "attempt_id": "m12.r1.t11.a1",
+ "step": 5,
+ "model_id": "decision.vllm-sr/d3-mini",
+ "endpoint": "https://llm-api.arc.vt.edu/api/v1",
+ "prompt_version": "held question@1",
+ "sent_at": 1798114612.9,
+ "ended_at": 1798114613.2,
+ "saw": {
+  "text": "Is the gripper holding a box?",
+  "pictures": [
+   {
+    "path": "calls/pictures/rover-01.c61-1.jpg",
+    "observation_id": "o732"
+   }
+  ]
+ },
+ "result": "answered",
+ "yes_score": 0.94,
+ "no_below": 0.2,
+ "yes_from": 0.7
+}

@@ -1,0 +1,379 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.goal/v1",
+ "title": "Goal",
+ "description": "One task for one robot, with the test that shows it is done. Tasks and looks use the same message. It never holds a motion command.",
+ "x-from": [
+  "executive.send"
+ ],
+ "x-to": [
+  "agent.accept"
+ ],
+ "x-carrier": "PUT /v1/attempts/{attempt_id}",
+ "x-label": "decided",
+ "x-src": "00-network/report.md:546",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "attempt_id",
+  "robot_id",
+  "kind",
+  "words",
+  "mission_epoch",
+  "skills_allowed",
+  "slow_after_s",
+  "versions"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.goal/v1"
+  },
+  "attempt_id": {
+   "type": "string",
+   "pattern": "^m[0-9]+\\.r[0-9]+\\.t[0-9]+\\.a[0-9]+$",
+   "description": "The try at a task: mission, plan version, task, attempt. Never used twice.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:492"
+  },
+  "handoff_id": {
+   "type": "string",
+   "pattern": "^h[0-9]+$",
+   "description": "The handoff it belongs to.",
+   "x-label": "draft",
+   "x-src": "07-executive/report.md:826"
+  },
+  "robot_id": {
+   "type": "string",
+   "pattern": "^[a-z]+-[0-9]{2}$",
+   "description": "The robot. An agent refuses a goal for another one.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:23"
+  },
+  "kind": {
+   "type": "string",
+   "enum": [
+    "task",
+    "observe"
+   ],
+   "description": "observe: look and report what was seen, without a verdict. The drive or the flight to the place of the look is part of it.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:546"
+  },
+  "words": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 300,
+   "description": "The task in one sentence for the agent's model.",
+   "x-label": "draft",
+   "x-src": "07-executive/report.md:826"
+  },
+  "mission_epoch": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "Goes up with every suspend. The agent refuses a goal with an older number.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:553"
+  },
+  "targets": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [],
+   "properties": {
+    "objects": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^[a-z]+_[0-9]+$"
+     },
+     "description": "Objects by id.",
+     "x-label": "draft",
+     "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:142"
+    },
+    "find": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "class"
+     ],
+     "properties": {
+      "class": {
+       "type": "string",
+       "x-list": "perception:object_class",
+       "description": "Kind of thing.",
+       "x-label": "decided",
+       "x-src": "CLAUDE.md, the idea: Shared perception"
+      },
+      "color": {
+       "type": "string",
+       "x-list": "perception:color_name",
+       "description": "Its color.",
+       "x-label": "decided",
+       "x-src": "CLAUDE.md, the idea: Shared perception"
+      }
+     },
+     "description": "What to look for when it has no id yet. The checks call it \"target\".",
+     "x-label": "proposed",
+     "x-why": "The search for the red box starts before the box has a name."
+    },
+    "parts": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^[a-z]+-[0-9]{2}/[a-z_]+$"
+     },
+     "description": "Grippers and surfaces.",
+     "x-label": "draft",
+     "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:143"
+    },
+    "zones": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)?$"
+     },
+     "description": "Zones.",
+     "x-label": "draft",
+     "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:144"
+    }
+   },
+   "description": "What the task is about.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:141-145"
+  },
+  "pose_goal": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "pose",
+    "tolerance_m",
+    "store_version"
+   ],
+   "properties": {
+    "pose": {
+     "$ref": "/hive.pose/v1",
+     "description": "Where to go. Code picked it; no model typed it.",
+     "x-label": "decided",
+     "x-src": "07-executive/lead-answers.md:112"
+    },
+    "tolerance_m": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "description": "How far off it may stop.",
+     "x-label": "draft",
+     "x-src": "07-executive/tracks/X2-goal-to-pose.md:196"
+    },
+    "tolerance_yaw_rad": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "description": "How far off the heading may be.",
+     "x-label": "draft",
+     "x-src": "07-executive/tracks/X2-goal-to-pose.md:196"
+    },
+    "store_version": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "State of the world store it was picked from.",
+     "x-label": "draft",
+     "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:145"
+    }
+   },
+   "description": "Where the robot must end up. Left out when the agent chooses.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:112"
+  },
+  "pre": {
+   "type": "array",
+   "items": {
+    "$ref": "/hive.check/v1"
+   },
+   "description": "What the Executive held to be true. The agent tests again on fresh data.",
+   "x-label": "draft",
+   "x-src": "07-executive/report.md:826"
+  },
+  "hold": {
+   "type": "array",
+   "items": {
+    "$ref": "/hive.check/v1"
+   },
+   "description": "What must stay true meanwhile. If it breaks, the robot holds and reports.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:152"
+  },
+  "success": {
+   "type": "array",
+   "items": {
+    "$ref": "/hive.check/v1"
+   },
+   "minItems": 1,
+   "description": "All must be proved. Only a task has them.",
+   "x-label": "decided",
+   "x-src": "07-executive/report.md:600-603"
+  },
+  "skills_allowed": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "x-list": "package:skill"
+   },
+   "minItems": 1,
+   "uniqueItems": true,
+   "description": "The skills the agent may use for this. Stop, hold and land are always allowed, also when they are not listed.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:155"
+  },
+  "keep_out": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)?$"
+   },
+   "description": "Zones the robot must not enter during this task.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:156"
+  },
+  "needs": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "x-list": "executive:shared_resource"
+   },
+   "uniqueItems": true,
+   "description": "Rights it needs. The agent holds until hive.grant/v1 brings them.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:569"
+  },
+  "tried": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "approach",
+     "reason"
+    ],
+    "properties": {
+     "approach": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "description": "What was tried, in a few words.",
+      "x-label": "draft",
+      "x-src": "06-instance-agent/tracks/T9-retry.md:95"
+     },
+     "reason": {
+      "type": "string",
+      "x-list": "executive:reason_code",
+      "description": "Why it did not work.",
+      "x-label": "draft",
+      "x-src": "06-instance-agent/tracks/T9-retry.md:95"
+     },
+     "observation_ids": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^o[0-9]+$"
+      },
+      "description": "What was seen afterwards.",
+      "x-label": "draft",
+      "x-src": "06-instance-agent/tracks/T9-retry.md:95"
+     }
+    }
+   },
+   "maxItems": 9,
+   "description": "For a new attempt at a task that failed or was cut off: what was tried before. The agent counts these tries as spent. Left out at the first attempt.",
+   "x-label": "proposed",
+   "minItems": 1,
+   "x-why": "A new attempt began to count at zero, so one task could get three tries again and again."
+  },
+  "slow_after_s": {
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "description": "After this time the app shows the task as slow. It stops nothing.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:159"
+  },
+  "versions": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "package_hash",
+    "margins_version",
+    "digest"
+   ],
+   "properties": {
+    "package_hash": {
+     "type": "string",
+     "pattern": "^sha256:[0-9a-f]{64}$",
+     "description": "The agent refuses the goal if it runs another package.",
+     "x-label": "draft",
+     "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:171"
+    },
+    "margins_version": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40,
+     "description": "The margins the checks use.",
+     "x-label": "draft",
+     "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:162"
+    },
+    "digest": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$",
+     "description": "The approved plan this comes from.",
+     "x-label": "draft",
+     "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:163"
+    }
+   },
+   "description": "What it was made with.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:162-163"
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "task"
+      ],
+      "description": "observe: look and report what was seen, without a verdict.",
+      "x-label": "decided",
+      "x-src": "00-network/report.md:546"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "required": [
+     "success"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "observe",
+      "description": "observe: look and report what was seen, without a verdict.",
+      "x-label": "decided",
+      "x-src": "00-network/report.md:546"
+     }
+    },
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "not": {
+     "required": [
+      "success"
+     ]
+    }
+   }
+  }
+ ]
+}

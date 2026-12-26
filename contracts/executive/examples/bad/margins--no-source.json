@@ -1,0 +1,26 @@
+{
+ "schema": "hive.margins/v1",
+ "version": "margins@4",
+ "signed_by": "Sam",
+ "signed_at": 1797513600,
+ "values": [
+  {
+   "margin": "M-gate-bind",
+   "value": 0.2
+  },
+  {
+   "margin": "M-park",
+   "value": [
+    1,
+    2.5
+   ],
+   "from": "Point count of the LiDAR; to be measured."
+  },
+  {
+   "margin": "M-still",
+   "value": 0.02,
+   "robot_id": "rover-01",
+   "from": "Measured at calibration."
+  }
+ ]
+}

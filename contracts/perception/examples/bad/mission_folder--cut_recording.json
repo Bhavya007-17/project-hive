@@ -1,0 +1,72 @@
+{
+ "schema": "hive.mission_folder/v1",
+ "mission_id": "m12",
+ "map_session": "m12.s1",
+ "opened_at": 1798113600,
+ "saved_at": 1798115110,
+ "code_version": "0.4.0",
+ "packages": [
+  {
+   "robot_id": "rover-01",
+   "package_hash": "sha256:2f982f982f982f982f982f982f982f982f982f982f982f982f982f982f982f98"
+  },
+  {
+   "robot_id": "mule-01",
+   "package_hash": "sha256:029f029f029f029f029f029f029f029f029f029f029f029f029f029f029f029f"
+  },
+  {
+   "robot_id": "drone-01",
+   "package_hash": "sha256:bc14bc14bc14bc14bc14bc14bc14bc14bc14bc14bc14bc14bc14bc14bc14bc14"
+  }
+ ],
+ "files": [
+  {
+   "kind": "world_log",
+   "path": "world.sqlite",
+   "finished": true,
+   "size_bytes": 18432000,
+   "sha256": "abababababababababababababababababababababababababababababababab"
+  },
+  {
+   "kind": "mission_log",
+   "path": "mission.sqlite",
+   "finished": false
+  },
+  {
+   "kind": "keyframes",
+   "path": "pictures/",
+   "finished": true,
+   "size_bytes": 96500000
+  },
+  {
+   "kind": "recording",
+   "path": "recording/",
+   "finished": false
+  },
+  {
+   "kind": "event_recording",
+   "path": "events/grasp_1/",
+   "finished": true,
+   "size_bytes": 590000000,
+   "event": "412"
+  },
+  {
+   "kind": "map",
+   "path": "map/rtabmap.db",
+   "finished": true,
+   "size_bytes": 210000000
+  },
+  {
+   "kind": "floor_plan",
+   "path": "map/floor_plan.yaml",
+   "finished": true,
+   "size_bytes": 210
+  },
+  {
+   "kind": "filter_cards",
+   "path": "filters/",
+   "finished": true,
+   "size_bytes": 9200
+  }
+ ]
+}

@@ -1,0 +1,385 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.stream_card/v1",
+ "title": "Stream card",
+ "description": "One stream of data the robot sends. The gateway sizes it, shared perception decides what it may prove, and the agent reads it.",
+ "x-carrier": "inside hive.package/v1",
+ "x-from": [
+  "composer.stream-cards"
+ ],
+ "x-to": [
+  "network.budget",
+  "perception.streams",
+  "perception.detect",
+  "perception.red-gate",
+  "onboard.still-tests"
+ ],
+ "x-label": "draft",
+ "x-src": "04-composer/report.md:1005-1077",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "id",
+  "kind",
+  "stamp_means",
+  "can_prove",
+  "field_status"
+ ],
+ "properties": {
+  "id": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9_.]*$",
+   "description": "Name of the stream inside this package.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1010-1035"
+  },
+  "kind": {
+   "type": "string",
+   "x-list": "package:stream_kind",
+   "description": "Kind of data.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1012"
+  },
+  "topic": {
+   "type": "string",
+   "pattern": "^/[a-z][A-Za-z0-9_/]*$",
+   "description": "ROS 2 topic on the desktop, with the robot's name in front.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1010-1035"
+  },
+  "mavlink_message": {
+   "type": "string",
+   "pattern": "^[A-Z][A-Z0-9_]*$",
+   "description": "MAVLink message, for a stream that does not come over ROS 2.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1010-1035"
+  },
+  "message_type": {
+   "type": "string",
+   "minLength": 1,
+   "description": "ROS 2 message type.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1010-1035"
+  },
+  "part": {
+   "type": "string",
+   "pattern": "^[a-z]+-[0-9]{2}/[a-z][a-z0-9_]*$",
+   "description": "The part of the robot that makes it.",
+   "x-label": "proposed",
+   "x-why": "It ties a camera to the part the Executive names in a request for a view."
+  },
+  "frame": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Frame the data is in, with the robot's name in front.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1010-1035"
+  },
+  "mount": {
+   "$ref": "#/$defs/mount",
+   "description": "Where the sensor sits on the robot. Left out until onboarding measured it.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1010-1035"
+  },
+  "encoding": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Pixel or point format, such as rgb8, mono8 or 16UC1.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1010-1035"
+  },
+  "compression": {
+   "enum": [
+    "jpeg",
+    "compressed_depth",
+    "none"
+   ],
+   "description": "How pictures are packed on the way.",
+   "x-label": "draft",
+   "x-src": "../plan/flow/_text/drone.md:294-324"
+  },
+  "width_px": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "Picture width as sent.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1010-1035"
+  },
+  "height_px": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "Picture height as sent.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1010-1035"
+  },
+  "fov_h_rad": {
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "description": "View from left to right. can_see uses it.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1010-1035"
+  },
+  "fov_v_rad": {
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "description": "View from top to bottom.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1010-1035"
+  },
+  "intrinsics_topic": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Topic with the lens values of a camera.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1010-1035"
+  },
+  "range_min_m": {
+   "type": "number",
+   "minimum": 0,
+   "description": "Nearest distance it measures.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1010-1035"
+  },
+  "range_max_m": {
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "description": "Farthest distance it measures.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1010-1035"
+  },
+  "rate_hz": {
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "description": "Planned messages per second. The still tests compare the live rate with it.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1010-1035"
+  },
+  "bytes_per_s": {
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "description": "Planned size per second on Wi-Fi. The gateway adds these up against the robot's cap.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1010-1035"
+  },
+  "stamp_means": {
+   "enum": [
+    "capture",
+    "arrival_at_robot_computer",
+    "arrival_at_desktop",
+    "unknown"
+   ],
+   "description": "What the time stamp marks. Proof needs the capture time.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1010-1035"
+  },
+  "stamp_delay_s": {
+   "type": "number",
+   "minimum": 0,
+   "description": "Measured time from capture to stamp. Left out until measured.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1010-1035"
+  },
+  "pairs_with": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^[a-z][a-z0-9_.]*$"
+   },
+   "description": "Streams that belong to the same picture, such as depth and colour.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1010-1035"
+  },
+  "can_prove": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "x-list": "perception:property"
+   },
+   "description": "What shared perception may learn from it. A gray camera never has \"color\" here.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:224-242"
+  },
+  "field_status": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "fields",
+     "status"
+    ],
+    "properties": {
+     "fields": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      },
+      "minItems": 1,
+      "description": "Names of the fields of this card that the entry covers.",
+      "x-label": "draft",
+      "x-src": "04-composer/report.md:1034"
+     },
+     "status": {
+      "type": "string",
+      "x-list": "package:fact_status",
+      "description": "How sure these fields are.",
+      "x-label": "draft",
+      "x-src": "04-composer/report.md:1034"
+     },
+     "source": {
+      "$ref": "/hive.source/v1",
+      "description": "Where they come from. Left out while they are unconfirmed.",
+      "x-label": "draft",
+      "x-src": "04-composer/report.md:1034"
+     }
+    },
+    "dependentSchemas": {
+     "status": {
+      "allOf": [
+       {
+        "if": {
+         "properties": {
+          "status": {
+           "enum": [
+            "confirmed",
+            "set_by_rule"
+           ]
+          }
+         },
+         "required": [
+          "status"
+         ]
+        },
+        "then": {
+         "required": [
+          "source"
+         ]
+        }
+       }
+      ]
+     }
+    }
+   },
+   "description": "How sure the fields above are, and where they come from.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1034"
+  }
+ },
+ "oneOf": [
+  {
+   "required": [
+    "topic",
+    "message_type"
+   ]
+  },
+  {
+   "required": [
+    "mavlink_message"
+   ]
+  }
+ ],
+ "$defs": {
+  "mount": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "parent",
+    "x_m",
+    "y_m",
+    "z_m",
+    "roll_rad",
+    "pitch_rad",
+    "yaw_rad",
+    "source"
+   ],
+   "properties": {
+    "parent": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Frame the sensor is mounted on.",
+     "x-label": "draft",
+     "x-src": "04-composer/report.md:1010-1035"
+    },
+    "x_m": {
+     "type": "number",
+     "description": "Forward, in the parent frame.",
+     "x-label": "draft",
+     "x-src": "04-composer/report.md:1010-1035"
+    },
+    "y_m": {
+     "type": "number",
+     "description": "To the left, in the parent frame.",
+     "x-label": "draft",
+     "x-src": "04-composer/report.md:1010-1035"
+    },
+    "z_m": {
+     "type": "number",
+     "description": "Up, in the parent frame.",
+     "x-label": "draft",
+     "x-src": "04-composer/report.md:1010-1035"
+    },
+    "roll_rad": {
+     "type": "number",
+     "description": "Roll, in the parent frame.",
+     "x-label": "draft",
+     "x-src": "04-composer/report.md:1010-1035"
+    },
+    "pitch_rad": {
+     "type": "number",
+     "description": "Pitch, in the parent frame.",
+     "x-label": "draft",
+     "x-src": "04-composer/report.md:1010-1035"
+    },
+    "yaw_rad": {
+     "type": "number",
+     "description": "Turn to the left, in the parent frame.",
+     "x-label": "draft",
+     "x-src": "04-composer/report.md:1010-1035"
+    },
+    "source": {
+     "$ref": "/hive.source/v1",
+     "description": "The run that measured it, or the element of the body model.",
+     "x-label": "draft",
+     "x-src": "04-composer/report.md:1010-1035"
+    }
+   }
+  }
+ },
+ "dependentSchemas": {
+  "kind": {
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "enum": [
+         "mono_camera",
+         "lidar_2d",
+         "lidar_3d",
+         "depth_camera",
+         "imu",
+         "odometry"
+        ]
+       }
+      },
+      "required": [
+       "kind"
+      ]
+     },
+     "then": {
+      "properties": {
+       "can_prove": {
+        "items": {
+         "not": {
+          "const": "color"
+         }
+        }
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}

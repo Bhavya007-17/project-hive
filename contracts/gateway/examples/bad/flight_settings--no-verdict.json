@@ -1,0 +1,11 @@
+{
+ "schema": "hive.flight_settings/v1",
+ "read_at": 1798110000,
+ "settings": [
+  {
+   "name": "NAV_RCL_ACT",
+   "value": 2
+  }
+ ],
+ "fence_loaded": false
+}

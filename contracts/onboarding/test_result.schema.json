@@ -1,0 +1,176 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.test_result/v1",
+ "title": "How one test ended",
+ "description": "Written after every try. The newest one counts.",
+ "x-from": [
+  "onboard.still-tests",
+  "onboard.motion-tests",
+  "onboard.skill-tests"
+ ],
+ "x-to": [
+  "onboard.tighten",
+  "app.calibrate"
+ ],
+ "x-carrier": "GET /api/composer/runs/{run_id}/results, and event \"result\" on GET /api/composer/events",
+ "x-label": "draft",
+ "x-src": "08-hive-app/report.md:277",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "run_id",
+  "test_id",
+  "try",
+  "robot_id",
+  "result",
+  "ended_at",
+  "measured"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.test_result/v1"
+  },
+  "run_id": {
+   "type": "string",
+   "pattern": "^c[0-9]+$",
+   "description": "The onboarding run: c and a number.",
+   "x-label": "proposed",
+   "x-why": "The research says \"run id\" and gives no form. Short like m12 for a mission."
+  },
+  "test_id": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9_.]*$",
+   "description": "The test, by its name in the plan.",
+   "x-label": "proposed",
+   "x-why": "The research numbers the work items; a name reads better in an address."
+  },
+  "try": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "1 for the first try. A higher number means a person asked again.",
+   "x-label": "proposed",
+   "x-why": "A second try must not overwrite the first."
+  },
+  "robot_id": {
+   "type": "string",
+   "pattern": "^[a-z]+-[0-9]{2}$",
+   "description": "The robot under test.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/tracks/X3-calibration-runner.md:152"
+  },
+  "result": {
+   "type": "string",
+   "x-list": "onboarding:test_result",
+   "description": "How it ended.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/report.md:272"
+  },
+  "says": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Why, in one sentence. Needed unless it passed.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/report.md:272"
+  },
+  "step": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "The step that decided it.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/report.md:277"
+  },
+  "ended_at": {
+   "type": "number",
+   "minimum": 1600000000,
+   "description": "When it ended.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/tracks/X3-calibration-runner.md:198"
+  },
+  "watcher": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Who stood at the physical stop.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:137-140"
+  },
+  "pilot": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Who held the radio.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:137-140"
+  },
+  "recording": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Path of the recording under the recordings folder. The app opens it in the viewer.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/report.md:280"
+  },
+  "measured": {
+   "type": "array",
+   "items": {
+    "$ref": "/hive.measurement/v1"
+   },
+   "description": "Values from this test. Empty when it gave none.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/tracks/X3-calibration-runner.md:198"
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "type": "object",
+    "required": [
+     "result"
+    ],
+    "properties": {
+     "result": {
+      "enum": [
+       "failed",
+       "skipped",
+       "deferred",
+       "stopped"
+      ],
+      "description": "Which case this rule is for.",
+      "x-label": "proposed",
+      "x-why": "Same field as above."
+     }
+    },
+    "x-note": "Only a condition."
+   },
+   "then": {
+    "type": "object",
+    "required": [
+     "says"
+    ]
+   }
+  },
+  {
+   "if": {
+    "type": "object",
+    "required": [
+     "result"
+    ],
+    "properties": {
+     "result": {
+      "enum": [
+       "failed"
+      ],
+      "description": "Which case this rule is for.",
+      "x-label": "proposed",
+      "x-why": "Same field as above."
+     }
+    },
+    "x-note": "Only a condition."
+   },
+   "then": {
+    "type": "object",
+    "required": [
+     "step"
+    ]
+   }
+  }
+ ]
+}

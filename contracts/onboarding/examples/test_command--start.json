@@ -1,0 +1,6 @@
+{
+ "schema": "hive.test_command/v1",
+ "command": "start",
+ "watcher": "Leo",
+ "by": "Maya"
+}

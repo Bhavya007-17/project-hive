@@ -1,0 +1,22 @@
+{
+ "schema": "hive.observation/v1",
+ "observation_id": "o9233",
+ "kind": "relation",
+ "subject": "box_17",
+ "relation": "on",
+ "other": "mule-01/deck",
+ "calibration_id": "wrist_deck_01",
+ "observer": "rover-01",
+ "stream": "wrist_camera",
+ "filter": {
+  "filter_id": "relations",
+  "version": "1.0"
+ },
+ "trigger": "on_demand",
+ "attempt_id": "m12.r3.t6.a1",
+ "captured_at": 1798114480.1,
+ "stored_at": 1798114480.3,
+ "evidence": {
+  "picture_id": "p312"
+ }
+}

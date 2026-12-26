@@ -1,0 +1,22 @@
+{
+ "schema": "hive.filter_card/v1",
+ "filter_id": "scan_outlines",
+ "version": "1.0",
+ "title": "Finds the flat side of another robot in a 2D LiDAR scan and says where it is in the scan plane.",
+ "made_of": "plain",
+ "trigger": [
+  "on_demand"
+ ],
+ "reads": [
+  "lidar_2d"
+ ],
+ "writes": [
+  "pose"
+ ],
+ "properties": [
+  "pose"
+ ],
+ "takes_words": false,
+ "timeout_s": 1,
+ "calibrations": []
+}

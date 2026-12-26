@@ -1,0 +1,961 @@
+{
+ "area": "perception",
+ "blocks": [
+  {
+   "id": "perception.streams",
+   "kind": "step",
+   "title": "Receive every camera and LiDAR stream",
+   "line": "The desktop gets each sensor stream once over Wi-Fi, small enough to fit and stamped at capture.",
+   "todo": [
+    "Copy each robot stream to the desktop once",
+    "Never send raw images over Wi-Fi",
+    "Keep JPEG quality at 80 or higher",
+    "Mark late or unsynced data, never use it"
+   ],
+   "pending": ["Stream sizes measured on the bench", "Exact camera and LiDAR models"],
+   "tools": [
+    {"name": "domain_bridge", "repo": "https://github.com/ros2/domain_bridge"},
+    {"name": "image_transport_plugins", "repo": "https://github.com/ros-perception/image_transport_plugins"},
+    {"name": "cv_bridge", "repo": "https://github.com/ros-perception/vision_opencv"},
+    {"name": "message_filters", "repo": "https://github.com/ros2/message_filters"},
+    {"name": "rmw_fastrtps (Fast DDS)", "repo": "https://github.com/ros2/rmw_fastrtps"},
+    {"name": "unilidar_sdk2", "repo": "https://github.com/unitreerobotics/unilidar_sdk2"},
+    {"name": "realsense-ros", "repo": "https://github.com/realsenseai/realsense-ros"},
+    {"name": "rplidar_ros", "repo": "https://github.com/Slamtec/rplidar_ros"},
+    {"name": "chrony", "repo": "https://github.com/mlichvar/chrony"},
+    {"name": "camera_ros", "repo": "https://github.com/christianrauch/camera_ros"},
+    {"name": "usb_cam", "repo": "https://github.com/ros-drivers/usb_cam"}
+   ]
+  },
+  {
+   "id": "perception.keyframes",
+   "kind": "step",
+   "title": "Keep the frames that matter",
+   "line": "About one frame a second is kept from the moving robot, with the exact place its camera was.",
+   "todo": [
+    "Keep a picture after 1 s and 0.1 m or 0.1 radian",
+    "Skip parked robots",
+    "Always keep pictures of finds, looks and proofs",
+    "Save each with capture time and camera position"
+   ],
+   "pending": ["Camera streams on the desktop", "Camera positions in the shared map"],
+   "tools": [
+    {"name": "SQLite", "repo": "https://github.com/sqlite/sqlite"},
+    {"name": "OpenCV", "repo": "https://github.com/opencv/opencv"},
+    {"name": "tf2 (geometry2)", "repo": "https://github.com/ros2/geometry2"},
+    {"name": "rtabmap_ros (its default limits only)", "repo": "https://github.com/introlab/rtabmap_ros"}
+   ]
+  },
+  {
+   "id": "perception.home",
+   "kind": "step",
+   "title": "Home base sets the origin",
+   "line": "The rover starts on a taped square. That spot becomes zero for the whole map.",
+   "todo": [
+    "Tape a 2.0 m square with an arrow on one side",
+    "Set map zero to the rover's start on the square",
+    "Make the home zone from the measured robot sizes",
+    "Find the blue landing pad with the color camera"
+   ],
+   "pending": ["Measured size of each robot", "Landing pad test on real pictures"],
+   "tools": [{"name": "tf2 (geometry2)", "repo": "https://github.com/ros2/geometry2"}, {"name": "OmDet-Turbo", "repo": "https://github.com/om-ai-lab/OmDet"}]
+  },
+  {
+   "id": "perception.map",
+   "kind": "step",
+   "title": "Build a fresh 3D map each mission",
+   "line": "The rover drives one lap with its 3D LiDAR, and the desktop turns the scans into the map.",
+   "todo": [
+    "Start an empty map for each mission",
+    "Cut the robots out of every scan",
+    "Build the map with GLIM and RTAB-Map on the CPU",
+    "Save floor plan, 3D map and a slice for the mule"
+   ],
+   "pending": ["Rover LiDAR scans on the desktop", "Simulation test of GLIM on this LiDAR"],
+   "tools": [
+    {"name": "GLIM", "repo": "https://github.com/koide3/glim"},
+    {"name": "glim_ros2", "repo": "https://github.com/koide3/glim_ros2"},
+    {"name": "RTAB-Map", "repo": "https://github.com/introlab/rtabmap"},
+    {"name": "rtabmap_ros", "repo": "https://github.com/introlab/rtabmap_ros"},
+    {"name": "octomap_server", "repo": "https://github.com/OctoMap/octomap_mapping"},
+    {"name": "robot_self_filter", "repo": "https://github.com/leggedrobotics/robot_self_filter"},
+    {"name": "PCL (Point Cloud Library)", "repo": "https://github.com/PointCloudLibrary/pcl"},
+    {"name": "rosbag2 (MCAP files)", "repo": "https://github.com/ros2/rosbag2"}
+   ]
+  },
+  {
+   "id": "perception.frames",
+   "kind": "step",
+   "title": "Keep every robot in one frame",
+   "line": "One small program holds the link between the shared map and each robot, with how sure it is.",
+   "todo": [
+    "Publish each robot's place in the map and its error",
+    "Mark degraded after 6 s without a fix, lost at 10 s",
+    "Send an event when a position jumps",
+    "Never send a fix back to the robot"
+   ],
+   "pending": ["Position fixes for rover, drone and mule", "Error sizes measured in simulation"],
+   "tools": [
+    {"name": "tf2 (geometry2)", "repo": "https://github.com/ros2/geometry2"},
+    {"name": "tf_namespace_bridge", "repo": "https://github.com/husarion/tf_namespace_bridge"},
+    {"name": "Match distance filter (Mahalanobis gate)", "repo": "https://github.com/scipy/scipy"},
+    {"name": "Open3D", "repo": "https://github.com/isl-org/Open3D"},
+    {"name": "OpenCV", "repo": "https://github.com/opencv/opencv"}
+   ]
+  },
+  {
+   "id": "perception.drone-pose",
+   "kind": "step",
+   "title": "Place the drone in the map",
+   "line": "The drone's depth picture is matched to the rover's 3D map every 1 to 3 seconds.",
+   "todo": [
+    "Match the drone's depth points to the rover's map",
+    "Drop points past 4 m on a D455, 2 m on a D435",
+    "Refuse a poor match, keep the last good fix",
+    "Get a good match on the ground before take-off"
+   ],
+   "pending": ["Rover's finished 3D map", "Score limit for a good match"],
+   "tools": [
+    {"name": "small_gicp", "repo": "https://github.com/koide3/small_gicp"},
+    {"name": "Voxel filter (small_gicp)", "repo": "https://github.com/koide3/small_gicp"},
+    {"name": "depth_image_proc", "repo": "https://github.com/ros-perception/image_pipeline"},
+    {"name": "PCL (Point Cloud Library)", "repo": "https://github.com/PointCloudLibrary/pcl"},
+    {"name": "Open3D", "repo": "https://github.com/isl-org/Open3D"}
+   ]
+  },
+  {
+   "id": "perception.mule-pose",
+   "kind": "step",
+   "title": "Place the mule in the map",
+   "line": "The mule's flat LiDAR scan is matched to a slice of the rover's map at the same height.",
+   "todo": [
+    "Cut a map slice at the height of the mule's LiDAR",
+    "Match scans to the slice, other robots cut out",
+    "Start on the tape square, facing along the arrow",
+    "Keep the mule still until the rover has checked it"
+   ],
+   "pending": ["Rover's finished map", "Measured height of the mule's LiDAR"],
+   "tools": [
+    {"name": "Beluga AMCL", "repo": "https://github.com/Ekumen-OS/beluga"},
+    {"name": "laser_filters", "repo": "https://github.com/ros-perception/laser_filters"},
+    {"name": "Nav2 map server", "repo": "https://github.com/ros-navigation/navigation2"}
+   ]
+  },
+  {
+   "id": "perception.red-gate",
+   "kind": "decision",
+   "title": "Is there red in this drone picture?",
+   "line": "A simple color test runs on every drone picture, on the CPU.",
+   "todo": [
+    "Refuse color questions on a gray camera",
+    "Look for red at both ends of the hue scale",
+    "Accept red only on a piece the size of a box",
+    "Find the blue landing pad with the same code"
+   ],
+   "pending": ["Real drone pictures from the lab"],
+   "tools": [
+    {"name": "HSV red filter (OpenCV)", "repo": "https://github.com/opencv/opencv"},
+    {"name": "Speckle filter (OpenCV open and close)", "repo": "https://github.com/opencv/opencv"}
+   ]
+  },
+  {
+   "id": "perception.detect",
+   "kind": "step",
+   "title": "Find and outline objects",
+   "line": "Two small AI models stay loaded: one finds boxes by name, the other cuts out their outline.",
+   "todo": [
+    "Write the filter server with a card per filter",
+    "Run only plain filters in the first demo",
+    "Add OmDet-Turbo and SAM 2.1 after the cluster test",
+    "Say \"unknown\" if a filter fails, never \"not there\""
+   ],
+   "pending": ["Access to the campus cluster", "Real lab pictures for the score limits"],
+   "tools": [
+    {"name": "OmDet-Turbo (Swin-T)", "repo": "https://github.com/om-ai-lab/OmDet"},
+    {"name": "SAM 2.1 small", "repo": "https://github.com/facebookresearch/sam2"},
+    {"name": "Hugging Face Transformers", "repo": "https://github.com/huggingface/transformers"},
+    {"name": "PyTorch", "repo": "https://github.com/pytorch/pytorch"},
+    {"name": "jsonschema", "repo": "https://github.com/python-jsonschema/jsonschema"},
+    {"name": "Patchwork++", "repo": "https://github.com/url-kaist/patchwork-plusplus"},
+    {"name": "Floor and wall plane fit (RANSAC)", "repo": "https://github.com/isl-org/Open3D"},
+    {"name": "Point grouping and box fit", "repo": "https://github.com/isl-org/Open3D"},
+    {"name": "PCL (Point Cloud Library)", "repo": "https://github.com/PointCloudLibrary/pcl"},
+    {"name": "laser_segmentation", "repo": "https://github.com/ajtudela/laser_segmentation"},
+    {"name": "net:cal (calibration-framework)", "repo": "https://github.com/EFS-OpenSource/calibration-framework"},
+    {"name": "timm", "repo": "https://github.com/huggingface/pytorch-image-models"},
+    {"name": "PyYAML", "repo": "https://github.com/yaml/pyyaml"}
+   ]
+  },
+  {
+   "id": "perception.on-demand",
+   "kind": "step",
+   "title": "Heavier filters, only when asked",
+   "line": "Bigger or slower tools answer the hard questions, one at a time, when someone asks.",
+   "todo": [
+    "Write a card for each heavy filter",
+    "Block Gemini until consent is saved in the app",
+    "Treat every answer as a hint, never as proof",
+    "Never run LocateAnything-3B on Bhavya's laptop"
+   ],
+   "pending": ["Access to the campus cluster", "Consent record in the app"],
+   "tools": [
+    {"name": "SAM 2.1 small", "repo": "https://github.com/facebookresearch/sam2"},
+    {"name": "PnP pose filter (OpenCV, IPPE method)", "repo": "https://github.com/opencv/opencv"},
+    {"name": "Edge filters (Canny and Hough)", "repo": "https://github.com/opencv/opencv"},
+    {"name": "google-genai (Python)", "repo": "https://github.com/googleapis/python-genai"},
+    {"name": "LocateAnything-3B", "repo": "https://github.com/NVlabs/Eagle"},
+    {"name": "MapAnything", "repo": "https://github.com/facebookresearch/map-anything"},
+    {"name": "Open3D", "repo": "https://github.com/isl-org/Open3D"}
+   ]
+  },
+  {
+   "id": "perception.observation",
+   "kind": "step",
+   "title": "Write an observation record",
+   "line": "Each finding becomes one record: what, who saw it, when, with which filter, and how sure.",
+   "todo": [
+    "Save who saw what, when, where and how sure",
+    "Let only registered filters write records",
+    "Refuse a color from a gray camera",
+    "Refuse a record without time or place"
+   ],
+   "pending": ["Results from the filters", "Calibration records from the real robots"],
+   "tools": [
+    {"name": "jsonschema", "repo": "https://github.com/python-jsonschema/jsonschema"},
+    {"name": "vision_msgs", "repo": "https://github.com/ros-perception/vision_msgs"},
+    {"name": "tf2_ros", "repo": "https://github.com/ros2/geometry2"}
+   ]
+  },
+  {
+   "id": "perception.same-object",
+   "kind": "decision",
+   "title": "Is this an object we already know?",
+   "line": "A new finding joins a known object only when exactly one fits. Otherwise it stays separate.",
+   "todo": [
+    "Compare each find by place, size and type",
+    "Join only if exactly one known object fits",
+    "Make a new object if none fits",
+    "If two fit, mark it unclear and join nothing"
+   ],
+   "pending": ["Measured position errors", "World store with the known objects"],
+   "tools": [
+    {"name": "Mahalanobis gate (chi-square 99%)", "repo": "https://github.com/scipy/scipy"},
+    {"name": "One-to-one matching (Hungarian method)", "repo": "https://github.com/scipy/scipy"},
+    {"name": "NumPy", "repo": "https://github.com/numpy/numpy"}
+   ]
+  },
+  {
+   "id": "perception.world",
+   "kind": "store",
+   "title": "The world store",
+   "line": "One log of everything seen. The current picture is worked out from it, never typed in.",
+   "todo": [
+    "Save every sighting in one log, never edit it",
+    "Change a fact only on a new sighting, not a command",
+    "Mark facts stale when too old or after a stop",
+    "Save a snapshot every 60 s, replay after a restart"
+   ],
+   "pending": ["Real sightings from the filters", "Measured age limits and margins"],
+   "tools": [
+    {"name": "SQLite", "repo": "https://github.com/sqlite/sqlite"},
+    {"name": "Shapely", "repo": "https://github.com/shapely/shapely"},
+    {"name": "Evidence sum for lasting facts", "repo": "https://github.com/numpy/numpy"},
+    {"name": "Carry rule (carried_on@1)", "repo": "https://github.com/ros2/geometry2"},
+    {"name": "rmf_traffic (data shape only)", "repo": "https://github.com/open-rmf/rmf_traffic"},
+    {"name": "VDA 5050 (zone shape only)", "repo": "https://github.com/VDA5050/VDA5050"}
+   ]
+  },
+  {
+   "id": "perception.bind",
+   "kind": "decision",
+   "title": "Is red tied to exactly one box?",
+   "line": "Two separate checks must pick the same LiDAR cluster before \"red\" sticks to a box.",
+   "todo": [
+    "Get the rover and all boxes in one drone picture",
+    "Find the LiDAR cluster within 20 cm of the red box",
+    "Fit the pattern of all boxes as a second check",
+    "Mark red only if both checks agree, else look again"
+   ],
+   "pending": ["Test with the camera tilted 30 degrees", "Test with the 127 mm box"],
+   "tools": [
+    {"name": "Red mask (HSV, two hue ranges)", "repo": "https://github.com/opencv/opencv"},
+    {"name": "Floor plane fit (RANSAC)", "repo": "https://github.com/isl-org/Open3D"},
+    {"name": "Point grouping (DBSCAN)", "repo": "https://github.com/isl-org/Open3D"},
+    {"name": "Smallest rectangle (minAreaRect)", "repo": "https://github.com/opencv/opencv"},
+    {"name": "Two-nearest gate", "repo": "https://github.com/scipy/scipy"},
+    {"name": "CLIPPER", "repo": "https://github.com/mit-acl/clipper"},
+    {"name": "small_gicp", "repo": "https://github.com/koide3/small_gicp"},
+    {"name": "OmDet-Turbo", "repo": "https://github.com/om-ai-lab/OmDet"}
+   ]
+  },
+  {
+   "id": "perception.confirm",
+   "kind": "step",
+   "title": "Point at the box and confirm",
+   "line": "The rover stops at the box it thinks is red. The drone checks both in one picture.",
+   "todo": [
+    "Stop the rover 0.3 to 0.5 m short, touch no box",
+    "Fly the drone only after the rover has stopped",
+    "Get the gripper and the box in one picture",
+    "Mark this box red or rule it out"
+   ],
+   "pending": ["Nearest hover distance of the drone camera", "Look requests through the Executive"],
+   "tools": [
+    {"name": "Red mask (HSV, two hue ranges)", "repo": "https://github.com/opencv/opencv"},
+    {"name": "Point grouping (DBSCAN)", "repo": "https://github.com/isl-org/Open3D"}
+   ]
+  },
+  {
+   "id": "perception.find",
+   "kind": "step",
+   "title": "Find an object by name",
+   "line": "\"The red box\" becomes a search over the map, with a clear answer and the reasons for it.",
+   "todo": [
+    "Score every object on type, color and size",
+    "Say \"found\" only at 2 times the second-best score",
+    "Keep \"not seen yet\" apart from \"looked, not there\"",
+    "Suggest where to look next if nothing is found"
+   ],
+   "pending": ["World store with objects and seen areas"],
+   "tools": [{"name": "SQLite", "repo": "https://github.com/sqlite/sqlite"}, {"name": "Object scoring", "repo": "https://github.com/numpy/numpy"}]
+  },
+  {
+   "id": "perception.questions",
+   "kind": "service",
+   "title": "Typed questions and change feed",
+   "line": "Robots and the Executive ask a fixed list of questions, and hear about each change.",
+   "todo": [
+    "Answer the fixed list of questions about the map",
+    "Put who, when and how old on every answer",
+    "Number every change notice",
+    "Let only the Executive write plans"
+   ],
+   "pending": ["World store to answer from", "Find and look steps"],
+   "tools": [
+    {"name": "rclpy", "repo": "https://github.com/ros2/rclpy"},
+    {"name": "Fast DDS (rmw_fastrtps_cpp)", "repo": "https://github.com/ros2/rmw_fastrtps"},
+    {"name": "Line-of-sight check (RaycastingScene)", "repo": "https://github.com/isl-org/Open3D"},
+    {"name": "Free-spot search", "repo": "https://github.com/scipy/scipy"},
+    {"name": "MCP Python SDK", "repo": "https://github.com/modelcontextprotocol/python-sdk"}
+   ]
+  },
+  {
+   "id": "perception.look",
+   "kind": "step",
+   "title": "Ask for another robot's view",
+   "line": "A robot asks for a picture of a target. If none is fresh, the Executive plans a look.",
+   "todo": [
+    "Search the saved pictures for the target",
+    "Return a fresh one with who, when and from where",
+    "If none is fresh, list the robots that could look",
+    "Let only the Executive send a robot to look"
+   ],
+   "pending": ["Saved pictures to search", "Look planning in the Executive"],
+   "tools": [
+    {"name": "SQLite", "repo": "https://github.com/sqlite/sqlite"},
+    {"name": "Line-of-sight check (RaycastingScene)", "repo": "https://github.com/isl-org/Open3D"}
+   ]
+  },
+  {
+   "id": "perception.live-map",
+   "kind": "service",
+   "title": "Live map feed for the app",
+   "line": "A read-only feed sends the objects, robots, clouds and pictures to the browser.",
+   "todo": [
+    "Send objects, robots, clouds and pictures to the app",
+    "Keep the feed read-only, with no publish panel",
+    "Give each status its own color",
+    "Show the saved picture behind a fact on \"Why?\""
+   ],
+   "pending": ["Lichtblick test under a sub-path of the app", "World store and map to show"],
+   "tools": [
+    {"name": "Foxglove SDK (Python)", "repo": "https://github.com/foxglove/foxglove-sdk"},
+    {"name": "Lichtblick", "repo": "https://github.com/lichtblick-suite/lichtblick"},
+    {"name": "Caddy", "repo": "https://github.com/caddyserver/caddy"},
+    {"name": "Rate limit and thinning", "repo": "https://github.com/isl-org/Open3D"}
+   ]
+  },
+  {
+   "id": "perception.record",
+   "kind": "store",
+   "title": "Save the map and the recordings",
+   "line": "Each mission gets one folder: facts, pictures, map and recorded topics, for replay only.",
+   "todo": [
+    "Make one folder per mission with a list of its files",
+    "Record robot states and events all the time",
+    "Keep camera and LiDAR data in a 600 MB buffer",
+    "Save the buffer right at a failed grasp or a stop"
+   ],
+   "pending": ["Executive call that saves the buffer", "Map and facts to save"],
+   "tools": [
+    {"name": "rosbag2 with MCAP storage", "repo": "https://github.com/ros2/rosbag2"},
+    {"name": "MCAP (Python)", "repo": "https://github.com/foxglove/mcap"},
+    {"name": "SQLite", "repo": "https://github.com/sqlite/sqlite"},
+    {"name": "Spark-DSG", "repo": "https://github.com/MIT-SPARK/Spark-DSG"},
+    {"name": "Lichtblick", "repo": "https://github.com/lichtblick-suite/lichtblick"},
+    {"name": "systemd", "repo": "https://github.com/systemd/systemd"}
+   ]
+  },
+  {
+   "id": "perception.plain-filters",
+   "kind": "step",
+   "title": "Plain filters for boxes and pads",
+   "line": "Finds the red box, the blue landing pad and box shapes with plain image filters, without an AI model.",
+   "todo": [
+    "Find red and blue with a color filter",
+    "Find box shapes on the floor with a depth filter",
+    "Give position, size and certainty for each find",
+    "Get red within 5 cm, never call a gray box red"
+   ],
+   "pending": ["Test pictures of red and gray boxes"],
+   "tools": [
+    {"name": "Patchwork++", "repo": "https://github.com/url-kaist/patchwork-plusplus"},
+    {"name": "Floor and wall plane fit (RANSAC)", "repo": "https://github.com/isl-org/Open3D"},
+    {"name": "Point grouping and box fit", "repo": "https://github.com/isl-org/Open3D"}
+   ]
+  }
+ ],
+ "arrows": [
+  {
+   "from": "perception.red-gate",
+   "to": "agent.prove",
+   "label": "red check",
+   "kind": "data",
+   "how": "ROS 2 service /hive/world/query, domain 42, desktop only: the stored red fact"
+  },
+  {
+   "from": "perception.world",
+   "to": "agent.yield",
+   "label": "positions and planned paths",
+   "kind": "data",
+   "how": "ROS 2 service /hive/world/query, domain 42, desktop only"
+  },
+  {
+   "from": "perception.map",
+   "to": "agent.skill",
+   "label": "map for driving",
+   "kind": "data",
+   "how": "floor plan as an OccupancyGrid topic for Nav2, on map update"
+  },
+  {
+   "from": "perception.questions",
+   "to": "executive.facts",
+   "label": "gives objects, poses and zones",
+   "kind": "data",
+   "how": "ROS 2 service /hive/world/query and topic /hive/world/changes, domain 42, desktop only"
+  },
+  {
+   "from": "perception.questions",
+   "to": "executive.arena",
+   "label": "gives boxes, gaps and views",
+   "kind": "data",
+   "how": "ROS 2 services /hive/world/query, /hive/world/can_see and /hive/world/coverage, domain 42, desktop only"
+  },
+  {
+   "from": "perception.questions",
+   "to": "executive.hand-up",
+   "label": "gives fresh facts",
+   "kind": "data",
+   "how": "service /hive/world/query, domain 42, desktop only"
+  },
+  {
+   "from": "perception.record",
+   "to": "executive.done",
+   "label": "confirms the files are saved",
+   "kind": "data",
+   "how": "The answer of /hive/world/close_mission points to contents.json, the list of saved files"
+  },
+  {"from": "perception.live-map", "to": "network.app-link", "label": "sends live feeds through", "kind": "data", "how": "WebSocket on 127.0.0.1:8765"},
+  {
+   "from": "perception.streams",
+   "to": "perception.keyframes",
+   "label": "gives camera and depth frames",
+   "kind": "main",
+   "how": "compressed and compressedDepth topics on the Hive bus"
+  },
+  {"from": "perception.streams", "to": "perception.red-gate", "label": "gives every drone picture", "kind": "data", "how": "drone color JPEG, 5 Hz"},
+  {
+   "from": "perception.streams",
+   "to": "perception.map",
+   "label": "gives rover LiDAR and motion",
+   "kind": "data",
+   "how": "PointCloud2 about 12 Hz and Imu, best effort"
+  },
+  {
+   "from": "perception.streams",
+   "to": "perception.drone-pose",
+   "label": "gives drone depth",
+   "kind": "data",
+   "how": "compressedDepth unpacked, then turned into points, up to 1 Hz"
+  },
+  {
+   "from": "perception.streams",
+   "to": "perception.mule-pose",
+   "label": "gives mule scan and odometry",
+   "kind": "data",
+   "how": "LaserScan 10 Hz with the other robots cut out"
+  },
+  {
+   "from": "perception.streams",
+   "to": "perception.frames",
+   "label": "gives each robot's own frames",
+   "kind": "data",
+   "how": "/tf and /tf_static with the robot name added"
+  },
+  {
+   "from": "perception.home",
+   "to": "perception.map",
+   "label": "gives the map its zero point",
+   "kind": "main",
+   "how": "the \"hive\" frame, once per mission"
+  },
+  {
+   "from": "perception.home",
+   "to": "perception.frames",
+   "label": "sets the shared zero",
+   "kind": "data",
+   "how": "the \"hive\" frame, once per mission"
+  },
+  {
+   "from": "perception.home",
+   "to": "perception.mule-pose",
+   "label": "gives a first guess",
+   "kind": "data",
+   "how": "ROS 2 topic /hive/mule_01/initialpose (PoseWithCovarianceStamped, frame \"hive\"), domain 42"
+  },
+  {
+   "from": "perception.home",
+   "to": "perception.world",
+   "label": "adds the home base zone",
+   "kind": "data",
+   "how": "inside the shared perception service program"
+  },
+  {
+   "from": "perception.map",
+   "to": "perception.drone-pose",
+   "label": "gives the cloud map",
+   "kind": "main",
+   "how": "cloud map topic in the \"hive\" frame, on map update"
+  },
+  {
+   "from": "perception.map",
+   "to": "perception.mule-pose",
+   "label": "gives the flat map slice",
+   "kind": "main",
+   "how": "OccupancyGrid slice at the mule LiDAR's height"
+  },
+  {
+   "from": "perception.map",
+   "to": "perception.frames",
+   "label": "gives the rover's place",
+   "kind": "data",
+   "how": "ROS 2 topic /hive/rover_01/map_fix (PoseWithCovarianceStamped), at scan rate"
+  },
+  {
+   "from": "perception.map",
+   "to": "perception.world",
+   "label": "gives floor plan and coverage",
+   "kind": "data",
+   "how": "map topics in the \"hive\" frame, on map update"
+  },
+  {
+   "from": "perception.map",
+   "to": "perception.live-map",
+   "label": "gives map shapes to draw",
+   "kind": "data",
+   "how": "map topics in the \"hive\" frame, on map update"
+  },
+  {
+   "from": "perception.map",
+   "to": "perception.record",
+   "label": "gives the map files",
+   "kind": "data",
+   "how": "map outputs and frame links in one recording"
+  },
+  {
+   "from": "perception.drone-pose",
+   "to": "perception.frames",
+   "label": "sends the drone correction",
+   "kind": "main",
+   "how": "ROS 2 topic /hive/drone_01/map_fix (PoseWithCovarianceStamped), domain 42"
+  },
+  {
+   "from": "perception.drone-pose",
+   "to": "perception.map",
+   "label": "gives depth in the right place",
+   "kind": "loop",
+   "how": "drone depth points into the shared 3D layer"
+  },
+  {
+   "from": "perception.mule-pose",
+   "to": "perception.frames",
+   "label": "sends the mule's place",
+   "kind": "main",
+   "how": "ROS 2 topic /hive/mule_01/map_fix (PoseWithCovarianceStamped), at scan rate"
+  },
+  {
+   "from": "perception.frames",
+   "to": "perception.keyframes",
+   "label": "gives the camera's place",
+   "kind": "data",
+   "how": "lookup at the frame's own stamp"
+  },
+  {
+   "from": "perception.frames",
+   "to": "perception.map",
+   "label": "says where to cut robots out",
+   "kind": "loop",
+   "how": "frame lookup on the desktop bus, domain 42"
+  },
+  {
+   "from": "perception.frames",
+   "to": "perception.world",
+   "label": "gives robot places and errors",
+   "kind": "data",
+   "how": "ROS 2 topic /hive/world/robot_poses, on each correction, domain 42"
+  },
+  {
+   "from": "perception.frames",
+   "to": "perception.bind",
+   "label": "gives the error sizes",
+   "kind": "data",
+   "how": "ROS 2 topic /hive/world/robot_poses, on each correction, domain 42"
+  },
+  {
+   "from": "perception.frames",
+   "to": "perception.live-map",
+   "label": "gives robot markers",
+   "kind": "data",
+   "how": "frame lookup on the desktop bus, domain 42"
+  },
+  {
+   "from": "perception.keyframes",
+   "to": "perception.detect",
+   "label": "gives frames to search",
+   "kind": "main",
+   "how": "ROS 2 topic /hive/world/views says there is a new picture; the picture is a file on disk"
+  },
+  {
+   "from": "perception.keyframes",
+   "to": "perception.look",
+   "label": "gives stored views",
+   "kind": "data",
+   "how": "picture files on disk, found through the index table"
+  },
+  {
+   "from": "perception.keyframes",
+   "to": "perception.record",
+   "label": "gives pictures to keep",
+   "kind": "data",
+   "how": "picture files on the desktop disk"
+  },
+  {"from": "perception.red-gate", "to": "perception.detect", "label": "yes, look closer", "kind": "yes", "how": "inside the filter server program"},
+  {
+   "from": "perception.red-gate",
+   "to": "perception.observation",
+   "label": "no red, no color, or the pad",
+   "kind": "no",
+   "how": "inside the filter server program"
+  },
+  {
+   "from": "perception.red-gate",
+   "to": "perception.bind",
+   "label": "gives the red patch",
+   "kind": "data",
+   "how": "The stored red sighting starts the match, inside the shared perception service program"
+  },
+  {
+   "from": "perception.find",
+   "to": "perception.detect",
+   "label": "asks for a named object",
+   "kind": "data",
+   "how": "ROS 2 service /hive/world/run_filter, domain 42, desktop only; the same one the agent calls"
+  },
+  {
+   "from": "perception.detect",
+   "to": "perception.observation",
+   "label": "writes what was found",
+   "kind": "main",
+   "how": "inside the filter server program"
+  },
+  {
+   "from": "perception.detect",
+   "to": "perception.bind",
+   "label": "gives box groups",
+   "kind": "data",
+   "how": "The stored box groups reach the match inside the shared perception service program"
+  },
+  {
+   "from": "perception.detect",
+   "to": "perception.on-demand",
+   "label": "passes on hard questions",
+   "kind": "data",
+   "how": "inside the filter server program"
+  },
+  {
+   "from": "perception.on-demand",
+   "to": "perception.observation",
+   "label": "writes a suggestion",
+   "kind": "data",
+   "how": "inside the filter server program"
+  },
+  {
+   "from": "perception.keyframes",
+   "to": "perception.observation",
+   "label": "gives the picture as evidence",
+   "kind": "data",
+   "how": "picture files on the desktop disk"
+  },
+  {"from": "perception.detect", "to": "agent.see", "label": "returns the answer", "kind": "data", "how": "The answer of /hive/world/run_filter"},
+  {
+   "from": "perception.frames",
+   "to": "agent.see",
+   "label": "gives the robot's place",
+   "kind": "data",
+   "how": "frame lookup on the desktop bus, domain 42"
+  },
+  {
+   "from": "perception.frames",
+   "to": "perception.mule-pose",
+   "label": "says where to cut robots out",
+   "kind": "loop",
+   "how": "frame lookup on the desktop bus, domain 42"
+  },
+  {
+   "from": "perception.frames",
+   "to": "perception.drone-pose",
+   "label": "says where to cut robots out",
+   "kind": "loop",
+   "how": "frame lookup on the desktop bus, domain 42"
+  },
+  {
+   "from": "perception.detect",
+   "to": "perception.red-gate",
+   "label": "asks: red inside this outline?",
+   "kind": "loop",
+   "how": "inside the filter server program"
+  },
+  {
+   "from": "perception.frames",
+   "to": "perception.detect",
+   "label": "gives the camera place",
+   "kind": "data",
+   "how": "frame lookup on the desktop bus, domain 42"
+  },
+  {
+   "from": "perception.frames",
+   "to": "perception.same-object",
+   "label": "gives the error sizes",
+   "kind": "data",
+   "how": "ROS 2 topic /hive/world/robot_poses, on each correction, domain 42"
+  },
+  {"from": "perception.on-demand", "to": "agent.see", "label": "returns a suggestion", "kind": "data", "how": "The answer of /hive/world/run_filter"},
+  {
+   "from": "perception.observation",
+   "to": "perception.world",
+   "label": "adds the checked record",
+   "kind": "main",
+   "how": "ROS 2 service /hive/world/observe, one JSON record for each sighting, domain 42, desktop only. The world store is the only program that writes the log"
+  },
+  {
+   "from": "perception.world",
+   "to": "perception.same-object",
+   "label": "asks which object this is",
+   "kind": "main",
+   "how": "inside the shared perception service program"
+  },
+  {
+   "from": "perception.same-object",
+   "to": "perception.world",
+   "label": "one fits, or it is new: store it",
+   "kind": "yes",
+   "how": "inside the shared perception service program"
+  },
+  {
+   "from": "perception.same-object",
+   "to": "perception.look",
+   "label": "two fit, look again",
+   "kind": "no",
+   "how": "inside the shared perception service program"
+  },
+  {
+   "from": "perception.bind",
+   "to": "perception.world",
+   "label": "yes, stores \"this box is red\"",
+   "kind": "yes",
+   "how": "inside the shared perception service program"
+  },
+  {
+   "from": "perception.bind",
+   "to": "perception.look",
+   "label": "no, suggests a new view",
+   "kind": "no",
+   "how": "inside the shared perception service program"
+  },
+  {
+   "from": "perception.look",
+   "to": "perception.bind",
+   "label": "brings a new picture",
+   "kind": "loop",
+   "how": "inside the shared perception service program"
+  },
+  {
+   "from": "perception.look",
+   "to": "perception.confirm",
+   "label": "still unclear, go closer",
+   "kind": "no",
+   "how": "The Executive starts the close check with /hive/world/match, confirm; the moves are its tasks"
+  },
+  {
+   "from": "perception.confirm",
+   "to": "perception.world",
+   "label": "stores red, or rules a box out",
+   "kind": "yes",
+   "how": "inside the shared perception service program"
+  },
+  {
+   "from": "perception.confirm",
+   "to": "executive.verify",
+   "label": "reports the close check",
+   "kind": "data",
+   "how": "ROS 2 service /hive/world/match, the match record, domain 42, desktop only"
+  },
+  {
+   "from": "perception.world",
+   "to": "perception.find",
+   "label": "gives objects and coverage",
+   "kind": "data",
+   "how": "inside the shared perception service program"
+  },
+  {
+   "from": "perception.questions",
+   "to": "perception.find",
+   "label": "passes \"find the red box\"",
+   "kind": "data",
+   "how": "inside the shared perception service program"
+  },
+  {
+   "from": "perception.find",
+   "to": "perception.questions",
+   "label": "returns matches and reasons",
+   "kind": "data",
+   "how": "inside the shared perception service program"
+  },
+  {
+   "from": "perception.world",
+   "to": "perception.questions",
+   "label": "gives the current picture",
+   "kind": "main",
+   "how": "inside the shared perception service program"
+  },
+  {
+   "from": "perception.questions",
+   "to": "perception.look",
+   "label": "passes a view request",
+   "kind": "data",
+   "how": "inside the shared perception service program"
+  },
+  {
+   "from": "perception.look",
+   "to": "perception.questions",
+   "label": "returns the picture",
+   "kind": "data",
+   "how": "inside the shared perception service program"
+  },
+  {
+   "from": "perception.look",
+   "to": "executive.recover",
+   "label": "asks for a planned look",
+   "kind": "data",
+   "how": "the agent passes the need on in its events, GET /v1/events"
+  },
+  {
+   "from": "perception.questions",
+   "to": "agent.snapshot",
+   "label": "tells the robot what is known",
+   "kind": "data",
+   "how": "ROS 2 service /hive/world/query over Fast DDS, domain 42, desktop only"
+  },
+  {
+   "from": "perception.questions",
+   "to": "agent.prove",
+   "label": "gives fresh facts to check",
+   "kind": "data",
+   "how": "ROS 2 service /hive/world/query over Fast DDS, domain 42, desktop only"
+  },
+  {
+   "from": "perception.questions",
+   "to": "executive.track",
+   "label": "sends each change",
+   "kind": "data",
+   "how": "topic /hive/world/changes, RELIABLE, KEEP_LAST 100, numbered"
+  },
+  {
+   "from": "perception.world",
+   "to": "perception.live-map",
+   "label": "sends each change to draw",
+   "kind": "main",
+   "how": "ROS 2 topic /hive/world/changes, the change feed the Executive reads"
+  },
+  {
+   "from": "perception.live-map",
+   "to": "app.map",
+   "label": "streams the live picture",
+   "kind": "main",
+   "how": "read-only WebSocket on 127.0.0.1:8765, passed on by Caddy at /ws/door2"
+  },
+  {
+   "from": "perception.world",
+   "to": "perception.record",
+   "label": "saves the log and snapshots",
+   "kind": "data",
+   "how": "the mission log file on the desktop disk"
+  },
+  {"from": "perception.record", "to": "app.replay", "label": "gives the mission folder", "kind": "data", "how": "opens the MCAP file in the browser"},
+  {
+   "from": "perception.streams",
+   "to": "perception.live-map",
+   "label": "gives the JPEG pictures",
+   "kind": "data",
+   "how": "JPEG picture topics on the desktop bus, domain 42"
+  },
+  {
+   "from": "perception.detect",
+   "to": "perception.live-map",
+   "label": "gives detection boxes",
+   "kind": "data",
+   "how": "ROS 2 topic /hive/world/observations, each stored sighting with its picture box, domain 42"
+  },
+  {
+   "from": "perception.questions",
+   "to": "executive.poses",
+   "label": "offers ranked places to stand",
+   "kind": "data",
+   "how": "ROS 2 service /hive/world/propose_pose, domain 42, desktop only"
+  },
+  {
+   "from": "perception.questions",
+   "to": "executive.verify",
+   "label": "gives observed facts for proof",
+   "kind": "data",
+   "how": "ROS 2 services /hive/world/query, /hive/world/can_see and /hive/world/coverage, domain 42, desktop only"
+  },
+  {
+   "from": "perception.live-map",
+   "to": "app.manual",
+   "label": "camera frames for driving",
+   "kind": "data",
+   "how": "JPEG frames unchanged on the read-only WebSocket, 127.0.0.1:8765 behind /ws/door2"
+  },
+  {
+   "from": "perception.home",
+   "to": "safety.one-mover",
+   "label": "pad and parking places",
+   "kind": "data",
+   "how": "ROS 2 service /hive/world/query, domain 42, desktop only"
+  },
+  {"from": "perception.keyframes", "to": "perception.plain-filters", "label": "pictures", "kind": "main"},
+  {"from": "perception.plain-filters", "to": "perception.observation", "label": "sightings", "kind": "main"},
+  {"from": "perception.red-gate", "to": "perception.plain-filters", "label": "is it red?", "kind": "data"}
+ ]
+}

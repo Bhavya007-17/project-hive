@@ -1,0 +1,6 @@
+{
+ "schema": "hive.stop_answer/v1",
+ "stop_id": "stop-0192a7",
+ "latch_epoch": 12,
+ "stopped": true
+}

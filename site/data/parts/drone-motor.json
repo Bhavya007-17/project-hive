@@ -1,0 +1,169 @@
+{
+ "id": "drone-motor",
+ "name": "Hobbywing XRotor 3115 motor",
+ "short": "Drone motor",
+ "count": 4,
+ "on": [{"robot": "drone", "count": 4}],
+ "versions": [
+  {
+   "id": "xrotor-3115-900kv",
+   "name": "Hobbywing XRotor 3115 900KV (item 30418007)",
+   "assumed": true,
+   "links": [
+    {
+     "title": "XRotor 3115 900KV: technical parameters and drawing",
+     "kind": "data sheet",
+     "url": "https://www.hobbywing.com/en/uploads/file/20251117/d033a5d81f23ba27cb86ab0c6b29bc31.pdf",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "XRotor 3115: product page (900KV and 1050KV)",
+     "kind": "shop page",
+     "url": "https://www.hobbywing.com/en/products/xrotor3115",
+     "opened": "2026-12-25"
+    }
+   ],
+   "key": [
+    ["Base holes", "4 × M3 on a Ø19 mm circle", "verified"],
+    ["Deepest screw", "measure it", "measure"],
+    ["Planned screw", "M3 × 10 at most, check depth first", "inferred"],
+    ["Holes in arm pads", "4 × Ø3.4, 6.0 mm deep", "inferred"],
+    ["Prop shaft", "Ø5, 16 mm long, M5 × 0.8 thread", "verified"],
+    ["Leads", "3 × 16 AWG, 300 mm", "verified"],
+    ["Width of lead sleeve", "measure it", "measure"],
+    ["Size and weight", "Ø37.2 × 32 mm, 125 g", "verified"]
+   ],
+   "drawings": [
+    {
+     "title": "Mounting side (the base, where the arm screws go in), seen from the base with the leads at the bottom",
+     "shapes": [
+      {"t": "circle", "x": 0, "y": 0, "d": 37.2, "k": "body", "label": "Can Ø37.2, 32 mm tall"},
+      {"t": "circle", "x": 0, "y": 0, "d": 5, "k": "shaft", "label": "Shaft Ø5, sticks out 16 mm on the far side"},
+      {"t": "rect", "x": -3.75, "y": -22, "w": 7.5, "h": 13, "k": "keepout", "label": "Leads leave here, about 7.5 wide"}
+     ],
+     "holes": [
+      {"x": -6.7175, "y": 6.7175, "d": 3, "kind": "threaded", "thread": "M3"},
+      {"x": 6.7175, "y": 6.7175, "d": 3, "kind": "threaded", "thread": "M3"},
+      {"x": -6.7175, "y": -6.7175, "d": 3, "kind": "threaded", "thread": "M3"},
+      {"x": 6.7175, "y": -6.7175, "d": 3, "kind": "threaded", "thread": "M3"}
+     ],
+     "dims": [
+      {"a": [-6.7175, 6.7175], "b": [6.7175, 6.7175], "text": "13.435", "side": "top"},
+      {"a": [6.7175, -6.7175], "b": [6.7175, 6.7175], "text": "13.435", "side": "right"},
+      {"circle": [0, 0, 19], "text": "Ø19"},
+      {"circle": [0, 0, 37.2], "text": "Ø37.2"}
+     ],
+     "note": "Seen from the base, leads at the bottom. The thread depth is not published.",
+     "state": "verified",
+     "src": "https://www.hobbywing.com/en/uploads/file/20251117/d033a5d81f23ba27cb86ab0c6b29bc31.pdf"
+    }
+   ]
+  },
+  {
+   "id": "xrotor-3115-1050kv",
+   "name": "Hobbywing XRotor 3115 1050KV (item 30418008)",
+   "links": [
+    {
+     "title": "XRotor 3115 1050KV: technical parameters and drawing",
+     "kind": "data sheet",
+     "url": "https://www.hobbywing.com/en/uploads/file/20251117/127ab936db412e7ed5c1a50d197e2927.pdf",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "XRotor 3115: product page (900KV and 1050KV)",
+     "kind": "shop page",
+     "url": "https://www.hobbywing.com/en/products/xrotor3115",
+     "opened": "2026-12-25"
+    }
+   ],
+   "key": [
+    ["Base holes", "4 × M3 on a Ø19 mm circle", "verified"],
+    ["Deepest screw", "measure it", "measure"],
+    ["Planned screw", "M3 × 10 at most, check depth first", "inferred"],
+    ["Holes in arm pads", "4 × Ø3.4, 6.0 mm deep", "inferred"],
+    ["Prop shaft", "Ø5, 16 mm long, M5 × 0.8 thread", "verified"],
+    ["Leads", "3 × 16 AWG, 300 mm", "verified"],
+    ["Width of lead sleeve", "measure it", "measure"],
+    ["Size and weight", "Ø37.2 × 32 mm, 126 g", "verified"]
+   ],
+   "drawings": [
+    {
+     "title": "Mounting side (the base, where the arm screws go in), seen from the base with the leads at the bottom",
+     "shapes": [
+      {"t": "circle", "x": 0, "y": 0, "d": 37.2, "k": "body", "label": "Can Ø37.2, 32 mm tall"},
+      {"t": "circle", "x": 0, "y": 0, "d": 5, "k": "shaft", "label": "Shaft Ø5, sticks out 16 mm on the far side"},
+      {"t": "rect", "x": -3.75, "y": -22, "w": 7.5, "h": 13, "k": "keepout", "label": "Leads leave here, about 7.5 wide"}
+     ],
+     "holes": [
+      {"x": -6.7175, "y": 6.7175, "d": 3, "kind": "threaded", "thread": "M3"},
+      {"x": 6.7175, "y": 6.7175, "d": 3, "kind": "threaded", "thread": "M3"},
+      {"x": -6.7175, "y": -6.7175, "d": 3, "kind": "threaded", "thread": "M3"},
+      {"x": 6.7175, "y": -6.7175, "d": 3, "kind": "threaded", "thread": "M3"}
+     ],
+     "dims": [
+      {"a": [-6.7175, 6.7175], "b": [6.7175, 6.7175], "text": "13.435", "side": "top"},
+      {"a": [6.7175, -6.7175], "b": [6.7175, 6.7175], "text": "13.435", "side": "right"},
+      {"circle": [0, 0, 19], "text": "Ø19"},
+      {"circle": [0, 0, 37.2], "text": "Ø37.2"}
+     ],
+     "note": "Seen from the base, leads at the bottom. The thread depth is not published.",
+     "state": "verified",
+     "src": "https://www.hobbywing.com/en/uploads/file/20251117/127ab936db412e7ed5c1a50d197e2927.pdf"
+    }
+   ]
+  },
+  {
+   "id": "rtf-3110-1150kv",
+   "name": "Hobbywing RTF 3110 1150KV (a different, smaller motor)",
+   "links": [
+    {
+     "title": "RTF 3110 1150KV: technical parameters and drawing",
+     "kind": "data sheet",
+     "url": "https://www.hobbywing.com/en/uploads/file/20251117/018016f3da22c5618192e41310b96662.pdf",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "RTF 3110: product page (900KV and 1150KV)",
+     "kind": "shop page",
+     "url": "https://www.hobbywing.com/en/products/rtf3110",
+     "opened": "2026-12-25"
+    }
+   ],
+   "key": [
+    ["Base holes", "4 × M3 on a Ø19 mm circle", "verified"],
+    ["Deepest screw", "measure it", "measure"],
+    ["Planned screw", "M3 × 10 at most, check depth first", "inferred"],
+    ["Holes in arm pads", "4 × Ø3.4, 6.0 mm deep", "inferred"],
+    ["Prop shaft", "Ø5, 16 mm long, M5 × 0.8 thread", "verified"],
+    ["Leads", "3 × 18 AWG, 250 mm", "verified"],
+    ["Width of lead sleeve", "measure it", "measure"],
+    ["Size and weight", "Ø37.2 × 27 mm, 88 g", "verified"]
+   ],
+   "drawings": [
+    {
+     "title": "Mounting side (the base, where the arm screws go in), seen from the base with the leads at the bottom",
+     "shapes": [
+      {"t": "circle", "x": 0, "y": 0, "d": 37.2, "k": "body", "label": "Can Ø37.2, 27 mm tall"},
+      {"t": "circle", "x": 0, "y": 0, "d": 5, "k": "shaft", "label": "Shaft Ø5, sticks out 16 mm on the far side"},
+      {"t": "rect", "x": -4.0, "y": -22, "w": 8, "h": 13, "k": "keepout", "label": "Leads leave here, about 8 wide"}
+     ],
+     "holes": [
+      {"x": -6.7175, "y": 6.7175, "d": 3, "kind": "threaded", "thread": "M3"},
+      {"x": 6.7175, "y": 6.7175, "d": 3, "kind": "threaded", "thread": "M3"},
+      {"x": -6.7175, "y": -6.7175, "d": 3, "kind": "threaded", "thread": "M3"},
+      {"x": 6.7175, "y": -6.7175, "d": 3, "kind": "threaded", "thread": "M3"}
+     ],
+     "dims": [
+      {"a": [-6.7175, 6.7175], "b": [6.7175, 6.7175], "text": "13.435", "side": "top"},
+      {"a": [6.7175, -6.7175], "b": [6.7175, 6.7175], "text": "13.435", "side": "right"},
+      {"circle": [0, 0, 19], "text": "Ø19"},
+      {"circle": [0, 0, 37.2], "text": "Ø37.2"}
+     ],
+     "note": "Seen from the base, leads at the bottom. The thread depth is not published.",
+     "state": "verified",
+     "src": "https://www.hobbywing.com/en/uploads/file/20251117/018016f3da22c5618192e41310b96662.pdf"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+# Finds one free place where a robot can stand aside.
+# Robot that needs the place.
+string robot_id
+# Plan ids it must stay clear of. Active plans of other robots always count.
+string[] keep_clear_of
+# Longest way there. 0: no limit.
+float32 max_path_m
+---
+# Head of the answer. no_pose when nothing is free.
+Answer answer
+# The best place. The Executive claims it with /hive/world/write_plan.
+PlaceOption place

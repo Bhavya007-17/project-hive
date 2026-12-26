@@ -1,0 +1,170 @@
+[
+ {
+  "program": "Composer service, 127.0.0.1:8789, behind Caddy",
+  "method": "GET",
+  "path": "/api/composer/robots",
+  "answer": "list of hive.robot_record/v1",
+  "what": "Every robot and its state. The Executive reads it at each of its three checks. If the service does not answer, the Executive plans nothing new.",
+  "label": "proposed",
+  "why": "The research fixes the address of the service and what the screens need, not the single routes."
+ },
+ {
+  "program": "Composer service, 127.0.0.1:8789, behind Caddy",
+  "method": "GET",
+  "path": "/api/composer/robots/{robot_id}",
+  "answer": "hive.robot_record/v1",
+  "what": "One robot.",
+  "label": "proposed",
+  "why": "The research fixes the address of the service and what the screens need, not the single routes."
+ },
+ {
+  "program": "Composer service, 127.0.0.1:8789, behind Caddy",
+  "method": "GET",
+  "path": "/api/composer/robots/{robot_id}/gaps",
+  "answer": "hive.gap_report/v1",
+  "what": "The open gaps of the version in use.",
+  "label": "proposed",
+  "why": "The research fixes the address of the service and what the screens need, not the single routes."
+ },
+ {
+  "program": "Composer service, 127.0.0.1:8789, behind Caddy",
+  "method": "GET",
+  "path": "/api/composer/robots/{robot_id}/drift",
+  "answer": "hive.drift_report/v1",
+  "what": "The newest drift report. 404 when nothing changed.",
+  "label": "proposed",
+  "why": "The research fixes the address of the service and what the screens need, not the single routes."
+ },
+ {
+  "program": "Composer service, 127.0.0.1:8789, behind Caddy",
+  "method": "GET",
+  "path": "/api/composer/robots/{robot_id}/versions/{version}/{file}",
+  "answer": "the file as it is",
+  "what": "package.json, expected-graph.json or calibration.json. Two versions side by side make the diff before the final click.",
+  "label": "draft",
+  "src": "08-hive-app/report.md:270"
+ },
+ {
+  "program": "Composer service, 127.0.0.1:8789, behind Caddy",
+  "method": "PUT",
+  "path": "/api/composer/files/{content_hash}",
+  "body": "the bytes of the file",
+  "answer": "204 without a body",
+  "what": "Uploads one file before the intake names it. Sending it twice does no harm.",
+  "label": "proposed",
+  "why": "The hash as the name makes a separate file id needless."
+ },
+ {
+  "program": "Composer service, 127.0.0.1:8789, behind Caddy",
+  "method": "POST",
+  "path": "/api/composer/runs",
+  "body": "hive.intake/v1",
+  "answer": "hive.onboarding_run/v1",
+  "what": "Starts a run. For a live robot it first compares the hashes, writes the drift report and pauses the skills that are touched.",
+  "label": "draft",
+  "src": "08-hive-app/report.md:259-265"
+ },
+ {
+  "program": "Composer service, 127.0.0.1:8789, behind Caddy",
+  "method": "GET",
+  "path": "/api/composer/runs",
+  "answer": "list of hive.onboarding_run/v1",
+  "what": "All runs, newest first.",
+  "label": "draft",
+  "src": "08-hive-app/report.md:280"
+ },
+ {
+  "program": "Composer service, 127.0.0.1:8789, behind Caddy",
+  "method": "GET",
+  "path": "/api/composer/runs/{run_id}",
+  "answer": "hive.onboarding_run/v1",
+  "what": "One run.",
+  "label": "proposed",
+  "why": "The research fixes the address of the service and what the screens need, not the single routes."
+ },
+ {
+  "program": "Composer service, 127.0.0.1:8789, behind Caddy",
+  "method": "POST",
+  "path": "/api/composer/runs/{run_id}/commands",
+  "body": "hive.run_command/v1",
+  "answer": "hive.onboarding_run/v1",
+  "what": "Pick the setup, read again, resume after STOP ALL, or close.",
+  "label": "proposed",
+  "why": "The research fixes the address of the service and what the screens need, not the single routes."
+ },
+ {
+  "program": "Composer service, 127.0.0.1:8789, behind Caddy",
+  "method": "GET",
+  "path": "/api/composer/runs/{run_id}/bundle",
+  "answer": "hive.review_bundle/v1",
+  "what": "The newest bundle.",
+  "label": "draft",
+  "src": "08-hive-app/report.md:377"
+ },
+ {
+  "program": "Composer service, 127.0.0.1:8789, behind Caddy",
+  "method": "GET",
+  "path": "/api/composer/runs/{run_id}/plan",
+  "answer": "hive.test_plan/v1",
+  "what": "The newest plan.",
+  "label": "draft",
+  "src": "08-hive-app/report.md:377"
+ },
+ {
+  "program": "Composer service, 127.0.0.1:8789, behind Caddy",
+  "method": "POST",
+  "path": "/api/composer/runs/{run_id}/review",
+  "body": "hive.review_decision/v1",
+  "answer": "hive.onboarding_run/v1",
+  "what": "The first decision. \"approve\" writes the first approval record and sets the robot to reviewed.",
+  "label": "draft",
+  "src": "08-hive-app/report.md:269"
+ },
+ {
+  "program": "Composer service, 127.0.0.1:8789, behind Caddy",
+  "method": "POST",
+  "path": "/api/composer/runs/{run_id}/tests/{test_id}",
+  "body": "hive.test_command/v1",
+  "answer": "hive.onboarding_run/v1",
+  "what": "Start a test, or answer a person step. At the first motion test the service asks the Executive for the right to move.",
+  "label": "proposed",
+  "why": "The research fixes the address of the service and what the screens need, not the single routes."
+ },
+ {
+  "program": "Composer service, 127.0.0.1:8789, behind Caddy",
+  "method": "GET",
+  "path": "/api/composer/runs/{run_id}/results",
+  "answer": "list of hive.test_result/v1",
+  "what": "Every result of the run, second tries included.",
+  "label": "draft",
+  "src": "08-hive-app/report.md:277"
+ },
+ {
+  "program": "Composer service, 127.0.0.1:8789, behind Caddy",
+  "method": "POST",
+  "path": "/api/composer/runs/{run_id}/approval",
+  "body": "hive.final_decision/v1",
+  "answer": "hive.onboarding_run/v1",
+  "what": "The last decision. After \"approve\" the service writes the record, has systemd start hive-agent@<id>, waits for its first heartbeat and then sets the robot to live. No other program changes this state.",
+  "label": "draft",
+  "src": "08-hive-app/report.md:269"
+ },
+ {
+  "program": "Composer service, 127.0.0.1:8789, behind Caddy",
+  "method": "GET",
+  "path": "/api/composer/approvals",
+  "answer": "list of hive.robot_approval/v1",
+  "what": "The approval log. The agent looks for its package hash in the file behind it.",
+  "label": "draft",
+  "src": "08-hive-app/report.md:372"
+ },
+ {
+  "program": "Composer service, 127.0.0.1:8789, behind Caddy",
+  "method": "GET",
+  "path": "/api/composer/events",
+  "answer": "server-sent events; the data of each is one whole message",
+  "what": "What the app, the Executive and the agents follow. Event names: run (hive.onboarding_run/v1), robot (hive.robot_record/v1), result (hive.test_result/v1). On connect it sends every robot and every open run once, so nobody has to catch up.",
+  "label": "proposed",
+  "why": "The app already follows the Executive this way. Whole messages need no replay."
+ }
+]

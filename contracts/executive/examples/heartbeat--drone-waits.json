@@ -1,0 +1,20 @@
+{
+ "schema": "hive.heartbeat/v1",
+ "robot_id": "drone-01",
+ "runtime_epoch": "rt-90ab",
+ "at": 1797600400,
+ "mode": "agent",
+ "attempt_id": "m12.r3.t3.a1",
+ "step": "Waiting for the match",
+ "holding_still": true,
+ "hover_left_s": 85,
+ "model_state": "ok",
+ "yield_state": "none",
+ "grants_held": [],
+ "skills_off": [
+  {
+   "skill": "move_aside",
+   "state": "paused"
+  }
+ ]
+}

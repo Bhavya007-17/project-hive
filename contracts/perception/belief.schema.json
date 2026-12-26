@@ -1,0 +1,306 @@
+{
+ "$id": "https://hive.local/hive.belief/v1",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "One belief",
+ "description": "One property or one relation of one thing, worked out from the observations. There is one row for each. The store can always work it out again from the log.",
+ "x-from": [
+  "perception.world"
+ ],
+ "x-to": [
+  "perception.questions"
+ ],
+ "x-carrier": "table \"belief\" in world.sqlite of the mission folder; in ROS 2 as hive_interfaces/msg/Belief",
+ "x-label": "decided",
+ "x-src": "05-shared-perception/report.md:1094-1095",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "schema": {
+   "const": "hive.belief/v1",
+   "description": "Name and version of this format.",
+   "x-label": "proposed",
+   "x-why": "Every message starts with its name."
+  },
+  "subject": {
+   "type": "string",
+   "description": "What it is about.",
+   "pattern": "^[a-z][a-z0-9_-]*([./][a-z][a-z0-9_]*)?$",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1094"
+  },
+  "property": {
+   "type": "string",
+   "description": "Which property.",
+   "x-list": "perception:property",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1094"
+  },
+  "relation": {
+   "type": "string",
+   "description": "Which relation, instead of a property.",
+   "x-list": "perception:relation",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1094"
+  },
+  "value": {
+   "type": "string",
+   "description": "The word for the property, for example red.",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1094"
+  },
+  "other": {
+   "type": "string",
+   "description": "The other thing of the relation.",
+   "pattern": "^[a-z][a-z0-9_-]*([./][a-z][a-z0-9_]*)?$",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1094"
+  },
+  "pose": {
+   "$ref": "/hive.pose/v1",
+   "description": "The value when the property is pose.",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1094"
+  },
+  "size": {
+   "$ref": "#/$defs/size",
+   "description": "The value when the property is size.",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1094"
+  },
+  "state": {
+   "type": "string",
+   "description": "How much it can be trusted now.",
+   "x-list": "perception:belief_state",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1334"
+  },
+  "confidence": {
+   "type": "number",
+   "description": "From 0 to 1, after all evidence.",
+   "minimum": 0,
+   "maximum": 1,
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1094"
+  },
+  "support": {
+   "type": "array",
+   "description": "Observations it rests on, newest first. A proof names them.",
+   "items": {
+    "type": "string",
+    "pattern": "^o[0-9]+$"
+   },
+   "uniqueItems": true,
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1095"
+  },
+  "seen_by": {
+   "type": "array",
+   "description": "Robots whose sensors support it.",
+   "items": {
+    "type": "string",
+    "pattern": "^[a-z]+-[0-9]{2}$"
+   },
+   "uniqueItems": true,
+   "x-label": "draft",
+   "x-src": "05-shared-perception/tracks/T9-world-store.md:16-40"
+  },
+  "captured_at": {
+   "type": "number",
+   "description": "Capture time of the newest support.",
+   "exclusiveMinimum": 0,
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1095"
+  },
+  "age_s": {
+   "type": "number",
+   "description": "Age of that data when this row was written. Readers of the live store get the age at the moment of the answer.",
+   "minimum": 0,
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1339"
+  },
+  "max_age_s": {
+   "type": "number",
+   "description": "The limit after which it turns stale. Left out for color, class and size, which do not fade.",
+   "exclusiveMinimum": 0,
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1101"
+  },
+  "derived_by": {
+   "type": "string",
+   "description": "Rule and version that made it.",
+   "pattern": "^[a-z][a-z0-9_]*@[0-9]+$",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1095"
+  },
+  "store_version": {
+   "type": "integer",
+   "description": "Log entry after which it was worked out.",
+   "minimum": 0,
+   "x-label": "draft",
+   "x-src": "05-shared-perception/tracks/T9-world-store.md:16-40"
+  }
+ },
+ "required": [
+  "schema",
+  "subject",
+  "state",
+  "confidence",
+  "support",
+  "derived_by",
+  "store_version"
+ ],
+ "oneOf": [
+  {
+   "required": [
+    "property"
+   ]
+  },
+  {
+   "required": [
+    "relation"
+   ]
+  }
+ ],
+ "allOf": [
+  {
+   "if": {
+    "required": [
+     "relation"
+    ]
+   },
+   "then": {
+    "required": [
+     "other"
+    ]
+   }
+  },
+  {
+   "if": {
+    "required": [
+     "state"
+    ],
+    "properties": {
+     "state": {
+      "const": "declared",
+      "description": "How much it can be trusted now.",
+      "x-label": "decided",
+      "x-src": "05-shared-perception/report.md:1334"
+     }
+    },
+    "x-note": "Only a condition on fields that are described above."
+   },
+   "else": {
+    "required": [
+     "captured_at",
+     "age_s"
+    ],
+    "properties": {
+     "support": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Observations it rests on, newest first. A proof names them.",
+      "x-label": "decided",
+      "x-src": "05-shared-perception/report.md:1095"
+     },
+     "captured_at": {
+      "description": "Capture time of the newest support.",
+      "x-label": "decided",
+      "x-src": "05-shared-perception/report.md:1095"
+     },
+     "age_s": {
+      "description": "Age of that data when this row was written. Readers of the live store get the age at the moment of the answer.",
+      "x-label": "decided",
+      "x-src": "05-shared-perception/report.md:1339"
+     }
+    },
+    "x-note": "Only a condition on fields that are described above."
+   }
+  },
+  {
+   "if": {
+    "required": [
+     "property"
+    ],
+    "properties": {
+     "property": {
+      "const": "pose",
+      "description": "Which property.",
+      "x-label": "decided",
+      "x-src": "05-shared-perception/report.md:1095"
+     }
+    },
+    "x-note": "Only a condition on fields that are described above."
+   },
+   "then": {
+    "required": [
+     "pose"
+    ]
+   }
+  },
+  {
+   "if": {
+    "required": [
+     "property"
+    ],
+    "properties": {
+     "property": {
+      "const": "color",
+      "description": "Which property.",
+      "x-label": "decided",
+      "x-src": "05-shared-perception/report.md:1095"
+     }
+    },
+    "x-note": "Only a condition on fields that are described above."
+   },
+   "then": {
+    "required": [
+     "value"
+    ],
+    "properties": {
+     "value": {
+      "type": "string",
+      "x-list": "perception:color_name",
+      "description": "The word for the property, for example red.",
+      "x-label": "decided",
+      "x-src": "05-shared-perception/report.md:1094"
+     }
+    },
+    "x-note": "Only a condition on fields that are described above."
+   }
+  }
+ ],
+ "$defs": {
+  "size": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "length_m": {
+     "type": "number",
+     "description": "Longest side on the floor.",
+     "exclusiveMinimum": 0,
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:889"
+    },
+    "width_m": {
+     "type": "number",
+     "description": "Shorter side on the floor.",
+     "exclusiveMinimum": 0,
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:889"
+    },
+    "height_m": {
+     "type": "number",
+     "description": "Height.",
+     "exclusiveMinimum": 0,
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:889"
+    }
+   },
+   "required": [
+    "length_m",
+    "width_m",
+    "height_m"
+   ]
+  }
+ }
+}

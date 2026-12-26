@@ -1,0 +1,11 @@
+{
+ "schema": "hive.mission_state/v1",
+ "last_event": 97,
+ "mission_id": "m12",
+ "state": "recovering",
+ "ask": {
+  "class": "hive_fault",
+  "words": "What now?"
+ },
+ "grants": []
+}

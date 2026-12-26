@@ -1,0 +1,309 @@
+{
+ "area": "drone",
+ "blocks": [
+  {
+   "id": "drone.autopilot",
+   "kind": "part",
+   "title": "Flight controller running PX4",
+   "line": "A Holybro Kakute H7 with PX4 v1.18.0 keeps the drone in the air and spins the motors.",
+   "todo": [
+    "Put AM32 on the motor controller before PX4",
+    "Flash PX4 v1.18.0 on the flight controller",
+    "Never use the Hold or Return mode",
+    "Test one motor, simulator, tether, then free flight"
+   ],
+   "pending": ["Firmware on the motor controller", "Bench test of the Raspberry Pi 5"],
+   "tools": [
+    {"name": "PX4 Autopilot", "repo": "https://github.com/PX4/PX4-Autopilot"},
+    {"name": "AM32", "repo": "https://github.com/am32-firmware/AM32"},
+    {"name": "EKF2 (extended Kalman filter)", "repo": "https://github.com/PX4/PX4-Autopilot"},
+    {"name": "EKF2 vision gate", "repo": "https://github.com/PX4/PX4-Autopilot"},
+    {"name": "Gyro low-pass filter", "repo": "https://github.com/PX4/PX4-Autopilot"},
+    {"name": "Turn-rate change low-pass filter", "repo": "https://github.com/PX4/PX4-Autopilot"},
+    {"name": "Accelerometer low-pass filter", "repo": "https://github.com/PX4/PX4-Autopilot"},
+    {"name": "Gyro notch filters", "repo": "https://github.com/PX4/PX4-Autopilot"},
+    {"name": "Betaflight", "repo": "https://github.com/betaflight/betaflight"},
+    {"name": "PX4 Flight Review", "repo": "https://github.com/PX4/flight_review"}
+   ]
+  },
+  {
+   "id": "drone.computer",
+   "kind": "part",
+   "title": "Onboard computer: Raspberry Pi 5",
+   "line": "Runs the camera drivers, the position tracking and the links. Nothing from Hive runs here.",
+   "todo": [
+    "Install Ubuntu 24.04 and ROS 2 Jazzy",
+    "Build the OpenVINS position tracking first",
+    "Turn built-in Wi-Fi off, use one USB adapter",
+    "Start every program at boot"
+   ],
+   "pending": ["USB Wi-Fi adapter to buy", "Jetson label, may need a second Pi 5"],
+   "tools": [
+    {"name": "rmw_fastrtps_cpp", "repo": "https://github.com/ros2/rmw_fastrtps"},
+    {"name": "mavlink-router", "repo": "https://github.com/mavlink-router/mavlink-router"},
+    {"name": "Micro XRCE-DDS Agent", "repo": "https://github.com/eProsima/Micro-XRCE-DDS-Agent"},
+    {"name": "px4_msgs", "repo": "https://github.com/PX4/px4_msgs"},
+    {"name": "OpenVINS", "repo": "https://github.com/rpng/open_vins"},
+    {"name": "realsense-ros (realsense2_camera)", "repo": "https://github.com/realsenseai/realsense-ros"},
+    {"name": "camera_ros", "repo": "https://github.com/christianrauch/camera_ros"},
+    {"name": "image_transport_plugins", "repo": "https://github.com/ros-perception/image_transport_plugins"},
+    {"name": "robot_state_publisher", "repo": "https://github.com/ros/robot_state_publisher"},
+    {"name": "chrony", "repo": "https://github.com/mlichvar/chrony"}
+   ]
+  },
+  {
+   "id": "drone.bench-gate",
+   "kind": "decision",
+   "title": "Does the Pi 5 keep up?",
+   "line": "A bench test with everything running. It must pass before the first hover.",
+   "todo": [
+    "Take propellers off, run everything for 20 minutes",
+    "Check tracking rate, load, heat and USB current",
+    "Carry the drone around a loop by hand",
+    "Do not fly before this test passes"
+   ],
+   "pending": ["Position tracking on the Raspberry Pi 5", "Down camera for the second run"],
+   "tools": [
+    {"name": "OpenVINS", "repo": "https://github.com/rpng/open_vins"},
+    {"name": "realsense-ros (realsense2_camera)", "repo": "https://github.com/realsenseai/realsense-ros"},
+    {"name": "camera_ros", "repo": "https://github.com/christianrauch/camera_ros"},
+    {"name": "image_transport_plugins", "repo": "https://github.com/ros-perception/image_transport_plugins"},
+    {"name": "Micro XRCE-DDS Agent", "repo": "https://github.com/eProsima/Micro-XRCE-DDS-Agent"},
+    {"name": "mavlink-router", "repo": "https://github.com/mavlink-router/mavlink-router"}
+   ]
+  },
+  {
+   "id": "drone.position",
+   "kind": "service",
+   "title": "Knows where it is, on board",
+   "line": "OpenVINS follows points in the camera picture and gives position, height and heading. No Wi-Fi.",
+   "todo": [
+    "Run OpenVINS on the front camera",
+    "Start the tracking with the drone still on its pad",
+    "Send the position to PX4 at 30 to 50 Hz",
+    "Hover on a tether with Wi-Fi off"
+   ],
+   "pending": ["Measured camera calibration", "Floor texture of the arena"],
+   "tools": [
+    {"name": "OpenVINS", "repo": "https://github.com/rpng/open_vins"},
+    {"name": "MSCKF (sliding-window Kalman filter)", "repo": "https://github.com/rpng/open_vins"},
+    {"name": "Chi-squared gate", "repo": "https://github.com/rpng/open_vins"},
+    {"name": "Zero-velocity update", "repo": "https://github.com/rpng/open_vins"},
+    {"name": "FAST corners with KLT tracking", "repo": "https://github.com/rpng/open_vins"},
+    {"name": "px4_msgs", "repo": "https://github.com/PX4/px4_msgs"},
+    {"name": "Micro XRCE-DDS Agent", "repo": "https://github.com/eProsima/Micro-XRCE-DDS-Agent"},
+    {"name": "EKF2 (extended Kalman filter)", "repo": "https://github.com/PX4/PX4-Autopilot"}
+   ]
+  },
+  {
+   "id": "drone.gives",
+   "kind": "output",
+   "title": "What the drone publishes",
+   "line": "Compressed pictures over ROS 2, and flight state over MAVLink.",
+   "todo": [
+    "Send both color cameras as JPEG 80 at 5 Hz",
+    "Send compressed depth at most once a second",
+    "Stamp each picture with the time it was taken",
+    "Send flight mode, armed state, position, battery"
+   ],
+   "pending": ["Gimbal and down camera", "Flight controller running PX4"],
+   "tools": [
+    {"name": "image_transport_plugins", "repo": "https://github.com/ros-perception/image_transport_plugins"},
+    {"name": "realsense-ros (realsense2_camera)", "repo": "https://github.com/realsenseai/realsense-ros"},
+    {"name": "camera_ros", "repo": "https://github.com/christianrauch/camera_ros"},
+    {"name": "mavlink-router", "repo": "https://github.com/mavlink-router/mavlink-router"},
+    {"name": "robot_state_publisher", "repo": "https://github.com/ros/robot_state_publisher"},
+    {"name": "DDS content filter on header.stamp", "repo": "https://github.com/eProsima/Fast-DDS"}
+   ]
+  },
+  {
+   "id": "drone.takes",
+   "kind": "input",
+   "title": "What commands the drone accepts",
+   "line": "Position targets 20 times a second, and Land. Only the desktop gateway sends them.",
+   "todo": [
+    "Refuse to arm if a safety setting is wrong",
+    "Send position targets at 20 Hz, never speed targets",
+    "Keep the drone in the flight box, at most 0.8 m/s",
+    "On STOP ALL hold the place, land after 120 s"
+   ],
+   "pending": ["Arena size and ceiling height", "Stopping distance from the simulator"],
+   "tools": [
+    {"name": "mavlink-router", "repo": "https://github.com/mavlink-router/mavlink-router"},
+    {"name": "PX4 Autopilot", "repo": "https://github.com/PX4/PX4-Autopilot"},
+    {"name": "MAVSDK", "repo": "https://github.com/mavlink/MAVSDK"},
+    {"name": "Setpoint clamp and flight-box check", "repo": "https://github.com/mavlink/MAVSDK"}
+   ]
+  },
+  {
+   "id": "drone.own-stop",
+   "kind": "state",
+   "title": "Its own failsafes and kill switch",
+   "line": "PX4 lands by itself when a link is lost. The pilot's kill switch cuts the motors.",
+   "todo": [
+    "Make the drone land when any link is lost",
+    "Let the kill switch cut all motors at once",
+    "Show the kill in the app and block re-arming",
+    "Test each lost link in the simulator, then on bench"
+   ],
+   "pending": ["PX4 settings file", "Flight controller running PX4"],
+   "tools": [
+    {"name": "PX4 Autopilot", "repo": "https://github.com/PX4/PX4-Autopilot"},
+    {"name": "ExpressLRS", "repo": "https://github.com/ExpressLRS/ExpressLRS"},
+    {"name": "PX4 simulator with gz_x500_vision", "repo": "https://github.com/PX4/PX4-Autopilot"}
+   ]
+  },
+  {
+   "id": "drone.px4-settings",
+   "kind": "store",
+   "title": "PX4 settings of our drone",
+   "line": "One file with every setting that makes PX4 fit our drone and fail safely.",
+   "todo": [
+    "Write every setting and its reason in one file",
+    "Turn camera position on, GPS and compass off",
+    "Set speed caps, and land instead of flying home",
+    "Test lost link, position and battery in simulation"
+   ],
+   "tools": [{"name": "PX4 Autopilot", "repo": "https://github.com/PX4/PX4-Autopilot"}]
+  },
+  {
+   "id": "drone.gimbal",
+   "kind": "service",
+   "title": "Gimbal control on the Pico 2",
+   "line": "Keeps the down camera level while the drone tilts, and reports the real angle.",
+   "todo": [
+    "Read the camera tilt from the motion sensor",
+    "Turn the two servos to keep the camera level",
+    "Stay within 3 degrees while the drone tilts 15",
+    "Send the measured angle to the Raspberry Pi 5"
+   ],
+   "pending": ["Model of the gimbal", "Choice of the two servos"],
+   "tools": [
+    {"name": "arduino-pico", "repo": "https://github.com/earlephilhower/arduino-pico"},
+    {"name": "SparkFun BNO080 Arduino Library", "repo": "https://github.com/sparkfun/SparkFun_BNO080_Arduino_Library"},
+    {"name": "pico-sdk", "repo": "https://github.com/raspberrypi/pico-sdk"}
+   ]
+  }
+ ],
+ "arrows": [
+  {
+   "from": "drone.gives",
+   "to": "agent.snapshot",
+   "label": "state and sensor streams",
+   "kind": "data",
+   "how": "Flight state by MAVLink. The gateway copies the camera topics to the desktop with domain_bridge."
+  },
+  {
+   "from": "drone.gives",
+   "to": "agent.see",
+   "label": "fresh data after the action",
+   "kind": "data",
+   "how": "MAVLink flight state over UDP 14550; pictures come through domain_bridge"
+  },
+  {
+   "from": "drone.computer",
+   "to": "drone.position",
+   "label": "runs the tracking for",
+   "kind": "main",
+   "how": "programs started at boot on the drone's Raspberry Pi 5"
+  },
+  {
+   "from": "drone.position",
+   "to": "drone.autopilot",
+   "label": "feeds position and heading to",
+   "kind": "main",
+   "how": "/fmu/in/vehicle_visual_odometry, 30 to 50 Hz, serial port UART4"
+  },
+  {
+   "from": "drone.position",
+   "to": "drone.bench-gate",
+   "label": "shows its rate and drift to",
+   "kind": "data",
+   "how": "a person reads the rate and drift"
+  },
+  {
+   "from": "drone.computer",
+   "to": "drone.bench-gate",
+   "label": "is tested under full load by",
+   "kind": "main",
+   "how": "a person reads the load over SSH"
+  },
+  {
+   "from": "drone.bench-gate",
+   "to": "drone.autopilot",
+   "label": "yes, go on to a tethered hover",
+   "kind": "yes",
+   "how": "a person reads the bench result"
+  },
+  {
+   "from": "drone.bench-gate",
+   "to": "drone.computer",
+   "label": "no, the project lead picks a fix",
+   "kind": "no",
+   "how": "a person reads the bench result"
+  },
+  {
+   "from": "drone.autopilot",
+   "to": "drone.gives",
+   "label": "sends its flight state through",
+   "kind": "data",
+   "how": "MAVLink 2 on TELEM1, 921600 baud, to UDP port 14550"
+  },
+  {
+   "from": "drone.computer",
+   "to": "drone.gives",
+   "label": "runs the drivers and router for",
+   "kind": "data",
+   "how": "programs started at boot on the drone's Raspberry Pi 5"
+  },
+  {
+   "from": "drone.takes",
+   "to": "drone.autopilot",
+   "label": "passes targets to",
+   "kind": "main",
+   "how": "UDP port 14550 to TELEM1 at 921600 baud, targets at 20 Hz"
+  },
+  {"from": "drone.autopilot", "to": "drone.own-stop", "label": "reports a lost link to", "kind": "stop", "how": "inside the PX4 program"},
+  {"from": "drone.own-stop", "to": "drone.autopilot", "label": "orders land or motors off", "kind": "stop", "how": "inside the PX4 program"},
+  {
+   "from": "drone.computer",
+   "to": "composer.intake",
+   "label": "its code, from the team's Git host",
+   "kind": "main",
+   "how": "taken from the team's Git host, pinned to a commit; not copied off the robot"
+  },
+  {
+   "from": "drone.autopilot",
+   "to": "composer.intake",
+   "label": "hands its parameter file to",
+   "kind": "data",
+   "how": "files uploaded by a person: HTTP under /api/composer/ to 127.0.0.1:8789"
+  },
+  {
+   "from": "drone.gives",
+   "to": "network.gateway",
+   "label": "streams its camera topics to",
+   "kind": "data",
+   "how": "domain 13, unicast UDP from port 10650, JPEG images at 5 Hz"
+  },
+  {"from": "drone.gives", "to": "network.drone-link", "label": "sends telemetry to", "kind": "data", "how": "MAVLink 2 over UDP, drone port 14550"},
+  {
+   "from": "drone.gives",
+   "to": "perception.streams",
+   "label": "sends camera and depth frames",
+   "kind": "data",
+   "how": "/drone_01/ camera topics: color and down camera 5 Hz JPEG, depth up to 1 Hz, best effort"
+  },
+  {
+   "from": "drone.position",
+   "to": "perception.drone-pose",
+   "label": "gives its own position",
+   "kind": "data",
+   "how": "the position PX4 reports over MAVLink, read by the drone's gateway"
+  },
+  {"from": "drone.gives", "to": "safety.says-cannot", "label": "flight state and faults", "kind": "data", "how": "HEARTBEAT, SYS_STATUS and events"},
+  {"from": "drone.px4-settings", "to": "drone.autopilot", "label": "settings", "kind": "data"},
+  {"from": "drone.px4-settings", "to": "drone.own-stop", "label": "what to do when something is lost", "kind": "data"},
+  {"from": "drone.gimbal", "to": "drone.gives", "label": "where the down camera looks", "kind": "data"}
+ ]
+}

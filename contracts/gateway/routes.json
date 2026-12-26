@@ -1,0 +1,129 @@
+[
+ {
+  "method": "POST",
+  "path": "/api/gw/{robot}/stop",
+  "program": "gateway of each robot (8811 rover, 8812 mule, 8813 drone)",
+  "what": "Close the latch and stop. Answers 202 at once. Never refused.",
+  "body": "hive.stop_request/v1",
+  "answer": "hive.stop_answer/v1",
+  "who": "The app through Caddy; the Executive directly (app gone, drone down).",
+  "label": "decided",
+  "src": "00-network/report.md:1094-1095"
+ },
+ {
+  "method": "POST",
+  "path": "/api/gw/{robot}/rearm",
+  "program": "gateway of each robot (8811 rover, 8812 mule, 8813 drone)",
+  "what": "Check, then open the latch.",
+  "body": "hive.rearm_request/v1",
+  "answer": "hive.gateway_answer/v1",
+  "who": "The app only, with a person's name. No model and no other program.",
+  "label": "decided",
+  "src": "00-network/report.md:1135"
+ },
+ {
+  "method": "POST",
+  "path": "/api/gw/{robot}/manual",
+  "program": "gateway of each robot (8811 rover, 8812 mule, 8813 drone)",
+  "what": "Hold, keep alive or release one hand-drive button.",
+  "body": "hive.manual_hold/v1",
+  "answer": "hive.gateway_answer/v1",
+  "who": "The app only, at the desktop screen.",
+  "label": "decided",
+  "src": "00-network/report.md:1137-1142"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/gw/{robot}/mode",
+  "program": "gateway of each robot (8811 rover, 8812 mule, 8813 drone)",
+  "what": "Hand back to the agent, or open and close test mode.",
+  "body": "hive.mode_request/v1",
+  "answer": "hive.gateway_answer/v1",
+  "who": "The app (hand back); the calibration run (test).",
+  "label": "proposed",
+  "why": "The drafts name the modes, not the route."
+ },
+ {
+  "method": "GET",
+  "path": "/api/gw/drone-01/params",
+  "program": "gateway of the drone (8813)",
+  "what": "The drone's safety settings and whether they fit.",
+  "answer": "hive.flight_settings/v1",
+  "who": "The Composer directly; the app through Caddy.",
+  "label": "draft",
+  "src": "00-network/report.md:2085"
+ },
+ {
+  "method": "GET",
+  "path": "/v1/feed",
+  "program": "gateway of each robot (8811 rover, 8812 mule, 8813 drone)",
+  "what": "State of the robot, once a second and on every change. Server-sent events, each named \"state\".",
+  "answer": "hive.gateway_state/v1",
+  "who": "The fleet service, the Executive, the robot's own agent, the calibration run.",
+  "label": "decided",
+  "src": "00-network/report.md:1116-1128"
+ },
+ {
+  "method": "PUT",
+  "path": "/v1/permit",
+  "program": "gateway of each robot (8811 rover, 8812 mule, 8813 drone)",
+  "what": "Keep motion open for at most 3 s.",
+  "body": "hive.move_permit/v1",
+  "answer": "hive.gateway_answer/v1",
+  "who": "The robot's own agent; the calibration run in test mode. Loopback only; Caddy does not pass it on, so a browser cannot call it.",
+  "label": "proposed",
+  "why": "Carries out the review rule on the agent's heartbeat."
+ },
+ {
+  "method": "POST",
+  "path": "/v1/flight",
+  "program": "gateway of the drone (8813)",
+  "what": "One flight command.",
+  "body": "hive.flight_command/v1",
+  "answer": "hive.gateway_answer/v1",
+  "who": "The drone's agent; its skill code during a skill test. Loopback only; Caddy does not pass it on, so a browser cannot call it.",
+  "label": "proposed",
+  "why": "The drafts give no message for the drone's motion."
+ },
+ {
+  "method": "POST",
+  "path": "/v1/calibration_steps",
+  "program": "gateway of each robot (8811 rover, 8812 mule, 8813 drone)",
+  "what": "One capped step in test mode.",
+  "body": "hive.calibration_step/v1",
+  "answer": "hive.gateway_answer/v1",
+  "who": "The calibration run in the Composer only. Loopback only; Caddy does not pass it on, so a browser cannot call it.",
+  "label": "proposed",
+  "why": "The research says code runs each step through the gateway; the route is new."
+ },
+ {
+  "method": "GET",
+  "path": "/v1/live_robot",
+  "program": "gateway of each robot (8811 rover, 8812 mule, 8813 drone)",
+  "what": "What the robot really runs, read once at join.",
+  "answer": "hive.live_robot/v1",
+  "who": "The Composer. Loopback only; Caddy does not pass it on, so a browser cannot call it.",
+  "label": "proposed",
+  "why": "The read is decided; its route is new."
+ },
+ {
+  "method": "GET",
+  "path": "/api/fleet",
+  "program": "fleet service (8787)",
+  "what": "Status of all robots now.",
+  "answer": "hive.fleet_status/v1",
+  "who": "The app through Caddy.",
+  "label": "proposed",
+  "why": "The service is planned; its routes had no names."
+ },
+ {
+  "method": "GET",
+  "path": "/api/fleet/events",
+  "program": "fleet service (8787)",
+  "what": "The same as a stream: once a second and on every change. Server-sent events, each named \"fleet\".",
+  "answer": "hive.fleet_status/v1",
+  "who": "The app through Caddy.",
+  "label": "proposed",
+  "why": "See /api/fleet."
+ }
+]

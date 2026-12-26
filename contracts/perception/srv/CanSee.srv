@@ -1,0 +1,20 @@
+# Works out how much of each target a sensor would see from each pose. Many poses in one call.
+# Robot that would look.
+string robot_id
+# Its sensor, as named in the robot's package.
+string stream
+# Named arm position from the robot's package, for a camera on the arm. Empty: as the arm is now.
+string arm_pose
+# Where the robot would stand or hover. Empty: where it is now.
+PoseInHive[] robot_poses
+# What it should see.
+Target[] targets
+---
+# Head of the answer.
+Answer answer
+# "points" for a LiDAR, "pixels" for a camera.
+string unit
+# One number for each pose and target: all targets of the first pose, then of the second, and so on.
+uint32[] expected
+# Same order. What stands in the way, or empty.
+string[] blocked_by

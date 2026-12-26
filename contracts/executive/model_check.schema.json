@@ -1,0 +1,101 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.model_check/v1",
+ "title": "Check of a model",
+ "description": "What came out when a model got the fixed test steps: is the name still there, and does it still answer as before. Each agent runs it for its own models when a session starts. The Executive runs it for the planner, and when a person tests or changes a model.",
+ "x-from": [
+  "agent.accept",
+  "models.choose"
+ ],
+ "x-to": [
+  "executive.track",
+  "app.models"
+ ],
+ "x-carrier": "inside a heartbeat and inside a model slot",
+ "x-label": "draft",
+ "x-src": "06-instance-agent/tracks/T46-arc-api-loop-fit.md:75",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "job",
+  "model_id",
+  "at",
+  "passed"
+ ],
+ "properties": {
+  "job": {
+   "type": "string",
+   "x-list": "executive:model_job",
+   "description": "The job it was tested for.",
+   "x-label": "decided",
+   "x-src": "08-hive-app/report.md:557"
+  },
+  "model_id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 120,
+   "description": "Exact name of the model.",
+   "x-label": "decided",
+   "x-src": "08-hive-app/report.md:562"
+  },
+  "at": {
+   "type": "number",
+   "minimum": 1600000000,
+   "description": "When the check ended.",
+   "x-label": "decided",
+   "x-src": "08-hive-app/report.md:563"
+  },
+  "passed": {
+   "type": "boolean",
+   "description": "False when the name is gone or an answer changed. Then the robot holds, or the planner stays off, and the app shows \"degraded\".",
+   "x-label": "decided",
+   "x-src": "06-instance-agent/report.md:359"
+  },
+  "took_s": {
+   "type": "number",
+   "minimum": 0,
+   "description": "How long the test steps took.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/report.md:586"
+  },
+  "version_seen": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 80,
+   "description": "What the service says about the version behind the name, such as the date of its change log. A new value with a passed check keeps the approved plan, and the lead is told.",
+   "x-label": "draft",
+   "x-src": "06-instance-agent/tracks/T46-arc-api-loop-fit.md:75"
+  },
+  "words": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 300,
+   "description": "What failed, in one sentence.",
+   "x-label": "proposed",
+   "x-why": "A person must see what went wrong without opening a log."
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "passed": {
+      "const": false,
+      "description": "It failed.",
+      "x-label": "decided",
+      "x-src": "06-instance-agent/report.md:359"
+     }
+    },
+    "required": [
+     "passed"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "required": [
+     "words"
+    ]
+   }
+  }
+ ]
+}

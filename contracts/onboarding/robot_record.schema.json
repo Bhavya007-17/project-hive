@@ -1,0 +1,141 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.robot_record/v1",
+ "title": "A robot in the fleet",
+ "description": "The only place that says whether a robot is live. The Executive reads it at each of its three checks, the Fleet tab draws it.",
+ "x-from": [
+  "onboard.go-live",
+  "onboard.paused"
+ ],
+ "x-to": [
+  "executive.facts",
+  "executive.check",
+  "app.fleet",
+  "agent.package",
+  "executive.track"
+ ],
+ "x-carrier": "GET /api/composer/robots, GET /api/composer/robots/{robot_id}, and event \"robot\" on GET /api/composer/events",
+ "x-label": "draft",
+ "x-src": "08-hive-app/report.md:44",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "robot_id",
+  "state",
+  "changed_at",
+  "paused"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.robot_record/v1"
+  },
+  "robot_id": {
+   "type": "string",
+   "pattern": "^[a-z]+-[0-9]{2}$",
+   "description": "The robot this is about.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:23"
+  },
+  "state": {
+   "type": "string",
+   "x-list": "onboarding:robot_state",
+   "description": "The Executive plans only \"live\".",
+   "x-label": "draft",
+   "x-src": "04-composer/requests-from-regions-7-8.md:30"
+  },
+  "changed_at": {
+   "type": "number",
+   "minimum": 1600000000,
+   "description": "When the state last changed.",
+   "x-label": "proposed",
+   "x-why": "Shows how long a robot has waited."
+  },
+  "version": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "The approved version in use. Its cards and limits are read from the package files.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1423"
+  },
+  "package_hash": {
+   "type": "string",
+   "pattern": "^sha256:[0-9a-f]{64}$",
+   "description": "Which package the agent and the Executive must use.",
+   "x-label": "decided",
+   "x-src": "06-instance-agent/report.md:329"
+  },
+  "paused": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "skill",
+     "says"
+    ],
+    "properties": {
+     "skill": {
+      "type": "string",
+      "x-list": "package:skill",
+      "description": "Refused in new plans and stopped if it runs.",
+      "x-label": "decided",
+      "x-src": "04-composer/report.md:1607"
+     },
+     "says": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Why, in one sentence.",
+      "x-label": "draft",
+      "x-src": "08-hive-app/report.md:281"
+     }
+    }
+   },
+   "description": "Paused skills. Empty when nothing changed.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1607"
+  },
+  "no_commands": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Set when Hive may only read this robot, with the reason, such as a missing join field.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1163"
+  },
+  "run_id": {
+   "type": "string",
+   "pattern": "^c[0-9]+$",
+   "description": "The open run, if there is one.",
+   "x-label": "proposed",
+   "x-why": "Lets the Fleet tab link to it."
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "type": "object",
+    "required": [
+     "state"
+    ],
+    "properties": {
+     "state": {
+      "enum": [
+       "live"
+      ],
+      "description": "Which case this rule is for.",
+      "x-label": "proposed",
+      "x-why": "Same field as above."
+     }
+    },
+    "x-note": "Only a condition."
+   },
+   "then": {
+    "type": "object",
+    "required": [
+     "version",
+     "package_hash"
+    ]
+   }
+  }
+ ]
+}

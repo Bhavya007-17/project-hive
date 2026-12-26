@@ -1,0 +1,2282 @@
+{
+ "schema": "hive.package/v1",
+ "robot_id": "rover-01",
+ "body": "wheeled_base_with_arm",
+ "version": 1,
+ "created_at": 1798070400,
+ "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488",
+ "calibrated": false,
+ "inputs": [],
+ "software": [],
+ "parts": [
+  {
+   "id": "rover-01/base",
+   "kind": "base",
+   "frame": "rover_01/base_link",
+   "what": "Drives and turns. It cannot move sideways."
+  },
+  {
+   "id": "rover-01/arm",
+   "kind": "arm",
+   "frame": "rover_01/arm_base",
+   "what": "Four joints. Moves only while the base stands still."
+  },
+  {
+   "id": "rover-01/gripper",
+   "kind": "gripper",
+   "frame": "rover_01/gripper",
+   "what": "Two jaws that take the box from above."
+  },
+  {
+   "id": "rover-01/lidar",
+   "kind": "sensor",
+   "frame": "rover_01/unilidar_lidar",
+   "what": "3D LiDAR, tilted forward."
+  },
+  {
+   "id": "rover-01/wrist_camera",
+   "kind": "sensor",
+   "frame": "rover_01/wrist_camera",
+   "what": "Gray camera on the wrist."
+  }
+ ],
+ "facts": [
+  {
+   "id": "base.robot_type",
+   "kind": "robot_type",
+   "value": "skid-steer base with a four-joint arm",
+   "status": "unconfirmed",
+   "sources": [],
+   "hint": "Chart, rover area."
+  },
+  {
+   "id": "base.wheelbase",
+   "kind": "wheelbase",
+   "value": 0.16,
+   "unit": "m",
+   "status": "unconfirmed",
+   "sources": [],
+   "hint": "Read from the CAD."
+  },
+  {
+   "id": "arm.reach_limit",
+   "kind": "reach_limit",
+   "value": 0.411,
+   "unit": "m",
+   "status": "unconfirmed",
+   "sources": [],
+   "hint": "97 % of 0.425 m, the two links together."
+  },
+  {
+   "id": "gripper.gripper_opening",
+   "kind": "gripper_opening",
+   "value": [
+    0.107,
+    0.147
+   ],
+   "unit": "m",
+   "status": "unconfirmed",
+   "sources": [],
+   "hint": "Closed empty and fully open, from the CAD."
+  },
+  {
+   "id": "lidar.sensor",
+   "kind": "sensor",
+   "value": "Unitree L2",
+   "status": "unconfirmed",
+   "sources": [],
+   "hint": "Chart, rover area. The label is not read yet."
+  },
+  {
+   "id": "wrist_camera.sensor",
+   "kind": "sensor",
+   "value": "Arducam B0332, global shutter, gray",
+   "status": "unconfirmed",
+   "sources": [],
+   "hint": "Chart, rover area."
+  },
+  {
+   "id": "base.command_timeout",
+   "kind": "command_timeout",
+   "value": 0.5,
+   "unit": "s",
+   "status": "unconfirmed",
+   "sources": [],
+   "hint": "The lead decided the value. The robot must be read to confirm it."
+  }
+ ],
+ "streams": [
+  {
+   "id": "lidar",
+   "kind": "lidar_3d",
+   "topic": "/rover_01/unilidar/cloud",
+   "message_type": "sensor_msgs/msg/PointCloud2",
+   "part": "rover-01/lidar",
+   "bytes_per_s": 2187500,
+   "rate_hz": 12.3,
+   "stamp_means": "arrival_at_robot_computer",
+   "can_prove": [
+    "class",
+    "pose",
+    "size",
+    "presence"
+   ],
+   "field_status": [
+    {
+     "fields": [
+      "topic",
+      "message_type",
+      "bytes_per_s",
+      "rate_hz",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  },
+  {
+   "id": "lidar_imu",
+   "kind": "imu",
+   "topic": "/rover_01/unilidar/imu",
+   "message_type": "sensor_msgs/msg/Imu",
+   "part": "rover-01/lidar",
+   "bytes_per_s": 162500,
+   "rate_hz": 500,
+   "stamp_means": "capture",
+   "can_prove": [],
+   "field_status": [
+    {
+     "fields": [
+      "topic",
+      "message_type",
+      "bytes_per_s",
+      "rate_hz",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  },
+  {
+   "id": "wrist_camera",
+   "kind": "mono_camera",
+   "topic": "/rover_01/wrist/image_raw/compressed",
+   "message_type": "sensor_msgs/msg/CompressedImage",
+   "part": "rover-01/wrist_camera",
+   "encoding": "mono8",
+   "compression": "jpeg",
+   "width_px": 640,
+   "height_px": 400,
+   "fov_h_rad": 1.222,
+   "bytes_per_s": 487500,
+   "rate_hz": 10,
+   "stamp_means": "capture",
+   "can_prove": [
+    "luminance",
+    "class",
+    "size",
+    "pose",
+    "presence"
+   ],
+   "field_status": [
+    {
+     "fields": [
+      "topic",
+      "message_type",
+      "encoding",
+      "compression",
+      "width_px",
+      "height_px",
+      "fov_h_rad",
+      "bytes_per_s",
+      "rate_hz",
+      "stamp_means",
+      "intrinsics_topic"
+     ],
+     "status": "unconfirmed"
+    }
+   ],
+   "intrinsics_topic": "/rover_01/wrist/camera_info"
+  },
+  {
+   "id": "wheel_odometry",
+   "kind": "odometry",
+   "topic": "/rover_01/diff_drive_controller/odom",
+   "message_type": "nav_msgs/msg/Odometry",
+   "part": "rover-01/base",
+   "frame": "rover_01/odom",
+   "rate_hz": 50,
+   "stamp_means": "capture",
+   "can_prove": [
+    "pose"
+   ],
+   "field_status": [
+    {
+     "fields": [
+      "topic",
+      "message_type",
+      "frame",
+      "rate_hz",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  },
+  {
+   "id": "odometry",
+   "kind": "odometry",
+   "topic": "/rover_01/odometry/filtered",
+   "message_type": "nav_msgs/msg/Odometry",
+   "part": "rover-01/base",
+   "frame": "rover_01/odom",
+   "rate_hz": 50,
+   "stamp_means": "capture",
+   "can_prove": [
+    "pose"
+   ],
+   "field_status": [
+    {
+     "fields": [
+      "topic",
+      "message_type",
+      "frame",
+      "rate_hz",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  },
+  {
+   "id": "joints",
+   "kind": "joint_states",
+   "topic": "/rover_01/joint_states",
+   "message_type": "sensor_msgs/msg/JointState",
+   "part": "rover-01/arm",
+   "rate_hz": 50,
+   "stamp_means": "capture",
+   "can_prove": [],
+   "field_status": [
+    {
+     "fields": [
+      "topic",
+      "message_type",
+      "rate_hz",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  },
+  {
+   "id": "transforms",
+   "kind": "transforms",
+   "topic": "/rover_01/tf",
+   "message_type": "tf2_msgs/msg/TFMessage",
+   "part": "rover-01/base",
+   "stamp_means": "capture",
+   "can_prove": [],
+   "field_status": [
+    {
+     "fields": [
+      "topic",
+      "message_type",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  },
+  {
+   "id": "fixed_transforms",
+   "kind": "transforms",
+   "topic": "/rover_01/tf_static",
+   "message_type": "tf2_msgs/msg/TFMessage",
+   "part": "rover-01/base",
+   "stamp_means": "unknown",
+   "can_prove": [],
+   "field_status": [
+    {
+     "fields": [
+      "topic",
+      "message_type",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  },
+  {
+   "id": "body_model",
+   "kind": "transforms",
+   "topic": "/rover_01/robot_description",
+   "message_type": "std_msgs/msg/String",
+   "part": "rover-01/base",
+   "stamp_means": "unknown",
+   "can_prove": [],
+   "field_status": [
+    {
+     "fields": [
+      "topic",
+      "message_type",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  },
+  {
+   "id": "e_stop",
+   "kind": "robot_state",
+   "topic": "/rover_01/hardware/e_stop",
+   "message_type": "std_msgs/msg/Bool",
+   "part": "rover-01/base",
+   "rate_hz": 50,
+   "stamp_means": "unknown",
+   "can_prove": [],
+   "field_status": [
+    {
+     "fields": [
+      "topic",
+      "message_type",
+      "rate_hz",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  },
+  {
+   "id": "battery",
+   "kind": "robot_state",
+   "topic": "/rover_01/battery/battery_status",
+   "message_type": "sensor_msgs/msg/BatteryState",
+   "part": "rover-01/base",
+   "stamp_means": "capture",
+   "can_prove": [],
+   "field_status": [
+    {
+     "fields": [
+      "topic",
+      "message_type",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "skill": "map_area",
+   "state": "granted_pending_test",
+   "description": "Drive round a zone so that shared perception can build the map. Code gives the next open edge.",
+   "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "zone"
+    ],
+    "properties": {
+     "zone": {
+      "type": "string",
+      "description": "Zone to map, such as arena."
+     }
+    }
+   },
+   "param_examples": [
+    {
+     "zone": "search_area"
+    }
+   ],
+   "before": [
+    {
+     "pred": "pose_known",
+     "args": [
+      "rover-01",
+      "M-sigma-pose",
+      "M-sigma-yaw"
+     ],
+     "fresh": {
+      "after": "goal_sent",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "executive"
+    }
+   ],
+   "during": [],
+   "after": [
+    {
+     "pred": "mapped",
+     "args": [
+      "{zone}",
+      "M-coverage"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-box"
+     },
+     "prover": "self"
+    },
+    {
+     "pred": "still",
+     "args": [
+      "rover-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "body_conditions": [
+    "arm_folded"
+   ],
+   "needs_streams": [
+    "lidar",
+    "wheel_odometry",
+    "odometry",
+    "e_stop",
+    "lidar_imu"
+   ],
+   "proof_streams": [
+    "lidar"
+   ],
+   "motion_class": "base",
+   "needs_motion_grant": true,
+   "contact": false,
+   "resources": [],
+   "limits": [
+    "base.speed",
+    "base.turn_rate",
+    "base.clearance"
+   ],
+   "retry_ways": [
+    {
+     "way": "plan_around",
+     "after": [
+      "PATH_BLOCKED"
+     ],
+     "bins": [
+      {
+       "param": "blocked_spot_m"
+      }
+     ]
+    },
+    {
+     "way": "other_side",
+     "bins": [
+      {
+       "param": "side"
+      }
+     ]
+    },
+    {
+     "way": "short_moves",
+     "bins": []
+    },
+    {
+     "way": "fresh_view",
+     "bins": [
+      {
+       "param": "view_place_m"
+      },
+      {
+       "param": "view_heading_rad"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "skill": "navigate_to",
+   "state": "granted_pending_test",
+   "description": "Drive to a pose on a path that the desktop has checked. Stops by itself at an obstacle.",
+   "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "pose"
+    ],
+    "properties": {
+     "pose": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "x_m",
+       "y_m",
+       "yaw_rad"
+      ],
+      "properties": {
+       "x_m": {
+        "type": "number",
+        "description": "Forward in the common frame, in metres."
+       },
+       "y_m": {
+        "type": "number",
+        "description": "Left in the common frame, in metres."
+       },
+       "yaw_rad": {
+        "type": "number",
+        "description": "Heading, in radians."
+       }
+      }
+     }
+    }
+   },
+   "param_examples": [
+    {
+     "pose": {
+      "x_m": 1.8,
+      "y_m": -0.4,
+      "yaw_rad": 0
+     }
+    }
+   ],
+   "before": [
+    {
+     "pred": "pose_known",
+     "args": [
+      "rover-01",
+      "M-sigma-pose",
+      "M-sigma-yaw"
+     ],
+     "fresh": {
+      "after": "goal_sent",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "executive"
+    }
+   ],
+   "during": [],
+   "after": [
+    {
+     "pred": "at",
+     "args": [
+      "rover-01",
+      "{pose}",
+      "M-at-tol"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    },
+    {
+     "pred": "still",
+     "args": [
+      "rover-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "body_conditions": [
+    "arm_folded"
+   ],
+   "needs_streams": [
+    "lidar",
+    "wheel_odometry",
+    "odometry",
+    "e_stop"
+   ],
+   "proof_streams": [
+    "odometry",
+    "wheel_odometry"
+   ],
+   "motion_class": "base",
+   "needs_motion_grant": true,
+   "contact": false,
+   "resources": [],
+   "limits": [
+    "base.speed",
+    "base.turn_rate",
+    "base.acceleration",
+    "base.deceleration",
+    "base.clearance"
+   ],
+   "retry_ways": [
+    {
+     "way": "plan_around",
+     "after": [
+      "PATH_BLOCKED"
+     ],
+     "bins": [
+      {
+       "param": "blocked_spot_m"
+      }
+     ]
+    },
+    {
+     "way": "other_side",
+     "bins": [
+      {
+       "param": "side"
+      }
+     ]
+    },
+    {
+     "way": "short_moves",
+     "bins": []
+    },
+    {
+     "way": "fresh_view",
+     "bins": [
+      {
+       "param": "view_place_m"
+      },
+      {
+       "param": "view_heading_rad"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "skill": "move_arm",
+   "state": "blocked",
+   "description": "Move the arm to a named pose while the base stands still.",
+   "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "pose"
+    ],
+    "properties": {
+     "pose": {
+      "type": "string",
+      "description": "Name of the pose.",
+      "enum": [
+       "folded",
+       "look_down",
+       "show"
+      ]
+     }
+    }
+   },
+   "param_examples": [
+    {
+     "pose": "folded"
+    }
+   ],
+   "before": [
+    {
+     "pred": "still",
+     "args": [
+      "rover-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "during": [
+    {
+     "pred": "still",
+     "args": [
+      "rover-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "after": [
+    {
+     "pred": "still",
+     "args": [
+      "rover-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "body_conditions": [
+    "base_still"
+   ],
+   "needs_streams": [
+    "joints",
+    "e_stop"
+   ],
+   "proof_streams": [
+    "joints"
+   ],
+   "motion_class": "arm",
+   "needs_motion_grant": true,
+   "contact": false,
+   "resources": [],
+   "limits": [
+    "arm.reach",
+    "arm.path_time",
+    "arm.speed_share"
+   ],
+   "retry_ways": []
+  },
+  {
+   "skill": "pick",
+   "state": "blocked",
+   "description": "Measure the box with LiDAR and wrist camera, grasp it from above and lift it.",
+   "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "object",
+     "face",
+     "yaw_rad"
+    ],
+    "properties": {
+     "object": {
+      "type": "string",
+      "description": "Id of the box, such as box_17."
+     },
+     "face": {
+      "type": "string",
+      "description": "Which pair of box faces the jaws take.",
+      "enum": [
+       "front_back",
+       "left_right"
+      ]
+     },
+     "yaw_rad": {
+      "type": "number",
+      "description": "Turn of the jaws against the box face."
+     }
+    }
+   },
+   "param_examples": [
+    {
+     "object": "box_17",
+     "face": "front_back",
+     "yaw_rad": 0
+    }
+   ],
+   "before": [
+    {
+     "pred": "refound",
+     "args": [
+      "{object}",
+      "rover-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-relation"
+     },
+     "prover": "self"
+    },
+    {
+     "pred": "still",
+     "args": [
+      "rover-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "during": [
+    {
+     "pred": "still",
+     "args": [
+      "rover-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "after": [
+    {
+     "pred": "held_by",
+     "args": [
+      "{object}",
+      "rover-01/gripper"
+     ],
+     "fresh": {
+      "after": "grasp_end",
+      "max_age": "M-age-relation"
+     },
+     "prover": "self"
+    },
+    {
+     "pred": "empty",
+     "args": [
+      "{old_spot}"
+     ],
+     "fresh": {
+      "after": "grasp_end",
+      "max_age": "M-age-relation"
+     },
+     "prover": "executive"
+    }
+   ],
+   "body_conditions": [
+    "base_still",
+    "jaws_empty"
+   ],
+   "needs_streams": [
+    "lidar",
+    "joints",
+    "wrist_camera",
+    "e_stop"
+   ],
+   "proof_streams": [
+    "joints",
+    "wrist_camera"
+   ],
+   "motion_class": "arm",
+   "needs_motion_grant": true,
+   "contact": true,
+   "resources": [],
+   "limits": [
+    "arm.reach",
+    "arm.path_time",
+    "arm.speed_share",
+    "gripper.width"
+   ],
+   "retry_ways": [
+    {
+     "way": "other_face",
+     "after": [
+      "GRASP_FAILED"
+     ],
+     "bins": [
+      {
+       "param": "face"
+      }
+     ]
+    },
+    {
+     "way": "other_yaw",
+     "after": [
+      "GRASP_FAILED"
+     ],
+     "bins": [
+      {
+       "param": "yaw_rad"
+      }
+     ]
+    },
+    {
+     "way": "move_base",
+     "bins": [
+      {
+       "param": "place_m"
+      },
+      {
+       "param": "heading_rad"
+      }
+     ]
+    },
+    {
+     "way": "look_first",
+     "bins": [
+      {
+       "param": "view_place_m"
+      },
+      {
+       "param": "view_heading_rad"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "skill": "place",
+   "state": "blocked",
+   "description": "Set the held box on a surface, open the jaws, move the arm back and leave it still for a look.",
+   "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "object",
+     "surface"
+    ],
+    "properties": {
+     "object": {
+      "type": "string",
+      "description": "Id of the held box."
+     },
+     "surface": {
+      "type": "string",
+      "description": "Part it goes on, such as mule-01/deck."
+     }
+    }
+   },
+   "param_examples": [
+    {
+     "object": "box_17",
+     "surface": "mule-01/deck"
+    }
+   ],
+   "before": [
+    {
+     "pred": "held_by",
+     "args": [
+      "{object}",
+      "rover-01/gripper"
+     ],
+     "fresh": {
+      "after": "grasp_end",
+      "max_age": "M-age-relation"
+     },
+     "prover": "self"
+    },
+    {
+     "pred": "still",
+     "args": [
+      "mule-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "executive"
+    },
+    {
+     "pred": "empty",
+     "args": [
+      "{surface}"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-relation"
+     },
+     "prover": "executive"
+    }
+   ],
+   "during": [
+    {
+     "pred": "still",
+     "args": [
+      "rover-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    },
+    {
+     "pred": "still",
+     "args": [
+      "mule-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "executive"
+    }
+   ],
+   "after": [
+    {
+     "pred": "on",
+     "args": [
+      "{object}",
+      "{surface}"
+     ],
+     "fresh": {
+      "after": "release_end",
+      "max_age": "M-age-relation"
+     },
+     "prover": "executive"
+    }
+   ],
+   "body_conditions": [
+    "base_still",
+    "box_held"
+   ],
+   "needs_streams": [
+    "lidar",
+    "joints",
+    "wrist_camera",
+    "e_stop"
+   ],
+   "proof_streams": [
+    "wrist_camera",
+    "joints"
+   ],
+   "motion_class": "arm",
+   "needs_motion_grant": true,
+   "contact": true,
+   "resources": [
+    "mule_deck"
+   ],
+   "limits": [
+    "arm.reach",
+    "arm.path_time",
+    "arm.speed_share"
+   ],
+   "retry_ways": [
+    {
+     "way": "other_spot",
+     "bins": [
+      {
+       "param": "place_m"
+      }
+     ]
+    },
+    {
+     "way": "look_first",
+     "bins": [
+      {
+       "param": "view_place_m"
+      },
+      {
+       "param": "view_heading_rad"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "skill": "give_view",
+   "state": "granted_pending_test",
+   "description": "Take fresh pictures of a target without moving. The asked check is judged on them.",
+   "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "target"
+    ],
+    "properties": {
+     "target": {
+      "type": "string",
+      "description": "Object, part or zone to look at."
+     }
+    }
+   },
+   "param_examples": [
+    {
+     "target": "mule-01/deck"
+    }
+   ],
+   "before": [
+    {
+     "pred": "still",
+     "args": [
+      "rover-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "during": [
+    {
+     "pred": "still",
+     "args": [
+      "rover-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "after": [],
+   "body_conditions": [],
+   "needs_streams": [
+    "lidar",
+    "wrist_camera"
+   ],
+   "proof_streams": [
+    "lidar",
+    "wrist_camera"
+   ],
+   "motion_class": "none",
+   "needs_motion_grant": false,
+   "contact": false,
+   "resources": [],
+   "limits": [],
+   "retry_ways": []
+  },
+  {
+   "skill": "move_aside",
+   "state": "granted_pending_test",
+   "description": "Leave the path of another robot. Code picks the place. Not used in the first demo.",
+   "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "pose"
+    ],
+    "properties": {
+     "pose": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "x_m",
+       "y_m",
+       "yaw_rad"
+      ],
+      "properties": {
+       "x_m": {
+        "type": "number",
+        "description": "Forward in the common frame, in metres."
+       },
+       "y_m": {
+        "type": "number",
+        "description": "Left in the common frame, in metres."
+       },
+       "yaw_rad": {
+        "type": "number",
+        "description": "Heading, in radians."
+       }
+      }
+     }
+    }
+   },
+   "before": [
+    {
+     "pred": "pose_known",
+     "args": [
+      "rover-01",
+      "M-sigma-pose",
+      "M-sigma-yaw"
+     ],
+     "fresh": {
+      "after": "goal_sent",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "executive"
+    }
+   ],
+   "during": [],
+   "after": [
+    {
+     "pred": "at",
+     "args": [
+      "rover-01",
+      "{pose}",
+      "M-at-tol"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    },
+    {
+     "pred": "still",
+     "args": [
+      "rover-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "body_conditions": [
+    "arm_folded"
+   ],
+   "needs_streams": [
+    "lidar",
+    "wheel_odometry",
+    "odometry",
+    "e_stop"
+   ],
+   "proof_streams": [
+    "odometry",
+    "wheel_odometry"
+   ],
+   "motion_class": "base",
+   "needs_motion_grant": true,
+   "contact": false,
+   "resources": [],
+   "limits": [
+    "base.speed",
+    "base.turn_rate",
+    "base.acceleration",
+    "base.deceleration",
+    "base.clearance"
+   ],
+   "retry_ways": []
+  },
+  {
+   "skill": "drive_step",
+   "state": "granted_pending_test",
+   "description": "One short correction: drive at this speed and turn rate for this time, then stop and look.",
+   "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "speed_mps",
+     "turn_rate_radps",
+     "time_s"
+    ],
+    "properties": {
+     "speed_mps": {
+      "type": "number",
+      "description": "Forward speed; backwards is negative.",
+      "minimum": -0.1,
+      "maximum": 0.1
+     },
+     "turn_rate_radps": {
+      "type": "number",
+      "description": "Turn rate; left is positive.",
+      "minimum": -0.3,
+      "maximum": 0.3
+     },
+     "time_s": {
+      "type": "number",
+      "description": "Time until the stop.",
+      "exclusiveMinimum": 0,
+      "maximum": 2
+     }
+    }
+   },
+   "param_examples": [
+    {
+     "speed_mps": 0.05,
+     "turn_rate_radps": 0,
+     "time_s": 1.5
+    }
+   ],
+   "before": [],
+   "during": [],
+   "after": [
+    {
+     "pred": "still",
+     "args": [
+      "rover-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "body_conditions": [
+    "arm_folded"
+   ],
+   "needs_streams": [
+    "lidar",
+    "wheel_odometry",
+    "odometry",
+    "e_stop"
+   ],
+   "proof_streams": [
+    "odometry",
+    "wheel_odometry"
+   ],
+   "motion_class": "base",
+   "needs_motion_grant": true,
+   "contact": false,
+   "resources": [],
+   "timeout_s": 2,
+   "limits": [
+    "creep.speed",
+    "creep.turn_rate",
+    "step.distance",
+    "step.angle",
+    "step.time",
+    "base.clearance"
+   ],
+   "retry_ways": []
+  },
+  {
+   "skill": "arm_step",
+   "state": "blocked",
+   "description": "One short arm correction, with the base standing still.",
+   "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "x_m",
+     "y_m",
+     "z_m",
+     "turn_rad"
+    ],
+    "properties": {
+     "x_m": {
+      "type": "number",
+      "description": "Forward.",
+      "minimum": -0.02,
+      "maximum": 0.02
+     },
+     "y_m": {
+      "type": "number",
+      "description": "Left.",
+      "minimum": -0.02,
+      "maximum": 0.02
+     },
+     "z_m": {
+      "type": "number",
+      "description": "Up.",
+      "minimum": -0.02,
+      "maximum": 0.02
+     },
+     "turn_rad": {
+      "type": "number",
+      "description": "Turn of the wrist.",
+      "minimum": -0.175,
+      "maximum": 0.175
+     }
+    }
+   },
+   "param_examples": [
+    {
+     "x_m": 0,
+     "y_m": 0.01,
+     "z_m": 0,
+     "turn_rad": 0
+    }
+   ],
+   "before": [
+    {
+     "pred": "still",
+     "args": [
+      "rover-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "during": [
+    {
+     "pred": "still",
+     "args": [
+      "rover-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "after": [
+    {
+     "pred": "still",
+     "args": [
+      "rover-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "body_conditions": [
+    "base_still"
+   ],
+   "needs_streams": [
+    "joints",
+    "e_stop"
+   ],
+   "proof_streams": [
+    "joints"
+   ],
+   "motion_class": "arm",
+   "needs_motion_grant": true,
+   "contact": false,
+   "resources": [],
+   "limits": [
+    "arm.reach",
+    "arm.path_time",
+    "arm.speed_share",
+    "arm_step.distance",
+    "arm_step.angle"
+   ],
+   "retry_ways": []
+  },
+  {
+   "skill": "hold",
+   "state": "granted_pending_test",
+   "description": "Stop and stay where you are.",
+   "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [],
+    "properties": {}
+   },
+   "before": [],
+   "during": [],
+   "after": [
+    {
+     "pred": "still",
+     "args": [
+      "rover-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "body_conditions": [],
+   "needs_streams": [
+    "odometry",
+    "wheel_odometry"
+   ],
+   "proof_streams": [
+    "odometry",
+    "wheel_odometry"
+   ],
+   "motion_class": "safety",
+   "needs_motion_grant": false,
+   "contact": false,
+   "resources": [],
+   "limits": [],
+   "retry_ways": []
+  }
+ ],
+ "limits": [
+  {
+   "id": "base.speed",
+   "quantity": "speed",
+   "max": 0.3,
+   "unit": "m/s",
+   "applies_to": "rover-01/base",
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, rover area: the 4 in wheels turn too slowly for more, a guess until the drive tests."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "base.turn_rate",
+   "quantity": "turn_rate",
+   "max": 0.75,
+   "unit": "rad/s",
+   "applies_to": "rover-01/base",
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, rover area: the 4 in wheels turn too slowly for more, a guess until the drive tests."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "base.acceleration",
+   "quantity": "acceleration",
+   "max": 0.5,
+   "unit": "m/s^2",
+   "applies_to": "rover-01/base",
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, safety area: first value for a ground robot, a guess until the drive tests."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "base.deceleration",
+   "quantity": "deceleration",
+   "max": 1,
+   "unit": "m/s^2",
+   "applies_to": "rover-01/base",
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, safety area: first value for a ground robot, a guess until the drive tests."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "base.clearance",
+   "quantity": "clearance",
+   "min": 0.05,
+   "unit": "m",
+   "applies_to": "rover-01/base",
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, obstacle stop: free space round the outline, a guess."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "creep.speed",
+   "quantity": "speed",
+   "max": 0.1,
+   "unit": "m/s",
+   "applies_to": "rover-01/base",
+   "skills": [
+    "drive_step"
+   ],
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, agent area: size of one direct move, a guess until the drive tests."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "creep.turn_rate",
+   "quantity": "turn_rate",
+   "max": 0.3,
+   "unit": "rad/s",
+   "applies_to": "rover-01/base",
+   "skills": [
+    "drive_step"
+   ],
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, agent area: size of one direct move, a guess until the drive tests."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "step.distance",
+   "quantity": "step_distance",
+   "max": 0.3,
+   "unit": "m",
+   "applies_to": "rover-01/base",
+   "skills": [
+    "drive_step"
+   ],
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, agent area: size of one direct move, a guess until the drive tests."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "step.angle",
+   "quantity": "step_angle",
+   "max": 0.785,
+   "unit": "rad",
+   "applies_to": "rover-01/base",
+   "skills": [
+    "drive_step"
+   ],
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, agent area: size of one direct move, a guess until the drive tests."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "step.time",
+   "quantity": "step_time",
+   "max": 2,
+   "unit": "s",
+   "applies_to": "rover-01/base",
+   "skills": [
+    "drive_step"
+   ],
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, agent area: size of one direct move, a guess until the drive tests."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "arm.reach",
+   "quantity": "reach",
+   "max": 0.411,
+   "unit": "m",
+   "applies_to": "rover-01/arm",
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, rover arm: worked out from the arm design, not tested."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "arm.path_time",
+   "quantity": "path_time",
+   "max": 0.5,
+   "unit": "s",
+   "applies_to": "rover-01/arm",
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, rover commands: one arm path is short, so that silence stops the arm."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "arm.speed_share",
+   "quantity": "joint_speed_share",
+   "max": 0.1,
+   "unit": "1",
+   "applies_to": "rover-01/arm",
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, safety area: first arm level, a guess."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "arm_step.distance",
+   "quantity": "step_distance",
+   "max": 0.02,
+   "unit": "m",
+   "applies_to": "rover-01/arm",
+   "skills": [
+    "arm_step"
+   ],
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, agent area: size of one arm correction, a guess."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "arm_step.angle",
+   "quantity": "step_angle",
+   "max": 0.175,
+   "unit": "rad",
+   "applies_to": "rover-01/arm",
+   "skills": [
+    "arm_step"
+   ],
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, agent area: size of one arm correction, a guess."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "gripper.width",
+   "quantity": "grip_width",
+   "min": 0.107,
+   "max": 0.147,
+   "unit": "m",
+   "applies_to": "rover-01/gripper",
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, rover arm: worked out from the arm design, not tested."
+   },
+   "calibrated": false
+  }
+ ],
+ "remote_control": {
+  "stop": "The wheels brake to zero. The arm stops and holds. The jaws stay closed.",
+  "controls": [
+   {
+    "id": "drive_forward",
+    "label": "Forward",
+    "button": "hold",
+    "input": "wheels",
+    "values": [
+     {
+      "field": "twist.linear.x",
+      "value": 0.1,
+      "unit": "m/s"
+     }
+    ],
+    "limits": [
+     "base.speed",
+     "base.turn_rate"
+    ],
+    "on_release": "zero_speed",
+    "needs_step": "drive",
+    "passed": false,
+    "source": {
+     "kind": "safety_margin",
+     "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+     "stated_at": 1798070400,
+     "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+    }
+   },
+   {
+    "id": "drive_back",
+    "label": "Back",
+    "button": "hold",
+    "input": "wheels",
+    "values": [
+     {
+      "field": "twist.linear.x",
+      "value": -0.1,
+      "unit": "m/s"
+     }
+    ],
+    "limits": [
+     "base.speed",
+     "base.turn_rate"
+    ],
+    "on_release": "zero_speed",
+    "needs_step": "drive",
+    "passed": false,
+    "source": {
+     "kind": "safety_margin",
+     "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+     "stated_at": 1798070400,
+     "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+    }
+   },
+   {
+    "id": "turn_left",
+    "label": "Turn left",
+    "button": "hold",
+    "input": "wheels",
+    "values": [
+     {
+      "field": "twist.angular.z",
+      "value": 0.3,
+      "unit": "rad/s"
+     }
+    ],
+    "limits": [
+     "base.speed",
+     "base.turn_rate"
+    ],
+    "on_release": "zero_speed",
+    "needs_step": "turn",
+    "passed": false,
+    "source": {
+     "kind": "safety_margin",
+     "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+     "stated_at": 1798070400,
+     "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+    }
+   },
+   {
+    "id": "turn_right",
+    "label": "Turn right",
+    "button": "hold",
+    "input": "wheels",
+    "values": [
+     {
+      "field": "twist.angular.z",
+      "value": -0.3,
+      "unit": "rad/s"
+     }
+    ],
+    "limits": [
+     "base.speed",
+     "base.turn_rate"
+    ],
+    "on_release": "zero_speed",
+    "needs_step": "turn",
+    "passed": false,
+    "source": {
+     "kind": "safety_margin",
+     "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+     "stated_at": 1798070400,
+     "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+    }
+   },
+   {
+    "id": "joint_1_plus",
+    "label": "Joint 1 +",
+    "button": "press",
+    "input": "arm",
+    "values": [
+     {
+      "field": "joint_1",
+      "value": 0.0873,
+      "unit": "rad"
+     }
+    ],
+    "limits": [
+     "arm.speed_share",
+     "arm.path_time"
+    ],
+    "on_release": "nothing",
+    "needs_step": "joint",
+    "passed": false,
+    "source": {
+     "kind": "safety_margin",
+     "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+     "stated_at": 1798070400,
+     "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+    }
+   },
+   {
+    "id": "joint_1_minus",
+    "label": "Joint 1 -",
+    "button": "press",
+    "input": "arm",
+    "values": [
+     {
+      "field": "joint_1",
+      "value": -0.0873,
+      "unit": "rad"
+     }
+    ],
+    "limits": [
+     "arm.speed_share",
+     "arm.path_time"
+    ],
+    "on_release": "nothing",
+    "needs_step": "joint",
+    "passed": false,
+    "source": {
+     "kind": "safety_margin",
+     "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+     "stated_at": 1798070400,
+     "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+    }
+   },
+   {
+    "id": "joint_2_plus",
+    "label": "Joint 2 +",
+    "button": "press",
+    "input": "arm",
+    "values": [
+     {
+      "field": "joint_2",
+      "value": 0.0873,
+      "unit": "rad"
+     }
+    ],
+    "limits": [
+     "arm.speed_share",
+     "arm.path_time"
+    ],
+    "on_release": "nothing",
+    "needs_step": "joint",
+    "passed": false,
+    "source": {
+     "kind": "safety_margin",
+     "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+     "stated_at": 1798070400,
+     "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+    }
+   },
+   {
+    "id": "joint_2_minus",
+    "label": "Joint 2 -",
+    "button": "press",
+    "input": "arm",
+    "values": [
+     {
+      "field": "joint_2",
+      "value": -0.0873,
+      "unit": "rad"
+     }
+    ],
+    "limits": [
+     "arm.speed_share",
+     "arm.path_time"
+    ],
+    "on_release": "nothing",
+    "needs_step": "joint",
+    "passed": false,
+    "source": {
+     "kind": "safety_margin",
+     "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+     "stated_at": 1798070400,
+     "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+    }
+   },
+   {
+    "id": "joint_3_plus",
+    "label": "Joint 3 +",
+    "button": "press",
+    "input": "arm",
+    "values": [
+     {
+      "field": "joint_3",
+      "value": 0.0873,
+      "unit": "rad"
+     }
+    ],
+    "limits": [
+     "arm.speed_share",
+     "arm.path_time"
+    ],
+    "on_release": "nothing",
+    "needs_step": "joint",
+    "passed": false,
+    "source": {
+     "kind": "safety_margin",
+     "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+     "stated_at": 1798070400,
+     "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+    }
+   },
+   {
+    "id": "joint_3_minus",
+    "label": "Joint 3 -",
+    "button": "press",
+    "input": "arm",
+    "values": [
+     {
+      "field": "joint_3",
+      "value": -0.0873,
+      "unit": "rad"
+     }
+    ],
+    "limits": [
+     "arm.speed_share",
+     "arm.path_time"
+    ],
+    "on_release": "nothing",
+    "needs_step": "joint",
+    "passed": false,
+    "source": {
+     "kind": "safety_margin",
+     "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+     "stated_at": 1798070400,
+     "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+    }
+   },
+   {
+    "id": "joint_4_plus",
+    "label": "Joint 4 +",
+    "button": "press",
+    "input": "arm",
+    "values": [
+     {
+      "field": "joint_4",
+      "value": 0.0873,
+      "unit": "rad"
+     }
+    ],
+    "limits": [
+     "arm.speed_share",
+     "arm.path_time"
+    ],
+    "on_release": "nothing",
+    "needs_step": "joint",
+    "passed": false,
+    "source": {
+     "kind": "safety_margin",
+     "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+     "stated_at": 1798070400,
+     "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+    }
+   },
+   {
+    "id": "joint_4_minus",
+    "label": "Joint 4 -",
+    "button": "press",
+    "input": "arm",
+    "values": [
+     {
+      "field": "joint_4",
+      "value": -0.0873,
+      "unit": "rad"
+     }
+    ],
+    "limits": [
+     "arm.speed_share",
+     "arm.path_time"
+    ],
+    "on_release": "nothing",
+    "needs_step": "joint",
+    "passed": false,
+    "source": {
+     "kind": "safety_margin",
+     "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+     "stated_at": 1798070400,
+     "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+    }
+   },
+   {
+    "id": "gripper_open",
+    "label": "Open jaws",
+    "button": "press",
+    "input": "gripper",
+    "values": [
+     {
+      "field": "position",
+      "value": 0.147,
+      "unit": "m"
+     }
+    ],
+    "limits": [
+     "gripper.width"
+    ],
+    "on_release": "nothing",
+    "needs_step": "gripper",
+    "passed": false,
+    "source": {
+     "kind": "safety_margin",
+     "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+     "stated_at": 1798070400,
+     "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+    }
+   },
+   {
+    "id": "gripper_close",
+    "label": "Close jaws",
+    "button": "press",
+    "input": "gripper",
+    "values": [
+     {
+      "field": "position",
+      "value": 0.107,
+      "unit": "m"
+     }
+    ],
+    "limits": [
+     "gripper.width"
+    ],
+    "on_release": "nothing",
+    "needs_step": "gripper",
+    "passed": false,
+    "source": {
+     "kind": "safety_margin",
+     "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+     "stated_at": 1798070400,
+     "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+    }
+   }
+  ]
+ },
+ "join": {
+  "schema": "hive.join_record/v1",
+  "robot_id": "rover-01",
+  "namespace": "/rover_01",
+  "host_name": "rover-01.hive.lan",
+  "ip": "10.42.0.11",
+  "ros_domain_id": 11,
+  "ros_distro": "jazzy",
+  "middleware": "rmw_fastrtps_cpp",
+  "security_mode": "none",
+  "may_command": true,
+  "command_inputs": [
+   {
+    "id": "wheels",
+    "part": "rover-01/base",
+    "channel": "ros_topic",
+    "target": "/rover_01/autonomous/cmd_vel",
+    "message_type": "geometry_msgs/msg/TwistStamped",
+    "rate_hz": 20,
+    "timeout_s": 0.5,
+    "on_timeout": "The wheels brake to zero."
+   },
+   {
+    "id": "arm",
+    "part": "rover-01/arm",
+    "channel": "ros_action",
+    "target": "/rover_01/arm_controller/follow_joint_trajectory",
+    "message_type": "control_msgs/action/FollowJointTrajectory",
+    "timeout_s": 0.5,
+    "on_timeout": "The arm ends its short path and holds."
+   },
+   {
+    "id": "gripper",
+    "part": "rover-01/gripper",
+    "channel": "ros_action",
+    "target": "/rover_01/gripper_controller/gripper_cmd",
+    "message_type": "control_msgs/action/ParallelGripperCommand",
+    "on_timeout": "The jaws finish the last goal and keep their force. They never open by themselves."
+   }
+  ],
+  "stop": {
+   "trigger": "/rover_01/hardware/e_stop_trigger",
+   "reset": "/rover_01/hardware/e_stop_reset",
+   "state_stream": "e_stop"
+  },
+  "other_command_sources": [],
+  "settings_to_change": []
+ },
+ "gaps": [
+  {
+   "id": "skill_timeouts",
+   "kind": "calibration_required",
+   "about": "timeout_s, expected_s and settle_s of every skill",
+   "text": "Nobody has timed the skills yet, so their cards have no time limit except the direct moves.",
+   "blocks": "nothing",
+   "closed_by": "live_test"
+  },
+  {
+   "id": "retry_bins",
+   "kind": "calibration_required",
+   "about": "size of the retry bins",
+   "text": "How different two tries must be to count as a new idea is not set. The tests must show it.",
+   "blocks": "nothing",
+   "closed_by": "live_test"
+  },
+  {
+   "id": "source_code",
+   "kind": "missing_role",
+   "about": "inputs",
+   "text": "The robot has no code yet: names, versions and settings here are the plan. Such a file is only for building and testing on the desktop. It is never approved for the robot.",
+   "blocks": "nothing",
+   "closed_by": "person"
+  },
+  {
+   "id": "lidar_mount",
+   "kind": "calibration_required",
+   "about": "lidar.mount_pose",
+   "text": "Where the LiDAR sits must be measured from the floor and from motion.",
+   "blocks": "nothing",
+   "closed_by": "live_test",
+   "hint": "The plan: tilted 0.785 rad forward, 0.20 to 0.25 m above the floor (a guess)."
+  },
+  {
+   "id": "wrist_mount",
+   "kind": "calibration_required",
+   "about": "wrist_camera.mount_pose",
+   "text": "Where the wrist camera sits must be measured against the LiDAR.",
+   "blocks": "nothing",
+   "closed_by": "live_test"
+  },
+  {
+   "id": "footprint",
+   "kind": "calibration_required",
+   "about": "base.footprint",
+   "text": "The outline is not known for any arm pose.",
+   "blocks": "nothing",
+   "closed_by": "live_test",
+   "hint": "The plan: about 0.55 m wide. The length is not written down."
+  },
+  {
+   "id": "mass",
+   "kind": "calibration_required",
+   "about": "base.mass",
+   "text": "The weight of the whole rover is not known.",
+   "blocks": "nothing",
+   "closed_by": "live_test",
+   "hint": "The base alone is guessed at 10.3 kg."
+  },
+  {
+   "id": "joint_ranges",
+   "kind": "missing_role",
+   "about": "joint_1 to joint_4 position_limit",
+   "text": "The angle range of the four joints is not written down, and the team has not chosen between two arm designs.",
+   "blocks": "skills",
+   "skills": [
+    "move_arm",
+    "pick",
+    "place",
+    "arm_step"
+   ],
+   "closed_by": "person"
+  },
+  {
+   "id": "grip_effort",
+   "kind": "calibration_required",
+   "about": "gripper.force_limit",
+   "text": "The effort that shows a held box must be found on the bench.",
+   "blocks": "nothing",
+   "closed_by": "live_test",
+   "hint": "About 5 N for each jaw, with the servo at about half its force."
+  },
+  {
+   "id": "stop_distance",
+   "kind": "calibration_required",
+   "about": "stop_distance",
+   "text": "The braking distance is not measured.",
+   "blocks": "nothing",
+   "closed_by": "live_test"
+  },
+  {
+   "id": "lidar_model",
+   "kind": "calibration_required",
+   "about": "lidar.sensor",
+   "text": "The label of the LiDAR must be read: this package assumes the Unitree L2.",
+   "blocks": "nothing",
+   "closed_by": "person"
+  },
+  {
+   "id": "arm_speed",
+   "kind": "calibration_required",
+   "about": "arm.joint speed limits",
+   "text": "The top speed of the joints is not measured, so a share of it is not yet a speed.",
+   "blocks": "nothing",
+   "closed_by": "live_test"
+  },
+  {
+   "id": "wheel_size",
+   "kind": "calibration_required",
+   "about": "base.wheel_radius and base.track_width",
+   "text": "The wheel is not chosen. Its radius and the distance between left and right must be measured by driving a square and turning ten times.",
+   "blocks": "nothing",
+   "closed_by": "live_test",
+   "hint": "The CAD has 100 mm wheels."
+  },
+  {
+   "id": "gripper_timeout",
+   "kind": "calibration_required",
+   "about": "join.command_inputs.gripper",
+   "text": "The gripper command has no timeout. The jaws finish the last goal and keep their force. A test must show it.",
+   "blocks": "nothing",
+   "closed_by": "live_test"
+  },
+  {
+   "id": "lens_values",
+   "kind": "calibration_required",
+   "about": "wrist_camera.intrinsics",
+   "text": "The lens values and the view from top to bottom are not known. They are read from the camera's own topic at the join.",
+   "blocks": "nothing",
+   "closed_by": "live_test"
+  },
+  {
+   "id": "radio_address",
+   "kind": "calibration_required",
+   "about": "join.mac",
+   "text": "The hardware address of the Wi-Fi radio is not known. The robot's Wi-Fi password and fixed address hang on it, so it cannot join before a person has read it.",
+   "blocks": "nothing",
+   "closed_by": "person"
+  }
+ ],
+ "cannot": [
+  "See colour. Only the drone can say that a box is red.",
+  "Move sideways.",
+  "Move the arm while the base drives.",
+  "Drive while the arm is not folded."
+ ],
+ "body_prompt": "You are rover-01, a wheeled base with a four-joint arm and two jaws. You have a 3D LiDAR and a gray wrist camera, so you never judge colour. You turn on the spot and cannot move sideways. Fold the arm before you drive, and stand still before you move the arm. The jaws take a box from above. They stay closed on every stop.",
+ "motion_card": [],
+ "worked_examples": []
+}

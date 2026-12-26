@@ -1,0 +1,64 @@
+{
+ "id": "mdd20a",
+ "name": "Cytron MDD20A motor driver",
+ "short": "Motor driver",
+ "count": 4,
+ "on": [{"robot": "rover", "count": 2}, {"robot": "mule", "count": 2}],
+ "versions": [
+  {
+   "id": "mdd20a",
+   "name": "MDD20A",
+   "links": [
+    {
+     "title": "Cytron MDD20A datasheet, Rev 1.0, July 2020 (Farnell copy)",
+     "kind": "data sheet",
+     "url": "https://www.farnell.com/datasheets/4726006.pdf",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "Cytron MDD20A datasheet, same Rev 1.0 (Kamami copy)",
+     "kind": "data sheet",
+     "url": "https://download.kamami.pl/p587223-MDD20A%20Datasheet.pdf",
+     "opened": "2026-12-25"
+    }
+   ],
+   "key": [
+    ["Holes", "4 × Ø3.0 on 73.66 × 83.82 mm", "verified"],
+    ["Screw", "M2.5 × 6 into 10 mm standoffs", "inferred"],
+    ["Board height", "measure it", "measure"],
+    ["Big terminals, from top", "M1A M1B VB+ VB− M2A M2B", "verified"],
+    ["Battery on VB+ and VB−", "6 to 30 V, never swap + and −", "verified"],
+    ["Signal terminals", "DIR1 PWM1 DIR2 PWM2 GND GND", "verified"],
+    ["Fuse and battery wire", "25 A blade fuse, 14 AWG", "inferred"],
+    ["Test buttons", "Run the motor at full speed", "verified"]
+   ],
+   "drawings": [
+    {
+     "title": "Board seen from above (the side with the terminals), screws go in from this side",
+     "shapes": [
+      {"t": "rect", "x": -39.37, "y": -44.45, "w": 78.74, "h": 88.9, "k": "body", "label": "Board 78.74 × 88.90"},
+      {"t": "rect", "x": -37.3, "y": -29.6, "w": 18.1, "h": 58.9, "k": "connector", "label": "Power and motor terminals (6)"},
+      {"t": "rect", "x": 30.6, "y": 7.6, "w": 8.3, "h": 30.3, "k": "connector", "label": "Signal terminal (6)"},
+      {"t": "rect", "x": 23.8, "y": -33.5, "w": 15.0, "h": 15.1, "k": "keepout", "label": "Test buttons (run a motor at full speed)"}
+     ],
+     "holes": [
+      {"x": -36.83, "y": -41.91, "d": 3.0, "kind": "through"},
+      {"x": -36.83, "y": 41.91, "d": 3.0, "kind": "through"},
+      {"x": 36.83, "y": -41.91, "d": 3.0, "kind": "through"},
+      {"x": 36.83, "y": 41.91, "d": 3.0, "kind": "through"}
+     ],
+     "dims": [
+      {"a": [-39.37, 49.45], "b": [39.37, 49.45], "text": "78.74", "side": "top"},
+      {"a": [-44.37, -44.45], "b": [-44.37, 44.45], "text": "88.90", "side": "left"},
+      {"a": [-36.83, -49.45], "b": [36.83, -49.45], "text": "73.66", "side": "bottom"},
+      {"a": [44.37, -41.91], "b": [44.37, 41.91], "text": "83.82", "side": "right"},
+      {"circle": [36.83, 41.91, 3.0], "text": "Ø3.0"}
+     ],
+     "note": "The holes are exact. Terminals and buttons are drawn roughly.",
+     "state": "verified",
+     "src": "https://www.farnell.com/datasheets/4726006.pdf"
+    }
+   ]
+  }
+ ]
+}

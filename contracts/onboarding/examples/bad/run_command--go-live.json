@@ -1,0 +1,6 @@
+{
+ "schema": "hive.run_command/v1",
+ "command": "go_live",
+ "setup_id": "with_arm",
+ "by": "Maya"
+}

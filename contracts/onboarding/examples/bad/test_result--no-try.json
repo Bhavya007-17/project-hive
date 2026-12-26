@@ -1,0 +1,27 @@
+{
+ "schema": "hive.test_result/v1",
+ "run_id": "c7",
+ "test_id": "base_motion",
+ "robot_id": "rover-01",
+ "result": "passed",
+ "ended_at": 1805000420,
+ "watcher": "Leo",
+ "recording": "onboarding/c7/base_motion-1.mcap",
+ "measured": [
+  {
+   "about": "base.stop_distance",
+   "value": 0.06,
+   "unit": "m",
+   "test_id": "base_motion",
+   "source": {
+    "kind": "measured",
+    "run_id": "c7",
+    "captured_at": 1805000400,
+    "fit_error": 0.01
+   },
+   "rests_on": [
+    "lidar.mount_pose"
+   ]
+  }
+ ]
+}

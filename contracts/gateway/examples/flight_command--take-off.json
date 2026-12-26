@@ -1,0 +1,9 @@
+{
+ "schema": "hive.flight_command/v1",
+ "action_id": "fly-0001",
+ "attempt_id": "m12.r1.t1.a1",
+ "grant_id": "motion-51",
+ "kind": "take_off",
+ "height_m": 1.5,
+ "max_time_s": 15
+}

@@ -1,0 +1,16 @@
+[
+ {
+  "name": "/hive/executive/events",
+  "kind": "topic",
+  "type": "std_msgs/msg/String",
+  "bus": "42",
+  "qos": "reliable, transient local, depth 1000",
+  "from": "executive.log",
+  "to": [
+   "perception.record"
+  ],
+  "what": "Every row of the mission log as JSON (hive.log_event/v1), so that the recording holds the plan beside the sensor data.",
+  "label": "draft",
+  "src": "07-executive/tracks/X5-stop-resume-abort.md:236-275"
+ }
+]

@@ -1,0 +1,27 @@
+{
+ "schema": "hive.drift_report/v1",
+ "robot_id": "rover-01",
+ "version": 2,
+ "found_at": 1805500000,
+ "changes": [
+  {
+   "kind": "input_changed",
+   "what": "config/arm.yaml",
+   "approved": "sha256:ddf7ff5ebd9d66ce161466c1c0262430fa04de32b0e420ee3f489e2e2112e386",
+   "now": "sha256:69ced9de1ed5714dd474114cf93abf744c2fc5e0e84d23a0e51cf91c3f3f6442"
+  }
+ ],
+ "stale_facts": [
+  "arm.joint1.velocity_limit"
+ ],
+ "paused": [
+  {
+   "skill": "pick",
+   "fact_id": "arm.joint1.velocity_limit"
+  },
+  {
+   "skill": "place",
+   "fact_id": "arm.joint1.velocity_limit"
+  }
+ ]
+}

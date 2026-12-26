@@ -1,0 +1,293 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.skill_card/v1",
+ "title": "Skill card",
+ "description": "What one skill of this robot does, needs and proves. The Executive plans with it, and the agent builds its tool from it.",
+ "x-carrier": "inside hive.package/v1",
+ "x-from": [
+  "composer.configure",
+  "onboard.tighten"
+ ],
+ "x-to": [
+  "composer.agent-package"
+ ],
+ "x-label": "draft",
+ "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:224-265",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "skill",
+  "state",
+  "description",
+  "params",
+  "before",
+  "during",
+  "after",
+  "body_conditions",
+  "needs_streams",
+  "proof_streams",
+  "motion_class",
+  "needs_motion_grant",
+  "contact",
+  "resources",
+  "limits",
+  "retry_ways"
+ ],
+ "properties": {
+  "skill": {
+   "type": "string",
+   "x-list": "package:skill",
+   "description": "Name of the skill.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:224-242"
+  },
+  "state": {
+   "type": "string",
+   "x-list": "package:skill_state",
+   "description": "Where it stands. The Executive plans only with \"tested\".",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:224-242"
+  },
+  "description": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 300,
+   "description": "What it does, in words for the agent's model.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1279-1287"
+  },
+  "params": {
+   "type": "object",
+   "description": "JSON Schema of the arguments. The agent's tool and the check of a goal both use it.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1279-1287",
+   "x-note": "It holds a JSON Schema, so its keys are those of JSON Schema."
+  },
+  "param_examples": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "x-note": "Arguments that fit params."
+   },
+   "description": "One or two good calls, shown to the model.",
+   "x-label": "draft",
+   "x-src": "06-instance-agent/report.md:430"
+  },
+  "before": {
+   "type": "array",
+   "items": {
+    "$ref": "/hive.check/v1"
+   },
+   "description": "What must be true before it starts; the Executive checks it. A word in curly brackets is an argument of the call.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:243-250"
+  },
+  "during": {
+   "type": "array",
+   "items": {
+    "$ref": "/hive.check/v1"
+   },
+   "description": "What must stay true while it runs. When it breaks, the robot holds and reports.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:243-250"
+  },
+  "after": {
+   "type": "array",
+   "items": {
+    "$ref": "/hive.check/v1"
+   },
+   "description": "What is true when it worked. Each check names who proves it: this robot, or an observer.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:243-250"
+  },
+  "body_conditions": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "x-list": "package:body_condition"
+   },
+   "description": "Conditions of the body itself. Only the agent checks them.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:224-242"
+  },
+  "needs_streams": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^[a-z][a-z0-9_.]*$"
+   },
+   "description": "Streams that must be fresh before and during the skill.",
+   "x-label": "draft",
+   "x-src": "06-instance-agent/report.md:430"
+  },
+  "proof_streams": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^[a-z][a-z0-9_.]*$"
+   },
+   "description": "Own streams that prove what this robot can prove itself.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:224-242"
+  },
+  "motion_class": {
+   "type": "string",
+   "x-list": "package:motion_class",
+   "description": "What moves.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:251-258"
+  },
+  "needs_motion_grant": {
+   "type": "boolean",
+   "description": "True when the task must hold the one right to move.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:251-258"
+  },
+  "contact": {
+   "type": "boolean",
+   "description": "True when it touches a thing on purpose. A question about it goes to a person.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:224-242"
+  },
+  "resources": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "x-list": "executive:shared_resource"
+   },
+   "description": "Shared things it needs a grant for, besides the right to move.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:224-242"
+  },
+  "timeout_s": {
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "description": "After this time the agent stops it. Left out while a gap says that nobody measured it.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:224-242"
+  },
+  "expected_s": {
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "description": "Usual time from the onboarding tests. The plan shows it.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:224-242"
+  },
+  "settle_s": {
+   "type": "number",
+   "minimum": 0,
+   "description": "Wait after the end before a look counts as proof. Left out until measured.",
+   "x-label": "draft",
+   "x-src": "../plan/flow/_text/composer.md:510-540"
+  },
+  "limits": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^[a-z][a-z0-9_.]*$"
+   },
+   "description": "Rows of the limits table that hold for it.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:224-242"
+  },
+  "retry_ways": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "way",
+     "bins"
+    ],
+    "properties": {
+     "way": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.]*$",
+      "description": "Short name of the approach, such as other_face.",
+      "x-label": "draft",
+      "x-src": "06-instance-agent/report.md:430"
+     },
+     "after": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "x-list": "executive:reason_code"
+      },
+      "minItems": 1,
+      "description": "Reasons for which it is on the menu. Left out: for every reason that allows a new try.",
+      "x-label": "draft",
+      "x-src": "06-instance-agent/report.md:430"
+     },
+     "bins": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "param"
+       ],
+       "properties": {
+        "param": {
+         "type": "string",
+         "pattern": "^[a-z][a-z0-9_.]*$",
+         "description": "The setting that is compared.",
+         "x-label": "draft",
+         "x-src": "06-instance-agent/tracks/T40-search-retry.md:96"
+        },
+        "size": {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "description": "Two tries that differ by less count as the same, in the unit of the name. Left out for a choice between words, or while a gap says it is not set.",
+         "x-label": "draft",
+         "x-src": "06-instance-agent/tracks/T40-search-retry.md:80"
+        }
+       }
+      },
+      "description": "The rough settings that make two tries the same or not.",
+      "x-label": "draft",
+      "x-src": "06-instance-agent/tracks/T40-search-retry.md:96"
+     }
+    }
+   },
+   "description": "The approaches the agent may still try. Two failures use up one setting, three used-up settings in a row use up the approach.",
+   "x-label": "draft",
+   "x-src": "06-instance-agent/report.md:430"
+  }
+ },
+ "dependentSchemas": {
+  "motion_class": {
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "motion_class": {
+        "enum": [
+         "base",
+         "arm",
+         "flight_transit"
+        ]
+       }
+      },
+      "required": [
+       "motion_class"
+      ]
+     },
+     "then": {
+      "properties": {
+       "needs_motion_grant": {
+        "const": true
+       }
+      }
+     },
+     "else": {
+      "properties": {
+       "needs_motion_grant": {
+        "const": false
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}

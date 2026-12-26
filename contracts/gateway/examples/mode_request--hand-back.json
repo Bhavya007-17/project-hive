@@ -1,0 +1,5 @@
+{
+ "schema": "hive.mode_request/v1",
+ "mode": "agent",
+ "by": "Sam"
+}

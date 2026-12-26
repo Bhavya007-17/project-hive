@@ -1,0 +1,342 @@
+{
+ "area": "models",
+ "blocks": [
+  {
+   "id": "models.choose",
+   "kind": "decision",
+   "title": "How a model is tested and chosen",
+   "line": "Same test for every candidate; a person picks one model for each job.",
+   "todo": [
+    "Write the test questions and the scoring",
+    "Run nine small calls on ARC, then the big test",
+    "Let a person pick one model per job",
+    "Repeat 3 fixed test steps at every session start"
+   ],
+   "pending": ["Test set for the planner", "Campus cluster project from the professor"],
+   "tools": [
+    {"name": "Inspect AI", "repo": "https://github.com/UKGovernmentBEIS/inspect_ai"},
+    {"name": "Pydantic AI", "repo": "https://github.com/pydantic/pydantic-ai"}
+   ]
+  },
+  {
+   "id": "models.keys",
+   "kind": "store",
+   "title": "Keys for the model services",
+   "line": "Where the secret keys live, and which program gets a copy.",
+   "todo": ["Never share the ARC key or put it in the code", "Never make a new ARC key, it cancels the old one", "Give each service a private copy at start"],
+   "pending": ["First calls to both services from campus"],
+   "tools": [
+    {"name": "systemd LoadCredential", "repo": "https://github.com/systemd/systemd"},
+    {"name": "Python asyncio", "repo": "https://github.com/python/cpython"}
+   ]
+  },
+  {
+   "id": "models.slots",
+   "kind": "service",
+   "title": "One model per job, limits in code",
+   "line": "Every Hive program calls its models through one shared client.",
+   "todo": []
+  },
+  {
+   "id": "models.decide",
+   "kind": "service",
+   "title": "Decide and look",
+   "line": "One campus model picks each robot step and reads its camera pictures.",
+   "todo": [
+    "Call the campus model and stream the answer",
+    "Check every answer against the robot's limits",
+    "Show a slow step after 90 s, cancel after 3 min",
+    "Ask once more, then hold the robot"
+   ],
+   "pending": ["Speed test on ARC", "ARC test with tool calls and pictures"],
+   "tools": [
+    {"name": "Pydantic AI", "repo": "https://github.com/pydantic/pydantic-ai"},
+    {"name": "OpenAI Python SDK", "repo": "https://github.com/openai/openai-python"},
+    {"name": "Python asyncio", "repo": "https://github.com/python/cpython"}
+   ]
+  },
+  {
+   "id": "models.veto",
+   "kind": "service",
+   "title": "Veto judge",
+   "line": "A small fast campus model that can only say no at key moments.",
+   "todo": [
+    "Write one yes-or-no question per check",
+    "Send the question and fresh pictures to d3-mini",
+    "Look again on the first no, block on the second",
+    "Never count a yes or a missing answer as proof"
+   ],
+   "pending": ["About 50 labeled pictures per check", "Score limits for our cameras"],
+   "tools": [{"name": "d3-mini", "repo": "https://github.com/vllm-project/semantic-router"}, {"name": "HTTPX", "repo": "https://github.com/encode/httpx"}]
+  },
+  {
+   "id": "models.done-judge",
+   "kind": "service",
+   "title": "Judge at done",
+   "line": "A model from another maker checks the claim that a whole task is done.",
+   "todo": [
+    "Run this check last, after sensors and veto judge",
+    "Ask GPT-6 Sol if anything speaks against \"done\"",
+    "Make the robot look again on a no",
+    "Check the drone only after it has landed"
+   ],
+   "pending": ["First HokieAI call with two pictures"],
+   "tools": [{"name": "Pydantic AI", "repo": "https://github.com/pydantic/pydantic-ai"}]
+  },
+  {
+   "id": "models.planner",
+   "kind": "service",
+   "title": "Mission planner",
+   "line": "The campus model that turns one goal into a plan of tasks.",
+   "todo": [],
+   "tools": [{"name": "gpt-oss-120b", "repo": "https://github.com/openai/gpt-oss"}, {"name": "HTTPX", "repo": "https://github.com/encode/httpx"}]
+  },
+  {
+   "id": "models.composer",
+   "kind": "service",
+   "title": "Code readers in the Composer",
+   "line": "Models that read a robot's code, check each other and write its prompt.",
+   "todo": [
+    "Scan for secrets before any model sees the code",
+    "Drop every fact without a quote from the code",
+    "Check each fact with a model from another maker",
+    "Draft the robot's prompt, let a person approve it"
+   ],
+   "pending": ["Test on real robot code"],
+   "tools": [
+    {"name": "Pydantic AI", "repo": "https://github.com/pydantic/pydantic-ai"},
+    {"name": "Tree-sitter", "repo": "https://github.com/tree-sitter/tree-sitter"},
+    {"name": "rosdep and rosdistro", "repo": "https://github.com/ros-infrastructure/rosdep"},
+    {"name": "Betterleaks", "repo": "https://github.com/betterleaks/betterleaks"},
+    {"name": "ast-grep", "repo": "https://github.com/ast-grep/ast-grep"}
+   ]
+  },
+  {
+   "id": "models.resident",
+   "kind": "service",
+   "title": "Always-loaded vision filters",
+   "line": "Two small vision models and simple filters, kept ready on the desktop.",
+   "todo": [
+    "Build the plain filters for the first demo",
+    "Write down what each filter can and cannot claim",
+    "Set the red range from photos of our red box",
+    "Then add OmDet-Turbo and SAM 2.1-small"
+   ],
+   "pending": ["At least 40 real lab photos", "Speed test on the RTX 3060"],
+   "tools": [
+    {"name": "OmDet-Turbo Swin-T", "repo": "https://github.com/om-ai-lab/OmDet"},
+    {"name": "SAM 2.1-small", "repo": "https://github.com/facebookresearch/sam2"},
+    {"name": "Transformers", "repo": "https://github.com/huggingface/transformers"},
+    {"name": "PyTorch", "repo": "https://github.com/pytorch/pytorch"},
+    {"name": "OpenCV: red color test and Canny edges", "repo": "https://github.com/opencv/opencv"},
+    {"name": "Open3D: plane and box finders", "repo": "https://github.com/isl-org/Open3D"},
+    {"name": "Patchwork++", "repo": "https://github.com/url-kaist/patchwork-plusplus"},
+    {"name": "laser_segmentation", "repo": "https://github.com/ajtudela/laser_segmentation"},
+    {"name": "jsonschema", "repo": "https://github.com/python-jsonschema/jsonschema"},
+    {"name": "PCL (Point Cloud Library)", "repo": "https://github.com/PointCloudLibrary/pcl"},
+    {"name": "net:cal", "repo": "https://github.com/EFS-OpenSource/calibration-framework"}
+   ]
+  },
+  {
+   "id": "models.on-demand",
+   "kind": "service",
+   "title": "On-demand vision models",
+   "line": "Bigger vision models, called only when the small filters are not enough.",
+   "todo": [
+    "Keep Gemini off until consent is on record",
+    "Turn Gemini's points into pixels, y comes first",
+    "Load MapAnything's Apache weights, not the default",
+    "Don't run big models on Bhavya's laptop"
+   ],
+   "pending": ["Consent of the people in the lab", "Campus cluster project from the professor"],
+   "tools": [
+    {"name": "Google Gen AI SDK", "repo": "https://github.com/googleapis/python-genai"},
+    {"name": "LocateAnything-3B", "repo": "https://github.com/NVlabs/Eagle"},
+    {"name": "MapAnything (Apache version)", "repo": "https://github.com/facebookresearch/map-anything"}
+   ]
+  },
+  {
+   "id": "models.planner-test",
+   "kind": "step",
+   "title": "Test set for the planner",
+   "line": "Example goals with the plans we expect, and a checker that scores a model.",
+   "todo": ["Write easy, long, unclear and impossible goals", "Write code that scores each plan", "Score every goal by hand once and compare"],
+   "tools": [
+    {"name": "Inspect AI", "repo": "https://github.com/UKGovernmentBEIS/inspect_ai"},
+    {"name": "Pydantic AI", "repo": "https://github.com/pydantic/pydantic-ai"}
+   ]
+  }
+ ],
+ "arrows": [
+  {
+   "from": "models.choose",
+   "to": "models.decide",
+   "label": "fills the deciding slot of",
+   "kind": "main",
+   "how": "one pinned model per slot in the settings, picked by a person"
+  },
+  {
+   "from": "models.choose",
+   "to": "models.veto",
+   "label": "fills the veto slot of",
+   "kind": "main",
+   "how": "one pinned model per slot in the settings, picked by a person"
+  },
+  {
+   "from": "models.choose",
+   "to": "models.done-judge",
+   "label": "fills the last-check slot of",
+   "kind": "main",
+   "how": "one pinned model per slot in the settings, picked by a person"
+  },
+  {
+   "from": "models.choose",
+   "to": "models.planner",
+   "label": "fills the planning slot of",
+   "kind": "main",
+   "how": "one pinned model per slot in the settings, picked by a person"
+  },
+  {
+   "from": "models.choose",
+   "to": "models.composer",
+   "label": "fills the three reading slots of",
+   "kind": "main",
+   "how": "one pinned model per slot in the settings, picked by a person"
+  },
+  {
+   "from": "models.choose",
+   "to": "models.resident",
+   "label": "picks the filters for",
+   "kind": "main",
+   "how": "one pinned model per slot in the settings, picked by a person"
+  },
+  {
+   "from": "models.choose",
+   "to": "models.on-demand",
+   "label": "picks the big models for",
+   "kind": "main",
+   "how": "one pinned model per slot in the settings, picked by a person"
+  },
+  {
+   "from": "models.keys",
+   "to": "models.done-judge",
+   "label": "gives the HokieAI key to",
+   "kind": "data",
+   "how": "LoadCredential puts a private copy of the key in the service's own folder"
+  },
+  {
+   "from": "models.keys",
+   "to": "models.on-demand",
+   "label": "gives the key and consent to",
+   "kind": "data",
+   "how": "LoadCredential puts a private copy of the key in the service's own folder"
+  },
+  {
+   "from": "models.keys",
+   "to": "models.composer",
+   "label": "gives the reader keys to",
+   "kind": "data",
+   "how": "LoadCredential puts a private copy of the key in the service's own folder"
+  },
+  {"from": "models.choose", "to": "app.models", "label": "models that fit, or none passes", "kind": "main", "how": "HTTP from /api/exec/llm/slots"},
+  {
+   "from": "models.composer",
+   "to": "composer.agent-package",
+   "label": "writes the body prompt",
+   "kind": "data",
+   "how": "HTTPS call to the campus service, model DeepSeek-V4.1-Flash"
+  },
+  {
+   "from": "models.composer",
+   "to": "composer.check-quotes",
+   "label": "the checker, another maker",
+   "kind": "data",
+   "how": "HTTPS call to the campus service, model GLM-5.3"
+  },
+  {
+   "from": "models.composer",
+   "to": "composer.fill-gaps",
+   "label": "the code reader model",
+   "kind": "data",
+   "how": "HTTPS to the campus service, model DeepSeek-V4.1-Flash; list, read and search tools only"
+  },
+  {
+   "from": "models.composer",
+   "to": "composer.match",
+   "label": "two different models",
+   "kind": "data",
+   "how": "One HTTPS call to each of the two campus models"
+  },
+  {
+   "from": "models.decide",
+   "to": "agent.decide",
+   "label": "chosen model",
+   "kind": "data",
+   "how": "The tool call comes back in the stream and is checked against its schema."
+  },
+  {
+   "from": "models.done-judge",
+   "to": "agent.judge",
+   "label": "model for the done check",
+   "kind": "data",
+   "how": "HTTPS call to HokieAI, one per done claim"
+  },
+  {
+   "from": "models.keys",
+   "to": "agent.decide",
+   "label": "key and settings",
+   "kind": "data",
+   "how": "LoadCredential gives the agent a private copy of the key file"
+  },
+  {
+   "from": "models.keys",
+   "to": "app.models",
+   "label": "key present or missing",
+   "kind": "data",
+   "how": "HTTP from /api/exec/llm/slots; never the key itself"
+  },
+  {"from": "models.keys", "to": "network.campus", "label": "gives the key and limits to", "kind": "data", "how": "LoadCredential=arc_key"},
+  {
+   "from": "models.on-demand",
+   "to": "perception.on-demand",
+   "label": "big models, one call at a time",
+   "kind": "data",
+   "how": "Used for Gemini only, and only after consent."
+  },
+  {
+   "from": "models.planner",
+   "to": "executive.hand-up",
+   "label": "suggests a harmless choice",
+   "kind": "data",
+   "how": "HTTPS answer from llm-api.arc.vt.edu/api/v1"
+  },
+  {
+   "from": "models.planner",
+   "to": "executive.plan",
+   "label": "returns the plan as JSON",
+   "kind": "main",
+   "how": "HTTPS to llm-api.arc.vt.edu/api/v1/chat/completions, 60 s timeout"
+  },
+  {
+   "from": "models.resident",
+   "to": "perception.detect",
+   "label": "always-loaded filters",
+   "kind": "data",
+   "how": "One filter server loads both models and answers calls from the perception code."
+  },
+  {"from": "models.veto", "to": "agent.judge", "label": "veto model", "kind": "data", "how": "HTTPS POST to the ARC address /api/v1/systemone"},
+  {
+   "from": "models.composer",
+   "to": "composer.doc-hints",
+   "label": "the reader model",
+   "kind": "data",
+   "how": "HTTPS call to the campus service, model DeepSeek-V4.1-Flash"
+  },
+  {"from": "models.planner", "to": "models.planner-test", "label": "plans to mark", "kind": "data"},
+  {"from": "models.planner-test", "to": "models.choose", "label": "scores", "kind": "main"},
+  {"from": "models.choose", "to": "models.slots", "label": "fills the slots of", "kind": "main"},
+  {"from": "models.keys", "to": "models.slots", "label": "key for each service", "kind": "data"},
+  {"from": "models.slots", "to": "models.planner", "label": "calls the model for", "kind": "main"},
+  {"from": "models.slots", "to": "app.models", "label": "one model per job", "kind": "data"}
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "kind": "unsure",
+ "question": "which_object",
+ "words": "Two boxes fit the place of box_17. Which one is red?",
+ "about": [
+  "box_17",
+  "box_19"
+ ],
+ "tried": [
+  {
+   "approach": "Looked again from the left",
+   "reason": "UNRESOLVED_UNCERTAINTY",
+   "observation_ids": [
+    "o8846"
+   ]
+  }
+ ],
+ "known": [
+  "Both boxes have the right size."
+ ],
+ "missing": [
+  "The color. My camera sees only gray."
+ ],
+ "irreversible_next": true,
+ "suggestion": "A look by the drone."
+}

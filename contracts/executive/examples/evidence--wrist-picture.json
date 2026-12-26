@@ -1,0 +1,7 @@
+{
+ "observation_id": "o8851",
+ "robot_id": "rover-01",
+ "sensor": "wrist_camera",
+ "captured_at": 1797600842.3,
+ "has_picture": true
+}

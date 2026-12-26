@@ -1,0 +1,195 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.hand_up/v1",
+ "title": "What an agent hands up",
+ "description": "Goes with a failure or with \"I am not sure\". It says what was tried, what is known and what is missing, so that code can settle most cases without a person.",
+ "x-from": [
+  "agent.unsure"
+ ],
+ "x-to": [
+  "executive.hand-up"
+ ],
+ "x-carrier": "inside hive.status/v1",
+ "x-label": "decided",
+ "x-src": "00-network/report.md:566-569",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "kind",
+  "words",
+  "tried",
+  "irreversible_next"
+ ],
+ "properties": {
+  "kind": {
+   "type": "string",
+   "x-list": "executive:hand_up_kind",
+   "description": "What the agent wants.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:567-569"
+  },
+  "question": {
+   "type": "string",
+   "x-list": "executive:question_kind",
+   "description": "What it asks. The list says who settles it.",
+   "x-label": "proposed",
+   "x-why": "Without a closed word, code cannot tell a question it may settle from one for the lead."
+  },
+  "words": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 400,
+   "description": "The question or the failure in plain words for the lead.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:56"
+  },
+  "about": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^(\\{[a-z_]+\\}|M-[a-z-]+|[a-z]+-[0-9]{2}(/[a-z_]+)?|[a-z][a-z0-9_]*(\\.[a-z0-9_]+)?|arena-rules@[0-9]+)$"
+   },
+   "description": "Ids it is about, for example two boxes that both fit.",
+   "x-label": "proposed",
+   "x-why": "The Executive needs the ids to send a look at the right place."
+  },
+  "tried": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "approach",
+     "reason"
+    ],
+    "properties": {
+     "approach": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "description": "What was tried, in a few words.",
+      "x-label": "draft",
+      "x-src": "06-instance-agent/tracks/T9-retry.md:95"
+     },
+     "reason": {
+      "type": "string",
+      "x-list": "executive:reason_code",
+      "description": "Why it did not work.",
+      "x-label": "draft",
+      "x-src": "06-instance-agent/tracks/T9-retry.md:95"
+     },
+     "observation_ids": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^o[0-9]+$"
+      },
+      "description": "What was seen afterwards.",
+      "x-label": "draft",
+      "x-src": "06-instance-agent/tracks/T9-retry.md:95"
+     }
+    }
+   },
+   "maxItems": 9,
+   "description": "What was tried. Empty when nothing was.",
+   "x-label": "draft",
+   "x-src": "06-instance-agent/tracks/T9-retry.md:95"
+  },
+  "known": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 160
+   },
+   "maxItems": 6,
+   "description": "What the robot is sure of.",
+   "x-label": "draft",
+   "x-src": "06-instance-agent/tracks/T9-retry.md:96"
+  },
+  "missing": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 160
+   },
+   "maxItems": 6,
+   "description": "What it could not tell.",
+   "x-label": "draft",
+   "x-src": "06-instance-agent/tracks/T9-retry.md:96"
+  },
+  "irreversible_next": {
+   "type": "boolean",
+   "description": "True when a grasp, a release or a place would come next. Then no model may answer.",
+   "x-label": "draft",
+   "x-src": "07-executive/report.md:506"
+  },
+  "resource": {
+   "type": "string",
+   "x-list": "executive:shared_resource",
+   "description": "The right it waits for.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:569"
+  },
+  "suggestion": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200,
+   "description": "What might help, for example a look by the drone.",
+   "x-label": "draft",
+   "x-src": "06-instance-agent/tracks/T9-retry.md:97"
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "retriable",
+       "unsure"
+      ],
+      "description": "What the agent wants.",
+      "x-label": "decided",
+      "x-src": "00-network/report.md:567-569"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "required": [
+     "question"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "awaiting_grant"
+      ],
+      "description": "What the agent wants.",
+      "x-label": "decided",
+      "x-src": "00-network/report.md:567-569"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "required": [
+     "resource"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+{
+ "schema": "hive.lease_request/v1",
+ "request_id": "req-c114",
+ "robot_id": "mule-01",
+ "holder": "composer:calibration:mule-01",
+ "operator_name": "Sam"
+}

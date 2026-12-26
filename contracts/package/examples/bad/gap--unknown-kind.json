@@ -1,0 +1,9 @@
+{
+ "id": "lidar_mount",
+ "kind": "not_sure",
+ "about": "lidar.mount_pose",
+ "text": "Where the LiDAR sits must be measured from the floor and from motion.",
+ "blocks": "nothing",
+ "closed_by": "live_test",
+ "hint": "The plan: tilted 0.785 rad forward, 0.20 to 0.25 m above the floor (a guess)."
+}

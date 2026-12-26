@@ -1,0 +1,51 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.move_permit/v1",
+ "title": "Permit to move",
+ "description": "Keeps motion open while its holder is alive and holds the right to move. Sent every second. When it runs out, the gateway cancels the motion; it does not close the latch.",
+ "x-carrier": "PUT /v1/permit",
+ "x-from": [
+  "agent.reflex",
+  "onboard.motion-tests"
+ ],
+ "x-to": [
+  "network.gateway"
+ ],
+ "x-label": "proposed",
+ "x-why": "The review rule \"motion passes only while the agent sends its heartbeat and holds the right to move\" needs a message.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "schema": {
+   "const": "hive.move_permit/v1"
+  },
+  "holder": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Who keeps the motion open: agent:<robot> or composer:calibration:<robot>. It must fit the mode. This is the program, not the attempt that \"holder\" of hive.grant/v1 names.",
+   "x-label": "proposed",
+   "x-why": "The gateway must know whose motion it lets through."
+  },
+  "grant_id": {
+   "type": "string",
+   "minLength": 1,
+   "description": "The motion grant from the Executive.",
+   "x-label": "proposed",
+   "x-why": "Ties motion to the one-mover rule.",
+   "pattern": "^(motion|mule_deck)-[0-9]+$"
+  },
+  "until_mono_s": {
+   "type": "number",
+   "minimum": 0,
+   "description": "End of the permit on the desktop's steady clock. Never later than \"expires_mono_s\" of the grant. The gateway cuts it to 3 s from now. An earlier time ends it.",
+   "x-label": "proposed",
+   "x-why": "3 s is the age at which the Executive calls an agent silent."
+  }
+ },
+ "required": [
+  "schema",
+  "holder",
+  "grant_id",
+  "until_mono_s"
+ ]
+}

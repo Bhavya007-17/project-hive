@@ -1,0 +1,36 @@
+{
+ "area": "pages",
+ "blocks": [
+  {
+   "id": "pages.schemas",
+   "kind": "store",
+   "title": "Shared pages",
+   "line": "One written format for every message between two programs, with good and bad examples.",
+   "todo": [],
+   "tools": [
+    {"name": "JSON Schema", "repo": "https://github.com/json-schema-org/json-schema-spec"},
+    {"name": "Ajv", "repo": "https://github.com/ajv-validator/ajv"},
+    {"name": "jsonschema", "repo": "https://github.com/python-jsonschema/jsonschema"}
+   ]
+  },
+  {
+   "id": "pages.mission",
+   "kind": "store",
+   "title": "One whole mission as messages",
+   "line": "Every message of a good mission in order, and 13 ways in which a mission can go wrong.",
+   "todo": []
+  },
+  {
+   "id": "pages.ros",
+   "kind": "store",
+   "title": "ROS 2 messages of Hive",
+   "line": "The package hive_interfaces with 27 messages and services for the Hive bus.",
+   "todo": [],
+   "tools": [{"name": "ROS 2 Jazzy", "repo": "https://github.com/ros2/ros2"}]
+  }
+ ],
+ "arrows": [
+  {"from": "pages.schemas", "to": "pages.mission", "label": "formats", "kind": "main"},
+  {"from": "pages.schemas", "to": "pages.ros", "label": "the same names and numbers", "kind": "data"}
+ ]
+}

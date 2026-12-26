@@ -1,0 +1,70 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.session/v1",
+ "title": "Session",
+ "description": "The Executive tells an agent where things stand: after every new connection, and whenever the mission is suspended or goes on. While suspended, the agent holds and takes no goal.",
+ "x-from": [
+  "executive.send"
+ ],
+ "x-to": [
+  "agent.accept"
+ ],
+ "x-carrier": "PUT /v1/session",
+ "x-label": "decided",
+ "x-src": "00-network/report.md:553",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "robot_id",
+  "executive_epoch",
+  "mission_epoch",
+  "suspended"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.session/v1"
+  },
+  "robot_id": {
+   "type": "string",
+   "pattern": "^[a-z]+-[0-9]{2}$",
+   "description": "The robot whose agent this is for. An agent of another robot refuses it.",
+   "x-label": "proposed",
+   "x-why": "The three messages of one round were equal, so neither the log nor an agent behind a wrong port could tell them apart."
+  },
+  "executive_epoch": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9_-]{4,64}$",
+   "description": "New at every start of the Executive.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:553"
+  },
+  "mission_id": {
+   "type": "string",
+   "pattern": "^m[0-9]+$",
+   "description": "The open mission. Left out when there is none.",
+   "x-label": "draft",
+   "x-src": "07-executive/report.md:826"
+  },
+  "mission_epoch": {
+   "type": "integer",
+   "minimum": 0,
+   "description": "Goes up with every suspend. 0 when there is no mission.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:553"
+  },
+  "expected_attempt_id": {
+   "type": "string",
+   "pattern": "^m[0-9]+\\.r[0-9]+\\.t[0-9]+\\.a[0-9]+$",
+   "description": "The attempt the Executive holds for live. An agent with another live attempt cancels it. Left out: the Executive expects none, so any live attempt is cancelled.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:553"
+  },
+  "suspended": {
+   "type": "boolean",
+   "description": "True: hold, and take no goal.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:553"
+  }
+ }
+}

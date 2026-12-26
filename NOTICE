@@ -1,0 +1,14 @@
+Project Hive
+Copyright 2026 the Project Hive contributors (CRO Labs at Virginia Tech)
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Parts made by others that are copied into this repository are listed below.
+Each entry names the folder, the project, its link, its version and its license.
+A part that is only installed or downloaded by a build is not listed here;
+it is named in the README file of the folder that uses it.
+
+site/fonts
+  B612 (regular and bold), version 1.008
+  https://github.com/polarsys/b612
+  SIL Open Font License 1.1, its text is in site/fonts/OFL.txt

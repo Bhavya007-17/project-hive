@@ -1,0 +1,149 @@
+{
+ "skill": "throw",
+ "state": "blocked",
+ "description": "Set the held box on a surface, open the jaws, move the arm back and leave it still for a look.",
+ "params": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "object",
+   "surface"
+  ],
+  "properties": {
+   "object": {
+    "type": "string",
+    "description": "Id of the held box."
+   },
+   "surface": {
+    "type": "string",
+    "description": "Part it goes on, such as mule-01/deck."
+   }
+  }
+ },
+ "param_examples": [
+  {
+   "object": "box_17",
+   "surface": "mule-01/deck"
+  }
+ ],
+ "before": [
+  {
+   "pred": "held_by",
+   "args": [
+    "{object}",
+    "rover-01/gripper"
+   ],
+   "fresh": {
+    "after": "grasp_end",
+    "max_age": "M-age-relation"
+   },
+   "prover": "self"
+  },
+  {
+   "pred": "still",
+   "args": [
+    "mule-01"
+   ],
+   "fresh": {
+    "after": "move_end",
+    "max_age": "M-age-telemetry"
+   },
+   "prover": "executive"
+  },
+  {
+   "pred": "empty",
+   "args": [
+    "{surface}"
+   ],
+   "fresh": {
+    "after": "move_end",
+    "max_age": "M-age-relation"
+   },
+   "prover": "executive"
+  }
+ ],
+ "during": [
+  {
+   "pred": "still",
+   "args": [
+    "rover-01"
+   ],
+   "fresh": {
+    "after": "move_end",
+    "max_age": "M-age-telemetry"
+   },
+   "prover": "self"
+  },
+  {
+   "pred": "still",
+   "args": [
+    "mule-01"
+   ],
+   "fresh": {
+    "after": "move_end",
+    "max_age": "M-age-telemetry"
+   },
+   "prover": "executive"
+  }
+ ],
+ "after": [
+  {
+   "pred": "on",
+   "args": [
+    "{object}",
+    "{surface}"
+   ],
+   "fresh": {
+    "after": "release_end",
+    "max_age": "M-age-relation"
+   },
+   "prover": "executive"
+  }
+ ],
+ "body_conditions": [
+  "base_still",
+  "box_held"
+ ],
+ "needs_streams": [
+  "lidar",
+  "joints",
+  "wrist_camera",
+  "e_stop"
+ ],
+ "proof_streams": [
+  "wrist_camera",
+  "joints"
+ ],
+ "motion_class": "arm",
+ "needs_motion_grant": true,
+ "contact": true,
+ "resources": [
+  "mule_deck"
+ ],
+ "limits": [
+  "arm.reach",
+  "arm.path_time",
+  "arm.speed_share"
+ ],
+ "retry_ways": [
+  {
+   "way": "other_spot",
+   "bins": [
+    {
+     "param": "place_m"
+    }
+   ]
+  },
+  {
+   "way": "look_first",
+   "bins": [
+    {
+     "param": "view_place_m"
+    },
+    {
+     "param": "view_heading_rad"
+    }
+   ]
+  }
+ ]
+}

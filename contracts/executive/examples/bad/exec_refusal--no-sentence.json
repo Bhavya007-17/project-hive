@@ -1,0 +1,5 @@
+{
+ "schema": "hive.exec_refusal/v1",
+ "refusal": "plan_changed",
+ "plan_version": 4
+}

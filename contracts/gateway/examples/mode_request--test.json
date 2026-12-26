@@ -1,0 +1,6 @@
+{
+ "schema": "hive.mode_request/v1",
+ "mode": "test",
+ "by": "composer:calibration:rover-01",
+ "grant_id": "motion-3"
+}

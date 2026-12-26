@@ -1,0 +1,189 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.calibration/v1",
+ "title": "What calibration changed",
+ "description": "The difference between the reviewed and the calibrated version, for the final click. All other readers take the new values from the package.",
+ "x-from": [
+  "onboard.tighten"
+ ],
+ "x-to": [
+  "onboard.approve"
+ ],
+ "x-carrier": "file robots/<robot_id>/v<version>/calibration.json on the desktop",
+ "x-label": "decided",
+ "x-src": "04-composer/report.md:1424-1428",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "robot_id",
+  "version",
+  "reviewed_version",
+  "run_id",
+  "measurements",
+  "limits",
+  "taken_away",
+  "pending"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.calibration/v1"
+  },
+  "robot_id": {
+   "type": "string",
+   "pattern": "^[a-z]+-[0-9]{2}$",
+   "description": "The robot this is about.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:23"
+  },
+  "version": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "The new version.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1423"
+  },
+  "reviewed_version": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "The version the first click covered. The new one is always built from it plus the newest results.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1423"
+  },
+  "run_id": {
+   "type": "string",
+   "pattern": "^c[0-9]+$",
+   "description": "The onboarding run: c and a number.",
+   "x-label": "proposed",
+   "x-why": "The research says \"run id\" and gives no form. Short like m12 for a mission."
+  },
+  "measurements": {
+   "type": "array",
+   "items": {
+    "$ref": "/hive.measurement/v1"
+   },
+   "description": "All values that hold now, the kept ones included. A kept one still names its old run.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1481"
+  },
+  "limits": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "limit_id",
+     "old",
+     "new",
+     "unit",
+     "rule"
+    ],
+    "properties": {
+     "limit_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.]*$",
+      "description": "The row in the limits table of the package.",
+      "x-label": "draft",
+      "x-src": "08-hive-app/report.md:277"
+     },
+     "old": {
+      "type": "number",
+      "description": "Before.",
+      "x-label": "draft",
+      "x-src": "08-hive-app/report.md:277"
+     },
+     "new": {
+      "type": "number",
+      "description": "Now. Never looser than before.",
+      "x-label": "decided",
+      "x-src": "04-composer/report.md:1426"
+     },
+     "unit": {
+      "type": "string",
+      "minLength": 1,
+      "description": "SI unit.",
+      "x-label": "draft",
+      "x-src": "08-hive-app/report.md:277"
+     },
+     "rule": {
+      "type": "string",
+      "x-list": "onboarding:limit_rule",
+      "description": "Why it changed.",
+      "x-label": "draft",
+      "x-src": "08-hive-app/report.md:277"
+     }
+    }
+   },
+   "description": "Limits that became stricter.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/report.md:277"
+  },
+  "taken_away": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "skill",
+     "test_id"
+    ],
+    "properties": {
+     "skill": {
+      "type": "string",
+      "x-list": "package:skill",
+      "description": "The skill.",
+      "x-label": "decided",
+      "x-src": "04-composer/report.md:1426"
+     },
+     "test_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.]*$",
+      "description": "The test that failed.",
+      "x-label": "draft",
+      "x-src": "08-hive-app/report.md:277"
+     }
+    }
+   },
+   "description": "Skills the robot no longer has.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1426"
+  },
+  "pending": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "skill",
+     "test_id"
+    ],
+    "properties": {
+     "skill": {
+      "type": "string",
+      "x-list": "package:skill",
+      "description": "The skill. The Executive does not plan it.",
+      "x-label": "decided",
+      "x-src": "07-executive/lead-answers.md:124-125"
+     },
+     "test_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.]*$",
+      "description": "The test it still needs.",
+      "x-label": "draft",
+      "x-src": "08-hive-app/report.md:277"
+     },
+     "waits_for": {
+      "type": "string",
+      "pattern": "^[a-z]+-[0-9]{2}$",
+      "description": "The robot that must be added first.",
+      "x-label": "draft",
+      "x-src": "08-hive-app/tracks/X3-calibration-runner.md:152"
+     }
+    }
+   },
+   "description": "Skills still without a passed test.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/report.md:277"
+  }
+ }
+}

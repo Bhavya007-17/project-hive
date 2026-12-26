@@ -1,0 +1,56 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.rearm_request/v1",
+ "title": "Re-arm",
+ "description": "A person opens the latch of one robot. The gateway checks first and may refuse. Nothing moves.",
+ "x-carrier": "POST /api/gw/<robot>/rearm",
+ "x-from": [
+  "app.fleet"
+ ],
+ "x-to": [
+  "safety.rearm"
+ ],
+ "x-label": "decided",
+ "x-src": "00-network/report.md:1135",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "schema": {
+   "const": "hive.rearm_request/v1"
+  },
+  "rearm_id": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Made by the app, one per press.",
+   "x-label": "proposed",
+   "x-why": "A repeated request must not open the latch a second time after a new stop."
+  },
+  "by": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Name of the operator. Goes into the log.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:46-48"
+  },
+  "latch_epoch": {
+   "type": "integer",
+   "minimum": 0,
+   "description": "The latch number the operator saw. A newer stop makes the gateway refuse.",
+   "x-label": "proposed",
+   "x-why": "A stop that arrives while the operator presses must win."
+  },
+  "looked_at_robot": {
+   "type": "boolean",
+   "description": "The operator says that they looked at the robot. Needed when the robot does not report its physical stop.",
+   "x-label": "proposed",
+   "x-why": "The app block asks for a person who has looked when the physical stop is unknown."
+  }
+ },
+ "required": [
+  "schema",
+  "rearm_id",
+  "by",
+  "latch_epoch",
+  "looked_at_robot"
+ ]
+}

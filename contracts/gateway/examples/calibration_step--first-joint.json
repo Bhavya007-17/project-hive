@@ -1,0 +1,14 @@
+{
+ "schema": "hive.calibration_step/v1",
+ "action_id": "c7-arm_motion-1-1",
+ "run_id": "c7",
+ "grant_id": "motion-3",
+ "kind": "joint",
+ "joint": "joint_1",
+ "angle_rad": 0.087,
+ "turn_radps": 0.1,
+ "max_angle_rad": 0.12,
+ "max_time_s": 4,
+ "hold_button": true,
+ "watcher": "Sam"
+}

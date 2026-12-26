@@ -1,0 +1,45 @@
+{
+ "schema": "hive.fleet_status/v1",
+ "sent_at": 1798113605.3,
+ "robots": [
+  {
+   "robot_id": "rover-01",
+   "onboarding": {
+    "value": "live",
+    "from": "composer",
+    "seen_at": 1798100000
+   },
+   "link": {
+    "value": "unknown",
+    "from": "gateway",
+    "seen_at": 1798113601.2
+   },
+   "clock": {
+    "value": "unknown",
+    "from": "gateway",
+    "seen_at": 1798113601.2
+   },
+   "stop": {
+    "value": "unknown",
+    "from": "gateway",
+    "seen_at": 1798113601.2
+   },
+   "latch_epoch": {
+    "value": "unknown",
+    "from": "gateway",
+    "seen_at": 1798113601.2
+   },
+   "e_stop": {
+    "value": "unknown",
+    "from": "gateway",
+    "seen_at": 1798113601.2
+   },
+   "mode": {
+    "value": "unknown",
+    "from": "gateway",
+    "seen_at": 1798113601.2
+   },
+   "rearm_blocked": []
+  }
+ ]
+}

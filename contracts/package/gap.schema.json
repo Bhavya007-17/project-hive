@@ -1,0 +1,154 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.gap/v1",
+ "title": "One gap",
+ "description": "Something the Composer could not find, prove or make safe. It blocks only the skills it names.",
+ "x-carrier": "inside hive.package/v1 and in the gap report",
+ "x-from": [
+  "composer.gap-report"
+ ],
+ "x-to": [
+  "onboard.review",
+  "app.composer",
+  "safety.says-cannot"
+ ],
+ "x-label": "draft",
+ "x-src": "04-composer/report.md:1328-1399",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "id",
+  "kind",
+  "about",
+  "text",
+  "blocks",
+  "closed_by"
+ ],
+ "properties": {
+  "id": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9_.]*$",
+   "description": "Name of the gap.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1330-1339"
+  },
+  "kind": {
+   "type": "string",
+   "x-list": "package:gap_kind",
+   "description": "What kind of gap. The kind decides whether it blocks.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1350-1360"
+  },
+  "about": {
+   "type": "string",
+   "minLength": 1,
+   "description": "What is missing: a fact id, a limit id, a stream id or a skill name.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1330-1339"
+  },
+  "text": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 300,
+   "description": "One plain sentence for the reviewer and the app.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1330-1339"
+  },
+  "blocks": {
+   "enum": [
+    "nothing",
+    "skills",
+    "all_motion"
+   ],
+   "description": "How much it stops.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1341-1347"
+  },
+  "skills": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "x-list": "package:skill"
+   },
+   "minItems": 1,
+   "description": "The skills it stops, when it stops skills only.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1330-1339"
+  },
+  "closed_by": {
+   "enum": [
+    "live_test",
+    "person",
+    "robot_owner",
+    "glue"
+   ],
+   "description": "What closes it. Only the robot's owner closes an unsafe setting.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1330-1360"
+  },
+  "hint": {
+   "type": "string",
+   "maxLength": 300,
+   "description": "What a document or a design page says about it. A hint is never a value to use.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:544"
+  },
+  "source": {
+   "$ref": "/hive.source/v1",
+   "description": "Where the problem was seen, when there is such a place.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1330-1339"
+  }
+ },
+ "dependentSchemas": {
+  "blocks": {
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "blocks": {
+        "enum": [
+         "skills"
+        ]
+       }
+      },
+      "required": [
+       "blocks"
+      ]
+     },
+     "then": {
+      "required": [
+       "skills"
+      ]
+     }
+    }
+   ]
+  },
+  "kind": {
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "unsafe_setting"
+       }
+      },
+      "required": [
+       "kind"
+      ]
+     },
+     "then": {
+      "properties": {
+       "blocks": {
+        "const": "all_motion"
+       },
+       "closed_by": {
+        "const": "robot_owner"
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}

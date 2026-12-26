@@ -1,0 +1,16 @@
+{
+ "schema": "hive.belief/v1",
+ "subject": "box_17",
+ "property": "color",
+ "value": "red",
+ "state": "observed",
+ "confidence": 0.97,
+ "support": [],
+ "seen_by": [
+  "drone-01"
+ ],
+ "captured_at": 1798114012.31,
+ "age_s": 0.9,
+ "derived_by": "evidence_sum@1",
+ "store_version": 8847
+}

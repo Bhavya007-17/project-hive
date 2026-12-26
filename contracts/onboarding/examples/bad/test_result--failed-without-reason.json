@@ -1,0 +1,12 @@
+{
+ "schema": "hive.test_result/v1",
+ "run_id": "c7",
+ "test_id": "pick_box",
+ "try": 1,
+ "robot_id": "rover-01",
+ "result": "failed",
+ "step": 2,
+ "ended_at": 1805000800,
+ "watcher": "Leo",
+ "measured": []
+}

@@ -1,0 +1,175 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.drift_report/v1",
+ "title": "What changed since the approval",
+ "description": "Written when an upload or a start shows a difference. It names the facts in doubt and the skills that are paused.",
+ "x-from": [
+  "onboard.changed"
+ ],
+ "x-to": [
+  "app.composer",
+  "onboard.paused"
+ ],
+ "x-carrier": "GET /api/composer/robots/{robot_id}/drift",
+ "x-label": "decided",
+ "x-src": "04-composer/report.md:1602-1612",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "robot_id",
+  "version",
+  "found_at",
+  "changes",
+  "stale_facts",
+  "paused"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.drift_report/v1"
+  },
+  "robot_id": {
+   "type": "string",
+   "pattern": "^[a-z]+-[0-9]{2}$",
+   "description": "The robot this is about.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:23"
+  },
+  "version": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "The approved version it is compared with.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1423"
+  },
+  "found_at": {
+   "type": "number",
+   "minimum": 1600000000,
+   "description": "When it was found.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1610"
+  },
+  "changes": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "kind",
+     "what",
+     "approved",
+     "now"
+    ],
+    "properties": {
+     "kind": {
+      "type": "string",
+      "x-list": "onboarding:drift_kind",
+      "description": "How it was noticed.",
+      "x-label": "decided",
+      "x-src": "04-composer/report.md:1610"
+     },
+     "what": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The file, topic, parameter or observer.",
+      "x-label": "decided",
+      "x-src": "04-composer/report.md:1610"
+     },
+     "difference": {
+      "type": "string",
+      "x-list": "onboarding:graph_difference",
+      "description": "Only for a live difference.",
+      "x-label": "draft",
+      "x-src": "04-composer/report.md:1479"
+     },
+     "approved": {
+      "type": "string",
+      "minLength": 1,
+      "description": "As approved: a hash, a value, or \"none\".",
+      "x-label": "draft",
+      "x-src": "08-hive-app/report.md:281"
+     },
+     "now": {
+      "type": "string",
+      "minLength": 1,
+      "description": "As found.",
+      "x-label": "draft",
+      "x-src": "08-hive-app/report.md:281"
+     }
+    },
+    "allOf": [
+     {
+      "if": {
+       "type": "object",
+       "required": [
+        "kind"
+       ],
+       "properties": {
+        "kind": {
+         "enum": [
+          "live_differs"
+         ],
+         "description": "Which case this rule is for.",
+         "x-label": "proposed",
+         "x-why": "Same field as above."
+        }
+       },
+       "x-note": "Only a condition."
+      },
+      "then": {
+       "type": "object",
+       "required": [
+        "difference"
+       ]
+      }
+     }
+    ]
+   },
+   "minItems": 1,
+   "description": "Every difference.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1602-1610"
+  },
+  "stale_facts": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$"
+   },
+   "uniqueItems": true,
+   "description": "Facts that came from a changed part, and measurements that rest on them.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1604-1606"
+  },
+  "paused": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "skill",
+     "fact_id"
+    ],
+    "properties": {
+     "skill": {
+      "type": "string",
+      "x-list": "package:skill",
+      "description": "The skill.",
+      "x-label": "decided",
+      "x-src": "04-composer/report.md:1607"
+     },
+     "fact_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+      "description": "The stale fact that pauses it.",
+      "x-label": "decided",
+      "x-src": "04-composer/report.md:1607"
+     }
+    }
+   },
+   "description": "The way back is to add the robot again.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1607"
+  }
+ }
+}

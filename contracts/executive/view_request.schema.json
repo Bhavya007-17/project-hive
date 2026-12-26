@@ -1,0 +1,111 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.view_request/v1",
+ "title": "The app asks for a view",
+ "description": "A person wants to see a thing through any robot's camera: kept pictures, or a live feed with an end. The Executive passes it to shared perception. No robot moves for it.",
+ "x-from": [
+  "app.map"
+ ],
+ "x-to": [
+  "perception.look"
+ ],
+ "x-carrier": "POST /api/exec/views",
+ "x-label": "proposed",
+ "x-why": "The flowchart asks for this request; no source gives its fields. They follow /hive/world/get_view and /hive/world/watch.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "request_id",
+  "operator_name",
+  "target",
+  "live"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.view_request/v1"
+  },
+  "request_id": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9_-]{4,64}$",
+   "description": "Made by the app. The same id again changes nothing.",
+   "x-label": "proposed",
+   "x-why": "A double click must not start two feeds."
+  },
+  "operator_name": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 60,
+   "description": "Who asked.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:46"
+  },
+  "target": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 80,
+   "description": "What should be in the picture: an object, a robot part or a zone, for example box_17 or mule-01/deck.",
+   "x-label": "proposed",
+   "x-why": "Same meaning as \"name\" of the target in /hive/world/get_view."
+  },
+  "robot_id": {
+   "type": "string",
+   "pattern": "^[a-z]+-[0-9]{2}$",
+   "description": "Only this robot's camera. Left out: any robot that sees the target.",
+   "x-label": "proposed",
+   "x-why": "Same meaning as in /hive/world/get_view."
+  },
+  "camera_kind": {
+   "type": "string",
+   "x-list": "perception:camera_kind",
+   "description": "Only this kind of camera. Left out: any.",
+   "x-label": "proposed",
+   "x-why": "Same meaning as in /hive/world/get_view."
+  },
+  "live": {
+   "type": "boolean",
+   "description": "False: kept pictures. True: a feed of at most one picture a second.",
+   "x-label": "proposed",
+   "x-why": "One request for both, as the flowchart draws it."
+  },
+  "max_age_s": {
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "description": "Oldest kept picture the person accepts. Only when live is false.",
+   "x-label": "proposed",
+   "x-why": "Same meaning as in /hive/world/get_view."
+  },
+  "seconds": {
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "maximum": 600,
+   "description": "How long the feed runs. A feed always has an end. Needed when live is true.",
+   "x-label": "proposed",
+   "x-why": "/hive/world/watch takes an end time; the app knows only a length."
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "live": {
+      "const": true,
+      "description": "Which case this is.",
+      "x-label": "proposed",
+      "x-why": "Case split."
+     }
+    },
+    "required": [
+     "live"
+    ],
+    "additionalProperties": true,
+    "x-note": "Only a test on one field."
+   },
+   "then": {
+    "required": [
+     "seconds"
+    ]
+   }
+  }
+ ]
+}

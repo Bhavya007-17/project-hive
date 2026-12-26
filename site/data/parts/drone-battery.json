@@ -1,0 +1,134 @@
+{
+ "id": "drone-battery",
+ "name": "Ovonic 6S 6000 mAh LiPo battery, XT90",
+ "short": "Drone battery",
+ "count": 3,
+ "on": [{"robot": "drone", "count": 3}],
+ "versions": [
+  {
+   "id": "ovonic-50c",
+   "name": "Ovonic 6S 6000 mAh 50C, XT90 (on hand, 1 pack)",
+   "assumed": true,
+   "links": [
+    {
+     "title": "Ovonic 6S 6000 mAh 50C XT90, maker's shop page (sizes, mass, plugs)",
+     "kind": "shop page",
+     "url": "https://us.ovonicshop.com/products/ovonic-6s-lipo-battery-6000mah-6s1p-50c-22-2v-rc-lipo-battery-with-xt90-plug-for-fpv-long-range-drone-cinelifter-rc-airplane-quadcopter-helicopter-car-truck-boat-hobby",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "Maker's product-details picture: 150 × 50 × 47 mm, 757 g, plugs",
+     "kind": "drawing",
+     "url": "https://us.ovonicshop.com/cdn/shop/files/6000-50c-6s_3.jpg?v=1744957777",
+     "opened": "2026-12-25"
+    }
+   ],
+   "key": [
+    ["Tray inside", "At least 163 × 55 × 54 mm", "inferred"],
+    ["Room to slide the pack", "±20 mm along its length", "inferred"],
+    ["Straps", "2, each 20 mm wide", "inferred"],
+    ["Power plug", "XT90, not anti-spark", "verified"],
+    ["Balance plug", "JST-XHR-7P, 7 pins", "verified"],
+    ["Voltage", "25.2 V full, 18 V empty", "inferred"],
+    ["Size and weight", "150 × 50 × 47 mm, 757 g", "verified"],
+    ["Lead length, wire size", "measure it", "measure"]
+   ],
+   "drawings": [
+    {
+     "title": "Top view of the pack. Wires leave at the left short end.",
+     "shapes": [
+      {"t": "rect", "x": -81.5, "y": -27.5, "w": 163, "h": 55, "r": 0, "k": "keepout", "label": "Space the tray needs inside: 163 × 55"},
+      {"t": "rect", "x": -75.0, "y": -25.0, "w": 150, "h": 50, "r": 3, "k": "body", "label": "Pack 150 × 50"},
+      {"t": "rect", "x": -81.0, "y": -8, "w": 6, "h": 16, "r": 0, "k": "connector", "label": "XT90 and balance leads leave here"}
+     ],
+     "holes": [],
+     "dims": [
+      {"a": [-75.0, 25.0], "b": [75.0, 25.0], "text": "150", "side": "top"},
+      {"a": [75.0, -25.0], "b": [75.0, 25.0], "text": "50", "side": "right"},
+      {"a": [-81.5, -27.5], "b": [81.5, -27.5], "text": "163", "side": "bottom"},
+      {"a": [-81.5, -27.5], "b": [-81.5, 27.5], "text": "55", "side": "left"}
+     ],
+     "note": "No screw holes. The outer box is our tray size.",
+     "state": "verified",
+     "src": "https://us.ovonicshop.com/cdn/shop/files/6000-50c-6s_3.jpg?v=1744957777"
+    },
+    {
+     "title": "End view, seen from the wire side",
+     "shapes": [
+      {"t": "rect", "x": -27.5, "y": -27.0, "w": 55, "h": 54, "r": 0, "k": "keepout", "label": "Tray inside: 55 wide, 54 high"},
+      {"t": "rect", "x": -25.0, "y": -23.5, "w": 50, "h": 47, "r": 3, "k": "body", "label": "Pack 50 × 47"}
+     ],
+     "holes": [],
+     "dims": [
+      {"a": [-25.0, 23.5], "b": [25.0, 23.5], "text": "50", "side": "top"},
+      {"a": [25.0, -23.5], "b": [25.0, 23.5], "text": "47", "side": "right"},
+      {"a": [-27.5, -27.0], "b": [27.5, -27.0], "text": "55", "side": "bottom"},
+      {"a": [-27.5, -27.0], "b": [-27.5, 27.0], "text": "54", "side": "left"}
+     ],
+     "note": "The pack swells with age, so the tray is bigger.",
+     "state": "verified",
+     "src": "https://us.ovonicshop.com/cdn/shop/files/6000-50c-6s_3.jpg?v=1744957777"
+    }
+   ]
+  },
+  {
+   "id": "ovonic-100c",
+   "name": "Ovonic 6S 6000 mAh 100C, XT90 (to buy, 2 packs)",
+   "links": [
+    {
+     "title": "Ovonic 6S 6000 mAh 100C XT90, maker's shop page (sizes, mass, plugs)",
+     "kind": "shop page",
+     "url": "https://us.ovonicshop.com/products/ovonic-100c-6s-6000mah-lipo-battery-xt90",
+     "opened": "2026-12-25"
+    }
+   ],
+   "key": [
+    ["Tray inside", "At least 163 × 55 × 54 mm", "inferred"],
+    ["Room to slide the pack", "±20 mm along its length", "inferred"],
+    ["Straps", "2, each 20 mm wide", "inferred"],
+    ["Power plug", "XT90", "verified"],
+    ["Balance plug", "JST-XHR-7P, 7 pins", "verified"],
+    ["Voltage", "25.2 V full, 18 V empty", "inferred"],
+    ["Size and weight", "158 × 46 × 52 mm, 817 g", "verified"],
+    ["Lead length, wire size", "measure it", "measure"]
+   ],
+   "drawings": [
+    {
+     "title": "Top view of the pack. Wires leave at the left short end.",
+     "shapes": [
+      {"t": "rect", "x": -81.5, "y": -27.5, "w": 163, "h": 55, "r": 0, "k": "keepout", "label": "Space the tray needs inside: 163 × 55"},
+      {"t": "rect", "x": -79.0, "y": -23.0, "w": 158, "h": 46, "r": 3, "k": "body", "label": "Pack 158 × 46"},
+      {"t": "rect", "x": -85.0, "y": -8, "w": 6, "h": 16, "r": 0, "k": "connector", "label": "XT90 and balance leads leave here"}
+     ],
+     "holes": [],
+     "dims": [
+      {"a": [-79.0, 23.0], "b": [79.0, 23.0], "text": "158", "side": "top"},
+      {"a": [79.0, -23.0], "b": [79.0, 23.0], "text": "46", "side": "right"},
+      {"a": [-81.5, -27.5], "b": [81.5, -27.5], "text": "163", "side": "bottom"},
+      {"a": [-81.5, -27.5], "b": [-81.5, 27.5], "text": "55", "side": "left"}
+     ],
+     "note": "No screw holes. The outer box is our tray size.",
+     "state": "verified",
+     "src": "https://us.ovonicshop.com/products/ovonic-100c-6s-6000mah-lipo-battery-xt90"
+    },
+    {
+     "title": "End view, seen from the wire side",
+     "shapes": [
+      {"t": "rect", "x": -27.5, "y": -27.0, "w": 55, "h": 54, "r": 0, "k": "keepout", "label": "Tray inside: 55 wide, 54 high"},
+      {"t": "rect", "x": -23.0, "y": -26.0, "w": 46, "h": 52, "r": 3, "k": "body", "label": "Pack 46 × 52"}
+     ],
+     "holes": [],
+     "dims": [
+      {"a": [-23.0, 26.0], "b": [23.0, 26.0], "text": "46", "side": "top"},
+      {"a": [23.0, -26.0], "b": [23.0, 26.0], "text": "52", "side": "right"},
+      {"a": [-27.5, -27.0], "b": [27.5, -27.0], "text": "55", "side": "bottom"},
+      {"a": [-27.5, -27.0], "b": [-27.5, 27.0], "text": "54", "side": "left"}
+     ],
+     "note": "The pack swells with age, so the tray is bigger.",
+     "state": "verified",
+     "src": "https://us.ovonicshop.com/products/ovonic-100c-6s-6000mah-lipo-battery-xt90"
+    }
+   ]
+  }
+ ]
+}

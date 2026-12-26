@@ -1,0 +1,632 @@
+[
+ {
+  "name": "/hive/world/query",
+  "kind": "service",
+  "type": "hive_interfaces/srv/Query",
+  "bus": "42",
+  "what": "find_object, get_relations, get_robot_pose and get_zone. These four share one service because each is a quick read of the same picture with the same age and confidence limits. All other questions work something out or write, so each has its own service.",
+  "server": "shared perception",
+  "called_by": [
+   "robot agents",
+   "the Executive"
+  ],
+  "rate": "a few times for each step; answered from memory",
+  "qos": "reliable, keep last 10, as ROS 2 sets for services",
+  "label": "decided",
+  "src": "00-network/report.md:900"
+ },
+ {
+  "name": "/hive/world/get_view",
+  "kind": "service",
+  "type": "hive_interfaces/srv/GetView",
+  "bus": "42",
+  "what": "Kept pictures of a target.",
+  "server": "shared perception",
+  "called_by": [
+   "robot agents",
+   "the Executive, also for the Map tab"
+  ],
+  "rate": "now and then",
+  "qos": "reliable, keep last 10, as ROS 2 sets for services",
+  "label": "decided",
+  "src": "00-network/report.md:900"
+ },
+ {
+  "name": "/hive/world/can_see",
+  "kind": "service",
+  "type": "hive_interfaces/srv/CanSee",
+  "bus": "42",
+  "what": "Points or pixels a sensor would get on each target, for one or many poses.",
+  "server": "shared perception",
+  "called_by": [
+   "the Executive",
+   "robot agents"
+  ],
+  "rate": "once for each choice of place and for each proof of \"empty\"",
+  "qos": "reliable, keep last 10, as ROS 2 sets for services",
+  "label": "decided",
+  "src": "00-network/report.md:900"
+ },
+ {
+  "name": "/hive/world/free_spot",
+  "kind": "service",
+  "type": "hive_interfaces/srv/FreeSpot",
+  "bus": "42",
+  "what": "One free place to stand aside.",
+  "server": "shared perception",
+  "called_by": [
+   "robot agents, when asked to make way"
+  ],
+  "rate": "rare",
+  "qos": "reliable, keep last 10, as ROS 2 sets for services",
+  "label": "decided",
+  "src": "00-network/report.md:900"
+ },
+ {
+  "name": "/hive/world/since",
+  "kind": "service",
+  "type": "hive_interfaces/srv/Since",
+  "bus": "42",
+  "what": "Changes after a number.",
+  "server": "shared perception",
+  "called_by": [
+   "every reader of /hive/world/changes"
+  ],
+  "rate": "only after a gap or a restart",
+  "qos": "reliable, keep last 10, as ROS 2 sets for services",
+  "label": "decided",
+  "src": "00-network/report.md:902"
+ },
+ {
+  "name": "/hive/world/watch",
+  "kind": "service",
+  "type": "hive_interfaces/srv/Watch",
+  "bus": "42",
+  "what": "Repeat a view until an end time. The pictures come on /hive/world/views.",
+  "server": "shared perception",
+  "called_by": [
+   "robot agents",
+   "the Executive, also for the Map tab"
+  ],
+  "rate": "rare; at most 1 picture a second",
+  "qos": "reliable, keep last 10, as ROS 2 sets for services",
+  "label": "proposed",
+  "why": "The network plan has no name for it. The name follows its /hive/world/ form."
+ },
+ {
+  "name": "/hive/world/propose_pose",
+  "kind": "service",
+  "type": "hive_interfaces/srv/ProposePose",
+  "bus": "42",
+  "what": "Ranked places for a purpose.",
+  "server": "shared perception",
+  "called_by": [
+   "the Executive",
+   "robot agents, for their own stand-off"
+  ],
+  "rate": "once for each move that needs a place",
+  "qos": "reliable, keep last 10, as ROS 2 sets for services",
+  "label": "proposed",
+  "why": "The network plan has no name for it. The name follows its /hive/world/ form."
+ },
+ {
+  "name": "/hive/world/coverage",
+  "kind": "service",
+  "type": "hive_interfaces/srv/Coverage",
+  "bus": "42",
+  "what": "Seen share, free or not, and what stands in an area.",
+  "server": "shared perception",
+  "called_by": [
+   "the Executive",
+   "the drone's agent, for its search",
+   "the rover's agent, to prove that its lap mapped the floor"
+  ],
+  "rate": "a few times for each mission step",
+  "qos": "reliable, keep last 10, as ROS 2 sets for services",
+  "label": "proposed",
+  "why": "The checks \"mapped\", \"empty\" and \"clear\", and the wall rule of the floor check, need it. The network plan has no name for it. The name follows its /hive/world/ form."
+ },
+ {
+  "name": "/hive/world/write_plan",
+  "kind": "service",
+  "type": "hive_interfaces/srv/WritePlan",
+  "bus": "42",
+  "what": "Paths, claimed places and expected results. Also ends them.",
+  "server": "shared perception",
+  "called_by": [
+   "the Executive only"
+  ],
+  "rate": "before each move and at its end",
+  "qos": "reliable, keep last 10, as ROS 2 sets for services",
+  "label": "proposed",
+  "why": "The tables for plans exist, but nothing could write them. The network plan has no name for it. The name follows its /hive/world/ form."
+ },
+ {
+  "name": "/hive/world/match",
+  "kind": "service",
+  "type": "hive_interfaces/srv/Match",
+  "bus": "42",
+  "what": "Read the red-to-box match, accept or refuse its floor layout, or confirm a box from close up.",
+  "server": "shared perception",
+  "called_by": [
+   "the Executive only"
+  ],
+  "rate": "once for each match",
+  "qos": "reliable, keep last 10, as ROS 2 sets for services",
+  "label": "proposed",
+  "why": "The Executive checks the layout a second time in the matching picture, and nothing carried its answer. The network plan has no name for it. The name follows its /hive/world/ form."
+ },
+ {
+  "name": "/hive/world/open_mission",
+  "kind": "service",
+  "type": "hive_interfaces/srv/OpenMission",
+  "bus": "42",
+  "what": "Make the mission folder and an empty store; start the recorders.",
+  "server": "shared perception",
+  "called_by": [
+   "the Executive only"
+  ],
+  "rate": "once a mission",
+  "qos": "reliable, keep last 10, as ROS 2 sets for services",
+  "label": "proposed",
+  "why": "The Executive needs the folder for its own log. The network plan has no name for it. The name follows its /hive/world/ form."
+ },
+ {
+  "name": "/hive/world/close_mission",
+  "kind": "service",
+  "type": "hive_interfaces/srv/CloseMission",
+  "bus": "42",
+  "what": "Save the map, close the files and list them.",
+  "server": "shared perception",
+  "called_by": [
+   "the Executive only"
+  ],
+  "rate": "once a mission; may take a minute, so the caller waits up to 120 s (start value)",
+  "qos": "reliable, keep last 10, as ROS 2 sets for services",
+  "label": "proposed",
+  "why": "The check saved(mission) needs an answer. The network plan has no name for it. The name follows its /hive/world/ form."
+ },
+ {
+  "name": "/hive/world/observe",
+  "kind": "service",
+  "type": "hive_interfaces/srv/Observe",
+  "bus": "42",
+  "what": "The door for observations. It checks filter card, stream card, time and pose.",
+  "server": "shared perception",
+  "called_by": [
+   "filter server only. Robot places come on /hive/world/robot_poses, and the store logs them as observations of the filter card frame_keeper"
+  ],
+  "rate": "up to about 10 records a second",
+  "qos": "reliable, keep last 10, as ROS 2 sets for services",
+  "label": "proposed",
+  "why": "The report asks for a check at the door but names no carrier. The network plan has no name for it. The name follows its /hive/world/ form."
+ },
+ {
+  "name": "/hive/world/run_filter",
+  "kind": "service",
+  "type": "hive_interfaces/srv/RunFilter",
+  "bus": "42",
+  "what": "Run one filter now.",
+  "server": "filter server",
+  "called_by": [
+   "robot agents",
+   "the Executive, for the looks after Resume",
+   "shared perception, when a search by name needs a new look at kept pictures"
+  ],
+  "rate": "now and then",
+  "qos": "reliable, keep last 10, as ROS 2 sets for services",
+  "label": "proposed",
+  "why": "Agent and search both ask for a filter; no name was set. The network plan has no name for it. The name follows its /hive/world/ form."
+ },
+ {
+  "name": "/hive/world/changes",
+  "kind": "topic",
+  "type": "hive_interfaces/msg/Change",
+  "bus": "42",
+  "what": "Every change of the picture, numbered without gaps.",
+  "writer": "shared perception",
+  "readers": [
+   "the Executive",
+   "robot agents",
+   "live map server",
+   "frame keeper: the active path says which robot moves",
+   "hive-rec-continuous"
+  ],
+  "rate": "on change",
+  "qos": "reliable, keep last 100",
+  "label": "decided",
+  "src": "00-network/report.md:901"
+ },
+ {
+  "name": "/hive/world/observations",
+  "kind": "topic",
+  "type": "std_msgs/msg/String",
+  "bus": "42",
+  "what": "Each accepted observation as JSON text, hive.observation/v1.",
+  "writer": "shared perception",
+  "readers": [
+   "live map server",
+   "hive-rec-continuous"
+  ],
+  "rate": "up to about 10 a second",
+  "qos": "reliable, keep last 100",
+  "label": "proposed",
+  "why": "The live map needs the detection boxes, and the recording needs the full record."
+ },
+ {
+  "name": "/hive/world/views",
+  "kind": "topic",
+  "type": "hive_interfaces/msg/View",
+  "bus": "42",
+  "what": "One message for each kept picture. The picture itself is a file.",
+  "writer": "shared perception",
+  "readers": [
+   "filter server: its work queue",
+   "whoever asked for a watch",
+   "hive-rec-continuous"
+  ],
+  "rate": "about 1 a second",
+  "qos": "reliable, keep last 20",
+  "label": "proposed",
+  "why": "The filter server must hear of a new picture, and a watch needs a way to deliver."
+ },
+ {
+  "name": "/hive/world/robot_poses",
+  "kind": "topic",
+  "type": "hive_interfaces/msg/RobotPose",
+  "bus": "42",
+  "what": "Place, error and state of one robot, after each correction.",
+  "writer": "frame keeper",
+  "readers": [
+   "shared perception: world store, same object, red-to-box match",
+   "the Executive",
+   "hive-rec-continuous"
+  ],
+  "rate": "on each correction; at least 1 a second for each robot",
+  "qos": "reliable, keep last 10",
+  "label": "proposed",
+  "why": "Four blocks read it, and no name was set."
+ },
+ {
+  "name": "/hive/world/floor_plan",
+  "kind": "topic",
+  "type": "nav_msgs/msg/OccupancyGrid",
+  "bus": "42",
+  "what": "Flat map of the arena in the common frame: free, taken or unknown.",
+  "writer": "mapping",
+  "readers": [
+   "Nav2 of rover and mule",
+   "shared perception",
+   "live map server"
+  ],
+  "rate": "on map update",
+  "qos": "reliable, keep last 1, transient local (a late reader gets the last one)",
+  "label": "proposed",
+  "why": "The map has readers but no topic name."
+ },
+ {
+  "name": "/hive/world/space",
+  "kind": "topic",
+  "type": "octomap_msgs/msg/Octomap",
+  "bus": "42",
+  "what": "3D map: free, taken or unknown space.",
+  "writer": "octomap_server",
+  "readers": [
+   "shared perception"
+  ],
+  "rate": "on map update",
+  "qos": "reliable, keep last 1, transient local (a late reader gets the last one)",
+  "label": "proposed",
+  "why": "can_see and coverage need free space in 3D. The report names OctoMap, not the topic."
+ },
+ {
+  "name": "/hive/world/map_cloud",
+  "kind": "topic",
+  "type": "sensor_msgs/msg/PointCloud2",
+  "bus": "42",
+  "what": "The rover's map as points, robots cut out.",
+  "writer": "mapping",
+  "readers": [
+   "drone matcher",
+   "live map server"
+  ],
+  "rate": "on map update",
+  "qos": "reliable, keep last 1, transient local (a late reader gets the last one)",
+  "label": "proposed",
+  "why": "The drone matcher needs it; no name was set."
+ },
+ {
+  "name": "/hive/mule_01/map",
+  "kind": "topic",
+  "type": "nav_msgs/msg/OccupancyGrid",
+  "bus": "42",
+  "what": "Slice of the map at the height of the mule's LiDAR.",
+  "writer": "mapping",
+  "readers": [
+   "Beluga AMCL of the mule"
+  ],
+  "rate": "on map update",
+  "qos": "reliable, keep last 1, transient local (a late reader gets the last one)",
+  "label": "proposed",
+  "why": "AMCL needs a flat map at its own height; no name was set."
+ },
+ {
+  "name": "/hive/mule_01/initialpose",
+  "kind": "topic",
+  "type": "geometry_msgs/msg/PoseWithCovarianceStamped",
+  "bus": "42",
+  "what": "First guess of the mule's place: the free slot at home base, facing the arrow.",
+  "writer": "shared perception",
+  "readers": [
+   "Beluga AMCL of the mule"
+  ],
+  "rate": "once, when the mule stands on the square",
+  "qos": "reliable, keep last 1",
+  "label": "proposed",
+  "why": "AMCL reads a topic with this message; only the prefix is new."
+ },
+ {
+  "name": "/hive/rover_01/map_fix",
+  "kind": "topic",
+  "type": "geometry_msgs/msg/PoseWithCovarianceStamped",
+  "bus": "42",
+  "what": "Place of the rover from its scan match.",
+  "writer": "mapping",
+  "readers": [
+   "frame keeper"
+  ],
+  "rate": "about 12 a second",
+  "qos": "reliable, keep last 10",
+  "label": "proposed",
+  "why": "The same form for all three robots."
+ },
+ {
+  "name": "/hive/mule_01/map_fix",
+  "kind": "topic",
+  "type": "geometry_msgs/msg/PoseWithCovarianceStamped",
+  "bus": "42",
+  "what": "Place of the mule from its scan match. This is AMCL's own output under this name.",
+  "writer": "Beluga AMCL of the mule",
+  "readers": [
+   "frame keeper"
+  ],
+  "rate": "up to 10 a second",
+  "qos": "reliable, keep last 10",
+  "label": "proposed",
+  "why": "The same form for all three robots."
+ },
+ {
+  "name": "/hive/drone_01/map_fix",
+  "kind": "topic",
+  "type": "geometry_msgs/msg/PoseWithCovarianceStamped",
+  "bus": "42",
+  "what": "Place of the drone from its depth match. A poor match is not sent.",
+  "writer": "drone matcher",
+  "readers": [
+   "frame keeper"
+  ],
+  "rate": "every 1 to 3 seconds",
+  "qos": "reliable, keep last 10",
+  "label": "proposed",
+  "why": "The same form for all three robots."
+ },
+ {
+  "name": "/tf",
+  "kind": "topic",
+  "type": "tf2_msgs/msg/TFMessage",
+  "bus": "42",
+  "what": "All frames in one tree under \"hive\", with the robot name in front.",
+  "writer": "frame keeper",
+  "readers": [
+   "every program that looks up a frame",
+   "hive-rec-continuous"
+  ],
+  "rate": "as the robots send",
+  "qos": "reliable, keep last 100",
+  "label": "proposed",
+  "why": "tf2 reads this name. Robots' own frames arrive as /rover_01/tf and so on."
+ },
+ {
+  "name": "/tf_static",
+  "kind": "topic",
+  "type": "tf2_msgs/msg/TFMessage",
+  "bus": "42",
+  "what": "Fixed mounts, from the approved packages.",
+  "writer": "frame keeper",
+  "readers": [
+   "every program that looks up a frame",
+   "hive-rec-continuous"
+  ],
+  "rate": "at start and after a new package",
+  "qos": "reliable, keep last 1, transient local (a late reader gets the last one)",
+  "label": "proposed",
+  "why": "As /tf."
+ },
+ {
+  "name": "/hive_rec_snapshot/snapshot",
+  "kind": "service",
+  "type": "rosbag2_interfaces/srv/Snapshot",
+  "bus": "42",
+  "what": "Write the raw camera and LiDAR data of about the last minute to disk. The recorder runs with --node-name hive_rec_snapshot.",
+  "server": "hive-rec-snapshot",
+  "called_by": [
+   "the Executive only"
+  ],
+  "rate": "on a failed task or a stop",
+  "qos": "reliable, keep last 10, as ROS 2 sets for services",
+  "label": "proposed",
+  "why": "The report leaves open who calls it. The Executive hears of failed tasks and of gateway stops, so one caller is enough and nothing is saved twice."
+ },
+ {
+  "name": "/hive_rec_snapshot/stop",
+  "kind": "service",
+  "type": "rosbag2_interfaces/srv/Stop",
+  "bus": "42",
+  "what": "Close the recording of raw data.",
+  "server": "hive-rec-snapshot",
+  "called_by": [
+   "shared perception, in close_mission"
+  ],
+  "rate": "once a mission",
+  "qos": "reliable, keep last 10, as ROS 2 sets for services",
+  "label": "proposed",
+  "why": "The report says to stop the recorders at the end, not who does it. The service is the recorder's own."
+ },
+ {
+  "name": "/hive_rec_continuous/stop",
+  "kind": "service",
+  "type": "rosbag2_interfaces/srv/Stop",
+  "bus": "42",
+  "what": "Close the running recording. It also holds /hive/executive/events, the Executive's own events, so one file shows both.",
+  "server": "hive-rec-continuous",
+  "called_by": [
+   "shared perception, in close_mission"
+  ],
+  "rate": "once a mission",
+  "qos": "reliable, keep last 10, as ROS 2 sets for services",
+  "label": "proposed",
+  "why": "The report says to stop the recorders at the end, not who does it. The service is the recorder's own."
+ },
+ {
+  "name": "~/same_object",
+  "kind": "call inside one program",
+  "type": "hive.observation/v1",
+  "bus": "inside shared perception",
+  "what": "Which known object is this sighting? Answers with a name, \"new\" or \"two fit\".",
+  "arrows": [
+   "perception.world>perception.same-object",
+   "perception.same-object>perception.world",
+   "perception.same-object>perception.look"
+  ],
+  "label": "proposed",
+  "why": "The report draws the step, not the carrier. Both blocks are in the same program."
+ },
+ {
+  "name": "~/new_sighting",
+  "kind": "call inside one program",
+  "type": "hive.observation/v1",
+  "bus": "inside shared perception",
+  "what": "A stored red patch or a stored set of box groups starts the red-to-box match.",
+  "arrows": [
+   "perception.red-gate>perception.bind",
+   "perception.detect>perception.bind"
+  ],
+  "label": "proposed",
+  "why": "The report draws the step, not the carrier. Both blocks are in the same program."
+ },
+ {
+  "name": "~/match_done",
+  "kind": "call inside one program",
+  "type": "hive.match/v1",
+  "bus": "inside shared perception",
+  "what": "The match stores its record. After the Executive accepts, it adds \"this box is red\" as an observation.",
+  "arrows": [
+   "perception.bind>perception.world",
+   "perception.confirm>perception.world"
+  ],
+  "label": "proposed",
+  "why": "The report draws the step, not the carrier. Both blocks are in the same program."
+ },
+ {
+  "name": "~/look_needed",
+  "kind": "call inside one program",
+  "type": "hive_interfaces/msg/PlaceOption",
+  "bus": "inside shared perception",
+  "what": "An unclear match, search or sighting asks for places to look from. The answer goes back to the caller; the Executive plans the move.",
+  "arrows": [
+   "perception.bind>perception.look",
+   "perception.look>perception.bind",
+   "perception.look>perception.confirm",
+   "perception.questions>perception.look",
+   "perception.look>perception.questions"
+  ],
+  "label": "proposed",
+  "why": "The report draws the step, not the carrier. Both blocks are in the same program."
+ },
+ {
+  "name": "~/find",
+  "kind": "call inside one program",
+  "type": "hive_interfaces/srv/Query",
+  "bus": "inside shared perception",
+  "what": "The question find_object is scored against all objects.",
+  "arrows": [
+   "perception.questions>perception.find",
+   "perception.find>perception.questions",
+   "perception.world>perception.find",
+   "perception.world>perception.questions"
+  ],
+  "label": "proposed",
+  "why": "The report draws the step, not the carrier. Both blocks are in the same program."
+ },
+ {
+  "name": "~/home_base",
+  "kind": "call inside one program",
+  "type": "hive_interfaces/msg/Zone",
+  "bus": "inside shared perception",
+  "what": "The home base zone and its slots are entered when the mission opens. Sizes come from the approved packages.",
+  "arrows": [
+   "perception.home>perception.world"
+  ],
+  "label": "proposed",
+  "why": "The report draws the step, not the carrier. Both blocks are in the same program."
+ },
+ {
+  "name": "~/red_test",
+  "kind": "call inside one program",
+  "type": "hive.observation/v1",
+  "bus": "inside the filter server",
+  "what": "The red test and the detector call each other and hand their records to one writer.",
+  "arrows": [
+   "perception.red-gate>perception.detect",
+   "perception.detect>perception.red-gate",
+   "perception.detect>perception.on-demand",
+   "perception.red-gate>perception.observation",
+   "perception.detect>perception.observation",
+   "perception.on-demand>perception.observation"
+  ],
+  "label": "proposed",
+  "why": "The report draws the step, not the carrier. Both blocks are in the same program."
+ },
+ {
+  "name": "~/world_sqlite",
+  "kind": "row in the world store",
+  "type": "tables observation, belief, match, zone, plan, expected, picture, change",
+  "bus": "file world.sqlite in the mission folder",
+  "what": "One table for each kind of record. Only shared perception writes. The table picture is the index of the kept pictures.",
+  "arrows": [
+   "perception.world>perception.record",
+   "perception.keyframes>perception.look"
+  ],
+  "label": "decided",
+  "src": "05-shared-perception/report.md:1080-1096"
+ },
+ {
+  "name": "~/pictures",
+  "kind": "file",
+  "type": "JPEG and depth files",
+  "bus": "folder pictures/ in the mission folder",
+  "what": "The kept pictures. /hive/world/views tells the filter server that there is a new one.",
+  "arrows": [
+   "perception.keyframes>perception.detect",
+   "perception.keyframes>perception.observation",
+   "perception.keyframes>perception.record"
+  ],
+  "label": "decided",
+  "src": "05-shared-perception/report.md:1443"
+ },
+ {
+  "name": "~/robot_package",
+  "kind": "file",
+  "type": "hive.package/v1",
+  "bus": "file robots/<robot_id>/v<version>/package.json on the desktop",
+  "what": "Measured mounts, footprints, LiDAR height and position error. Each program reads it when a mission opens.",
+  "arrows": [
+   "onboard.measure>perception.frames",
+   "onboard.measure>perception.home",
+   "onboard.measure>perception.mule-pose",
+   "composer.stream-cards>perception.observation"
+  ],
+  "label": "proposed",
+  "why": "The Composer keeps the approved package there; one file for all readers avoids a second copy of a measured value."
+ }
+]

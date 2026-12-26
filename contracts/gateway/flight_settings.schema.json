@@ -1,0 +1,85 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.flight_settings/v1",
+ "title": "Settings of the drone",
+ "description": "The drone's safety settings as its gateway read them, next to the wanted values. Read only: Hive writes no PX4 setting.",
+ "x-carrier": "GET /api/gw/drone-01/params",
+ "x-from": [
+  "network.drone-link"
+ ],
+ "x-to": [
+  "onboard.graph-check",
+  "app.fleet"
+ ],
+ "x-label": "draft",
+ "x-src": "00-network/report.md:2085",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "schema": {
+   "const": "hive.flight_settings/v1"
+  },
+  "read_at": {
+   "type": "number",
+   "minimum": 0,
+   "description": "When they were read, UTC.",
+   "x-label": "proposed",
+   "x-why": "They are read again before each arming."
+  },
+  "settings": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "PX4 parameter name.",
+      "x-label": "draft",
+      "x-src": "00-network/report.md:2085"
+     },
+     "value": {
+      "type": "number",
+      "description": "Value on the drone.",
+      "x-label": "draft",
+      "x-src": "00-network/report.md:2085"
+     },
+     "want": {
+      "type": "number",
+      "description": "The wanted value, from the approved package. Left out if only shown.",
+      "x-label": "proposed",
+      "x-why": "The lead signs the values; they are not picked yet."
+     },
+     "fits": {
+      "type": "boolean",
+      "description": "False blocks flying.",
+      "x-label": "decided",
+      "x-src": "00-network/report.md:1106"
+     }
+    },
+    "required": [
+     "name",
+     "value",
+     "fits"
+    ]
+   },
+   "minItems": 1,
+   "description": "One line per setting.",
+   "x-label": "draft",
+   "x-src": "00-network/report.md:2085"
+  },
+  "fence_loaded": {
+   "type": "boolean",
+   "description": "A geofence is loaded. That blocks flying.",
+   "x-label": "proposed",
+   "x-why": "The drone block refuses to arm then; a fence is no parameter."
+  }
+ },
+ "required": [
+  "schema",
+  "read_at",
+  "settings",
+  "fence_loaded"
+ ]
+}

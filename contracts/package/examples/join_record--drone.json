@@ -1,0 +1,93 @@
+{
+ "schema": "hive.join_record/v1",
+ "robot_id": "drone-01",
+ "namespace": "/drone_01",
+ "host_name": "drone-01.hive.lan",
+ "ip": "10.42.0.13",
+ "ros_domain_id": 13,
+ "ros_distro": "jazzy",
+ "middleware": "rmw_fastrtps_cpp",
+ "security_mode": "none",
+ "may_command": true,
+ "command_inputs": [
+  {
+   "id": "position_target",
+   "part": "drone-01/base",
+   "channel": "mavlink",
+   "target": "udpout://10.42.0.13:14550",
+   "message_type": "SET_POSITION_TARGET_LOCAL_NED",
+   "rate_hz": 20,
+   "timeout_s": 1,
+   "on_timeout": "The drone lands by itself."
+  },
+  {
+   "id": "flight_command",
+   "part": "drone-01/base",
+   "channel": "mavlink",
+   "target": "udpout://10.42.0.13:14550",
+   "message_type": "COMMAND_LONG"
+  }
+ ],
+ "priority": [
+  "safety pilot's radio",
+  "Hive"
+ ],
+ "stop": {
+  "trigger": "Hold the present place with position targets, then land",
+  "state_stream": "heartbeat"
+ },
+ "other_command_sources": [
+  {
+   "what": "Safety pilot's radio",
+   "declared": true
+  }
+ ],
+ "mavlink": {
+  "address": "udpout://10.42.0.13:14550",
+  "hive_system_id": 245,
+  "hive_component_id": 190,
+  "required_settings": [
+   {
+    "name": "COM_RC_IN_MODE",
+    "want": 0
+   },
+   {
+    "name": "NAV_RCL_ACT",
+    "want": 3
+   },
+   {
+    "name": "COM_RC_LOSS_T",
+    "want": 0.5
+   },
+   {
+    "name": "COM_RCL_EXCEPT",
+    "want": 0
+   },
+   {
+    "name": "COM_OBL_RC_ACT",
+    "want": 4
+   },
+   {
+    "name": "COM_OF_LOSS_T",
+    "want": 1
+   },
+   {
+    "name": "NAV_DLL_ACT",
+    "want": 3
+   },
+   {
+    "name": "COM_DL_LOSS_T",
+    "want": 5
+   },
+   {
+    "name": "COM_DLL_EXCEPT",
+    "want": 0
+   },
+   {
+    "name": "COM_HOME_EN",
+    "want": 0
+   }
+  ]
+ },
+ "settings_to_change": []
+}

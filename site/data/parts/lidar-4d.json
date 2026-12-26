@@ -1,0 +1,108 @@
+{
+ "id": "lidar-4d",
+ "name": "Unitree 4D LiDAR",
+ "short": "3D LiDAR",
+ "count": 1,
+ "on": [{"robot": "rover", "count": 1}],
+ "versions": [
+  {
+   "id": "l2",
+   "name": "Unitree 4D LiDAR L2",
+   "assumed": true,
+   "links": [
+    {
+     "title": "Unitree 4D LiDAR L2 user manual v1.1 (2024.10)",
+     "kind": "manual",
+     "url": "https://oss-global-cdn.unitree.com/static/Unitree%204D%20LiDAR%20L2%20User%20Manual.pdf",
+     "opened": "2026-12-25"
+    }
+   ],
+   "key": [
+    ["Holes", "4 × M3, 6 mm deep, Ø51 circle", "verified"],
+    ["Planned screw", "M3 × 8, washers, 3 mm aluminum", "inferred"],
+    ["Free air", "10 mm or more on all four sides", "inferred"],
+    ["Keep the top clear", "Whole dome, folded arm included", "inferred"],
+    ["Power in", "12 V, 1.1 A or more, own regulator", "inferred"],
+    ["Power plug", "DC jack, red is +, black is −", "verified"],
+    ["Data plug", "RJ45, or 4-pin without power", "verified"],
+    ["Size and weight", "75 × 75 × 65 mm, 230 g", "verified"]
+   ],
+   "drawings": [
+    {
+     "title": "Bottom of the L2, seen from the screw side, cable outlet at the bottom",
+     "shapes": [
+      {"t": "circle", "x": 0, "y": 0, "d": 75, "k": "body", "label": "Base Ø75 (rim slots not drawn)"},
+      {"t": "rect", "x": -2.75, "y": -37.5, "w": 5.5, "h": 8, "k": "connector", "label": "Cable outlet (size scaled from the drawing)"}
+     ],
+     "holes": [
+      {"x": 9.758, "y": -23.559, "d": 3, "kind": "threaded", "thread": "M3", "depth": 6},
+      {"x": 23.559, "y": 9.758, "d": 3, "kind": "threaded", "thread": "M3", "depth": 6},
+      {"x": -9.758, "y": 23.559, "d": 3, "kind": "threaded", "thread": "M3", "depth": 6},
+      {"x": -23.559, "y": -9.758, "d": 3, "kind": "threaded", "thread": "M3", "depth": 6}
+     ],
+     "dims": [
+      {"circle": [0, 0, 51], "text": "Ø51"},
+      {"a": [9.758, -23.559], "b": [23.559, 9.758], "text": "36.06", "side": "along"},
+      {"a": [23.559, 9.758], "b": [-9.758, 23.559], "text": "36.06", "side": "along"},
+      {"circle": [0, 0, 75], "text": "Ø75"}
+     ],
+     "note": "Seen from the screw side. Mirror it if you sketch on the face that touches the LiDAR.",
+     "state": "verified",
+     "src": "https://oss-global-cdn.unitree.com/static/Unitree%204D%20LiDAR%20L2%20User%20Manual.pdf"
+    }
+   ]
+  },
+  {
+   "id": "l1",
+   "name": "Unitree 4D LiDAR L1",
+   "links": [
+    {
+     "title": "Unitree 4D LiDAR L1 user manual v1.1 (2024.06)",
+     "kind": "manual",
+     "url": "https://oss-global-cdn.unitree.com/static/52b72f707b304d229d4321eea223738f.pdf",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "Unitree L1 quick-start guide v1.0",
+     "kind": "manual",
+     "url": "https://oss-global-cdn.unitree.com/Lidar/L1%20Quike%20Start%20Guide_v1.0.pdf",
+     "opened": "2026-12-25"
+    }
+   ],
+   "key": [
+    ["Holes", "4 × M3, 6 mm deep, Ø51 circle", "verified"],
+    ["Planned screw", "M3 × 8, same bracket as the L2", "inferred"],
+    ["Plate", "Metal, such as aluminum", "verified"],
+    ["Free air", "10 mm or more on all sides", "verified"],
+    ["Plug", "GH1.25 4-pin, serial only", "verified"],
+    ["Pins", "1 is 12 V, 2 GND, 3 RX, 4 TX", "verified"],
+    ["Power in", "12 V, 6 W", "verified"],
+    ["Size and weight", "75 × 75 × 65 mm, 230 g", "verified"]
+   ],
+   "drawings": [
+    {
+     "title": "Bottom of the L1, seen from the screw side, cable outlet at the bottom",
+     "shapes": [
+      {"t": "circle", "x": 0, "y": 0, "d": 75, "k": "body", "label": "Base Ø75 (rim slots not drawn)"},
+      {"t": "rect", "x": -2.75, "y": -37.5, "w": 5.5, "h": 8, "k": "connector", "label": "Cable outlet (size scaled from the drawing)"}
+     ],
+     "holes": [
+      {"x": 9.758, "y": -23.559, "d": 3, "kind": "threaded", "thread": "M3", "depth": 6},
+      {"x": 23.559, "y": 9.758, "d": 3, "kind": "threaded", "thread": "M3", "depth": 6},
+      {"x": -9.758, "y": 23.559, "d": 3, "kind": "threaded", "thread": "M3", "depth": 6},
+      {"x": -23.559, "y": -9.758, "d": 3, "kind": "threaded", "thread": "M3", "depth": 6}
+     ],
+     "dims": [
+      {"circle": [0, 0, 51], "text": "Ø51"},
+      {"a": [9.758, -23.559], "b": [23.559, 9.758], "text": "36.06", "side": "along"},
+      {"a": [23.559, 9.758], "b": [-9.758, 23.559], "text": "36.06", "side": "along"},
+      {"circle": [0, 0, 75], "text": "Ø75"}
+     ],
+     "note": "Seen from the screw side. Mirror it if you sketch on the face that touches the LiDAR.",
+     "state": "verified",
+     "src": "https://oss-global-cdn.unitree.com/static/52b72f707b304d229d4321eea223738f.pdf"
+    }
+   ]
+  }
+ ]
+}

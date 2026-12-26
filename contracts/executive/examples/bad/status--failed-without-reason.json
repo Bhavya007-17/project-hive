@@ -1,0 +1,31 @@
+{
+ "schema": "hive.status/v1",
+ "attempt_id": "m12.r3.t8.a1",
+ "robot_id": "rover-01",
+ "state": "failed",
+ "at": 1797600910,
+ "hand_up": {
+  "kind": "failed",
+  "words": "I could not grip box_17 from two sides. The gripper closed empty each time.",
+  "tried": [
+   {
+    "approach": "Grip from above",
+    "reason": "GRASP_FAILED",
+    "observation_ids": [
+     "o8848"
+    ]
+   },
+   {
+    "approach": "Grip from the left side",
+    "reason": "GRASP_FAILED",
+    "observation_ids": [
+     "o8850"
+    ]
+   }
+  ],
+  "known": [
+   "The box is still in its place."
+  ],
+  "irreversible_next": false
+ }
+}

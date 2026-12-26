@@ -1,0 +1,29 @@
+{
+ "schema": "hive.match/v1",
+ "match_id": "o8846",
+ "method": "two_checks",
+ "result": "bound",
+ "object": "box_17",
+ "layout": "passed",
+ "map_session": "m12.s1",
+ "color_seen_by": "drone-01",
+ "shape_seen_by": "rover-01",
+ "red_observation_id": "o8841",
+ "picture_id": "p204",
+ "captured_at": 1798114012.31,
+ "nearest": {
+  "object": "box_17",
+  "distance_m": 0.07,
+  "second_distance_m": 0.71,
+  "passed": true
+ },
+ "pattern": {
+  "object": "box_17",
+  "shared_boxes": 6,
+  "left_over_m": 0.05,
+  "passed": true
+ },
+ "boxes_in_picture": 6,
+ "smallest_gap_m": 0.72,
+ "sigma_gap_m": 0.02
+}

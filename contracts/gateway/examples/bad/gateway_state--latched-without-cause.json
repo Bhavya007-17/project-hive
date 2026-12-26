@@ -1,0 +1,35 @@
+{
+ "schema": "hive.gateway_state/v1",
+ "robot_id": "rover-01",
+ "gateway_epoch": 7,
+ "sent_at": 1798113605.2,
+ "link": {
+  "state": "amber",
+  "age_s": 0.42
+ },
+ "latched": true,
+ "latch_epoch": 14,
+ "stop_state": "stopping",
+ "e_stop": "unknown",
+ "clock": {
+  "state": "synced",
+  "bound_s": 0.006
+ },
+ "mode": "agent",
+ "battery_v": 23.9,
+ "commanded": {
+  "v_mps": 0,
+  "w_radps": 0
+ },
+ "measured": {
+  "v_mps": 0.19,
+  "w_radps": 0.01
+ },
+ "gripper": {
+  "gap_m": 0.09,
+  "stalled": false,
+  "seen_at": 1798113605.1
+ },
+ "faults": [],
+ "stop_id": "stop-0192a7"
+}

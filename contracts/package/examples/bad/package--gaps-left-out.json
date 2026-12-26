@@ -1,0 +1,1199 @@
+{
+ "schema": "hive.package/v1",
+ "robot_id": "mule-01",
+ "body": "wheeled_base",
+ "version": 1,
+ "created_at": 1798070400,
+ "package_hash": "sha256:3d36c3856f9579234dd54b74e284766d2311d749d76ee469dd4962082c3f8262",
+ "calibrated": false,
+ "inputs": [],
+ "software": [],
+ "parts": [
+  {
+   "id": "mule-01/base",
+   "kind": "base",
+   "frame": "mule_01/base_link",
+   "what": "Drives and turns. It cannot move sideways."
+  },
+  {
+   "id": "mule-01/deck",
+   "kind": "deck",
+   "frame": "mule_01/deck",
+   "what": "Flat deck, open in front, with low lips on the other sides. It has no sensor."
+  },
+  {
+   "id": "mule-01/lidar",
+   "kind": "sensor",
+   "frame": "mule_01/laser",
+   "what": "2D LiDAR."
+  }
+ ],
+ "facts": [
+  {
+   "id": "base.robot_type",
+   "kind": "robot_type",
+   "value": "skid-steer base with a flat deck",
+   "status": "unconfirmed",
+   "sources": [],
+   "hint": "Chart, mule area."
+  },
+  {
+   "id": "base.track_width",
+   "kind": "track_width",
+   "value": 0.5715,
+   "unit": "m",
+   "status": "unconfirmed",
+   "sources": [],
+   "hint": "From the frame drawing."
+  },
+  {
+   "id": "base.wheelbase",
+   "kind": "wheelbase",
+   "value": 0.3556,
+   "unit": "m",
+   "status": "unconfirmed",
+   "sources": [],
+   "hint": "From the frame drawing."
+  },
+  {
+   "id": "base.wheel_radius",
+   "kind": "wheel_radius",
+   "value": 0.0965,
+   "unit": "m",
+   "status": "unconfirmed",
+   "sources": [],
+   "hint": "From the wheel's size."
+  },
+  {
+   "id": "deck.height",
+   "kind": "height",
+   "value": 0.2179,
+   "unit": "m",
+   "status": "unconfirmed",
+   "sources": [],
+   "hint": "Top of the mats in the plan."
+  },
+  {
+   "id": "deck.load_surface",
+   "kind": "load_surface",
+   "value": [
+    [
+     0,
+     0.2032
+    ],
+    [
+     0,
+     -0.2032
+    ],
+    [
+     -0.4064,
+     -0.2032
+    ],
+    [
+     -0.4064,
+     0.2032
+    ]
+   ],
+   "unit": "m",
+   "status": "unconfirmed",
+   "sources": [],
+   "hint": "The square cargo zone of the plan. The origin is the middle of its front edge, 0.0508 m behind the front edge of the deck."
+  },
+  {
+   "id": "base.command_timeout",
+   "kind": "command_timeout",
+   "value": 0.5,
+   "unit": "s",
+   "status": "unconfirmed",
+   "sources": [],
+   "hint": "The lead decided the value. The robot must be read to confirm it."
+  }
+ ],
+ "streams": [
+  {
+   "id": "scan",
+   "kind": "lidar_2d",
+   "topic": "/mule_01/scan",
+   "message_type": "sensor_msgs/msg/LaserScan",
+   "part": "mule-01/lidar",
+   "bytes_per_s": 57500,
+   "rate_hz": 10,
+   "stamp_means": "capture",
+   "can_prove": [
+    "pose",
+    "presence"
+   ],
+   "field_status": [
+    {
+     "fields": [
+      "topic",
+      "message_type",
+      "bytes_per_s",
+      "rate_hz",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  },
+  {
+   "id": "wheel_odometry",
+   "kind": "odometry",
+   "topic": "/mule_01/diff_drive_controller/odom",
+   "message_type": "nav_msgs/msg/Odometry",
+   "part": "mule-01/base",
+   "frame": "mule_01/odom",
+   "rate_hz": 50,
+   "stamp_means": "capture",
+   "can_prove": [
+    "pose"
+   ],
+   "field_status": [
+    {
+     "fields": [
+      "topic",
+      "message_type",
+      "frame",
+      "rate_hz",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  },
+  {
+   "id": "odometry",
+   "kind": "odometry",
+   "topic": "/mule_01/odometry/filtered",
+   "message_type": "nav_msgs/msg/Odometry",
+   "part": "mule-01/base",
+   "frame": "mule_01/odom",
+   "rate_hz": 50,
+   "stamp_means": "capture",
+   "can_prove": [
+    "pose"
+   ],
+   "field_status": [
+    {
+     "fields": [
+      "topic",
+      "message_type",
+      "frame",
+      "rate_hz",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  },
+  {
+   "id": "joints",
+   "kind": "joint_states",
+   "topic": "/mule_01/joint_states",
+   "message_type": "sensor_msgs/msg/JointState",
+   "part": "mule-01/base",
+   "rate_hz": 50,
+   "stamp_means": "capture",
+   "can_prove": [],
+   "field_status": [
+    {
+     "fields": [
+      "topic",
+      "message_type",
+      "rate_hz",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  },
+  {
+   "id": "imu",
+   "kind": "imu",
+   "topic": "/mule_01/imu/data",
+   "message_type": "sensor_msgs/msg/Imu",
+   "part": "mule-01/base",
+   "rate_hz": 50,
+   "stamp_means": "capture",
+   "can_prove": [],
+   "field_status": [
+    {
+     "fields": [
+      "topic",
+      "message_type",
+      "rate_hz",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  },
+  {
+   "id": "transforms",
+   "kind": "transforms",
+   "topic": "/mule_01/tf",
+   "message_type": "tf2_msgs/msg/TFMessage",
+   "part": "mule-01/base",
+   "stamp_means": "capture",
+   "can_prove": [],
+   "field_status": [
+    {
+     "fields": [
+      "topic",
+      "message_type",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  },
+  {
+   "id": "fixed_transforms",
+   "kind": "transforms",
+   "topic": "/mule_01/tf_static",
+   "message_type": "tf2_msgs/msg/TFMessage",
+   "part": "mule-01/base",
+   "stamp_means": "unknown",
+   "can_prove": [],
+   "field_status": [
+    {
+     "fields": [
+      "topic",
+      "message_type",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  },
+  {
+   "id": "body_model",
+   "kind": "transforms",
+   "topic": "/mule_01/robot_description",
+   "message_type": "std_msgs/msg/String",
+   "part": "mule-01/base",
+   "stamp_means": "unknown",
+   "can_prove": [],
+   "field_status": [
+    {
+     "fields": [
+      "topic",
+      "message_type",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  },
+  {
+   "id": "e_stop",
+   "kind": "robot_state",
+   "topic": "/mule_01/hardware/e_stop",
+   "message_type": "std_msgs/msg/Bool",
+   "part": "mule-01/base",
+   "rate_hz": 50,
+   "stamp_means": "unknown",
+   "can_prove": [],
+   "field_status": [
+    {
+     "fields": [
+      "topic",
+      "message_type",
+      "rate_hz",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  },
+  {
+   "id": "battery",
+   "kind": "robot_state",
+   "topic": "/mule_01/battery",
+   "message_type": "sensor_msgs/msg/BatteryState",
+   "part": "mule-01/base",
+   "stamp_means": "capture",
+   "can_prove": [],
+   "field_status": [
+    {
+     "fields": [
+      "topic",
+      "message_type",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "skill": "navigate_to",
+   "state": "granted_pending_test",
+   "description": "Drive to a pose on a path that the desktop has checked. Stops by itself at an obstacle.",
+   "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "pose"
+    ],
+    "properties": {
+     "pose": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "x_m",
+       "y_m",
+       "yaw_rad"
+      ],
+      "properties": {
+       "x_m": {
+        "type": "number",
+        "description": "Forward in the common frame, in metres."
+       },
+       "y_m": {
+        "type": "number",
+        "description": "Left in the common frame, in metres."
+       },
+       "yaw_rad": {
+        "type": "number",
+        "description": "Heading, in radians."
+       }
+      }
+     }
+    }
+   },
+   "param_examples": [
+    {
+     "pose": {
+      "x_m": 1.8,
+      "y_m": -0.4,
+      "yaw_rad": 0
+     }
+    }
+   ],
+   "before": [
+    {
+     "pred": "pose_known",
+     "args": [
+      "mule-01",
+      "M-sigma-pose",
+      "M-sigma-yaw"
+     ],
+     "fresh": {
+      "after": "goal_sent",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "executive"
+    }
+   ],
+   "during": [],
+   "after": [
+    {
+     "pred": "at",
+     "args": [
+      "mule-01",
+      "{pose}",
+      "M-at-tol"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    },
+    {
+     "pred": "still",
+     "args": [
+      "mule-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "body_conditions": [],
+   "needs_streams": [
+    "scan",
+    "wheel_odometry",
+    "odometry",
+    "e_stop"
+   ],
+   "proof_streams": [
+    "odometry",
+    "wheel_odometry"
+   ],
+   "motion_class": "base",
+   "needs_motion_grant": true,
+   "contact": false,
+   "resources": [],
+   "limits": [
+    "base.speed",
+    "base.turn_rate",
+    "base.acceleration",
+    "base.deceleration",
+    "base.clearance"
+   ],
+   "retry_ways": [
+    {
+     "way": "plan_around",
+     "after": [
+      "PATH_BLOCKED"
+     ],
+     "bins": [
+      {
+       "param": "blocked_spot_m"
+      }
+     ]
+    },
+    {
+     "way": "other_side",
+     "bins": [
+      {
+       "param": "side"
+      }
+     ]
+    },
+    {
+     "way": "short_moves",
+     "bins": []
+    },
+    {
+     "way": "fresh_view",
+     "bins": [
+      {
+       "param": "view_place_m"
+      },
+      {
+       "param": "view_heading_rad"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "skill": "dock_to",
+   "state": "granted_pending_test",
+   "description": "Creep nose first to the parked rover until the gap is right for its arm.",
+   "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "partner",
+     "pose"
+    ],
+    "properties": {
+     "partner": {
+      "type": "string",
+      "description": "Part to stop at, such as rover-01/base."
+     },
+     "pose": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "x_m",
+       "y_m",
+       "yaw_rad"
+      ],
+      "properties": {
+       "x_m": {
+        "type": "number",
+        "description": "Forward in the common frame, in metres."
+       },
+       "y_m": {
+        "type": "number",
+        "description": "Left in the common frame, in metres."
+       },
+       "yaw_rad": {
+        "type": "number",
+        "description": "Heading, in radians."
+       }
+      }
+     }
+    }
+   },
+   "param_examples": [
+    {
+     "partner": "rover-01/base",
+     "pose": {
+      "x_m": 2.1,
+      "y_m": 0.9,
+      "yaw_rad": -1.57
+     }
+    }
+   ],
+   "before": [
+    {
+     "pred": "pose_known",
+     "args": [
+      "mule-01",
+      "M-sigma-pose",
+      "M-sigma-yaw"
+     ],
+     "fresh": {
+      "after": "goal_sent",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "executive"
+    },
+    {
+     "pred": "still",
+     "args": [
+      "rover-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "executive"
+    }
+   ],
+   "during": [
+    {
+     "pred": "still",
+     "args": [
+      "rover-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "executive"
+    }
+   ],
+   "after": [
+    {
+     "pred": "at",
+     "args": [
+      "mule-01",
+      "{pose}",
+      "M-at-tol"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    },
+    {
+     "pred": "still",
+     "args": [
+      "mule-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "body_conditions": [],
+   "needs_streams": [
+    "scan",
+    "wheel_odometry",
+    "odometry",
+    "e_stop"
+   ],
+   "proof_streams": [
+    "scan"
+   ],
+   "motion_class": "base",
+   "needs_motion_grant": true,
+   "contact": false,
+   "resources": [],
+   "limits": [
+    "dock.speed",
+    "base.turn_rate",
+    "base.deceleration"
+   ],
+   "retry_ways": [
+    {
+     "way": "back_off_and_creep",
+     "bins": [
+      {
+       "param": "gap_m"
+      },
+      {
+       "param": "heading_rad"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "skill": "move_aside",
+   "state": "granted_pending_test",
+   "description": "Leave the path of another robot. Code picks the place. Not used in the first demo.",
+   "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "pose"
+    ],
+    "properties": {
+     "pose": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "x_m",
+       "y_m",
+       "yaw_rad"
+      ],
+      "properties": {
+       "x_m": {
+        "type": "number",
+        "description": "Forward in the common frame, in metres."
+       },
+       "y_m": {
+        "type": "number",
+        "description": "Left in the common frame, in metres."
+       },
+       "yaw_rad": {
+        "type": "number",
+        "description": "Heading, in radians."
+       }
+      }
+     }
+    }
+   },
+   "before": [
+    {
+     "pred": "pose_known",
+     "args": [
+      "mule-01",
+      "M-sigma-pose",
+      "M-sigma-yaw"
+     ],
+     "fresh": {
+      "after": "goal_sent",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "executive"
+    }
+   ],
+   "during": [],
+   "after": [
+    {
+     "pred": "at",
+     "args": [
+      "mule-01",
+      "{pose}",
+      "M-at-tol"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    },
+    {
+     "pred": "still",
+     "args": [
+      "mule-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "body_conditions": [],
+   "needs_streams": [
+    "scan",
+    "wheel_odometry",
+    "odometry",
+    "e_stop"
+   ],
+   "proof_streams": [
+    "odometry",
+    "wheel_odometry"
+   ],
+   "motion_class": "base",
+   "needs_motion_grant": true,
+   "contact": false,
+   "resources": [],
+   "limits": [
+    "base.speed",
+    "base.turn_rate",
+    "base.acceleration",
+    "base.deceleration",
+    "base.clearance"
+   ],
+   "retry_ways": []
+  },
+  {
+   "skill": "drive_step",
+   "state": "granted_pending_test",
+   "description": "One short correction: drive at this speed and turn rate for this time, then stop and look.",
+   "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "speed_mps",
+     "turn_rate_radps",
+     "time_s"
+    ],
+    "properties": {
+     "speed_mps": {
+      "type": "number",
+      "description": "Forward speed; backwards is negative.",
+      "minimum": -0.1,
+      "maximum": 0.1
+     },
+     "turn_rate_radps": {
+      "type": "number",
+      "description": "Turn rate; left is positive.",
+      "minimum": -0.3,
+      "maximum": 0.3
+     },
+     "time_s": {
+      "type": "number",
+      "description": "Time until the stop.",
+      "exclusiveMinimum": 0,
+      "maximum": 2
+     }
+    }
+   },
+   "param_examples": [
+    {
+     "speed_mps": 0.05,
+     "turn_rate_radps": 0,
+     "time_s": 1.5
+    }
+   ],
+   "before": [],
+   "during": [],
+   "after": [
+    {
+     "pred": "still",
+     "args": [
+      "mule-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "body_conditions": [],
+   "needs_streams": [
+    "scan",
+    "wheel_odometry",
+    "odometry",
+    "e_stop"
+   ],
+   "proof_streams": [
+    "odometry",
+    "wheel_odometry"
+   ],
+   "motion_class": "base",
+   "needs_motion_grant": true,
+   "contact": false,
+   "resources": [],
+   "timeout_s": 2,
+   "limits": [
+    "creep.speed",
+    "creep.turn_rate",
+    "step.distance",
+    "step.angle",
+    "step.time",
+    "base.clearance"
+   ],
+   "retry_ways": []
+  },
+  {
+   "skill": "hold",
+   "state": "granted_pending_test",
+   "description": "Stop and stay where you are.",
+   "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [],
+    "properties": {}
+   },
+   "before": [],
+   "during": [],
+   "after": [
+    {
+     "pred": "still",
+     "args": [
+      "mule-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "body_conditions": [],
+   "needs_streams": [
+    "odometry",
+    "wheel_odometry"
+   ],
+   "proof_streams": [
+    "odometry",
+    "wheel_odometry"
+   ],
+   "motion_class": "safety",
+   "needs_motion_grant": false,
+   "contact": false,
+   "resources": [],
+   "limits": [],
+   "retry_ways": []
+  }
+ ],
+ "limits": [
+  {
+   "id": "base.speed",
+   "quantity": "speed",
+   "max": 0.4,
+   "unit": "m/s",
+   "applies_to": "mule-01/base",
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, safety area: first value for a ground robot, a guess until the drive tests."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "base.turn_rate",
+   "quantity": "turn_rate",
+   "max": 1,
+   "unit": "rad/s",
+   "applies_to": "mule-01/base",
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, safety area: first value for a ground robot, a guess until the drive tests."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "base.acceleration",
+   "quantity": "acceleration",
+   "max": 0.5,
+   "unit": "m/s^2",
+   "applies_to": "mule-01/base",
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, safety area: first value for a ground robot, a guess until the drive tests."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "base.deceleration",
+   "quantity": "deceleration",
+   "max": 1,
+   "unit": "m/s^2",
+   "applies_to": "mule-01/base",
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, safety area: first value for a ground robot, a guess until the drive tests."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "base.clearance",
+   "quantity": "clearance",
+   "min": 0.05,
+   "unit": "m",
+   "applies_to": "mule-01/base",
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, obstacle stop: free space round the outline, a guess."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "creep.speed",
+   "quantity": "speed",
+   "max": 0.1,
+   "unit": "m/s",
+   "applies_to": "mule-01/base",
+   "skills": [
+    "drive_step"
+   ],
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, agent area: size of one direct move, a guess until the drive tests."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "creep.turn_rate",
+   "quantity": "turn_rate",
+   "max": 0.3,
+   "unit": "rad/s",
+   "applies_to": "mule-01/base",
+   "skills": [
+    "drive_step"
+   ],
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, agent area: size of one direct move, a guess until the drive tests."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "step.distance",
+   "quantity": "step_distance",
+   "max": 0.3,
+   "unit": "m",
+   "applies_to": "mule-01/base",
+   "skills": [
+    "drive_step"
+   ],
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, agent area: size of one direct move, a guess until the drive tests."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "step.angle",
+   "quantity": "step_angle",
+   "max": 0.785,
+   "unit": "rad",
+   "applies_to": "mule-01/base",
+   "skills": [
+    "drive_step"
+   ],
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, agent area: size of one direct move, a guess until the drive tests."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "step.time",
+   "quantity": "step_time",
+   "max": 2,
+   "unit": "s",
+   "applies_to": "mule-01/base",
+   "skills": [
+    "drive_step"
+   ],
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, agent area: size of one direct move, a guess until the drive tests."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "base.turn_acceleration",
+   "quantity": "turn_acceleration",
+   "max": 1.5,
+   "unit": "rad/s^2",
+   "applies_to": "mule-01/base",
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, mule area: a guess until the drive tests."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "dock.speed",
+   "quantity": "speed",
+   "max": 0.05,
+   "unit": "m/s",
+   "applies_to": "mule-01/base",
+   "skills": [
+    "dock_to"
+   ],
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, mule area: proposed speed for the last creep to the rover."
+   },
+   "calibrated": false
+  }
+ ],
+ "remote_control": {
+  "stop": "The wheels brake to zero and stay at zero.",
+  "controls": [
+   {
+    "id": "drive_forward",
+    "label": "Forward",
+    "button": "hold",
+    "input": "wheels",
+    "values": [
+     {
+      "field": "twist.linear.x",
+      "value": 0.1,
+      "unit": "m/s"
+     }
+    ],
+    "limits": [
+     "base.speed",
+     "base.turn_rate"
+    ],
+    "on_release": "zero_speed",
+    "needs_step": "drive",
+    "passed": false,
+    "source": {
+     "kind": "safety_margin",
+     "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+     "stated_at": 1798070400,
+     "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+    }
+   },
+   {
+    "id": "drive_back",
+    "label": "Back",
+    "button": "hold",
+    "input": "wheels",
+    "values": [
+     {
+      "field": "twist.linear.x",
+      "value": -0.1,
+      "unit": "m/s"
+     }
+    ],
+    "limits": [
+     "base.speed",
+     "base.turn_rate"
+    ],
+    "on_release": "zero_speed",
+    "needs_step": "drive",
+    "passed": false,
+    "source": {
+     "kind": "safety_margin",
+     "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+     "stated_at": 1798070400,
+     "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+    }
+   },
+   {
+    "id": "turn_left",
+    "label": "Turn left",
+    "button": "hold",
+    "input": "wheels",
+    "values": [
+     {
+      "field": "twist.angular.z",
+      "value": 0.3,
+      "unit": "rad/s"
+     }
+    ],
+    "limits": [
+     "base.speed",
+     "base.turn_rate"
+    ],
+    "on_release": "zero_speed",
+    "needs_step": "turn",
+    "passed": false,
+    "source": {
+     "kind": "safety_margin",
+     "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+     "stated_at": 1798070400,
+     "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+    }
+   },
+   {
+    "id": "turn_right",
+    "label": "Turn right",
+    "button": "hold",
+    "input": "wheels",
+    "values": [
+     {
+      "field": "twist.angular.z",
+      "value": -0.3,
+      "unit": "rad/s"
+     }
+    ],
+    "limits": [
+     "base.speed",
+     "base.turn_rate"
+    ],
+    "on_release": "zero_speed",
+    "needs_step": "turn",
+    "passed": false,
+    "source": {
+     "kind": "safety_margin",
+     "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+     "stated_at": 1798070400,
+     "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+    }
+   }
+  ]
+ },
+ "join": {
+  "schema": "hive.join_record/v1",
+  "robot_id": "mule-01",
+  "namespace": "/mule_01",
+  "host_name": "mule-01.hive.lan",
+  "ip": "10.42.0.12",
+  "ros_domain_id": 12,
+  "ros_distro": "jazzy",
+  "middleware": "rmw_fastrtps_cpp",
+  "security_mode": "none",
+  "may_command": true,
+  "command_inputs": [
+   {
+    "id": "wheels",
+    "part": "mule-01/base",
+    "channel": "ros_topic",
+    "target": "/mule_01/autonomous/cmd_vel",
+    "message_type": "geometry_msgs/msg/TwistStamped",
+    "rate_hz": 20,
+    "timeout_s": 0.5,
+    "on_timeout": "The wheels brake to zero."
+   }
+  ],
+  "stop": {
+   "trigger": "/mule_01/hardware/e_stop_trigger",
+   "reset": "/mule_01/hardware/e_stop_reset",
+   "state_stream": "e_stop"
+  },
+  "other_command_sources": [],
+  "settings_to_change": []
+ },
+ "cannot": [
+  "Lift, pick or place anything.",
+  "See a picture or a colour. It has no camera.",
+  "Know whether a box is on its deck. Another robot must look.",
+  "Move sideways."
+ ],
+ "body_prompt": "You are mule-01, a wheeled base with a flat deck. You carry a box that the rover puts on you and you never lift anything. You have a 2D LiDAR and no camera. You cannot feel whether a box is on your deck; another robot must look. Stand still while the rover loads you. You turn on the spot and cannot move sideways.",
+ "motion_card": [],
+ "worked_examples": []
+}

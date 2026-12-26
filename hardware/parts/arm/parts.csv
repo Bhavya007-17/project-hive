@@ -1,0 +1,12 @@
+What we need,How many,For,Exact part,Maker and part number,Shop link,Price (USD),Size and screw holes,Data sheet,Second choice,Why this one
+"Big stepper motor for joints 1, 2 and 3",3,arm,,,,,,,,
+Motor driver with step and direction inputs,3,arm,,,,,,,,
+Controller board,1,arm,,,,,,,,
+"USB cable for the controller board, short, with data wires",1,arm,,,,,,,,
+Angle sensor,3,arm,,,,,,,,
+Magnet for the angle sensor,3,arm,,,,,,,,
+"End switch, normally closed",6,arm,,,,,,,,
+Smart servo for the wrist and the gripper,2,arm,,,,,,,,
+USB adapter for the servos,1,arm,,,,,,,,
+"Gray camera for the wrist, USB",1,arm,,,,,,,,
+"Spare camera cable, 2 m",1,arm,,,,,,,,

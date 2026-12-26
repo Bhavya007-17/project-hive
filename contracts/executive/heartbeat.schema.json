@@ -1,0 +1,154 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.heartbeat/v1",
+ "title": "Heartbeat",
+ "description": "Every second, and at once when a held right changes. It says how the agent is, not how the Wi-Fi is: only the gateway knows that.",
+ "x-from": [
+  "agent.accept"
+ ],
+ "x-to": [
+  "executive.track"
+ ],
+ "x-carrier": "GET /v1/events, event heartbeat",
+ "x-label": "decided",
+ "x-src": "00-network/report.md:586",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "robot_id",
+  "runtime_epoch",
+  "at",
+  "mode",
+  "holding_still",
+  "model_state",
+  "yield_state",
+  "grants_held",
+  "skills_off"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.heartbeat/v1"
+  },
+  "robot_id": {
+   "type": "string",
+   "pattern": "^[a-z]+-[0-9]{2}$",
+   "description": "The robot.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:23"
+  },
+  "runtime_epoch": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9_-]{4,64}$",
+   "description": "New at every start of the agent.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:583"
+  },
+  "at": {
+   "type": "number",
+   "minimum": 1600000000,
+   "description": "When it was sent.",
+   "x-label": "proposed",
+   "x-why": "The routes name no time field; a reader needs it to tell an old message from a new one."
+  },
+  "mode": {
+   "type": "string",
+   "x-list": "gateway:control_mode",
+   "description": "Who drives the robot, as the agent sees it.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:586"
+  },
+  "attempt_id": {
+   "type": "string",
+   "pattern": "^m[0-9]+\\.r[0-9]+\\.t[0-9]+\\.a[0-9]+$",
+   "description": "The live attempt.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:586"
+  },
+  "step": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 120,
+   "description": "What it is doing now, in a few words for the app. When the robot's own obstacle stop holds it, this says so.",
+   "x-label": "draft",
+   "x-src": "07-executive/report.md:646"
+  },
+  "holding_still": {
+   "type": "boolean",
+   "description": "True when the robot holds on purpose.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:46"
+  },
+  "hover_left_s": {
+   "type": "number",
+   "minimum": 0,
+   "description": "For a waiting drone: time until it lands at its hover limit. It says nothing about the battery.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:175"
+  },
+  "model_state": {
+   "type": "string",
+   "x-list": "executive:model_state",
+   "description": "How its model answers.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:586"
+  },
+  "model_checks": {
+   "type": "array",
+   "items": {
+    "$ref": "/hive.model_check/v1"
+   },
+   "maxItems": 4,
+   "description": "The newest check of each model this agent uses. Left out until the checks of this session have run. The Executive logs a new version, and keeps the approved plan when the check passed.",
+   "x-label": "decided",
+   "x-src": "07-executive/report.md:446"
+  },
+  "yield_state": {
+   "type": "string",
+   "x-list": "executive:yield_state",
+   "description": "Whether it is making way.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:586"
+  },
+  "grants_held": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^(motion|mule_deck)-[0-9]+$"
+   },
+   "description": "Rights it holds. A right that is missing here has been given back. A restarted agent first restores this list from its own record.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:552"
+  },
+  "skills_off": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "skill",
+     "state"
+    ],
+    "properties": {
+     "skill": {
+      "type": "string",
+      "x-list": "package:skill",
+      "description": "The skill.",
+      "x-label": "decided",
+      "x-src": "00-network/report.md:586"
+     },
+     "state": {
+      "type": "string",
+      "x-list": "package:skill_state",
+      "description": "Why not.",
+      "x-label": "decided",
+      "x-src": "00-network/report.md:586"
+     }
+    }
+   },
+   "description": "Skills that cannot be used now. Empty when all work.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:586"
+  }
+ }
+}

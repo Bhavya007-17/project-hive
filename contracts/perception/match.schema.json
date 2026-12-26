@@ -1,0 +1,348 @@
+{
+ "$id": "https://hive.local/hive.match/v1",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Red patch tied to one box",
+ "description": "The result of tying the red patch in the drone's picture to one group of the rover's LiDAR points. The match runs by itself on a fitting picture. Red is stored only after the Executive accepts the floor layout in that picture.",
+ "x-from": [
+  "perception.bind"
+ ],
+ "x-to": [
+  "perception.world"
+ ],
+ "x-carrier": "row in table \"match\" of world.sqlite; the Executive reads and answers it with ROS 2 service /hive/world/match",
+ "x-label": "decided",
+ "x-src": "05-shared-perception/report.md:1262-1268",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "schema": {
+   "const": "hive.match/v1",
+   "description": "Name and version of this format.",
+   "x-label": "proposed",
+   "x-why": "Every message starts with its name."
+  },
+  "match_id": {
+   "type": "string",
+   "description": "Its place in the mission's log, like an observation.",
+   "pattern": "^o[0-9]+$",
+   "x-label": "proposed",
+   "x-why": "One numbering for all log entries."
+  },
+  "method": {
+   "type": "string",
+   "description": "How it was made.",
+   "x-list": "perception:match_method",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1262-1268"
+  },
+  "result": {
+   "type": "string",
+   "description": "What came out.",
+   "x-list": "perception:match_result",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1262-1268"
+  },
+  "object": {
+   "type": "string",
+   "description": "The box: the one that is red, or the one that is ruled out.",
+   "pattern": "^box_[0-9]+$",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1265"
+  },
+  "layout": {
+   "type": "string",
+   "description": "Whether the Executive accepted the floor layout in this picture. After point and confirm it repeats what was said last, because that check needs no new layout.",
+   "x-list": "perception:layout_state",
+   "x-label": "proposed",
+   "x-why": "The Executive checks the layout a second time in this picture, and the answer had no place."
+  },
+  "map_session": {
+   "type": "string",
+   "description": "The map the boxes belong to.",
+   "pattern": "^m[0-9]+\\.s[0-9]+$",
+   "x-label": "proposed",
+   "x-why": "Same as in hive.pose/v1."
+  },
+  "color_seen_by": {
+   "type": "string",
+   "description": "The drone that saw red.",
+   "pattern": "^[a-z]+-[0-9]{2}$",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1637"
+  },
+  "shape_seen_by": {
+   "type": "string",
+   "description": "The rover whose LiDAR sees the boxes.",
+   "pattern": "^[a-z]+-[0-9]{2}$",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1637"
+  },
+  "red_observation_id": {
+   "type": "string",
+   "description": "The observation of the red patch.",
+   "pattern": "^o[0-9]+$",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1637"
+  },
+  "picture_id": {
+   "type": "string",
+   "description": "The one picture that shows the rover and the boxes.",
+   "pattern": "^p[0-9]+$",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1265"
+  },
+  "captured_at": {
+   "type": "number",
+   "description": "When that picture was taken.",
+   "exclusiveMinimum": 0,
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1637"
+  },
+  "nearest": {
+   "$ref": "#/$defs/nearest",
+   "description": "Check 1: which box group lies where the red patch is.",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1265"
+  },
+  "pattern": {
+   "$ref": "#/$defs/pattern",
+   "description": "Check 2: which box group is red when the whole pattern of boxes is laid over the LiDAR groups.",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1266"
+  },
+  "boxes_in_picture": {
+   "type": "integer",
+   "description": "Box-sized pieces in the picture. The second floor check asks for 6.",
+   "minimum": 0,
+   "x-label": "decided",
+   "x-src": "07-executive/report.md:787"
+  },
+  "smallest_gap_m": {
+   "type": "number",
+   "description": "Smallest distance between two box centres in the picture. The second floor check asks for 0.65 m.",
+   "minimum": 0,
+   "x-label": "decided",
+   "x-src": "07-executive/report.md:787"
+  },
+  "sigma_gap_m": {
+   "type": "number",
+   "description": "Error of that distance, one standard deviation. Near the limit the operator is asked.",
+   "minimum": 0,
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X2-goal-to-pose.md:184-197"
+  }
+ },
+ "required": [
+  "schema",
+  "match_id",
+  "method",
+  "result",
+  "layout",
+  "map_session",
+  "color_seen_by",
+  "shape_seen_by",
+  "picture_id",
+  "captured_at"
+ ],
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "result": {
+      "enum": [
+       "bound",
+       "ruled_out"
+      ],
+      "description": "What came out.",
+      "x-label": "decided",
+      "x-src": "05-shared-perception/report.md:1262-1268"
+     }
+    },
+    "x-note": "Only a condition on fields that are described above."
+   },
+   "then": {
+    "required": [
+     "object"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "result": {
+      "const": "bound",
+      "description": "What came out.",
+      "x-label": "decided",
+      "x-src": "05-shared-perception/report.md:1262-1268"
+     }
+    },
+    "x-note": "Only a condition on fields that are described above."
+   },
+   "then": {
+    "required": [
+     "red_observation_id"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "method": {
+      "const": "two_checks",
+      "description": "How it was made.",
+      "x-label": "decided",
+      "x-src": "05-shared-perception/report.md:1262-1268"
+     }
+    },
+    "x-note": "Only a condition on fields that are described above."
+   },
+   "then": {
+    "required": [
+     "boxes_in_picture"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "method": {
+      "const": "two_checks",
+      "description": "How it was made.",
+      "x-label": "decided",
+      "x-src": "05-shared-perception/report.md:1262-1268"
+     },
+     "result": {
+      "const": "bound",
+      "description": "What came out.",
+      "x-label": "decided",
+      "x-src": "05-shared-perception/report.md:1262-1268"
+     }
+    },
+    "x-note": "Only a condition on fields that are described above."
+   },
+   "then": {
+    "required": [
+     "nearest",
+     "pattern",
+     "smallest_gap_m"
+    ],
+    "properties": {
+     "nearest": {
+      "properties": {
+       "passed": {
+        "const": true,
+        "description": "Both limits hold.",
+        "x-label": "decided",
+        "x-src": "05-shared-perception/report.md:1265"
+       }
+      },
+      "description": "Check 1: which box group lies where the red patch is.",
+      "x-label": "decided",
+      "x-src": "05-shared-perception/report.md:1265",
+      "x-note": "Only a condition on fields that are described above."
+     },
+     "pattern": {
+      "properties": {
+       "passed": {
+        "const": true,
+        "description": "Enough shared boxes, and the same box as in check 1.",
+        "x-label": "decided",
+        "x-src": "05-shared-perception/report.md:1266"
+       }
+      },
+      "description": "Check 2: which box group is red when the whole pattern of boxes is laid over the LiDAR groups.",
+      "x-label": "decided",
+      "x-src": "05-shared-perception/report.md:1266",
+      "x-note": "Only a condition on fields that are described above."
+     },
+     "smallest_gap_m": {
+      "description": "Smallest distance between two box centres in the picture. The second floor check asks for 0.65 m.",
+      "x-label": "decided",
+      "x-src": "07-executive/report.md:787"
+     }
+    },
+    "x-note": "Only a condition on fields that are described above."
+   }
+  }
+ ],
+ "$defs": {
+  "nearest": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "object": {
+     "type": "string",
+     "description": "Nearest box group.",
+     "pattern": "^box_[0-9]+$",
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:1265"
+    },
+    "distance_m": {
+     "type": "number",
+     "description": "From the red patch to it. At most 0.20 m to pass.",
+     "minimum": 0,
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:1265"
+    },
+    "second_distance_m": {
+     "type": "number",
+     "description": "To the next one. To pass, at least twice the first distance plus 0.10 m.",
+     "minimum": 0,
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:1265"
+    },
+    "passed": {
+     "type": "boolean",
+     "description": "Both limits hold.",
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:1265"
+    }
+   },
+   "required": [
+    "object",
+    "distance_m",
+    "passed"
+   ]
+  },
+  "pattern": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "object": {
+     "type": "string",
+     "description": "The box group that ends up under the red patch.",
+     "pattern": "^box_[0-9]+$",
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:1266"
+    },
+    "shared_boxes": {
+     "type": "integer",
+     "description": "Boxes that both robots see. At least 3 to pass.",
+     "minimum": 0,
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:1266"
+    },
+    "left_over_m": {
+     "type": "number",
+     "description": "Mean distance that is left after the best fit.",
+     "minimum": 0,
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:1266"
+    },
+    "passed": {
+     "type": "boolean",
+     "description": "Enough shared boxes, and the same box as in check 1.",
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:1266"
+    }
+   },
+   "required": [
+    "object",
+    "shared_boxes",
+    "left_over_m",
+    "passed"
+   ]
+  }
+ },
+ "x-note": "Before the match the red thing the drone found has a name of its own in the store, for example box_18, and no LiDAR points. Proposed by the review: on accept the store writes \"red\" with the box of the match as subject and sends one change \"retracted\" for the old name on /hive/world/changes. From then on only the name of the box is used."
+}

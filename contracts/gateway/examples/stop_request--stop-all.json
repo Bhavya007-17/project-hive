@@ -1,0 +1,6 @@
+{
+ "schema": "hive.stop_request/v1",
+ "stop_id": "stop-0192a7",
+ "cause": "stop_all",
+ "by": "Sam"
+}

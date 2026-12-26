@@ -1,0 +1,536 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.gateway_state/v1",
+ "title": "State of one robot",
+ "description": "What a gateway knows about its robot: link, stop, clock, mode, speed, battery. One shape for all robots; only the drone fills \"drone\". Sent once a second and on every change; for an armed drone five times a second (proposed).",
+ "x-carrier": "GET /v1/feed (server-sent events, event \"state\")",
+ "x-from": [
+  "network.gateway",
+  "network.drone-link"
+ ],
+ "x-to": [
+  "app.fleet",
+  "executive.suspend",
+  "executive.track",
+  "agent.snapshot",
+  "onboard.motion-tests"
+ ],
+ "x-label": "decided",
+ "x-src": "00-network/report.md:1116-1128",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "schema": {
+   "const": "hive.gateway_state/v1"
+  },
+  "robot_id": {
+   "type": "string",
+   "pattern": "^[a-z]+-[0-9]{2}$",
+   "description": "Robot id.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:23"
+  },
+  "gateway_epoch": {
+   "type": "integer",
+   "minimum": 0,
+   "description": "Rises at each start of the gateway.",
+   "x-label": "draft",
+   "x-src": "00-network/report.md:1116-1123"
+  },
+  "sent_at": {
+   "type": "number",
+   "minimum": 0,
+   "description": "When this was sent, UTC.",
+   "x-label": "proposed",
+   "x-why": "A reader must see an old state."
+  },
+  "link": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "state": {
+     "type": "string",
+     "x-list": "gateway:link_state",
+     "description": "State of the link.",
+     "x-label": "decided",
+     "x-src": "00-network/report.md:1614-1625"
+    },
+    "age_s": {
+     "type": "number",
+     "minimum": 0,
+     "description": "Age of the last message. Left out before the first one.",
+     "x-label": "draft",
+     "x-src": "00-network/report.md:1116-1123"
+    }
+   },
+   "required": [
+    "state"
+   ],
+   "description": "The link to the robot.",
+   "x-label": "draft",
+   "x-src": "00-network/report.md:1116-1123"
+  },
+  "latched": {
+   "type": "boolean",
+   "description": "True: no motion passes until a person re-arms.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:1116"
+  },
+  "cause": {
+   "type": "string",
+   "x-list": "gateway:latch_cause",
+   "description": "Why the latch closed. Always there while latched.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:1116"
+  },
+  "stop_id": {
+   "type": "string",
+   "minLength": 1,
+   "description": "The stop request that closed it, if one did.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:1116"
+  },
+  "latch_epoch": {
+   "type": "integer",
+   "minimum": 0,
+   "description": "Rises each time the latch closes or opens.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:1095"
+  },
+  "rearmed_by": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Who re-armed the robot last. Left out until the first re-arm after the gateway started.",
+   "x-label": "proposed",
+   "x-why": "The Executive logs each re-arm with a name, but it only sees the feed, and the feed named nobody."
+  },
+  "stop_state": {
+   "type": "string",
+   "x-list": "gateway:stop_state",
+   "description": "How far the stop has got.",
+   "x-label": "proposed",
+   "x-why": "One place works it out, so all pages show the same."
+  },
+  "e_stop": {
+   "type": "string",
+   "x-list": "gateway:e_stop_state",
+   "description": "What the robot says about its own stop. For the drone: the kill switch.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:1126"
+  },
+  "clock": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "state": {
+     "type": "string",
+     "x-list": "gateway:clock_state",
+     "description": "Result of the clock check.",
+     "x-label": "decided",
+     "x-src": "00-network/report.md:1395-1420"
+    },
+    "bound_s": {
+     "type": "number",
+     "minimum": 0,
+     "description": "The offset is surely not larger than this.",
+     "x-label": "decided",
+     "x-src": "00-network/report.md:1395-1420"
+    }
+   },
+   "required": [
+    "state"
+   ],
+   "description": "The robot's clock.",
+   "x-label": "draft",
+   "x-src": "02-safety/sections/32-stops-and-asks.md:186-201"
+  },
+  "mode": {
+   "type": "string",
+   "x-list": "gateway:control_mode",
+   "description": "Who may move the robot.",
+   "x-label": "draft",
+   "x-src": "00-network/report.md:1116-1123"
+  },
+  "mode_by": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Name of the person who drives by hand or handed back. Left out when the pilot took over with the radio remote, because the gateway cannot see who holds it.",
+   "x-label": "draft",
+   "x-src": "00-network/report.md:1116-1123"
+  },
+  "battery_v": {
+   "type": "number",
+   "minimum": 0,
+   "description": "Battery voltage as the robot reports it. Left out if it reports none.",
+   "x-label": "proposed",
+   "x-why": "No page named a source. The ground robots publish a battery message, the drone sends BATTERY_STATUS."
+  },
+  "commanded": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "v_mps": {
+     "type": "number",
+     "description": "Along the robot; for the drone the horizontal speed.",
+     "x-label": "draft",
+     "x-src": "00-network/report.md:1116-1123"
+    },
+    "w_radps": {
+     "type": "number",
+     "description": "Turning speed.",
+     "x-label": "draft",
+     "x-src": "00-network/report.md:1116-1123"
+    }
+   },
+   "required": [
+    "v_mps",
+    "w_radps"
+   ],
+   "description": "Speed the gateway sends now.",
+   "x-label": "draft",
+   "x-src": "00-network/report.md:1116-1123"
+  },
+  "measured": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "v_mps": {
+     "type": "number",
+     "description": "Along the robot; for the drone the horizontal speed.",
+     "x-label": "draft",
+     "x-src": "00-network/report.md:1116-1123"
+    },
+    "w_radps": {
+     "type": "number",
+     "description": "Turning speed.",
+     "x-label": "draft",
+     "x-src": "00-network/report.md:1116-1123"
+    }
+   },
+   "required": [
+    "v_mps",
+    "w_radps"
+   ],
+   "description": "Speed the robot reports. Left out when unknown.",
+   "x-label": "draft",
+   "x-src": "00-network/report.md:1116-1123"
+  },
+  "gripper": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "gap_m": {
+     "type": "number",
+     "minimum": 0,
+     "description": "Opening now. Only this tells a held box from empty jaws.",
+     "x-label": "draft",
+     "x-src": "06-instance-agent/report.md:250"
+    },
+    "stalled": {
+     "type": "boolean",
+     "description": "It pushes against something and does not move. Jaws that close on nothing also stall, at their smallest gap.",
+     "x-label": "draft",
+     "x-src": "06-instance-agent/report.md:250"
+    },
+    "seen_at": {
+     "type": "number",
+     "minimum": 0,
+     "description": "When the robot measured it, UTC.",
+     "x-label": "proposed",
+     "x-why": "The proof of a grip asks how old the reading is."
+    }
+   },
+   "required": [
+    "gap_m",
+    "stalled",
+    "seen_at"
+   ],
+   "description": "Only for a robot with a gripper.",
+   "x-label": "proposed",
+   "x-why": "The Executive checks a held box against the gripper and reads no robot topics."
+  },
+  "faults": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1
+   },
+   "description": "Faults the robot reports now, in its own words. Empty when none.",
+   "x-label": "draft",
+   "x-src": "02-safety/sections/32-stops-and-asks.md:408-411"
+  },
+  "action": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "action_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The flight command or calibration step.",
+     "x-label": "proposed",
+     "x-why": "See action."
+    },
+    "state": {
+     "type": "string",
+     "x-list": "gateway:action_state",
+     "description": "Running, or how it ended.",
+     "x-label": "proposed",
+     "x-why": "See action."
+    }
+   },
+   "required": [
+    "action_id",
+    "state"
+   ],
+   "description": "The newest action. It stays after its end until the next one.",
+   "x-label": "proposed",
+   "x-why": "The sender learns here how its command ended."
+  },
+  "drone": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "landed_state": {
+     "type": "string",
+     "x-list": "gateway:landed_state",
+     "description": "On the ground or in the air.",
+     "x-label": "proposed",
+     "x-why": "The agent proves take-off and landing with it."
+    },
+    "armed": {
+     "type": "boolean",
+     "description": "The motors may turn.",
+     "x-label": "proposed",
+     "x-why": "Re-arm and the fleet page need it."
+    },
+    "flight_mode": {
+     "type": "string",
+     "x-list": "gateway:flight_mode",
+     "description": "What the flight controller follows now.",
+     "x-label": "proposed",
+     "x-why": "Shows when the pilot or a failsafe has taken over."
+    },
+    "position": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "captured_at": {
+       "type": "number",
+       "minimum": 0,
+       "description": "When the desktop received it, UTC. Not the capture time: MAVLink carries none here, so the reader adds the stream's delay.",
+       "x-label": "proposed",
+       "x-why": "The drone's MAVLink link gives no capture time the desktop can trust, so the gateway stamps on arrival (composer: stream cards, \"arrival_at_desktop\")."
+      },
+      "x_m": {
+       "type": "number",
+       "description": "In drone_01/odom, ROS axes.",
+       "x-label": "proposed",
+       "x-why": "Same frame as the flight commands."
+      },
+      "y_m": {
+       "type": "number",
+       "description": "Same frame.",
+       "x-label": "proposed",
+       "x-why": "See x_m."
+      },
+      "z_m": {
+       "type": "number",
+       "description": "Same frame, up is positive.",
+       "x-label": "proposed",
+       "x-why": "See x_m."
+      },
+      "yaw_rad": {
+       "type": "number",
+       "description": "Heading in the same frame.",
+       "x-label": "proposed",
+       "x-why": "See x_m."
+      },
+      "sigma_xy_m": {
+       "type": "number",
+       "minimum": 0,
+       "description": "Error, one standard deviation, sideways.",
+       "x-label": "proposed",
+       "x-why": "The agent refuses to fly on a bad position."
+      },
+      "sigma_z_m": {
+       "type": "number",
+       "minimum": 0,
+       "description": "Error of the height.",
+       "x-label": "proposed",
+       "x-why": "See sigma_xy_m."
+      },
+      "sigma_yaw_rad": {
+       "type": "number",
+       "minimum": 0,
+       "description": "Error of the heading.",
+       "x-label": "proposed",
+       "x-why": "See sigma_xy_m."
+      },
+      "reset_counter": {
+       "type": "integer",
+       "minimum": 0,
+       "description": "Rises when the drone's position jumps to a new origin.",
+       "x-label": "proposed",
+       "x-why": "PX4 sends it with the position (MAVLink ODOMETRY)."
+      }
+     },
+     "required": [
+      "captured_at",
+      "x_m",
+      "y_m",
+      "z_m",
+      "yaw_rad",
+      "sigma_xy_m",
+      "sigma_z_m",
+      "sigma_yaw_rad",
+      "reset_counter"
+     ],
+     "description": "Left out while there is no estimate.",
+     "x-label": "proposed",
+     "x-why": "The agent needs the drone's position, and the PX4 topics stay on the Pi."
+    },
+    "height_m": {
+     "type": "number",
+     "description": "Height over the floor from the range sensor.",
+     "x-label": "proposed",
+     "x-why": "z_m drifts; the floor distance does not."
+    },
+    "failsafes_fit": {
+     "type": "boolean",
+     "description": "The drone's own loss settings are the wanted ones.",
+     "x-label": "draft",
+     "x-src": "00-network/report.md:1127"
+    },
+    "misfits": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     },
+     "description": "Names of the settings that differ. Empty when they fit.",
+     "x-label": "proposed",
+     "x-why": "The app must say what to fix."
+    },
+    "preflight_ok": {
+     "type": "boolean",
+     "description": "Every part of the check before a flight passes. Left out while the motors turn.",
+     "x-label": "proposed",
+     "x-why": "The Executive sends a flight only when this is true."
+    },
+    "preflight_blocked": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "x-list": "gateway:preflight_part",
+      "description": "One part that fails.",
+      "x-label": "proposed",
+      "x-why": "The app must say what to fix."
+     },
+     "description": "Parts of the check that fail. Empty when all pass. Left out while the motors turn.",
+     "x-label": "proposed",
+     "x-why": "The app must say what to fix."
+    },
+    "failsafe": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "event": {
+       "type": "string",
+       "x-list": "gateway:failsafe_event",
+       "description": "What the drone reacted to.",
+       "x-label": "proposed",
+       "x-why": "The mission must know why it landed."
+      },
+      "at": {
+       "type": "number",
+       "minimum": 0,
+       "description": "When, UTC.",
+       "x-label": "proposed",
+       "x-why": "See event."
+      }
+     },
+     "required": [
+      "event",
+      "at"
+     ],
+     "description": "The last time the drone acted by itself in this flight.",
+     "x-label": "proposed",
+     "x-why": "An unplanned landing pauses the fleet."
+    },
+    "hover_left_s": {
+     "type": "number",
+     "minimum": 0,
+     "description": "Time until the gateway lands a stopped drone. Counted from the first latch, 120 s.",
+     "x-label": "decided",
+     "x-src": "00-network/report.md:1105"
+    }
+   },
+   "required": [
+    "landed_state",
+    "armed",
+    "flight_mode",
+    "failsafes_fit",
+    "misfits"
+   ],
+   "description": "Only for the drone.",
+   "x-label": "proposed",
+   "x-why": "The network plan names no way for the drone's state to reach its agent.",
+   "if": {
+    "properties": {
+     "armed": {
+      "type": "boolean",
+      "const": false,
+      "description": "The motors are off.",
+      "x-label": "proposed",
+      "x-why": "Case split."
+     }
+    },
+    "required": [
+     "armed"
+    ],
+    "x-note": "Only a test on one field."
+   },
+   "then": {
+    "required": [
+     "preflight_ok",
+     "preflight_blocked"
+    ],
+    "x-note": "A rule, not new fields."
+   }
+  }
+ },
+ "required": [
+  "schema",
+  "robot_id",
+  "gateway_epoch",
+  "sent_at",
+  "link",
+  "latched",
+  "latch_epoch",
+  "stop_state",
+  "e_stop",
+  "clock",
+  "mode",
+  "commanded",
+  "faults"
+ ],
+ "if": {
+  "properties": {
+   "latched": {
+    "const": true,
+    "description": "Latched.",
+    "x-label": "proposed",
+    "x-why": "Case split."
+   }
+  },
+  "required": [
+   "latched"
+  ],
+  "x-note": "Only a test on one field."
+ },
+ "then": {
+  "required": [
+   "cause"
+  ]
+ }
+}

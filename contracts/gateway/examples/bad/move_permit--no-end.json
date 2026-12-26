@@ -1,0 +1,5 @@
+{
+ "schema": "hive.move_permit/v1",
+ "holder": "agent:rover-01",
+ "grant_id": "motion-57"
+}

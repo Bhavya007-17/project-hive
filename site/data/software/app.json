@@ -1,0 +1,341 @@
+{
+ "area": "app",
+ "blocks": [
+  {
+   "id": "app.open",
+   "kind": "person",
+   "title": "Open the app",
+   "line": "Someone opens localhost:8780 and types a name. There's no login in version 1.",
+   "todo": [],
+   "tools": [
+    {"name": "OpenSSH", "repo": "https://github.com/openssh/openssh-portable"},
+    {"name": "React", "repo": "https://github.com/react/react"},
+    {"name": "Tailwind CSS", "repo": "https://github.com/tailwindlabs/tailwindcss"}
+   ]
+  },
+  {
+   "id": "app.front-door",
+   "kind": "service",
+   "title": "One front door for the app",
+   "line": "Caddy serves the page and sends each request to the right Hive program.",
+   "todo": [],
+   "tools": [
+    {"name": "Caddy", "repo": "https://github.com/caddyserver/caddy"},
+    {"name": "Origin and Host filter", "repo": "https://github.com/caddyserver/caddy"},
+    {"name": "Vite", "repo": "https://github.com/vitejs/vite"},
+    {"name": "FastAPI", "repo": "https://github.com/fastapi/fastapi"},
+    {"name": "systemd", "repo": "https://github.com/systemd/systemd"}
+   ]
+  },
+  {
+   "id": "app.header",
+   "kind": "service",
+   "title": "Header with STOP ALL on every tab",
+   "line": "STOP ALL, who is moving, mission status and waiting items stay in sight on every tab.",
+   "todo": [],
+   "tools": [{"name": "Caddy", "repo": "https://github.com/caddyserver/caddy"}, {"name": "React", "repo": "https://github.com/react/react"}]
+  },
+  {
+   "id": "app.mission",
+   "kind": "person",
+   "title": "Mission tab: type a goal, approve",
+   "line": "The operator types a goal, reads the plan and approves, edits or rejects it.",
+   "todo": [],
+   "tools": [{"name": "React", "repo": "https://github.com/react/react"}, {"name": "Caddy", "repo": "https://github.com/caddyserver/caddy"}]
+  },
+  {
+   "id": "app.live",
+   "kind": "person",
+   "title": "Mission tab: watch, answer, resume",
+   "line": "Shows every task with its proof. The operator answers questions and resumes after a stop.",
+   "todo": [],
+   "tools": [{"name": "FastAPI", "repo": "https://github.com/fastapi/fastapi"}, {"name": "React", "repo": "https://github.com/react/react"}]
+  },
+  {
+   "id": "app.fleet",
+   "kind": "person",
+   "title": "Fleet tab: see and re-arm every robot",
+   "line": "Every robot's mode, link, clock and onboarding state, with stop, re-arm and hand-driving.",
+   "todo": [],
+   "tools": [
+    {"name": "FastAPI", "repo": "https://github.com/fastapi/fastapi"},
+    {"name": "three.js", "repo": "https://github.com/mrdoob/three.js"},
+    {"name": "React", "repo": "https://github.com/react/react"}
+   ]
+  },
+  {
+   "id": "app.manual",
+   "kind": "person",
+   "title": "Drive a robot by hand",
+   "line": "Hold a button to move a robot slowly. Let go and it stops.",
+   "todo": [],
+   "tools": [
+    {"name": "twist_mux", "repo": "https://github.com/ros-teleop/twist_mux"},
+    {"name": "nav2_velocity_smoother", "repo": "https://github.com/ros-navigation/navigation2"},
+    {"name": "nav2_collision_monitor", "repo": "https://github.com/ros-navigation/navigation2"},
+    {"name": "MoveIt Servo", "repo": "https://github.com/moveit/moveit2"},
+    {"name": "compressed_image_transport", "repo": "https://github.com/ros-perception/image_transport_plugins"},
+    {"name": "Foxglove SDK", "repo": "https://github.com/foxglove/foxglove-sdk"},
+    {"name": "Caddy", "repo": "https://github.com/caddyserver/caddy"}
+   ]
+  },
+  {
+   "id": "app.map",
+   "kind": "person",
+   "title": "Map tab: the live shared map",
+   "line": "The live 3D map: robots, objects and who saw what, when. It only shows; it never commands.",
+   "todo": [],
+   "tools": [
+    {"name": "Lichtblick", "repo": "https://github.com/lichtblick-suite/lichtblick"},
+    {"name": "Foxglove SDK", "repo": "https://github.com/foxglove/foxglove-sdk"},
+    {"name": "Detection throttle", "repo": "https://github.com/foxglove/foxglove-sdk"},
+    {"name": "Caddy", "repo": "https://github.com/caddyserver/caddy"}
+   ]
+  },
+  {
+   "id": "app.composer",
+   "kind": "person",
+   "title": "Composer tab: add and review a robot",
+   "line": "Upload a robot's code, check every fact against its evidence, sign the margins, approve.",
+   "todo": [],
+   "tools": [
+    {"name": "Shiki", "repo": "https://github.com/shikijs/shiki"},
+    {"name": "CodeMirror merge view", "repo": "https://github.com/codemirror/merge"},
+    {"name": "TanStack Table", "repo": "https://github.com/TanStack/table"},
+    {"name": "react-resizable-panels", "repo": "https://github.com/bvaughn/react-resizable-panels"},
+    {"name": "Caddy", "repo": "https://github.com/caddyserver/caddy"}
+   ]
+  },
+  {
+   "id": "app.calibrate",
+   "kind": "person",
+   "title": "Composer tab: run the calibration",
+   "line": "A step board: which test runs now, who watches, what the person must do, and the result.",
+   "todo": [],
+   "tools": [{"name": "Caddy", "repo": "https://github.com/caddyserver/caddy"}, {"name": "React", "repo": "https://github.com/react/react"}]
+  },
+  {
+   "id": "app.models",
+   "kind": "person",
+   "title": "Models page: one model per job",
+   "line": "Pick which AI model does each job, see whether it passed its check, and where it runs.",
+   "todo": []
+  },
+  {
+   "id": "app.alerts",
+   "kind": "service",
+   "title": "Alerts when a person is needed",
+   "line": "A sound and a browser message, only for the four moments that need a person.",
+   "todo": []
+  },
+  {
+   "id": "app.replay",
+   "kind": "person",
+   "title": "Mission list and replay",
+   "line": "Every past mission with its plan, proofs and recording. Open one and watch it again.",
+   "todo": [
+    "Show the mission list with goal, date and result",
+    "Open one mission with its plans and proofs",
+    "Play a mission's recording in the map viewer",
+    "Mark simulation runs with SIM"
+   ],
+   "pending": ["First demo", "Test of a large recording through Caddy"],
+   "tools": [
+    {"name": "Lichtblick", "repo": "https://github.com/lichtblick-suite/lichtblick"},
+    {"name": "rosbag2 with MCAP storage", "repo": "https://github.com/ros2/rosbag2"},
+    {"name": "MCAP", "repo": "https://github.com/foxglove/mcap"},
+    {"name": "MCAP command-line tool", "repo": "https://github.com/foxglove/mcap"},
+    {"name": "Caddy", "repo": "https://github.com/caddyserver/caddy"},
+    {"name": "SQLite", "repo": "https://github.com/sqlite/sqlite"}
+   ]
+  },
+  {
+   "id": "app.fleet-service",
+   "kind": "service",
+   "title": "Fleet status service",
+   "line": "Collects the state of all robots once a second and gives the app one list.",
+   "todo": [
+    "Collect all robot states into one list every second",
+    "Mark a silent gateway lost within 3 s",
+    "Remove everything that can command a robot",
+    "Test it with three fake gateways"
+   ],
+   "tools": [{"name": "FastAPI", "repo": "https://github.com/fastapi/fastapi"}]
+  }
+ ],
+ "arrows": [
+  {
+   "from": "app.manual",
+   "to": "agent.reflex",
+   "label": "speed from a person",
+   "kind": "data",
+   "how": "Speed messages on the Nav2, agent and manual inputs"
+  },
+  {"from": "app.open", "to": "app.header", "label": "the open app, with a name", "kind": "main", "how": "inside the app (browser) program"},
+  {
+   "from": "app.open",
+   "to": "app.front-door",
+   "label": "page and API requests",
+   "kind": "data",
+   "how": "HTTP on 127.0.0.1:8780; from a laptop, ssh -L forwards port 8780"
+  },
+  {"from": "app.front-door", "to": "app.header", "label": "the built page", "kind": "data", "how": "Static files at /, HTTP/1.1"},
+  {
+   "from": "app.front-door",
+   "to": "network.app-link",
+   "label": "requests on their own route",
+   "kind": "data",
+   "how": "Reverse proxy: /api/exec 8788, /api/composer 8789, /api/gw/<id> 8811-8813, /ws/door2 8765, /api 8787"
+  },
+  {
+   "from": "app.front-door",
+   "to": "app.map",
+   "label": "the map viewer",
+   "kind": "data",
+   "how": "Static files at /lichtblick/ and the WebSocket /ws/door2"
+  },
+  {"from": "app.header", "to": "app.mission", "label": "opens the Mission tab", "kind": "main", "how": "inside the app (browser) program"},
+  {"from": "app.header", "to": "app.fleet", "label": "stop result, and the Fleet tab", "kind": "data", "how": "inside the app (browser) program"},
+  {"from": "app.header", "to": "app.map", "label": "opens the Map tab", "kind": "data", "how": "inside the app (browser) program"},
+  {"from": "app.header", "to": "app.composer", "label": "opens the Composer tab", "kind": "data", "how": "inside the app (browser) program"},
+  {"from": "app.header", "to": "app.models", "label": "the gear opens Models", "kind": "data", "how": "inside the app (browser) program"},
+  {"from": "app.header", "to": "app.replay", "label": "opens an earlier mission", "kind": "data", "how": "inside the app (browser) program"},
+  {
+   "from": "app.mission",
+   "to": "executive.approve",
+   "label": "approve, edit or reject",
+   "kind": "yes",
+   "how": "HTTP POST /api/exec/mission/approval with the plan version and its digest, 127.0.0.1:8780 to 8788"
+  },
+  {"from": "app.mission", "to": "app.live", "label": "the running mission", "kind": "main", "how": "inside the app (browser) program"},
+  {
+   "from": "app.live",
+   "to": "executive.handoff",
+   "label": "release a stuck deck",
+   "kind": "data",
+   "how": "HTTP POST /api/exec/leases/mule_deck/release with the operator name, 127.0.0.1:8780 to 8788"
+  },
+  {"from": "app.live", "to": "app.alerts", "label": "moments that need a person", "kind": "data", "how": "inside the app (browser) program"},
+  {"from": "app.alerts", "to": "app.live", "label": "a click opens the card", "kind": "loop", "how": "inside the app (browser) program"},
+  {"from": "app.fleet", "to": "app.manual", "label": "drive this robot by hand", "kind": "main", "how": "inside the app (browser) program"},
+  {
+   "from": "app.manual",
+   "to": "network.gateway",
+   "label": "hold, keep-alive, release",
+   "kind": "data",
+   "how": "HTTP POST to /api/gw/<id>/, keep-alive every 0.25 s"
+  },
+  {
+   "from": "app.manual",
+   "to": "safety.limits",
+   "label": "speeds to clamp",
+   "kind": "data",
+   "how": "topic /hive/<ns>/cmd_vel_manual, geometry_msgs/TwistStamped, 20 Hz, on the desktop"
+  },
+  {
+   "from": "app.manual",
+   "to": "executive.suspend",
+   "label": "a robot is in manual",
+   "kind": "data",
+   "how": "The gateway feed shows mode manual; the Executive reads it"
+  },
+  {
+   "from": "app.map",
+   "to": "perception.look",
+   "label": "ask for a view or live feed",
+   "kind": "data",
+   "how": "POST /api/exec/views; the Executive calls /hive/world/get_view, or /hive/world/watch for a live feed. Its pictures come over /ws/door2"
+  },
+  {"from": "app.map", "to": "app.live", "label": "the small map", "kind": "data", "how": "inside the app (browser) program"},
+  {"from": "app.composer", "to": "app.calibrate", "label": "the approved test plan", "kind": "main", "how": "inside the app (browser) program"},
+  {"from": "app.composer", "to": "onboard.approve", "label": "final approval, with a name", "kind": "yes", "how": "HTTP POST /api/composer/* on 8789"},
+  {
+   "from": "app.calibrate",
+   "to": "onboard.motion-tests",
+   "label": "start, hold, release, skip",
+   "kind": "main",
+   "how": "Plan steps to /api/composer/*, holds to /api/gw/<id>/"
+  },
+  {"from": "app.calibrate", "to": "app.composer", "label": "results for final approval", "kind": "loop", "how": "inside the app (browser) program"},
+  {"from": "app.live", "to": "app.mission", "label": "answers, and End", "kind": "loop", "how": "inside the app (browser) program"},
+  {"from": "app.fleet", "to": "safety.latch", "label": "stop this one robot", "kind": "stop", "how": "HTTP POST /api/gw/<id>/stop"},
+  {"from": "app.fleet", "to": "safety.rearm", "label": "Re-arm pressed, with a name", "kind": "data", "how": "HTTP POST to /api/gw/<id>/"},
+  {
+   "from": "app.header",
+   "to": "safety.stop-all",
+   "label": "the operator presses STOP ALL",
+   "kind": "stop",
+   "how": "HTTP POST /api/gw/<id>/stop with a stop id, in parallel, resent every 0.2 s until 202"
+  },
+  {
+   "from": "app.live",
+   "to": "executive.resume",
+   "label": "Resume or End, with a name",
+   "kind": "main",
+   "how": "HTTP POST /api/exec/mission/resume, or /api/exec/mission/end, with the operator name, 127.0.0.1:8780 to 8788"
+  },
+  {
+   "from": "app.live",
+   "to": "safety.rearm",
+   "label": "re-arm after a stop",
+   "kind": "data",
+   "how": "HTTP POST to /api/gw/<id>/, one robot at a time, with a name"
+  },
+  {"from": "app.models", "to": "models.choose", "label": "one model per job", "kind": "main", "how": "HTTP to /api/exec/llm/slots"},
+  {"from": "app.models", "to": "models.planner", "label": "the planner slot", "kind": "data", "how": "HTTP to /api/exec/llm/slots"},
+  {
+   "from": "app.live",
+   "to": "executive.track",
+   "label": "Done or Can't on a person step",
+   "kind": "data",
+   "how": "HTTP POST /api/exec/mission/steps/{task_id}/done, or /cannot, with the operator name, 127.0.0.1:8780 to 8788"
+  },
+  {
+   "from": "app.composer",
+   "to": "composer.intake",
+   "label": "files for a new robot",
+   "kind": "main",
+   "how": "HTTP, /api/composer/* to 127.0.0.1:8789"
+  },
+  {
+   "from": "app.mission",
+   "to": "executive.goal",
+   "label": "sends the typed goal",
+   "kind": "main",
+   "how": "HTTP POST /api/exec/missions, 127.0.0.1:8780 to 8788"
+  },
+  {
+   "from": "app.live",
+   "to": "executive.hand-up",
+   "label": "brings the project lead's answer",
+   "kind": "data",
+   "how": "HTTP POST /api/exec/mission/hand-ups/{attempt_id}/answer, 127.0.0.1:8780 to 8788"
+  },
+  {
+   "from": "app.live",
+   "to": "executive.end",
+   "label": "ends a running mission",
+   "kind": "stop",
+   "how": "HTTP POST /api/exec/mission/end with the operator name, 127.0.0.1:8780 to 8788"
+  },
+  {"from": "app.open", "to": "network.app-link", "label": "connects through", "kind": "main", "how": "http://localhost:8780, or an SSH tunnel to it"},
+  {
+   "from": "app.composer",
+   "to": "onboard.review",
+   "label": "shows the review panes",
+   "kind": "data",
+   "how": "HTTP, /api/composer/* to 127.0.0.1:8789"
+  },
+  {
+   "from": "app.models",
+   "to": "perception.on-demand",
+   "label": "gives consent and model choice",
+   "kind": "data",
+   "how": "HTTP to /api/exec/llm/slots; the filter server reads the saved file"
+  },
+  {"from": "app.live", "to": "safety.app-gone", "label": "open live connection", "kind": "data", "how": "The Executive counts open SSE streams"},
+  {"from": "app.manual", "to": "safety.app-gone", "label": "keep-alive while held", "kind": "data", "how": "HTTP POST to /api/gw/<id>/, every 0.25 s"},
+  {"from": "app.fleet-service", "to": "app.fleet", "label": "one list of all robots", "kind": "main"},
+  {"from": "app.fleet-service", "to": "app.header", "label": "one list of all robots", "kind": "data"}
+ ]
+}

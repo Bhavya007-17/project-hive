@@ -1,0 +1,68 @@
+{
+ "schema": "hive.log_event/v1",
+ "mission_id": "m12",
+ "seq": 140,
+ "at": 1797601900,
+ "event": "ended",
+ "words": "The red box is in home base.",
+ "end_reason": "done",
+ "points": [
+  {
+   "point": "robots_still",
+   "result": "done"
+  },
+  {
+   "point": "drone_down",
+   "result": "done"
+  },
+  {
+   "point": "load_safe",
+   "result": "done"
+  },
+  {
+   "point": "box_state",
+   "result": "done"
+  },
+  {
+   "point": "rights_back",
+   "result": "done"
+  },
+  {
+   "point": "attempts_closed",
+   "result": "done"
+  },
+  {
+   "point": "tasks_closed",
+   "result": "done"
+  },
+  {
+   "point": "poses_written",
+   "result": "done"
+  },
+  {
+   "point": "log_saved",
+   "result": "done"
+  },
+  {
+   "point": "world_saved",
+   "result": "done"
+  },
+  {
+   "point": "recording_closed",
+   "result": "done"
+  },
+  {
+   "point": "files_copied",
+   "result": "done"
+  },
+  {
+   "point": "agents_told",
+   "result": "done"
+  },
+  {
+   "point": "arena_handed_back",
+   "result": "needs_person",
+   "words": "Take the box off the mule and clear the floor."
+  }
+ ]
+}

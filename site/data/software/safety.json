@@ -1,0 +1,483 @@
+{
+ "area": "safety",
+ "blocks": [
+  {
+   "id": "safety.stop-all",
+   "kind": "input",
+   "title": "STOP ALL",
+   "line": "One button in the app stops every robot. It goes straight to each robot's gateway.",
+   "todo": [
+    "Put one red STOP ALL button in the app",
+    "Send stop to all gateways every 0.2 s until answered",
+    "Show stopped only when the speed is zero",
+    "Never call it an emergency stop"
+   ],
+   "pending": ["Gateways of the three robots"],
+   "tools": [
+    {"name": "Caddy", "repo": "https://github.com/caddyserver/caddy"},
+    {"name": "FastAPI", "repo": "https://github.com/fastapi/fastapi"},
+    {"name": "Uvicorn", "repo": "https://github.com/Kludex/uvicorn"}
+   ]
+  },
+  {
+   "id": "safety.silent-agent",
+   "kind": "step",
+   "title": "Stop a robot whose agent went silent",
+   "line": "If the robot's agent stops sending commands, the robot stops within its timeouts.",
+   "todo": [
+    "Cut the agent off after 0.5 s without a command",
+    "Suspend the mission after 3 s without a heartbeat",
+    "Hold a flying drone up to 120 s, then land it",
+    "Kill the agent in a test, the robot must stop"
+   ],
+   "tools": [
+    {"name": "twist_mux", "repo": "https://github.com/ros-teleop/twist_mux"},
+    {"name": "nav2_velocity_smoother", "repo": "https://github.com/ros-navigation/navigation2"},
+    {"name": "systemd", "repo": "https://github.com/systemd/systemd"}
+   ]
+  },
+  {
+   "id": "safety.app-gone",
+   "kind": "step",
+   "title": "Stop when no app is watching",
+   "line": "If no app is open for 10 s, no new work starts and every robot is stopped.",
+   "todo": [
+    "After 10 s with no app open, stop every robot",
+    "Suspend the mission and give out no new task",
+    "Send a signal every 0.25 s while driving by hand",
+    "Stop hand driving after 0.5 s without that signal"
+   ],
+   "pending": ["Tests of the 0.5 s and 10 s limits"],
+   "tools": [{"name": "FastAPI", "repo": "https://github.com/fastapi/fastapi"}, {"name": "Caddy", "repo": "https://github.com/caddyserver/caddy"}]
+  },
+  {
+   "id": "safety.link-loss",
+   "kind": "step",
+   "title": "Stop when the Wi-Fi link drops",
+   "line": "The robot stops by its own timeout first. The desktop then latches after 1.0 s.",
+   "todo": [
+    "Set timeouts: motor board 0.2 s, robot 0.5 s",
+    "Add a 0.2 s timeout to the arm firmware",
+    "Refuse to move a robot whose timeout is 0",
+    "Cut the Wi-Fi at 0.4 m/s, stop within 0.3 m"
+   ],
+   "pending": ["A real robot for the link-loss test"],
+   "tools": [
+    {"name": "diff_drive_controller", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "joint_trajectory_controller", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "linorobot2_hardware", "repo": "https://github.com/linorobot/linorobot2_hardware"},
+    {"name": "ar4_ros_driver", "repo": "https://github.com/Annin-Robotics/ar4_ros_driver"},
+    {"name": "MAVSDK", "repo": "https://github.com/mavlink/MAVSDK"},
+    {"name": "tc netem (iproute2)", "repo": "https://github.com/iproute2/iproute2"},
+    {"name": "nftables", "repo": "https://git.netfilter.org/nftables/"}
+   ]
+  },
+  {
+   "id": "safety.limits",
+   "kind": "part",
+   "title": "Limits table and speed caps",
+   "line": "Speed, force and space limits in code. A command over a limit is cut down or refused.",
+   "todo": [
+    "Write a limits table for each robot",
+    "Cut every speed over the limit in the gateway",
+    "Start every robot at the lowest speed level",
+    "Go up a level only after 10 clean runs in a row"
+   ],
+   "pending": ["Bhavya's OK on the table", "Limits measured in tests"],
+   "tools": [
+    {"name": "nav2_velocity_smoother", "repo": "https://github.com/ros-navigation/navigation2"},
+    {"name": "diff_drive_controller", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "joint_trajectory_controller", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "rosbot-firmware", "repo": "https://github.com/husarion/rosbot-firmware"},
+    {"name": "PX4", "repo": "https://github.com/PX4/PX4-Autopilot"},
+    {"name": "linorobot2_hardware", "repo": "https://github.com/linorobot/linorobot2_hardware"},
+    {"name": "ar4_ros_driver", "repo": "https://github.com/Annin-Robotics/ar4_ros_driver"},
+    {"name": "feetech_ros2_driver", "repo": "https://github.com/ros-physical-ai/feetech_ros2_driver"}
+   ]
+  },
+  {
+   "id": "safety.obstacle-stop",
+   "kind": "part",
+   "title": "Obstacle stop on the ground robots",
+   "line": "A filter on the rover and the mule slows or stops the wheels when the LiDAR sees something close.",
+   "todo": [
+    "Slow or stop the wheels when something is close",
+    "Stop the wheels when the LiDAR data is too old",
+    "Hold the arm if a joint is 0.1 rad off its path",
+    "Back the mule up only at creep speed"
+   ],
+   "pending": ["Docking test in the simulation", "Measured rate of the rover's LiDAR"],
+   "tools": [
+    {"name": "nav2_collision_monitor", "repo": "https://github.com/ros-navigation/navigation2"},
+    {"name": "joint_trajectory_controller", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "nav2_costmap_2d (keepout filter)", "repo": "https://github.com/ros-navigation/navigation2"},
+    {"name": "unilidar_sdk2", "repo": "https://github.com/unitreerobotics/unilidar_sdk2"},
+    {"name": "rplidar_ros", "repo": "https://github.com/Slamtec/rplidar_ros"}
+   ]
+  },
+  {
+   "id": "safety.drone-rules",
+   "kind": "part",
+   "title": "The drone's own loss rules",
+   "line": "The flight controller lands the drone by itself when the desktop or the remote goes silent.",
+   "todo": [
+    "Make every lost link end in Land, never Return",
+    "Set the landing rules over USB, never from Hive",
+    "Read every setting before each flight",
+    "Refuse to arm if one setting is wrong"
+   ],
+   "pending": ["Settings tested in the PX4 simulator", "Link-loss rules"],
+   "tools": [
+    {"name": "PX4", "repo": "https://github.com/PX4/PX4-Autopilot"},
+    {"name": "MAVSDK", "repo": "https://github.com/mavlink/MAVSDK"},
+    {"name": "PX4 simulator with gz_x500_vision", "repo": "https://github.com/PX4/PX4-Autopilot"},
+    {"name": "PX4 failsafe state machine simulator", "repo": "https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/commander/failsafe"}
+   ]
+  },
+  {
+   "id": "safety.latch",
+   "kind": "state",
+   "title": "Gateway latches and holds the stop",
+   "line": "After any stop, the robot's gateway sends only \"stop\" until the operator re-arms.",
+   "todo": [
+    "Block all motion after any stop, note the cause",
+    "Unblock only when the operator re-arms",
+    "Send ground robots zero speed 20 times a second",
+    "Raise an alarm if a stopped robot moves"
+   ],
+   "pending": ["STOP ALL, lost-app and lost-Wi-Fi stops", "Re-arm button and one-robot-moves rule"],
+   "tools": [
+    {"name": "domain_bridge", "repo": "https://github.com/ros2/domain_bridge"},
+    {"name": "std_srvs", "repo": "https://github.com/ros2/common_interfaces"},
+    {"name": "husarion_ugv_ros (stop service pattern)", "repo": "https://github.com/husarion/husarion_ugv_ros"},
+    {"name": "twist_mux", "repo": "https://github.com/ros-teleop/twist_mux"},
+    {"name": "MAVSDK", "repo": "https://github.com/mavlink/MAVSDK"},
+    {"name": "systemd", "repo": "https://github.com/systemd/systemd"}
+   ]
+  },
+  {
+   "id": "safety.body-stop",
+   "kind": "part",
+   "title": "How each body stops",
+   "line": "Wheels brake, the arm holds, the gripper stays closed, the drone hovers and then lands.",
+   "todo": [
+    "Brake the wheels at no more than 1.0 m/s2",
+    "Hold the arm with power on, gripper closed",
+    "Hold the drone up to 120 s, then land",
+    "Never cut the motors of a flying drone"
+   ],
+   "pending": ["Gateway block that holds the stop", "Obstacle stop and lost-Wi-Fi stop"],
+   "tools": [
+    {"name": "diff_drive_controller", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "joint_trajectory_controller", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "ar4_ros_driver", "repo": "https://github.com/Annin-Robotics/ar4_ros_driver"},
+    {"name": "feetech_ros2_driver", "repo": "https://github.com/ros-physical-ai/feetech_ros2_driver"},
+    {"name": "rosbot-firmware", "repo": "https://github.com/husarion/rosbot-firmware"},
+    {"name": "PX4", "repo": "https://github.com/PX4/PX4-Autopilot"}
+   ]
+  },
+  {
+   "id": "safety.rearm",
+   "kind": "decision",
+   "title": "Safe to re-arm?",
+   "line": "Only the operator can open the latch, and only when every check is good.",
+   "todo": [
+    "Add two operator buttons, Re-arm and then Resume",
+    "Check Wi-Fi, clock, physical stop and wheels first",
+    "Show the failed check and stay stopped",
+    "Never re-arm a drone in the air"
+   ],
+   "pending": ["Gateway block that holds the stop"],
+   "tools": [
+    {"name": "chrony", "repo": "https://github.com/mlichvar/chrony"},
+    {"name": "std_srvs", "repo": "https://github.com/ros2/common_interfaces"},
+    {"name": "husarion_ugv_ros (stop service pattern)", "repo": "https://github.com/husarion/husarion_ugv_ros"}
+   ]
+  },
+  {
+   "id": "safety.one-mover",
+   "kind": "part",
+   "title": "Only one robot moves at a time",
+   "line": "One motion lease for the whole fleet. A hovering drone does not count as moving.",
+   "todo": [
+    "Give the right to move to one robot at a time",
+    "Never make a stop or landing wait for that right",
+    "Keep ground robots out of the 1.0 m landing circle",
+    "Block the mule while the rover works over its deck"
+   ],
+   "tools": [{"name": "nav2_costmap_2d (keepout filter)", "repo": "https://github.com/ros-navigation/navigation2"}]
+  },
+  {
+   "id": "safety.says-cannot",
+   "kind": "part",
+   "title": "Say what a robot cannot do",
+   "line": "Every fault, refusal and doubt is shown with its reason. Unknown is shown as unknown.",
+   "todo": [
+    "Show every fault and refusal with its reason",
+    "Show an unknown stop state as unknown",
+    "Refuse commands if robot data is older than 3 s",
+    "List in the app what version 1 cannot do"
+   ],
+   "tools": [
+    {"name": "diagnostic_updater", "repo": "https://github.com/ros/diagnostics"},
+    {"name": "diagnostic_msgs", "repo": "https://github.com/ros2/common_interfaces"},
+    {"name": "MAVSDK", "repo": "https://github.com/mavlink/MAVSDK"}
+   ]
+  },
+  {
+   "id": "safety.controls",
+   "kind": "part",
+   "title": "Three controls on every real robot",
+   "line": "A person can stop it, it holds when the model's link is lost, and code enforces the limits.",
+   "todo": [
+    "Test STOP ALL and the physical stop on each robot",
+    "Kill the agent program, the robot must hold",
+    "Send commands over each limit and see them cut",
+    "Keep a robot off missions until all three pass"
+   ],
+   "pending": ["A real robot to test", "STOP ALL, limits and silent-agent stop"],
+   "tools": [{"name": "tc netem (iproute2)", "repo": "https://github.com/iproute2/iproute2"}]
+  }
+ ],
+ "arrows": [
+  {
+   "from": "safety.limits",
+   "to": "composer.modules",
+   "label": "gives body limits to",
+   "kind": "data",
+   "how": "read from the constants file on the desktop"
+  },
+  {
+   "from": "safety.limits",
+   "to": "composer.agent-package",
+   "label": "gives hard limits to",
+   "kind": "data",
+   "how": "read from the constants file on the desktop"
+  },
+  {"from": "safety.limits", "to": "drone.takes", "label": "caps speed and place for", "kind": "data", "how": "inside the drone's gateway program"},
+  {
+   "from": "safety.limits",
+   "to": "executive.facts",
+   "label": "gives the limits table",
+   "kind": "data",
+   "how": "read from the constants file on the desktop"
+  },
+  {
+   "from": "safety.limits",
+   "to": "executive.predicates",
+   "label": "gives the signed margins",
+   "kind": "data",
+   "how": "read from the constants file on the desktop"
+  },
+  {
+   "from": "safety.stop-all",
+   "to": "mule.takes",
+   "label": "triggers the software stop of",
+   "kind": "stop",
+   "how": "Gateway calls hardware/e_stop_trigger"
+  },
+  {
+   "from": "safety.rearm",
+   "to": "mule.takes",
+   "label": "resets the stop through",
+   "kind": "main",
+   "how": "Zeros for 0.3 s, then hardware/e_stop_reset"
+  },
+  {"from": "safety.limits", "to": "onboard.motion-tests", "label": "speed caps", "kind": "data", "how": "read from the constants file on the desktop"},
+  {
+   "from": "safety.stop-all",
+   "to": "onboard.motion-tests",
+   "label": "stops and suspends the run",
+   "kind": "stop",
+   "how": "POST /api/gw/<id>/stop to every gateway in parallel; the gateway stops the robot"
+  },
+  {
+   "from": "safety.one-mover",
+   "to": "perception.frames",
+   "label": "says which robot moves",
+   "kind": "data",
+   "how": "No message of its own. The Executive writes the path before a move (/hive/world/write_plan), and the frame keeper sees it on /hive/world/changes"
+  },
+  {
+   "from": "safety.stop-all",
+   "to": "safety.latch",
+   "label": "one stop to every gateway",
+   "kind": "stop",
+   "how": "POST /api/gw/<id>/stop, one route per robot, repeated every 0.2 s until 202"
+  },
+  {
+   "from": "safety.silent-agent",
+   "to": "executive.suspend",
+   "label": "agent silent or down",
+   "kind": "stop",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "safety.silent-agent",
+   "to": "safety.body-stop",
+   "label": "no fresh command",
+   "kind": "stop",
+   "how": "velocity_timeout ramps the speed to zero"
+  },
+  {
+   "from": "safety.app-gone",
+   "to": "safety.latch",
+   "label": "no app for 10 s",
+   "kind": "stop",
+   "how": "The Executive posts a stop to ports 8811 to 8813"
+  },
+  {
+   "from": "safety.app-gone",
+   "to": "executive.suspend",
+   "label": "suspend with app_gone",
+   "kind": "stop",
+   "how": "inside the Executive service program"
+  },
+  {"from": "safety.link-loss", "to": "safety.latch", "label": "link lost for 1.0 s", "kind": "stop", "how": "inside the robot's gateway program"},
+  {"from": "safety.link-loss", "to": "safety.body-stop", "label": "no commands arrive", "kind": "stop", "how": "cmd_vel_timeout stops the wheels"},
+  {
+   "from": "safety.link-loss",
+   "to": "safety.drone-rules",
+   "label": "position targets have stopped",
+   "kind": "stop",
+   "how": "COM_OF_LOSS_T 1.0 s, then Land"
+  },
+  {"from": "safety.drone-rules", "to": "drone.own-stop", "label": "land here", "kind": "stop", "how": "The loss settings all end in Land"},
+  {
+   "from": "safety.limits",
+   "to": "app.manual",
+   "label": "caps for manual driving",
+   "kind": "data",
+   "how": "The same speed filter for manual and agent"
+  },
+  {"from": "safety.limits", "to": "safety.latch", "label": "limit broken in the body", "kind": "stop", "how": "inside the robot's gateway program"},
+  {
+   "from": "safety.limits",
+   "to": "safety.controls",
+   "label": "control 3: limits in code",
+   "kind": "data",
+   "how": "a line on the onboarding checklist, tested by a person"
+  },
+  {
+   "from": "safety.obstacle-stop",
+   "to": "safety.body-stop",
+   "label": "slow or stop the wheels",
+   "kind": "stop",
+   "how": "Writes the command that the wheel controller reads"
+  },
+  {"from": "safety.obstacle-stop", "to": "agent.reflex", "label": "obstacle stop tripped", "kind": "data", "how": "state_topic, read by the gateway"},
+  {
+   "from": "safety.latch",
+   "to": "safety.body-stop",
+   "label": "zero speed and the robot's stop",
+   "kind": "stop",
+   "how": "Trigger call to the robot's own stop, plus zero speed at 20 Hz"
+  },
+  {"from": "safety.latch", "to": "safety.rearm", "label": "waits for the operator", "kind": "main", "how": "inside the robot's gateway program"},
+  {"from": "safety.body-stop", "to": "rover.own-stop", "label": "wheels brake, arm holds", "kind": "stop", "how": "Zero speed, then brake"},
+  {"from": "safety.body-stop", "to": "mule.own-stop", "label": "wheels brake", "kind": "stop", "how": "Zero speed, then brake"},
+  {"from": "safety.body-stop", "to": "drone.own-stop", "label": "hold, then land", "kind": "stop", "how": "Holds on position targets, then Land"},
+  {"from": "safety.rearm", "to": "safety.latch", "label": "a check failed: stay stopped", "kind": "no", "how": "inside the robot's gateway program"},
+  {
+   "from": "safety.stop-all",
+   "to": "safety.controls",
+   "label": "control 1: a person can stop it",
+   "kind": "data",
+   "how": "a line on the onboarding checklist, tested by a person"
+  },
+  {
+   "from": "safety.silent-agent",
+   "to": "safety.controls",
+   "label": "control 2: it holds",
+   "kind": "data",
+   "how": "a line on the onboarding checklist, tested by a person"
+  },
+  {
+   "from": "safety.says-cannot",
+   "to": "agent.gate",
+   "label": "skill not available, with reason",
+   "kind": "data",
+   "how": "field \"faults\" in the gateway's state feed, GET /v1/feed on 127.0.0.1:8811 to 8813"
+  },
+  {
+   "from": "safety.says-cannot",
+   "to": "app.fleet",
+   "label": "faults and known limits",
+   "kind": "data",
+   "how": "live feed of the fleet status service, through Caddy"
+  },
+  {
+   "from": "safety.one-mover",
+   "to": "safety.latch",
+   "label": "drone lands: stop the mover",
+   "kind": "stop",
+   "how": "The Executive posts a stop to that robot's gateway"
+  },
+  {
+   "from": "safety.controls",
+   "to": "onboard.go-live",
+   "label": "all three controls proven",
+   "kind": "data",
+   "how": "the onboarding checklist, checked before the step"
+  },
+  {
+   "from": "safety.controls",
+   "to": "onboard.motion-tests",
+   "label": "the three controls to test",
+   "kind": "data",
+   "how": "the onboarding checklist, checked before the step"
+  },
+  {
+   "from": "safety.drone-rules",
+   "to": "network.drone-link",
+   "label": "settings to check before flight",
+   "kind": "data",
+   "how": "failsafe parameters, read only"
+  },
+  {
+   "from": "safety.latch",
+   "to": "agent.gate",
+   "label": "latched: blocks every command",
+   "kind": "stop",
+   "how": "GET /v1/feed on 127.0.0.1:8811 to 8813, once a second and on change"
+  },
+  {"from": "safety.latch", "to": "agent.reflex", "label": "latched: stop", "kind": "stop", "how": "inside the robot's gateway program"},
+  {"from": "safety.latch", "to": "app.alerts", "label": "latched, with the cause", "kind": "data", "how": "SSE from the fleet status service"},
+  {
+   "from": "safety.latch",
+   "to": "executive.track",
+   "label": "latched, with the cause",
+   "kind": "data",
+   "how": "GET /v1/feed on 127.0.0.1:8811 to 8813, 1 Hz and on change"
+  },
+  {
+   "from": "safety.limits",
+   "to": "agent.gate",
+   "label": "limits for each command",
+   "kind": "data",
+   "how": "read from the constants file on the desktop"
+  },
+  {
+   "from": "safety.limits",
+   "to": "composer.configure",
+   "label": "limits for each part",
+   "kind": "data",
+   "how": "read from the constants file on the desktop"
+  },
+  {"from": "safety.one-mover", "to": "executive.lease", "label": "one mover at a time", "kind": "data", "how": "inside the Executive service program"},
+  {
+   "from": "safety.one-mover",
+   "to": "perception.home",
+   "label": "where robots may stand",
+   "kind": "data",
+   "how": "a rule people follow when they place the robots"
+  },
+  {
+   "from": "safety.rearm",
+   "to": "executive.resume",
+   "label": "armed; press Resume next",
+   "kind": "yes",
+   "how": "GET /v1/feed on 127.0.0.1:8811 to 8813: latched is false"
+  }
+ ]
+}

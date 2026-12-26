@@ -1,0 +1,5 @@
+{
+ "schema": "hive.composer_refusal/v1",
+ "code": "stale_hash",
+ "says": "The bundle was rebuilt while you read it. Load it again."
+}

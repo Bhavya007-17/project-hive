@@ -1,0 +1,1295 @@
+{
+ "skill": {
+  "what": "Every skill of version 1. A plan, a goal and a card use only these names. \"robots\" says which robot has it.",
+  "values": [
+   {
+    "value": "map_area",
+    "means": "Drive round the arena so that shared perception can build the map. Code picks the next open edge.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:243-250",
+    "robots": [
+     "rover-01"
+    ]
+   },
+   {
+    "value": "navigate_to",
+    "means": "Drive to a pose with Nav2, on a path the desktop has checked.",
+    "label": "draft",
+    "src": "04-composer/report.md:946-966",
+    "robots": [
+     "rover-01",
+     "mule-01"
+    ]
+   },
+   {
+    "value": "dock_to",
+    "means": "Creep nose first to the rover until the gap is right for the arm.",
+    "label": "proposed",
+    "why": "The flowchart gives the mule this last creep, with other limits than a normal drive.",
+    "robots": [
+     "mule-01"
+    ]
+   },
+   {
+    "value": "move_arm",
+    "means": "Move the arm to a named or given joint pose, with the base standing still.",
+    "label": "draft",
+    "src": "04-composer/report.md:946-966",
+    "robots": [
+     "rover-01"
+    ]
+   },
+   {
+    "value": "pick",
+    "means": "Measure the box, grasp it from above and lift it.",
+    "label": "draft",
+    "src": "04-composer/report.md:946-966",
+    "robots": [
+     "rover-01"
+    ]
+   },
+   {
+    "value": "place",
+    "means": "Put the held box on a surface, open the jaws and move the arm back.",
+    "label": "draft",
+    "src": "04-composer/report.md:946-966",
+    "robots": [
+     "rover-01"
+    ]
+   },
+   {
+    "value": "take_off",
+    "means": "Climb from the pad to a low hover.",
+    "label": "draft",
+    "src": "04-composer/report.md:946-966",
+    "robots": [
+     "drone-01"
+    ]
+   },
+   {
+    "value": "fly_to",
+    "means": "Fly to a hover pose in checked position steps.",
+    "label": "draft",
+    "src": "04-composer/report.md:946-966",
+    "robots": [
+     "drone-01"
+    ]
+   },
+   {
+    "value": "land",
+    "means": "Fly over the own pad, land and disarm.",
+    "label": "draft",
+    "src": "04-composer/report.md:946-966",
+    "robots": [
+     "drone-01"
+    ]
+   },
+   {
+    "value": "search_area",
+    "means": "Fly a fixed pattern of hover points over a zone and report every candidate that fits the description.",
+    "label": "proposed",
+    "why": "The review of the flowchart asked for this skill; without its own name the Executive cannot send the task.",
+    "robots": [
+     "drone-01"
+    ]
+   },
+   {
+    "value": "give_view",
+    "means": "Stand still or hover, and take fresh pictures of a target for another robot or the Executive.",
+    "label": "proposed",
+    "why": "The review of the flowchart asked for this skill; without its own name the Executive cannot send the task.",
+    "robots": [
+     "rover-01",
+     "drone-01"
+    ]
+   },
+   {
+    "value": "move_aside",
+    "means": "Leave the path of another robot for a free place that code picked. Not used in the first demo.",
+    "label": "proposed",
+    "why": "The review of the flowchart asked for this skill; without its own name the Executive cannot send the task.",
+    "robots": [
+     "rover-01",
+     "mule-01",
+     "drone-01"
+    ]
+   },
+   {
+    "value": "drive_step",
+    "means": "One short, capped drive that the model steers itself.",
+    "label": "draft",
+    "robots": [
+     "rover-01",
+     "mule-01"
+    ],
+    "src": [
+     "06-instance-agent/tracks/T22-drive.md:24-26",
+     "06-instance-agent/tracks/T22-drive.md:129"
+    ]
+   },
+   {
+    "value": "arm_step",
+    "means": "One short, capped arm move that the model steers itself.",
+    "label": "draft",
+    "robots": [
+     "rover-01"
+    ],
+    "src": [
+     "06-instance-agent/tracks/T22-drive.md:24-26",
+     "06-instance-agent/tracks/T22-drive.md:129"
+    ]
+   },
+   {
+    "value": "fly_step",
+    "means": "One short, capped position step that the model steers itself.",
+    "label": "draft",
+    "robots": [
+     "drone-01"
+    ],
+    "src": [
+     "06-instance-agent/tracks/T22-drive.md:24-26",
+     "06-instance-agent/tracks/T22-drive.md:129"
+    ]
+   },
+   {
+    "value": "hold",
+    "means": "Stop and stay: wheels at zero, arm holding its load, drone at its present place.",
+    "label": "draft",
+    "src": "04-composer/report.md:959",
+    "robots": [
+     "rover-01",
+     "mule-01",
+     "drone-01"
+    ]
+   }
+  ]
+ },
+ "motion_class": {
+  "what": "What a skill moves. The Executive reads it to decide whether the task needs the one right to move.",
+  "values": [
+   {
+    "value": "none",
+    "means": "Nothing moves, only sensing. Needs no right to move.",
+    "label": "decided",
+    "src": "07-executive/report.md:265"
+   },
+   {
+    "value": "base",
+    "means": "The wheels move. Needs the right to move.",
+    "label": "decided",
+    "src": "07-executive/report.md:265"
+   },
+   {
+    "value": "arm",
+    "means": "The arm moves on a parked base. Needs the right to move.",
+    "label": "decided",
+    "src": "07-executive/report.md:265"
+   },
+   {
+    "value": "flight_transit",
+    "means": "Take-off, flight between places and a planned landing. Needs the right to move.",
+    "label": "decided",
+    "src": "07-executive/report.md:265"
+   },
+   {
+    "value": "hover_hold",
+    "means": "The drone holds its place in the air. Needs no right to move.",
+    "label": "decided",
+    "src": "07-executive/report.md:265"
+   },
+   {
+    "value": "safety",
+    "means": "Stop, hold, or a landing for safety. Never waits for the right to move.",
+    "label": "decided",
+    "src": "07-executive/report.md:265"
+   }
+  ]
+ },
+ "stream_kind": {
+  "what": "What kind of data a stream carries. Shared perception and the gateway sort streams by it.",
+  "values": [
+   {
+    "value": "color_camera",
+    "means": "Colour pictures.",
+    "label": "decided",
+    "src": "04-composer/report.md:1012"
+   },
+   {
+    "value": "mono_camera",
+    "means": "Gray pictures. They never prove a colour.",
+    "label": "decided",
+    "src": "04-composer/report.md:1012"
+   },
+   {
+    "value": "depth_camera",
+    "means": "A distance for every picture point.",
+    "label": "decided",
+    "src": "04-composer/report.md:1012"
+   },
+   {
+    "value": "lidar_2d",
+    "means": "Laser distances in one flat slice.",
+    "label": "decided",
+    "src": "04-composer/report.md:1012"
+   },
+   {
+    "value": "lidar_3d",
+    "means": "A cloud of laser points.",
+    "label": "decided",
+    "src": "04-composer/report.md:1012"
+   },
+   {
+    "value": "imu",
+    "means": "Turn rates and accelerations.",
+    "label": "decided",
+    "src": "04-composer/report.md:1012"
+   },
+   {
+    "value": "odometry",
+    "means": "The robot's own estimate of how it moved.",
+    "label": "decided",
+    "src": "04-composer/report.md:1012"
+   },
+   {
+    "value": "gps",
+    "means": "Satellite position. No robot of version 1 has it.",
+    "label": "decided",
+    "src": "04-composer/report.md:1012"
+   },
+   {
+    "value": "other",
+    "means": "Anything else. The card says what in \"note\".",
+    "label": "decided",
+    "src": "04-composer/report.md:1012"
+   },
+   {
+    "value": "joint_states",
+    "means": "Angles of wheels, arm joints and jaws.",
+    "label": "proposed",
+    "why": "The agent needs it to know the arm pose and whether the jaws hold; \"other\" would hide it."
+   },
+   {
+    "value": "transforms",
+    "means": "The robot's own tree of frames and its body model.",
+    "label": "proposed",
+    "why": "Shared perception needs it to place every sensor; \"other\" would hide it."
+   },
+   {
+    "value": "robot_state",
+    "means": "Battery, stop button, mode and faults.",
+    "label": "proposed",
+    "why": "The gateway and the app must find the stop state of every robot; \"other\" would hide it."
+   }
+  ]
+ },
+ "skill_state": {
+  "what": "Where one skill of one robot stands. The Executive plans only with \"tested\".",
+  "values": [
+   {
+    "value": "blocked",
+    "means": "A gap stops it. It is not in the agent's tools.",
+    "label": "decided",
+    "src": "04-composer/report.md:511"
+   },
+   {
+    "value": "granted_pending_test",
+    "means": "The code supports it, and its live test is still open.",
+    "label": "decided",
+    "src": "04-composer/report.md:925-932"
+   },
+   {
+    "value": "tested",
+    "means": "Its live test passed. It may be used in a mission.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:224-242"
+   },
+   {
+    "value": "paused",
+    "means": "The robot changed after the approval. Not usable until the robot is added again.",
+    "label": "decided",
+    "src": "04-composer/report.md:102"
+   },
+   {
+    "value": "taken_away",
+    "means": "Its live test failed. It is gone until the robot is added again.",
+    "label": "decided",
+    "src": "04-composer/report.md:925"
+   }
+  ]
+ },
+ "limit_quantity": {
+  "what": "What a limit bounds, with its one unit. The gateway and the agent's gate check each command against these.",
+  "values": [
+   {
+    "value": "speed",
+    "means": "Speed across the floor, or level flight speed.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:259-265",
+    "unit": "m/s"
+   },
+   {
+    "value": "vertical_speed",
+    "means": "Speed up or down.",
+    "label": "draft",
+    "src": "../plan/flow/_text/safety.md:110-150",
+    "unit": "m/s"
+   },
+   {
+    "value": "turn_rate",
+    "means": "How fast the body turns.",
+    "label": "draft",
+    "src": "../plan/flow/_text/safety.md:110-150",
+    "unit": "rad/s"
+   },
+   {
+    "value": "acceleration",
+    "means": "How fast it may speed up.",
+    "label": "draft",
+    "src": "../plan/flow/_text/safety.md:110-150",
+    "unit": "m/s^2"
+   },
+   {
+    "value": "deceleration",
+    "means": "How fast it may brake.",
+    "label": "draft",
+    "src": "../plan/flow/_text/safety.md:110-150",
+    "unit": "m/s^2"
+   },
+   {
+    "value": "turn_acceleration",
+    "means": "How fast the turn rate may change.",
+    "label": "draft",
+    "src": "../plan/flow/_text/mule.md:222-252",
+    "unit": "rad/s^2"
+   },
+   {
+    "value": "tilt",
+    "means": "How far the drone may lean.",
+    "label": "draft",
+    "src": "../plan/flow/_text/drone.md:71-109",
+    "unit": "rad"
+   },
+   {
+    "value": "altitude",
+    "means": "Height above the floor, lowest and highest.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:259-265",
+    "unit": "m"
+   },
+   {
+    "value": "wall_distance",
+    "means": "Smallest distance to a wall of the arena.",
+    "label": "draft",
+    "src": "../plan/flow/_text/safety.md:110-150",
+    "unit": "m"
+   },
+   {
+    "value": "ceiling_distance",
+    "means": "Smallest distance to the ceiling.",
+    "label": "draft",
+    "src": "../plan/flow/_text/safety.md:110-150",
+    "unit": "m"
+   },
+   {
+    "value": "hover_time",
+    "means": "Longest hover in one step.",
+    "label": "draft",
+    "src": "../plan/flow/_text/agent.md:167-221",
+    "unit": "s"
+   },
+   {
+    "value": "flight_time",
+    "means": "Longest flight on one battery.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:259-265",
+    "unit": "s"
+   },
+   {
+    "value": "step_distance",
+    "means": "Longest single direct move.",
+    "label": "draft",
+    "src": "../plan/flow/_text/agent.md:222-250",
+    "unit": "m"
+   },
+   {
+    "value": "step_angle",
+    "means": "Largest turn in a single direct move.",
+    "label": "draft",
+    "src": "../plan/flow/_text/agent.md:222-250",
+    "unit": "rad"
+   },
+   {
+    "value": "step_time",
+    "means": "Longest single direct move in time.",
+    "label": "draft",
+    "src": "../plan/flow/_text/agent.md:222-250",
+    "unit": "s"
+   },
+   {
+    "value": "reach",
+    "means": "Distance from the arm's shoulder to the wrist.",
+    "label": "draft",
+    "src": "07-executive/tracks/X4-predicates-goal-contract.md:259-265",
+    "unit": "m"
+   },
+   {
+    "value": "joint_position",
+    "means": "Angle range of one joint.",
+    "label": "draft",
+    "src": "04-composer/report.md:509",
+    "unit": "rad"
+   },
+   {
+    "value": "joint_speed",
+    "means": "Speed of one joint.",
+    "label": "draft",
+    "src": "04-composer/report.md:509",
+    "unit": "rad/s"
+   },
+   {
+    "value": "joint_speed_share",
+    "means": "Share of the arm's own top speed, 0 to 1.",
+    "label": "draft",
+    "src": "../plan/flow/_text/safety.md:110-150",
+    "unit": "1"
+   },
+   {
+    "value": "joint_effort",
+    "means": "Torque of one joint.",
+    "label": "draft",
+    "src": "04-composer/report.md:509",
+    "unit": "N*m"
+   },
+   {
+    "value": "grip_force",
+    "means": "Force of the jaws.",
+    "label": "draft",
+    "src": "../plan/flow/_text/safety.md:110-150",
+    "unit": "N"
+   },
+   {
+    "value": "grip_width",
+    "means": "Width the jaws can take.",
+    "label": "draft",
+    "src": "../plan/flow/_text/agent.md:167-221",
+    "unit": "m"
+   },
+   {
+    "value": "path_time",
+    "means": "Longest arm path in one command.",
+    "label": "draft",
+    "src": "../plan/flow/_text/agent.md:167-221",
+    "unit": "s"
+   },
+   {
+    "value": "stop_distance",
+    "means": "Distance the robot needs to stand still.",
+    "label": "draft",
+    "src": "../plan/flow/_text/onboard.md:298-318",
+    "unit": "m"
+   },
+   {
+    "value": "clearance",
+    "means": "Free space the robot keeps around its outline.",
+    "label": "draft",
+    "src": "../plan/flow/_text/safety.md:152-181",
+    "unit": "m"
+   }
+  ]
+ },
+ "gap_kind": {
+  "what": "Why something is missing or not sure. The Composer sets it; the kind decides what the gap blocks.",
+  "values": [
+   {
+    "value": "missing_role",
+    "means": "The code for something a skill needs was not found. Blocks those skills.",
+    "label": "decided",
+    "src": "04-composer/report.md:1350-1360"
+   },
+   {
+    "value": "low_confidence_match",
+    "means": "The code only partly fits a known module. Blocks until a person confirms, and always at the two lowest levels.",
+    "label": "decided",
+    "src": "04-composer/report.md:1350-1360"
+   },
+   {
+    "value": "calibration_required",
+    "means": "Only a live test can give the value. Does not block.",
+    "label": "decided",
+    "src": "04-composer/report.md:1350-1360"
+   },
+   {
+    "value": "glue_required",
+    "means": "A converter must be written and tested first. Blocks.",
+    "label": "decided",
+    "src": "04-composer/report.md:1350-1360"
+   },
+   {
+    "value": "conflict",
+    "means": "Two sources disagree. Between two limits the lower one wins and nothing is blocked; otherwise it blocks.",
+    "label": "decided",
+    "src": "04-composer/report.md:1350-1360"
+   },
+   {
+    "value": "unreadable_source",
+    "means": "A file could not be read. Shown at the review.",
+    "label": "decided",
+    "src": "04-composer/report.md:1350-1360"
+   },
+   {
+    "value": "command_source",
+    "means": "Another program or ground station can command the robot. Shown at the review.",
+    "label": "decided",
+    "src": "04-composer/report.md:1350-1360"
+   },
+   {
+    "value": "unsafe_setting",
+    "means": "A setting of the robot makes motion unsafe. Blocks all motion until the robot's owner changes it.",
+    "label": "decided",
+    "src": "04-composer/report.md:1350-1360"
+   }
+  ]
+ },
+ "source_kind": {
+  "what": "Where a value can come from. A document is only a hint and never a source.",
+  "values": [
+   {
+    "value": "code_line",
+    "means": "Lines of the robot's code.",
+    "label": "decided",
+    "src": "04-composer/report.md:532-542"
+   },
+   {
+    "value": "urdf_element",
+    "means": "An element of the robot's body model.",
+    "label": "decided",
+    "src": "04-composer/report.md:532-542"
+   },
+   {
+    "value": "param_file",
+    "means": "A line of a parameter file.",
+    "label": "decided",
+    "src": "04-composer/report.md:532-542"
+   },
+   {
+    "value": "deploy_config",
+    "means": "A line of a deployment file.",
+    "label": "decided",
+    "src": "04-composer/report.md:532-542"
+   },
+   {
+    "value": "safety_margin",
+    "means": "A margin that a named person stated. It only tightens a limit.",
+    "label": "decided",
+    "src": "04-composer/report.md:532-542"
+   },
+   {
+    "value": "observed_live",
+    "means": "Read from the running robot during onboarding.",
+    "label": "decided",
+    "src": "04-composer/report.md:532-542"
+   },
+   {
+    "value": "measured",
+    "means": "Worked out from a test recording during onboarding.",
+    "label": "decided",
+    "src": "04-composer/report.md:532-542"
+   }
+  ]
+ },
+ "fact_status": {
+  "what": "How sure a fact is.",
+  "values": [
+   {
+    "value": "confirmed",
+    "means": "At least one real source, and no source disagrees.",
+    "label": "decided",
+    "src": "04-composer/report.md:505"
+   },
+   {
+    "value": "unconfirmed",
+    "means": "Only a hint or a weak match. Never used for motion.",
+    "label": "decided",
+    "src": "04-composer/report.md:505"
+   },
+   {
+    "value": "conflict",
+    "means": "The sources disagree and a person must choose.",
+    "label": "decided",
+    "src": "04-composer/report.md:505"
+   },
+   {
+    "value": "set_by_rule",
+    "means": "A rule chose the value, such as the lowest of two limits.",
+    "label": "decided",
+    "src": "04-composer/report.md:505"
+   }
+  ]
+ },
+ "control_button": {
+  "what": "How a hand-drive button works in the app.",
+  "values": [
+   {
+    "value": "hold",
+    "means": "Works only while pressed.",
+    "label": "draft",
+    "src": "04-composer/report.md:1167-1265"
+   },
+   {
+    "value": "press",
+    "means": "One press, one short action.",
+    "label": "draft",
+    "src": "04-composer/report.md:1167-1265"
+   },
+   {
+    "value": "toggle",
+    "means": "Switches between two states.",
+    "label": "draft",
+    "src": "04-composer/report.md:1167-1265"
+   }
+  ]
+ },
+ "command_channel": {
+  "what": "How a command reaches the robot.",
+  "values": [
+   {
+    "value": "ros_topic",
+    "means": "A ROS 2 topic.",
+    "label": "draft",
+    "src": "../plan/flow/_text/composer.md:444-477"
+   },
+   {
+    "value": "ros_action",
+    "means": "A ROS 2 action.",
+    "label": "draft",
+    "src": "../plan/flow/_text/composer.md:444-477"
+   },
+   {
+    "value": "ros_service",
+    "means": "A ROS 2 service.",
+    "label": "draft",
+    "src": "../plan/flow/_text/composer.md:444-477"
+   },
+   {
+    "value": "mavlink",
+    "means": "A MAVLink message or command.",
+    "label": "draft",
+    "src": "../plan/flow/_text/composer.md:444-477"
+   }
+  ]
+ },
+ "fact_kind": {
+  "what": "Every kind of fact the Composer writes. A fact id is the part, a dot and the kind, such as arm.joint1.effort_limit. An id with another ending is refused.",
+  "values": [
+   {
+    "value": "robot_type",
+    "means": "Kind of body, such as skid-steer base with arm.",
+    "label": "draft",
+    "src": "04-composer/tracks/T2-ros2-code-to-facts.md:13",
+    "unit": "",
+    "group": "identity"
+   },
+   {
+    "value": "software_stack",
+    "means": "The software the robot runs, with its version.",
+    "label": "draft",
+    "src": "04-composer/tracks/T2-ros2-code-to-facts.md:13",
+    "unit": "",
+    "group": "identity"
+   },
+   {
+    "value": "ros_distro",
+    "means": "ROS 2 release.",
+    "label": "draft",
+    "src": "04-composer/tracks/T2-ros2-code-to-facts.md:13",
+    "unit": "",
+    "group": "identity"
+   },
+   {
+    "value": "middleware",
+    "means": "ROS 2 middleware the robot uses.",
+    "label": "draft",
+    "src": "04-composer/tracks/T2-ros2-code-to-facts.md:13",
+    "unit": "",
+    "group": "identity"
+   },
+   {
+    "value": "package_dependency",
+    "means": "A known package the code uses, with its version.",
+    "label": "draft",
+    "src": "04-composer/tracks/T2-ros2-code-to-facts.md:13",
+    "unit": "",
+    "group": "identity"
+   },
+   {
+    "value": "firmware_version",
+    "means": "Version of the flight controller's or motor board's firmware.",
+    "label": "draft",
+    "src": "04-composer/tracks/T3-mavlink-robots.md:14-22",
+    "unit": "",
+    "group": "identity"
+   },
+   {
+    "value": "link",
+    "means": "A rigid part of the body model.",
+    "label": "draft",
+    "src": "04-composer/tracks/T2-ros2-code-to-facts.md:13",
+    "unit": "",
+    "group": "body"
+   },
+   {
+    "value": "joint",
+    "means": "A joint: type, axis, parent and child.",
+    "label": "draft",
+    "src": "04-composer/tracks/T2-ros2-code-to-facts.md:13",
+    "unit": "",
+    "group": "body"
+   },
+   {
+    "value": "frame",
+    "means": "A frame name and its parent.",
+    "label": "draft",
+    "src": "04-composer/tracks/T2-ros2-code-to-facts.md:13",
+    "unit": "",
+    "group": "body"
+   },
+   {
+    "value": "actuator",
+    "means": "A motor or servo and the joint it moves.",
+    "label": "draft",
+    "src": "04-composer/tracks/T2-ros2-code-to-facts.md:13",
+    "unit": "",
+    "group": "body"
+   },
+   {
+    "value": "sensor",
+    "means": "A sensor and the driver that reads it.",
+    "label": "draft",
+    "src": "04-composer/tracks/T2-ros2-code-to-facts.md:13",
+    "unit": "",
+    "group": "body"
+   },
+   {
+    "value": "footprint",
+    "means": "Outline on the floor.",
+    "label": "proposed",
+    "why": "Three parts of the Composer wait for the full list; this kind is needed to fill the first three packages.",
+    "unit": "m",
+    "group": "body"
+   },
+   {
+    "value": "height",
+    "means": "Height above the floor.",
+    "label": "proposed",
+    "why": "Three parts of the Composer wait for the full list; this kind is needed to fill the first three packages.",
+    "unit": "m",
+    "group": "body"
+   },
+   {
+    "value": "mass",
+    "means": "Weight of the robot.",
+    "label": "proposed",
+    "why": "Three parts of the Composer wait for the full list; this kind is needed to fill the first three packages.",
+    "unit": "kg",
+    "group": "body"
+   },
+   {
+    "value": "wheel_radius",
+    "means": "Radius of a wheel.",
+    "label": "proposed",
+    "why": "Three parts of the Composer wait for the full list; this kind is needed to fill the first three packages.",
+    "unit": "m",
+    "group": "body"
+   },
+   {
+    "value": "track_width",
+    "means": "Distance between left and right wheels.",
+    "label": "proposed",
+    "why": "Three parts of the Composer wait for the full list; this kind is needed to fill the first three packages.",
+    "unit": "m",
+    "group": "body"
+   },
+   {
+    "value": "wheelbase",
+    "means": "Distance between front and rear axle.",
+    "label": "proposed",
+    "why": "Three parts of the Composer wait for the full list; this kind is needed to fill the first three packages.",
+    "unit": "m",
+    "group": "body"
+   },
+   {
+    "value": "mount_pose",
+    "means": "Where a sensor sits on the body.",
+    "label": "proposed",
+    "why": "Three parts of the Composer wait for the full list; this kind is needed to fill the first three packages.",
+    "unit": "m, rad",
+    "group": "body"
+   },
+   {
+    "value": "load_surface",
+    "means": "A surface that can carry a box: outline and height.",
+    "label": "draft",
+    "unit": "m",
+    "group": "body",
+    "src": "04-composer/report.md:855"
+   },
+   {
+    "value": "gripper_opening",
+    "means": "Widest and closed width of the jaws.",
+    "label": "proposed",
+    "why": "Three parts of the Composer wait for the full list; this kind is needed to fill the first three packages.",
+    "unit": "m",
+    "group": "body"
+   },
+   {
+    "value": "reach_limit",
+    "means": "Farthest point the wrist reaches.",
+    "label": "proposed",
+    "why": "Three parts of the Composer wait for the full list; this kind is needed to fill the first three packages.",
+    "unit": "m",
+    "group": "body"
+   },
+   {
+    "value": "speed_limit",
+    "means": "Top speed the code allows.",
+    "label": "draft",
+    "src": "04-composer/tracks/T2-ros2-code-to-facts.md:13",
+    "unit": "m/s",
+    "group": "limit"
+   },
+   {
+    "value": "turn_rate_limit",
+    "means": "Top turn rate the code allows.",
+    "label": "draft",
+    "src": "04-composer/tracks/T2-ros2-code-to-facts.md:13",
+    "unit": "rad/s",
+    "group": "limit"
+   },
+   {
+    "value": "acceleration_limit",
+    "means": "Speeding up and braking.",
+    "label": "draft",
+    "src": "04-composer/tracks/T2-ros2-code-to-facts.md:13",
+    "unit": "m/s^2",
+    "group": "limit"
+   },
+   {
+    "value": "position_limit",
+    "means": "Angle range of a joint.",
+    "label": "draft",
+    "src": "04-composer/tracks/T2-ros2-code-to-facts.md:13",
+    "unit": "rad",
+    "group": "limit"
+   },
+   {
+    "value": "velocity_limit",
+    "means": "Speed of a joint.",
+    "label": "draft",
+    "src": "04-composer/tracks/T2-ros2-code-to-facts.md:13",
+    "unit": "rad/s",
+    "group": "limit"
+   },
+   {
+    "value": "effort_limit",
+    "means": "Torque of a joint.",
+    "label": "draft",
+    "src": "04-composer/tracks/T2-ros2-code-to-facts.md:13",
+    "unit": "N*m",
+    "group": "limit"
+   },
+   {
+    "value": "force_limit",
+    "means": "Force of the jaws.",
+    "label": "draft",
+    "src": "04-composer/tracks/T2-ros2-code-to-facts.md:13",
+    "unit": "N",
+    "group": "limit"
+   },
+   {
+    "value": "altitude_limit",
+    "means": "Height limits.",
+    "label": "draft",
+    "src": "04-composer/tracks/T3-mavlink-robots.md:14-22",
+    "unit": "m",
+    "group": "limit"
+   },
+   {
+    "value": "tilt_limit",
+    "means": "Largest lean of the drone.",
+    "label": "draft",
+    "src": "04-composer/tracks/T3-mavlink-robots.md:14-22",
+    "unit": "rad",
+    "group": "limit"
+   },
+   {
+    "value": "topic",
+    "means": "A topic: name, type, direction.",
+    "label": "draft",
+    "src": "04-composer/tracks/T2-ros2-code-to-facts.md:13",
+    "unit": "",
+    "group": "endpoint"
+   },
+   {
+    "value": "service",
+    "means": "A service: name and type.",
+    "label": "draft",
+    "src": "04-composer/tracks/T2-ros2-code-to-facts.md:13",
+    "unit": "",
+    "group": "endpoint"
+   },
+   {
+    "value": "action",
+    "means": "An action: name and type.",
+    "label": "draft",
+    "src": "04-composer/tracks/T2-ros2-code-to-facts.md:13",
+    "unit": "",
+    "group": "endpoint"
+   },
+   {
+    "value": "parameter",
+    "means": "A parameter: value, and whether it can change while running.",
+    "label": "draft",
+    "src": "04-composer/tracks/T2-ros2-code-to-facts.md:13",
+    "unit": "",
+    "group": "endpoint"
+   },
+   {
+    "value": "mavlink_message",
+    "means": "A MAVLink message the robot sends or accepts.",
+    "label": "draft",
+    "src": "04-composer/tracks/T3-mavlink-robots.md:14-22",
+    "unit": "",
+    "group": "endpoint"
+   },
+   {
+    "value": "mavlink_system_id",
+    "means": "The robot's number on the MAVLink link.",
+    "label": "draft",
+    "src": "04-composer/tracks/T3-mavlink-robots.md:14-22",
+    "unit": "",
+    "group": "endpoint"
+   },
+   {
+    "value": "command_input",
+    "means": "The one entry through which the robot takes commands.",
+    "label": "draft",
+    "src": "04-composer/report.md:1079-1105",
+    "unit": "",
+    "group": "endpoint"
+   },
+   {
+    "value": "command_priority",
+    "means": "Which command source wins when two speak.",
+    "label": "draft",
+    "src": "04-composer/report.md:1079-1105",
+    "unit": "",
+    "group": "endpoint"
+   },
+   {
+    "value": "stream_rate",
+    "means": "Messages per second.",
+    "label": "draft",
+    "src": "04-composer/report.md:1010-1035",
+    "unit": "Hz",
+    "group": "stream"
+   },
+   {
+    "value": "encoding",
+    "means": "Pixel or point format.",
+    "label": "draft",
+    "src": "04-composer/report.md:1010-1035",
+    "unit": "",
+    "group": "stream"
+   },
+   {
+    "value": "resolution",
+    "means": "Width and height of a picture.",
+    "label": "draft",
+    "src": "04-composer/report.md:1010-1035",
+    "unit": "px",
+    "group": "stream"
+   },
+   {
+    "value": "field_of_view",
+    "means": "Opening angles of a sensor.",
+    "label": "draft",
+    "src": "04-composer/report.md:1010-1035",
+    "unit": "rad",
+    "group": "stream"
+   },
+   {
+    "value": "range_limits",
+    "means": "Nearest and farthest distance a sensor measures.",
+    "label": "draft",
+    "src": "04-composer/report.md:1010-1035",
+    "unit": "m",
+    "group": "stream"
+   },
+   {
+    "value": "intrinsics",
+    "means": "Lens values of a camera.",
+    "label": "draft",
+    "src": "04-composer/report.md:1010-1035",
+    "unit": "px",
+    "group": "stream"
+   },
+   {
+    "value": "stamp_meaning",
+    "means": "What the time stamp marks: capture or arrival.",
+    "label": "draft",
+    "src": "04-composer/report.md:1010-1035",
+    "unit": "",
+    "group": "stream"
+   },
+   {
+    "value": "qos",
+    "means": "Delivery settings of a topic.",
+    "label": "draft",
+    "src": "04-composer/report.md:1010-1035",
+    "unit": "",
+    "group": "stream"
+   },
+   {
+    "value": "command_timeout",
+    "means": "After how long without commands the robot stops itself.",
+    "label": "draft",
+    "src": "04-composer/report.md:1079-1105",
+    "unit": "s",
+    "group": "safety"
+   },
+   {
+    "value": "stop_interface",
+    "means": "How to trigger, reset and read the stop.",
+    "label": "draft",
+    "src": "04-composer/report.md:1079-1105",
+    "unit": "",
+    "group": "safety"
+   },
+   {
+    "value": "other_command_source",
+    "means": "Another program, radio or station that can command the robot.",
+    "label": "draft",
+    "src": "04-composer/report.md:1079-1105",
+    "unit": "",
+    "group": "safety"
+   },
+   {
+    "value": "security_mode",
+    "means": "Keys on the link, or \"none\".",
+    "label": "draft",
+    "src": "04-composer/report.md:1079-1105",
+    "unit": "",
+    "group": "safety"
+   },
+   {
+    "value": "loss_action",
+    "means": "What the drone does when a link is lost.",
+    "label": "draft",
+    "src": "04-composer/tracks/T3-mavlink-robots.md:14-22",
+    "unit": "",
+    "group": "safety"
+   }
+  ]
+ },
+ "hidden_field_name": {
+  "what": "Field names whose value is replaced by <hidden> before any AI model reads a file. A name matches in any case, with \"-\" and \"_\" treated alike, alone or as the end of a longer name, such as wifi_password.",
+  "values": [
+   {
+    "value": "password",
+    "means": "A password.",
+    "label": "draft",
+    "src": "04-composer/tracks/T14-sandbox.md:52"
+   },
+   {
+    "value": "psk",
+    "means": "A Wi-Fi key.",
+    "label": "draft",
+    "src": "04-composer/tracks/T14-sandbox.md:52"
+   },
+   {
+    "value": "ssid_key",
+    "means": "A Wi-Fi key.",
+    "label": "draft",
+    "src": "04-composer/tracks/T14-sandbox.md:52"
+   },
+   {
+    "value": "token",
+    "means": "An access token.",
+    "label": "draft",
+    "src": "04-composer/tracks/T14-sandbox.md:52"
+   },
+   {
+    "value": "passwd",
+    "means": "A password.",
+    "label": "proposed",
+    "why": "Common names for the same secret in Wi-Fi, ROS 2 and web configuration files; the draft names only four."
+   },
+   {
+    "value": "passphrase",
+    "means": "A key phrase.",
+    "label": "proposed",
+    "why": "Common names for the same secret in Wi-Fi, ROS 2 and web configuration files; the draft names only four."
+   },
+   {
+    "value": "wpa_passphrase",
+    "means": "A Wi-Fi password.",
+    "label": "draft",
+    "src": "00-network/report.md:1715"
+   },
+   {
+    "value": "sae_password",
+    "means": "A WPA3 Wi-Fi password.",
+    "label": "draft",
+    "src": "00-network/report.md:1715"
+   },
+   {
+    "value": "wep_key",
+    "means": "An old Wi-Fi key.",
+    "label": "proposed",
+    "why": "Common names for the same secret in Wi-Fi, ROS 2 and web configuration files; the draft names only four."
+   },
+   {
+    "value": "pwd",
+    "means": "A password.",
+    "label": "proposed",
+    "why": "Common names for the same secret in Wi-Fi, ROS 2 and web configuration files; the draft names only four."
+   },
+   {
+    "value": "secret",
+    "means": "Any secret.",
+    "label": "proposed",
+    "why": "Common names for the same secret in Wi-Fi, ROS 2 and web configuration files; the draft names only four."
+   },
+   {
+    "value": "client_secret",
+    "means": "An application's secret.",
+    "label": "proposed",
+    "why": "Common names for the same secret in Wi-Fi, ROS 2 and web configuration files; the draft names only four."
+   },
+   {
+    "value": "api_key",
+    "means": "A key of a web service.",
+    "label": "proposed",
+    "why": "Common names for the same secret in Wi-Fi, ROS 2 and web configuration files; the draft names only four."
+   },
+   {
+    "value": "apikey",
+    "means": "A key of a web service.",
+    "label": "proposed",
+    "why": "Common names for the same secret in Wi-Fi, ROS 2 and web configuration files; the draft names only four."
+   },
+   {
+    "value": "access_key",
+    "means": "A key of a cloud service.",
+    "label": "proposed",
+    "why": "Common names for the same secret in Wi-Fi, ROS 2 and web configuration files; the draft names only four."
+   },
+   {
+    "value": "secret_key",
+    "means": "A key of a cloud service.",
+    "label": "proposed",
+    "why": "Common names for the same secret in Wi-Fi, ROS 2 and web configuration files; the draft names only four."
+   },
+   {
+    "value": "auth_key",
+    "means": "A login key.",
+    "label": "proposed",
+    "why": "Common names for the same secret in Wi-Fi, ROS 2 and web configuration files; the draft names only four."
+   },
+   {
+    "value": "private_key",
+    "means": "A private key.",
+    "label": "proposed",
+    "why": "Common names for the same secret in Wi-Fi, ROS 2 and web configuration files; the draft names only four."
+   },
+   {
+    "value": "signing_key",
+    "means": "A key that signs messages, such as MAVLink signing.",
+    "label": "proposed",
+    "why": "Common names for the same secret in Wi-Fi, ROS 2 and web configuration files; the draft names only four."
+   },
+   {
+    "value": "credentials",
+    "means": "A login.",
+    "label": "proposed",
+    "why": "Common names for the same secret in Wi-Fi, ROS 2 and web configuration files; the draft names only four."
+   },
+   {
+    "value": "authorization",
+    "means": "A login header of a web request.",
+    "label": "proposed",
+    "why": "Common names for the same secret in Wi-Fi, ROS 2 and web configuration files; the draft names only four."
+   }
+  ]
+ },
+ "body_condition": {
+  "what": "Conditions of the robot's own body that only its agent checks. They are not in the shared list of checks.",
+  "values": [
+   {
+    "value": "arm_folded",
+    "means": "The arm is folded inside the outline of the base.",
+    "label": "draft",
+    "src": "../plan/flow/_text/rover.md:113-157"
+   },
+   {
+    "value": "base_still",
+    "means": "The wheels stand still.",
+    "label": "draft",
+    "src": "../plan/flow/_text/rover.md:113-157"
+   },
+   {
+    "value": "jaws_empty",
+    "means": "The jaws hold nothing.",
+    "label": "proposed",
+    "why": "A pick with a full gripper would drop the first box; the shared check held_by can only say what is held."
+   },
+   {
+    "value": "box_held",
+    "means": "The jaws hold the box: gap, stall and force agree.",
+    "label": "draft",
+    "src": "../plan/flow/_text/rover.md:158-181"
+   },
+   {
+    "value": "preflight_passed",
+    "means": "The drone's settings, radio and position are good for flight.",
+    "label": "draft",
+    "src": "../plan/flow/_text/agent.md:167-221"
+   }
+  ]
+ },
+ "part_kind": {
+  "what": "What a part of a robot is.",
+  "values": [
+   {
+    "value": "base",
+    "means": "The body that drives, or the drone's frame.",
+    "label": "draft",
+    "src": "04-composer/report.md:811-893"
+   },
+   {
+    "value": "arm",
+    "means": "A chain of joints.",
+    "label": "draft",
+    "src": "04-composer/report.md:811-893"
+   },
+   {
+    "value": "gripper",
+    "means": "Jaws.",
+    "label": "draft",
+    "src": "04-composer/report.md:811-893"
+   },
+   {
+    "value": "deck",
+    "means": "A surface that carries things.",
+    "label": "draft",
+    "src": "04-composer/report.md:811-893"
+   },
+   {
+    "value": "sensor",
+    "means": "A camera, LiDAR or motion sensor.",
+    "label": "draft",
+    "src": "04-composer/report.md:811-893"
+   }
+  ]
+ }
+}

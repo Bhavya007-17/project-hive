@@ -1,0 +1,13 @@
+{
+ "pred": "at",
+ "args": [
+  "mule-01",
+  "home_base.slot_mule",
+  "0.25"
+ ],
+ "fresh": {
+  "after": "move_end",
+  "max_age": "M-age-telemetry"
+ },
+ "prover": "self"
+}

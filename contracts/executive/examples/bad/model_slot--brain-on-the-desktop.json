@@ -1,0 +1,8 @@
+{
+ "schema": "hive.model_slot/v1",
+ "job": "decide",
+ "endpoint": "http://127.0.0.1:8000/v1",
+ "model_id": "example-model",
+ "runs_on": "desktop",
+ "chosen_by": "Sam"
+}

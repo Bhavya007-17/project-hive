@@ -1,0 +1,35 @@
+{
+ "id": "wrist_camera",
+ "kind": "mono_camera",
+ "topic": "/rover_01/wrist_camera/image_raw/compressed",
+ "message_type": "sensor_msgs/msg/CompressedImage",
+ "part": "rover-01/wrist_camera",
+ "encoding": "mono8",
+ "compression": "jpeg",
+ "width_px": 640,
+ "height_px": 400,
+ "fov_h_rad": 1.222,
+ "bytes_per_s": 487500,
+ "rate_hz": 10,
+ "stamp_means": "capture",
+ "can_prove": [
+  "color"
+ ],
+ "field_status": [
+  {
+   "fields": [
+    "topic",
+    "message_type",
+    "encoding",
+    "compression",
+    "width_px",
+    "height_px",
+    "fov_h_rad",
+    "bytes_per_s",
+    "rate_hz",
+    "stamp_means"
+   ],
+   "status": "unconfirmed"
+  }
+ ]
+}

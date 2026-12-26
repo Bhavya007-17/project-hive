@@ -1,0 +1,348 @@
+{
+ "$id": "https://hive.local/hive.filter_card/v1",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Filter card",
+ "description": "One filter that may write observations: what it reads and what it may say. The cards together are the register. A filter without a card is refused at the door of the world store.",
+ "x-from": [
+  "composer.stream-cards"
+ ],
+ "x-to": [
+  "perception.detect"
+ ],
+ "x-carrier": "file filters/<filter_id>.yaml on the desktop, with these fields; read at start by the filter server and the shared perception service",
+ "x-label": "decided",
+ "x-src": "05-shared-perception/report.md:741-751",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "schema": {
+   "const": "hive.filter_card/v1",
+   "description": "Name and version of this format.",
+   "x-label": "proposed",
+   "x-why": "Every message starts with its name."
+  },
+  "filter_id": {
+   "type": "string",
+   "description": "Its name.",
+   "pattern": "^[a-z][a-z0-9_]*$",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:742"
+  },
+  "version": {
+   "type": "string",
+   "description": "Version of its code. It stands in every observation.",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:742"
+  },
+  "title": {
+   "type": "string",
+   "description": "What it finds, in one plain sentence. The agent reads it.",
+   "maxLength": 160,
+   "x-label": "proposed",
+   "x-why": "The agent chooses a filter from the list of cards."
+  },
+  "made_of": {
+   "type": "string",
+   "description": "Plain code or an AI model.",
+   "x-list": "perception:filter_kind",
+   "x-label": "proposed",
+   "x-why": "The app shows whether a model is behind a filter. The research names other kinds (05-shared-perception/report.md:743)."
+  },
+  "trigger": {
+   "type": "array",
+   "description": "When it may run.",
+   "items": {
+    "type": "string",
+    "x-list": "perception:trigger"
+   },
+   "minItems": 1,
+   "uniqueItems": true,
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:891"
+  },
+  "reads": {
+   "type": "array",
+   "description": "Kinds of streams it may read. All of them must be there.",
+   "items": {
+    "type": "string",
+    "x-list": "package:stream_kind"
+   },
+   "minItems": 1,
+   "uniqueItems": true,
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:743"
+  },
+  "writes": {
+   "type": "array",
+   "description": "Kinds of observations it may write.",
+   "items": {
+    "type": "string",
+    "x-list": "perception:observation_kind"
+   },
+   "minItems": 1,
+   "uniqueItems": true,
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:744"
+  },
+  "properties": {
+   "type": "array",
+   "description": "Properties it may write. Only what the stream card allows too.",
+   "items": {
+    "type": "string",
+    "x-list": "perception:property"
+   },
+   "uniqueItems": true,
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:750"
+  },
+  "relations": {
+   "type": "array",
+   "description": "Relations it may write.",
+   "items": {
+    "type": "string",
+    "x-list": "perception:relation"
+   },
+   "uniqueItems": true,
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:1102"
+  },
+  "takes_words": {
+   "type": "boolean",
+   "description": "True when the caller may say what to look for.",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:744"
+  },
+  "timeout_s": {
+   "type": "number",
+   "description": "After this it answers \"unknown\" with a reason.",
+   "exclusiveMinimum": 0,
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:749"
+  },
+  "calibrations": {
+   "type": "array",
+   "description": "Measured limits. Without a fitting one nothing it says is a proof.",
+   "items": {
+    "$ref": "#/$defs/calibration"
+   },
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:748"
+  },
+  "model": {
+   "$ref": "#/$defs/model",
+   "description": "Only for an AI model.",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:746"
+  }
+ },
+ "required": [
+  "schema",
+  "filter_id",
+  "version",
+  "title",
+  "made_of",
+  "trigger",
+  "reads",
+  "writes",
+  "properties",
+  "takes_words",
+  "timeout_s",
+  "calibrations"
+ ],
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "made_of": {
+      "const": "model",
+      "description": "Plain code or an AI model.",
+      "x-label": "decided",
+      "x-src": "05-shared-perception/report.md:742"
+     }
+    },
+    "x-note": "Only a condition on fields that are described above."
+   },
+   "then": {
+    "required": [
+     "model"
+    ]
+   },
+   "else": {
+    "properties": {
+     "model": {
+      "not": {},
+      "description": "Only for an AI model.",
+      "x-label": "decided",
+      "x-src": "05-shared-perception/report.md:746"
+     }
+    },
+    "x-note": "Only a condition on fields that are described above."
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "properties": {
+      "contains": {
+       "const": "color"
+      },
+      "description": "Properties it may write. Only what the stream card allows too.",
+      "x-label": "decided",
+      "x-src": "05-shared-perception/report.md:750"
+     }
+    },
+    "x-note": "Only a condition on fields that are described above."
+   },
+   "then": {
+    "properties": {
+     "reads": {
+      "contains": {
+       "const": "color_camera"
+      },
+      "description": "Kinds of streams it may read. All of them must be there.",
+      "x-label": "decided",
+      "x-src": "05-shared-perception/report.md:743"
+     }
+    },
+    "x-note": "Only a condition on fields that are described above."
+   }
+  }
+ ],
+ "$defs": {
+  "calibration": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "calibration_id": {
+     "type": "string",
+     "description": "Its name. Observations point to it.",
+     "pattern": "^[a-z][a-z0-9_]*$",
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:748"
+    },
+    "robot_id": {
+     "type": "string",
+     "description": "Robot whose camera or LiDAR was used.",
+     "pattern": "^[a-z]+-[0-9]{2}$",
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:856"
+    },
+    "stream": {
+     "type": "string",
+     "description": "Stream name in that robot's package.",
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:856"
+    },
+    "words": {
+     "type": "string",
+     "description": "The words it was measured for, such as red.",
+     "maxLength": 32,
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:856"
+    },
+    "real": {
+     "type": "boolean",
+     "description": "True when measured on real pictures. A record from simulation never supports a proof on a real robot.",
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:856"
+    },
+    "min_score_suggest": {
+     "type": "number",
+     "description": "From this score on it may suggest.",
+     "minimum": 0,
+     "maximum": 1,
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:794"
+    },
+    "min_score_prove": {
+     "type": "number",
+     "description": "From this score on it may prove.",
+     "minimum": 0,
+     "maximum": 1,
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:794"
+    },
+    "recall": {
+     "type": "number",
+     "description": "Share of such things it finds. An absence needs it.",
+     "minimum": 0,
+     "maximum": 1,
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:898"
+    },
+    "file": {
+     "type": "string",
+     "description": "The record with the pictures and the result.",
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:748"
+    }
+   },
+   "required": [
+    "calibration_id",
+    "robot_id",
+    "stream",
+    "real",
+    "min_score_suggest",
+    "min_score_prove",
+    "file"
+   ]
+  },
+  "model": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "repo": {
+     "type": "string",
+     "description": "Where it comes from.",
+     "pattern": "^https://",
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:746"
+    },
+    "weights_hash": {
+     "type": "string",
+     "description": "Which weights. New weights make every calibration void.",
+     "pattern": "^sha256:[0-9a-f]{64}$",
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:746"
+    },
+    "code_license": {
+     "type": "string",
+     "description": "License of the code.",
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:746"
+    },
+    "weights_license": {
+     "type": "string",
+     "description": "License of the weights.",
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:746"
+    },
+    "license_note": {
+     "type": "string",
+     "description": "What the license limits, for example research use only.",
+     "x-label": "decided",
+     "x-src": "CLAUDE.md:14"
+    },
+    "gpu_memory_mb": {
+     "type": "integer",
+     "description": "Graphics memory it needs.",
+     "minimum": 0,
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:747"
+    },
+    "sends_pictures_to": {
+     "type": "string",
+     "description": "Company that gets the pictures, for a cloud model. Such a filter needs a recorded consent.",
+     "x-label": "decided",
+     "x-src": "07-executive/lead-answers.md:188-190"
+    }
+   },
+   "required": [
+    "repo",
+    "code_license",
+    "weights_license"
+   ]
+  }
+ },
+ "x-note": "One card serves one set of sensor kinds. A test that runs on two different sensors has two cards, for example robot_outlines for a 3D LiDAR and scan_outlines for a 2D scan."
+}

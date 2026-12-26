@@ -1,0 +1,51 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.mission_request/v1",
+ "title": "Mission request",
+ "description": "The operator's goal, as typed. The Executive opens a mission and starts to plan.",
+ "x-from": [
+  "app.mission"
+ ],
+ "x-to": [
+  "executive.goal"
+ ],
+ "x-carrier": "POST /api/exec/missions",
+ "x-label": "decided",
+ "x-src": "CLAUDE.md, the idea: Executive",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "request_id",
+  "words",
+  "operator_name"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.mission_request/v1"
+  },
+  "request_id": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9_-]{4,64}$",
+   "description": "Made by the app. The same id again opens no second mission.",
+   "x-label": "draft",
+   "x-src": "https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/"
+  },
+  "words": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 500,
+   "description": "The goal in the operator's words. Never changed by a program.",
+   "x-label": "decided",
+   "x-src": "CLAUDE.md, the idea: Executive"
+  },
+  "operator_name": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 60,
+   "description": "Who typed it.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:46"
+  }
+ }
+}

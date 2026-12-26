@@ -1,0 +1,5 @@
+{
+ "state_read": "gripper.gap_m",
+ "robot_id": "rover-01",
+ "sensor": "gripper"
+}

@@ -1,0 +1,7 @@
+{
+ "schema": "hive.operator_message/v1",
+ "message_id": "msg-01c2",
+ "words": "The red box is near the window.",
+ "when": "now",
+ "operator_name": "Sam"
+}

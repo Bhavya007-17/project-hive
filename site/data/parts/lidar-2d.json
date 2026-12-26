@@ -1,0 +1,318 @@
+{
+ "id": "lidar-2d",
+ "name": "Slamtec RPLIDAR",
+ "short": "2D LiDAR",
+ "count": 1,
+ "on": [{"robot": "mule", "count": 1}],
+ "versions": [
+  {
+   "id": "c1",
+   "name": "RPLIDAR C1 (C1M1)",
+   "assumed": true,
+   "links": [
+    {
+     "title": "RPLIDAR C1 data sheet v1.2, in the downloads on Slamtec's page",
+     "kind": "data sheet",
+     "url": "https://www.slamtec.com/en/support/rplidar-c1",
+     "opened": "2026-12-25"
+    }
+   ],
+   "key": [
+    ["Holes", "4 × M2.5 on 43 × 43 mm", "verified"],
+    ["Deepest screw", "4 mm, longer damages the inside", "verified"],
+    ["Planned screw", "M2.5 × 6 through a 3 mm plate", "inferred"],
+    ["Cable side", "To the rear", "verified"],
+    ["Plug", "XH2.54 5-pin: VCC TX RX GND", "verified"],
+    ["Data", "Serial 460800 bps, no 5 V on RX", "verified"],
+    ["Power in", "5 V, 260 mA, 800 mA at start", "verified"],
+    ["Size and weight", "55.6 × 55.6 × 41.3 mm, 110 g", "verified"]
+   ],
+   "drawings": [
+    {
+     "title": "Bottom of the C1: the face that touches the plate, cable at the bottom",
+     "shapes": [{"t": "rect", "x": -27.8, "y": -27.8, "w": 55.6, "h": 55.6, "k": "body", "label": "Base 55.6 × 55.6"}],
+     "holes": [
+      {"x": -21.5, "y": -21.5, "d": 2.5, "kind": "threaded", "thread": "M2.5", "depth": 4},
+      {"x": 21.5, "y": -21.5, "d": 2.5, "kind": "threaded", "thread": "M2.5", "depth": 4},
+      {"x": -21.5, "y": 21.5, "d": 2.5, "kind": "threaded", "thread": "M2.5", "depth": 4},
+      {"x": 21.5, "y": 21.5, "d": 2.5, "kind": "threaded", "thread": "M2.5", "depth": 4}
+     ],
+     "dims": [
+      {"a": [-21.5, 21.5], "b": [21.5, 21.5], "text": "43", "side": "top"},
+      {"a": [-21.5, -21.5], "b": [-21.5, 21.5], "text": "43", "side": "left"},
+      {"a": [-27.8, -27.8], "b": [27.8, -27.8], "text": "55.6", "side": "bottom"},
+      {"a": [27.8, -27.8], "b": [27.8, 27.8], "text": "55.6", "side": "right"}
+     ],
+     "note": "Seen from below. The cable leaves at the bottom edge.",
+     "state": "verified",
+     "src": "https://www.slamtec.com/en/support/rplidar-c1"
+    }
+   ]
+  },
+  {
+   "id": "a1m8",
+   "name": "RPLIDAR A1M8",
+   "links": [
+    {
+     "title": "RPLIDAR A1M8 data sheet v3.0, in the downloads on Slamtec's page",
+     "kind": "data sheet",
+     "url": "https://www.slamtec.com/en/support/rplidar-a-series",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "RPLIDAR A1M8 2D drawing (PDF), in the downloads on Slamtec's page",
+     "kind": "drawing",
+     "url": "https://www.slamtec.com/en/support/rplidar-a-series",
+     "opened": "2026-12-25"
+    }
+   ],
+   "key": [
+    ["Holes, 4 × Ø3 through", "Pairs 56 and 40 mm, rows 70 mm apart", "verified"],
+    ["Screw", "M2.5, not M3", "inferred"],
+    ["Standoffs", "22 mm or more, motor hangs 21 mm", "inferred"],
+    ["Motor plug, 3-pin", "5V, CTRL, GND", "verified"],
+    ["Scanner plug, 4-pin", "GND, 5V, RX, TX", "verified"],
+    ["Data", "Serial 115200 bps, 3.3 V signals", "verified"],
+    ["Power in", "5 V, 600 mA max, motor 5 to 9 V", "verified"],
+    ["Size and weight", "96.74 mm long, 51 mm tall, 170 g", "verified"]
+   ],
+   "drawings": [
+    {
+     "title": "RPLIDAR A1M8 seen from the top: the four through holes in the base plate",
+     "shapes": [
+      {
+       "t": "poly",
+       "pts": [
+        [0, 42.14],
+        [27.3, 38.1],
+        [31, 35],
+        [32.9, 22.8],
+        [35.14, 6.8],
+        [33.5, -9.9],
+        [27.3, -26.2],
+        [23, -35.2],
+        [17.1, -45.6],
+        [9, -52.3],
+        [0, -54.6],
+        [-9, -52.3],
+        [-17.1, -45.6],
+        [-23, -35.2],
+        [-27.3, -26.2],
+        [-33.5, -9.9],
+        [-35.14, 6.8],
+        [-32.9, 22.8],
+        [-31, 35],
+        [-27.3, 38.1]
+       ],
+       "k": "body",
+       "label": "Base plate (outline scaled from the drawing)"
+      },
+      {"t": "circle", "x": 0, "y": 7, "d": 70.04, "k": "boss", "label": "Head Ø70.04"},
+      {"t": "circle", "x": 0, "y": -38.5, "d": 32, "k": "boss", "label": "Motor Ø32, hangs below the plate"}
+     ],
+     "holes": [
+      {"x": -28, "y": 35, "d": 3, "kind": "through"},
+      {"x": 28, "y": 35, "d": 3, "kind": "through"},
+      {"x": -20, "y": -35, "d": 3, "kind": "through"},
+      {"x": 20, "y": -35, "d": 3, "kind": "through"}
+     ],
+     "dims": [
+      {"a": [-28, 35], "b": [28, 35], "text": "56", "side": "top"},
+      {"a": [-20, -35], "b": [20, -35], "text": "40", "side": "bottom"},
+      {"a": [-28, -35], "b": [-28, 35], "text": "70", "side": "left"},
+      {"circle": [0, 7, 70.04], "text": "Ø70.04"},
+      {"circle": [0, -38.5, 32], "text": "Ø32"},
+      {"a": [35.14, -54.6], "b": [35.14, 42.14], "text": "96.74", "side": "right"}
+     ],
+     "note": "Seen from above. Origin: center of the four holes.",
+     "state": "verified",
+     "src": "https://www.slamtec.com/en/support/rplidar-a-series"
+    }
+   ]
+  },
+  {
+   "id": "a2m12",
+   "name": "RPLIDAR A2M12",
+   "links": [
+    {
+     "title": "RPLIDAR A2M12 data sheet v1.1, in the downloads on Slamtec's page",
+     "kind": "data sheet",
+     "url": "https://www.slamtec.com/en/support/rplidar-a-series",
+     "opened": "2026-12-25"
+    }
+   ],
+   "key": [
+    ["Holes", "4 × M3, 4 mm deep, 41.7 mm square", "inferred"],
+    ["Planned screw", "M3 × 6, 3 mm plate, never longer", "inferred"],
+    ["Cable side", "To the rear", "verified"],
+    ["Plug", "XH2.54 5-pin: VCC TX RX GND PWM", "verified"],
+    ["Blue PWM wire", "Motor stays off without a signal", "verified"],
+    ["Data", "Serial 256000 bps, 3.5 V at most", "verified"],
+    ["Power in", "5 V, 600 mA, spikes to 2500 mA", "verified"],
+    ["Size and weight", "Ø76 × 41 mm, 190 g", "verified"]
+   ],
+   "drawings": [
+    {
+     "title": "Bottom of the A2M12: the face that touches the plate, cable on the left",
+     "shapes": [
+      {"t": "circle", "x": 0, "y": 0, "d": 76, "k": "body", "label": "Base Ø76"},
+      {"t": "circle", "x": 29.5, "y": 0, "d": 3, "k": "cutout", "label": "Ø3 locating dimple, 1 mm deep"}
+     ],
+     "holes": [
+      {"x": 20.86, "y": 20.86, "d": 3, "kind": "threaded", "thread": "M3", "depth": 4},
+      {"x": -20.86, "y": 20.86, "d": 3, "kind": "threaded", "thread": "M3", "depth": 4},
+      {"x": -20.86, "y": -20.86, "d": 3, "kind": "threaded", "thread": "M3", "depth": 4},
+      {"x": 20.86, "y": -20.86, "d": 3, "kind": "threaded", "thread": "M3", "depth": 4}
+     ],
+     "dims": [
+      {"circle": [0, 0, 59], "text": "Ø59"},
+      {"a": [-20.86, 20.86], "b": [20.86, 20.86], "text": "41.72", "side": "top"},
+      {"a": [20.86, -20.86], "b": [20.86, 20.86], "text": "41.72", "side": "right"},
+      {"circle": [0, 0, 76], "text": "Ø76"}
+     ],
+     "note": "Seen from below. A pin in the dimple may be 1 mm tall at most.",
+     "state": "verified",
+     "src": "https://www.slamtec.com/en/support/rplidar-a-series"
+    }
+   ]
+  },
+  {
+   "id": "a2m8",
+   "name": "RPLIDAR A2M8",
+   "links": [
+    {
+     "title": "RPLIDAR A2M8 data sheet v2.6 (2021-04-02), in the downloads on Slamtec's page",
+     "kind": "data sheet",
+     "url": "https://www.slamtec.com/en/support/rplidar-a-series-legacy",
+     "opened": "2026-12-25"
+    }
+   ],
+   "key": [
+    ["Holes", "4 × M3, 4 mm deep, 41.7 mm square", "inferred"],
+    ["Planned screw", "M3 × 6, 3 mm plate, never longer", "inferred"],
+    ["Cable side", "To the rear", "verified"],
+    ["Plug", "XH2.54 5-pin: VCC TX RX GND PWM", "verified"],
+    ["Blue PWM wire", "Motor stays off without a signal", "verified"],
+    ["Data", "Serial 115200 bps, 3.5 V at most", "verified"],
+    ["Power in", "5 V, 600 mA, spikes to 2500 mA", "verified"],
+    ["Size and weight", "Ø76 × 41 mm, 190 g", "verified"]
+   ],
+   "drawings": [
+    {
+     "title": "Bottom of the A2M8: the face that touches the plate, cable on the left",
+     "shapes": [
+      {"t": "circle", "x": 0, "y": 0, "d": 76, "k": "body", "label": "Base Ø76"},
+      {"t": "circle", "x": 29.5, "y": 0, "d": 3, "k": "cutout", "label": "Ø3 locating dimple, 1 mm deep"}
+     ],
+     "holes": [
+      {"x": 20.86, "y": 20.86, "d": 3, "kind": "threaded", "thread": "M3", "depth": 4},
+      {"x": -20.86, "y": 20.86, "d": 3, "kind": "threaded", "thread": "M3", "depth": 4},
+      {"x": -20.86, "y": -20.86, "d": 3, "kind": "threaded", "thread": "M3", "depth": 4},
+      {"x": 20.86, "y": -20.86, "d": 3, "kind": "threaded", "thread": "M3", "depth": 4}
+     ],
+     "dims": [
+      {"circle": [0, 0, 59], "text": "Ø59"},
+      {"a": [-20.86, 20.86], "b": [20.86, 20.86], "text": "41.72", "side": "top"},
+      {"a": [20.86, -20.86], "b": [20.86, 20.86], "text": "41.72", "side": "right"},
+      {"circle": [0, 0, 76], "text": "Ø76"}
+     ],
+     "note": "Seen from below. A pin in the dimple may be 1 mm tall at most.",
+     "state": "verified",
+     "src": "https://www.slamtec.com/en/support/rplidar-a-series-legacy"
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "name": "RPLIDAR S2 (S2M1)",
+   "links": [
+    {
+     "title": "RPLIDAR S2 data sheet v2.4, in the downloads on Slamtec's page",
+     "kind": "data sheet",
+     "url": "https://www.slamtec.com/en/support/rplidar-s2",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "RPLIDAR S2 2D drawing (PDF), in the downloads on Slamtec's page",
+     "kind": "drawing",
+     "url": "https://www.slamtec.com/en/support/rplidar-s2",
+     "opened": "2026-12-25"
+    }
+   ],
+   "key": [
+    ["Holes", "4 × M3, 4 mm deep, 41.7 × 41.7 mm", "verified"],
+    ["Planned screw", "M3 × 6, 3 mm plate, never longer", "inferred"],
+    ["Cable side", "To the rear", "verified"],
+    ["XH2.54 plug, 5 wires", "Red 5V yellow TX green RX, rest GND", "verified"],
+    ["Data", "Serial 1000000 bps, 3.5 V at most", "verified"],
+    ["Power in", "5 V, 600 mA, 1500 mA at start", "verified"],
+    ["Size and weight", "77 × 77 × 39.8 mm, 185 g", "verified"],
+    ["Laser height above base", "measure it", "measure"]
+   ],
+   "drawings": [
+    {
+     "title": "Bottom of the S2 and S2L: the face that touches the plate, cable at the bottom",
+     "shapes": [{"t": "rect", "x": -38.5, "y": -38.5, "w": 77, "h": 77, "k": "body", "label": "Base 77 × 77 (corners are cut in the real part)"}],
+     "holes": [
+      {"x": -20.85, "y": -20.85, "d": 3, "kind": "threaded", "thread": "M3", "depth": 4},
+      {"x": 20.85, "y": -20.85, "d": 3, "kind": "threaded", "thread": "M3", "depth": 4},
+      {"x": -20.85, "y": 20.85, "d": 3, "kind": "threaded", "thread": "M3", "depth": 4},
+      {"x": 20.85, "y": 20.85, "d": 3, "kind": "threaded", "thread": "M3", "depth": 4}
+     ],
+     "dims": [
+      {"a": [-20.85, 20.85], "b": [20.85, 20.85], "text": "41.7", "side": "top"},
+      {"a": [-20.85, -20.85], "b": [-20.85, 20.85], "text": "41.7", "side": "left"},
+      {"a": [-38.5, -38.5], "b": [38.5, -38.5], "text": "77", "side": "bottom"},
+      {"a": [38.5, -42.5], "b": [38.5, 38.5], "text": "81", "side": "right"}
+     ],
+     "note": "Seen from below, cable at the bottom. The real corners are cut.",
+     "state": "verified",
+     "src": "https://www.slamtec.com/en/support/rplidar-s2"
+    }
+   ]
+  },
+  {
+   "id": "s2l",
+   "name": "RPLIDAR S2L",
+   "links": [
+    {
+     "title": "RPLIDAR S2L data sheet v2.3 (2026-03-12), in the downloads on Slamtec's page",
+     "kind": "data sheet",
+     "url": "https://www.slamtec.com/en/support/rplidar-s2",
+     "opened": "2026-12-25"
+    }
+   ],
+   "key": [
+    ["Holes", "4 × M3, 4 mm deep, 41.7 × 41.7 mm", "verified"],
+    ["Planned screw", "M3 × 6, 3 mm plate, never longer", "inferred"],
+    ["Cable side", "To the rear", "inferred"],
+    ["XH2.54 plug, 5 wires", "Red 5V yellow TX green RX, rest GND", "verified"],
+    ["Data", "Serial 1000000 bps", "verified"],
+    ["Power in", "5 V, 600 mA, 1500 mA at start", "verified"],
+    ["Size and weight", "77 × 77 × 39.8 mm, 185 g", "verified"],
+    ["Laser height above base", "measure it", "measure"]
+   ],
+   "drawings": [
+    {
+     "title": "Bottom of the S2 and S2L: the face that touches the plate, cable at the bottom",
+     "shapes": [{"t": "rect", "x": -38.5, "y": -38.5, "w": 77, "h": 77, "k": "body", "label": "Base 77 × 77 (corners are cut in the real part)"}],
+     "holes": [
+      {"x": -20.85, "y": -20.85, "d": 3, "kind": "threaded", "thread": "M3", "depth": 4},
+      {"x": 20.85, "y": -20.85, "d": 3, "kind": "threaded", "thread": "M3", "depth": 4},
+      {"x": -20.85, "y": 20.85, "d": 3, "kind": "threaded", "thread": "M3", "depth": 4},
+      {"x": 20.85, "y": 20.85, "d": 3, "kind": "threaded", "thread": "M3", "depth": 4}
+     ],
+     "dims": [
+      {"a": [-20.85, 20.85], "b": [20.85, 20.85], "text": "41.7", "side": "top"},
+      {"a": [-20.85, -20.85], "b": [-20.85, 20.85], "text": "41.7", "side": "left"},
+      {"a": [-38.5, -38.5], "b": [38.5, -38.5], "text": "77", "side": "bottom"},
+      {"a": [38.5, -42.5], "b": [38.5, 38.5], "text": "81", "side": "right"}
+     ],
+     "note": "Seen from below, cable at the bottom. The real corners are cut.",
+     "state": "verified",
+     "src": "https://www.slamtec.com/en/support/rplidar-s2"
+    }
+   ]
+  }
+ ]
+}

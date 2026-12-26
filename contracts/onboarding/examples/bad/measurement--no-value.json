@@ -1,0 +1,14 @@
+{
+ "about": "base.stop_distance",
+ "unit": "m",
+ "test_id": "base_motion",
+ "source": {
+  "kind": "measured",
+  "run_id": "c7",
+  "captured_at": 1805000400,
+  "fit_error": 0.01
+ },
+ "rests_on": [
+  "lidar.mount_pose"
+ ]
+}

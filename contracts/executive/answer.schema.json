@@ -1,0 +1,201 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.answer/v1",
+ "title": "Answer to a hand-up",
+ "description": "What the agent may do now. It never holds a motion command. With clarify, the agent takes a fresh snapshot first.",
+ "x-from": [
+  "executive.hand-up"
+ ],
+ "x-to": [
+  "agent.unsure"
+ ],
+ "x-carrier": "POST /v1/attempts/{attempt_id}/answer; from the app: POST /api/exec/mission/hand-ups/{attempt_id}/answer",
+ "x-label": "decided",
+ "x-src": "00-network/report.md:550",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "answer_id",
+  "attempt_id",
+  "kind",
+  "answered_by"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.answer/v1"
+  },
+  "answer_id": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9_-]{4,64}$",
+   "description": "Made by the sender. The same id again changes nothing.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:550"
+  },
+  "attempt_id": {
+   "type": "string",
+   "pattern": "^m[0-9]+\\.r[0-9]+\\.t[0-9]+\\.a[0-9]+$",
+   "description": "The try at a task: mission, plan version, task, attempt. Never used twice.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:492"
+  },
+  "kind": {
+   "type": "string",
+   "x-list": "executive:answer_kind",
+   "description": "Try again, give up, here is the fact, or here is the right.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:550"
+  },
+  "answered_by": {
+   "type": "string",
+   "enum": [
+    "code",
+    "model",
+    "lead"
+   ],
+   "x-list": "executive:answered_by",
+   "description": "Who settled it.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:56"
+  },
+  "operator_name": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 60,
+   "description": "The person, when it was the lead.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:46"
+  },
+  "words": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 300,
+   "description": "The missing fact, for the agent's model.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:550"
+  },
+  "observation_ids": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^o[0-9]+$"
+   },
+   "description": "What the fact rests on.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:56"
+  },
+  "extra_tries": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 3,
+   "description": "Tries on top of those spent. Only the lead gives any.",
+   "x-label": "proposed",
+   "x-why": "Tries already spent stay spent, so \"retry\" needs a number or it changes nothing."
+  },
+  "grant_id": {
+   "type": "string",
+   "pattern": "^(motion|mule_deck)-[0-9]+$",
+   "description": "The right that was given.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:550"
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "clarify"
+      ],
+      "description": "Try again, give up, here is the fact, or here is the right.",
+      "x-label": "decided",
+      "x-src": "00-network/report.md:550"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "required": [
+     "words"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "grant_ref"
+      ],
+      "description": "Try again, give up, here is the fact, or here is the right.",
+      "x-label": "decided",
+      "x-src": "00-network/report.md:550"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "required": [
+     "grant_id"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "retry"
+      ],
+      "description": "Try again, give up, here is the fact, or here is the right.",
+      "x-label": "decided",
+      "x-src": "00-network/report.md:550"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "required": [
+     "extra_tries"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "answered_by": {
+      "type": "string",
+      "enum": [
+       "lead"
+      ],
+      "description": "Who settled it.",
+      "x-label": "decided",
+      "x-src": "07-executive/lead-answers.md:56"
+     }
+    },
+    "required": [
+     "answered_by"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "required": [
+     "operator_name"
+    ]
+   }
+  }
+ ]
+}

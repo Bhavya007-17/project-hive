@@ -1,0 +1,8 @@
+{
+ "id": "joint_ranges",
+ "kind": "missing_role",
+ "about": "joint_1 to joint_4 position_limit",
+ "text": "The angle range of the four joints is not written down, and the team has not chosen between two arm designs.",
+ "blocks": "skills",
+ "closed_by": "person"
+}

@@ -1,0 +1,193 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.remote_control/v1",
+ "title": "Remote-control list",
+ "description": "The hand-drive buttons of one robot. The app draws them and the gateway sends what they say.",
+ "x-carrier": "inside hive.package/v1",
+ "x-from": [
+  "composer.remote-list"
+ ],
+ "x-to": [
+  "app.manual",
+  "composer.test-plan"
+ ],
+ "x-label": "draft",
+ "x-src": "04-composer/report.md:1167-1265",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "stop",
+  "controls"
+ ],
+ "properties": {
+  "stop": {
+   "type": "string",
+   "minLength": 1,
+   "description": "What the stop button of this robot does, in plain words.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1201-1203"
+  },
+  "controls": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "label",
+     "button",
+     "input",
+     "values",
+     "limits",
+     "on_release",
+     "needs_step",
+     "passed",
+     "source"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.]*$",
+      "description": "Name of the control. The app sends it to the gateway.",
+      "x-label": "draft",
+      "x-src": "04-composer/report.md:1167-1265"
+     },
+     "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "description": "Text on the button.",
+      "x-label": "draft",
+      "x-src": "04-composer/report.md:1167-1265"
+     },
+     "button": {
+      "type": "string",
+      "x-list": "package:control_button",
+      "description": "Hold, press or toggle.",
+      "x-label": "draft",
+      "x-src": "04-composer/report.md:1167-1265"
+     },
+     "input": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.]*$",
+      "description": "The command input of the join record that it uses.",
+      "x-label": "proposed",
+      "x-why": "The join record already holds topic, type and timeout, so the list does not copy them."
+     },
+     "values": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "field",
+        "value",
+        "unit"
+       ],
+       "properties": {
+        "field": {
+         "type": "string",
+         "minLength": 1,
+         "description": "Field of the command, such as linear.x.",
+         "x-label": "draft",
+         "x-src": "04-composer/report.md:1167-1265"
+        },
+        "value": {
+         "type": "number",
+         "description": "Fixed value sent while the button works.",
+         "x-label": "draft",
+         "x-src": "04-composer/report.md:1167-1265"
+        },
+        "unit": {
+         "enum": [
+          "m",
+          "m/s",
+          "rad",
+          "rad/s",
+          "1"
+         ],
+         "description": "Its unit.",
+         "x-label": "draft",
+         "x-src": "04-composer/report.md:1167-1265"
+        }
+       }
+      },
+      "description": "What it sends. Empty for a button without a number, such as Land.",
+      "x-label": "draft",
+      "x-src": "04-composer/report.md:1167-1265"
+     },
+     "limits": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[a-z][a-z0-9_.]*$"
+      },
+      "description": "Rows of the limits table that hold for it.",
+      "x-label": "draft",
+      "x-src": "04-composer/report.md:1167-1265"
+     },
+     "on_release": {
+      "enum": [
+       "zero_speed",
+       "hold_place",
+       "nothing"
+      ],
+      "description": "What the gateway does when the button is let go or its hold signal stops.",
+      "x-label": "draft",
+      "x-src": "04-composer/report.md:1167-1265"
+     },
+     "needs_step": {
+      "type": "string",
+      "x-list": "gateway:calibration_step_kind",
+      "description": "The onboarding step that must pass before the button works.",
+      "x-label": "draft",
+      "x-src": "../plan/flow/_text/onboard.md:173-218"
+     },
+     "passed": {
+      "type": "boolean",
+      "description": "True once that step passed. The app greys the button out until then.",
+      "x-label": "draft",
+      "x-src": "../plan/flow/_text/composer.md:478-509"
+     },
+     "source": {
+      "$ref": "/hive.source/v1",
+      "description": "Where the fixed value comes from.",
+      "x-label": "draft",
+      "x-src": "04-composer/report.md:1167-1265"
+     }
+    },
+    "dependentSchemas": {
+     "button": {
+      "allOf": [
+       {
+        "if": {
+         "properties": {
+          "button": {
+           "const": "hold"
+          }
+         },
+         "required": [
+          "button"
+         ]
+        },
+        "then": {
+         "properties": {
+          "on_release": {
+           "enum": [
+            "zero_speed",
+            "hold_place"
+           ]
+          }
+         }
+        }
+       }
+      ]
+     }
+    }
+   },
+   "description": "One entry for every button. No matched command, no button.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1167-1265"
+  }
+ }
+}

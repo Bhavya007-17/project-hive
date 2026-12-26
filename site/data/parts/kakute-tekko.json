@@ -1,0 +1,179 @@
+{
+ "id": "kakute-tekko",
+ "name": "Holybro Kakute H7 v1.5 flight controller with Tekko32 F4 Metal 4-in-1 ESC (65 A)",
+ "short": "Flight controller and motor controller stack",
+ "count": 1,
+ "on": [{"robot": "drone", "count": 1}],
+ "versions": [
+  {
+   "id": "kakute-tekko",
+   "name": "Kakute H7 v1.5 on Tekko32 F4 Metal 65 A (shop number 31097)",
+   "links": [
+    {
+     "title": "Kakute H7 v1: overview",
+     "kind": "data sheet",
+     "url": "https://docs.holybro.com/autopilot/kakute-h7-v1-v2-mini/kakute-h7-v1/overview",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "Kakute H7: what changed in version 1.5",
+     "kind": "manual",
+     "url": "https://docs.holybro.com/autopilot/kakute-h7-v1-v2-mini/kakute-h7-version-difference",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "Kakute H7 v1: pinout and board map",
+     "kind": "pinout",
+     "url": "https://docs.holybro.com/autopilot/kakute-h7-v1-v2-mini/kakute-h7-v1/pinout",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "Kakute H7 v1.3 with a 50 A ESC: 3D model (STEP; there is none for v1.5)",
+     "kind": "3D model",
+     "url": "https://2367252986-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FLIgtGDAvVGkCKGOJb1bR%2Fuploads%2FZIwniNS3hRam14bc8twB%2FKakute%20h7%20v1.3%2050a_stack.stp?alt=media",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "Tekko32 F4 Metal 4in1 65A: spec sheet",
+     "kind": "data sheet",
+     "url": "https://cdn.shopify.com/s/files/1/1126/9610/files/Holybro_Tekko32_F4_Metal_4in1_65A_ESC_Spec.pdf",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "Tekko32 F4 Metal 4in1 65A: 3D model (STEP)",
+     "kind": "3D model",
+     "url": "https://2367252986-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FLIgtGDAvVGkCKGOJb1bR%2Fuploads%2FLYOTWedGJdoIhHzwbWvF%2Ftekko32-f4metal-65a_asm.stp?alt=media",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "PX4 page for the Kakute H7 (serial ports)",
+     "kind": "manual",
+     "url": "https://docs.px4.io/main/en/flight_controller/kakuteh7",
+     "opened": "2026-12-25"
+    }
+   ],
+   "key": [
+    ["Holes for M3 standoffs", "4 × Ø4 on 30.5 × 30.5 mm", "verified"],
+    ["Stack", "ESC below, arrow to the front", "inferred"],
+    ["Size and weight", "43 × 44 mm, 23.8 g", "inferred"],
+    ["Stack height", "measure it", "measure"],
+    ["ESC cable", "8-pin JST-SH 1 mm, ESC port 1 only", "inferred"],
+    ["Battery pads", "Follow printed + and −, 12 AWG min", "verified"],
+    ["Capacitor", "1000 µF 35 V, stripe to BAT−", "inferred"],
+    ["Raspberry Pi links", "T1 R1 and T4 R4, never the 9 V pin", "inferred"]
+   ],
+   "drawings": [
+    {
+     "title": "Kakute H7 v1.5 flight controller: mounting holes, seen from the component side (arrow side) with forward at the top",
+     "shapes": [
+      {
+       "t": "poly",
+       "pts": [
+        [17.5, 13.0],
+        [18.0, 13.66],
+        [18.32, 14.43],
+        [18.43, 15.25],
+        [18.32, 16.07],
+        [18.0, 16.84],
+        [17.5, 17.5],
+        [16.84, 18.0],
+        [16.07, 18.32],
+        [15.25, 18.43],
+        [14.43, 18.32],
+        [13.66, 18.0],
+        [13.0, 17.5],
+        [-13.0, 17.5],
+        [-13.66, 18.0],
+        [-14.43, 18.32],
+        [-15.25, 18.43],
+        [-16.07, 18.32],
+        [-16.84, 18.0],
+        [-17.5, 17.5],
+        [-18.0, 16.84],
+        [-18.32, 16.07],
+        [-18.43, 15.25],
+        [-18.32, 14.43],
+        [-18.0, 13.66],
+        [-17.5, 13.0],
+        [-17.5, -13.0],
+        [-18.0, -13.66],
+        [-18.32, -14.43],
+        [-18.43, -15.25],
+        [-18.32, -16.07],
+        [-18.0, -16.84],
+        [-17.5, -17.5],
+        [-16.84, -18.0],
+        [-16.07, -18.32],
+        [-15.25, -18.43],
+        [-14.43, -18.32],
+        [-13.66, -18.0],
+        [-13.0, -17.5],
+        [13.0, -17.5],
+        [13.66, -18.0],
+        [14.43, -18.32],
+        [15.25, -18.43],
+        [16.07, -18.32],
+        [16.84, -18.0],
+        [17.5, -17.5],
+        [18.0, -16.84],
+        [18.32, -16.07],
+        [18.43, -15.25],
+        [18.32, -14.43],
+        [18.0, -13.66],
+        [17.5, -13.0]
+       ],
+       "k": "body",
+       "label": "Board 35 × 35, 36.9 over the ears, 8 g"
+      },
+      {"t": "rect", "x": 0.8, "y": 12.6, "w": 10.8, "h": 4.9, "k": "connector", "label": "ESC port 1"},
+      {"t": "rect", "x": 12.7, "y": 1.0, "w": 4.7, "h": 10.8, "k": "connector", "label": "ESC port 2 (free)"},
+      {"t": "rect", "x": 2.9, "y": -17.4, "w": 8.8, "h": 4.9, "k": "connector", "label": "VTX port"},
+      {"t": "rect", "x": 11.2, "y": -11.3, "w": 7.9, "h": 8.7, "k": "connector", "label": "USB-C"}
+     ],
+     "holes": [
+      {"x": -15.25, "y": 15.25, "d": 4, "kind": "through"},
+      {"x": 15.25, "y": 15.25, "d": 4, "kind": "through"},
+      {"x": -15.25, "y": -15.25, "d": 4, "kind": "through"},
+      {"x": 15.25, "y": -15.25, "d": 4, "kind": "through"}
+     ],
+     "dims": [
+      {"a": [-17.5, 17.5], "b": [17.5, 17.5], "text": "35", "side": "top"},
+      {"a": [-17.5, -17.5], "b": [-17.5, 17.5], "text": "35", "side": "left"},
+      {"a": [-15.25, -15.25], "b": [15.25, -15.25], "text": "30.5", "side": "bottom"},
+      {"a": [15.25, -15.25], "b": [15.25, 15.25], "text": "30.5", "side": "right"},
+      {"circle": [15.25, 15.25, 4], "text": "Ø4"},
+      {"a": [-18.43, -18.43], "b": [18.43, -18.43], "text": "36.9 over the ears", "side": "bottom"}
+     ],
+     "note": "Front is at the top. Check the connector places on the v1.5 board.",
+     "state": "verified",
+     "src": "https://docs.holybro.com/autopilot/kakute-h7-v1-v2-mini/kakute-h7-v1/overview"
+    },
+    {
+     "title": "Tekko32 F4 Metal 65 A ESC: mounting holes, seen from the side with the motor pads, battery tab at the bottom",
+     "shapes": [
+      {"t": "rect", "x": -22, "y": -19, "w": 44, "h": 38, "k": "body", "label": "Board 44 × 38 plus the battery tab"},
+      {"t": "poly", "pts": [[-13.5, -19], [-13.5, -22], [-11.5, -24], [11.5, -24], [13.5, -22], [13.5, -19]], "k": "body"},
+      {"t": "circle", "x": -8.5, "y": -21, "d": 3, "k": "connector", "label": "Battery lead holes Ø3, 17 apart"},
+      {"t": "circle", "x": 8.5, "y": -21, "d": 3, "k": "connector"}
+     ],
+     "holes": [
+      {"x": -15.25, "y": 15.25, "d": 4, "kind": "through"},
+      {"x": 15.25, "y": 15.25, "d": 4, "kind": "through"},
+      {"x": -15.25, "y": -15.25, "d": 4, "kind": "through"},
+      {"x": 15.25, "y": -15.25, "d": 4, "kind": "through"}
+     ],
+     "dims": [
+      {"a": [-22, 19], "b": [22, 19], "text": "44", "side": "top"},
+      {"a": [-22, -24], "b": [-22, 19], "text": "43", "side": "left"},
+      {"a": [15.25, -15.25], "b": [15.25, 15.25], "text": "30.5", "side": "right"},
+      {"a": [-8.5, -21], "b": [8.5, -21], "text": "17", "side": "bottom"},
+      {"circle": [15.25, 15.25, 4], "text": "Ø4"}
+     ],
+     "note": "Seen from the motor pads. The two battery holes are for solder, not screws.",
+     "state": "verified",
+     "src": "https://2367252986-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FLIgtGDAvVGkCKGOJb1bR%2Fuploads%2FLYOTWedGJdoIhHzwbWvF%2Ftekko32-f4metal-65a_asm.stp?alt=media"
+    }
+   ]
+  }
+ ]
+}

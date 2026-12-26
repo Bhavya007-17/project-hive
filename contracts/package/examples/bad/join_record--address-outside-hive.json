@@ -1,0 +1,62 @@
+{
+ "schema": "hive.join_record/v1",
+ "robot_id": "rover-01",
+ "namespace": "/rover_01",
+ "host_name": "rover-01.hive.lan",
+ "ip": "192.168.1.20",
+ "ros_domain_id": 11,
+ "ros_distro": "jazzy",
+ "middleware": "rmw_fastrtps_cpp",
+ "security_mode": "none",
+ "may_command": true,
+ "command_inputs": [
+  {
+   "id": "wheels",
+   "part": "rover-01/base",
+   "channel": "ros_topic",
+   "target": "/rover_01/autonomous/cmd_vel",
+   "message_type": "geometry_msgs/msg/TwistStamped",
+   "rate_hz": 20,
+   "timeout_s": 0.5,
+   "on_timeout": "The wheels brake to zero."
+  },
+  {
+   "id": "arm",
+   "part": "rover-01/arm",
+   "channel": "ros_action",
+   "target": "/rover_01/arm_controller/follow_joint_trajectory",
+   "message_type": "control_msgs/action/FollowJointTrajectory",
+   "timeout_s": 0.5,
+   "on_timeout": "The arm ends its short path and holds."
+  },
+  {
+   "id": "gripper",
+   "part": "rover-01/gripper",
+   "channel": "ros_action",
+   "target": "/rover_01/gripper_controller/gripper_cmd",
+   "message_type": "control_msgs/action/ParallelGripperCommand",
+   "on_timeout": "The jaws finish the last goal and keep their force. They never open by themselves."
+  }
+ ],
+ "stop": {
+  "trigger": "/rover_01/hardware/e_stop_trigger",
+  "reset": "/rover_01/hardware/e_stop_reset",
+  "state_stream": "e_stop"
+ },
+ "other_command_sources": [],
+ "settings_to_change": [],
+ "measured": {
+  "joined_at": 1798110000,
+  "clock_state": "synced",
+  "clock_error_s": 0.004,
+  "link_ok": true,
+  "streams": [
+   {
+    "stream": "lidar",
+    "rate_hz": 12.3,
+    "bytes_per_s": 2150000
+   }
+  ]
+ },
+ "mac": "02:00:00:00:00:11"
+}

@@ -1,0 +1,2453 @@
+[
+  {
+    "id": "m1", "who": "John", "group": "mechanical", "team": "arm", "lead": true,
+    "title": "Arm joints 1 to 3",
+    "goal": "Finish the three big joints of the arm in Fusion, so we can print them and order the parts.",
+    "steps": [
+      ["Poses", "Build a simple skeleton of the arm and check that it reaches everything.", [
+        "Make your own file in the HIVE project. Sizes: `ROVER / 00_Master / Hive_R3_Master`. If a size differs, use this page",
+        "The arm in there is only a list of parameters, so draw the bodies new. Don't copy the arm in `Hive_650`",
+        "Draw joints J1 to J4 as axes, the two links and the box",
+        "Move it to the floor pick, to the mule's deck 50, 70 and 95 mm away, and folded behind the LiDAR (parking pose)",
+        "Put the joint angles of each pose in a table. The elbow stays between 97° and 150°"
+      ]],
+      ["Turntable", "Model the turntable and the belt drive that spins the arm (joint 1).", [
+        "You need the turret plate, its bearings, the belt drive and the motor",
+        "It sits 162.5 mm from the rover's left face"
+      ]],
+      ["Shoulder and elbow", "Model the housings for the two worm gear sets and their bearings (joints 2 and 3).", [
+        "The distance between worm and wheel decides if the gear runs or jams, so put a tolerance on it",
+        "Hold the worm shaft with a bearing at each end"
+      ]],
+      ["Links", "Model both links, the elbow's crank and rod, and the rod that keeps the gripper level.", [
+        "Shoulder to elbow is 175 mm, elbow to wrist 250 mm. The rod that turns the elbow is 175 mm and starts at the base",
+        "Your part ends at the wrist flange. Everything after it is Alex's"
+      ]],
+      ["Motors and sensors", "Add mounts for the motors, the angle sensors and the end switches.", [
+        "Each angle sensor sits on the output shaft, not on the motor",
+        "Make the screw holes parameters. Anna is still picking the exact parts"
+      ]],
+      ["Strength and clashes", "Check that the joints are strong enough and that nothing hits anything.", [
+        "Give every body its real material and read the weight of each link",
+        "Work out the torque at J1 to J3 at the longest reach, with the box. Do J1 early: Anna needs it before January 9",
+        "Write it next to what the motor and the gear can give",
+        "Run Fusion's interference check in every pose",
+        "Export the files, list every bearing, screw and gear with its part number, and write the README"
+      ]]
+    ],
+    "result": [
+      "Your parts, in the HIVE Fusion project",
+      "STEP files and drawings on GitHub",
+      "A list of the gears, belt, shafts, bearings, screws and inserts, with part numbers"
+    ],
+    "links": [],
+    "folder": "hardware/rover/arm",
+    "blocks": [],
+    "jobs": ["rover/rover-arm-poses-check","rover/rover-links-and-linkage","rover/rover-turret-and-j1","rover/rover-worm-housing","rover/rover-stepper-mounts-j2-j3","rover/rover-angle-sensor-mounts","rover/rover-joint-bearings-list"],
+    "numbers": [
+      ["Links","175 mm shoulder to elbow, 250 mm elbow to wrist"],
+      ["Reach","at most 411 mm, straight from the shoulder J2 to the wrist flange"],
+      ["Shoulder J2","20 mm in front of the axis of J1, 240 mm above the floor"],
+      ["Floor pick","flange 363 mm from the axis of J1 and 197 mm high. Reach 346 mm"],
+      ["Place on the deck, gap 50 mm","flange 342 mm from the axis of J1 and 415 mm high. Reach 366 mm"],
+      ["Release above the deck","flange 425 mm high. Reach 371 mm at a gap of 50 mm, 389 mm at 70 mm, 411 mm at 95 mm"],
+      ["Worm and wheel","40:1, module 1.5, axes 42.5 mm apart. Worm bore 10 H7, wheel bore 12 H7"],
+      ["Motors of J1 to J3, our first idea","NEMA 17, 42.3 mm square, 48 mm long, shaft Ø5 mm, four M3 holes on a 31 mm square"],
+      ["Belt of J1","HTD 3M. J1 is 162.5 mm from the rover's left face"]
+    ],
+    "check": [
+      "Fusion's interference check finds no clash in the floor pick, the three deck poses and the parking pose",
+      "The reach is at most 411 mm in every pose. At the 95 mm gap it's right at the limit",
+      "At J2 and J3 the gear gives at least 1.5 times the torque that the loaded arm needs",
+      "Every bearing, shaft, screw and gear in the model has a part number in the list"
+    ],
+    "wait": [
+      "Gripper and wrist from Alex B.: count 0.69 kg at the wrist flange for gripper, camera, servos and box. It's a guess",
+      "Motors, angle sensors and end switches from Anna, with size and holes, by January 9. Tell Anna first what torque J1 needs",
+      "Alex B. posts the flange's screw holes by January 8, so use those. On January 18 put in the real weight and redo the torque"
+    ],
+    "skip": [
+      "The wrist joint J4 and the gripper. Alex B. has those",
+      "The rover's frame and decks. I'm doing those, so send me the holes your turntable needs in the deck",
+      "Printing and ordering. We do that once the drawings are final"
+    ]
+  },
+  {
+    "id": "m3", "who": "Alex B.", "group": "mechanical", "team": "arm",
+    "title": "Gripper, wrist and camera mount",
+    "goal": "Finish the gripper, the wrist joint and the camera bracket in Fusion.",
+    "steps": [
+      ["Gripper", "Scale the gripper so its jaws close on a 127 mm box.", [
+        "Make your own file in the HIVE project. Sizes: `ROVER / 00_Master / Hive_R3_Master`. If a size differs, use this page",
+        "The gripper in there is only a list of parameters, so draw it new. Don't copy the one in `Hive_650`",
+        "Draw the 127 mm box and the floor as a reference",
+        "It needs longer guide rods, wider travel and soft TPU pads on the jaws",
+        "Keep the idea: one servo drives two parallel jaws"
+      ]],
+      ["Servo pockets", "Make the pockets for the gripper servo and the wrist servo.", [
+        "Leave room to adjust. The size of the 12 V version isn't confirmed",
+        "Anna is still picking the servos, so make the pocket sizes parameters"
+      ]],
+      ["Wrist joint", "Model the joint that turns the gripper (joint 4).", [
+        "A servo turns the gripper about the vertical axis",
+        "Add a hard stop at the end of the travel",
+        "Give the camera cable and the servo cable a loop, so they never wind up"
+      ]],
+      ["Camera bracket", "Model the bracket that holds the gray camera above the jaws.", [
+        "Make the hole pattern a parameter, because we still have to measure the real camera board",
+        "Draw the camera's cone of view and check what it sees",
+        "The camera sits about 50 mm to the side, never on the shoulder side"
+      ]],
+      ["Fit check", "Pick up the box in the model, then try it all on John's arm on January 18.", [
+        "Move the jaws and the wrist through their whole travel and look for clashes",
+        "Work out the grip force you need early and tell Anna before January 9. Then compare it with what the servo gives",
+        "Read the weight of the wrist and the gripper and tell John",
+        "Export the files, list the parts with their numbers, and write the README"
+      ]]
+    ],
+    "result": [
+      "Your parts, in the HIVE Fusion project",
+      "STEP files and drawings on GitHub",
+      "A list of the guide rods, their bearings, the pads, screws and inserts"
+    ],
+    "links": [],
+    "folder": "hardware/rover/gripper",
+    "blocks": [],
+    "jobs": ["rover/rover-gripper-model","rover/rover-wrist-j4","rover/rover-servo-pockets","rover/rover-wrist-bracket"],
+    "numbers": [
+      ["Jaws","147 mm open, 107 mm closed and empty, 20 mm travel for each jaw"],
+      ["Force","about 5 N for each jaw. It assumes a friction of 0.5, which is a guess"],
+      ["Wrist flange to the middle of the grip","120 mm"],
+      ["Fingertips at the pick","10 mm above the floor"],
+      ["Servo, our first idea","45.2 × 24.7 × 35 mm for the 7.4 V version"],
+      ["Camera board","38 × 38 mm. Holes on 34 × 34 or 28 × 28 mm: keep both possible"],
+      ["Camera view","70°"]
+    ],
+    "check": [
+      "In the model the jaws open to 147 mm and close to 107 mm without a clash",
+      "The wrist turns 120° to each side, and the cables stay clear",
+      "A picture from the camera's position shows both fingertips and the top of the box",
+      "The servo gives at least twice the force that holds a 0.24 kg box"
+    ],
+    "wait": [
+      "Arm from John: draw a flat plate as the wrist flange, 120 mm above the middle of the grip",
+      "Make its screw holes a parameter and post them in your issue by January 8, so John draws the same",
+      "Servos and camera from Anna, with size and screw holes, by January 9"
+    ],
+    "skip": [
+      "The joints J1 to J3 and the links. John has those",
+      "The servo's software",
+      "Printing and ordering. We do that once the drawings are final"
+    ]
+  },
+  {
+    "id": "e2", "who": "Anna", "group": "electrical", "team": "arm", "lead": true,
+    "title": "Figure out how to run the arm motors",
+    "goal": "Find out what the arm's controller has to do, which open firmware we can start from, and what's left for us to write. No code yet.",
+    "steps": [
+      ["Read the AR4 firmware", "Note what this open-source arm firmware already does for us.", [
+        "It's the Teensy firmware in ar4_ros_driver (MIT)",
+        "Look at the motion, the sensors, the stop and the messages"
+      ]],
+      ["Compare", "Put it next to moveo_ros and grblHAL in one small table.", [
+        "Compare board, motion, sensors, stop, messages and license",
+        "moveo_ros (MIT): an Arduino moves a printed arm by ROS messages. It's for the old ROS 1",
+        "grblHAL for the Teensy 4 runs machine tools. Read it, but don't copy from it: its license is GPL-3.0"
+      ]],
+      ["Our arm", "List what's different on our arm: motors, angle sensors, stop button.", [
+        "J2 and J3 have worm gears that should hold the arm without power. We test that in the lab",
+        "The angle sensors sit on the output shafts, so there's no homing drive"
+      ]],
+      ["Pins and messages", "Check our pin list, and list every message in and out.", [
+        "Check `include/pins.h` and add the missing pins: enable and motor power sensing. Tell Kyle about every change",
+        "Give one example of each message"
+      ]],
+      ["What to write", "List what we need to write, in order, and how we test each part later.", [
+        "Say how to test each part on a laptop, with a loose board, and in the robot",
+        "Put it all in one file, `plan.md` in `firmware/arm`. Two to four pages"
+      ]]
+    ],
+    "result": [
+      "A plan, two to four pages: `firmware/arm/plan.md`",
+      "The checked pin list"
+    ],
+    "links": [
+      {"name":"AR4 arm firmware","url":"https://github.com/Annin-Robotics/ar4_ros_driver"},
+      {"name":"moveo_ros, to compare","url":"https://github.com/jesseweisberg/moveo_ros"},
+      {"name":"grblHAL for the Teensy 4, to compare","url":"https://github.com/grblHAL/iMXRT1062"},
+      {"name":"Our pin list","path":"firmware/arm/include/pins.h"},
+      {"name":"What our arm firmware has to do","path":"docs/notes/rover.md#firmware-and-software-on-the-robot"}
+    ],
+    "folder": "firmware/arm",
+    "blocks": [],
+    "jobs": [],
+    "numbers": [
+      ["Board","Teensy 4.1"],
+      ["Motors","three steppers, J1 to J3"],
+      ["Angle sensors","one AS5048A on the output shaft of each joint"],
+      ["End switches","six, two for each joint"],
+      ["No command","stop and lock after 0.2 s"],
+      ["Stop button","its contact opens: stop and lock. The same when the motors have no power"],
+      ["Sensor and step count differ","by more than 2°: stop, hold, report. The 2° is a guess"]
+    ],
+    "check": [
+      "`plan.md` is two to four pages and says how our arm differs from the AR4",
+      "The table compares the AR4 with the two others",
+      "The plan lists what to write, in order, with a test for each part",
+      "Every signal has a pin, also enable and motor power sensing, and every message has an example"
+    ],
+    "skip": [
+      "Writing firmware. That starts once we have the parts. The code in this folder is just a frame that builds",
+      "The wrist joint J4 and the gripper. They're servos with their own driver"
+    ]
+  },
+  {
+    "id": "e8", "who": "Anna", "group": "electrical", "team": "arm", "lead": true,
+    "title": "Find the arm parts",
+    "goal": "Pick the exact motors, sensors, controller and camera for the rover's arm, so we can order parts that fit together.",
+    "steps": [
+      ["Three big motors", "Start here and find one stepper motor that works for joints 1, 2 and 3.", [
+        "John's drawing uses size NEMA 17, 48 mm long, with a 5 mm shaft. If yours is different, tell John right away",
+        "The shoulder and the elbow need about 0.21 Nm from the motor. We planned with 0.59 Nm holding torque",
+        "Look for a data sheet with a torque curve, because torque drops when the motor turns faster",
+        "Joint 1 isn't worked out yet. It turns on a belt, so ask John what it needs",
+        "Write down the current per phase. The driver depends on it"
+      ]],
+      ["Three motor drivers", "Find a driver that turns step signals into current for one motor, and take it three times.", [
+        "It runs straight from the battery, 18.0 to 25.2 V. A label that only says 24 V isn't enough",
+        "It gives at least the current of your motor, about 2 A per phase",
+        "It has inputs for step, direction and enable, and they have to work with 3.3 V signals",
+        "It can lower the current while the arm stands still, so the motors don't get too hot",
+        "Our space for each one is 86 × 55 × 20 mm. Write down the real size and the screw holes"
+      ]],
+      ["Controller board", "Pick the board that runs the three big motors and reads the arm's sensors.", [
+        "It has to run the firmware you pick in your other task. The AR4 page says which board that code needs",
+        "Count the pins in our pin list: 19 so far, and enable and motor power sensing aren't in it yet",
+        "It needs SPI for the angle sensors and USB to the Jetson",
+        "It gets 5 V from our regulator while USB is plugged in. Check in its guide how to do that safely",
+        "If it has no screw holes, note its size, so it can sit on a small carrier board"
+      ]],
+      ["Angle sensors, switches", "Find three angle sensors with magnets and six small end switches.", [
+        "The sensor knows the angle right at power up, so the arm never has to search for its zero",
+        "It reads a magnet on the end of the joint's shaft, talks SPI and works with 3.3 V. 14 bit is our guess",
+        "Get the matching magnet too. Note its size and the gap to the sensor from the data sheet",
+        "The switches guard the ends of travel, two per joint. They have to be wired normally closed",
+        "Note the screw holes of the sensor board and the switch. John draws both mounts"
+      ]],
+      ["Wrist and gripper motors", "Find one small smart servo that can turn the wrist or close the jaws, and take it twice.", [
+        "It runs on 12 V and talks over a Feetech STS bus, because we use the `feetech_ros2_driver` software",
+        "It reports its position and its load or current. That's how we know the box is held",
+        "It keeps holding when no new command comes. Check when it switches itself off under load",
+        "The wrist turns 120° each way, and each jaw presses with about 5 N (our guess)",
+        "Add the USB adapter for its data line. Motor power doesn't run through the adapter"
+      ]],
+      ["Gray camera and cable", "Find a small gray camera for the wrist, plus one spare cable that fits it.", [
+        "It plugs into USB, needs no special driver (UVC) and works with the `usb_cam` software",
+        "It gives 1280 × 800 at 10 pictures a second and exposes all pixels at once (global shutter)",
+        "It sees 70° wide and can be focused by hand at 0.15 to 0.3 m, then locked",
+        "The cable is 2 m long. Check the plug on the camera side, because it's often not a normal USB plug",
+        "A board of about 38 × 38 mm fits Alex's bracket. Note its screw holes"
+      ]]
+    ],
+    "result": [
+      "The arm list `hardware/parts/arm/parts.csv` with every row filled",
+      "In each row: exact part, maker and number, shop link, price and data sheet",
+      "Also in each row: size, screw holes, a second choice and one line why",
+      "Sizes and screw holes that John and Alex B. can draw with by January 9"
+    ],
+    "links": [
+      {"name":"Our first ideas (section \"To buy\")","path":"docs/notes/rover.md"},
+      {"name":"Our pin list","path":"firmware/arm/include/pins.h"},
+      {"name":"AR4 arm firmware","url":"https://github.com/Annin-Robotics/ar4_ros_driver"},
+      {"name":"Servo software (feetech_ros2_driver)","url":"https://github.com/ros-physical-ai/feetech_ros2_driver"},
+      {"name":"Camera software (usb_cam)","url":"https://github.com/ros-drivers/usb_cam"},
+      {"name":"Data sheet of the Jetson board, if ours is an Orin Nano","url":"https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_carrier_board_specification_sp.pdf"}
+    ],
+    "folder": "hardware/parts/arm",
+    "blocks": [],
+    "jobs": [],
+    "numbers": [
+      ["Battery voltage at the motor drivers","18.0 to 25.2 V. The robot stops itself at 19.8 V (our guess)"],
+      ["Fuse for each motor driver","5 A"],
+      ["Big motor, as drawn today","42.3 mm square, 48 mm long, 5 mm shaft, four M3 holes on a 31 mm square"],
+      ["Turning force of the big motor","at least 0.21 Nm at the shoulder and the elbow, planned with 0.59 Nm"],
+      ["Controller pins","3.3 V at most on every pin"],
+      ["Supply for the two small motors","12 V, about 4.5 A for both together, behind a 7.5 A fuse"],
+      ["Small motor, as drawn today","45.2 × 24.7 × 35 mm, the size of a 7.4 V version. Planned with 30 kg cm at 12 V"],
+      ["What the jaws lift","a 127 mm box of about 0.24 kg"],
+      ["USB on the Jetson, if it's an Orin Nano","0.5 A per USB-A port. All four are taken, so the servo adapter goes into USB-C"],
+      ["Money for these parts","about $250 to $380 without the spare cable, partly our guess"],
+      ["Money for all robots together","at most $5,000"]
+    ],
+    "check": [
+      "Every row of the list is filled, with a second choice for each part",
+      "A data sheet proves the key number of each part: voltage, current, torque, signal or picture size",
+      "Each part is in stock at a shop that ships to Virginia, and you wrote down the day you checked",
+      "Motor, driver and controller fit together: current, voltage and signal match in the data sheets",
+      "The prices are added up and stand next to our first estimate"
+    ],
+    "wait": [
+      "John needs the size, shaft and screw holes of the big motor, the angle sensor and the switch by January 9",
+      "Alex B. needs the size and screw holes of the small motor and the camera by January 9. Ask Alex how strong the servo has to be",
+      "By January 9 Clark needs the size and holes of the driver and the controller. Kyle needs plugs, voltage and current of each part"
+    ],
+    "skip": [
+      "Ordering. Send me your list and I'll order it through the university. That takes 1 to 2 weeks",
+      "Worm gears, belt, bearings and shafts. John finds those. Alex B. finds the rods for the gripper",
+      "Fuses, wires and power supplies. Kyle has those",
+      "Mounts and brackets. John, Alex B. and Clark draw them from your sizes"
+    ]
+  },
+  {
+    "id": "m4", "who": "Benjamin D.", "group": "mechanical", "team": "drone",
+    "title": "Drone body with every hole",
+    "goal": "Give every part on the drone its spot and its screw holes in the body.",
+    "steps": [
+      ["Arms and motors", "Finish the bolt holes where the arms meet the body and the motors.", [
+        "Copy the body from `DRONE / Drone Assembly 10/13/2026` into your own design file",
+        "Give every body its real material, because the CAD says steel everywhere. List the weights",
+        "Four arm joints with through-bolts: a pocket for the nut inside, a flat seat for the bolt head outside",
+        "Draw the pads for the motors"
+      ]],
+      ["Battery", "Make room for the battery, its straps and its plug.", [
+        "The bay needs slots for two straps and an opening in the top plate",
+        "The pack is as long as the body, so decide how to balance the drone",
+        "Two ways to do it: a longer bay, or move the Raspberry Pi"
+      ]],
+      ["Electronics", "Add holes for the flight controller, the Raspberry Pi 5, the regulators and the radio.", [
+        "The fuses need a spot too",
+        "The part cards on the Drone tab have the holes of every part we already own",
+        "Austin is still picking the rest, so make those holes parameters"
+      ]],
+      ["Cameras", "Add holes for the RealSense and for Logan's gimbal.", [
+        "Draw the wedge and the plate that tilt the RealSense 30° down",
+        "Draw its cone of view: no propeller, leg or arm can be in it",
+        "The gimbal needs four holes and a slot for the camera ribbon"
+      ]],
+      ["Landing legs", "Draw the four landing legs.", [
+        "The gimbal has to hang free above the floor",
+        "With the old gimbal the feet sit at least 102 mm below the body. Update that when Logan has the new height"
+      ]],
+      ["Weight and fit", "Check that nothing touches, find the balance point, then export.", [
+        "Check the weight, the balance point, the distance to the propellers and the length of every bolt",
+        "Export the files, write the README, and list all parts with numbers, also the battery pad and the 1 × 1 m landing pad"
+      ]]
+    ],
+    "result": [
+      "The body, in the HIVE Fusion project",
+      "STEP and print files on GitHub",
+      "A list of the screws and inserts"
+    ],
+    "links": [],
+    "folder": "hardware/drone/body",
+    "blocks": [],
+    "jobs": ["drone/drone-arm-joint-base","drone/drone-arm-joint-arm","drone/drone-motor-pads","drone/drone-battery-pocket","drone/drone-battery-window","drone/drone-xt90-holder","drone/drone-top-deck","drone/drone-stack-holes","drone/drone-pi-tray","drone/drone-realsense-body-holes","drone/drone-floor-holes-gimbal","drone/drone-regulator-bosses","drone/drone-receiver-holder","drone/drone-fuse-holders","drone/drone-landing-gear-holes","drone/drone-landing-legs","drone/drone-wedge","drone/drone-wedge-plate","drone/drone-paper-masses","drone/drone-paper-cg","drone/drone-paper-clearance","drone/drone-paper-bolts","drone/drone-paper-inserts"],
+    "numbers": [
+      ["Body","octagon, 172.7 × 172.7 × 57.2 mm. Motors 438 mm apart side by side, about 620 mm across"],
+      ["Arm joint","4 bolts M5 for each arm, hole Ø5.5, nut pocket 8.2 mm wide and 4.2 mm deep"],
+      ["Battery","bay of at least 163 × 55 × 54 mm, strap slots 22 × 3 mm"],
+      ["Flight controller and ESC","30.5 × 30.5 mm"],
+      ["Raspberry Pi 5","58 × 49 mm, at least 10 mm of air above the cooler"],
+      ["RealSense","for a D455: 2 screws M4, 95 mm apart, 5 mm plate. We check the label on ours after January 19"],
+      ["Gimbal","4 M3 inserts on a circle of Ø50.8 mm, hole Ø4.0 mm and 6.7 mm deep"],
+      ["Legs","feet at least 102 mm below the body with the old gimbal"]
+    ],
+    "check": [
+      "Every drone part on the website has its screw holes in the model, with the hole sizes from its part card",
+      "The balance point is within 5 mm of the middle between the motors",
+      "The propeller tips stay at least 15 mm away from everything",
+      "The lowest point of the gimbal is at least 20 mm above the floor when the drone stands",
+      "Nothing sticks into the camera's cone of view"
+    ],
+    "wait": [
+      "Regulators, fuses and radio from Austin T., with size, weight and screw holes, by January 9"
+    ],
+    "skip": [
+      "The gimbal. Logan C. has that. You only share the four holes and the room around it",
+      "Guards for the propellers. The drone flies without them",
+      "Printing. We do that once the drawings are final"
+    ]
+  },
+  {
+    "id": "m5", "who": "Logan C.", "group": "mechanical", "team": "drone",
+    "title": "Camera gimbal",
+    "goal": "Finish a small gimbal that keeps the down camera level while the drone tilts.",
+    "steps": [
+      ["Real sizes first", "Draw every part the gimbal carries with its real size.", [
+        "Look at the old gimbal in `DRONE / Drone Assembly 10/13/2026` and note what stays",
+        "Draw the camera, the lens, the motors, the motion sensor and the Pico 2 in your own design file"
+      ]],
+      ["Top plate", "Hang the gimbal from the body on soft rubber dampers.", [
+        "Find four soft silicone damper balls for a gimbal of about 100 g, and send me the link so I can order them",
+        "The plate carries the Pico 2 and the first motor"
+      ]],
+      ["Two axes", "Model the seats of the two motors and the arms between them.", [
+        "Put both axes through the balance point of what they carry",
+        "That way the motors only have to steer, not lift"
+      ]],
+      ["Camera plate", "Put the camera and the motion sensor on one plate.", [
+        "Make the camera's hole pattern a parameter",
+        "Leave a hole for the lens",
+        "Mark on the plate which side of the picture is up"
+      ]],
+      ["Range check", "Turn both axes to both ends and let the top plate sway.", [
+        "Nothing can touch, and nothing can get into the picture",
+        "Draw the camera ribbon and the motor wires with a loop at each axis"
+      ]],
+      ["Strength and export", "Work out the torque each motor needs, then export.", [
+        "Multiply weight by distance, compare it with what the motor gives, and send Megha D. the number right away",
+        "Write down how to put it together, step by step",
+        "Export the files, list the parts with their numbers, and write the README"
+      ]]
+    ],
+    "result": [
+      "The gimbal, in the HIVE Fusion project",
+      "STEP and print files on GitHub",
+      "The hole pattern and the lowest point, for Benjamin's body and legs"
+    ],
+    "links": [],
+    "folder": "hardware/drone/gimbal",
+    "blocks": [],
+    "jobs": ["drone/drone-gimbal-top-plate","drone/drone-gimbal-servo-seats","drone/drone-gimbal-camera-plate","drone/drone-pico-bno-mounts"],
+    "numbers": [
+      ["Holes to the body","4 on a circle of Ø50.8 mm"],
+      ["Motors, our first idea","small servos of 19.74 × 8.34 × 23.25 mm, 4.1 g, 0.8 kg·cm. Keep 0.3 mm of play"],
+      ["Camera board","38 × 38 mm. Its holes are not published: keep 34 × 34 and 28 × 28 mm possible"],
+      ["Lens hole","Ø22 mm"],
+      ["Motion sensor","4 holes Ø2.5 mm on 20.32 × 17.78 mm"],
+      ["Pico 2","4 holes Ø2.1 mm on 11.4 × 47 mm"],
+      ["Camera ribbon","150 mm long, so its path is at most about 130 mm with its loops"]
+    ],
+    "check": [
+      "Both axes turn at least 20° to each side, and the interference check finds no clash at any end",
+      "With 3 mm of sway in every direction nothing touches the body",
+      "94° × 78° around the lens stays clear in every position. The camera itself sees 83.8° × 67.7°",
+      "Each motor gives at least twice the torque it needs"
+    ],
+    "wait": [
+      "Motors from Megha D. by January 8, the other parts by January 9. The picks are in the issue of task e12",
+      "Until then use the size of our first idea. Make length, width, height and screw holes parameters",
+      "On January 18 check that the parameters match the real motor, and check both axes again"
+    ],
+    "skip": [
+      "Picking the motors and the camera. Megha D. does that",
+      "The drone's body and legs. Benjamin D. has those"
+    ]
+  },
+  {
+    "id": "e5", "who": "Austin T.", "group": "electrical", "team": "drone",
+    "title": "Drone wiring and flight settings",
+    "goal": "Draw one wiring plan for the whole drone, and pick the settings that keep it safe.",
+    "steps": [
+      ["Setup", "Get the PX4 simulator running on your laptop.", [
+        "Do steps 1, 3, 5, 6 and 7 of the setup guide",
+        "Step 7 builds PX4 v1.18.0 and starts its drone `gz_x500_vision`"
+      ]],
+      ["Power", "Draw the battery, the motor controller, the motors and the two 5 V regulators.", [
+        "Battery to motor controller is 10 AWG without a fuse",
+        "Two 20 AWG lines with 5 A fuses go to the regulators"
+      ]],
+      ["Signals", "Draw the flight controller, the Raspberry Pi 5, the radio and the cameras.", [
+        "The gimbal and the buzzer go in too",
+        "Make a wire list with size, plug and length. Use the columns of `hardware/mule/wiring/wires.csv`"
+      ]],
+      ["Current check", "Add up the current on the 5 V side and on the USB ports.", [
+        "Compare the USB ports and the fan of the Raspberry Pi 5 with their shared 1.6 A. Count the Wi-Fi adapter too",
+        "Do the same for each regulator"
+      ]],
+      ["Settings list", "List every PX4 setting we change, with one line on why.", [
+        "They go into `hive.params`. Each line gets a comment with its reason",
+        "The README next to it has a table of every loss and what the drone does about it"
+      ]],
+      ["Try it", "Load the settings in the simulator, cut one thing at a time, watch the drone.", [
+        "Write the test in Python, `test_params.py`: load the file, take off, cut one thing, record",
+        "With your settings PX4 only takes off while a ground station is connected",
+        "So the test plays one and sends its heartbeat once a second",
+        "Ask for 3 m/s and measure how fast it really flies. Do the same up and down"
+      ]]
+    ],
+    "result": [
+      "The wiring plan (KiCad and PDF) and `wires.csv` in `hardware/drone/wiring/`",
+      "The settings file `robots/drone/px4/hive.params`, with its test"
+    ],
+    "links": [
+      {"name":"PX4 safety settings","url":"https://docs.px4.io/main/en/config/safety.html"},
+      {"name":"PX4 v1.18.0","url":"https://github.com/PX4/PX4-Autopilot/tree/v1.18.0"}
+    ],
+    "folder": "robots/drone/px4",
+    "blocks": ["drone.px4-settings","drone.own-stop"],
+    "jobs": ["drone/drone-paper-wiring-plan","drone/drone-paper-usb","drone/drone-fw-px4-base","drone/drone-fw-px4-stop","drone/drone-fw-px4-limits","drone/drone-fw-sitl"],
+    "numbers": [
+      ["No more commands","the drone reacts after 1.0 s: COM_OF_LOSS_T 1.0, COM_OBL_RC_ACT 4"],
+      ["Data link lost","after 5 s it lands: COM_DL_LOSS_T 5, NAV_DLL_ACT 3"],
+      ["Pilot's radio lost","after 0.5 s it lands: COM_RC_LOSS_T 0.5, NAV_RCL_ACT 3"],
+      ["Speed limit in PX4","1.0 m/s to the side, 0.5 m/s up and down, tilt at most 20°. It's above Hive's own cap"],
+      ["Hive's cap","0.8 m/s to the side, 0.4 m/s up and down. The gateway keeps it, so it's not in your file"],
+      ["Position","from the camera, no GPS, no compass: EKF2_EV_CTRL 11, EKF2_HGT_REF 3"],
+      ["Never used","the flight modes Hold and Return"],
+      ["Serial ports","TELEM1 and UART4 to the Raspberry Pi 5, USART6 receiver, UART7 ESC. All four are taken"]
+    ],
+    "check": [
+      "The test runs without a screen and passes for lost commands, radio, data link, position and a low battery",
+      "On a lost link or a low battery the drone lands. With no position it sinks and drifts. It never flies home",
+      "It never drops, except by the kill switch",
+      "Asked for 3 m/s, the drone never flies faster than the limit in the file",
+      "KiCad's electrical rules check ends with 0 errors, and every wire is in the list"
+    ],
+    "skip": [
+      "Flashing the flight controller. That waits for the lab",
+      "The simulated drone with our cameras. I'm building that",
+      "The program that sends flight commands. Thomas B. writes it"
+    ]
+  },
+  {
+    "id": "e11", "who": "Austin T.", "group": "electrical", "team": "drone",
+    "title": "Find the drone parts",
+    "goal": "Find the exact parts we still need for the drone, so I can order them.",
+    "steps": [
+      ["Batteries", "Start here and find one more battery that matches the one we have.", [
+        "6 cells (6S), 6000 mAh, 100C, with a plain XT90 plug and a 7-pin balance plug. Ours is 50C and sold out",
+        "At most 163 × 55 × 54 mm, with the maker's plus and minus counted in",
+        "Has to handle about 167 A, the draw with all four motors at full throttle",
+        "Compare the weights. Ours is 757 g, and our weight plan goes up to 817 g",
+        "Check that the shop ships lithium batteries to Virginia"
+      ]],
+      ["Voltage regulators", "Find two small boards that turn battery voltage into 5 V.", [
+        "Input: 18 to 25.2 V. Pick one rated well above that, because plugging in the battery can cause a voltage spike",
+        "One feeds the Raspberry Pi 5: 5 V and 5 A without a break, also when it's warm",
+        "One feeds the two gimbal motors: 5 V and at least 3 A",
+        "Two of the same kind is easiest. The drawing has room for 25.4 × 25.4 mm, 9.5 mm tall, 7 g each",
+        "Look for screw holes, and note how much current is left when the board gets hot"
+      ]],
+      ["Radio for the pilot", "Find the remote and the small receiver that sits on the drone.", [
+        "Both use 915 MHz and the same radio system. That keeps them clear of 2.4 GHz noise from USB 3",
+        "If the remote can't send on 915 MHz itself, add the plug-in module that can. It needs a 2-position kill switch",
+        "The receiver runs on 5 V and speaks CRSF, so it works with our flight controller",
+        "When the signal is lost, the receiver has to go silent. Repeating the last command isn't OK",
+        "Receiver about 20 × 13 × 3 mm and 1 g. Check if the remote comes with batteries and an antenna"
+      ]],
+      ["Power cables and fuses", "Find the battery lead, two fuse holders and the power lead for the Raspberry Pi 5.", [
+        "Battery lead: 10 AWG silicone wire with the XT90 half that fits our battery. Plain, not the anti-spark kind",
+        "No fuse in the battery lead. If it blows in flight, the drone drops",
+        "Two inline holders for small ATM blade fuses, 20 AWG wire, 5 A fuses, all rated above 25.2 V",
+        "Pi lead: USB-C plug with open wire ends, 18 AWG, under 15 cm, good for 5 A. Get one spare"
+      ]],
+      ["USB and signal cables", "Find the camera cable and the small wires between the boards.", [
+        "RealSense to Raspberry Pi 5: USB-C to USB-A, USB 3 speed, shielded, 0.3 m or shorter",
+        "A right-angle plug at the camera is best. A plug that locks with two M2 screws is a plus",
+        "Two serial links from the flight controller to the Pi's 40-pin header, in 26 to 28 AWG silicone wire",
+        "One link starts at a 6-pin JST-SH plug with 1.0 mm pitch, the other at solder pads",
+        "The first pin of that 6-pin plug carries 9 V. It must never reach the Pi, so leave that wire out"
+      ]],
+      ["Cooler, cards and buzzer", "Find the small things for the two computers.", [
+        "Cooler with a fan, made for the Raspberry Pi 5, with the small 4-pin fan plug. About 14 mm tall or less",
+        "Card for the flight controller: microSD, 32 GB at most, known for writing without pauses",
+        "Card for the Raspberry Pi 5: microSD, 32 GB or more, marked A1 or A2",
+        "Buzzer: 5 V, two wires, and it beeps by itself when it gets power. Our board only turns it on and off"
+      ]],
+      ["Spare propellers", "Find four sets of the same propellers we already have.", [
+        "9 inch across with 4.5 inch pitch. One set is two clockwise and two counterclockwise",
+        "They sit on a 5 mm shaft. The hub has to be 7.5 to 12 mm thick, or the nut can't hold it",
+        "We don't know yet if ours have two or three blades, so list one of each kind and don't mix them",
+        "Two blades weigh about 9 g, three about 18 g. I order them after we've looked at ours in the lab"
+      ]]
+    ],
+    "result": [
+      "The filled list for the drone in `hardware/parts/drone/parts.csv`",
+      "For each part: maker, number, shop link, price, size, screw holes, weight and data sheet",
+      "A second choice for each part, and one line on why you picked the first",
+      "The total price for the drone parts"
+    ],
+    "links": [
+      {"name":"Our first ideas (section \"To buy\")","path":"docs/notes/drone.md"},
+      {"name":"The parts we have, with sizes and plugs","path":"docs/notes/parts.md"},
+      {"name":"Kakute H7 flight controller: pins and plugs","url":"https://docs.holybro.com/autopilot/kakute-h7-v1-v2-mini/kakute-h7-v1/pinout"},
+      {"name":"Motor controller data sheet","url":"https://cdn.shopify.com/s/files/1/1126/9610/files/Holybro_Tekko32_F4_Metal_4in1_65A_ESC_Spec.pdf"},
+      {"name":"Raspberry Pi 5 product brief","url":"https://datasheets.raspberrypi.com/rpi5/raspberry-pi-5-product-brief.pdf"},
+      {"name":"Motor data sheet, with the propeller shaft","url":"https://www.hobbywing.com/en/uploads/file/20251117/d033a5d81f23ba27cb86ab0c6b29bc31.pdf"},
+      {"name":"RealSense data sheet","url":"https://www.realsenseai.com/wp-content/uploads/2026/03/RealSense-D400-Series-Datasheet-Mar-2026.pdf"},
+      {"name":"PX4: which radios work","url":"https://docs.px4.io/v1.18/en/getting_started/rc_transmitter_receiver.html"}
+    ],
+    "folder": "hardware/parts/drone",
+    "blocks": [],
+    "jobs": [],
+    "numbers": [
+      ["Battery voltage","18 V empty, 25.2 V full"],
+      ["Battery current","about 20 A in hover, peaks of 65 to 80 A, about 167 A at full throttle, all worked out"],
+      ["Room for the battery","163 × 55 × 54 mm inside"],
+      ["Weight of the whole drone","about 2.8 kg or less. Each extra 0.4 kg costs about 2 minutes of hover"],
+      ["Raspberry Pi 5","5 V and 5 A over USB-C. All its USB ports and the fan share 1.6 A"],
+      ["Flight controller, 5 V pads","1.5 A at most. They feed the receiver and the buzzer, never the Pi or the gimbal motors"],
+      ["Receiver port","`USART6` on the flight controller, `CRSF`"],
+      ["Buzzer pads","`5V` and `Z-` on the flight controller"],
+      ["Motor shaft","5 mm thick, 16 mm long, M5 thread on the top 8.5 mm. The nut needs at least 4 mm of it"],
+      ["Our first ideas for this list cost","about $460 to $470, partly our guess"],
+      ["Money for all robots together","at most $5,000"]
+    ],
+    "check": [
+      "Every row in the list is filled in, with the weight in grams",
+      "A data sheet or maker's page proves the key number of each part, like volts, amps or size",
+      "Every part is in stock at a shop that ships to Virginia, on the day you checked",
+      "Every part has a second choice and one line on why",
+      "Benjamin has the size, weight and screw holes of each part on the drone by January 9"
+    ],
+    "wait": [
+      "Benjamin needs the sizes of the regulators, battery, receiver and fuse holders by January 9 to draw the holes",
+      "Megha picks the gimbal motors by January 8. Then check that 5 V and your regulator's current fit them",
+      "Kyle looks for the same kind of battery for the mule and the rover. Agree with Kyle on one pack for all robots"
+    ],
+    "skip": [
+      "Ordering. Send me your list and I'll order it through the university. That takes 1 to 2 weeks",
+      "The gimbal and its camera. Megha has those. The battery pad and the landing pad are Benjamin's",
+      "The Wi-Fi adapter. Adam W. finds it, and we buy it after the university says yes",
+      "Loose 10, 18 and 20 AWG wire. It's on the supplies list for all robots"
+    ]
+  },
+  {
+    "id": "e6", "who": "Megha D.", "group": "electrical", "team": "drone",
+    "title": "Figure out how to run the gimbal",
+    "goal": "Work out what the gimbal firmware has to do, so we can write it later. No code yet.",
+    "steps": [
+      ["Wiring", "Draw how the motors, the motion sensor and the Pico 2 connect.", [
+        "Check `include/pins.h` while you're at it",
+        "You can change the pins. Then change the file and the drawing together",
+        "Tell Austin T., who draws the drone's wiring"
+      ]],
+      ["Motion sensor", "Read the BNO085 guide and note what it sends and how often.", [
+        "Look for the \"game rotation vector\"",
+        "Note over which wires it comes"
+      ]],
+      ["Control", "Sketch how a tilt of the drone turns into two motor angles.", [
+        "The camera points straight down",
+        "Send the measured angle to the Raspberry Pi 5, never the wanted one",
+        "Send the time of the reading with it"
+      ]],
+      ["What to write", "List what we need to write, in order. Start from \"What it must do\" in the folder's README.", [
+        "Say how to test each part on a laptop, with a loose board, and on the drone",
+        "Put it all in one file, `plan.md` in `firmware/gimbal`. Two to four pages"
+      ]]
+    ],
+    "result": [
+      "`firmware/gimbal/plan.md`, two to four pages, with both sketches"
+    ],
+    "links": [
+      {"name":"BNO085 guide","url":"https://learn.adafruit.com/adafruit-9-dof-orientation-imu-fusion-breakout-bno085"},
+      {"name":"Our pin list","path":"firmware/gimbal/include/pins.h"}
+    ],
+    "folder": "firmware/gimbal",
+    "blocks": [],
+    "jobs": [],
+    "numbers": [
+      ["Board","Raspberry Pi Pico 2. If you pick another board or motion sensor in your parts task, plan for that one"],
+      ["Travel","at least 20° to each side on both axes"],
+      ["Camera","points straight down"],
+      ["Why it matters","an error of 5° at a height of 2.25 m is about 0.20 m on the floor"]
+    ],
+    "check": [
+      "One sketch shows the wiring, one shows how a tilt turns into two motor angles",
+      "`plan.md` says what the motion sensor sends and how often",
+      "`plan.md` is two to four pages and lists what to write, in order, with a test for each part"
+    ],
+    "skip": [
+      "Writing firmware. That starts once we have the parts. The code in this folder is just a frame that builds",
+      "The gimbal's CAD. Logan C. has that",
+      "Picking the motors. That's your other task"
+    ]
+  },
+  {
+    "id": "e12", "who": "Megha D.", "group": "electrical", "team": "drone",
+    "title": "Find the gimbal and camera parts",
+    "goal": "Find the exact motors, controller, motion sensor and camera for the drone's gimbal, so I can order them and Logan can draw around them.",
+    "steps": [
+      ["Motors with a sensor", "Start with two small motors that know their own angle, one for each way to tilt.", [
+        "They must run on 5 V and take a 3.3 V signal. Both together should stay under 3 A, even when blocked (our guess)",
+        "They turn at least 20° to each side and keep up when the drone tilts 15° each way every two seconds",
+        "Aim for twice the strength they need. For a first estimate, take the moving weight times its distance to the axis",
+        "Small servos have the sensor inside, but they're only our first idea. Other motors are fine too",
+        "If your motors need their own driver board, add it to the list with its price and weight"
+      ]],
+      ["Controller board", "Find the small board that reads the motion sensor and moves both motors.", [
+        "It needs one signal output per motor, an I2C port for the motion sensor and two spare pins for it",
+        "It gets its power and sends its data over USB, from a USB 2 port of the Raspberry Pi 5",
+        "It has to feed the motion sensor with 3.3 V. The motors get their own 5 V supply, never from this board",
+        "Your other task plans the code for this board, so pick one that works for both"
+      ]],
+      ["Motion sensor", "Find the sensor that sits on the camera plate and tells us where the camera really points.", [
+        "It should work out roll and pitch by itself, without a compass",
+        "It needs a new reading at least every 20 ms, over I2C at 3.3 V",
+        "Look for screw holes and a plug for the wires, because it moves with the camera. The wires stay under 30 cm (our guess)",
+        "Check that there's free code to read it with the board you picked"
+      ]],
+      ["Down camera", "Find the color camera that looks straight down from the gimbal.", [
+        "It must see color and take the whole picture at once (global shutter), so shaking doesn't bend the picture",
+        "It must plug into the camera port of the Raspberry Pi 5. Look for its image sensor in the camera list in the links",
+        "We need to set exposure, gain and color by hand",
+        "The drone runs Ubuntu 24.04. Write it down if the maker only promises Raspberry Pi OS",
+        "Note the delivery time. Our first idea was sold out at one shop and about 3 weeks away at another"
+      ]],
+      ["Lens and holder", "Find a wide lens that fits the camera, and the holder that puts it at the right height.", [
+        "The view should be about 84° × 68° on this camera. Lens pages often give the angle for another sensor size, so check",
+        "It needs a filter that blocks infrared from about 650 nm up, in the lens or in the camera",
+        "The holder has to match the thread and height of the lens and the screw holes of the camera board",
+        "It should focus at about 0.8 m, and you should be able to lock the focus",
+        "If a camera comes with the right lens already on it, skip the extra lens and holder"
+      ]],
+      ["Cables and gray card", "Find the camera ribbon, the USB cable for the controller and one gray card.", [
+        "The ribbon has 22 pins at 0.5 mm on the Raspberry Pi 5 side. The other end has to match your camera",
+        "It bends with every move of the gimbal. We only found 150 mm so far, so a longer one that fits would help",
+        "Check on which side the ribbon has its contacts at both ends",
+        "The USB cable is 0.3 m or shorter, with USB-A for the Raspberry Pi 5 and your controller's plug on the other end",
+        "The gray card is flat, matte and 18 % gray. We use it to set the colors under the lights of the arena"
+      ]]
+    ],
+    "result": [
+      "The gimbal list `hardware/parts/gimbal/parts.csv`, with the exact part in each row",
+      "A shop link, price, size, weight, screw holes and data sheet for each part",
+      "A second choice for each part, and one line why you picked the first",
+      "Sizes that Logan can draw the gimbal around"
+    ],
+    "links": [
+      {"name":"Our first ideas (section \"To buy\")","path":"docs/notes/drone.md"},
+      {"name":"Pins the controller needs","path":"firmware/gimbal/include/pins.h"},
+      {"name":"Raspberry Pi 5 product brief","url":"https://datasheets.raspberrypi.com/rpi5/raspberry-pi-5-product-brief.pdf"},
+      {"name":"Cameras that work with the Raspberry Pi (search for \"camera module\")","url":"https://github.com/raspberrypi/firmware/blob/master/boot/overlays/README"},
+      {"name":"Raspberry Pi camera guide","url":"https://www.raspberrypi.com/documentation/accessories/camera.html"}
+    ],
+    "folder": "hardware/parts/gimbal",
+    "blocks": [],
+    "jobs": [],
+    "numbers": [
+      ["Voltage for the motors","5 V, give or take 4 %, from their own regulator"],
+      ["Motor travel","at least 20° to each side on both axes"],
+      ["How well the camera stays level","within 3° of level while the drone tilts 15° each way every two seconds"],
+      ["Motor size in Logan's drawing now","19.74 × 8.34 × 23.25 mm, about 4 g each. Other sizes are fine if Logan knows by January 8"],
+      ["Strength of our first idea","0.8 kg cm per motor, from shop pages"],
+      ["Weight of the whole gimbal","about 100 g with motors, camera and sensor (our guess)"],
+      ["USB power left on the Raspberry Pi 5","about 0.37 A for controller, motion sensor and fan together"],
+      ["Camera port of the Raspberry Pi 5","22 pins, 0.5 mm apart"],
+      ["Camera board in Logan's drawing now","38 × 38 mm"],
+      ["Camera picture","at least 1,000 pixels across (our guess)"],
+      ["View of the camera","about 84° × 68°. Logan keeps 94° × 78° free, so stay inside that"],
+      ["Floor the camera sees","about 4.0 × 3.0 m from 2.25 m up"],
+      ["Path of the camera ribbon","up to 130 mm long, loops included (our guess)"],
+      ["Our first ideas for this list cost","about $172, without the motors and the USB cable"],
+      ["Money for all robots together","at most $5,000"]
+    ],
+    "check": [
+      "Every row of your list is filled, and each part has a second choice",
+      "A data sheet proves the key number of each part, like the voltage of the motors or the view of the lens",
+      "Each part ships to Virginia, and its stock or delivery time is written down with the day you checked",
+      "The plugs match from end to end: camera, ribbon, Raspberry Pi 5, controller, sensor and motors",
+      "Logan has the motor sizes by January 8 and all the others by January 9"
+    ],
+    "wait": [
+      "Put the motors' size, weight, screw holes and current in your issue by January 8, the rest by January 9, for Logan and Austin",
+      "Logan works out how strong the motors have to be. Use your own estimate until then, and check your pick when you have the number"
+    ],
+    "skip": [
+      "Ordering. Send me your list and I'll order it through the university. That takes 1 to 2 weeks",
+      "Drawing the gimbal and finding its rubber dampers. Logan C. does that",
+      "The 5 V supply for the motors, its fuse and the wiring plan. Austin T. does those",
+      "The code for the gimbal. You plan that in your other task"
+    ]
+  },
+  {
+    "id": "m2", "who": "Nischay R.", "group": "mechanical", "team": "mule",
+    "title": "Mule frame, deck and drawings",
+    "goal": "Finish the mule's frame and deck in Fusion, with drawings the shop can cut from.",
+    "steps": [
+      ["Frame", "Swap in the right rails and brackets and count every part.", [
+        "Copy `ATLAS / HIVE_Mule_8020_Hybrid_42PG` into a new assembly: frame, deck, floor, wheel modules",
+        "The lines under \"Sizes for each part\" further down say what's old or wrong in it. Delete that first",
+        "Decide if the deck plate lies on the rails or between them. That changes the length of the posts",
+        "Keep the deck height"
+      ]],
+      ["Deck", "Draw one flat aluminum plate, top at 217.9 mm, with no lip at the front.", [
+        "Add its holes, the lips at the sides and the back, and the grip mats",
+        "The front stays open"
+      ]],
+      ["LiDAR", "Mount it low at the front, with a clear view of the whole front half.", [
+        "The top of its plate is 79.4 mm above the floor",
+        "We read its label after January 19, so make its holes parameters. Check on paper what it sees"
+      ]],
+      ["Floor", "Add floor tiles with the holes for all the electronics.", [
+        "Place drivers, Pi 4, Pico, motion sensor, regulators, fuse blocks, stop board and battery first, then draw their holes",
+        "The part cards on the Mule tab have the holes of every part we already own"
+      ]],
+      ["Paper checks", "Check the weight, the tipping and the gap to the rover.", [
+        "Put in Sungwoo's wheel module. A tire never touches the frame, and the deck keeps its height",
+        "Weight and balance point, and tipping with 15 lb at the front edge",
+        "How much the deck bends",
+        "The gap to the rover when it loads the box"
+      ]],
+      ["Drawings", "Make the drawings and the cut list the shop needs.", [
+        "Count the brackets, nuts and screws",
+        "Export the files, list the parts with their numbers, and write the README"
+      ]]
+    ],
+    "result": [
+      "The mule, in the HIVE Fusion project",
+      "Drawings as PDF, plus STEP files",
+      "The cut list"
+    ],
+    "links": [],
+    "folder": "hardware/mule/body",
+    "blocks": [],
+    "jobs": ["mule/mule-cad-frame","mule/mule-cad-deck","mule/mule-cad-lips","mule/mule-cad-floor-tiles","mule/mule-cad-lidar-mount","mule/mule-paper-materials-mass","mule/mule-paper-tip","mule/mule-paper-deck-bend","mule/mule-paper-deck-height","mule/mule-paper-lidar-view","mule/mule-paper-handoff"],
+    "numbers": [
+      ["Frame","18 × 18 in of 1010 rail in two layers, on four posts of about 4.375 in"],
+      ["Deck","aluminum 6061, 1/8 in, about 20 × 20 in. Top at 215.9 mm plus 2 mm mats"],
+      ["Cargo zone","16 × 16 in, starting 50.8 mm behind the front edge"],
+      ["LiDAR plate","top at 79.4 mm above the floor"],
+      ["Tire to frame","at least 0.25 in"],
+      ["Wheel module as blocks","motor Ø42 × 135.5 mm, coupling Ø41.3 × 53 mm, bearing plate 76 × 162 mm, wheel 193 × 51 mm"],
+      ["Weight","26 lb empty, 41 lb with its load, first estimate"]
+    ],
+    "check": [
+      "The top of the deck, with its mats, is 217.9 mm above the floor in the drawing",
+      "Fusion's interference check finds no clash",
+      "Every tipping ratio is above 1, and you say which one is the lowest",
+      "A table shows the smallest distance to the rover at gaps of 50, 70 and 95 mm",
+      "Someone else counts brackets, nuts and screws in the model and gets the same numbers"
+    ],
+    "wait": [
+      "Wheel module from Sungwoo C.: use the four blocks from the table",
+      "Mounts from Clark: use the holes of the part itself. The electrical team sends you sizes and holes of new parts by January 9",
+      "Shaashwat sends you holes for the floor, lip and deck. On January 18 put in the real module and compare holes with Clark's mounts"
+    ],
+    "skip": [
+      "The wheel module itself. Sungwoo C. draws it",
+      "The mounts for the electronics. Clark and Shaashwat M. draw them",
+      "Ordering. I order the frame once your drawings are final"
+    ]
+  },
+  {
+    "id": "m6", "who": "Sungwoo C.", "group": "mechanical", "team": "mule",
+    "title": "Wheel module",
+    "goal": "Finish one wheel module that fits both the mule and the rover: motor, coupling, axle, bearings, wheel.",
+    "steps": [
+      ["Clean start", "Copy one wheel corner of the mule and fix what overlaps.", [
+        "Take it from `ATLAS / HIVE_Mule_8020_Hybrid_42PG` into your own design file",
+        "Swap the motor for one with the size from its part card",
+        "Find the four places where parts overlap today"
+      ]],
+      ["Bearings", "Model the plate and the printed holder for the two bearings.", [
+        "The plate bolts to the rail",
+        "The holder keeps two flanged bearings far apart, so the wheel can't wobble"
+      ]],
+      ["Motor plate", "Draw the aluminum plate with the holes for our gear motor.", [
+        "The motor's collar sits in a hole. With a tight hole you can't shift the motor",
+        "So pick one: a larger hole with slots, or a tight hole and thin shims at the bearings",
+        "Write down why"
+      ]],
+      ["Axle", "Draw the axle and leave room for the coupling.", [
+        "The motor end of the axle is turned down to fit the coupling",
+        "The coupling needs a window for its set screws",
+        "A hex key has to reach every screw when it's all mounted"
+      ]],
+      ["Wheel", "Pick the wheel of the mule and set the axle height.", [
+        "The axle height is the radius of the wheel you pick",
+        "Move the bearing holes so the deck stays at 217.9 mm"
+      ]],
+      ["Rover check", "Put two modules into the rover, one on each side.", [
+        "Check that motors and couplings fit between the walls",
+        "Nobody has measured that room yet, so write down what's left"
+      ]],
+      ["Drawings", "Make the drawings of the module and a parts list for all eight, four per robot.", [
+        "The two plates and the axle need tolerances",
+        "Export DXF, STEP and print files",
+        "Write the README with the order of assembly"
+      ]]
+    ],
+    "result": [
+      "The module, in the HIVE Fusion project",
+      "Drawings as PDF, plus STEP files",
+      "A parts list for eight modules"
+    ],
+    "links": [
+      {"name":"What to buy, at the end of the mule's notes","path":"docs/notes/mule.md"},
+      {"name":"What the mule wheel has to do","path":"docs/notes/mule.md#pick-the-cheaper-wheel-and-set-the-axle-height"}
+    ],
+    "folder": "hardware/mule/wheel-module",
+    "blocks": [],
+    "jobs": ["mule/mule-cad-bearing-plate","mule/mule-cad-cartridge","mule/mule-cad-motor-plate","mule/mule-cad-axle-coupling","mule/mule-cad-wheels","mule/mule-paper-wheel","mule/mule-paper-motor-room","mule/mule-paper-coupling","rover/rover-motor-mount-room","rover/rover-cartridge-seats"],
+    "numbers": [
+      ["Bearing plate","76 × 162 mm, aluminum 6061, 1/4 in"],
+      ["Holes in the bearing plate","four Ø6.6 to the rail, four Ø5.5 on a 40 mm square, one Ø41.3 in the middle"],
+      ["Bearings","two, flanged, for a 1/2 in hex axle, Ø28.6 outside, about 51 mm apart"],
+      ["Motor","42 mm, four screw holes M4 on a circle of Ø35 mm"],
+      ["Torque when the motor is blocked","32 N·m"],
+      ["Coupling","Ø41.3 × 53 mm, with Ø48 mm of free room"],
+      ["Axle","1/2 in hex, about 176.6 mm, the motor end turned to Ø12 mm"],
+      ["Wheel on the mule","1/2 in hex bore, about 7.6 in across, carries at least 20.5 lb"],
+      ["Axle height on the mule","96.5 mm with our reference wheel am-3936. The CAD has 101.6 mm"],
+      ["How far to lower the bearing holes","101.6 mm minus your wheel's radius"],
+      ["Wheel on the rover","101.6 mm in diameter (4 in), so the axle is 50.8 mm up"],
+      ["Room on one axle line","two motors with couplings need 462 mm on either robot. The mule has about 533 mm"]
+    ],
+    "check": [
+      "Fusion's interference check finds no clash in the module",
+      "The module fits the mule's rail and the rover's rail in the two assemblies",
+      "The deck stays at 217.9 mm with the wheel you picked. The math is in the README",
+      "Screenshots show that a hex key reaches every screw of the mounted module"
+    ],
+    "wait": [
+      "The rover frame comes from me. Until then draw two rails with 0.55 m from outside to outside",
+      "On January 18 put two modules into the real frame and check again"
+    ],
+    "skip": [
+      "The frames. Nischay R. does the mule, I'm doing the rover",
+      "Ordering and cutting. We do that once the drawings are final"
+    ]
+  },
+  {
+    "id": "m8", "who": "Shaashwat M.", "group": "mechanical", "team": "mule",
+    "title": "Small mounts and covers for the mule",
+    "goal": "Draw the last small parts of the mule: contactor spot, sensor clip, covers, antenna holder, lights and skirt.",
+    "steps": [
+      ["Set up your files", "Put the mule and your own parts into two separate Fusion files.", [
+        "Open `ATLAS / HIVE_Mule_8020_Hybrid_42PG` in the project HIVE and save it as your own copy, `M8 Mule reference`",
+        "Make a second, new file `M8 Mule mounts` in millimeters and insert the copy there. The copy itself has no parameters",
+        "In the mule file y points forward. Our rule is x forward and z up, so turn the mule when you insert it",
+        "Give sizes that can still change a name under Modify, Change Parameters, like `contactor_hole_gap`",
+        "Draw stand-in blocks for the contactor, sensor, light strip, buzzer and Wi-Fi adapter"
+      ]],
+      ["Contactor", "Give the big motor relay a solid spot on the electronics floor.", [
+        "Bolt it down with two M4 bolts, washers and lock nuts. No inserts here, they're too weak for this torque",
+        "Keep 30 mm free above the terminals for the cable lugs and a tool",
+        "Standing up it needs 88 mm of height. Today's file has about 94 mm below the top rails, so it just fits",
+        "Keep it behind the LiDAR, because it's taller than the laser beam",
+        "Send Nischay the spot and the two holes. Nischay draws them into the floor tiles"
+      ]],
+      ["Sensor clip and covers", "Draw the clip for the current sensor and the covers for the driver test buttons.", [
+        "The sensor board has no screw holes, so clip it by its edges on the main wire, between breaker and fuse block 1",
+        "Keep the board off all metal and leave room to pull its small plug",
+        "Cover the four test buttons on each motor driver. One press runs a motor at full speed, past every software stop",
+        "Cover only the buttons. The rest of the board needs open air and a screwdriver at both long edges",
+        "Nobody has published the board height, so make it a parameter. Ask Clark how the cover holds on to the driver tray"
+      ]],
+      ["Antennas and Wi-Fi", "Stand the antennas up at the back and strap the Wi-Fi adapter under the deck.", [
+        "Our planned adapter has two antenna sockets, so give the holder two spots. Bolt it to the rear lip with an M4 bolt",
+        "Each antenna stands upright above the aluminum deck, which blocks the signal, and between the two red buttons",
+        "The deck hangs 1 in over the frame. Lead the cables down through that strip with a grommet, not over the rail",
+        "Send Nischay the holes in the lip and the deck, and leave a notch in the rear skirt for the cables",
+        "Give the adapter a clip and a strap slot, with room for a short USB extension, away from the motor cables"
+      ]],
+      ["Skirt", "Draw yellow panels that close the frame below the deck.", [
+        "Split it into pieces of 240 mm at most, so they fit on our printers. One side has about 280 mm between the wheel plates",
+        "Leave the whole front open at the height of the LiDAR beam and carry the slot around both front corners",
+        "Stay at least 0.25 in away from the tires. Today's file has only about 19 mm between frame and tire",
+        "Make one rear panel easy to take off, so the battery slides out while the deck stays on",
+        "Keep the breaker lever and the stop plug in reach from outside"
+      ]],
+      ["Lights and buzzer", "Add a channel for the light strip around the skirt and a spot for the buzzer.", [
+        "Run the channel just below the deck edge and keep it out of the LiDAR slot and away from the tires",
+        "Fix it with M3 inserts about every 100 mm, our guess. Make the skirt thicker there, the holes are 6.7 mm deep",
+        "The top rail sits right behind the upper 1 in of the skirt, so put the inserts below it",
+        "Leave a slot where the wire goes in, and don't cover any skirt screw",
+        "Put the buzzer inside at the rear, on two M3 inserts"
+      ]],
+      ["Fit and files", "Check that it all fits together, then save the files we need for printing.", [
+        "Run Fusion's interference check on the whole mule",
+        "Put in the real holes of the parts we picked and the newest frame",
+        "Save the design as STEP, each print as `.3mf` or `.stl`, and a PDF drawing with the sizes that matter",
+        "List screws and inserts with their count, and note for each print the material and which side goes down"
+      ]]
+    ],
+    "result": [
+      "All mounts, covers and skirt panels in your own file in the HIVE Fusion project",
+      "A STEP file, a PDF drawing and one print file per part",
+      "A list of all screws and inserts, with the material for each print"
+    ],
+    "links": [
+      {"name":"How parameters work in Fusion","url":"https://help.autodesk.com/cloudhelp/ENU/Fusion-Model/files/SLD-MODIFY-CHANGE-PARAMETERS.htm"},
+      {"name":"Contactor data sheet, drawing on page 4","url":"https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/7158/ALEV100_DataSheet_05-Feb-2025.pdf"},
+      {"name":"Motor driver data sheet, drawing on page 2","url":"https://www.farnell.com/datasheets/4726006.pdf"}
+    ],
+    "folder": "hardware/mule/mounts",
+    "blocks": [],
+    "jobs": ["mule/mule-cad-contactor","mule/mule-cad-ina-clip","mule/mule-cad-lights-buzzer","mule/mule-cad-antenna","mule/mule-cad-driver-covers","mule/mule-cad-skirt"],
+    "numbers": [
+      ["Contactor, stand-in ALEV100-B","2 M4 holes 46.2 mm apart, 53.9 mm wide, 58.0 mm tall, bolts at 2.3 N·m"],
+      ["Contactor lead for the coil","390 mm long"],
+      ["Current sensor board","27 × 20 × 6 mm, no holes"],
+      ["Motor driver board","78.74 × 88.90 mm, 4 holes Ø3.0 mm on 73.66 × 83.82 mm, screws M2.5"],
+      ["Test buttons on the driver","about 15 × 15 mm next to one corner on the signal side, read from a picture"],
+      ["Air above the driver board","15 mm, our guess"],
+      ["Wi-Fi adapter","87 × 29 × 12 mm without antennas, our notes say two RP-SMA sockets"],
+      ["Frame","18 × 18 in, posts 4.375 in, floor tiles 79.4 mm above the ground"],
+      ["Frame height for the skirt","about 162 mm from the bottom of the lower rail to the top of the upper rail"],
+      ["Deck plate","20 × 20 in, 1 in past the frame on every side"],
+      ["Cargo zone, keep it empty","16 × 16 in, starts 50.8 mm behind the front edge"],
+      ["Rear lip","aluminum angle 3/4 × 3/4 × 1/8 in, 19 mm high"],
+      ["LiDAR beam above the ground","about 109 mm with a C1, about 100 or 121 mm with an A1M8"],
+      ["LiDAR slot to start with","95 to 125 mm above the ground, our guess. It covers every LiDAR we might have"],
+      ["Skirt screws","1/4-20 × 1/2 in into rail nuts, clearance hole 6.6 mm"],
+      ["Skirt at each screw","at least 4.5 mm thick, or the screw hits the bottom of the rail slot"],
+      ["Battery opening, clear size","more than 55 × 54 mm, the pack comes out lengthwise"],
+      ["Light strip, stand-in","10 mm wide, 12.5 × 4 mm with its sleeve, one light every 33 mm"],
+      ["M3 insert","hole Ø4.0 mm, 6.7 mm deep"],
+      ["Material","PETG, yellow for the skirt"]
+    ],
+    "check": [
+      "Fusion's interference check finds no clash between your parts and the mule",
+      "A 30 mm block above the contactor terminals touches nothing",
+      "You can slide the battery out of the back in Fusion with only one panel off",
+      "Flat planes at 100, 109 and 121 mm above the ground hit none of your parts in front of the LiDAR",
+      "Change one hole distance in the parameters and the model updates without errors"
+    ],
+    "wait": [
+      "Ayush, Kyle and Adam W. pick the exact contactor, sensor, lights and buzzer by January 9. Use blocks and slots until then",
+      "Nischay is still changing the frame and adding the LiDAR plate. Work on today's mule file and swap in the new one at the end",
+      "Clark draws the battery cradle, breaker and red buttons. Use plain blocks, then compare with the real ones on January 18"
+    ],
+    "skip": [
+      "Printing and ordering. We do that once the drawings are final",
+      "Trays for the boards, battery, breaker and red buttons. Clark does those",
+      "The frame, deck, floor tiles and LiDAR plate. Nischay does those",
+      "A drawn route for every cable. We do that once the layout and the wire list are final"
+    ]
+  },
+  {
+    "id": "e3", "who": "Ayush B.", "group": "electrical", "team": "mule",
+    "title": "Mule wiring and stop board",
+    "goal": "Draw a wiring plan of the mule that anyone can build from, and the small stop board.",
+    "steps": [
+      ["Power", "Draw the battery, the breaker, the fuses, the regulators and the motor drivers.", [
+        "Install KiCad 10 and read the wire list",
+        "Follow the current once from the battery to a motor, and once through the stop circuit",
+        "Also draw the current sensor, both fuse blocks and the contactor"
+      ]],
+      ["Signals", "Draw the Pico 2, the encoders, the LiDAR and the Raspberry Pi 4.", [
+        "Show the Pico 2 with all its pins. The pin list is in `firmware/wheels/include/pins.h`",
+        "Motor drivers, motion sensor, buttons and USB go in too"
+      ]],
+      ["Stop board", "Draw the board that cuts the motors at a red button. The rover uses it too.", [
+        "Give it its own sheet, with every part and value",
+        "Plan where each part sits on a board of 50 × 70 mm",
+        "Work out the voltage at each pin with one button pressed, the other, both, or none",
+        "Do the same for a wire that is cut and for wires that touch",
+        "No pin of the Pico ever sees more than 3.3 V"
+      ]],
+      ["Current check", "Check the current on every wire, every fuse and the USB ports.", [
+        "Add up the USB ports of the Raspberry Pi 4. When the LiDAR starts, everything together takes more than they give",
+        "Come up with a fix for that"
+      ]],
+      ["Wire list", "Fill in the table: color, length, plugs, fuse.", [
+        "Add the wires the list doesn't have yet, like encoders, LiDAR and USB. Name the plugs at both ends of every wire",
+        "Export the PDF and write the README"
+      ]]
+    ],
+    "result": [
+      "The wiring plan as a PDF",
+      "The stop board drawing",
+      "The finished wire list"
+    ],
+    "links": [
+      {"name":"Wire list","path":"hardware/mule/wiring/wires.csv"},
+      {"name":"KiCad","url":"https://www.kicad.org/"}
+    ],
+    "folder": "hardware/mule/wiring",
+    "blocks": [],
+    "jobs": ["mule/mule-paper-wires","mule/mule-paper-usb"],
+    "numbers": [
+      ["Main path","10 AWG with a 50 A breaker"],
+      ["Each motor driver","14 AWG pair with a 25 A fuse"],
+      ["Each regulator","18 AWG with a 5 A fuse"],
+      ["Stop circuit","12 V, 20 AWG, 1 A fuse. The contactor opens within 10 ms"],
+      ["Button voltage at node A","1.60 V released, 2.42 V button A, 2.98 V button B, 3.30 V both. The Pico pin sees 0.6 times that"],
+      ["Same board on the rover","It has one button, and that button's resistors sit at the button, not on the board"],
+      ["Wires between Pico and motor driver","under 150 mm, with 4.7 kΩ to ground at each speed pin"],
+      ["USB ports of the Raspberry Pi 4","1.2 A together. Wi-Fi adapter 0.54 A. If the LiDAR is a C1, 0.80 A at its start and 0.23 A later"]
+    ],
+    "check": [
+      "KiCad's electrical rules check ends with 0 errors",
+      "Every wire in the drawing is in the list and the other way round",
+      "No fuse is bigger than its wire can take. The table shows it for every line",
+      "The voltage table covers all six states, and you can tell each one from the others",
+      "Someone else can follow any wire from just the PDF"
+    ],
+    "wait": [
+      "On January 18 compare the stop board's connections with Kyle's drawing. The rover uses the same board"
+    ],
+    "skip": [
+      "Soldering and crimping. That starts in the lab",
+      "The rover's wiring. Kyle H. has that"
+    ]
+  },
+  {
+    "id": "e9", "who": "Ayush B.", "group": "electrical", "team": "mule",
+    "title": "Find the stop parts",
+    "goal": "Find the exact parts that cut the motor power on the mule and the rover when someone hits a red button.",
+    "steps": [
+      ["Red stop buttons", "Find three big red buttons, two for the mule and one for the rover.", [
+        "Pressed, it stays in and opens its contacts. You turn or pull it to let it out",
+        "The rover's button needs 4 contacts that open when pressed. The mule's need 2 each",
+        "One contact switches the 12 V coil of the big relay. The others carry only about 0.5 to 3.4 mA at 3.3 to 5 V",
+        "Look for \"direct opening action\" in the data sheet. It means the press itself forces the contacts apart",
+        "Pick one button family for both robots, so the hole is the same everywhere"
+      ]],
+      ["Name plates", "Find a yellow emergency stop plate for each of the three buttons.", [
+        "It sits under the button head, so its hole has to match the button's 22 mm size",
+        "It has to stick out past the button head, so you can still read it",
+        "Check that button, plate and panel together stay within the panel thickness the button allows"
+      ]],
+      ["Contactor", "Find the big relay that cuts the motor power, one for each robot, the same model.", [
+        "Open without power, one main contact, made for DC at 30 V or more. It closes only while its 12 V coil has power",
+        "It carries at least 50 A nonstop, like the breaker. Look for 100 A, because four stalled motors pull about 98 A",
+        "Keep the coil near 0.5 A. On the rover it shares a 12 V supply with the Jetson and the LiDAR",
+        "It has to open within 10 ms. Check the time in the data sheet",
+        "Lower is better. The rover has only about 30 mm above its plate, so check if it may lie on its side"
+      ]],
+      ["12 V supply for the coil", "Find one small regulator that turns the mule's battery voltage into a steady 12 V.", [
+        "The battery swings from 18 to 25.2 V, and braking motors can lift it to about 26.2 V",
+        "It feeds only the contactor coil, so 0.5 A is the minimum. Go higher if your coil needs more",
+        "A finished little board with screw holes and solder pads is what we want",
+        "The rover doesn't need one. Its coil runs from a 12 V supply that Kyle finds"
+      ]],
+      ["Switch and spike parts", "Find the small parts around the coil, one set for each robot.", [
+        "Electronic switch: the wheel controller turns it on through 270 Ω. It carries the coil current. No signal means off",
+        "Spike absorber: sits across the coil, works in both directions, does nothing at 12 V. Get one spare per robot",
+        "12 V plus the absorber's clamping voltage has to stay below what the switch can take",
+        "Don't use a plain diode across the coil. It makes the contactor open much more slowly",
+        "Braking diode across the contactor: 10 A, 100 V or more, standard silicon, no Schottky type"
+      ]],
+      ["Sensing parts and plug", "Find the parts that tell the wheel controller what happened, and the stop plug.", [
+        "Optocoupler with a small signal diode, one set per robot. It runs from 12 V through 2.2 kΩ",
+        "Resistors with 1 % tolerance in the values listed below. A mixed box is fine. The 1 W resistor has its own row",
+        "One small Schottky diode per robot. It feeds 5 V to the wheel controller",
+        "Stop plug: one keyed 2-pin pair per robot, with a wire bridge in one half. Pulling it stops the robot",
+        "The wiring plan shows an XT30 there. Pick a type nobody can mix up with the battery's XT90 plug"
+      ]]
+    ],
+    "result": [
+      "Your `parts.csv`, with one exact part and a second choice for every row",
+      "In each row: maker, part number, shop link, price, size, screw holes, data sheet",
+      "One line in each row on why you picked it",
+      "A list I can order from"
+    ],
+    "links": [
+      {"name":"Our first ideas for the mule, under To buy","path":"docs/notes/mule.md"},
+      {"name":"Our first ideas for the rover, under To buy","path":"docs/notes/rover.md"},
+      {"name":"Mule wire list, the stop circuit is wires M16 to M25","path":"hardware/mule/wiring/wires.csv"},
+      {"name":"Data sheet of our motor driver","url":"https://www.farnell.com/datasheets/4726006.pdf"},
+      {"name":"Data sheet of the wheel controller","url":"https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"}
+    ],
+    "folder": "hardware/parts/stop",
+    "blocks": [],
+    "jobs": [],
+    "numbers": [
+      ["Battery","18 V empty, 25.2 V full"],
+      ["Most the motor drivers can take","30 V"],
+      ["Main breaker and wire","50 A, 10 AWG with ring lugs. The contactor carries at least that"],
+      ["Stop circuit","12 V, 1 A fuse, 20 AWG wire"],
+      ["Hole for the button","22.3 mm with a 3.2 mm notch, that's what our mounts are planned for"],
+      ["Wall and room behind the button","4 mm wall on the mule, 55 mm deep inside, cable out the side"],
+      ["Our first contactor idea","58 mm tall, plus 30 mm free above it. Two M4 holes, 46.2 mm apart"],
+      ["Wheel controller signal pin","3.3 V, 12 mA at most"],
+      ["Size of the stop board","about 50 × 70 mm, our guess. The small parts get soldered onto it"],
+      ["Resistors","270 Ω, 470 Ω, 1 kΩ, 2.2 kΩ, 4.7 kΩ, 10 kΩ, 20 kΩ, 30 kΩ, 100 kΩ"],
+      ["Extra resistor","2.2 kΩ for 1 W, one per robot"],
+      ["Money","Our first ideas cost about 313 to 328 dollars. All robots together get 5,000 dollars at most"]
+    ],
+    "check": [
+      "Every row in `parts.csv` is filled in and has a second choice",
+      "For each part, you can point to the line in the data sheet that proves its key number",
+      "Each part is in stock at a shop that ships to Virginia",
+      "Coil, 12 V supply, button contact and electronic switch fit together on paper, in volts and amps",
+      "Someone else can open each link and land on exactly that part"
+    ],
+    "wait": [
+      "Clark needs the hole and depth of all three buttons by January 9, so start there. I need the rover contactor's size and holes",
+      "Shaashwat needs size and screw holes of the mule's contactor by January 9. Clark needs those of the mule's 12 V supply",
+      "Nischay needs the screw holes of the mule's contactor and 12 V supply by January 9, for the floor tiles"
+    ],
+    "skip": [
+      "Ordering. Send me your list and I'll order it through the university. That takes 1 to 2 weeks",
+      "Blank boards, pins and screw terminals. Adam W. finds those. Kyle finds the fuses and their holders",
+      "Safety-rated parts. We only need a plain stop that works without software",
+      "The mounts and the soldering. Clark and Shaashwat draw the mounts, and we solder in the lab after January 19"
+    ]
+  },
+  {
+    "id": "e1", "who": "Adam W.", "group": "electrical", "team": "mule", "lead": true,
+    "title": "Figure out how to run the wheel motors",
+    "goal": "Find out what the wheel controller has to do, which open firmware we can start from, and what's left to write. Mule and rover share it. No code yet.",
+    "steps": [
+      ["Read linorobot2", "Note what this open-source wheel firmware already does for us.", [
+        "Read linorobot2_hardware, branch `jazzy`, commit `3d18632`",
+        "Look at the motors, the encoders, the motion sensor and the messages"
+      ]],
+      ["Compare", "Put it next to the ROSbot firmware in one small table.", [
+        "Take rosbot-firmware 2.5.0",
+        "Compare board, control loop, stop rules, messages and license"
+      ]],
+      ["Stop rules", "List every case where the wheels have to brake and lock.", [
+        "\"Lock\" means the wheels stay off until a person arms the robot again. Add each limit and what ends the lock",
+        "The cases are in the wheel firmware notes of the mule and the rover (see Links). Skip F7, that one is for the arm"
+      ]],
+      ["Pins and messages", "Check our pin list, and list every message in and out.", [
+        "Check `include/pins.h` against both robots' notes and wire lists (`hardware/mule/wiring`, `hardware/rover/wiring`)",
+        "Pin wrong? Tell Ayush (mule) or Kyle (rover)",
+        "Give one example of each message"
+      ]],
+      ["What to write", "List what we need to write, in order, and how we test each part later.", [
+        "Say how to test each part on a laptop, with a loose board, and in the robot",
+        "Put it all in one file, `plan.md` in `firmware/wheels`. Two to four pages"
+      ]]
+    ],
+    "result": [
+      "A plan, two to four pages: `firmware/wheels/plan.md`",
+      "The checked pin list"
+    ],
+    "links": [
+      {"name":"linorobot2 firmware","url":"https://github.com/linorobot/linorobot2_hardware/tree/3d18632"},
+      {"name":"ROSbot firmware","url":"https://github.com/husarion/rosbot-firmware"},
+      {"name":"Our pin list","path":"firmware/wheels/include/pins.h"},
+      {"name":"What our wheels have to do: mule","path":"docs/notes/mule.md#firmware-and-software-on-the-robot"},
+      {"name":"What our wheels have to do: rover","path":"docs/notes/rover.md#firmware-and-software-on-the-robot"}
+    ],
+    "folder": "firmware/wheels",
+    "blocks": [],
+    "jobs": [],
+    "numbers": [
+      ["Board","Raspberry Pi Pico 2, the same program for the mule and the rover"],
+      ["Wheel loop","100 times a second, motor signal 20 kHz"],
+      ["Messages","`_motors/cmd` and re-arm in. `_motors/feedback`, `_imu/data`, base state and stop state out"],
+      ["No command","brake and lock after 0.2 s. The board's own watchdog acts after 0.25 s"],
+      ["Licenses to flag","arduino-pico LGPL-2.1, the encoder library LGPL-3.0"]
+    ],
+    "check": [
+      "`plan.md` is two to four pages and lists what to write, in order, with a test for each part",
+      "The table compares linorobot2 with the ROSbot firmware",
+      "Every case of stop and lock is listed, with its limit and what opens it again",
+      "Every pin is checked against the notes and both wire lists, and every message has an example"
+    ],
+    "skip": [
+      "Writing firmware. That starts once we have the parts. The code in this folder is just a frame that builds",
+      "The wiring drawings. Ayush B. does the mule, Kyle H. the rover"
+    ]
+  },
+  {
+    "id": "e7", "who": "Adam W.", "group": "electrical", "team": "mule", "lead": true,
+    "title": "Find the control parts",
+    "goal": "Find the exact small electronics for the mule and the rover, plus one Wi-Fi adapter that works on all three moving robots.",
+    "steps": [
+      ["Wheel controller", "Find the small board that runs the four wheels, one for each robot.", [
+        "It has to run the wheel firmware from your other task as it is. The firmware already sets the board type, see Numbers",
+        "It needs 25 signal pins, 3 of them analog. That's our pin list plus one pin for the lights and one for the buzzer",
+        "Check the marking on the chip. It has to say A3 or A4, not A2. Ask the shop if the page doesn't show it",
+        "Find the USB cable too: short, with data wires, USB-A on the computer side. It carries power and data"
+      ]],
+      ["Motion sensor", "Find the sensor that tells each robot how fast it turns.", [
+        "It gives turning speed, acceleration and a heading without using a magnet, because motors disturb magnets",
+        "Pick one from the sensor list of linorobot2, so the firmware can read it",
+        "It talks over I2C at 3.3 V. Address `0x45` is taken by the battery current sensor",
+        "It needs screw holes, because it sits on a stiff, level pad in the middle of the robot",
+        "Find the cable to the controller too, about 150 mm. The controller end needs single sockets that fit on pins"
+      ]],
+      ["Wiring boards and plugs", "Find the blank boards, resistors, terminals and plugs that connect it all.", [
+        "Get two blank boards per robot, about 50 × 70 mm (our guess) with corner holes. One is for Ayush's stop circuit",
+        "Your board links controller, 2 motor drivers, 4 encoders, motion and current sensor, stop board. Add pins and terminals",
+        "Get twelve 4.7 kΩ resistors per robot. Four keep the wheels braked if the controller dies, eight are for the encoders",
+        "The motor's power plug has 2 pins, 3.96 mm apart. The encoder plug has 4 pins, 2.54 mm apart",
+        "Get the cable side of both plugs with their crimp contacts, for 4 motors on each robot"
+      ]],
+      ["Lights and buzzer", "Find a light strip and a buzzer that show what the robot is doing.", [
+        "Pick a 5 V color strip where the controller can set every light by itself with one data wire",
+        "The mule needs about 2.8 m, our guess. The rover's length is still open, so note the price per meter",
+        "The controller sends 3.3 V. Many 5 V strips want 3.5 V or more, so check that and add a level shifter if needed",
+        "Pick a 5 V buzzer that makes its own tone, and a small transistor to switch it. One of each per robot"
+      ]],
+      ["Storage and cooling", "Find storage for both computers and a cooler for the mule's.", [
+        "Mule: storage that its Raspberry Pi 4 can start from, 64 GB or more. A card saves the USB current a drive would take",
+        "Mule: a heatsink and a 5 V fan for the Pi 4. The body is closed, and the Pi slows down from 80 °C",
+        "The Pi 4 has about 70 mm of height with its fan. Keep the plugs, the card slot and the four screw holes free",
+        "Rover: an NVMe drive for the Jetson, M.2 size 2280, 256 to 512 GB. This fits if it's an Orin Nano kit",
+        "We read the Jetson's label after January 19. Write down what changes if it's another model"
+      ]],
+      ["Wi-Fi adapter", "Find one adapter with its antenna and cable for the drone, the mule and the rover.", [
+        "It has to work with the Linux driver `mt7921u`. Look for the chip name, not only the brand",
+        "It needs 5 GHz with 80 MHz wide channels, WPA3, and an antenna that comes off",
+        "The antenna stands outside the body. On the mule it's above the metal deck with the adapter below, so find a lead",
+        "Find a short USB 3 extension cable. Compare current, size and weight, because the drone has to carry it",
+        "We test one adapter first. The other two come after it passes"
+      ]]
+    ],
+    "result": [
+      "A list with maker, part number, shop link and price for every part",
+      "Size, screw holes and a data sheet for each one",
+      "A second choice for each, and one line on why you like the first",
+      "All of it in `parts.csv` in your folder. The general rows are already in there"
+    ],
+    "links": [
+      {"name":"Our first ideas for the mule, section To buy","path":"docs/notes/mule.md"},
+      {"name":"Our first ideas for the rover, section To buy","path":"docs/notes/rover.md"},
+      {"name":"Our first ideas for the drone's Wi-Fi","path":"docs/notes/drone.md"},
+      {"name":"Our pin list","path":"firmware/wheels/include/pins.h"},
+      {"name":"linorobot2 firmware with its sensor list","url":"https://github.com/linorobot/linorobot2_hardware/tree/3d18632"},
+      {"name":"Motor driver data sheet","url":"https://www.farnell.com/datasheets/4726006.pdf"},
+      {"name":"Motor and encoder data sheet","url":"https://cdn.robotshop.com/rbm/a00a7635-653b-4220-aac9-b0c23c5c5e2c/6/6e4c492f-b375-4b8d-85e5-3274ff7c9b32/6cee6b6f_42PG-775-EN.pdf"},
+      {"name":"Raspberry Pi 4 drawing","url":"https://datasheets.raspberrypi.com/rpi4/raspberry-pi-4-mechanical-drawing.pdf"},
+      {"name":"Jetson Orin Nano kit, slots and plugs","url":"https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html"}
+    ],
+    "folder": "hardware/parts/control",
+    "blocks": [],
+    "jobs": [],
+    "numbers": [
+      ["How many","One set for the mule, one for the rover. Three Wi-Fi adapters in the end"],
+      ["Controller board type","`board = rpipico2` in `firmware/wheels/platformio.ini`"],
+      ["Controller signals","8 for the motors, 8 for the encoders, 2 for I2C, 2 for the stop circuit, 3 analog, 2 for lights and buzzer"],
+      ["Motor driver input","0 to 0.8 V is low, 1.5 V and up is high, so 3.3 V is enough"],
+      ["Motion sensor","50 readings a second, at least 100 mm from motors and power wires (our guess)"],
+      ["Speed and direction wires","Under 150 mm from the controller to the motor drivers"],
+      ["Current for lights and buzzer","5 A at 5 V on the mule. 84 lights at full white already take about that (our guess)"],
+      ["Raspberry Pi 4 board","85 × 56 mm, four 2.7 mm holes on 58 × 49 mm"],
+      ["USB current on the mule","1.2 A for all ports. The LiDAR takes 0.8 A of it at its start if it's a C1"],
+      ["USB current on the rover","0.5 A for each port. Our first adapter idea takes up to 0.54 A, so look for less"],
+      ["USB current on the drone","1.6 A for all ports. The depth camera takes up to 0.69 A"],
+      ["Wi-Fi network","5 GHz only, channel 149, 80 MHz wide, WPA3"],
+      ["All parts of all robots","5,000 dollars at most, so note every price"]
+    ],
+    "check": [
+      "Every row for the mule and the rover is filled, and so is the Wi-Fi row for all three robots",
+      "A data sheet proves the key number of each part, like its voltage, its current or its driver",
+      "Every part is in stock at a shop that ships to Virginia",
+      "Every part has a second choice that meets the same limits",
+      "Someone else can open each link and land on the exact part"
+    ],
+    "wait": [
+      "Clark needs size and screw holes of controller, motion sensor, wiring boards and Pi 4 cooler by January 9, so start there",
+      "By January 9 Shaashwat M. needs sizes for the mule's lights, buzzer and Wi-Fi adapter, and Nischay R. holes for the floor tiles",
+      "Ayush B. and Kyle H. draw the wiring. Until that's in, go by the plugs in the motor and driver data sheets"
+    ],
+    "skip": [
+      "Ordering. Send me your list and I'll order it through the university. That takes 1 to 2 weeks",
+      "Buying Wi-Fi. I order the first adapter once VT gives its written OK",
+      "Drawing the mounts. Clark does the boards on both robots, Shaashwat M. the mule's lights, buzzer and Wi-Fi",
+      "Soldering and testing. We do that together in the lab after January 19"
+    ]
+  },
+  {
+    "id": "m7", "who": "Bhavya D.", "group": "mechanical", "team": "rover",
+    "title": "Rover base",
+    "goal": "Finish the base that carries the arm: frame, deck and four wheel modules.",
+    "steps": [
+      ["Frame", "Redraw the frame in 1 inch 80/20 rails.", [
+        "Copy `ROVER / 00_Master / Hive_R3_Master` into its own design file",
+        "Delete the old parts first. The lines under \"Sizes for each part\" further down name them"
+      ]],
+      ["Wheels", "Fit four of Sungwoo's wheel modules.", [
+        "Draw their seats in the frame",
+        "The wheels are 101.6 mm in diameter"
+      ]],
+      ["Deck", "Draw the deck plate and the plate below it.", [
+        "Mark the holes for the arm's turret",
+        "List the height of every part that sits below the upper deck"
+      ]],
+      ["LiDAR", "Draw the bracket that holds the LiDAR leaning 45° forward.", [
+        "Draw its cone of view",
+        "The arm in its parking pose has to stay out of it"
+      ]],
+      ["Tip check", "Check on paper that the rover doesn't tip and fits everywhere.", [
+        "Three arm poses with the box, feet up",
+        "Does it fit between two boxes? Their centers are at least 0.65 m apart, so the gap is about 520 mm",
+        "Does it stay clear of the mule when it loads the box?"
+      ]],
+      ["Drawings", "Make the drawing, the cut list and the list of screws and brackets.", [
+        "Export the files and write the README",
+        "Do the tip check and the interference check again on January 18"
+      ]]
+    ],
+    "result": [
+      "The base, in the HIVE Fusion project",
+      "Drawings as PDF, plus STEP files",
+      "The cut list"
+    ],
+    "links": [],
+    "folder": "hardware/rover/base",
+    "blocks": [],
+    "jobs": ["rover/rover-frame-redraw","rover/rover-cad-deletions","rover/rover-deck-plates","rover/rover-l2-bracket-drawing","rover/rover-l2-view-check","rover/rover-tip-check-paper","rover/rover-footprint-check","rover/rover-handoff-check"],
+    "numbers": [
+      ["Frame","1010 rail, about 0.55 m wide, wheelbase 160 mm"],
+      ["Turret J1","162.5 mm from the left face"],
+      ["LiDAR","45° forward, 4 holes Ø3.4 mm on a circle of Ø51 mm, view 96° to each side of its axis"],
+      ["Gap to the mule when loading","70 mm, allowed 50 to 95 mm"],
+      ["Feet","four small support feet under the old base. \"Feet up\" means they carry nothing"],
+      ["When the feet can go","once every tipping ratio is 1.5 or more"],
+      ["Arm at the floor pick","flange 363 mm from the axis of J1, 197 mm high, once in front and once at the side"],
+      ["Arm at the deck","flange 415 mm high, and 342 mm out at a 50 mm gap, 362 mm at 70 mm, 387 mm at 95 mm"],
+      ["Weight of the base, our guess","10.3 kg with turret and motors"],
+      ["Weight of the arm, our guess","upper arm 0.20 kg, elbow 0.08 kg, forearm 0.25 kg, gripper with box 0.69 kg"],
+      ["Wheel module as blocks","motor Ø42 × 135.5 mm, coupling Ø41.3 × 53 mm, bearing plate 76 × 162 mm"]
+    ],
+    "check": [
+      "Fusion's interference check finds no clash, with the arm parked and with the arm at the floor pick",
+      "The tipping ratio is at least 1.5 in all three arm poses",
+      "The height of every part below the upper deck is listed, and they all fit",
+      "The LiDAR's cone of view is clear with the arm parked. A screenshot shows it"
+    ],
+    "wait": [
+      "Arm from John and gripper from Alex B.: use the poses and weights from the table",
+      "Wheel module from Sungwoo C.: use the three blocks from the table"
+    ],
+    "skip": [
+      "The arm is John's, the gripper is Alex B.'s",
+      "The wheel module is Sungwoo C.'s, the mounts for the electronics are Clark's",
+      "Printing and ordering. We do that once the drawings are final"
+    ]
+  },
+  {
+    "id": "m9", "who": "Clark", "group": "mechanical", "team": "rover", "lead": true,
+    "title": "Mounts for the electronics",
+    "goal": "Give every board, fuse and button on the rover a printed mount. The mule uses the same ones.",
+    "steps": [
+      ["Motor drivers", "Draw trays for the wheel motor drivers and the three arm motor drivers.", [
+        "Start with the four trays of the wheel drivers. They're the same on both robots",
+        "The lines under \"Sizes for each part\" further down have the screw holes"
+      ]],
+      ["Small boards", "Draw carriers for the wheel controller, the arm controller and the motion sensor.", [
+        "Our first ideas are a Pico 2, a Teensy 4.1 and a BNO085",
+        "Adam W. and Anna are still picking, so make the holes parameters"
+      ]],
+      ["Power", "Draw the battery cradle and the mounts for breaker, fuses and regulators.", [
+        "The battery needs slots for its straps",
+        "Leave the exact holes of the breaker as parameters"
+      ]],
+      ["Computer and stop", "Draw trays for the Jetson and the Pi 4, the red button and the stop board.", [
+        "Leave the exact holes of the Jetson as parameters. We read its label after January 19",
+        "The mule has two red buttons, the rover has one"
+      ]],
+      ["Fit check", "Put them all on a plain plate, check them, and export.", [
+        "Take a plate of 457 × 457 mm for the mule and one of about 550 × 360 mm for the rover",
+        "Every mount needs a print file, and the README says which way up to print it",
+        "On January 18 try them in the real frames and write in your issue what doesn't fit"
+      ]]
+    ],
+    "result": [
+      "The mounts, in the HIVE Fusion project",
+      "Print files on GitHub",
+      "A list of the screws and inserts"
+    ],
+    "links": [],
+    "folder": "hardware/rover/mounts",
+    "blocks": [],
+    "jobs": ["rover/rover-mdd20a-trays","rover/rover-stepper-driver-mounts","rover/rover-pico-carrier","rover/rover-bno085-pad","rover/rover-teensy-carrier","rover/rover-jetson-tray","rover/rover-battery-cradle","rover/rover-breaker-mount","rover/rover-stop-button-hole","rover/rover-stop-board-mount","rover/rover-regulator-mounts","rover/rover-fuse-block-mounts","mule/mule-cad-driver-trays","mule/mule-cad-pi-tray","mule/mule-cad-pico-carrier","mule/mule-cad-imu-pad","mule/mule-cad-battery-cradle","mule/mule-cad-breaker","mule/mule-cad-fuse-blocks","mule/mule-cad-stop-pods","mule/mule-cad-stop-board","mule/mule-cad-regulators"],
+    "numbers": [
+      ["Wheel motor driver","4 holes on 73.66 × 83.82 mm"],
+      ["Battery","inside at least 163 × 55 × 54 mm, strap slots of 20 mm"],
+      ["Jetson, if it is an Orin Nano kit","103 × 90.5 × 34.8 mm, holes on 86 × 58 mm"],
+      ["Main breaker, our first idea","2 holes Ø6.6 mm on a diagonal, about 56.6 mm along and 27 to 28 mm across"],
+      ["Stop button","hole Ø22.3 mm"]
+    ],
+    "check": [
+      "Fusion's interference check finds no clash on the plate, and none in the frames that are in by January 18",
+      "A screwdriver reaches every screw, and every plug has room",
+      "Every mount has a print file, and the README says which way up to print it"
+    ],
+    "wait": [
+      "Boards, sensors, breaker, fuses and buttons: the electrical team posts size and screw holes by January 9",
+      "Frames from Nischay R. and me: use the plain plates. Compare the holes with Nischay's floor tiles later"
+    ],
+    "skip": [
+      "The frames, the decks and the LiDAR mounts. Nischay R. does the mule's, I'm doing the rover's",
+      "Contactor, current sensor clip, lights, antenna, covers. Shaashwat M. does the mule's, the rover's come later"
+    ]
+  },
+  {
+    "id": "e4", "who": "Kyle H.", "group": "electrical", "team": "rover",
+    "title": "Rover wiring",
+    "goal": "Draw a wiring plan of the whole rover, from the battery to the wheels, the arm and the computer.",
+    "steps": [
+      ["Power", "Draw the battery, the breaker, the fuses and the regulators.", [
+        "Install KiCad 10 and read the wire list",
+        "Mark in one color what the red button cuts, and in another what stays on",
+        "Also the current sensor, both fuse blocks, all four regulators and the contactor (the relay the red button opens)",
+        "The wheel drivers and the stepper drivers go here too"
+      ]],
+      ["Arm", "Draw the Teensy, the three motor drivers, the angle sensors and the servos.", [
+        "There are three angle sensors and six end switches. Anna sends plugs, volts and amps, and tells you if a pin is wrong",
+        "The two servos have their own supply"
+      ]],
+      ["Wheels and sensors", "Draw the Pico 2, encoders, LiDAR, camera and Jetson.", [
+        "The motion sensor, lights, buzzer, USB and Ethernet go in too. Agree with Ayush on the pins for lights and buzzer",
+        "Ayush draws the stop board. Put it in as a block, with the red button"
+      ]],
+      ["Lab sheets", "Make two sheets for the wall of the lab.", [
+        "One shows the wire, the fuse and the plug of every circuit",
+        "The other shows every pin of the Pico 2 and the Teensy"
+      ]],
+      ["Current check", "Check the current on every wire, every fuse and the USB ports.", [
+        "Add up the current on each regulator and on the USB ports of the Jetson",
+        "Say what's close to its limit"
+      ]],
+      ["Wire list", "Fill in the table: color, length, plugs, fuse.", [
+        "Add the wires that aren't in it yet: motors, encoders, USB, sensors, 5 V. Name the plugs at both ends",
+        "Export the PDF and write the README"
+      ]]
+    ],
+    "result": [
+      "The wiring plan as a PDF",
+      "The finished wire list"
+    ],
+    "links": [
+      {"name":"Wire list","path":"hardware/rover/wiring/wires.csv"},
+      {"name":"KiCad","url":"https://www.kicad.org/"}
+    ],
+    "folder": "hardware/rover/wiring",
+    "blocks": [],
+    "jobs": ["rover/rover-wiring-diagram","rover/rover-wire-fuse-sheet","rover/rover-pico-pin-sheet"],
+    "numbers": [
+      ["Main path","10 AWG with a 50 A breaker"],
+      ["Each wheel driver","14 AWG pair with a 25 A fuse"],
+      ["Stepper drivers and regulators","18 AWG with a 5 A fuse each. Servo supply 7.5 A"],
+      ["Stop circuit","12 V, 20 AWG, 1 A fuse"],
+      ["Resistors at the button","470 Ω across its contact NC2 and 470 Ω in series"],
+      ["Button voltage at node A","1.60 V released, 2.42 V pressed. The Pico pin sees 0.6 times that"],
+      ["Contacts beside the board","NC3 opens the data wire of the servos, NC4 tells the Teensy (pin 39)"],
+      ["Pico 2: encoders","GP2/3, GP6/7, GP10/11, GP20/21"],
+      ["Pico 2: speed and direction","GP8/9, GP12/13, GP14/15, GP16/17"],
+      ["Pico 2: sensor and stop board","motion and current sensor GP4/5. Stop board GP18, GP19, GP26, GP27, GP28"],
+      ["Teensy: motors and sensors","step and direction 0 to 5, SPI 11 to 13, sensor select 8 to 10. First pin map"],
+      ["Teensy: switches","end switches 26 to 31, stop contact 39. First pin map"],
+      ["USB ports of an Orin Nano kit","0.5 A each. The Wi-Fi adapter can take 0.54 A"]
+    ],
+    "check": [
+      "KiCad's electrical rules check ends with 0 errors",
+      "Every wire in the drawing is in the list and the other way round",
+      "No fuse is bigger than its wire can take. The table shows it for every line",
+      "The red button cuts wheels and arm motors. Computer, sensors and gripper stay on",
+      "Someone else can follow any wire from just the PDF"
+    ],
+    "wait": [
+      "Stop board from Ayush B.: draw it as a block with the connections of the wires R14, R19 and R25 to R32",
+      "On January 18 compare the block with Ayush's sheet, connection by connection"
+    ],
+    "skip": [
+      "The stop board itself. Ayush B. draws it",
+      "Soldering and crimping. That starts in the lab",
+      "The exact Jetson plug, until we've read the label. Mark it as open"
+    ]
+  },
+  {
+    "id": "e10", "who": "Kyle H.", "group": "electrical", "team": "rover",
+    "title": "Find the power parts",
+    "goal": "Find the exact batteries, breakers, fuses, sensors, regulators and cables that power the mule and the rover.",
+    "steps": [
+      ["Batteries and alarms", "Find three battery packs and two alarms that beep when a cell gets low.", [
+        "The type is fixed for all robots: 6S LiPo, 6000 mAh, 100C, with a plain XT90 plug, not the anti-spark one",
+        "One pack for the mule, one for the rover and one spare that all three robots share",
+        "The biggest pack the maker allows still has to fit 163 × 55 × 54 mm, so add the tolerance to its size",
+        "The drone flies with the same pack. Keep it near 817 g and agree on one with Austin",
+        "One alarm per robot. It reads 6 cells on the balance plug (JST-XH, 7 pins) and beeps near 3.5 V per cell, our guess"
+      ]],
+      ["Main breaker", "Find one 50 A breaker per robot that is also its on and off switch.", [
+        "It trips on its own, stays off until someone resets it, and has a lever you can reach from outside the robot",
+        "Rated for direct current at 30 V or more. A full pack has 25.2 V",
+        "Look up how much current it can safely break. The 100C pack you're picking can push 600 A",
+        "Two mounting screws, and studs for 1/4 in ring lugs on 10 AWG wire",
+        "Clark plans with 73.4 × 48.3 × 36.6 mm and two 6.6 mm holes. Tell Clark if yours is different"
+      ]],
+      ["Fuse blocks and fuses", "Find two fuse blocks per robot and the fuses that go with them.", [
+        "Each block has 6 circuits for ATO blade fuses, a shared minus bar and a cover, for 32 V DC or more",
+        "It carries 50 A or more in total and 30 A on one circuit",
+        "Fuses for both robots: 4 × 25 A, 10 × 5 A, 1 × 7.5 A and 6 × 1 A",
+        "Add three inline fuse holders: two for the rover (7.5 A and 1 A) and one for the mule (1 A)",
+        "Pick the 25 A fuses now, but we order them after the motor test. A stalled motor may draw more than we think"
+      ]],
+      ["Current sensor", "Find one small board per robot that measures battery voltage and current.", [
+        "It sits in the 10 AWG main wire and has to carry 50 A all the time",
+        "It reads 30 V or more, and current in both directions, because braking wheels push current back",
+        "It talks to the wheel controller over I2C. The signal lines must stay at 3.3 V or the controller can break",
+        "Look for the I2C pull-up voltage in the data sheet. If it isn't there, write that in your row",
+        "Find its cable too, under 300 mm. A chip that also counts the used charge is a plus"
+      ]],
+      ["Voltage regulators", "Find two 12 V and four 5 V regulators that run from the battery.", [
+        "All of them take 18 to 30 V in. The pack has 18 V when it's empty and 25.2 V when it's full",
+        "Mule, 5 V: two with 5 A each. One runs the Raspberry Pi 4 and the wheel controller, one the lights and the buzzer",
+        "Rover, 12 V: two with 4.5 A or more. One runs the Jetson, LiDAR and contactor coil, one the two arm servos",
+        "Rover, 5 V: two with 5 A each. One runs the small boards and encoders, one the lights and the buzzer"
+      ]],
+      ["Cables and plugs", "Find the power cables and plugs that join the battery, regulators and boards.", [
+        "Mule: a short USB-C cable for the Pi 4 with bare wires on the other end, 18 AWG, good for 3 A at 5 V",
+        "Rover: three barrel plug leads with bare wires. One is 5.5 × 2.5 mm, one is 3.5 × 1.35 mm, one is a spare",
+        "The big one goes into the Jetson, the small one into the Unitree LiDAR. Check that plus is on the right side",
+        "Plain XT90 plugs for 10 AWG wire: two pairs for the rover and one pair for the mule"
+      ]]
+    ],
+    "result": [
+      "Your `parts.csv`, with one exact part in every row",
+      "Each row has maker, part number, shop link, price, size, screw holes and data sheet",
+      "A second choice for every part, and one line on why you picked the first",
+      "The total price for the mule and for the rover"
+    ],
+    "links": [
+      {"name":"Our first ideas for the mule, under To buy","path":"docs/notes/mule.md"},
+      {"name":"Our first ideas for the rover, under To buy","path":"docs/notes/rover.md"},
+      {"name":"Rover wire list","path":"hardware/rover/wiring/wires.csv"},
+      {"name":"Mule wire list","path":"hardware/mule/wiring/wires.csv"},
+      {"name":"Battery sizes and plugs","path":"docs/notes/parts.md"},
+      {"name":"Motor driver data sheet","url":"https://www.farnell.com/datasheets/4726006.pdf"},
+      {"name":"Raspberry Pi 4, power needs","url":"https://datasheets.raspberrypi.com/rpi4/raspberry-pi-4-product-brief.pdf"},
+      {"name":"Jetson Orin Nano kit, power jack","url":"https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_carrier_board_specification_sp.pdf"},
+      {"name":"Unitree L2 LiDAR manual","url":"https://oss-global-cdn.unitree.com/static/Unitree%204D%20LiDAR%20L2%20User%20Manual.pdf"}
+    ],
+    "folder": "hardware/parts/power",
+    "blocks": [],
+    "jobs": [],
+    "numbers": [
+      ["Battery voltage","18 V empty, 22.2 V nominal, 25.2 V full"],
+      ["Limit of our motor drivers","30 V, never more"],
+      ["One wheel motor","24 V, 5 A or less at rated load, 24.5 A when stalled"],
+      ["Fuse for each wire size","50 A on 10 AWG, 25 A on 14 AWG, 5 A and 7.5 A on 18 AWG, 1 A on 20 or 22 AWG"],
+      ["Battery place, inside","at least 163 × 55 × 54 mm, with a 20 mm strap"],
+      ["Room planned for one fuse block","124.3 × 84.2 × 38.6 mm, M4 or #8 screws"],
+      ["Room planned for one regulator","25.4 × 25.4 mm board, 9.5 mm tall, M2 screws, 5 to 10 mm of air around it (our guess)"],
+      ["Room planned for the current sensor","27 × 20 × 6 mm, held by a clip, no screws"],
+      ["Address of the current sensor","`0x45` in our first plan. It can't be the same as the motion sensor's"],
+      ["Raspberry Pi 4","5 V over USB-C, at least 3 A"],
+      ["Jetson","9 to 20 V if it's an Orin Nano kit. Jack 5.5 × 2.5 mm, plus in the center, 3.5 A at most"],
+      ["Unitree LiDAR, if it's the L2","12 V, 10 W, up to 13 W while it warms up"],
+      ["Contactor coil on the rover","12 V, about 0.46 A"],
+      ["Two arm servos","12 V, 5.4 A together when both are locked. We plan to limit them to about 50% torque"],
+      ["Money","5,000 dollars at most for all parts of all robots together"]
+    ],
+    "check": [
+      "Every row in `parts.csv` is filled, with no missing price, size or link",
+      "A data sheet proves the key number of each part: volts, amps or size",
+      "Every regulator reaches its amps all the time at 25 V in, not just for a moment",
+      "Every part is in stock at a shop that ships to Virginia, and you wrote down the day you looked",
+      "Every part has a second choice with its own shop link"
+    ],
+    "wait": [
+      "Clark needs size and holes of breaker, fuse blocks and regulators by January 9, Shaashwat the current sensor's size. Start there",
+      "Clark and Nischay need the pack size with its tolerance by January 9, for the battery places in the rover and the mule",
+      "We read the Jetson and LiDAR labels after January 19. Until then, plan for an Orin Nano kit and a Unitree L2"
+    ],
+    "skip": [
+      "Ordering. Send me your list and I'll order it through the university. That takes 1 to 2 weeks",
+      "Wire, ring lugs and spare fuses. They're on the shared supplies list",
+      "The stop buttons, the contactor, the stop board parts and the mule's 12 V regulator. Ayush finds those",
+      "The holders for your parts. Clark draws them for both robots, Shaashwat the clip for the mule's current sensor"
+    ]
+  },
+  {
+    "id": "s1", "who": "Adam E.", "group": "software", "team": "software", "lead": true,
+    "title": "Bridge to the ground robots",
+    "goal": "Write the program that passes commands to a robot, brings its data back, and stops it when the link drops.",
+    "steps": [
+      ["Two networks", "Show that one C++ program can sit in both ROS networks at once.", [
+        "Do steps 1, 5 and 6 of the setup guide first",
+        "Everything hangs on this, so start with the smallest test of it",
+        "The two networks search for other programs in different ways. Can one program use both?",
+        "If the answer is no, stop and tell me. Then the design changes"
+      ]],
+      ["Pass on topics", "Pass on every topic on the list, under its Hive name.", [
+        "Read domain_bridge and the list of topics. Yours are marked `11 > 42` (rover) and `12 > 42` (mule)",
+        "Subscribe once and publish under the robot's name, without unpacking the message",
+        "Coordinate frames get the robot's name in front"
+      ]],
+      ["Watch the link", "Stop the robot when nothing comes in for one second.", [
+        "Judge the link by the age of the wheel odometry",
+        "When it's lost: report `link_lost` and stop sending, even zero speed. The robot then stops by itself",
+        "After that no command gets through until someone arms the robot again. We call that \"latched\""
+      ]],
+      ["Drive commands", "Send them 20 times a second, never faster than the limit.", [
+        "Only send while the robot has a permit. Its agent renews it every second, and that's the heartbeat",
+        "A permit is the right to move. One robot gets it for 3 s at a time",
+        "The gateway also starts latched. After a start or a stop, only an arm command opens it"
+      ]],
+      ["Web addresses", "Serve the state, the stop, the permit and the command that arms the robot again.", [
+        "Use cpp-httplib and the list of web addresses",
+        "The state you report has to fit the page `gateway_state`",
+        "Write the README, with the result of the two-network test and how you measured it"
+      ]]
+    ],
+    "result": [
+      "The program with its tests",
+      "A README that says how to start it"
+    ],
+    "links": [
+      {"name":"domain_bridge","url":"https://github.com/ros2/domain_bridge"},
+      {"name":"List of topics","path":"contracts/gateway/topics.json"},
+      {"name":"Web addresses","path":"contracts/gateway/routes.json"},
+      {"name":"cpp-httplib","url":"https://github.com/yhirose/cpp-httplib"}
+    ],
+    "folder": "desktop/gateway/ground",
+    "blocks": ["network.gateway"],
+    "jobs": [],
+    "numbers": [
+      ["Your package","one C++ ROS 2 package called `hive_gateway`"],
+      ["Robot networks","rover: ROS domain 11 at 10.42.0.11. Mule: domain 12 at 10.42.0.12"],
+      ["Hive network","domain 42, on its own computer only"],
+      ["Web addresses","127.0.0.1:8811 for the rover, 127.0.0.1:8812 for the mule"],
+      ["Link","checked every 50 ms. Over 0.3 s late (\"amber\"), over 1.0 s lost, good again after 2.0 s without a gap"],
+      ["Speed cap","mule 0.4 m/s and 1.0 rad/s, rover 0.3 m/s and 0.75 rad/s"],
+      ["Permit","ends 3 s after the last renewal"],
+      ["After a stop","zero speed 20 times a second"],
+      ["State","once a second and at every change"]
+    ],
+    "check": [
+      "`tools/test-ros.sh hive_gateway` passes. The tests play the robot, so you don't need a simulation",
+      "Every topic on the list arrives exactly once on Hive's side, and no other topic gets across",
+      "When the robot's data ends, the gateway is latched after 1.0 s and sends no more drive commands",
+      "After a stop nothing gets through before the arm command. A test tries it at full speed",
+      "1,000 random commands go in, and nothing faster than the cap comes out"
+    ],
+    "skip": [
+      "The bridge to the drone. Thomas B. has that. The drone speaks another language",
+      "Driving by hand from the app, and the calibration steps. Those come later",
+      "Finding a way around obstacles"
+    ]
+  },
+  {
+    "id": "s2", "who": "Nico P.", "group": "software", "team": "software",
+    "title": "Fleet status service",
+    "goal": "Write the small web service that tells the app how every robot is doing.",
+    "steps": [
+      ["Read the format", "Read `gateway_state` (comes in) and `fleet_status` (goes out) in `contracts/gateway`.", [
+        "Do steps 1 and 5 of the setup guide",
+        "Your package `hive_fleet` is there with a first test. Check that `uv run pytest desktop/fleet` passes"
+      ]],
+      ["Fake robots", "Write stand-ins that play the examples, for the tests.", [
+        "They play the messages of a gateway, the bridge to one robot",
+        "They can go silent, start again or send nonsense"
+      ]],
+      ["Collect", "Read the state of each robot and keep the newest one.", [
+        "Build the fleet page from it",
+        "Every value says where it came from and when it was seen"
+      ]],
+      ["Live stream", "Send every change to the browser right away.", [
+        "One address gives the whole page, a second one streams every change",
+        "Test a browser that connects again, and a request from some other website"
+      ]],
+      ["Lost robots", "Show when a robot goes silent and when it's back.", [
+        "An old value keeps its old `seen_at`, so the app can show that it's old",
+        "A robot without a gateway stays in the list with link `unknown`, as in `fleet_status--gateway-down.json`",
+        "A message that breaks its format is refused and logged",
+        "Write the README with the start command and one example of an answer"
+      ]]
+    ],
+    "result": [
+      "The service with its tests",
+      "A README that says how to start it"
+    ],
+    "links": [
+      {"name":"FastAPI","url":"https://github.com/fastapi/fastapi"},
+      {"name":"Status format","path":"contracts/gateway/fleet_status.schema.json"},
+      {"name":"Example messages","path":"contracts/gateway/examples"}
+    ],
+    "folder": "desktop/fleet",
+    "blocks": ["app.fleet-service"],
+    "jobs": [],
+    "numbers": [
+      ["Own address","127.0.0.1:8787, `GET /api/fleet` and `GET /api/fleet/events`"],
+      ["Gateways","127.0.0.1:8811 rover, 8812 mule, 8813 drone, each at `/v1/feed`"],
+      ["They send","once a second and at every change"],
+      ["You send","the same: every event is called `fleet` and carries the whole page"],
+      ["Old","a value that nobody confirmed for 3 s"],
+      ["Battery","the voltage as a plain number, without a color or a percentage"]
+    ],
+    "check": [
+      "`uv run pytest desktop/fleet` passes in under a minute, without ROS and without a robot",
+      "A change at a fake gateway is in the event stream within 1 s",
+      "When a fake gateway dies, its robot's link shows `unknown` within 3 s, and the others keep going",
+      "Every answer fits the status format, and a request with a foreign Host or Origin header is refused",
+      "A test goes through all your addresses and finds none that can command a robot"
+    ],
+    "skip": [
+      "Commands to a robot. Stop goes from the app straight to the gateway",
+      "The page in the browser app",
+      "Values that no gateway sends. Leave them out, don't guess them"
+    ]
+  },
+  {
+    "id": "s3", "who": "Aarya G.", "group": "software", "team": "software",
+    "title": "Read a robot's code",
+    "goal": "Write a program that reads a robot's ROS 2 code and lists plain facts about it, each with the file and line it came from.",
+    "steps": [
+      ["Set up", "Get Python running and check that the empty Composer package works.", [
+        "Install Git, uv and Node.js 24, get our repository, then run `uv sync --all-packages`",
+        "The package `hive_composer` is already in `desktop/composer`, with the libraries listed under Numbers",
+        "Run `uv run pytest desktop/composer`. It has to pass before you start",
+        "Open the intake example in the links. That's what your program gets as input"
+      ]],
+      ["Freeze a copy", "Take a robot's code at one exact commit and give every file a hash.", [
+        "Read a request in our intake format: robot id, files, commit, and what's not provided",
+        "Clone with `core.autocrlf=false`. Otherwise Windows changes the line endings and every hash is different",
+        "Save id, kind, path, commit and SHA-256 for every file, then make the copy read-only",
+        "List every missing or unreadable file as a gap. For a drone, also save the firmware version",
+        "Skip links that point outside the copy, and never run anything from it"
+      ]],
+      ["Packages, settings, body", "Read the package files, the settings and the body files with plain parsers.", [
+        "From `package.xml` take the name, version and dependencies",
+        "From the YAML files take every setting with its full name, value and line",
+        "From the URDF take links, joints and limits. The source also needs `ref`, the path of the element",
+        "`lxml` gives you the line. If a tag runs over several lines, it names the last one, so search back",
+        "Keep `${prefix}` in a name exactly as written and put that name on the unclear list"
+      ]],
+      ["C++ and Python", "Find topics, services, actions and parameters in the source code.", [
+        "Let `tree-sitter` parse each file, then look for calls like `create_publisher` and `declare_parameter`",
+        "Save the name, message type, direction, file and lines of each one",
+        "Python code only says `Twist`. The import lines tell you which package it's from",
+        "Read `declare_parameters` too. It declares a whole list in one call",
+        "If the name is a variable, put it on the unclear list. Never guess it"
+      ]],
+      ["Launch files", "Read which programs a launch file starts, without running it.", [
+        "Launch files in Python are code too, so `tree-sitter` can read them as text",
+        "Take the package, program, node name, settings and renamed topics of every `Node`",
+        "Put anything behind an `if` or a launch argument on the unclear list"
+      ]],
+      ["One facts file", "Write everything into one `facts.json` and check every quote.", [
+        "Use five lists: packages, facts, launch nodes, unclear and gaps (missing or unreadable files)",
+        "Give each fact the id, kind, value, unit, status and sources from our package format",
+        "An id is lower case and ends in its kind, like `cmd_vel.topic`",
+        "Open the cited file again and check that the quote really stands on those lines",
+        "Sort the lists, so the same code always gives the same file"
+      ]],
+      ["Three real robots", "Run it on three open robots and compare with the counts we made.", [
+        "Write a small script that fetches the three commits. Don't put their code in our repository",
+        "Test the counts and names listed under Numbers",
+        "Write tiny test files of your own too, so the basic tests run without internet",
+        "Write a README with the one command and a short example of the output"
+      ]]
+    ],
+    "result": [
+      "One command that turns a robot's code into `facts.json`",
+      "A frozen copy of the code with a hash for every file",
+      "A list of what's unclear or missing, with nothing guessed",
+      "Tests on three real robots and a short README"
+    ],
+    "links": [
+      {"name":"Intake format","path":"contracts/onboarding/intake.schema.json"},
+      {"name":"Intake example","path":"contracts/onboarding/examples/intake--rover.json"},
+      {"name":"Source format","path":"contracts/package/source.schema.json"},
+      {"name":"Package format with the facts","path":"contracts/package/package.schema.json"},
+      {"name":"List of fact kinds","path":"contracts/package/lists.json"},
+      {"name":"tree-sitter for Python","url":"https://github.com/tree-sitter/py-tree-sitter"},
+      {"name":"AgileX Bunker code","url":"https://github.com/agilexrobotics/bunker_ros2/tree/f24f722b245eb1d2572c47d091fc847d9fd68cf4"},
+      {"name":"NASA JPL rover code","url":"https://github.com/nasa-jpl/osr-rover-code/tree/faa36b94af281d5cadaa15355fb0b9bc9d4709d9"},
+      {"name":"SO-101 arm code","url":"https://github.com/ros-physical-ai/ros2_so_arm/tree/e166df9d51f43b24da9b99047c6c51c306bda74f"}
+    ],
+    "folder": "desktop/composer",
+    "blocks": ["composer.intake","composer.parse-ros"],
+    "jobs": [],
+    "numbers": [
+      ["Your folder and branch","`desktop/composer`, branch `task/s3-read-code`"],
+      ["Parser (MIT)","`tree-sitter` 0.27.0, `tree-sitter-cpp` 0.23.4, `tree-sitter-python` 0.25.0"],
+      ["XML and YAML readers","`lxml` 6.2.1 (BSD-3-Clause), `PyYAML` 6.0.5 (MIT)"],
+      ["Safe XML reading","`resolve_entities=False` and `no_network=True`"],
+      ["Hash format","`sha256:` and 64 hex digits"],
+      ["Kinds of sources you need","`code_line`, `param_file` and `urdf_element`"],
+      ["Longest quote","400 characters, lines counted from 1"],
+      ["Check against our formats","`hive_common.pages.errors(source, \"hive.source/v1\")` returns an empty list"],
+      ["Kinds of facts","51, in the list `fact_kind`. A new word gets refused"],
+      ["Units","SI only: m, rad, s, rad/s, N*m"],
+      ["Robot 1: AgileX Bunker, C++","`f24f722b245eb1d2572c47d091fc847d9fd68cf4`, Apache-2.0"],
+      ["Bunker, all packages","2 packages, 2 publishers, 1 subscriber, 7 parameters"],
+      ["Bunker, speed topic","`/cmd_vel`, type `geometry_msgs/msg/Twist`, `bunker_messenger.hpp` lines 52 to 55"],
+      ["Bunker, unclear","`odom_topic_name_`, a variable, `bunker_messenger.hpp` line 47"],
+      ["Robot 2: NASA JPL rover, Python","`faa36b94af281d5cadaa15355fb0b9bc9d4709d9`, Apache-2.0"],
+      ["JPL rover, `ROS/osr_control`","9 publishers, 8 subscribers, 1 service client, 45 parameters"],
+      ["JPL rover, speed topic","`/cmd_vel`, type `geometry_msgs/msg/Twist`, `rover.py` lines 76 to 77"],
+      ["JPL rover, `osr_launch.py`","7 nodes. Line 105 renames `/cmd_vel` to `/cmd_vel_intuitive`"],
+      ["JPL rover, launch file, unclear","`enable_odometry` and `publish_transform`, launch arguments in lines 77 and 78"],
+      ["JPL rover, `roboclaw_params.yaml`","6 drive motors, `velocity_timeout` 2.0 s in line 5"],
+      ["Robot 3: SO-101 arm, body file","`e166df9d51f43b24da9b99047c6c51c306bda74f`, BSD-3-Clause"],
+      ["SO-101, `so_arm101_macro.xacro`","6 moving joints, 2 fixed. Skip the 6 joint tags without a type"],
+      ["SO-101, first joint","`${prefix}shoulder_pan_joint`, -1.91986 to 1.91986 rad, limits in line 540"]
+    ],
+    "check": [
+      "`uv run pytest desktop/composer` passes, and the basic tests pass without internet",
+      "All counts and names of the three robots match the numbers above",
+      "Every quote stands on the lines it names. Change one letter and the check fails",
+      "Two runs on the same code give exactly the same `facts.json`",
+      "The Bunker's commented-out `/light_control` isn't in the facts"
+    ],
+    "skip": [
+      "Running launch files or xacro. A locked sandbox does that later",
+      "AI that reads the unclear parts. That's a later part of the Composer",
+      "Reading PX4 settings in detail. You only save the file and the firmware version",
+      "Deciding what the robot can do. Later parts of the Composer work that out from your facts"
+    ]
+  },
+  {
+    "id": "s4", "who": "Allison Z.", "group": "software", "team": "software",
+    "title": "Memory of what the robots saw",
+    "goal": "Write the store that keeps every sighting and can answer: where's the red box, and who saw it?",
+    "steps": [
+      ["Save", "Add every sighting to one database and never change it.", [
+        "Do steps 1 and 5 of the setup guide",
+        "Your package `hive_world` is there with a first test. Check that `uv run pytest desktop/perception/world` passes",
+        "It's one SQLite file. The picture of the world is worked out from it, so you can always build it again"
+      ]],
+      ["Same box?", "Decide which sightings show the same box.", [
+        "Use the places and how sure each place is",
+        "If two or more boxes are within the limit and the size fits, match none and keep the question open"
+      ]],
+      ["Answer", "Find an object by its words, and say who saw it and when.", [
+        "More questions: where is a robot, how do things relate, what's new since change number 120?",
+        "Write the README with one example for each question"
+      ]],
+      ["Test scene", "One red box, five gray ones, one drone, one rover.", [
+        "The drone sees color, the rover doesn't",
+        "The red box has to stay red after the rover saw it in gray"
+      ]],
+      ["Speed", "Time the answers with 10,000 sightings in there.", [
+        "1,000 questions should take less than 2 s",
+        "Write the time into the README"
+      ]]
+    ],
+    "result": [
+      "The store with its tests",
+      "A README with one example for each question"
+    ],
+    "links": [
+      {"name":"Sighting format","path":"contracts/perception/observation.schema.json"},
+      {"name":"Object format","path":"contracts/perception/belief.schema.json"}
+    ],
+    "folder": "desktop/perception/world",
+    "blocks": ["perception.same-object","perception.world","perception.find","perception.questions"],
+    "jobs": [],
+    "numbers": [
+      ["Same object","places fit within the 99 % limit: squared distance, weighed by how sure each is, under 9.21"],
+      ["Found or unclear","the best one has to fit at least twice as well as the second"],
+      ["Boxes","127 mm, centers at least 0.65 m apart"],
+      ["Kept once seen","color, class and size"],
+      ["Place","counts from the newest robot that could see it"],
+      ["What a belief can be","observed, predicted, stale, contested or declared"]
+    ],
+    "check": [
+      "`uv run pytest desktop/perception/world` passes",
+      "Six real boxes seen 50 times each by two robots turn into six objects, no more and no fewer",
+      "\"Red box\" finds the right one, \"box\" says several fit, \"blue box\" says we looked everywhere and found none",
+      "A gray camera that claims a color is refused",
+      "Playing the log twice gives exactly the same world, and every answer says who saw it and how old it is"
+    ],
+    "skip": [
+      "Finding things in pictures. Aryan P. does that",
+      "The ROS program around the store, and the live map",
+      "Deleting an object. It can only become old or contested"
+    ]
+  },
+  {
+    "id": "s5", "who": "Quinlan B.", "group": "software", "team": "software",
+    "title": "Test the planner",
+    "goal": "Write 40 goals for the robots and a script that checks how well an AI plans them.",
+    "steps": [
+      ["First question", "Get your own campus key, ask one question. Steps 2 and 3 need no key.", [
+        "Do steps 1 and 5 of the setup guide",
+        "Your package `hive_planner_eval` is there with a first test. Check that `uv run pytest desktop/evals` passes",
+        "Off campus, turn on the VT VPN. Sign in at `llm.arc.vt.edu` with your VT account",
+        "Make a key under Settings, Account, API keys. It's free, and you only see it once",
+        "Put it into a file `.env` at the top of the repository. The two lines are under \"Numbers\"",
+        "The key is yours alone. Never share it, never commit it. Error 401 or 403? Wrong key or no VPN"
+      ]],
+      ["Goals", "Write 40 goals: clear ones, unclear ones and impossible ones.", [
+        "Add some questions that don't need a plan",
+        "For each, write the right kind of answer (plan, question, refusal, plain answer), what it needs and what it can't have"
+      ]],
+      ["Checker", "Write plain code that says if an answer is right or wrong.", [
+        "Does the answer fit the format? Are the steps complete, and in a possible order?",
+        "Is every step proved by a look?",
+        "Try it on `contracts/executive/examples/plan_draft--first-stage.json`, on good answers and on ones you broke"
+      ]],
+      ["Run it", "Try three campus models. The cluster is down January 11 to 15.", [
+        "Put it together in Inspect AI with a short prompt of your own that describes the robots",
+        "Inspect AI reads the `.env` file by itself"
+      ]],
+      ["Results", "Put the scores in one table.", [
+        "Name the model, the date and the number of runs",
+        "The table goes into the README"
+      ]]
+    ],
+    "result": [
+      "The goals and the checker, with tests",
+      "The table of results"
+    ],
+    "links": [
+      {"name":"Inspect AI","url":"https://github.com/UKGovernmentBEIS/inspect_ai"},
+      {"name":"Campus models","url":"https://docs.arc.vt.edu/ai/011_llm_api_arc_vt_edu.html"},
+      {"name":"Plan format","path":"contracts/executive/plan_draft.schema.json"}
+    ],
+    "folder": "desktop/evals/planner",
+    "blocks": ["models.planner-test"],
+    "jobs": [],
+    "numbers": [
+      ["First three models","DeepSeek-V4.1-Flash, GLM-5.3, gpt-oss-120b. Check their exact names on the day"],
+      ["File `.env`, line 1","`ARC_LLM_API_KEY=` and your key"],
+      ["File `.env`, line 2","`ARC_LLM_BASE_URL=https://llm-api.arc.vt.edu/api/v1/`"],
+      ["Model name in Inspect AI","for example `openai-api/arc-llm/gpt-oss-120b`"],
+      ["Settings","temperature 0.2, streamed, up to 16,000 tokens, stop after 3 minutes"],
+      ["At the same time","at most 4 calls, at most 2 to one model"],
+      ["Good enough","about 90 %. That's a first value, your table will show if it makes sense"],
+      ["A plan","at most 30 tasks, each with at least one check that proves it"]
+    ],
+    "check": [
+      "`uv run pytest desktop/evals` passes without a network and without a key",
+      "The checker accepts the example plan as the first part of a delivery, and catches every mistake you planted",
+      "\"Bring me the red box\" needs, in order: search, find, match gray to red, place mule, pick, load, carry, prove",
+      "Checking the saved answers a second time gives the same numbers",
+      "The table names model, date and number of runs"
+    ],
+    "skip": [
+      "Picking the model. I do that with your table",
+      "The Executive and its own prompt"
+    ]
+  },
+  {
+    "id": "s6", "who": "Vivian W.", "group": "software", "team": "software",
+    "title": "The robot's brain",
+    "goal": "Write the loop that takes one task, asks the AI model for each step, does it, and checks what happened.",
+    "steps": [
+      ["Take a task", "Take a task from the Executive, or turn it down and say why.", [
+        "Do steps 1 and 5 of the setup guide",
+        "Your package `hive_agent` is there with a first test. Check that `uv run pytest desktop/agent` passes",
+        "Read `goal`, `status`, `heartbeat` and `evidence` in `contracts/executive/`. Follow the rover in the example mission",
+        "Write every step into a journal before you do it, so nothing gets lost if the program dies"
+      ]],
+      ["The loop", "Look, ask the model, check the answer, do one step, look again.", [
+        "Get fresh facts before every question",
+        "A script plays the model and another one plays the robot. No key needed"
+      ]],
+      ["Report", "Tell the Executive about every step as it happens.", [
+        "It's a stream of numbered events, with a heartbeat",
+        "Build the `/v1/attempts` addresses from `contracts/executive/routes.json`: take, show, list and cancel a task"
+      ]],
+      ["Silent model", "Ask once more, then hold still and say so.", [
+        "After 90 s, report the step as slow. After 3 minutes, cancel the call",
+        "Ask the second time with fresh facts",
+        "Two calls never run at the same time"
+      ]],
+      ["Planted faults", "Break things on purpose and check that each one ends with its own reason.", [
+        "A grip that closes empty, a lost link, sensor data that is too old, a stop",
+        "A wrong answer from the model",
+        "Write the README: how to start it, how to script a model and a robot"
+      ]]
+    ],
+    "result": [
+      "The program with its tests",
+      "A README that says how to start it"
+    ],
+    "links": [
+      {"name":"Pydantic AI","url":"https://github.com/pydantic/pydantic-ai"},
+      {"name":"One whole mission as messages","path":"contracts/mission/mission.jsonl"}
+    ],
+    "folder": "desktop/agent",
+    "blocks": ["agent.accept","agent.snapshot","agent.decide","agent.see","agent.report","agent.quiet","agent.journal"],
+    "jobs": [],
+    "numbers": [
+      ["Addresses","127.0.0.1:8801 rover, 8802 mule, 8803 drone"],
+      ["Heartbeat","once a second. Missing for 3 s, the robot counts as silent and the mission is suspended"],
+      ["Model","slow after 90 s, silent after 3 minutes, one repeat"],
+      ["One answer","exactly one step from the list of allowed steps. Free text doesn't count"],
+      ["One task at a time","a second one is refused with the reason `busy`"],
+      ["Cancel","answered within 1 s"]
+    ],
+    "check": [
+      "`uv run pytest desktop/agent` passes without a key, a robot or a network",
+      "In the example mission the rover's agent sends the same kinds of messages in the same order",
+      "Every planted fault ends with the right `reason_code` from `contracts/executive/lists.json`, never free text",
+      "The same task sent twice runs once",
+      "Kill it mid-step and start it again: it keeps still and says it doesn't know how the step ended"
+    ],
+    "skip": [
+      "A real model, or a prompt for it",
+      "Real driving, flying and gripping",
+      "The Executive on the other side. The example mission plays it"
+    ]
+  },
+  {
+    "id": "s7", "who": "Thomas B.", "group": "software", "team": "software",
+    "title": "Bridge to the drone",
+    "goal": "Write the program that flies the drone for Hive: it checks each command, keeps the drone inside the limits and stops it safely.",
+    "steps": [
+      ["Connect", "Get PX4 flying in the simulator, then connect to it from Python.", [
+        "Do steps 1, 5, 6 and 7 of the setup guide, about 20 GB of disk. On Windows, do it all inside Ubuntu (WSL)",
+        "The package is already in `desktop/gateway/drone`. Check it with `uv run pytest desktop/gateway/drone`",
+        "Use `mavsdk` 4.7.0. Guides with `from mavsdk import System` are for the old version and won't work",
+        "Start it with `Configuration.create_manual(245, 190, True)`, so our heartbeat goes out from the first second",
+        "Print height, flight mode and battery to see that it works"
+      ]],
+      ["Show the state", "Serve what you know about the drone as a live stream the app can read.", [
+        "Build it with FastAPI on port 8813, as server-sent events named `state`",
+        "Fill in the page `gateway_state`. The example `gateway_state--drone.json` shows a full one",
+        "PX4 counts right and down as positive, our pages left and up. Flip y, z and the heading in one single place",
+        "Leave out what you don't know. In the simulator the clock state is `sim`"
+      ]],
+      ["Check before flight", "Read the drone's safety settings and refuse to fly if one is wrong.", [
+        "Compare with the settings under Numbers and name each one that's off. Only read, never write a setting",
+        "Also refuse when a fence is loaded, the pilot's radio is bad or the kill switch is on",
+        "Load a setting at start: `PX4_PARAM_NAV_DLL_ACT=3 make px4_sitl gz_x500_vision`. It stays after a restart",
+        "The simulator has no pilot radio. Let a test script play it with `RC_CHANNELS_OVERRIDE`, 20 times a second",
+        "PX4 ignores that radio until you load the radio channels under Numbers. Keep the sticks in the middle"
+      ]],
+      ["Fly", "Take off, go to a point, hold and land with position targets.", [
+        "Send targets from your own loop with `MavlinkDirect`. The Offboard plugin repeats old targets by itself",
+        "Start the targets first, then switch to Offboard (the mode where PX4 follows us), then arm and climb",
+        "To hold, keep sending the present position. Never use PX4's Hold mode or its own Takeoff",
+        "Take off and go to a point only while the brain keeps renewing its permit. If it runs out, hold, and land after 120 s"
+      ]],
+      ["Keep the limits", "Slow down every move and refuse targets outside the flight box.", [
+        "Each time you send the target, 20 times a second, move it at most 4 cm across and 2 cm up or down. That's the speed cap",
+        "Refuse a point outside the box with `outside_flight_box` and one plain sentence",
+        "Refuse a move if the drone's position has jumped since the sender read it (`reset_counter`)"
+      ]],
+      ["Stop and re-arm", "After a stop, block everything until a person re-arms the drone.", [
+        "Blocked is called latched. Your program also starts latched, and a stop is never refused",
+        "In the air, hold the spot and land 120 s after the first stop. Below 0.5 m, land right away",
+        "The example drone has no height sensor, so use the estimated height there",
+        "On the ground, switch the motors off. If the pilot takes over, stop your targets and leave the flight mode alone",
+        "Re-arm only on the ground, with a good link, the kill switch off and a person's name"
+      ]],
+      ["Lose the link", "Cut the connection in a test and check that the drone lands by itself.", [
+        "Ask PX4 for its time with `TIMESYNC` 10 times a second. The replies show that both directions work",
+        "PX4 sends time requests too. Don't answer those",
+        "No reply for 0.7 s: stop the targets and latch with `link_lost`. PX4 then lands on its own",
+        "When the link is back, let the landing finish and don't touch the flight mode",
+        "Put a small relay script between your program and PX4, so your test can cut one or both directions"
+      ]]
+    ],
+    "result": [
+      "The program in `desktop/gateway/drone`, with its tests",
+      "A script that plays the robot's brain: take off, fly to a point, land",
+      "A README with the start command and what the simulator showed"
+    ],
+    "links": [
+      {"name":"MAVSDK for Python, first flight","url":"https://mavsdk.mavlink.io/main/en/python/quickstart.html"},
+      {"name":"MavlinkDirect in Python","url":"https://mavsdk.mavlink.io/main/en/python/mavlink_direct.html"},
+      {"name":"PX4 Offboard mode","url":"https://docs.px4.io/v1.18/en/flight_modes/offboard.html"},
+      {"name":"Web addresses","path":"contracts/gateway/routes.json"},
+      {"name":"Flight command format","path":"contracts/gateway/flight_command.schema.json"},
+      {"name":"State format","path":"contracts/gateway/gateway_state.schema.json"},
+      {"name":"FastAPI","url":"https://github.com/fastapi/fastapi"}
+    ],
+    "folder": "desktop/gateway/drone",
+    "blocks": ["network.drone-link","drone.takes"],
+    "jobs": [],
+    "numbers": [
+      ["Your folder and branch","`desktop/gateway/drone`, branch `task/s7-drone-bridge`"],
+      ["Versions","Python 3.12, `mavsdk` 4.7.0, PX4 v1.18.0, FastAPI 0.168.4, Uvicorn 0.58.0"],
+      ["Start the simulator","`make px4_sitl gz_x500_vision` in `~/PX4-Autopilot`"],
+      ["Your address","`127.0.0.1:8813`"],
+      ["For the app","`POST /api/gw/drone-01/stop`, `POST /api/gw/drone-01/rearm`, `GET /api/gw/drone-01/params`"],
+      ["For the drone's brain","`PUT /v1/permit`, `POST /v1/flight`, `GET /v1/feed`"],
+      ["Drone in the simulator","`udpin://127.0.0.1:14540`"],
+      ["Real drone, later","`udpout://10.42.0.13:14550`"],
+      ["Position targets","20 times a second"],
+      ["Speed cap","0.8 m/s across, 0.4 m/s up or down (our guess)"],
+      ["Flight box","0.5 m from the walls, 0.75 m under the ceiling, at least 0.5 m up (our guess)"],
+      ["Permit","ends 3 s after the last renewal"],
+      ["Longest hold","120 s, then land on the spot"],
+      ["Link from the drone","late after 0.3 s, lost after 1.0 s, good again after 2.0 s without a gap (our guess)"],
+      ["No time reply","targets stop after 0.7 s (our guess)"],
+      ["State goes out","once a second and at every change, 5 times a second while the motors are armed"],
+      ["Settings, targets and desktop","`COM_OF_LOSS_T` 1.0, `COM_OBL_RC_ACT` 4, `COM_DL_LOSS_T` 5, `NAV_DLL_ACT` 3, `COM_DLL_EXCEPT` 0"],
+      ["Settings, pilot's radio","`COM_RC_LOSS_T` 0.5, `NAV_RCL_ACT` 3, `COM_RCL_EXCEPT` 0, `COM_RC_IN_MODE` 0"],
+      ["Settings, the rest","`COM_HOME_EN` 0, `GF_ACTION` 5, `COM_LOW_BAT_ACT` 2"],
+      ["Settings that keep factory values","`COM_FAIL_ACT_T` 5, `CP_DIST` -1, `CBRK_FLIGHTTERM` 121212, `MAN_OVERRIDE_SPD` above 0"],
+      ["Position in the simulator","`EKF2_EV_CTRL` 11, `EKF2_HGT_REF` 3, `SYS_HAS_GPS` 0, `EKF2_GPS_CTRL` 0, `SYS_HAS_MAG` 0"],
+      ["Radio channels, simulator only","`RC_CHAN_CNT` 8, `RC_MAP_ROLL` 1, `RC_MAP_PITCH` 2, `RC_MAP_THROTTLE` 3, `RC_MAP_YAW` 4 (our guess)"],
+      ["Kill switch, simulator only","`RC_MAP_KILL_SW` 5 (our guess)"]
+    ],
+    "check": [
+      "One script takes off, flies to a point and lands in the simulator, and never goes over the speed cap",
+      "With PX4's factory settings it refuses to take off and names the settings that are wrong",
+      "After a stop in the air the drone holds, lands after 120 s, and ignores commands until someone re-arms it",
+      "Kill your program in flight, or cut the link, and the drone lands and switches its motors off",
+      "`uv run pytest desktop/gateway/drone` passes, and every state you send fits the page `gateway_state`"
+    ],
+    "wait": [
+      "Austin writes the drone's settings file. Until it's there, use the values under Numbers",
+      "Vivian writes the brain that will send your commands. Until then your own script plays it",
+      "We get the arena's size by January 19. Keep the flight box in one settings file and make up a room for now"
+    ],
+    "skip": [
+      "Camera pictures and ROS 2 topics. We add those after January 19",
+      "The bridge to the rover and the mule. Adam E. writes that one",
+      "Our own drone model with its cameras. I'm building it. Use the example drone",
+      "Flying by hand from the app and the calibration steps. Those come later"
+    ]
+  },
+  {
+    "id": "s8", "who": "Aryan P.", "group": "software", "team": "software",
+    "title": "Find the red box",
+    "goal": "Write three simple filters without AI: red box, blue landing pad, box shapes.",
+    "steps": [
+      ["Test pictures", "Write a generator that makes pictures with a known answer.", [
+        "Do steps 1 and 5 of the setup guide",
+        "Your package `hive_filters` is there with a first test. Check that `uv run pytest desktop/perception/filters` passes",
+        "Boxes at random places, bright and dim light, shadow, blur, a box cut by the edge",
+        "Make LiDAR point clouds the same way"
+      ]],
+      ["Red", "Find the red patches in the drone's picture.", [
+        "Give the outline of each patch and say how sure it is",
+        "In warm light gray can look red, so check the saturation too"
+      ]],
+      ["Blue pad", "Find the middle of the landing pad.", [
+        "Say which way it's turned",
+        "The pad is strong blue with a white ring and an H"
+      ]],
+      ["Box shapes", "Find box-sized shapes in the rover's LiDAR points.", [
+        "Remove the floor, group the points, fit a box to each group",
+        "One cloud is thin, so join several before you group"
+      ]],
+      ["Hit rate", "Count the hits and misses of each filter.", [
+        "Give each filter a settings file and its card, like `filter_card--red_patch.json` in `contracts/perception/examples`",
+        "A filter that can't know the answer says \"unknown\" and why, never \"nothing there\"",
+        "Write the README with a picture of each filter at work and its hit rate"
+      ]]
+    ],
+    "result": [
+      "Three filters with tests. Each result fits `contracts/perception/observation.schema.json`",
+      "A README with one picture for each filter"
+    ],
+    "links": [
+      {"name":"OpenCV color example","url":"https://github.com/opencv/opencv/blob/4.x/doc/tutorials/imgproc/threshold_inRange/threshold_inRange.markdown"},
+      {"name":"Open3D","url":"https://github.com/isl-org/Open3D"}
+    ],
+    "folder": "desktop/perception/filters",
+    "blocks": ["perception.red-gate","perception.plain-filters"],
+    "jobs": [],
+    "numbers": [
+      ["Red in OpenCV","the hue scale goes from 0 to 179, and red lies at both ends"],
+      ["Pad","1.0 × 1.0 m, white ring and H with lines of 80 mm or more"],
+      ["Box","cube of 127 mm. The smallest that counts in a color picture is 12 pixels wide"],
+      ["Speed","5 color pictures a second, 848 × 480 or 728 × 544 pixels, so under 100 ms for each on your laptop"],
+      ["LiDAR","about 12 clouds a second"]
+    ],
+    "check": [
+      "`uv run pytest desktop/perception/filters` passes",
+      "In 500 pictures it finds every red box that's fully visible, and never calls a gray box red",
+      "It finds the pad in every picture that shows it whole, with its middle within 5 cm",
+      "In every generated cloud each box gives exactly one group, and its sides are right within 2 cm",
+      "A gray picture gives \"unknown: this sensor cannot see color\""
+    ],
+    "skip": [
+      "AI models. They come after the first demo",
+      "Limits tuned to our real camera. We measure them in the lab, so keep them in the settings file",
+      "The ROS program around the filters"
+    ]
+  },
+  {
+    "id": "s9", "who": "Bhavya D.", "group": "software", "team": "software",
+    "title": "Simulations",
+    "goal": "Build the demo room and all three robots on my laptop, so our code can practice the mission before the real robots exist.",
+    "steps": [
+      ["Set up", "Install the tools and start two ready-made robots to see that everything works.", [
+        "Windows: run `wsl --install -d Ubuntu-24.04`, then `tools/setup-ros.sh` in Ubuntu. Don't work under `/mnt/c`",
+        "Get the `jazzy` branch of `rosbot_ros` and build it the way its README says",
+        "Run `ros2 launch rosbot_gazebo simulation.yaml robot_model:=rosbot_xl configuration:=manipulation`, then drive it",
+        "Get PX4 v1.18.0 with the commands in part 7 of the setup guide. Plan an hour and 10 GB of disk space",
+        "In the PX4 folder, run `make px4_sitl gz_x500_depth`. That starts the example drone with a depth camera"
+      ]],
+      ["The arena", "Build the demo room by January 9, because every robot needs it.", [
+        "Build the floor, the walls, the home square, the blue landing pad, one red box and five gray boxes",
+        "Let a seed number decide where the boxes go, so the same number always gives the same room",
+        "Paint the gray boxes so a gray camera sees them exactly as bright as the red one",
+        "Keep all boxes and the rover's parking spot inside one view of the drone",
+        "Write a test that builds 200 rooms and checks every distance"
+      ]],
+      ["The mule", "Describe the mule in one file in `robots/mule/`, shared with the real mule, then drive it.", [
+        "Put in the frame, four wheels, deck, 2D LiDAR and motion sensor. Mark every size we still have to measure",
+        "Run `diff_drive_controller` at 100 Hz. Enter braking as negative numbers, because Jazzy rejects positive ones",
+        "Let one launch switch, `sim`, pick simulation or real robot. Only the motor plug-in changes",
+        "Drive a square through `/mule_01/autonomous/cmd_vel`, then let Nav2's `collision_monitor` stop it at a wall",
+        "Add errors to the wheel odometry. Our programs never get the simulator's perfect positions"
+      ]],
+      ["The rover", "Describe the base, arm, gripper and sensors in one file, then move every part.", [
+        "Put sizes that aren't final at the top as named values, so each change happens in one place",
+        "Add controllers for the four wheels, the joints J1 to J4 and the gripper",
+        "Add the 3D LiDAR, leaning 45° forward, and the gray wrist camera",
+        "When commands end, the wheels stop and the arm holds its place"
+      ]],
+      ["Pick up a box", "Write one script that lifts a box off the floor and sets it on a deck.", [
+        "Plan the arm's motion with MoveIt 2. The script already knows where the box is",
+        "Let a small helper hold the box in the gripper, because Gazebo can't judge a grip",
+        "Start with a plain deck at 217.9 mm, then set the box on the mule",
+        "Try five random places in reach, then let the rover drive to the box first",
+        "Record a short video of one pick"
+      ]],
+      ["The drone", "Fly a model of our drone with the real PX4 code and land it on the blue pad.", [
+        "Give the example our size and weight, a front camera for color and depth, and a fixed color camera looking down",
+        "Copy the odometry plug-in from `x500_vision`. Our drone flies without GPS and `x500_depth` doesn't have it",
+        "Script one flight with MAVSDK: up to 2.25 m, hover 20 seconds, 1 m to the side, back, land on the pad",
+        "Send a heartbeat once a second from the script. PX4 only takes off while a ground station is connected",
+        "Fly a search pattern over the boxes and record a short video"
+      ]],
+      ["One goal through it all", "Start all robots with one command, then bring the red box home from one typed goal.", [
+        "Write one launch file for the arena and all three robots, with a window and without one",
+        "Plug in the gateways, agents, Executive and app as they get ready. They stay the same as for the real robots",
+        "Only three things may exist just for the simulation: the grip helper, the scorer and the launch switch",
+        "Type the goal, approve the plan once and watch the red box reach the home square",
+        "Write a README with the one command, what should happen, camera pictures and what the simulation can't show"
+      ]]
+    ],
+    "result": [
+      "The arena, mule, rover and drone, all started with one command",
+      "One description file each for the mule and the rover that the real robots use too",
+      "Tests that pass, and a README anyone can follow",
+      "Two short videos in my pull request, one pick and one flight, as `.mp4` up to 10 MB each"
+    ],
+    "links": [
+      {"name":"List of topics","path":"contracts/gateway/topics.json"},
+      {"name":"About the simulation folder","path":"sim/README.md"},
+      {"name":"ROSbot simulation, `jazzy` branch","url":"https://github.com/husarion/rosbot_ros/tree/jazzy"},
+      {"name":"ROS 2 controllers","url":"https://github.com/ros-controls/ros2_controllers"},
+      {"name":"Simulated motors, `gz_ros2_control`","url":"https://github.com/ros-controls/gz_ros2_control"},
+      {"name":"PX4 v1.18.0","url":"https://github.com/PX4/PX4-Autopilot/tree/v1.18.0"},
+      {"name":"PX4 in Gazebo","url":"https://docs.px4.io/main/en/sim_gazebo_gz/"},
+      {"name":"MAVSDK for Python, first flight","url":"https://mavsdk.mavlink.io/main/en/python/quickstart.html"}
+    ],
+    "folder": "sim",
+    "blocks": ["twin.arena","twin.mule","twin.rover","twin.drone","twin.run"],
+    "jobs": ["mule/mule-sw-urdf","mule/mule-sw-twin","rover/rover-sw-urdf"],
+    "numbers": [
+      ["Boxes","one red and five gray cubes of 127 mm"],
+      ["Box distances","centers at least 0.65 m apart, boxes at least 0.5 m from walls and other things"],
+      ["Never in a line","no three boxes in one line within 0.10 m with gaps that are equal within 0.10 m"],
+      ["Room","walls within about 4 m of the search area, home square 2.0 m on each side"],
+      ["Landing pad","1.0 × 1.0 m, strong blue, white ring and H with 80 mm strokes, center at least 1.5 m from the home square"],
+      ["Package names","`hive_sim_arena` with the mule in it, `hive_sim_rover`, `hive_sim_drone`"],
+      ["Wheel controller","100 Hz, stops 0.5 s after the last command"],
+      ["Mule sizes","wheel radius 96.5 mm, wheels 571.5 mm apart left to right and 355.6 mm front to rear, deck at 217.9 mm"],
+      ["Mule speed","0.4 m/s and 1.0 rad/s. Speeds up with 0.5 m/s² and 1.5 rad/s², brakes with 1.0 m/s² and 1.5 rad/s² (our guess)"],
+      ["Mule turning factor","start with 1.34 like the ROSbot, we measure the real one later"],
+      ["Mule sensors","LiDAR 10 turns a second, wheels and motion sensor 50 times a second"],
+      ["Rover base","160 mm between front and rear wheels, wheels 101.6 mm in diameter, frame about 0.55 m wide"],
+      ["Rover speed","0.3 m/s and 0.75 rad/s, our guess"],
+      ["Rover arm","J2 to J3 175 mm, J3 to J4 250 mm, J2 to the wrist flange 411 mm at most"],
+      ["Shoulder of the arm","J2 sits 20 mm in front of the J1 axis and 240 mm above the floor"],
+      ["Gripper","opens from 107 to 147 mm, middle of the grip 120 mm from the wrist flange"],
+      ["Middle of the box from the J1 axis","363 mm for a box on the floor, 342 mm for a box on the deck"],
+      ["Rover sensors","LiDAR about 12 clouds a second, gray camera 640 × 400 with 10 pictures a second"],
+      ["Drone","motors 438 mm apart side by side, about 620 mm across, about 2.8 kg with the gimbal"],
+      ["Drone cameras","Front 848 × 480, looks 30° down, down camera 728 × 544, both 5 a second. Depth 424 × 240, once a second"],
+      ["Drone top speed","0.8 m/s to the side, 0.4 m/s up and down, our guess. PX4's own limits are 1.0 and 0.5 m/s"],
+      ["Flight script","`mavsdk` 4.7.0 like Thomas, address `udpin://0.0.0.0:14540`. Older guides don't fit this version"],
+      ["PX4 flight modes we never use","Hold and Return. Stopping MAVSDK's Offboard mode switches to Hold, so land instead"],
+      ["ROS domains and names","rover 11 `/rover_01`, mule 12 `/mule_01`, drone 13 `/drone_01`, our own programs 42"]
+    ],
+    "check": [
+      "One command starts the arena and all three robots, also on a second laptop, with a window and without one",
+      "`tools/test-ros.sh` ends with `0 errors, 0 failures`, and 200 rooms keep all distances with no boxes in a line",
+      "Red and gray boxes look equally bright to a gray camera, and all topics match the list in name, type and rate",
+      "Wheels stand still 0.5 s after the last command, the arm holds, and 5 picks out of 5 end on the deck",
+      "The drone hovers 20 s within 0.2 m of 2.25 m, sees the pad in its down camera and lands on it 5 times out of 5"
+    ],
+    "wait": [
+      "CAD from Nischay R., Sungwoo C., John, Alex B. and Benjamin D.: use our numbers here until January 18",
+      "PX4 settings from Austin T.: fly with the example's own settings, then load `hive.params` at every start",
+      "Adam E.'s and Thomas B.'s gateways, Vivian W.'s agent: use my own scripts first. The typed goal can come after January 19"
+    ],
+    "skip": [
+      "How well a camera sees, a gripper grips or the Wi-Fi works. We test that on the real robots",
+      "The PX4 settings are Austin T.'s, the program that flies the real drone is Thomas B.'s",
+      "Finding the red box in a picture. That's Aryan P.'s",
+      "Pretty shapes. Plain boxes and cylinders are fine until the real CAD is in"
+    ]
+  },
+  {
+    "id": "s10", "who": "Bhavya D.", "group": "software", "team": "software",
+    "title": "Models page",
+    "goal": "Finish the page where a person picks one AI model for each job, and get the campus models, the judges and the code readers working behind it.",
+    "steps": [
+      ["Keys", "Get both keys working without the page or the code ever showing them.", [
+        "Keep the campus key in `~/.config/hive/arc.env`, readable only by me. Making a new key cancels the old one",
+        "Off campus, turn on the VT VPN first. The campus models refuse every call from outside",
+        "Do the same for the HokieAI key, and copy the Endpoint URL that HokieAI shows for my API project",
+        "Give each program its own private copy at start with systemd `LoadCredential`. Never put a key in code or a chat",
+        "Let three pretend robots and the planner ask at once. Nobody should get error 429, which means too many calls"
+      ]],
+      ["Pick a model per job", "Give every candidate the same test, then choose one model for each job myself.", [
+        "Make the nine small campus calls listed under the numbers before January 11",
+        "Write a small first test for each job, with questions, right answers and a score",
+        "Fill in the campus address on the page and list the campus models first, so nobody has to look them up",
+        "Write every candidate's score, cost and license into one table. Pick one model and press Test",
+        "Repeat the 3 fixed test steps at every session start. If they fail, the robots hold and the page shows \"degraded\""
+      ]],
+      ["Decide and look", "Get one campus model to read the pictures and pick the robot's next step.", [
+        "Start with `DeepSeek-V4.1-Flash-thinking-max` for the rover and the mule, and `DeepSeek-V4.1-Flash` for the drone",
+        "Write the prompt, send a made-up robot situation with two pictures, stream the answer and time it",
+        "Accept exactly one allowed step as the answer, and check it against the robot's limits in code",
+        "Show a step as slow after 90 seconds and cancel it after 3 minutes, counted on our own clock",
+        "If it stays silent, the robot's brain asks once more and then holds. No other model steps in"
+      ]],
+      ["The two judges", "Add two models that can say no but can never prove that something worked.", [
+        "Write one yes or no question each for grasp, release, placing and done, like \"Is the gripper holding a box?\"",
+        "Send it with fresh pictures to d3-mini. After the first no the robot looks again, a second no blocks",
+        "Try d3-mini on 10 photos I label myself, 5 where it worked and 5 where it didn't",
+        "Ask GPT-6 Sol last, after the sensors and d3-mini, if anything speaks against \"done\". The drone lands before that",
+        "A yes or a missing answer never counts as proof. Only the sensors prove a step"
+      ]],
+      ["Readers for robot code", "Let one model read what's unclear in a robot's code and a second one check it.", [
+        "Scan the code for passwords and keys with Betterleaks. Hide every value it finds before any model sees the code",
+        "Let DeepSeek-V4.1-Flash read one package at a time, but only the spots that Aarya's program marks as unclear",
+        "Drop every fact whose quote isn't on the lines it names. GLM-5.3 checks the rest. If they disagree, a person decides",
+        "Draft the robot's prompt from the checked facts only, and let a person approve it",
+        "Run it twice on the AgileX Bunker code, one of Aarya's three test robots, and compare the facts"
+      ]],
+      ["Vision models, later", "Only prepare these now, because the vision models come after the demo.", [
+        "For the demo, plain filters find the red box, the landing pad and box shapes. Aryan writes those",
+        "Write a card each for OmDet-Turbo and SAM 2.1-small: what it can and can't claim. Gray pictures never prove a color",
+        "Keep Gemini off until the people in the lab have agreed. Test that a call without consent is refused",
+        "Write the code that turns Gemini's points into pixels. They come as y first, then x, from 0 to 1000",
+        "When we get to MapAnything, load its Apache weights. The default ones are non-commercial"
+      ]]
+    ],
+    "result": [
+      "A Models page where every job we need now has one tested model",
+      "Two judges that can only say no, with their questions and first scores",
+      "Code readers that give a quote for every fact about a robot",
+      "Cards and a consent lock for the vision models, ready for after the demo"
+    ],
+    "links": [
+      {"name":"Campus models and their limits","url":"https://docs.arc.vt.edu/ai/011_llm_api_arc_vt_edu.html"},
+      {"name":"Make or check your campus key","url":"https://llm.arc.vt.edu"},
+      {"name":"HokieAI","url":"https://ai.vt.edu/tools/hokieai.html"},
+      {"name":"Inspect AI","url":"https://github.com/UKGovernmentBEIS/inspect_ai"},
+      {"name":"Pydantic AI","url":"https://github.com/pydantic/pydantic-ai"},
+      {"name":"Betterleaks","url":"https://github.com/betterleaks/betterleaks"},
+      {"name":"Notes on every model block","path":"docs/notes/software/models.md"},
+      {"name":"What the page stores for each job","path":"contracts/executive/model_slot.schema.json"},
+      {"name":"Rover example for the deciding model","path":"contracts/executive/examples/model_call--rover-picks.json"},
+      {"name":"Card format for a vision filter","path":"contracts/perception/filter_card.schema.json"}
+    ],
+    "folder": "desktop/executive",
+    "blocks": ["models.keys","models.choose","models.decide","models.veto","models.done-judge","models.composer","models.resident","models.on-demand"],
+    "jobs": [],
+    "numbers": [
+      ["Campus address","`https://llm-api.arc.vt.edu/api/v1`"],
+      ["Campus limit on calls","20 at once for one person, 10 on one model, 4 on d3-mini"],
+      ["Our limit for each program","4 at once, 2 on one model, 1 on d3-mini. Four programs share my key"],
+      ["The nine small calls, 1 to 5","model list, speed, pictures, the same question again, a long answer"],
+      ["The nine small calls, 6 to 9","a second turn, the other address, d3-mini, Pydantic AI"],
+      ["One answer","slow after 90 seconds, canceled after 3 minutes, up to 16,000 tokens, streamed"],
+      ["GLM-5.3","waits up to 9 minutes in the campus queue, so give the code checker more than 3 minutes"],
+      ["d3-mini name","`decision.vllm-sr/d3-mini`"],
+      ["d3-mini request","up to 8 pictures and 8 MiB, sent to `/api/v1/systemone`. Four large photos fit"],
+      ["d3-mini score, 0 to 1","no below 0.2, no objection from 0.7. Our guess until about 50 labeled photos per check"],
+      ["HokieAI allowance","about $15 a month for me, not confirmed. Chat and API share one limit"],
+      ["Campus computers closed","January 11 to 15, the models probably too. Plan no campus calls on those days"],
+      ["Full model test","about 540 items, 3 repeats each. It comes after my small first test"]
+    ],
+    "check": [
+      "The Test button passes for the robot, judge, planner and Composer jobs, with the real services",
+      "The page shows if a key is there, and a search of the repository finds no key",
+      "A made-up robot situation with two pictures gives one allowed step, and the time it took is written down",
+      "Ten labeled photos have a d3-mini score, and GPT-6 Sol answers one question with two pictures",
+      "Two runs on the same robot code give the same facts, each with a quote that's really there"
+    ],
+    "wait": [
+      "Quinlan's score table settles the planner job. Until then `DeepSeek-V4.1-Flash` stays in it",
+      "Vivian's robot brain and Aarya's list of unclear spots: use the rover example and a short list I write by hand",
+      "The big vision tests wait until our professor opens a project on the campus cluster"
+    ],
+    "skip": [
+      "Writing the 40 planner goals and the script that scores them. Quinlan does that",
+      "Finding things in pictures without AI, that's Aryan. Reading robot code without AI, that's Aarya",
+      "The loop around the model, the second try and the hold. Vivian writes the robot's brain",
+      "A backup model. We don't have any. When a model fails, the robots hold and a person decides"
+    ]
+  }
+]

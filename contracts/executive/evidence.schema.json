@@ -1,0 +1,90 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.evidence/v1",
+ "title": "One piece of evidence",
+ "description": "What a verdict rests on: a stored observation, one reading of a robot's own state, or an answer of shared perception over many looks. Exactly one of the three. The picture is fetched by the observation's id.",
+ "x-from": [
+  "perception.questions"
+ ],
+ "x-to": [
+  "executive.verify",
+  "agent.prove"
+ ],
+ "x-carrier": "inside a proof",
+ "x-label": "draft",
+ "x-src": "06-instance-agent/tracks/T8-proof.md:91",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "robot_id",
+  "sensor",
+  "captured_at"
+ ],
+ "properties": {
+  "observation_id": {
+   "type": "string",
+   "pattern": "^o[0-9]+$",
+   "description": "The stored observation.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:59"
+  },
+  "state_read": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9_.]*$",
+   "description": "The reading, as named in the gateway's feed, for example gripper.gap_m.",
+   "x-label": "proposed",
+   "x-why": "Gripper, speed and landed state come from the gateway's feed and get no observation number."
+  },
+  "world_answer": {
+   "type": "string",
+   "pattern": "^[a-z_]+@[0-9]+$",
+   "description": "An answer of shared perception that rests on many looks and has no observation number: the service and the state of the store it was read at, for example coverage@412.",
+   "x-label": "proposed",
+   "x-why": "The check \"mapped\" rests on the coverage of the map. Without this field its proof could name no evidence."
+  },
+  "robot_id": {
+   "type": "string",
+   "pattern": "^[a-z]+-[0-9]{2}$",
+   "description": "Whose sensor it was.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:23"
+  },
+  "sensor": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9_.]*$",
+   "description": "The sensor, as named in the robot's package.",
+   "x-label": "decided",
+   "x-src": "CLAUDE.md, the idea: Shared perception"
+  },
+  "captured_at": {
+   "type": "number",
+   "minimum": 1600000000,
+   "description": "When the sensor took it, not when it arrived.",
+   "x-label": "decided",
+   "x-src": "CLAUDE.md, the idea: Shared perception"
+  },
+  "has_picture": {
+   "type": "boolean",
+   "description": "True when a picture is kept for it.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/report.md:501"
+  }
+ },
+ "oneOf": [
+  {
+   "required": [
+    "observation_id"
+   ]
+  },
+  {
+   "required": [
+    "state_read"
+   ]
+  },
+  {
+   "required": [
+    "world_answer"
+   ]
+  }
+ ]
+}

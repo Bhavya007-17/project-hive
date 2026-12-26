@@ -1,0 +1,22 @@
+{
+ "schema": "hive.gap_report/v1",
+ "robot_id": "rover-01",
+ "version": 1,
+ "gaps": [
+  {
+   "id": "rover_stop",
+   "kind": "calibration_required",
+   "about": "base.stop_distance",
+   "text": "The code does not say how far the rover rolls after a stop.",
+   "blocks": "nothing"
+  },
+  {
+   "id": "base_timeout",
+   "kind": "unsafe_setting",
+   "about": "base.command_timeout",
+   "text": "The command timeout of the base is off.",
+   "blocks": "all_motion",
+   "closed_by": "robot_owner"
+  }
+ ]
+}

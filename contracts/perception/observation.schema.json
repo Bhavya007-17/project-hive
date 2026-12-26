@@ -1,0 +1,593 @@
+{
+ "$id": "https://hive.local/hive.observation/v1",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "One observation",
+ "description": "What one filter saw in one piece of sensor data. The world store adds the number and the time, writes it once and never changes it.",
+ "x-from": [
+  "perception.observation",
+  "perception.world"
+ ],
+ "x-to": [
+  "perception.world",
+  "perception.live-map",
+  "perception.record"
+ ],
+ "x-carrier": "ROS 2 service /hive/world/observe, as JSON text; then one row in world.sqlite of the mission folder; accepted ones go out again on /hive/world/observations",
+ "x-label": "decided",
+ "x-src": "05-shared-perception/report.md:885-900",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "schema": {
+   "const": "hive.observation/v1",
+   "description": "Name and version of this format.",
+   "x-label": "proposed",
+   "x-why": "Every message starts with its name."
+  },
+  "observation_id": {
+   "type": "string",
+   "description": "Its place in the mission's log. The store gives it; a filter leaves it out.",
+   "pattern": "^o[0-9]+$",
+   "x-label": "proposed",
+   "x-why": "The shared pages name it so."
+  },
+  "kind": {
+   "type": "string",
+   "description": "What sort of thing it says.",
+   "x-list": "perception:observation_kind",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:889"
+  },
+  "subject": {
+   "type": "string",
+   "description": "Name of the object, robot or surface, when the filter knows it. For an absence: the thing that was not seen, or the surface or zone that was found empty.",
+   "pattern": "^[a-z][a-z0-9_-]*([./][a-z][a-z0-9_]*)?$",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:889"
+  },
+  "track": {
+   "type": "string",
+   "description": "The filter's own name for what it saw. Shared perception ties it to an object later.",
+   "pattern": "^[a-z][a-z0-9_]*:[0-9]+$",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:889"
+  },
+  "property": {
+   "type": "string",
+   "description": "Which property the value is about.",
+   "x-list": "perception:property",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:889"
+  },
+  "value": {
+   "type": "string",
+   "description": "The word for that property, for example red. A pose or a size has its own field.",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:889"
+  },
+  "relation": {
+   "type": "string",
+   "description": "How the subject relates to the other thing.",
+   "x-list": "perception:relation",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:889"
+  },
+  "other": {
+   "type": "string",
+   "description": "The other thing of the relation.",
+   "pattern": "^[a-z][a-z0-9_-]*([./][a-z][a-z0-9_]*)?$",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:889"
+  },
+  "pose": {
+   "$ref": "/hive.pose/v1",
+   "description": "Where it is, with its error.",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:889"
+  },
+  "size": {
+   "$ref": "#/$defs/size",
+   "description": "How large it is.",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:889"
+  },
+  "score": {
+   "type": "number",
+   "description": "The filter's own score. It is not a probability.",
+   "minimum": 0,
+   "maximum": 1,
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:891"
+  },
+  "calibration_id": {
+   "type": "string",
+   "description": "Calibration record of this filter for this camera. Without one the observation is only a suggestion and proves nothing.",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:856"
+  },
+  "observer": {
+   "type": "string",
+   "description": "Robot whose sensor saw it.",
+   "pattern": "^[a-z]+-[0-9]{2}$",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:890"
+  },
+  "stream": {
+   "type": "string",
+   "description": "Stream name in that robot's package. The store checks there whether this sensor can see the property.",
+   "pattern": "^[a-z][a-z0-9_.]*$",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:890"
+  },
+  "filter": {
+   "$ref": "#/$defs/filter",
+   "description": "Which filter said it.",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:891"
+  },
+  "trigger": {
+   "type": "string",
+   "description": "Whether the filter runs all the time or was asked.",
+   "x-list": "perception:trigger",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:891"
+  },
+  "attempt_id": {
+   "type": "string",
+   "description": "The attempt that asked for the look.",
+   "pattern": "^m[0-9]+\\.r[0-9]+\\.t[0-9]+\\.a[0-9]+$",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:896"
+  },
+  "captured_at": {
+   "type": "number",
+   "description": "When the sensor took the data. A proof compares this with the end of the action.",
+   "exclusiveMinimum": 0,
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:893"
+  },
+  "stored_at": {
+   "type": "number",
+   "description": "When the store accepted it. \"What did Hive believe then\" uses it.",
+   "exclusiveMinimum": 0,
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:893"
+  },
+  "sensor_pose": {
+   "$ref": "#/$defs/sensor_pose",
+   "description": "Where the sensor was at that moment.",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:894"
+  },
+  "evidence": {
+   "$ref": "#/$defs/evidence",
+   "description": "The data it rests on. Only the place of a robot goes without it.",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:897"
+  },
+  "looked_at": {
+   "$ref": "#/$defs/looked_at",
+   "description": "Only for an absence: what was searched and how well.",
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:898"
+  }
+ },
+ "required": [
+  "schema",
+  "kind",
+  "observer",
+  "stream",
+  "filter",
+  "trigger",
+  "captured_at"
+ ],
+ "anyOf": [
+  {
+   "required": [
+    "subject"
+   ]
+  },
+  {
+   "required": [
+    "track"
+   ]
+  }
+ ],
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "attribute",
+      "description": "What sort of thing it says.",
+      "x-label": "decided",
+      "x-src": "05-shared-perception/report.md:889"
+     }
+    },
+    "x-note": "Only a condition on fields that are described above."
+   },
+   "then": {
+    "required": [
+     "property"
+    ],
+    "anyOf": [
+     {
+      "required": [
+       "value"
+      ]
+     },
+     {
+      "required": [
+       "size"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "relation",
+      "description": "What sort of thing it says.",
+      "x-label": "decided",
+      "x-src": "05-shared-perception/report.md:889"
+     }
+    },
+    "x-note": "Only a condition on fields that are described above."
+   },
+   "then": {
+    "required": [
+     "subject",
+     "relation",
+     "other"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "detection",
+      "description": "What sort of thing it says.",
+      "x-label": "decided",
+      "x-src": "05-shared-perception/report.md:889"
+     }
+    },
+    "x-note": "Only a condition on fields that are described above."
+   },
+   "then": {
+    "required": [
+     "pose"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "pose",
+      "description": "What sort of thing it says.",
+      "x-label": "decided",
+      "x-src": "05-shared-perception/report.md:889"
+     }
+    },
+    "x-note": "Only a condition on fields that are described above."
+   },
+   "then": {
+    "required": [
+     "subject",
+     "pose"
+    ]
+   },
+   "else": {
+    "required": [
+     "evidence"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "association",
+      "description": "What sort of thing it says.",
+      "x-label": "decided",
+      "x-src": "05-shared-perception/report.md:889"
+     }
+    },
+    "x-note": "Only a condition on fields that are described above."
+   },
+   "then": {
+    "required": [
+     "subject",
+     "track"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "absence",
+      "description": "What sort of thing it says.",
+      "x-label": "decided",
+      "x-src": "05-shared-perception/report.md:889"
+     }
+    },
+    "x-note": "Only a condition on fields that are described above."
+   },
+   "then": {
+    "required": [
+     "subject",
+     "looked_at"
+    ]
+   },
+   "else": {
+    "properties": {
+     "looked_at": {
+      "not": {},
+      "description": "Only for an absence: what was searched and how well.",
+      "x-label": "decided",
+      "x-src": "05-shared-perception/report.md:898"
+     }
+    },
+    "x-note": "Only a condition on fields that are described above."
+   }
+  },
+  {
+   "if": {
+    "required": [
+     "property"
+    ],
+    "properties": {
+     "property": {
+      "const": "color",
+      "description": "Which property the value is about.",
+      "x-label": "decided",
+      "x-src": "05-shared-perception/report.md:889"
+     }
+    },
+    "x-note": "Only a condition on fields that are described above."
+   },
+   "then": {
+    "properties": {
+     "value": {
+      "type": "string",
+      "x-list": "perception:color_name",
+      "description": "The word for that property, for example red. A pose or a size has its own field.",
+      "x-label": "decided",
+      "x-src": "05-shared-perception/report.md:889"
+     }
+    },
+    "x-note": "Only a condition on fields that are described above."
+   }
+  }
+ ],
+ "$defs": {
+  "size": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "length_m": {
+     "type": "number",
+     "description": "Longest side on the floor.",
+     "exclusiveMinimum": 0,
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:889"
+    },
+    "width_m": {
+     "type": "number",
+     "description": "Shorter side on the floor.",
+     "exclusiveMinimum": 0,
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:889"
+    },
+    "height_m": {
+     "type": "number",
+     "description": "Height.",
+     "exclusiveMinimum": 0,
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:889"
+    }
+   },
+   "required": [
+    "length_m",
+    "width_m",
+    "height_m"
+   ]
+  },
+  "filter": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "filter_id": {
+     "type": "string",
+     "description": "Id on its filter card. An unknown one is refused.",
+     "pattern": "^[a-z][a-z0-9_]*$",
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:1099"
+    },
+    "version": {
+     "type": "string",
+     "description": "Version on that card.",
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:891"
+    },
+    "weights_hash": {
+     "type": "string",
+     "description": "Which weights, for an AI model.",
+     "pattern": "^sha256:[0-9a-f]{64}$",
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:891"
+    },
+    "words": {
+     "type": "string",
+     "description": "What it was asked to look for, for example box.",
+     "maxLength": 32,
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:891"
+    }
+   },
+   "required": [
+    "filter_id",
+    "version"
+   ]
+  },
+  "sensor_pose": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "map_session": {
+     "type": "string",
+     "description": "The map this pose belongs to.",
+     "pattern": "^m[0-9]+\\.s[0-9]+$",
+     "x-label": "proposed",
+     "x-why": "Same as in hive.pose/v1."
+    },
+    "frame_version": {
+     "type": "integer",
+     "description": "Number of the robot's correction that was used. After a jump the store places the sighting again.",
+     "minimum": 0,
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:894"
+    },
+    "x_m": {
+     "type": "number",
+     "description": "Forward.",
+     "x-label": "proposed",
+     "x-why": "Named as the shared pages ask: metres in the common frame."
+    },
+    "y_m": {
+     "type": "number",
+     "description": "Left.",
+     "x-label": "proposed",
+     "x-why": "Named as the shared pages ask: metres in the common frame."
+    },
+    "z_m": {
+     "type": "number",
+     "description": "Up.",
+     "x-label": "proposed",
+     "x-why": "Named as the shared pages ask: metres in the common frame."
+    },
+    "qx": {
+     "type": "number",
+     "description": "Turn as a quaternion, part x.",
+     "x-label": "proposed",
+     "x-why": "A tilted camera needs all three turns, so the plain ground pose does not do."
+    },
+    "qy": {
+     "type": "number",
+     "description": "Part y.",
+     "x-label": "proposed",
+     "x-why": "As qx."
+    },
+    "qz": {
+     "type": "number",
+     "description": "Part z.",
+     "x-label": "proposed",
+     "x-why": "As qx."
+    },
+    "qw": {
+     "type": "number",
+     "description": "Part w.",
+     "x-label": "proposed",
+     "x-why": "As qx."
+    }
+   },
+   "required": [
+    "map_session",
+    "frame_version",
+    "x_m",
+    "y_m",
+    "z_m",
+    "qx",
+    "qy",
+    "qz",
+    "qw"
+   ]
+  },
+  "evidence": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "picture_id": {
+     "type": "string",
+     "description": "The kept picture.",
+     "pattern": "^p[0-9]+$",
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:897"
+    },
+    "pixel_box": {
+     "type": "array",
+     "description": "Left, top, width and height of the patch in that picture. The live map draws it.",
+     "items": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "minItems": 4,
+     "maxItems": 4,
+     "x-label": "proposed",
+     "x-why": "The live map needs the rectangle, and no draft names the field."
+    },
+    "cloud_file": {
+     "type": "string",
+     "description": "Cut-out of the LiDAR points, as a path inside the mission folder.",
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:897"
+    },
+    "lidar_points": {
+     "type": "integer",
+     "description": "LiDAR points on it. The floor check asks for at least 30 on each box.",
+     "minimum": 0,
+     "x-label": "decided",
+     "x-src": "07-executive/report.md:787"
+    }
+   },
+   "required": [],
+   "minProperties": 1
+  },
+  "looked_at": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "corners": {
+     "type": "array",
+     "description": "Outline of the floor that was searched, in the common frame.",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "minItems": 3,
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:898"
+    },
+    "min_score": {
+     "type": "number",
+     "description": "The filter's limit in that search.",
+     "minimum": 0,
+     "maximum": 1,
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:898"
+    },
+    "recall": {
+     "type": "number",
+     "description": "Share of such things this filter finds, from its calibration. The store lowers \"is here\" by it.",
+     "minimum": 0,
+     "maximum": 1,
+     "x-label": "decided",
+     "x-src": "05-shared-perception/report.md:898"
+    }
+   },
+   "required": [
+    "corners",
+    "recall"
+   ]
+  }
+ },
+ "x-note": "Two hops. A filter hands the record to the door of the world store on /hive/world/observe. The store sends each accepted record on to the live map and the recorder on /hive/world/observations. A robot's place takes only the second hop: it comes on /hive/world/robot_poses, and the store writes the record itself. In a place record, \"stream\" names the sensor the newest correction came from. An empty surface is written as an absence with the surface as subject, for example mule-01/deck; looked_at holds the outline that was searched."
+}

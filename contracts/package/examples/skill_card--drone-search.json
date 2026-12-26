@@ -1,0 +1,167 @@
+{
+ "skill": "search_area",
+ "state": "granted_pending_test",
+ "description": "Fly a fixed pattern of hover points over a zone and report every thing that fits the description.",
+ "params": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "zone",
+   "object_class",
+   "color"
+  ],
+  "properties": {
+   "zone": {
+    "type": "string",
+    "description": "Zone to search."
+   },
+   "object_class": {
+    "type": "string",
+    "description": "Kind of thing.",
+    "enum": [
+     "box"
+    ]
+   },
+   "color": {
+    "type": "string",
+    "description": "Colour it must have.",
+    "enum": [
+     "red",
+     "blue"
+    ]
+   }
+  }
+ },
+ "param_examples": [
+  {
+   "zone": "search_area",
+   "object_class": "box",
+   "color": "red"
+  }
+ ],
+ "before": [
+  {
+   "pred": "airborne",
+   "args": [
+    "drone-01"
+   ],
+   "fresh": {
+    "after": "take_off_end",
+    "max_age": "M-age-telemetry"
+   },
+   "prover": "self"
+  },
+  {
+   "pred": "pose_known",
+   "args": [
+    "drone-01",
+    "M-sigma-pose",
+    "M-sigma-yaw"
+   ],
+   "fresh": {
+    "after": "goal_sent",
+    "max_age": "M-age-telemetry"
+   },
+   "prover": "executive"
+  }
+ ],
+ "during": [
+  {
+   "pred": "airborne",
+   "args": [
+    "drone-01"
+   ],
+   "fresh": {
+    "after": "take_off_end",
+    "max_age": "M-age-telemetry"
+   },
+   "prover": "self"
+  }
+ ],
+ "after": [
+  {
+   "pred": "located",
+   "args": [
+    "target",
+    "M-sigma-object"
+   ],
+   "fresh": {
+    "after": "goal_sent",
+    "max_age": "M-age-relation"
+   },
+   "prover": "self"
+  },
+  {
+   "pred": "class",
+   "args": [
+    "target",
+    "{object_class}"
+   ],
+   "fresh": {
+    "after": "goal_sent",
+    "max_age": "M-age-relation"
+   },
+   "prover": "self"
+  },
+  {
+   "pred": "color",
+   "args": [
+    "target",
+    "{color}"
+   ],
+   "fresh": {
+    "after": "goal_sent",
+    "max_age": "M-age-relation"
+   },
+   "prover": "self"
+  }
+ ],
+ "body_conditions": [],
+ "needs_streams": [
+  "heartbeat",
+  "position",
+  "radio",
+  "color",
+  "depth"
+ ],
+ "proof_streams": [
+  "color",
+  "depth",
+  "down_color"
+ ],
+ "motion_class": "flight_transit",
+ "needs_motion_grant": true,
+ "contact": false,
+ "resources": [],
+ "limits": [
+  "flight.speed",
+  "flight.vertical_speed",
+  "flight.acceleration",
+  "flight.tilt",
+  "flight.wall_distance",
+  "flight.ceiling_distance",
+  "flight.min_height",
+  "flight.hover_time"
+ ],
+ "retry_ways": [
+  {
+   "way": "new_viewpoint",
+   "bins": [
+    {
+     "param": "view_place_m"
+    },
+    {
+     "param": "view_heading_rad"
+    }
+   ]
+  },
+  {
+   "way": "other_robot_view",
+   "bins": [
+    {
+     "param": "robot"
+    }
+   ]
+  }
+ ]
+}

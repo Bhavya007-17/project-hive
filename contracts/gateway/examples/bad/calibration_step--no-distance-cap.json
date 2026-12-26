@@ -1,0 +1,12 @@
+{
+ "schema": "hive.calibration_step/v1",
+ "action_id": "c7-base_motion-1-2",
+ "run_id": "c7",
+ "grant_id": "motion-3",
+ "kind": "drive",
+ "distance_m": 0.2,
+ "speed_mps": 0.1,
+ "max_time_s": 5,
+ "hold_button": true,
+ "watcher": "Sam"
+}

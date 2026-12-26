@@ -1,0 +1,17 @@
+{
+ "schema": "hive.onboarding_run/v1",
+ "run_id": "c7",
+ "robot_id": "rover-01",
+ "state": "picking_setup",
+ "changed_at": 1805000000,
+ "setups": [
+  {
+   "setup_id": "with_arm",
+   "title": "bringup.launch.py use_arm:=true"
+  },
+  {
+   "setup_id": "base_only",
+   "title": "bringup.launch.py use_arm:=false"
+  }
+ ]
+}

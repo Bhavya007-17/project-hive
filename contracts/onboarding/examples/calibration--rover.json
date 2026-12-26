@@ -1,0 +1,41 @@
+{
+ "schema": "hive.calibration/v1",
+ "robot_id": "rover-01",
+ "version": 2,
+ "reviewed_version": 1,
+ "run_id": "c7",
+ "measurements": [
+  {
+   "about": "base.stop_distance",
+   "value": 0.06,
+   "unit": "m",
+   "test_id": "base_motion",
+   "source": {
+    "kind": "measured",
+    "run_id": "c7",
+    "captured_at": 1805000400,
+    "fit_error": 0.01
+   },
+   "rests_on": [
+    "lidar.mount_pose"
+   ]
+  }
+ ],
+ "limits": [
+  {
+   "limit_id": "base.speed",
+   "old": 0.3,
+   "new": 0.2,
+   "unit": "m/s",
+   "rule": "highest_tested"
+  }
+ ],
+ "taken_away": [],
+ "pending": [
+  {
+   "skill": "place",
+   "test_id": "place_on_mule",
+   "waits_for": "mule-01"
+  }
+ ]
+}

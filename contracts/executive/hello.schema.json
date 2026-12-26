@@ -1,0 +1,87 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.hello/v1",
+ "title": "Hello",
+ "description": "First event on every connection. It lets the Executive see whether the agent restarted, and what it was doing.",
+ "x-from": [
+  "agent.accept"
+ ],
+ "x-to": [
+  "executive.track"
+ ],
+ "x-carrier": "GET /v1/events, event hello",
+ "x-label": "decided",
+ "x-src": "00-network/report.md:584",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "robot_id",
+  "runtime_epoch",
+  "started_at",
+  "package_hash",
+  "last_seq",
+  "live",
+  "grants_held"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.hello/v1"
+  },
+  "robot_id": {
+   "type": "string",
+   "pattern": "^[a-z]+-[0-9]{2}$",
+   "description": "The robot.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:23"
+  },
+  "runtime_epoch": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9_-]{4,64}$",
+   "description": "New at every start of the agent.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:583"
+  },
+  "started_at": {
+   "type": "number",
+   "minimum": 1600000000,
+   "description": "When the agent started.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:584"
+  },
+  "package_hash": {
+   "type": "string",
+   "pattern": "^sha256:[0-9a-f]{64}$",
+   "description": "The package it runs.",
+   "x-label": "proposed",
+   "x-why": "The Executive must know it before it sends a goal; otherwise it learns it only from a refusal."
+  },
+  "last_seq": {
+   "type": "integer",
+   "minimum": 0,
+   "description": "Number of the newest event.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:584"
+  },
+  "live": {
+   "type": "array",
+   "items": {
+    "$ref": "/hive.status/v1"
+   },
+   "maxItems": 1,
+   "description": "The live attempt with its state, or nothing. After a restart of the agent it is input_required with the question result_not_seen, never working: the agent does not know how its last action ended.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:584"
+  },
+  "grants_held": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^(motion|mule_deck)-[0-9]+$"
+   },
+   "description": "Rights it holds. After a restart they come from its own record. A right the Executive gave and does not find here stays held until the lead frees it. A right whose time is over stays in this list until the agent has written down that it gave it back.",
+   "x-label": "proposed",
+   "x-why": "A restarted agent began with an empty list, and an empty list means \"given back\". That freed the deck with the arm still over it."
+  }
+ }
+}

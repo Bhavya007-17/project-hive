@@ -1,0 +1,123 @@
+{
+ "id": "raspberry-pi-5",
+ "name": "Raspberry Pi 5 with Active Cooler",
+ "short": "Raspberry Pi 5",
+ "count": 1,
+ "on": [{"robot": "drone", "count": 1}],
+ "versions": [
+  {
+   "id": "raspberry-pi-5",
+   "name": "Raspberry Pi 5",
+   "links": [
+    {
+     "title": "Pi 5 mechanical drawing",
+     "kind": "drawing",
+     "url": "https://datasheets.raspberrypi.com/rpi5/raspberry-pi-5-mechanical-drawing.pdf",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "Pi 5 product brief",
+     "kind": "data sheet",
+     "url": "https://datasheets.raspberrypi.com/rpi5/raspberry-pi-5-product-brief.pdf",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "Active Cooler mechanical drawing",
+     "kind": "drawing",
+     "url": "https://datasheets.raspberrypi.com/cooling/raspberry-pi-active-cooler-mechanical-drawing.pdf",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "Raspberry Pi hardware documentation",
+     "kind": "manual",
+     "url": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "Pi 5 3D model (STEP file in a 13 MB zip)",
+     "kind": "3D model",
+     "url": "https://pip-assets.raspberrypi.com/categories/892-raspberry-pi-5/documents/RP-010083-CA-1-rpi-5%203D%20STEP%20-%20No%20Graphics%20small%20file.zip",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "List of boot settings for the serial ports (search for uart2-pi5)",
+     "kind": "pinout",
+     "url": "https://github.com/raspberrypi/firmware/blob/master/boot/overlays/README",
+     "opened": "2026-12-25"
+    }
+   ],
+   "key": [
+    ["Screw holes", "4 × Ø2.7 on 58 × 49 mm", "verified"],
+    ["Screw", "M2.5 × 6 into 10 mm standoffs", "verified"],
+    ["Insert hole in print", "Ø4.0 mm, 5.0 mm deep", "verified"],
+    ["Board size", "85 × 56 mm", "verified"],
+    ["5 V power in", "Header pins 2 and 4, 5 A", "verified"],
+    ["Bootloader setting", "PSU_MAX_CURRENT=5000", "verified"],
+    ["Serial pins, 3.3 V only", "8 and 10, second port 7 and 29", "inferred"],
+    ["Weight with cooler", "measure it", "measure"]
+   ],
+   "drawings": [
+    {
+     "title": "Mounting holes, seen from above (the side where the parts are)",
+     "shapes": [
+      {"t": "rect", "x": -32.5, "y": -28.0, "w": 85, "h": 56, "k": "body", "r": 3},
+      {"t": "circle", "x": -29.0, "y": -24.5, "d": 6, "k": "keepout", "label": "Ring about Ø6 around each hole"},
+      {"t": "circle", "x": 29.0, "y": -24.5, "d": 6, "k": "keepout"},
+      {"t": "circle", "x": -29.0, "y": 24.5, "d": 6, "k": "keepout"},
+      {"t": "circle", "x": 29.0, "y": 24.5, "d": 6, "k": "keepout"},
+      {"t": "circle", "x": 29.0, "y": 18.5, "d": 3, "k": "cutout", "label": "Ø3 hole, 6 mm below the top right hole (Active Cooler push pin)"},
+      {"t": "circle", "x": -29.0, "y": -18.5, "d": 3, "k": "cutout", "label": "Ø3 hole, 6 mm above the bottom left hole (Active Cooler push pin)"}
+     ],
+     "holes": [
+      {"x": -29, "y": -24.5, "d": 2.7, "kind": "through"},
+      {"x": 29, "y": -24.5, "d": 2.7, "kind": "through"},
+      {"x": -29, "y": 24.5, "d": 2.7, "kind": "through"},
+      {"x": 29, "y": 24.5, "d": 2.7, "kind": "through"}
+     ],
+     "dims": [
+      {"a": [-29, 24.5], "b": [29, 24.5], "text": "58", "side": "top"},
+      {"a": [-32.5, -28], "b": [52.5, -28], "text": "85", "side": "bottom"},
+      {"a": [-29, -24.5], "b": [-29, 24.5], "text": "49", "side": "left"},
+      {"a": [52.5, -28], "b": [52.5, 28], "text": "56", "side": "right"},
+      {"circle": [-29, -24.5, 2.7], "text": "Ø2.7"}
+     ],
+     "note": "Origin: center of the four holes. USB on the right, header on top. Do not mirror.",
+     "state": "verified",
+     "src": "https://datasheets.raspberrypi.com/rpi5/raspberry-pi-5-mechanical-drawing.pdf"
+    },
+    {
+     "title": "Connectors that stick out, and the Active Cooler space (seen from above)",
+     "shapes": [
+      {"t": "rect", "x": -32.5, "y": -28.0, "w": 85, "h": 56, "k": "body", "r": 3},
+      {"t": "rect", "x": -25.4, "y": 21.96, "w": 50.8, "h": 5.08, "k": "connector", "label": "40-pin header, 8.5 high"},
+      {"t": "rect", "x": -25.77, "y": -29.2, "w": 8.94, "h": 7.32, "k": "connector", "label": "USB-C power, 3.2 high"},
+      {"t": "rect", "x": -10.3, "y": -29.63, "w": 7.2, "h": 8.5, "k": "connector", "label": "micro-HDMI 0, 3.4 high"},
+      {"t": "rect", "x": 3.1, "y": -29.63, "w": 7.2, "h": 8.5, "k": "connector", "label": "micro-HDMI 1, 3.4 high"},
+      {"t": "rect", "x": -15.5, "y": -24.7, "w": 4.0, "h": 2.9, "k": "connector", "label": "Clock battery socket (J5)"},
+      {"t": "rect", "x": -2.5, "y": -25.5, "w": 5.0, "h": 2.9, "k": "connector", "label": "Debug serial socket, 4.4 high"},
+      {"t": "rect", "x": 14.6, "y": -27.85, "w": 3.0, "h": 16.7, "k": "connector", "label": "Camera 0, 4.1 high"},
+      {"t": "rect", "x": 20.8, "y": -27.85, "w": 3.0, "h": 16.7, "k": "connector", "label": "Camera 1, 4.1 high"},
+      {"t": "rect", "x": 26.46, "y": -21.04, "w": 5.08, "h": 5.08, "k": "connector", "label": "PoE header, 8.5 high"},
+      {"t": "rect", "x": 33.95, "y": -25.72, "w": 21.6, "h": 15.94, "k": "connector", "label": "Ethernet, 13.3 high"},
+      {"t": "rect", "x": 37.97, "y": -6.25, "w": 17.53, "h": 14.5, "k": "connector", "label": "USB-A ×2, 16.2 high"},
+      {"t": "rect", "x": 37.83, "y": 11.75, "w": 17.67, "h": 14.5, "k": "connector", "label": "USB-A ×2, 16.2 high"},
+      {"t": "rect", "x": 32.8, "y": 21.0, "w": 2.9, "h": 6.0, "k": "connector", "label": "Fan socket"},
+      {"t": "rect", "x": -31.4, "y": -4.85, "w": 3.0, "h": 13.7, "k": "connector", "label": "PCIe socket, 4.1 high"},
+      {"t": "rect", "x": -34.2, "y": -5.3, "w": 1.7, "h": 11.0, "k": "connector", "label": "microSD card, under the board"},
+      {"t": "rect", "x": -32.95, "y": -11.85, "w": 3.4, "h": 4.5, "k": "connector", "label": "Power button"},
+      {"t": "rect", "x": -32.0, "y": -21.7, "w": 63.5, "h": 42.5, "k": "keepout", "label": "Active Cooler 63.5 × 42.5"},
+      {"t": "circle", "x": -29.0, "y": -24.5, "d": 2.7, "k": "cutout"},
+      {"t": "circle", "x": 29.0, "y": -24.5, "d": 2.7, "k": "cutout"},
+      {"t": "circle", "x": -29.0, "y": 24.5, "d": 2.7, "k": "cutout"},
+      {"t": "circle", "x": 29.0, "y": 24.5, "d": 2.7, "k": "cutout"}
+     ],
+     "holes": [],
+     "dims": [{"a": [-32.5, -28], "b": [52.5, -28], "text": "85", "side": "bottom"}, {"a": [52.5, -28], "b": [52.5, 28], "text": "56", "side": "right"}],
+     "note": "Heights are above the board. The microSD card sits underneath.",
+     "state": "inferred",
+     "src": "https://pip-assets.raspberrypi.com/categories/892-raspberry-pi-5/documents/RP-010083-CA-1-rpi-5%203D%20STEP%20-%20No%20Graphics%20small%20file.zip"
+    }
+   ]
+  }
+ ]
+}

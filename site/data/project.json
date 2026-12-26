@@ -1,0 +1,70 @@
+{
+ "repository": "https://github.com/Bhavya007-17/project-hive",
+ "start": "2027-01-05",
+ "due": "2027-01-19",
+ "hours": 20,
+ "lead": "Bhavya D.",
+ "robots": [
+  {
+   "id": "drone",
+   "tab": "Drone",
+   "file": "drone"
+  },
+  {
+   "id": "mule",
+   "tab": "Mule",
+   "file": "mule"
+  },
+  {
+   "id": "rover",
+   "tab": "Rover",
+   "file": "rover"
+  },
+  {
+   "id": "arm",
+   "tab": "Arm",
+   "file": "arm-station"
+  }
+ ],
+ "parts": [
+  "raspberry-pi-5",
+  "raspberry-pi-4",
+  "jetson",
+  "realsense",
+  "lidar-4d",
+  "lidar-2d",
+  "kakute-tekko",
+  "drone-motor",
+  "propeller",
+  "drone-battery",
+  "gear-motor",
+  "mdd20a"
+ ],
+ "teams": [
+  {
+   "id": "arm",
+   "title": "Arm",
+   "tab": "rover"
+  },
+  {
+   "id": "drone",
+   "title": "Drone",
+   "tab": "drone"
+  },
+  {
+   "id": "mule",
+   "title": "Mule",
+   "tab": "mule"
+  },
+  {
+   "id": "rover",
+   "title": "Rover",
+   "tab": "rover"
+  },
+  {
+   "id": "software",
+   "title": "Software",
+   "tab": "software"
+  }
+ ]
+}

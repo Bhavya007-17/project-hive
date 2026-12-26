@@ -1,0 +1,465 @@
+{
+ "area": "network",
+ "blocks": [
+  {
+   "id": "network.wifi",
+   "kind": "service",
+   "title": "One lab access point, one radio each",
+   "line": "A closed 5 GHz network, hive-lab. Robots reach the desktop and nothing else.",
+   "todo": [
+    "Set up one Wi-Fi access point named hive-lab",
+    "Give each robot its own WPA3 password",
+    "Block traffic between robots",
+    "Turn off power save on every robot radio"
+   ],
+   "pending": ["VT's OK for the access point", "Fixed addresses of the robots"],
+   "tools": [
+    {"name": "OpenWrt", "repo": "https://github.com/openwrt/openwrt"},
+    {"name": "hostapd", "repo": "https://w1.fi/cgit/hostap/"},
+    {"name": "Access point client isolation (ap_isolate)", "repo": "https://w1.fi/cgit/hostap/"},
+    {"name": "mt7921u", "repo": "https://github.com/openwrt/mt76"},
+    {"name": "iw and ubus", "repo": "https://github.com/openwrt/openwrt"}
+   ]
+  },
+  {
+   "id": "network.addresses",
+   "kind": "store",
+   "title": "Fixed addresses and one id per robot",
+   "line": "One id, such as rover-01, sets a robot's name, address, ROS domain and namespace.",
+   "todo": [
+    "Give each robot one id, address and ROS domain",
+    "Give unknown devices no address",
+    "Keep the robots off the internet",
+    "Never turn on connection sharing on the desktop"
+   ],
+   "pending": ["Whether the VT VPN uses the same addresses"],
+   "tools": [{"name": "dnsmasq", "repo": "https://thekelleys.org.uk/gitweb/?p=dnsmasq.git"}]
+  },
+  {
+   "id": "network.gateway",
+   "kind": "service",
+   "title": "One gateway per robot",
+   "line": "The only program that talks to a robot. It copies topics in and sends commands out.",
+   "todo": [
+    "Write one gateway per robot, stopped at start",
+    "Copy only the listed topics to the Hive bus",
+    "Send drive commands at 20 Hz",
+    "After 1.0 s without robot data, stop until re-arm"
+   ],
+   "pending": ["Lab Wi-Fi and fixed addresses", "Bench test: two ROS networks in one program"],
+   "tools": [
+    {"name": "domain_bridge", "repo": "https://github.com/ros2/domain_bridge"},
+    {"name": "Fast DDS", "repo": "https://github.com/eProsima/Fast-DDS"},
+    {"name": "rmw_fastrtps_cpp", "repo": "https://github.com/ros2/rmw_fastrtps"},
+    {"name": "rclcpp", "repo": "https://github.com/ros2/rclcpp"},
+    {"name": "TF prefixer (from tf_namespace_bridge)", "repo": "https://github.com/husarion/tf_namespace_bridge"},
+    {"name": "DDS content filter on header.stamp", "repo": "https://github.com/eProsima/Fast-DDS"},
+    {"name": "twist_mux", "repo": "https://github.com/ros-teleop/twist_mux"},
+    {"name": "systemd", "repo": "https://github.com/systemd/systemd"},
+    {"name": "cpp-httplib", "repo": "https://github.com/yhirose/cpp-httplib"}
+   ]
+  },
+  {
+   "id": "network.hive-bus",
+   "kind": "service",
+   "title": "The Hive bus on the desktop",
+   "line": "One internal ROS 2 bus, domain 42. It never leaves the desktop.",
+   "todo": [
+    "Put every Hive program on ROS domain 42",
+    "Keep the bus on the desktop only",
+    "Keep robot topics under the robot's name",
+    "Send world changes reliable, keep the last 100"
+   ],
+   "pending": ["Gateways of the robots"],
+   "tools": [
+    {"name": "Fast DDS", "repo": "https://github.com/eProsima/Fast-DDS"},
+    {"name": "rmw_fastrtps_cpp", "repo": "https://github.com/ros2/rmw_fastrtps"}
+   ]
+  },
+  {
+   "id": "network.drone-link",
+   "kind": "service",
+   "title": "MAVLink link to the drone",
+   "line": "The drone's gateway talks to its flight controller over MAVLink, UDP port 14550.",
+   "todo": [
+    "Set the flight controller serial port to 921600",
+    "Send position targets at 20 Hz",
+    "Stop position targets after 0.7 s without a reply",
+    "Never use PX4's Hold mode"
+   ],
+   "pending": ["Failsafe settings tested in the simulator"],
+   "tools": [
+    {"name": "MAVSDK", "repo": "https://github.com/mavlink/MAVSDK"},
+    {"name": "mavlink-router", "repo": "https://github.com/mavlink-router/mavlink-router"},
+    {"name": "ARK-OS", "repo": "https://github.com/ARK-Electronics/ARK-OS"},
+    {"name": "PX4 Autopilot", "repo": "https://github.com/PX4/PX4-Autopilot"},
+    {"name": "QGroundControl", "repo": "https://github.com/mavlink/qgroundcontrol"}
+   ]
+  },
+  {
+   "id": "network.agent-link",
+   "kind": "service",
+   "title": "Link between Executive and agents",
+   "line": "Plain web requests on the desktop. A goal goes out; status and proof stream back.",
+   "todo": [
+    "Give every goal its own id, never reuse one",
+    "Stream status, proof and heartbeat to the Executive",
+    "Mark tasks of a silent agent unknown, not failed",
+    "Never send a stop over this link"
+   ],
+   "tools": [
+    {"name": "FastAPI", "repo": "https://github.com/fastapi/fastapi"},
+    {"name": "Uvicorn", "repo": "https://github.com/Kludex/uvicorn"},
+    {"name": "HTTPX", "repo": "https://github.com/encode/httpx"},
+    {"name": "httpx-sse", "repo": "https://github.com/florimondmanca/httpx-sse"},
+    {"name": "Pydantic", "repo": "https://github.com/pydantic/pydantic"},
+    {"name": "systemd", "repo": "https://github.com/systemd/systemd"}
+   ]
+  },
+  {
+   "id": "network.app-link",
+   "kind": "service",
+   "title": "Browser to Hive link",
+   "line": "One front door on the desktop: 127.0.0.1:8780. Laptops come in through SSH.",
+   "todo": [
+    "Serve app and services with Caddy on port 8780",
+    "Share one live stream between all browser tabs",
+    "Let laptops in only through an SSH tunnel",
+    "Run real robots only from the desktop's screen"
+   ],
+   "pending": ["VT answer on SSH to the desktop"],
+   "tools": [
+    {"name": "Caddy", "repo": "https://github.com/caddyserver/caddy"},
+    {"name": "OpenSSH", "repo": "https://github.com/openssh/openssh-portable"},
+    {"name": "Foxglove SDK", "repo": "https://github.com/foxglove/foxglove-sdk"},
+    {"name": "Lichtblick", "repo": "https://github.com/lichtblick-suite/lichtblick"},
+    {"name": "systemd", "repo": "https://github.com/systemd/systemd"}
+   ]
+  },
+  {
+   "id": "network.budget",
+   "kind": "store",
+   "title": "Wi-Fi budget for each stream",
+   "line": "Every stream has a size, a rate and a cap. All robots share one channel.",
+   "todo": [
+    "Set camera and LiDAR rates in the robot drivers",
+    "Never send raw images or raw depth over Wi-Fi",
+    "Cap drone at 20, rover at 25, mule at 2 Mbit/s",
+    "Keep the channel under 50% busy"
+   ],
+   "pending": ["Data rates measured on the real sensors", "Model of the mule's LiDAR"],
+   "tools": [
+    {"name": "image_transport_plugins", "repo": "https://github.com/ros-perception/image_transport_plugins"},
+    {"name": "realsense-ros", "repo": "https://github.com/realsenseai/realsense-ros"},
+    {"name": "camera_ros", "repo": "https://github.com/christianrauch/camera_ros"},
+    {"name": "DDS content filter on header.stamp", "repo": "https://github.com/eProsima/Fast-DDS"},
+    {"name": "unilidar_sdk2", "repo": "https://github.com/unitreerobotics/unilidar_sdk2"},
+    {"name": "usb_cam", "repo": "https://github.com/ros-drivers/usb_cam"},
+    {"name": "rplidar_ros", "repo": "https://github.com/Slamtec/rplidar_ros"},
+    {"name": "ros2 topic bw", "repo": "https://github.com/ros2/ros2cli"}
+   ]
+  },
+  {
+   "id": "network.clock",
+   "kind": "service",
+   "title": "One clock for everything",
+   "line": "The desktop follows VT's time servers. Every robot follows the desktop.",
+   "todo": [
+    "Sync the desktop to the VT time servers",
+    "Serve time only once the desktop is within 50 ms",
+    "Point each robot's chrony at the desktop",
+    "Never restart chrony while a robot is armed"
+   ],
+   "pending": ["VT wired port for the desktop", "Real clock error over the lab Wi-Fi"],
+   "tools": [
+    {"name": "chrony", "repo": "https://github.com/mlichvar/chrony"},
+    {"name": "chrony maxdelay", "repo": "https://github.com/mlichvar/chrony"},
+    {"name": "systemd", "repo": "https://github.com/systemd/systemd"}
+   ]
+  },
+  {
+   "id": "network.clock-check",
+   "kind": "decision",
+   "title": "Is the robot's clock right?",
+   "line": "The gateway measures each robot's clock. An error bound of 20 ms or more blocks arming.",
+   "todo": [
+    "Measure each robot's clock every 5 s",
+    "Use only the reply with the shortest round trip",
+    "Add half the round trip to the error",
+    "Refuse arming at 20 ms or more, or if unknown"
+   ],
+   "pending": ["Gateways of the robots", "Test that 20 ms is the right limit"],
+   "tools": [
+    {"name": "rmw_fastrtps_cpp", "repo": "https://github.com/ros2/rmw_fastrtps"},
+    {"name": "Shortest-round-trip filter (clock probe)", "repo": "https://github.com/ros2/rmw_fastrtps"},
+    {"name": "Stamp-jump monitor", "repo": "https://github.com/ros2/rmw_fastrtps"},
+    {"name": "chrony", "repo": "https://github.com/mlichvar/chrony"}
+   ]
+  },
+  {
+   "id": "network.campus",
+   "kind": "service",
+   "title": "Path to the campus AI models",
+   "line": "Every AI call leaves from the desktop over a VT wired port. Robots have no internet.",
+   "todo": [
+    "Connect the desktop to the VT wired port",
+    "Give each program at most 4 model calls at once",
+    "Stream answers that may pass 8,000 tokens",
+    "Never share the API key or put it in the repo"
+   ],
+   "pending": ["Registered VT wired port"],
+   "tools": [{"name": "HTTPX", "repo": "https://github.com/encode/httpx"}, {"name": "systemd", "repo": "https://github.com/systemd/systemd"}]
+  },
+  {
+   "id": "network.keep-out",
+   "kind": "service",
+   "title": "Who may talk to what",
+   "line": "Five layers keep strangers, other robots and stray programs away from each robot.",
+   "todo": [
+    "Get VT's written OK for the access point",
+    "Set the firewall so only gateways reach robots",
+    "Test that other laptops and programs are blocked",
+    "Never run the simulation and real robots together"
+   ],
+   "pending": ["Campus address ranges from VT's NI&S", "Fixed addresses of the robots"],
+   "tools": [
+    {"name": "nftables", "repo": "https://git.netfilter.org/nftables/"},
+    {"name": "Access point client isolation (ap_isolate)", "repo": "https://w1.fi/cgit/hostap/"},
+    {"name": "systemd", "repo": "https://github.com/systemd/systemd"},
+    {"name": "ss", "repo": "https://git.kernel.org/pub/scm/network/iproute2/iproute2.git"}
+   ]
+  }
+ ],
+ "arrows": [
+  {"from": "network.campus", "to": "agent.decide", "label": "streamed answer", "kind": "data", "how": "Streamed HTTPS answer from the ARC LLM API"},
+  {
+   "from": "network.gateway",
+   "to": "app.fleet",
+   "label": "mode, latch and link age",
+   "kind": "data",
+   "how": "Gateway SSE /v1/feed to the fleet service on 8787, then SSE to the browser"
+  },
+  {"from": "network.wifi", "to": "drone.computer", "label": "connects", "kind": "data", "how": "Wi-Fi, 5 GHz, one password for each robot"},
+  {
+   "from": "network.clock",
+   "to": "drone.computer",
+   "label": "keeps the clock in step on",
+   "kind": "data",
+   "how": "NTP over UDP port 123, the desktop is the server"
+  },
+  {
+   "from": "network.campus",
+   "to": "models.veto",
+   "label": "carries picture questions to",
+   "kind": "data",
+   "how": "A plain post to /api/v1/systemone, because this is not a chat call."
+  },
+  {
+   "from": "network.wifi",
+   "to": "network.gateway",
+   "label": "carries the robots' data to",
+   "kind": "main",
+   "how": "WPA3 on 5 GHz channel 149, then one cable to robot0"
+  },
+  {
+   "from": "network.addresses",
+   "to": "network.wifi",
+   "label": "ties a password to each MAC in",
+   "kind": "data",
+   "how": "one sae_password line per robot"
+  },
+  {
+   "from": "network.addresses",
+   "to": "network.gateway",
+   "label": "gives IP, domain and names to",
+   "kind": "data",
+   "how": "fixed address per MAC, UDP 67 on 10.42.0.1"
+  },
+  {
+   "from": "network.addresses",
+   "to": "network.keep-out",
+   "label": "gives MAC and IP pairs to",
+   "kind": "data",
+   "how": "sets rover_ip, mule_ip, drone_ip and robot_ips"
+  },
+  {
+   "from": "network.budget",
+   "to": "network.gateway",
+   "label": "sets allowed streams and rates for",
+   "kind": "data",
+   "how": "read from the rate table in the desktop's settings"
+  },
+  {
+   "from": "network.gateway",
+   "to": "network.hive-bus",
+   "label": "publishes renamed topics on",
+   "kind": "main",
+   "how": "robot domain 11, 12 or 13 to domain 42, renamed into /<ns>/"
+  },
+  {
+   "from": "network.gateway",
+   "to": "mule.takes",
+   "label": "sends velocity to",
+   "kind": "main",
+   "how": "TwistStamped at 20 Hz on the autonomy input, domain 12"
+  },
+  {
+   "from": "network.gateway",
+   "to": "executive.suspend",
+   "label": "reports link and latch state to",
+   "kind": "data",
+   "how": "GET /v1/feed on 127.0.0.1:8811 to 8813, 1 Hz and on change"
+  },
+  {
+   "from": "network.gateway",
+   "to": "onboard.graph-check",
+   "label": "reads the live robot once for",
+   "kind": "data",
+   "how": "graph, parameters, /robot_description, /tf_static"
+  },
+  {
+   "from": "network.gateway",
+   "to": "network.clock-check",
+   "label": "probes the robot's clock for",
+   "kind": "data",
+   "how": "get_parameters, about 10 calls every 5 s"
+  },
+  {
+   "from": "network.hive-bus",
+   "to": "perception.streams",
+   "label": "delivers sensor topics to",
+   "kind": "main",
+   "how": "domain 42, desktop only, best effort"
+  },
+  {"from": "network.hive-bus", "to": "agent.snapshot", "label": "delivers robot state to", "kind": "data", "how": "domain 42, desktop only"},
+  {"from": "network.hive-bus", "to": "perception.record", "label": "delivers topics to record to", "kind": "data", "how": "domain 42, desktop only"},
+  {"from": "network.drone-link", "to": "drone.takes", "label": "sends position targets to", "kind": "main", "how": "udpout://10.42.0.13:14550, 20 Hz"},
+  {
+   "from": "network.drone-link",
+   "to": "agent.snapshot",
+   "label": "gives drone state to",
+   "kind": "data",
+   "how": "The drone gateway's state feed, GET /v1/feed on 127.0.0.1:8813"
+  },
+  {"from": "network.agent-link", "to": "agent.accept", "label": "delivers the goal to", "kind": "main", "how": "PUT /v1/attempts/{attempt_id}"},
+  {
+   "from": "network.agent-link",
+   "to": "executive.hand-up",
+   "label": "brings an agent's question to",
+   "kind": "data",
+   "how": "status input_required on GET /v1/events"
+  },
+  {
+   "from": "network.app-link",
+   "to": "app.fleet",
+   "label": "brings robot status to",
+   "kind": "data",
+   "how": "/api/* to 127.0.0.1:8787, one event stream per browser"
+  },
+  {"from": "network.app-link", "to": "app.map", "label": "brings live feeds to", "kind": "data", "how": "WebSocket /ws/door2"},
+  {
+   "from": "network.app-link",
+   "to": "safety.stop-all",
+   "label": "carries the STOP request to",
+   "kind": "stop",
+   "how": "POST /api/gw/<id>/stop, one per gateway"
+  },
+  {"from": "network.campus", "to": "network.clock", "label": "brings VT server time to", "kind": "data", "how": "ntp-1 to ntp-4.vt.edu, UDP 123"},
+  {
+   "from": "network.clock",
+   "to": "network.clock-check",
+   "label": "sets the time measured by",
+   "kind": "main",
+   "how": "10.42.0.1, UDP 123, every 8 to 32 s"
+  },
+  {
+   "from": "network.clock-check",
+   "to": "network.clock",
+   "label": "no, not armed; sync again",
+   "kind": "no",
+   "how": "keeps correcting over NTP, UDP port 123"
+  },
+  {"from": "network.keep-out", "to": "network.gateway", "label": "reserves sending to robots for", "kind": "data", "how": "meta skuid rule on robot0"},
+  {
+   "from": "network.keep-out",
+   "to": "safety.controls",
+   "label": "limits who can reach a robot for",
+   "kind": "data",
+   "how": "a line on the onboarding checklist, tested by a person"
+  },
+  {"from": "network.wifi", "to": "mule.computer", "label": "Wi-Fi link", "kind": "data", "how": "Wi-Fi, 5 GHz, one password for each robot"},
+  {
+   "from": "network.agent-link",
+   "to": "executive.facts",
+   "label": "brings agent heartbeats",
+   "kind": "data",
+   "how": "GET /v1/events (server-sent events), heartbeat every 1 s"
+  },
+  {
+   "from": "network.agent-link",
+   "to": "executive.track",
+   "label": "streams status and proof to",
+   "kind": "main",
+   "how": "GET /v1/events, heartbeat every 1 s, silent after 3 s"
+  },
+  {
+   "from": "network.campus",
+   "to": "models.decide",
+   "label": "carries requests to",
+   "kind": "data",
+   "how": "An OpenAI-format streamed call to the ARC address."
+  },
+  {
+   "from": "network.campus",
+   "to": "models.planner",
+   "label": "carries requests to",
+   "kind": "data",
+   "how": "The Executive posts its prompt to the ARC address."
+  },
+  {
+   "from": "network.clock-check",
+   "to": "safety.rearm",
+   "label": "clock in step: arming allowed",
+   "kind": "yes",
+   "how": "inside the robot's gateway program"
+  },
+  {
+   "from": "network.drone-link",
+   "to": "safety.link-loss",
+   "label": "age of the drone's messages",
+   "kind": "data",
+   "how": "Time requests at 10 Hz and telemetry age"
+  },
+  {
+   "from": "network.gateway",
+   "to": "rover.takes",
+   "label": "sends velocity to",
+   "kind": "main",
+   "how": "TwistStamped at 20 Hz on the autonomy input, domain 11"
+  },
+  {
+   "from": "network.gateway",
+   "to": "safety.link-loss",
+   "label": "age of the robot's messages",
+   "kind": "data",
+   "how": "inside the robot's gateway program"
+  },
+  {
+   "from": "network.gateway",
+   "to": "perception.streams",
+   "label": "passes renamed topics",
+   "kind": "data",
+   "how": "robot domain 11, 12 or 13 to Hive domain 42, serialized messages"
+  },
+  {
+   "from": "network.drone-link",
+   "to": "perception.drone-pose",
+   "label": "brings drone telemetry",
+   "kind": "data",
+   "how": "MAVLink telemetry through the drone's gateway"
+  },
+  {"from": "network.wifi", "to": "rover.computer", "label": "Wi-Fi link", "kind": "data", "how": "Wi-Fi, 5 GHz, one password for each robot"},
+  {"from": "network.clock", "to": "rover.computer", "label": "sets the clock of", "kind": "data", "how": "The Jetson follows the desktop clock"},
+  {"from": "network.gateway", "to": "app.fleet-service", "label": "state of one robot, once a second", "kind": "data"}
+ ]
+}

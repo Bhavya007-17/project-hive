@@ -1,0 +1,21 @@
+{
+ "schema": "hive.review_decision/v1",
+ "bundle_hash": "sha256:1e6ed65d77d6364eeaed5a745ba5c4985ae2b700dd85d7cf7f027bdf294a33fc",
+ "plan_hash": "sha256:64879f7d6b960a01909762d911a32d4582c20010c5641ee90278b644a9e3b525",
+ "verdict": "change",
+ "answers": [
+  {
+   "item_id": "q1",
+   "answer": "confirm"
+  }
+ ],
+ "margins": [
+  {
+   "limit_id": "base.speed",
+   "value": 0.15,
+   "unit": "m/s",
+   "says": "Creep speed for a ground robot until it is measured."
+  }
+ ],
+ "by": "Maya"
+}

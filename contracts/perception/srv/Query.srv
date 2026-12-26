@@ -1,0 +1,32 @@
+# Four quick questions about the current picture: where is it, how does it relate, where is a robot, what is a zone.
+# List perception:world_question. It says which fields below count.
+string question
+# Object, robot or zone, when the name is known. Empty for a search by words, or for all robots or zones.
+string name
+# find_object: list perception:object_class.
+string object_class
+# find_object: list perception:color_name. Empty when it does not matter.
+string color
+# find_object: list perception:size_word. Empty when it does not matter.
+string size
+# find_object: list perception:relation, together with other. Empty when it does not matter.
+string relation
+# find_object: the other thing of that relation, for example home_base.
+string other
+# Oldest fact the caller accepts. Older ones come back as stale. 0: no limit.
+float32 max_age_s
+# Lowest confidence the caller accepts, from 0 to 1.
+float32 min_confidence
+---
+# Head of the answer.
+Answer answer
+# List perception:find_status. Only for find_object.
+string find_status
+# find_object and get_relations: the matches, best first.
+WorldObject[] objects
+# get_robot_pose: one entry for each robot asked for.
+RobotPose[] robots
+# get_zone: the zone first, then its slots.
+Zone[] zones
+# find_object: places from which a look would settle an unclear answer.
+PlaceOption[] looks

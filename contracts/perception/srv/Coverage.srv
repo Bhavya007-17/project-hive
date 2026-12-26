@@ -1,0 +1,28 @@
+# Says what the map knows about an area: was it looked at, is it free, what stands in it.
+# Zone to test. Empty: use corners.
+string zone
+# Outline in the common frame, counter-clockwise, in metres. Used when zone is empty.
+geometry_msgs/Point32[] corners
+# Makes the area larger on all sides, for example 0.5 to test the gap around a box.
+float32 grow_m
+# Things that may stand in it, for example the robot that parks there.
+string[] except_names
+# Only looks newer than this count. 0: the whole mission.
+builtin_interfaces/Time seen_after
+---
+# Head of the answer.
+Answer answer
+# Share of the area that any sensor covered, from 0 to 1.
+float32 seen_share
+# Share that a color camera covered, from 0 to 1.
+float32 seen_in_color_share
+# Middle of each unseen patch, largest first. The drone's search flies there next.
+geometry_msgs/Point32[] unseen
+# True only when the whole area was seen and nothing but except_names stands in it.
+bool is_clear
+# Names of what stands in it. unknown_thing for something without a name.
+string[] inside
+# From the edge of the area to the nearest thing or wall outside it. NaN when none is known.
+float32 nearest_m
+# Oldest look this answer rests on.
+builtin_interfaces/Time oldest_look_at

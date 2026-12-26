@@ -1,0 +1,34 @@
+{
+ "schema": "hive.goal/v1",
+ "attempt_id": "m12.r3.t11.a1",
+ "robot_id": "drone-01",
+ "kind": "observe",
+ "words": "Fly beside home base and take a color picture of the mule and the box.",
+ "mission_epoch": 1,
+ "targets": {
+  "objects": [
+   "box_17"
+  ],
+  "zones": [
+   "home_base"
+  ]
+ },
+ "skills_allowed": [
+  "take_off",
+  "fly_to",
+  "give_view",
+  "hold"
+ ],
+ "keep_out": [
+  "home_base"
+ ],
+ "needs": [
+  "motion"
+ ],
+ "slow_after_s": 120,
+ "versions": {
+  "package_hash": "sha256:c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+  "margins_version": "margins@4",
+  "digest": "e91a4ba763802508826be3d19db511feccf4551274e66ac49f0108b9febc64eb"
+ }
+}

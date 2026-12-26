@@ -1,0 +1,15 @@
+{
+ "schema": "hive.live_robot/v1",
+ "robot_id": "mule-01",
+ "read_at": 1798100000,
+ "topics": [
+  {
+   "name": "/mule_01/scan",
+   "publishers": [],
+   "readers": []
+  }
+ ],
+ "services": [],
+ "parameters": [],
+ "static_frames": []
+}

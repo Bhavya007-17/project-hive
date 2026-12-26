@@ -1,0 +1,18 @@
+{
+ "schema": "hive.log_event/v1",
+ "mission_id": "m12",
+ "seq": 118,
+ "at": 1797600862.4,
+ "event": "cancel_intent",
+ "words": "The mule stands still and cannot find a way.",
+ "attempt_id": "m12.r3.t10.a1",
+ "task_id": "t10",
+ "robot_id": "mule-01",
+ "reason": "PATH_BLOCKED",
+ "message": {
+  "schema": "hive.cancel/v1",
+  "cancel_id": "can-31",
+  "attempt_id": "m12.r3.t10.a1",
+  "words": "The mule stands still and cannot find a way."
+ }
+}

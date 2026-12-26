@@ -1,0 +1,48 @@
+{
+ "schema": "hive.observation/v1",
+ "observation_id": "o8841",
+ "kind": "attribute",
+ "track": "red_patch:12",
+ "property": "color",
+ "value": "gray",
+ "pose": {
+  "map_session": "m12.s1",
+  "x_m": 2.38,
+  "y_m": -0.6,
+  "z_m": 0.127,
+  "sigma_x_m": 0.08,
+  "sigma_y_m": 0.08
+ },
+ "score": 0.94,
+ "calibration_id": "red_drone_01",
+ "observer": "drone-01",
+ "stream": "color",
+ "filter": {
+  "filter_id": "red_patch",
+  "version": "1.0"
+ },
+ "trigger": "continuous",
+ "attempt_id": "m12.r3.t3.a1",
+ "captured_at": 1798114012.31,
+ "stored_at": 1798114012.52,
+ "sensor_pose": {
+  "map_session": "m12.s1",
+  "frame_version": 3,
+  "x_m": 0.6,
+  "y_m": -0.4,
+  "z_m": 2,
+  "qx": 0,
+  "qy": 0.259,
+  "qz": 0,
+  "qw": 0.966
+ },
+ "evidence": {
+  "picture_id": "p204",
+  "pixel_box": [
+   412,
+   238,
+   61,
+   58
+  ]
+ }
+}

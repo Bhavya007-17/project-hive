@@ -1,0 +1,70 @@
+{
+ "schema": "hive.goal/v1",
+ "attempt_id": "m12.r3.t3.a1",
+ "robot_id": "drone-01",
+ "kind": "task",
+ "words": "Search the floor for a red box.",
+ "mission_epoch": 1,
+ "targets": {
+  "find": {
+   "class": "box",
+   "color": "red"
+  },
+  "zones": [
+   "search_area"
+  ]
+ },
+ "success": [
+  {
+   "pred": "located",
+   "args": [
+    "target",
+    "M-sigma-object"
+   ],
+   "fresh": {
+    "after": "hover_start",
+    "max_age": "M-age-relation"
+   },
+   "prover": "self"
+  },
+  {
+   "pred": "color",
+   "args": [
+    "target",
+    "red"
+   ],
+   "fresh": {
+    "after": "hover_start",
+    "max_age": "M-age-relation"
+   },
+   "prover": "self"
+  },
+  {
+   "pred": "class",
+   "args": [
+    "target",
+    "box"
+   ],
+   "fresh": {
+    "after": "hover_start",
+    "max_age": "M-age-relation"
+   },
+   "prover": "self"
+  }
+ ],
+ "skills_allowed": [
+  "take_off",
+  "fly_to",
+  "search_area",
+  "hold"
+ ],
+ "needs": [
+  "motion"
+ ],
+ "slow_after_s": 240,
+ "versions": {
+  "package_hash": "sha256:c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+  "margins_version": "margins@4",
+  "digest": "e91a4ba763802508826be3d19db511feccf4551274e66ac49f0108b9febc64eb"
+ }
+}

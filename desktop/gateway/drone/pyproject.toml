@@ -1,0 +1,24 @@
+[project]
+name = "hive-drone-gateway"
+version = "0.1.0"
+description = "Bridge to the drone: checks each flight command, keeps the limits and stops the drone safely"
+license = "Apache-2.0"
+requires-python = ">=3.12"
+dependencies = [
+    "hive-common",
+    "mavsdk==4.7.0",
+    "fastapi==0.168.4",
+    "starlette==1.11.2",
+    "uvicorn==0.58.0",
+    "httpx==0.29.0",
+]
+
+[tool.uv.sources]
+hive-common = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["hive_drone_gateway"]

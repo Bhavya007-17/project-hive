@@ -1,0 +1,295 @@
+{
+ "area": "rover",
+ "blocks": [
+  {
+   "id": "rover.computer",
+   "kind": "part",
+   "title": "Jetson: the rover's computer",
+   "line": "The Jetson runs ROS 2 and talks to the two small controllers over USB.",
+   "todo": [
+    "Read the Jetson label, swap it if older than Orin",
+    "Install JetPack 7.2.1 and ROS 2 Jazzy",
+    "Turn built-in Wi-Fi off, build the adapter driver",
+    "Keep USB and rail power apart on Pico 2 and Teensy"
+   ],
+   "pending": ["Model on the Jetson label", "Wi-Fi driver never tried on the Jetson"],
+   "tools": [
+    {"name": "micro-ROS Agent", "repo": "https://github.com/micro-ROS/micro-ROS-Agent"},
+    {"name": "chrony", "repo": "https://github.com/mlichvar/chrony"}
+   ]
+  },
+  {
+   "id": "rover.held",
+   "kind": "decision",
+   "title": "Do the jaws hold the box?",
+   "line": "Yes only if the jaws stalled, the gap fits the box, and the grip force is high enough.",
+   "todo": [
+    "Close the jaws until they stop moving",
+    "Take a fresh reading of gap and force",
+    "Check the gap: 127 mm, at most 3 less or 1 more",
+    "Say held only if stall, gap and force all pass"
+   ],
+   "pending": ["Force limit from the bench", "Force reading from the servo driver"],
+   "tools": [
+    {"name": "parallel_gripper_action_controller (package parallel_gripper_controller)", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "feetech_ros2_driver", "repo": "https://github.com/ros-physical-ai/feetech_ros2_driver"},
+    {"name": "joint_state_broadcaster", "repo": "https://github.com/ros-controls/ros2_controllers"}
+   ]
+  },
+  {
+   "id": "rover.odometry",
+   "kind": "step",
+   "title": "Work out how far it moved",
+   "line": "A Kalman filter joins wheel counts and the gyro into one motion estimate.",
+   "todo": [
+    "Combine wheel speed and gyro in a Kalman filter",
+    "Take the turn rate from the gyro, not the wheels",
+    "Drive a measured square and ten full spins",
+    "Set wheel radius and slip factor from that drive"
+   ],
+   "pending": ["Wheel firmware on the Pico 2", "Rover that can drive"],
+   "tools": [
+    {"name": "robot_localization (EKF)", "repo": "https://github.com/cra-ros-pkg/robot_localization"},
+    {"name": "diff_drive_controller", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "imu_sensor_broadcaster", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "rosbot_hardware_interfaces", "repo": "https://github.com/husarion/rosbot_ros"},
+    {"name": "rp2040-encoder-library", "repo": "https://github.com/gbr1/rp2040-encoder-library"},
+    {"name": "SparkFun BNO080 Arduino Library", "repo": "https://github.com/sparkfun/SparkFun_BNO080_Arduino_Library"}
+   ]
+  },
+  {
+   "id": "rover.stack",
+   "kind": "service",
+   "title": "The rover's own software",
+   "line": "Ready-made ROS 2 controllers drive the wheels, the arm and the gripper on the Jetson.",
+   "todo": [
+    "Write the robot model and set up the controllers",
+    "Allow driving only with the arm folded",
+    "Keep arm and gripper powered on a software stop",
+    "Trip every fault once on the bench"
+   ],
+   "pending": ["Final arm joint limits from the CAD", "Wheel and arm firmware"],
+   "tools": [
+    {"name": "controller_manager (ros2_control)", "repo": "https://github.com/ros-controls/ros2_control"},
+    {"name": "diff_drive_controller", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "joint_trajectory_controller", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "parallel_gripper_action_controller (package parallel_gripper_controller)", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "joint_state_broadcaster", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "imu_sensor_broadcaster", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "rosbot_hardware_interfaces", "repo": "https://github.com/husarion/rosbot_ros"},
+    {"name": "micro-ROS Agent", "repo": "https://github.com/micro-ROS/micro-ROS-Agent"},
+    {"name": "ar4_ros_driver", "repo": "https://github.com/Annin-Robotics/ar4_ros_driver"},
+    {"name": "feetech_ros2_driver", "repo": "https://github.com/ros-physical-ai/feetech_ros2_driver"},
+    {"name": "robot_state_publisher", "repo": "https://github.com/ros/robot_state_publisher"},
+    {"name": "xacro", "repo": "https://github.com/ros/xacro"},
+    {"name": "gz_ros2_control", "repo": "https://github.com/ros-controls/gz_ros2_control"},
+    {"name": "rmw_fastrtps (Fast DDS)", "repo": "https://github.com/ros2/rmw_fastrtps"},
+    {"name": "chrony", "repo": "https://github.com/mlichvar/chrony"}
+   ]
+  },
+  {
+   "id": "rover.gives",
+   "kind": "output",
+   "title": "What the rover publishes",
+   "line": "LiDAR, wrist pictures, motion, joints, battery and stop state, each with its capture time.",
+   "todo": [
+    "Send LiDAR, motion, joints, battery and stop state",
+    "Send wrist pictures as JPEG, 640x400, 10 per second",
+    "Stamp each message with the time it was taken",
+    "Show the stop state as unknown when the link is down"
+   ],
+   "pending": ["The rover's own ROS 2 software", "Motion estimate from wheels and gyro"],
+   "tools": [
+    {"name": "rmw_fastrtps (Fast DDS)", "repo": "https://github.com/ros2/rmw_fastrtps"},
+    {"name": "unilidar_sdk2 (unitree_lidar_ros2)", "repo": "https://github.com/unitreerobotics/unilidar_sdk2"},
+    {"name": "usb_cam", "repo": "https://github.com/ros-drivers/usb_cam"},
+    {"name": "image_transport_plugins", "repo": "https://github.com/ros-perception/image_transport_plugins"},
+    {"name": "joint_state_broadcaster", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "robot_state_publisher", "repo": "https://github.com/ros/robot_state_publisher"},
+    {"name": "robot_localization (EKF)", "repo": "https://github.com/cra-ros-pkg/robot_localization"},
+    {"name": "chrony", "repo": "https://github.com/mlichvar/chrony"}
+   ]
+  },
+  {
+   "id": "rover.takes",
+   "kind": "input",
+   "title": "What commands the rover accepts",
+   "line": "One speed input for the wheels, short arm paths, a gripper goal, and a stop with a reset.",
+   "todo": [
+    "Accept only forward speed and turn rate",
+    "Brake the wheels after 0.5 s without a command",
+    "Accept arm paths up to 0.5 s and a jaw gap",
+    "Add a stop, and a reset only at zero speed"
+   ],
+   "tools": [
+    {"name": "twist_mux", "repo": "https://github.com/ros-teleop/twist_mux"},
+    {"name": "joint_trajectory_controller", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "parallel_gripper_action_controller (package parallel_gripper_controller)", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "control_msgs", "repo": "https://github.com/ros-controls/control_msgs"}
+   ]
+  },
+  {
+   "id": "rover.obstacle-stop",
+   "kind": "step",
+   "title": "Stop for obstacles",
+   "line": "The rover checks each speed command against its own LiDAR and slows or stops.",
+   "todo": [
+    "Stop when the LiDAR sees something in the stop zone",
+    "Slow down under 1.0 s before a collision",
+    "Stop when LiDAR data is older than 0.5 s",
+    "Keep it on in manual driving too"
+   ],
+   "pending": ["Simulated rover to test the 0.10 m zone", "Real rover for the floor test"],
+   "tools": [{"name": "Nav2 collision_monitor", "repo": "https://github.com/ros-navigation/navigation2"}]
+  },
+  {
+   "id": "rover.own-stop",
+   "kind": "service",
+   "title": "Red button and command timeouts",
+   "line": "The button cuts motor power without software. Silence stops the wheels in 0.2 to 0.5 s.",
+   "todo": [
+    "Let the red button cut motor power without software",
+    "Keep the wrist and jaw servos powered",
+    "Brake and lock on a press or 0.2 s of silence",
+    "Re-arm only in the app, never on button release"
+   ],
+   "pending": ["Stopping distance after a power cut", "Proof that the worm gears hold the arm"],
+   "tools": [
+    {"name": "rosbot-firmware", "repo": "https://github.com/husarion/rosbot-firmware"},
+    {"name": "ar4_ros_driver", "repo": "https://github.com/Annin-Robotics/ar4_ros_driver"},
+    {"name": "diff_drive_controller", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "husarion_ugv_ros", "repo": "https://github.com/husarion/husarion_ugv_ros"}
+   ]
+  },
+  {
+   "id": "rover.wheel-firmware",
+   "kind": "service",
+   "title": "Wheel firmware on the Pico 2",
+   "line": "Turns the four wheels at the speed it is told, and brakes when commands stop.",
+   "todo": [
+    "Start from the wheel firmware of the mule",
+    "Hold each wheel at its set speed",
+    "Brake and lock on silence, blocked wheel or stop",
+    "Test every rule on a laptop"
+   ],
+   "pending": ["Wheel firmware of the mule"],
+   "tools": [
+    {"name": "linorobot2_hardware", "repo": "https://github.com/linorobot/linorobot2_hardware"},
+    {"name": "rosbot-firmware", "repo": "https://github.com/husarion/rosbot-firmware"},
+    {"name": "micro_ros_platformio (hippo5329 fork)", "repo": "https://github.com/hippo5329/micro_ros_platformio"},
+    {"name": "arduino-pico", "repo": "https://github.com/earlephilhower/arduino-pico"},
+    {"name": "rp2040-encoder-library", "repo": "https://github.com/gbr1/rp2040-encoder-library"},
+    {"name": "SparkFun BNO080 Arduino Library", "repo": "https://github.com/sparkfun/SparkFun_BNO080_Arduino_Library"},
+    {"name": "pico-sdk", "repo": "https://github.com/raspberrypi/pico-sdk"}
+   ]
+  },
+  {
+   "id": "rover.arm-firmware",
+   "kind": "service",
+   "title": "Arm firmware on the Teensy 4.1",
+   "line": "Moves the three stepper joints of the arm and reads their angle sensors.",
+   "todo": [
+    "Ramp the three stepper motors up and down",
+    "Compare the steps with the real joint angle",
+    "Stop a jammed joint within 3 degrees",
+    "Stay locked after a stop until a new start command"
+   ],
+   "pending": ["Target angles from the Jetson", "Stop signal of the red button"],
+   "tools": [{"name": "ar4_ros_driver", "repo": "https://github.com/Annin-Robotics/ar4_ros_driver"}]
+  }
+ ],
+ "arrows": [
+  {
+   "from": "rover.gives",
+   "to": "agent.snapshot",
+   "label": "state and sensor streams",
+   "kind": "data",
+   "how": "The gateway copies the robot's topics to the desktop bus under /rover_01/"
+  },
+  {
+   "from": "rover.gives",
+   "to": "agent.see",
+   "label": "fresh data after the action",
+   "kind": "data",
+   "how": "topics copied from domain 11 to the desktop bus under /rover_01/"
+  },
+  {
+   "from": "rover.gives",
+   "to": "perception.streams",
+   "label": "sends LiDAR and wrist camera",
+   "kind": "data",
+   "how": "/rover_01/ topics: cloud about 12 Hz, wrist JPEG 10 Hz, best effort"
+  },
+  {"from": "rover.computer", "to": "rover.stack", "label": "runs", "kind": "main", "how": "programs started on the rover's Jetson"},
+  {"from": "rover.computer", "to": "rover.odometry", "label": "gyro readings", "kind": "data", "how": "_imu/data, 50 Hz, USB serial"},
+  {"from": "rover.odometry", "to": "rover.gives", "label": "motion estimate", "kind": "data", "how": "Filtered odometry topic"},
+  {"from": "rover.stack", "to": "rover.gives", "label": "joint states", "kind": "data", "how": "Joint state topic"},
+  {"from": "rover.stack", "to": "rover.computer", "label": "four wheel speeds", "kind": "main", "how": "_motors/cmd, 100 Hz, best effort, USB serial"},
+  {"from": "rover.held", "to": "agent.prove", "label": "yes, box held", "kind": "yes", "how": "inside the robot's agent program"},
+  {"from": "rover.held", "to": "agent.retry", "label": "no, not held", "kind": "no", "how": "inside the robot's agent program"},
+  {"from": "rover.takes", "to": "rover.obstacle-stop", "label": "wheel command", "kind": "main", "how": "One input, 0.5 s timeout"},
+  {
+   "from": "rover.takes",
+   "to": "rover.stack",
+   "label": "arm and gripper goals",
+   "kind": "main",
+   "how": "FollowJointTrajectory and ParallelGripperCommand actions"
+  },
+  {
+   "from": "rover.takes",
+   "to": "rover.own-stop",
+   "label": "stop and reset",
+   "kind": "stop",
+   "how": "ROS 2 services of the rover's own software, domain 11"
+  },
+  {
+   "from": "rover.own-stop",
+   "to": "rover.stack",
+   "label": "cancels goals and holds",
+   "kind": "stop",
+   "how": "USB from the Pico 2 to the rover's own software"
+  },
+  {
+   "from": "rover.own-stop",
+   "to": "rover.gives",
+   "label": "stop state and cause",
+   "kind": "data",
+   "how": "Our own stop program publishes hardware/e_stop as a Bool, the way Husarion does."
+  },
+  {"from": "rover.stack", "to": "rover.held", "label": "stall flag", "kind": "data", "how": "Result of the ParallelGripperCommand action"},
+  {
+   "from": "rover.computer",
+   "to": "composer.intake",
+   "label": "its code, from the team's Git host",
+   "kind": "main",
+   "how": "taken from the team's Git host, pinned to a commit; not copied off the robot"
+  },
+  {
+   "from": "rover.gives",
+   "to": "network.gateway",
+   "label": "streams its topics to",
+   "kind": "data",
+   "how": "domain 11, unicast UDP from port 10150, cap 25 Mbit/s"
+  },
+  {
+   "from": "rover.obstacle-stop",
+   "to": "rover.stack",
+   "label": "passes, slows or stops the command",
+   "kind": "main",
+   "how": "TwistStamped to diff_drive_controller"
+  },
+  {
+   "from": "rover.gives",
+   "to": "safety.says-cannot",
+   "label": "faults and sensor health",
+   "kind": "data",
+   "how": "/diagnostics and the stop state, copied by the gateway"
+  },
+  {"from": "rover.stack", "to": "rover.wheel-firmware", "label": "wheel speeds", "kind": "main"},
+  {"from": "rover.wheel-firmware", "to": "rover.odometry", "label": "wheel turns and tilt", "kind": "data"},
+  {"from": "rover.wheel-firmware", "to": "rover.own-stop", "label": "stop state", "kind": "stop"},
+  {"from": "rover.stack", "to": "rover.arm-firmware", "label": "joint angles to reach", "kind": "main"},
+  {"from": "rover.arm-firmware", "to": "rover.stack", "label": "joint angles measured", "kind": "data"},
+  {"from": "rover.own-stop", "to": "rover.arm-firmware", "label": "power off for the arm", "kind": "stop"}
+ ]
+}

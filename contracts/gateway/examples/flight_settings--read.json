@@ -1,0 +1,19 @@
+{
+ "schema": "hive.flight_settings/v1",
+ "read_at": 1798110000,
+ "settings": [
+  {
+   "name": "COM_OF_LOSS_T",
+   "value": 1,
+   "want": 1,
+   "fits": true
+  },
+  {
+   "name": "NAV_RCL_ACT",
+   "value": 2,
+   "want": 3,
+   "fits": false
+  }
+ ],
+ "fence_loaded": false
+}

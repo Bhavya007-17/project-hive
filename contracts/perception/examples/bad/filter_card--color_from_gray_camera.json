@@ -1,0 +1,37 @@
+{
+ "schema": "hive.filter_card/v1",
+ "filter_id": "red_patch",
+ "version": "1.0",
+ "title": "Finds red patches in a color picture and places them with the depth picture.",
+ "made_of": "plain",
+ "trigger": [
+  "continuous",
+  "on_demand"
+ ],
+ "reads": [
+  "mono_camera",
+  "depth_camera"
+ ],
+ "writes": [
+  "attribute",
+  "absence"
+ ],
+ "properties": [
+  "color"
+ ],
+ "takes_words": false,
+ "timeout_s": 1,
+ "calibrations": [
+  {
+   "calibration_id": "red_drone_01",
+   "robot_id": "drone-01",
+   "stream": "color",
+   "words": "red",
+   "real": true,
+   "min_score_suggest": 0.5,
+   "min_score_prove": 0.9,
+   "recall": 0.95,
+   "file": "calibration/red_drone_01.json"
+  }
+ ]
+}

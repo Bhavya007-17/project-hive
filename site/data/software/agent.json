@@ -1,0 +1,537 @@
+{
+ "area": "agent",
+ "blocks": [
+  {
+   "id": "agent.accept",
+   "kind": "decision",
+   "title": "Accept or refuse the goal",
+   "line": "The agent checks a goal from the Executive and answers \"submitted\" or \"rejected\" at once.",
+   "todo": [
+    "Take one goal at a time from the Executive",
+    "Refuse it if a skill or a proof test is missing",
+    "Answer submitted, or rejected with the reason",
+    "On a cancel, stop the robot and answer within 1 s"
+   ],
+   "pending": ["Approved package from the Composer", "The agent's own record"],
+   "tools": [
+    {"name": "FastAPI", "repo": "https://github.com/fastapi/fastapi"},
+    {"name": "Uvicorn", "repo": "https://github.com/Kludex/uvicorn"},
+    {"name": "Pydantic", "repo": "https://github.com/pydantic/pydantic"},
+    {"name": "HTTPX", "repo": "https://github.com/encode/httpx"},
+    {"name": "systemd", "repo": "https://github.com/systemd/systemd"}
+   ]
+  },
+  {
+   "id": "agent.package",
+   "kind": "store",
+   "title": "What this agent knows about its body",
+   "line": "The approved package from the Composer: body facts, tools, limits and refusals.",
+   "todo": [
+    "Do not start without an approved package",
+    "Build one tool per approved skill",
+    "Build the fixed start of the prompt from the package",
+    "Give the model and the gate the same limits"
+   ],
+   "pending": ["Approved package from the Composer"],
+   "tools": [
+    {"name": "Pydantic", "repo": "https://github.com/pydantic/pydantic"},
+    {"name": "MCP Python SDK", "repo": "https://github.com/modelcontextprotocol/python-sdk"}
+   ]
+  },
+  {
+   "id": "agent.snapshot",
+   "kind": "step",
+   "title": "Take a fresh snapshot",
+   "line": "Code gathers what the robot senses now into one short text block and one or two pictures.",
+   "todo": [
+    "Build one short text and one or two pictures",
+    "Mark source and age, write unknown if too old",
+    "Draw the LiDAR map for the rover and the mule",
+    "Use only pictures newer than the last movement"
+   ],
+   "pending": ["List of what each robot really publishes"],
+   "tools": [
+    {"name": "rclpy", "repo": "https://github.com/ros2/rclpy"},
+    {"name": "OpenCV", "repo": "https://github.com/opencv/opencv"},
+    {"name": "compressed_image_transport", "repo": "https://github.com/ros-perception/image_transport_plugins"},
+    {"name": "laser_geometry", "repo": "https://github.com/ros-perception/laser_geometry"},
+    {"name": "tf2", "repo": "https://github.com/ros2/geometry2"},
+    {"name": "Nearest-obstacle sector filter", "repo": "https://github.com/opencv/opencv"}
+   ]
+  },
+  {
+   "id": "agent.decide",
+   "kind": "step",
+   "title": "Model picks one next action",
+   "line": "A vision model reads the snapshot and returns one structured action.",
+   "todo": [
+    "Send the snapshot to the model, get one action",
+    "Ask three times at grasp, release, place and done",
+    "Go to unsure if the three answers differ",
+    "Hold if the model is gone, use no backup"
+   ],
+   "pending": ["Speed test of the ARC models under load", "Test of pictures with tools on ARC"],
+   "tools": [{"name": "Pydantic AI", "repo": "https://github.com/pydantic/pydantic-ai"}, {"name": "AnyIO", "repo": "https://github.com/agronholm/anyio"}]
+  },
+  {
+   "id": "agent.gate",
+   "kind": "decision",
+   "title": "Is the action inside the limits?",
+   "line": "Plain code checks every action: send it, shrink it to the cap, or refuse it.",
+   "todo": [
+    "Refuse anything unknown, old or missing",
+    "Cut speed and step size down to the cap",
+    "Refuse moves into obstacles or keep-out zones",
+    "Refuse to reverse unless the map shows it clear"
+   ],
+   "pending": ["Speed and step caps from calibration", "Arm model with collision shapes"],
+   "tools": [
+    {"name": "Pydantic", "repo": "https://github.com/pydantic/pydantic"},
+    {"name": "nav2_map_server", "repo": "https://github.com/ros-navigation/navigation2"},
+    {"name": "Nav2 keepout filter", "repo": "https://github.com/ros-navigation/navigation2"},
+    {"name": "MoveIt 2 planning scene", "repo": "https://github.com/moveit/moveit2"},
+    {"name": "Pinocchio", "repo": "https://github.com/stack-of-tasks/pinocchio"}
+   ]
+  },
+  {
+   "id": "agent.skill",
+   "kind": "step",
+   "title": "Run a skill",
+   "line": "Ready-made robot code does the moving: drive, pick, place, take off, search or land.",
+   "todo": [
+    "Write drive, map, dock, pick and place",
+    "Write take-off, search and landing for the drone",
+    "Refuse to fly if a failsafe setting is wrong",
+    "Stop on a timeout, a cancel or a manual takeover"
+   ],
+   "pending": ["Finished drawings of arm, gripper and drone", "First bench tests"],
+   "tools": [
+    {"name": "Nav2 planner and controller", "repo": "https://github.com/ros-navigation/navigation2"},
+    {"name": "Nav2 costmap layers", "repo": "https://github.com/ros-navigation/navigation2"},
+    {"name": "MoveIt 2", "repo": "https://github.com/moveit/moveit2"},
+    {"name": "MoveIt Task Constructor", "repo": "https://github.com/moveit/moveit_task_constructor"},
+    {"name": "ros2_controllers", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "MAVSDK", "repo": "https://github.com/mavlink/MAVSDK"},
+    {"name": "Fields2Cover", "repo": "https://github.com/Fields2Cover/Fields2Cover"},
+    {"name": "py_trees_ros", "repo": "https://github.com/splintered-reality/py_trees_ros"},
+    {"name": "rclpy", "repo": "https://github.com/ros2/rclpy"},
+    {"name": "Floor removal (Open3D segment_plane, RANSAC)", "repo": "https://github.com/isl-org/Open3D"},
+    {"name": "Patchwork++", "repo": "https://github.com/url-kaist/patchwork-plusplus"},
+    {"name": "Clustering (Open3D cluster_dbscan)", "repo": "https://github.com/isl-org/Open3D"},
+    {"name": "Rectangle fit (OpenCV minAreaRect)", "repo": "https://github.com/opencv/opencv"},
+    {"name": "PX4", "repo": "https://github.com/PX4/PX4-Autopilot"},
+    {"name": "mavlink-router", "repo": "https://github.com/mavlink-router/mavlink-router"},
+    {"name": "parallel_gripper_controller", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "frontier_exploration_ros2 (its C++ library only)", "repo": "https://github.com/mertgulerx/frontier_exploration_ros2"}
+   ]
+  },
+  {
+   "id": "agent.direct",
+   "kind": "step",
+   "title": "Run a short direct move",
+   "line": "One small capped move for a last correction, then stop and look.",
+   "todo": [
+    "Write short moves for wheels, drone and arm",
+    "Stop each move at its time limit, then look",
+    "Stop early on an obstacle or a cancel",
+    "Keep the rover still while its arm moves"
+   ],
+   "pending": ["Speed and step caps from calibration"],
+   "tools": [
+    {"name": "rclpy", "repo": "https://github.com/ros2/rclpy"},
+    {"name": "MAVSDK", "repo": "https://github.com/mavlink/MAVSDK"},
+    {"name": "joint_trajectory_controller", "repo": "https://github.com/ros-controls/ros2_controllers"}
+   ]
+  },
+  {
+   "id": "agent.reflex",
+   "kind": "step",
+   "title": "Reflex chain in front of the wheels",
+   "line": "Code that picks one command, smooths it, and stops the wheels before an obstacle.",
+   "todo": [
+    "Pass one wheel command at a time, manual wins",
+    "Let only the gateway send commands to the robot",
+    "Run the obstacle stop and a timeout on the robot",
+    "Test the obstacle stop with Wi-Fi cut"
+   ],
+   "pending": ["Stop zone sizes from real robot tests"],
+   "tools": [
+    {"name": "twist_mux", "repo": "https://github.com/ros-teleop/twist_mux"},
+    {"name": "Nav2 velocity smoother", "repo": "https://github.com/ros-navigation/navigation2"},
+    {"name": "Nav2 collision monitor", "repo": "https://github.com/ros-navigation/navigation2"},
+    {"name": "diff_drive_controller", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "domain_bridge", "repo": "https://github.com/ros2/domain_bridge"}
+   ]
+  },
+  {
+   "id": "agent.see",
+   "kind": "step",
+   "title": "Stop and see what really happened",
+   "line": "The robot stands still, takes fresh data and compares what was asked with what was measured.",
+   "todo": [
+    "Wait until the robot is still, then take data",
+    "Compare the asked move with the measured move",
+    "Say unknown instead of guessing",
+    "Send only what was seen to the shared map"
+   ],
+   "pending": ["Recorded pictures and scans from the lab", "Settling time from calibration"],
+   "tools": [
+    {"name": "Color mask (OpenCV, HSV)", "repo": "https://github.com/opencv/opencv"},
+    {"name": "Floor removal (Open3D segment_plane, RANSAC)", "repo": "https://github.com/isl-org/Open3D"},
+    {"name": "Clustering (Open3D cluster_dbscan)", "repo": "https://github.com/isl-org/Open3D"},
+    {"name": "Rectangle fit (OpenCV minAreaRect)", "repo": "https://github.com/opencv/opencv"},
+    {"name": "slam_toolbox", "repo": "https://github.com/SteveMacenski/slam_toolbox"},
+    {"name": "MCP Python SDK", "repo": "https://github.com/modelcontextprotocol/python-sdk"},
+    {"name": "PCL", "repo": "https://github.com/PointCloudLibrary/pcl"}
+   ]
+  },
+  {
+   "id": "agent.prove",
+   "kind": "decision",
+   "title": "Is the task proved?",
+   "line": "Code checks fresh observations against the success test: proved, failed or unproven.",
+   "todo": [
+    "Write checks for found, picked, loaded, delivered",
+    "Use only data taken after the action ended",
+    "Say unproven, not failed, when data is missing",
+    "Let only code say proved, never a model"
+   ],
+   "pending": ["Gripper values for a held box, from tests", "Limits for the checks, from lab data"],
+   "tools": [
+    {"name": "Red-in-box check (OpenCV color mask)", "repo": "https://github.com/opencv/opencv"},
+    {"name": "Depth size gate", "repo": "https://github.com/opencv/opencv"},
+    {"name": "Position-error gate", "repo": "https://github.com/opencv/opencv"},
+    {"name": "parallel_gripper_controller", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "Pydantic", "repo": "https://github.com/pydantic/pydantic"}
+   ]
+  },
+  {
+   "id": "agent.judge",
+   "kind": "service",
+   "title": "A second model may veto",
+   "line": "A different model looks at the proof pictures and may object. It can never say proved.",
+   "todo": [
+    "Ask a second model yes or no on the proof picture",
+    "Ask at every grasp, release, place and done",
+    "At done, ask GPT-6 Sol too",
+    "Count a veto, unsure or no answer as unproven"
+   ],
+   "pending": ["About 50 labeled pictures per check", "Test if HokieAI takes pictures"],
+   "tools": [{"name": "HTTPX", "repo": "https://github.com/encode/httpx"}]
+  },
+  {
+   "id": "agent.unsure",
+   "kind": "step",
+   "title": "Unsure: look, hover or creep",
+   "line": "When the agent is not sure it may only look, hover or creep. Then it holds and asks.",
+   "todo": [
+    "Start when a fact is unclear or sources disagree",
+    "Allow only look, hover and creep, never grasp",
+    "Hold and ask the Executive if looking fails",
+    "Land the drone after 2 minutes of hover"
+   ],
+   "tools": [{"name": "HTTPX", "repo": "https://github.com/encode/httpx"}, {"name": "Position uncertainty gate", "repo": "https://github.com/numpy/numpy"}]
+  },
+  {
+   "id": "agent.retry",
+   "kind": "decision",
+   "title": "Is there a new idea left to try?",
+   "line": "A ledger in code counts what was tried. The same thing may fail twice, then it is spent.",
+   "todo": [
+    "Block the same try after 2 failures",
+    "Show the model which ideas are left",
+    "End the task as failed when no new idea is left",
+    "Never retry alone after a safety stop or takeover"
+   ],
+   "pending": ["Retry menu in the approved package"],
+   "tools": [
+    {"name": "SQLite", "repo": "https://github.com/sqlite/sqlite"},
+    {"name": "Nav2 keepout filter", "repo": "https://github.com/ros-navigation/navigation2"}
+   ]
+  },
+  {
+   "id": "agent.report",
+   "kind": "output",
+   "title": "Report done, or failed with the reason",
+   "line": "The agent sends one final result: done with proof, or failed with why and what was tried.",
+   "todo": [
+    "Bring the robot to a safe state first",
+    "Send done only with the proof record",
+    "Send failed with one reason and what was tried",
+    "Save the result before sending it"
+   ],
+   "tools": [{"name": "FastAPI", "repo": "https://github.com/fastapi/fastapi"}, {"name": "Pydantic", "repo": "https://github.com/pydantic/pydantic"}]
+  },
+  {
+   "id": "agent.yield",
+   "kind": "step",
+   "title": "Move aside for another robot",
+   "line": "A path check sees a conflict. The moving robot pauses and an idle robot moves out of the way.",
+   "todo": [
+    "Check all planned paths about twice a second",
+    "Pause the moving robot first on a conflict",
+    "Then move the idle robot to the nearest free place",
+    "Never move a busy or stopped robot or landed drone"
+   ],
+   "pending": ["Motion permit from the Executive"],
+   "tools": [
+    {"name": "Nav2 planner", "repo": "https://github.com/ros-navigation/navigation2"},
+    {"name": "Nav2 costmap", "repo": "https://github.com/ros-navigation/navigation2"}
+   ]
+  },
+  {
+   "id": "agent.quiet",
+   "kind": "state",
+   "title": "No model answer for 3 minutes",
+   "line": "The robot holds, asks the same model once more, then reports degraded and waits.",
+   "todo": [
+    "Show slow at 90 s, cancel the request at 3 min",
+    "Keep rover and mule stopped, the arm holding",
+    "Land the drone after 2 min of hover",
+    "Ask the same model once more, then show degraded"
+   ],
+   "tools": [{"name": "AnyIO", "repo": "https://github.com/agronholm/anyio"}]
+  },
+  {
+   "id": "agent.journal",
+   "kind": "store",
+   "title": "The agent's own record",
+   "line": "A small database on the desktop with every step, so a restart or a replay loses nothing.",
+   "todo": [
+    "Save the action before the robot moves",
+    "Do not move if the save fails",
+    "Save the result after it and number every event",
+    "After a restart, stay still, keep the gripper shut"
+   ],
+   "tools": [{"name": "SQLite", "repo": "https://github.com/sqlite/sqlite"}, {"name": "rosbag2 with MCAP storage", "repo": "https://github.com/ros2/rosbag2"}]
+  }
+ ],
+ "arrows": [
+  {"from": "agent.accept", "to": "executive.send", "label": "rejected, with the reason", "kind": "no", "how": "The answer to the same HTTP request"},
+  {"from": "agent.accept", "to": "agent.snapshot", "label": "accepted", "kind": "yes", "how": "inside the robot's agent program"},
+  {"from": "agent.package", "to": "agent.accept", "label": "granted skills", "kind": "data", "how": "read-only package files on the desktop disk"},
+  {
+   "from": "agent.package",
+   "to": "agent.decide",
+   "label": "tools, facts and limits",
+   "kind": "data",
+   "how": "The tool list is generated from the package"
+  },
+  {"from": "agent.package", "to": "agent.gate", "label": "limits table", "kind": "data", "how": "read-only package files on the desktop disk"},
+  {"from": "agent.snapshot", "to": "agent.decide", "label": "snapshot", "kind": "main", "how": "inside the robot's agent program"},
+  {"from": "agent.decide", "to": "agent.gate", "label": "one action", "kind": "main", "how": "a tool call to the robot's body server on the desktop"},
+  {"from": "agent.decide", "to": "agent.prove", "label": "claims the step is done", "kind": "main", "how": "inside the robot's agent program"},
+  {"from": "agent.decide", "to": "agent.unsure", "label": "three answers disagree", "kind": "no", "how": "inside the robot's agent program"},
+  {"from": "agent.decide", "to": "agent.quiet", "label": "no answer for 3 minutes", "kind": "stop", "how": "inside the robot's agent program"},
+  {"from": "agent.gate", "to": "agent.skill", "label": "yes, a skill", "kind": "yes", "how": "inside the robot's body server program"},
+  {"from": "agent.gate", "to": "agent.direct", "label": "yes, a short move", "kind": "yes", "how": "inside the robot's body server program"},
+  {"from": "agent.gate", "to": "agent.snapshot", "label": "refused, with the bound", "kind": "loop", "how": "the answer to the tool call"},
+  {"from": "agent.gate", "to": "agent.unsure", "label": "refused twice in a row", "kind": "no", "how": "the answer to the tool call"},
+  {
+   "from": "agent.skill",
+   "to": "agent.reflex",
+   "label": "wheel speeds from Nav2",
+   "kind": "main",
+   "how": "Speed messages on the Nav2, agent and manual inputs"
+  },
+  {
+   "from": "agent.direct",
+   "to": "agent.reflex",
+   "label": "short wheel move",
+   "kind": "main",
+   "how": "Speed messages on the Nav2, agent and manual inputs"
+  },
+  {
+   "from": "agent.skill",
+   "to": "drone.takes",
+   "label": "position steps, take-off, land",
+   "kind": "main",
+   "how": "Position setpoints at 20 Hz, UDP to the drone"
+  },
+  {"from": "agent.direct", "to": "rover.takes", "label": "small arm step", "kind": "main", "how": "One short joint path"},
+  {"from": "agent.direct", "to": "drone.takes", "label": "small flight step", "kind": "main", "how": "Position setpoints at 20 Hz, UDP to the drone"},
+  {
+   "from": "agent.reflex",
+   "to": "rover.takes",
+   "label": "safe wheel command",
+   "kind": "main",
+   "how": "Time-stamped speed at 20 Hz on the robot's own ROS 2 domain"
+  },
+  {
+   "from": "agent.reflex",
+   "to": "mule.takes",
+   "label": "safe wheel command",
+   "kind": "main",
+   "how": "Time-stamped speed at 20 Hz on the robot's own ROS 2 domain"
+  },
+  {
+   "from": "agent.reflex",
+   "to": "agent.see",
+   "label": "trip event",
+   "kind": "data",
+   "how": "the robot's stop state, copied to the desktop bus, domain 42"
+  },
+  {"from": "agent.skill", "to": "agent.see", "label": "ended, now look", "kind": "main", "how": "the answer to the tool call"},
+  {"from": "agent.direct", "to": "agent.see", "label": "ended, now look", "kind": "main", "how": "the answer to the tool call"},
+  {
+   "from": "agent.see",
+   "to": "perception.observation",
+   "label": "what was seen, and when",
+   "kind": "data",
+   "how": "The filter that the agent asked for stores its record itself (/hive/world/observe); the agent writes nothing"
+  },
+  {"from": "agent.see", "to": "agent.prove", "label": "fresh results", "kind": "main", "how": "inside the robot's agent program"},
+  {"from": "agent.see", "to": "agent.snapshot", "label": "nothing to prove yet", "kind": "loop", "how": "inside the robot's agent program"},
+  {"from": "agent.prove", "to": "agent.judge", "label": "yes, proved", "kind": "yes", "how": "inside the robot's agent program"},
+  {"from": "agent.prove", "to": "agent.retry", "label": "no, it failed", "kind": "no", "how": "inside the robot's agent program"},
+  {"from": "agent.prove", "to": "agent.unsure", "label": "not enough evidence", "kind": "no", "how": "inside the robot's agent program"},
+  {"from": "agent.judge", "to": "agent.report", "label": "no objection, task done", "kind": "yes", "how": "inside the robot's agent program"},
+  {"from": "agent.judge", "to": "agent.snapshot", "label": "no objection, next step", "kind": "loop", "how": "inside the robot's agent program"},
+  {"from": "agent.judge", "to": "agent.unsure", "label": "veto", "kind": "no", "how": "inside the robot's agent program"},
+  {
+   "from": "agent.unsure",
+   "to": "agent.snapshot",
+   "label": "settled by a look or an answer",
+   "kind": "loop",
+   "how": "inside the robot's agent program"
+  },
+  {"from": "agent.unsure", "to": "executive.hand-up", "label": "still unsure, asks", "kind": "stop", "how": "input_required event on the SSE stream"},
+  {"from": "agent.retry", "to": "agent.snapshot", "label": "yes, try it", "kind": "loop", "how": "inside the robot's agent program"},
+  {"from": "agent.retry", "to": "agent.report", "label": "no new idea left", "kind": "no", "how": "inside the robot's agent program"},
+  {"from": "agent.report", "to": "executive.verify", "label": "done, with proof", "kind": "yes", "how": "proof event on the SSE stream"},
+  {"from": "agent.report", "to": "executive.recover", "label": "failed, with the reason", "kind": "no", "how": "status event on the SSE stream"},
+  {"from": "agent.accept", "to": "executive.track", "label": "heartbeat every second", "kind": "data", "how": "Server-sent events on GET /v1/events"},
+  {
+   "from": "agent.yield",
+   "to": "executive.lease",
+   "label": "asks to change who moves",
+   "kind": "data",
+   "how": "Yield status in the heartbeat and status events"
+  },
+  {
+   "from": "agent.yield",
+   "to": "agent.gate",
+   "label": "move-aside goal",
+   "kind": "main",
+   "how": "a tool call to the robot's body server on the desktop"
+  },
+  {"from": "agent.quiet", "to": "agent.snapshot", "label": "ask the same model once more", "kind": "loop", "how": "inside the robot's agent program"},
+  {"from": "agent.quiet", "to": "agent.report", "label": "still quiet: degraded", "kind": "stop", "how": "inside the robot's agent program"},
+  {
+   "from": "agent.quiet",
+   "to": "executive.suspend",
+   "label": "quiet twice: suspend",
+   "kind": "stop",
+   "how": "model state in the heartbeat on GET /v1/events, every 1 s"
+  },
+  {"from": "agent.decide", "to": "agent.journal", "label": "choice, reason and time", "kind": "data", "how": "One database file per robot"},
+  {"from": "agent.gate", "to": "agent.journal", "label": "one line per check", "kind": "data", "how": "One database file per robot"},
+  {"from": "agent.see", "to": "agent.journal", "label": "measured result", "kind": "data", "how": "One database file per robot"},
+  {"from": "agent.retry", "to": "agent.journal", "label": "try counts", "kind": "data", "how": "One database file per robot"},
+  {"from": "agent.report", "to": "agent.journal", "label": "final result", "kind": "data", "how": "One database file per robot"},
+  {"from": "agent.journal", "to": "agent.accept", "label": "open work after a restart", "kind": "data", "how": "One database file per robot"},
+  {
+   "from": "agent.journal",
+   "to": "app.replay",
+   "label": "steps for replay",
+   "kind": "data",
+   "how": "The file of model calls and its pictures in the mission folder, read-only"
+  },
+  {"from": "agent.accept", "to": "agent.journal", "label": "accepted goal", "kind": "data", "how": "One database file per robot"},
+  {
+   "from": "agent.package",
+   "to": "agent.retry",
+   "label": "retry menu of the skill",
+   "kind": "data",
+   "how": "read-only package files on the desktop disk"
+  },
+  {"from": "agent.snapshot", "to": "agent.journal", "label": "snapshot reference", "kind": "data", "how": "One database file per robot"},
+  {"from": "agent.unsure", "to": "agent.report", "label": "told to give up", "kind": "no", "how": "inside the robot's agent program"},
+  {"from": "agent.journal", "to": "agent.retry", "label": "what was tried", "kind": "data", "how": "One database file per robot"},
+  {
+   "from": "agent.decide",
+   "to": "network.campus",
+   "label": "model request with pictures",
+   "kind": "data",
+   "how": "Streamed HTTPS call to the ARC LLM API"
+  },
+  {
+   "from": "agent.journal",
+   "to": "executive.track",
+   "label": "replays missed events",
+   "kind": "data",
+   "how": "Replay on GET /v1/events after Last-Event-ID"
+  },
+  {
+   "from": "agent.skill",
+   "to": "rover.takes",
+   "label": "arm and gripper goals",
+   "kind": "main",
+   "how": "MoveIt sends arm path and gripper actions through the gateway"
+  },
+  {
+   "from": "agent.unsure",
+   "to": "perception.look",
+   "label": "asks for another view",
+   "kind": "data",
+   "how": "ROS 2 service /hive/world/get_view over Fast DDS, domain 42, desktop only"
+  },
+  {
+   "from": "agent.journal",
+   "to": "app.live",
+   "label": "what the model saw",
+   "kind": "data",
+   "how": "The file of model calls and its pictures in the mission folder, read-only"
+  },
+  {
+   "from": "agent.report",
+   "to": "executive.track",
+   "label": "reports status and proof",
+   "kind": "main",
+   "how": "GET /v1/events on 127.0.0.1:8801 to 8803, server-sent events"
+  },
+  {
+   "from": "agent.reflex",
+   "to": "network.gateway",
+   "label": "sends checked velocity to",
+   "kind": "main",
+   "how": "/hive/<ns>/cmd_vel_agent and _nav, 0.5 s timeout, domain 42"
+  },
+  {
+   "from": "agent.reflex",
+   "to": "network.drone-link",
+   "label": "sends checked flight moves to",
+   "kind": "main",
+   "how": "inside the drone's gateway program"
+  },
+  {
+   "from": "agent.report",
+   "to": "network.agent-link",
+   "label": "puts proof or a reason on",
+   "kind": "main",
+   "how": "status and proof events on GET /v1/events"
+  },
+  {
+   "from": "agent.see",
+   "to": "perception.detect",
+   "label": "asks for a filter",
+   "kind": "data",
+   "how": "ROS 2 service /hive/world/run_filter, domain 42, desktop only"
+  },
+  {
+   "from": "agent.see",
+   "to": "perception.on-demand",
+   "label": "asks for a heavy filter",
+   "kind": "data",
+   "how": "ROS 2 service /hive/world/run_filter, domain 42, desktop only"
+  },
+  {"from": "agent.reflex", "to": "safety.silent-agent", "label": "no command for 0.5 s", "kind": "data", "how": "The input times out by itself"},
+  {
+   "from": "agent.quiet",
+   "to": "safety.silent-agent",
+   "label": "no model answer for 3 minutes",
+   "kind": "data",
+   "how": "model state in the heartbeat on GET /v1/events, every 1 s"
+  }
+ ]
+}

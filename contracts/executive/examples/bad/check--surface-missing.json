@@ -1,0 +1,11 @@
+{
+ "pred": "held_by",
+ "args": [
+  "box_17"
+ ],
+ "fresh": {
+  "after": "grasp_end",
+  "max_age": "M-age-relation"
+ },
+ "prover": "self"
+}

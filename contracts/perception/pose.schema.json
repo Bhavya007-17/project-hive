@@ -1,0 +1,85 @@
+{
+ "$id": "https://hive.local/hive.pose/v1",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "A pose in the common frame",
+ "description": "Where something is, in the frame \"hive\", whose origin is the home base. Used inside other messages. It counts only together with its map session.",
+ "x-from": [
+  "perception.frames"
+ ],
+ "x-to": [
+  "perception.world"
+ ],
+ "x-carrier": "inside other messages",
+ "x-label": "decided",
+ "x-src": "05-shared-perception/report.md:889",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "map_session": {
+   "type": "string",
+   "description": "The map this pose belongs to. Every mission builds a new one, so a pose from another map means nothing.",
+   "pattern": "^m[0-9]+\\.s[0-9]+$",
+   "x-label": "proposed",
+   "x-why": "The Executive must see that a mapper restarted (07-executive asks for the map-session id); the form is mission, dot, s and a number."
+  },
+  "x_m": {
+   "type": "number",
+   "description": "Forward from the origin.",
+   "x-label": "proposed",
+   "x-why": "Named as the shared pages ask: metres in the common frame."
+  },
+  "y_m": {
+   "type": "number",
+   "description": "Left of the origin.",
+   "x-label": "proposed",
+   "x-why": "Named as the shared pages ask: metres in the common frame."
+  },
+  "z_m": {
+   "type": "number",
+   "description": "Up from the floor. Given for the drone and for objects above the floor.",
+   "x-label": "proposed",
+   "x-why": "Named as the shared pages ask: metres in the common frame."
+  },
+  "yaw_rad": {
+   "type": "number",
+   "description": "Heading, counted from the x direction towards y. Left out when nobody knows it.",
+   "minimum": -3.1416,
+   "maximum": 3.1416,
+   "x-label": "proposed",
+   "x-why": "Named as the shared pages ask: metres in the common frame."
+  },
+  "sigma_x_m": {
+   "type": "number",
+   "description": "Error along x, one standard deviation. Checks compare it with their limit.",
+   "minimum": 0,
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:889"
+  },
+  "sigma_y_m": {
+   "type": "number",
+   "description": "Error along y, one standard deviation.",
+   "minimum": 0,
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:889"
+  },
+  "sigma_z_m": {
+   "type": "number",
+   "description": "Error in height, one standard deviation.",
+   "minimum": 0,
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:889"
+  },
+  "sigma_yaw_rad": {
+   "type": "number",
+   "description": "Error of the heading, one standard deviation.",
+   "minimum": 0,
+   "x-label": "decided",
+   "x-src": "05-shared-perception/report.md:889"
+  }
+ },
+ "required": [
+  "map_session",
+  "x_m",
+  "y_m"
+ ]
+}

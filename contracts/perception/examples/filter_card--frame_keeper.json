@@ -1,0 +1,22 @@
+{
+ "schema": "hive.filter_card/v1",
+ "filter_id": "frame_keeper",
+ "version": "1.0",
+ "title": "Places each robot in the common frame: its own odometry plus the newest correction.",
+ "made_of": "plain",
+ "trigger": [
+  "continuous"
+ ],
+ "reads": [
+  "odometry"
+ ],
+ "writes": [
+  "pose"
+ ],
+ "properties": [
+  "pose"
+ ],
+ "takes_words": false,
+ "timeout_s": 1,
+ "calibrations": []
+}

@@ -1,0 +1,125 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.test_command/v1",
+ "title": "A button on the calibration board",
+ "description": "Start a test, or answer the step a person has to do. The hold button is not here: it goes straight to the gateway of the robot.",
+ "x-from": [
+  "app.calibrate"
+ ],
+ "x-to": [
+  "onboard.person-steps",
+  "onboard.motion-tests"
+ ],
+ "x-carrier": "POST /api/composer/runs/{run_id}/tests/{test_id}",
+ "x-label": "proposed",
+ "x-why": "The research names the buttons and no message.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "command",
+  "by"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.test_command/v1"
+  },
+  "command": {
+   "enum": [
+    "start",
+    "done",
+    "cannot"
+   ],
+   "description": "\"cannot\" skips the test and every test that needs it.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/report.md:274"
+  },
+  "step": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "The step that is answered. Guards against a late click.",
+   "x-label": "proposed",
+   "x-why": "A double click must not answer the next card."
+  },
+  "watcher": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Name of the person at the physical stop. Needed to start a tier 2 or 3 test.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:137-140"
+  },
+  "pilot": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Name of the safety pilot, who says \"ready\". Needed to start a flight.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:137-140"
+  },
+  "by": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Name the person gave in the app. A label for the record, not a login.",
+   "x-label": "decided",
+   "x-src": "08-hive-app/report.md:269"
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "type": "object",
+    "required": [
+     "command"
+    ],
+    "properties": {
+     "command": {
+      "enum": [
+       "done",
+       "cannot"
+      ],
+      "description": "Which case this rule is for.",
+      "x-label": "proposed",
+      "x-why": "Same field as above."
+     }
+    },
+    "x-note": "Only a condition."
+   },
+   "then": {
+    "type": "object",
+    "required": [
+     "step"
+    ]
+   }
+  },
+  {
+   "if": {
+    "type": "object",
+    "required": [
+     "command"
+    ],
+    "properties": {
+     "command": {
+      "enum": [
+       "start"
+      ],
+      "description": "Which case this rule is for.",
+      "x-label": "proposed",
+      "x-why": "Same field as above."
+     }
+    },
+    "x-note": "Only a condition."
+   },
+   "then": {
+    "not": {
+     "anyOf": [
+      {
+       "type": "object",
+       "required": [
+        "step"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

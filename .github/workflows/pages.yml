@@ -1,0 +1,43 @@
+# Publishes the website. It reads the state of every task and the team's updates from the GitHub issues.
+name: website
+
+on:
+  push:
+    branches: [main]
+    paths: [site/**, .github/workflows/pages.yml]
+  issues:
+    types: [opened, edited, closed, reopened, assigned, unassigned, labeled, unlabeled]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: website
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+      - name: Read the tasks and updates from the issues
+        run: node site/tools/read-issues.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: node site/tools/check-data.mjs
+      - uses: actions/configure-pages@v6.0.0
+      - uses: actions/upload-pages-artifact@v5.0.1
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5.0.1

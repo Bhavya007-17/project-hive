@@ -1,0 +1,13 @@
+{
+ "schema": "hive.review_decision/v1",
+ "bundle_hash": "sha256:de04a852d56f747934fc3eeb0c50c85ac7a3738984febb0e94b49a8b277d7377",
+ "plan_hash": "sha256:f64e033e8e95b74ac794e7af80da30a0ff1bd2315a38993c4ece2220096e155b",
+ "verdict": "approve",
+ "by": "Maya",
+ "answers": [
+  {
+   "item_id": "q1",
+   "answer": "confirm"
+  }
+ ]
+}

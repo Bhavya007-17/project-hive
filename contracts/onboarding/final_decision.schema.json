@@ -1,0 +1,185 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.final_decision/v1",
+ "title": "The last decision of a person",
+ "description": "Lets one calibrated version go live, asks for tests again, or stops.",
+ "x-from": [
+  "app.composer"
+ ],
+ "x-to": [
+  "onboard.approve"
+ ],
+ "x-carrier": "POST /api/composer/runs/{run_id}/approval",
+ "x-label": "draft",
+ "x-src": "08-hive-app/report.md:269-270",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "versions",
+  "verdict",
+  "by"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.final_decision/v1"
+  },
+  "versions": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "robot_id",
+     "version",
+     "package_hash"
+    ],
+    "properties": {
+     "robot_id": {
+      "type": "string",
+      "pattern": "^[a-z]+-[0-9]{2}$",
+      "description": "The added robot, and a partner whose waiting test ran in this run.",
+      "x-label": "proposed",
+      "x-why": "Its version changed too. One click with one record per robot saves a second visit."
+     },
+     "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The version on the screen.",
+      "x-label": "decided",
+      "x-src": "04-composer/report.md:1423"
+     },
+     "package_hash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "Hash of its package. The agent starts only with this one.",
+      "x-label": "decided",
+      "x-src": "06-instance-agent/report.md:329"
+     }
+    }
+   },
+   "minItems": 1,
+   "description": "What this decision covers.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1423"
+  },
+  "verdict": {
+   "type": "string",
+   "x-list": "onboarding:final_verdict",
+   "description": "Go live, test again, or stop.",
+   "x-label": "proposed",
+   "x-why": "See the list."
+  },
+  "tests": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^[a-z][a-z0-9_.]*$"
+   },
+   "minItems": 1,
+   "uniqueItems": true,
+   "description": "The tests to run again. Tests that need them run again too.",
+   "x-label": "proposed",
+   "x-why": "Needed for \"test_again\"."
+  },
+  "says": {
+   "type": "string",
+   "minLength": 1,
+   "description": "The reason. Needed unless it is a yes.",
+   "x-label": "proposed",
+   "x-why": "The record must say why."
+  },
+  "by": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Name the person gave in the app. A label for the record, not a login.",
+   "x-label": "decided",
+   "x-src": "08-hive-app/report.md:269"
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "type": "object",
+    "required": [
+     "verdict"
+    ],
+    "properties": {
+     "verdict": {
+      "enum": [
+       "test_again"
+      ],
+      "description": "Which case this rule is for.",
+      "x-label": "proposed",
+      "x-why": "Same field as above."
+     }
+    },
+    "x-note": "Only a condition."
+   },
+   "then": {
+    "type": "object",
+    "required": [
+     "tests",
+     "says"
+    ]
+   }
+  },
+  {
+   "if": {
+    "type": "object",
+    "required": [
+     "verdict"
+    ],
+    "properties": {
+     "verdict": {
+      "enum": [
+       "reject"
+      ],
+      "description": "Which case this rule is for.",
+      "x-label": "proposed",
+      "x-why": "Same field as above."
+     }
+    },
+    "x-note": "Only a condition."
+   },
+   "then": {
+    "type": "object",
+    "required": [
+     "says"
+    ]
+   }
+  },
+  {
+   "if": {
+    "type": "object",
+    "required": [
+     "verdict"
+    ],
+    "properties": {
+     "verdict": {
+      "enum": [
+       "approve",
+       "reject"
+      ],
+      "description": "Which case this rule is for.",
+      "x-label": "proposed",
+      "x-why": "Same field as above."
+     }
+    },
+    "x-note": "Only a condition."
+   },
+   "then": {
+    "not": {
+     "anyOf": [
+      {
+       "type": "object",
+       "required": [
+        "tests"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

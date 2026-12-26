@@ -1,0 +1,14 @@
+[project]
+name = "hive-common"
+version = "0.1.0"
+description = "What every Hive program on the desktop needs: the shared pages and the digest of a plan"
+license = "Apache-2.0"
+requires-python = ">=3.12"
+dependencies = ["jsonschema==4.26.0", "rfc8785==0.1.4"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["hive_common"]

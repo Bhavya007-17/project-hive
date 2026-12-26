@@ -1,0 +1,14 @@
+# The Executive reads the red-to-box match, and says whether it counts.
+# List perception:match_action.
+string action
+# Match it is about, for example o8846. Empty with read: the newest one.
+string match_id
+# Only with confirm: the box the rover points at.
+string object_name
+---
+# Head of the answer.
+Answer answer
+# The match as JSON text, hive.match/v1. Empty when there is none. While its layout is waiting, accept or refuse comes next.
+string match
+# When the result is ambiguous or not visible: where a new look would help.
+PlaceOption[] looks

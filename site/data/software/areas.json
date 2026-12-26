@@ -1,0 +1,35 @@
+{
+ "areas": {
+  "app": {"title": "Hive app", "what": "You talk to the robots here.", "folder": "desktop/app", "stages": [["Start", ["open", "front-door", "header", "alerts"]], ["Run a mission", ["mission", "live", "replay"]], ["Watch and drive", ["fleet-service", "fleet", "manual", "map"]], ["Set up", ["composer", "calibrate", "models"]]]},
+  "models": {"title": "Models", "what": "Which AI model does which job.", "folder": "desktop/executive", "stages": [["Choose a model", ["planner-test", "choose", "keys", "slots"]], ["Plan and decide", ["planner", "decide"]], ["Check the work", ["veto", "done-judge"]], ["See and read", ["resident", "on-demand", "composer"]]]},
+  "composer": {"title": "Composer", "what": "Reads the code of a new robot.", "folder": "desktop/composer", "flow": true, "stages": [["Take the code", ["intake", "setup", "pick-setup", "sandbox", "redact"]], ["Read it", ["parse-ros", "parse-setup", "parse-mavlink", "fill-gaps", "check-quotes", "doc-hints"]], ["Describe the robot", ["manifest", "match", "level", "bricks"]], ["Set up the robot", ["configure", "modules", "stream-cards", "join-record", "remote-list"]], ["Hand over", ["agent-package", "test-plan", "gap-report"]]]},
+  "executive": {"title": "Executive", "what": "Turns the goal into tasks for robots.", "folder": "desktop/executive", "flow": true, "stages": [["Read the goal", ["goal", "facts", "predicates"]], ["Make the plan", ["plan", "clarify", "check", "pick", "approve"]], ["Do the work", ["arena", "lease", "send", "track", "verify", "handoff", "poses"]], ["Fix problems", ["recover", "envelope", "hand-up", "suspend", "resume"]], ["Finish", ["done", "end", "log"]]]},
+  "onboard": {"title": "Onboarding", "what": "Tests a new robot before it joins.", "folder": "desktop/composer", "flow": true, "stages": [["Prepare", ["plan", "review", "join", "graph-check"]], ["Test standing still", ["still-tests", "person-steps"]], ["Test small moves", ["motion-tests", "skill-tests", "measure", "deferred"]], ["Approve", ["tighten", "approve", "go-live"]], ["Watch for changes", ["changed", "paused"]]]},
+  "perception": {"title": "Shared perception", "what": "One map of what all robots see.", "folder": "desktop/perception", "flow": true, "stages": [["Receive pictures", ["streams", "keyframes", "record"]], ["Know the place", ["home", "map", "drone-pose", "mule-pose", "frames"]], ["See objects", ["red-gate", "detect", "observation", "plain-filters", "on-demand"]], ["Remember", ["same-object", "world", "bind", "confirm"]], ["Answer", ["find", "questions", "look", "live-map"]]]},
+  "agent": {"title": "Robot agents", "what": "One brain for each robot.", "folder": "desktop/agent", "flow": true, "stages": [["Take the task", ["accept", "snapshot", "package"]], ["Decide", ["decide", "gate", "yield", "quiet"]], ["Act", ["skill", "direct", "reflex"]], ["Check", ["see", "prove", "judge"]], ["Finish", ["retry", "unsure", "report", "journal"]]]},
+  "pages": {"title": "Shared formats", "what": "How programs write to each other.", "folder": "contracts", "stages": [["Formats", ["schemas"]], ["Example mission", ["mission"]], ["Robot messages", ["ros"]]]},
+  "network": {"title": "Network and gateways", "what": "The only door to the robots.", "folder": "desktop/network", "stages": [["Wi-Fi", ["wifi", "addresses", "budget"]], ["To the robots", ["gateway", "hive-bus", "drone-link"]], ["Between programs", ["agent-link", "app-link", "campus"]], ["Rules", ["clock", "clock-check", "keep-out"]]]},
+  "safety": {"title": "Safety", "what": "How every robot stops.", "folder": "desktop/gateway", "stages": [["Reasons to stop", ["stop-all", "link-loss", "silent-agent", "app-gone", "obstacle-stop"]], ["How it stops", ["latch", "body-stop", "drone-rules"]], ["Start again", ["rearm"]], ["Always on", ["limits", "one-mover", "controls", "says-cannot"]]]},
+  "drone": {"title": "On the drone", "what": "Its own flight software.", "folder": "robots/drone", "stages": [["Computer", ["computer", "bench-gate", "position"]], ["Flying", ["autopilot", "own-stop", "px4-settings"]], ["In and out", ["takes", "gives"]], ["Camera", ["gimbal"]]]},
+  "rover": {"title": "On the rover", "what": "Its own drive and arm software.", "folder": "robots/rover", "stages": [["Computer", ["computer", "stack", "odometry"]], ["Motors", ["wheel-firmware", "arm-firmware", "held"]], ["In and out", ["takes", "gives"]], ["Stopping", ["obstacle-stop", "own-stop"]]]},
+  "mule": {"title": "On the mule", "what": "Its own drive software.", "folder": "robots/mule", "stages": [["Computer", ["computer", "stack", "odometry"]], ["Motors", ["firmware"]], ["In and out", ["takes", "gives"]], ["Stopping", ["obstacle-stop", "own-stop"]]]},
+  "twin": {"title": "Simulation", "what": "Plays the robots until they are built.", "folder": "sim", "flow": true, "stages": [["The room", ["arena"]], ["The robots", ["mule", "rover", "drone"]], ["The mission", ["run"]]]}
+ },
+ "roads": [
+  {"from": "you", "to": "app", "way": "right", "text": ""},
+  {"from": "app", "to": "executive", "way": "down", "text": "goal"},
+  {"from": "models", "to": "executive", "way": "right", "text": "answers"},
+  {"from": "executive", "to": "agent", "way": "down", "text": "tasks"},
+  {"from": "composer", "to": "onboard", "way": "down", "text": "new robot"},
+  {"from": "onboard", "to": "agent", "way": "left", "text": "approved"},
+  {"from": "perception", "to": "agent", "way": "right", "text": "map"},
+  {"from": "perception", "to": "executive", "way": "right", "text": ""},
+  {"from": "agent", "to": "network", "way": "down", "text": "moves"},
+  {"from": "network", "to": "perception", "way": "left", "text": "sensors"},
+  {"from": "safety", "to": "network", "way": "left", "text": "stop"},
+  {"from": "network", "to": "drone", "way": "down", "text": ""},
+  {"from": "network", "to": "rover", "way": "down", "text": ""},
+  {"from": "network", "to": "mule", "way": "down", "text": ""},
+  {"from": "network", "to": "twin", "way": "down", "text": ""}
+ ]
+}

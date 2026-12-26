@@ -1,0 +1,589 @@
+{
+ "latch_cause": {
+  "what": "Why a gateway closed its latch. The Executive reads it to choose the reason for suspending; the app shows it.",
+  "values": [
+   {
+    "value": "stop_all",
+    "means": "The operator pressed STOP ALL.",
+    "label": "decided",
+    "src": "00-network/report.md:1121"
+   },
+   {
+    "value": "robot_stop",
+    "means": "A person stopped this one robot in the app.",
+    "label": "decided",
+    "src": "07-executive/report.md:621"
+   },
+   {
+    "value": "physical_stop",
+    "means": "The red button, or the drone's kill switch, is pressed. The robot reported it.",
+    "label": "draft",
+    "src": "02-safety/sections/32-stops-and-asks.md:80"
+   },
+   {
+    "value": "robot_fault",
+    "means": "The robot stopped itself: its motor board reports a stall, a wrong direction, an overspeed or a lost driver.",
+    "label": "proposed",
+    "why": "The latch block names a fault stop of the motor board but gives it no name."
+   },
+   {
+    "value": "link_lost",
+    "means": "Nothing came from the robot for 1.0 s. For the drone: no time reply for 0.7 s, the moment its targets stop (proposed).",
+    "label": "decided",
+    "src": "00-network/report.md:152-187"
+   },
+   {
+    "value": "app_gone",
+    "means": "No app was open for 10 s. The Executive sent the stop.",
+    "label": "decided",
+    "src": "00-network/report.md:171"
+   },
+   {
+    "value": "gateway_start",
+    "means": "The gateway has just started. Every robot starts stopped, until a person re-arms it.",
+    "label": "decided",
+    "src": "00-network/report.md:1132"
+   },
+   {
+    "value": "drone_down",
+    "means": "The drone landed without a plan, so the Executive stopped this ground robot.",
+    "label": "proposed",
+    "why": "The safety draft asks for a name (02-safety/sections/32-stops-and-asks.md:479)."
+   }
+  ]
+ },
+ "link_state": {
+  "what": "State of the link between a gateway and its robot, from the age of the last message.",
+  "values": [
+   {
+    "value": "ok",
+    "means": "The last message is at most 0.3 s old.",
+    "label": "decided",
+    "src": "00-network/report.md:1614-1625"
+   },
+   {
+    "value": "amber",
+    "means": "No message for over 0.3 s.",
+    "label": "decided",
+    "src": "00-network/report.md:1614-1625"
+   },
+   {
+    "value": "lost",
+    "means": "No message for over 1.0 s. The gateway has stopped the robot.",
+    "label": "decided",
+    "src": "00-network/report.md:1614-1625"
+   },
+   {
+    "value": "back",
+    "means": "Messages came back for 2.0 s without a gap over 0.3 s. The operator may re-arm.",
+    "label": "decided",
+    "src": "00-network/report.md:1614-1625"
+   }
+  ]
+ },
+ "clock_state": {
+  "what": "Result of the gateway's check of its robot's clock. Only synced allows a re-arm; the simulation passes as sim.",
+  "values": [
+   {
+    "value": "synced",
+    "means": "The offset is surely under 20 ms.",
+    "label": "decided",
+    "src": "00-network/report.md:1395-1420"
+   },
+   {
+    "value": "degraded",
+    "means": "The offset may be 20 ms or more, or a time stamp lies in the future.",
+    "label": "decided",
+    "src": "00-network/report.md:1395-1420"
+   },
+   {
+    "value": "unknown",
+    "means": "No good answer from the robot for 15 s.",
+    "label": "decided",
+    "src": "00-network/report.md:1395-1420"
+   },
+   {
+    "value": "sim",
+    "means": "A simulated robot: it follows the simulation clock.",
+    "label": "decided",
+    "src": "00-network/report.md:1433"
+   }
+  ]
+ },
+ "control_mode": {
+  "what": "Who may move this robot now. The latch is a separate field: a latched robot keeps its mode.",
+  "values": [
+   {
+    "value": "agent",
+    "means": "The robot's agent, once it holds the right to move.",
+    "label": "draft",
+    "src": "08-hive-app/report.md:168"
+   },
+   {
+    "value": "manual",
+    "means": "One named person, by hold-button in the app.",
+    "label": "draft",
+    "src": "08-hive-app/report.md:168"
+   },
+   {
+    "value": "test",
+    "means": "The calibration run: single capped steps, or a skill's own code, always with the AI model off.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:15"
+   },
+   {
+    "value": "pilot",
+    "means": "The safety pilot flies the drone by radio. Nothing Hive sends moves it.",
+    "label": "proposed",
+    "why": "The drone track shows \"Safety pilot has control\" but names no mode."
+   }
+  ]
+ },
+ "stop_state": {
+  "what": "How far a stop has got. The gateway works it out; the app and the Executive show it.",
+  "values": [
+   {
+    "value": "none",
+    "means": "Not latched.",
+    "label": "proposed",
+    "why": "The drafts give only the texts of the app; one word per text lets two programs compare them."
+   },
+   {
+    "value": "stopping",
+    "means": "Latched. The robot still moves, or its speed is not known.",
+    "label": "proposed",
+    "why": "Same: the app's amber line."
+   },
+   {
+    "value": "confirmed",
+    "means": "Latched, the robot's own speed reads zero, and the link was ok when the stop was sent.",
+    "label": "decided",
+    "src": "00-network/report.md:1113"
+   },
+   {
+    "value": "holding",
+    "means": "The drone hovers on the spot. It lands 120 s after the first latch.",
+    "label": "proposed",
+    "why": "A drone in the air is stopped but not still on the floor; the reader must see the difference."
+   },
+   {
+    "value": "not_held",
+    "means": "Latched, but the robot moves: over 0.02 m/s for 0.2 s, or 1 degree. Alarm.",
+    "label": "draft",
+    "src": "02-safety/sections/32-stops-and-asks.md:62"
+   }
+  ]
+ },
+ "e_stop_state": {
+  "what": "What the robot itself says about its own stop lock.",
+  "values": [
+   {
+    "value": "on",
+    "means": "The robot reports that its stop is locked.",
+    "label": "decided",
+    "src": "00-network/report.md:1126"
+   },
+   {
+    "value": "off",
+    "means": "The robot reports that its stop is open.",
+    "label": "decided",
+    "src": "00-network/report.md:1126"
+   },
+   {
+    "value": "unknown",
+    "means": "No reading, or the link is down. Never shown as off.",
+    "label": "decided",
+    "src": "00-network/report.md:1126"
+   }
+  ]
+ },
+ "calibration_step_kind": {
+  "what": "What moves in one calibration step.",
+  "values": [
+   {
+    "value": "drive",
+    "means": "Rover or mule drives straight.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:80-113"
+   },
+   {
+    "value": "turn",
+    "means": "Rover or mule turns on the spot.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:80-113"
+   },
+   {
+    "value": "joint",
+    "means": "One arm joint turns.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:80-113"
+   },
+   {
+    "value": "gripper",
+    "means": "The gripper opens or closes to a gap.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:80-113"
+   },
+   {
+    "value": "take_off",
+    "means": "The drone climbs to a height.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:80-113"
+   },
+   {
+    "value": "fly",
+    "means": "The drone flies one short leg.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:80-113"
+   },
+   {
+    "value": "hover",
+    "means": "The drone stays where it is for a set time.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:80-113"
+   },
+   {
+    "value": "land",
+    "means": "The drone lands where it is.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:80-113"
+   }
+  ]
+ },
+ "refusal": {
+  "what": "Why a gateway refused a request. One word a program can compare; the answer adds one sentence for the person.",
+  "values": [
+   {
+    "value": "link_not_ok",
+    "means": "The link is amber or lost. After a loss it must be back for 2.0 s.",
+    "label": "draft",
+    "src": "00-network/report.md:1135"
+   },
+   {
+    "value": "clock_not_synced",
+    "means": "The robot's clock may be 20 ms off or more, or is not known.",
+    "label": "draft",
+    "src": "00-network/report.md:1135"
+   },
+   {
+    "value": "physical_stop_pressed",
+    "means": "The red button is pressed, or the drone's kill switch is on.",
+    "label": "draft",
+    "src": "02-safety/sections/32-stops-and-asks.md:186-201"
+   },
+   {
+    "value": "physical_stop_unknown",
+    "means": "The robot does not report its physical stop, and the person did not say that they looked.",
+    "label": "proposed",
+    "why": "The drafts describe the checks in sentences; a program needs one word per check."
+   },
+   {
+    "value": "robot_moving",
+    "means": "The robot is not still yet.",
+    "label": "draft",
+    "src": "02-safety/sections/32-stops-and-asks.md:186-201"
+   },
+   {
+    "value": "robot_fault",
+    "means": "The robot reports a fault that is present now.",
+    "label": "draft",
+    "src": "02-safety/sections/32-stops-and-asks.md:186-201"
+   },
+   {
+    "value": "robot_reset_failed",
+    "means": "The robot refused its own reset, or did not answer.",
+    "label": "draft",
+    "src": "02-safety/sections/32-stops-and-asks.md:186-201"
+   },
+   {
+    "value": "drone_in_air",
+    "means": "The drone flies. It is re-armed on the ground only.",
+    "label": "proposed",
+    "why": "The drafts describe the checks in sentences; a program needs one word per check."
+   },
+   {
+    "value": "latch_changed",
+    "means": "A newer stop came after the one the person saw.",
+    "label": "proposed",
+    "why": "The drafts describe the checks in sentences; a program needs one word per check."
+   },
+   {
+    "value": "latched",
+    "means": "The robot is stopped. It must be re-armed first.",
+    "label": "draft",
+    "src": "00-network/report.md:1095"
+   },
+   {
+    "value": "held_by_other",
+    "means": "Another person drives this robot by hand.",
+    "label": "draft",
+    "src": "08-hive-app/report.md:168"
+   },
+   {
+    "value": "wrong_mode",
+    "means": "The sender may not move the robot in the mode it is in.",
+    "label": "proposed",
+    "why": "The drafts describe the checks in sentences; a program needs one word per check."
+   },
+   {
+    "value": "no_right_to_move",
+    "means": "The motion grant ended, or it belongs to someone else.",
+    "label": "proposed",
+    "why": "The drafts describe the checks in sentences; a program needs one word per check."
+   },
+   {
+    "value": "button_locked",
+    "means": "This button has not passed its test yet, or is not on the robot's list.",
+    "label": "proposed",
+    "why": "The drafts describe the checks in sentences; a program needs one word per check."
+   },
+   {
+    "value": "over_cap",
+    "means": "The step is longer, faster or slower to end than the cap allows.",
+    "label": "proposed",
+    "why": "The drafts describe the checks in sentences; a program needs one word per check."
+   },
+   {
+    "value": "outside_flight_box",
+    "means": "The target lies outside the drone's flight box.",
+    "label": "proposed",
+    "why": "The drafts describe the checks in sentences; a program needs one word per check."
+   },
+   {
+    "value": "failsafes_do_not_fit",
+    "means": "The drone's own loss settings differ from the wanted ones, or a fence is loaded.",
+    "label": "draft",
+    "src": "00-network/report.md:1106"
+   },
+   {
+    "value": "radio_unhealthy",
+    "means": "The pilot's radio link to the drone is bad.",
+    "label": "proposed",
+    "why": "The drafts describe the checks in sentences; a program needs one word per check."
+   },
+   {
+    "value": "position_reset",
+    "means": "The drone's position jumped to a new origin after the sender read it.",
+    "label": "proposed",
+    "why": "The drafts describe the checks in sentences; a program needs one word per check."
+   },
+   {
+    "value": "position_lost",
+    "means": "The drone has no good position estimate.",
+    "label": "proposed",
+    "why": "The drafts describe the checks in sentences; a program needs one word per check."
+   },
+   {
+    "value": "id_used",
+    "means": "This id was used before for something else, or its hold has ended.",
+    "label": "proposed",
+    "why": "The drafts describe the checks in sentences; a program needs one word per check."
+   }
+  ]
+ },
+ "action_state": {
+  "what": "State of the one action a gateway is carrying out: a flight command or a calibration step.",
+  "values": [
+   {
+    "value": "running",
+    "means": "It is being carried out.",
+    "label": "proposed",
+    "why": "The feed must tell the agent and the calibration run how an action ended; no draft lists the ends."
+   },
+   {
+    "value": "reached",
+    "means": "The target or the wanted distance was reached.",
+    "label": "proposed",
+    "why": "The feed must tell the agent and the calibration run how an action ended; no draft lists the ends."
+   },
+   {
+    "value": "released",
+    "means": "The person let go of the hold-button.",
+    "label": "proposed",
+    "why": "The feed must tell the agent and the calibration run how an action ended; no draft lists the ends."
+   },
+   {
+    "value": "time_cap",
+    "means": "The longest time ran out.",
+    "label": "proposed",
+    "why": "The feed must tell the agent and the calibration run how an action ended; no draft lists the ends."
+   },
+   {
+    "value": "distance_cap",
+    "means": "The longest distance was reached before the target.",
+    "label": "proposed",
+    "why": "The feed must tell the agent and the calibration run how an action ended; no draft lists the ends."
+   },
+   {
+    "value": "stopped",
+    "means": "The latch closed.",
+    "label": "proposed",
+    "why": "The feed must tell the agent and the calibration run how an action ended; no draft lists the ends."
+   },
+   {
+    "value": "cancelled",
+    "means": "A newer command, or a change of mode, replaced it.",
+    "label": "proposed",
+    "why": "The feed must tell the agent and the calibration run how an action ended; no draft lists the ends."
+   },
+   {
+    "value": "position_lost",
+    "means": "The position estimate was lost or jumped.",
+    "label": "proposed",
+    "why": "The feed must tell the agent and the calibration run how an action ended; no draft lists the ends."
+   }
+  ]
+ },
+ "landed_state": {
+  "what": "What the flight controller says about the ground (MAVLink EXTENDED_SYS_STATE).",
+  "values": [
+   {
+    "value": "on_ground",
+    "means": "It stands on the ground.",
+    "label": "proposed",
+    "why": "Same words as MAV_LANDED_STATE, in lower case."
+   },
+   {
+    "value": "in_air",
+    "means": "It flies.",
+    "label": "proposed",
+    "why": "Same words as MAV_LANDED_STATE, in lower case."
+   },
+   {
+    "value": "taking_off",
+    "means": "It is taking off.",
+    "label": "proposed",
+    "why": "Same words as MAV_LANDED_STATE, in lower case."
+   },
+   {
+    "value": "landing",
+    "means": "It is landing.",
+    "label": "proposed",
+    "why": "Same words as MAV_LANDED_STATE, in lower case."
+   },
+   {
+    "value": "unknown",
+    "means": "Not reported.",
+    "label": "proposed",
+    "why": "Same words as MAV_LANDED_STATE, in lower case."
+   }
+  ]
+ },
+ "flight_mode": {
+  "what": "Flight mode the flight controller reports, cut down to what a reader acts on.",
+  "values": [
+   {
+    "value": "offboard",
+    "means": "It follows the gateway's targets.",
+    "label": "proposed",
+    "why": "Readers need only: Hive flies, the pilot flies, or the drone acts by itself."
+   },
+   {
+    "value": "land",
+    "means": "It lands where it is.",
+    "label": "proposed",
+    "why": "Readers need only: Hive flies, the pilot flies, or the drone acts by itself."
+   },
+   {
+    "value": "pilot",
+    "means": "The pilot flies by radio (Position, Altitude, Stabilized).",
+    "label": "proposed",
+    "why": "Readers need only: Hive flies, the pilot flies, or the drone acts by itself."
+   },
+   {
+    "value": "hold",
+    "means": "PX4's own hold. Hive never asks for it; seeing it is a warning.",
+    "label": "proposed",
+    "why": "Readers need only: Hive flies, the pilot flies, or the drone acts by itself."
+   },
+   {
+    "value": "other",
+    "means": "Any other mode.",
+    "label": "proposed",
+    "why": "Readers need only: Hive flies, the pilot flies, or the drone acts by itself."
+   },
+   {
+    "value": "unknown",
+    "means": "Not reported.",
+    "label": "proposed",
+    "why": "Readers need only: Hive flies, the pilot flies, or the drone acts by itself."
+   }
+  ]
+ },
+ "failsafe_event": {
+  "what": "What made the drone act by itself.",
+  "values": [
+   {
+    "value": "targets_lost",
+    "means": "No position targets for 1.0 s.",
+    "label": "proposed",
+    "why": "The feed must name the loss that PX4 reacted to; the drone's block lists the losses."
+   },
+   {
+    "value": "desktop_lost",
+    "means": "No heartbeat from the desktop for 5 s.",
+    "label": "proposed",
+    "why": "The feed must name the loss that PX4 reacted to; the drone's block lists the losses."
+   },
+   {
+    "value": "radio_lost",
+    "means": "No pilot radio for 0.5 s.",
+    "label": "proposed",
+    "why": "The feed must name the loss that PX4 reacted to; the drone's block lists the losses."
+   },
+   {
+    "value": "battery_critical",
+    "means": "The battery is critical.",
+    "label": "proposed",
+    "why": "The feed must name the loss that PX4 reacted to; the drone's block lists the losses."
+   },
+   {
+    "value": "position_lost",
+    "means": "No good position estimate.",
+    "label": "proposed",
+    "why": "The feed must name the loss that PX4 reacted to; the drone's block lists the losses."
+   },
+   {
+    "value": "kill",
+    "means": "The kill switch stopped the motors.",
+    "label": "proposed",
+    "why": "The feed must name the loss that PX4 reacted to; the drone's block lists the losses."
+   },
+   {
+    "value": "other",
+    "means": "PX4 reports a failsafe without a name Hive knows.",
+    "label": "proposed",
+    "why": "The feed must name the loss that PX4 reacted to; the drone's block lists the losses."
+   }
+  ]
+ },
+ "preflight_part": {
+  "what": "Parts of the drone's check before a flight. The gateway tests them; one that fails blocks the flight.",
+  "values": [
+   {
+    "value": "settings",
+    "means": "PX4's safety settings differ from the approved set. The field misfits names them.",
+    "label": "proposed",
+    "why": "The approved stop set must be the one that flies."
+   },
+   {
+    "value": "fence",
+    "means": "A fence is loaded in PX4. The indoor drone uses none.",
+    "label": "proposed",
+    "why": "A fence without GPS can start a stop of its own."
+   },
+   {
+    "value": "pilot_radio",
+    "means": "The pilot's radio remote is not healthy.",
+    "label": "proposed",
+    "why": "The pilot is the stop in flight."
+   },
+   {
+    "value": "kill_switch",
+    "means": "The kill switch is on, or its state is not known.",
+    "label": "proposed",
+    "why": "The motors cannot start with it on."
+   }
+  ]
+ }
+}

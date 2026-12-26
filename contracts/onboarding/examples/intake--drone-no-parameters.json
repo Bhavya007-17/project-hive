@@ -1,0 +1,26 @@
+{
+ "schema": "hive.intake/v1",
+ "robot_id": "drone-01",
+ "inputs": [
+  {
+   "kind": "user_doc",
+   "content_hash": "sha256:36bde66f289a35683683b041c6d8f418a5f36607b547da25d00ad55891e80b88",
+   "path": "frame-manual.pdf"
+  }
+ ],
+ "not_provided": [
+  "param_file"
+ ],
+ "firmware": {
+  "autopilot": "px4",
+  "version": "1.18.0",
+  "build_target": "holybro_kakuteh7v2_default",
+  "airframe": "4001_quad_x"
+ },
+ "command_entry": "udpout://10.42.0.13:14550",
+ "security": "none",
+ "other_command_sources": [
+  "radio of the safety pilot"
+ ],
+ "by": "Maya"
+}

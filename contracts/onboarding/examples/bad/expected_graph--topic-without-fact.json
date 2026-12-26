@@ -1,0 +1,33 @@
+{
+ "schema": "hive.expected_graph/v1",
+ "robot_id": "rover-01",
+ "version": 1,
+ "topics": [
+  {
+   "name": "/cmd_vel_auto",
+   "type": "geometry_msgs/msg/TwistStamped",
+   "reliability": "reliable",
+   "senders": [],
+   "command": true,
+   "required": true
+  },
+  {
+   "name": "/scan",
+   "type": "sensor_msgs/msg/PointCloud2",
+   "reliability": "best_effort",
+   "rate_hz": 10,
+   "senders": [
+    "/lidar_driver"
+   ],
+   "command": false,
+   "required": true,
+   "fact_id": "lidar.topic"
+  }
+ ],
+ "nodes": [
+  {
+   "name": "/lidar_driver",
+   "required": true
+  }
+ ]
+}

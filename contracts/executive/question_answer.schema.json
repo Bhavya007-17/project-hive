@@ -1,0 +1,51 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.question_answer/v1",
+ "title": "Answer to a clarifying question",
+ "description": "The operator's answer. It goes to the planner with the goal.",
+ "x-from": [
+  "app.mission"
+ ],
+ "x-to": [
+  "executive.goal"
+ ],
+ "x-carrier": "POST /api/exec/mission/clarify",
+ "x-label": "draft",
+ "x-src": "07-executive/tracks/C4-api-tests-run.md:67",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "question_id",
+  "words",
+  "operator_name"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.question_answer/v1"
+  },
+  "question_id": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9_-]{4,64}$",
+   "description": "The question it answers.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/C4-api-tests-run.md:67"
+  },
+  "words": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 300,
+   "description": "The choice clicked, or the text typed.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/C4-api-tests-run.md:67"
+  },
+  "operator_name": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 60,
+   "description": "Who answered.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:46"
+  }
+ }
+}

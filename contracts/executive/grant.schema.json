@@ -1,0 +1,121 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.grant/v1",
+ "title": "Grant of a right",
+ "description": "Gives one holder the right to move or the right to work over the deck. Sent again with the same id, only the end may be later. After Resume the deck goes on under the same id with the rover's new attempt as holder, so it is never free in between (proposed). The right counts as held until the holder's heartbeat no longer lists it.",
+ "x-from": [
+  "executive.lease"
+ ],
+ "x-to": [
+  "agent.gate",
+  "onboard.motion-tests"
+ ],
+ "x-carrier": "PUT /v1/grants/{grant_id}; to the Composer as the answer of its request",
+ "x-label": "decided",
+ "x-src": "00-network/report.md:551",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "grant_id",
+  "resource",
+  "robot_id",
+  "holder"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.grant/v1"
+  },
+  "grant_id": {
+   "type": "string",
+   "pattern": "^(motion|mule_deck)-[0-9]+$",
+   "description": "Resource and a number that only goes up.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:157"
+  },
+  "resource": {
+   "type": "string",
+   "enum": [
+    "motion",
+    "mule_deck"
+   ],
+   "x-list": "executive:shared_resource",
+   "description": "What the holder may use.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:62"
+  },
+  "robot_id": {
+   "type": "string",
+   "pattern": "^[a-z]+-[0-9]{2}$",
+   "description": "The robot that may move or reach over the deck.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:23"
+  },
+  "holder": {
+   "type": "string",
+   "pattern": "^(m[0-9]+\\.r[0-9]+\\.t[0-9]+\\.a[0-9]+|(composer:calibration|yield):[a-z]+-[0-9]{2})$",
+   "description": "The attempt, the Composer during its motion tests, or an idle robot that steps aside.",
+   "x-label": "decided",
+   "x-src": [
+    "00-network/report.md:551",
+    "07-executive/lead-answers.md:251"
+   ]
+  },
+  "expires_mono_s": {
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "description": "End on the desktop's steady clock. Left out means no end; only the deck may have none.",
+   "x-label": "decided",
+   "x-src": [
+    "00-network/report.md:551",
+    "07-executive/lead-answers.md:218"
+   ]
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "resource": {
+      "type": "string",
+      "enum": [
+       "motion"
+      ],
+      "description": "What the holder may use.",
+      "x-label": "decided",
+      "x-src": "07-executive/lead-answers.md:62"
+     }
+    },
+    "required": [
+     "resource"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "required": [
+     "expires_mono_s"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "resource": {
+      "const": "mule_deck",
+      "description": "What the holder may use.",
+      "x-label": "decided",
+      "x-src": "07-executive/lead-answers.md:62"
+     }
+    },
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "not": {
+     "required": [
+      "expires_mono_s"
+     ]
+    }
+   }
+  }
+ ]
+}

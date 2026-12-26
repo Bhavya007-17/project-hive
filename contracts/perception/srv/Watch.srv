@@ -1,0 +1,18 @@
+# Repeats a view until an end time. The pictures come on /hive/world/views with the watch id.
+# Empty starts a new watch. A running id with rate_hz 0 ends it.
+string watch_id
+# What should be in the pictures.
+Target target
+# Robot whose camera is used. Empty: any that sees the target.
+string robot_id
+# List perception:camera_kind. Empty: any.
+string camera_kind
+# Pictures per second, at most 1. 0 ends the watch.
+float32 rate_hz
+# End on the desktop's steady clock. A watch always has an end.
+float64 until_mono_s
+---
+# Head of the answer.
+Answer answer
+# Id of the watch.
+string watch_id

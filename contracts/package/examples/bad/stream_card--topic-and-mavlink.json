@@ -1,0 +1,46 @@
+{
+ "id": "color",
+ "kind": "color_camera",
+ "topic": "/drone_01/front_camera/color/image_raw/compressed",
+ "message_type": "sensor_msgs/msg/CompressedImage",
+ "part": "drone-01/front_camera",
+ "encoding": "rgb8",
+ "compression": "jpeg",
+ "width_px": 848,
+ "height_px": 480,
+ "fov_h_rad": 1.571,
+ "fov_v_rad": 1.134,
+ "bytes_per_s": 175000,
+ "pairs_with": [
+  "depth"
+ ],
+ "rate_hz": 5,
+ "stamp_means": "capture",
+ "can_prove": [
+  "color",
+  "class",
+  "size",
+  "pose",
+  "presence"
+ ],
+ "field_status": [
+  {
+   "fields": [
+    "topic",
+    "message_type",
+    "encoding",
+    "compression",
+    "width_px",
+    "height_px",
+    "fov_h_rad",
+    "fov_v_rad",
+    "bytes_per_s",
+    "pairs_with",
+    "rate_hz",
+    "stamp_means"
+   ],
+   "status": "unconfirmed"
+  }
+ ],
+ "mavlink_message": "HEARTBEAT"
+}

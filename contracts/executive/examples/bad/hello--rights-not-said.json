@@ -1,0 +1,24 @@
+{
+ "schema": "hive.hello/v1",
+ "robot_id": "rover-01",
+ "runtime_epoch": "rt-9d01",
+ "started_at": 1797599400,
+ "package_hash": "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+ "last_seq": 412,
+ "live": [
+  {
+   "schema": "hive.status/v1",
+   "attempt_id": "m12.r1.t12.a1",
+   "robot_id": "rover-01",
+   "state": "input_required",
+   "at": 1797599402,
+   "hand_up": {
+    "kind": "unsure",
+    "question": "result_not_seen",
+    "words": "I restarted while the arm was over the deck. I do not know whether the box was let go.",
+    "tried": [],
+    "irreversible_next": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+{
+ "schema": "hive.observation/v1",
+ "observation_id": "o9102",
+ "kind": "absence",
+ "subject": "box_17",
+ "observer": "rover-01",
+ "stream": "lidar",
+ "filter": {
+  "filter_id": "box_groups",
+  "version": "1.0"
+ },
+ "trigger": "on_demand",
+ "attempt_id": "m12.r3.t5.a1",
+ "captured_at": 1798114342,
+ "stored_at": 1798114342.2,
+ "evidence": {
+  "cloud_file": "clouds/c77.pcd"
+ },
+ "looked_at": {
+  "corners": [
+   [
+    2.2,
+    -0.8
+   ],
+   [
+    2.6,
+    -0.8
+   ],
+   [
+    2.6,
+    -0.4
+   ],
+   [
+    2.2,
+    -0.4
+   ]
+  ],
+  "recall": 0.95
+ }
+}

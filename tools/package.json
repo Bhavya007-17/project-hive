@@ -1,0 +1,12 @@
+{
+  "name": "hive-tools",
+  "private": true,
+  "type": "module",
+  "description": "Small scripts that check the repository",
+  "scripts": {
+    "contracts": "node check-contracts.mjs"
+  },
+  "dependencies": {
+    "ajv": "8.20.0"
+  }
+}

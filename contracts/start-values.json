@@ -1,0 +1,843 @@
+{
+ "values": [
+  {
+   "id": "direct-no-progress",
+   "block": "agent.direct",
+   "what": "Direct moves in a row without progress before \"unsure\"",
+   "value": "3",
+   "unit": "moves",
+   "label": "guessed",
+   "why": "Same count as the three failed signatures that spend a family of retries, so the agent asks early.",
+   "src": [
+    "research/06-instance-agent/tracks/T22-drive.md:119",
+    "research/06-instance-agent/tracks/T40-search-retry.md:97"
+   ],
+   "replaced_by": "Drive runs in the simulation twin, then the first floor runs at creep speed"
+  },
+  {
+   "id": "too-old-proof",
+   "block": "agent.unsure",
+   "what": "Too old as proof of a task: colour, \"on\", \"in zone\"",
+   "value": "over 300 s; \"held\" needs a gripper reading under 1 s old; a stored \"red\" does not expire",
+   "unit": "",
+   "label": "guessed",
+   "why": "The limits that the proof of a task uses. A box stays red: about 20 minutes pass between the colour picture and the grip, so a 300 s limit on the stored fact would stop every mission.",
+   "src": [
+    "research/07-executive/tracks/X4-predicates-goal-contract.md:99",
+    "research/07-executive/tracks/X4-predicates-goal-contract.md:100"
+   ],
+   "replaced_by": "Age of evidence in the recorded runs; the lead signs the margin list"
+  },
+  {
+   "id": "too-old-place",
+   "block": "agent.unsure",
+   "what": "Too old: a box position used for planning",
+   "value": "over 600 s; then scan again first",
+   "unit": "",
+   "label": "guessed",
+   "why": "The same limit as in the list of margins; it never counts as proof. A typical mission needs about 8 minutes from the match to the drive, a slow one about 28, so the rover then scans again.",
+   "src": [
+    "research/07-executive/tracks/X4-predicates-goal-contract.md:102"
+   ],
+   "replaced_by": "Recorded runs in the twin and on the floor"
+  },
+  {
+   "id": "too-old-telemetry",
+   "block": "agent.unsure",
+   "what": "Too old: a robot's own pose or state",
+   "value": "over 3",
+   "unit": "s",
+   "label": "guessed",
+   "why": "The same limit as for telemetry in the list of margins.",
+   "src": [
+    "research/07-executive/tracks/X4-predicates-goal-contract.md:101"
+   ],
+   "replaced_by": "Wi-Fi delay test in the arena"
+  },
+  {
+   "id": "too-uncertain",
+   "block": "agent.unsure",
+   "what": "Too uncertain: one-sigma error of a box position",
+   "value": "over 0.13",
+   "unit": "m",
+   "label": "guessed",
+   "why": "The rule of the research: the spacing is at least five times the error, and 0.65 m / 5 is 0.13 m. The expected error of a drone sighting is already 0.10 to 0.11 m, so a limit of 0.10 m would make almost every box unsure.",
+   "src": [
+    "research/05-shared-perception/report.md:556",
+    "research/05-shared-perception/report.md:363",
+    "CLAUDE.md:48"
+   ],
+   "replaced_by": "Binding test at 0.65 m spacing with the measured errors"
+  },
+  {
+   "id": "retry-yaw-bin",
+   "block": "agent.retry",
+   "what": "Same grasp: gripper turn within",
+   "value": "45",
+   "unit": "degrees",
+   "label": "guessed",
+   "why": "Four faces of a cube with one step between them give a small, finite list of tries.",
+   "src": [
+    "research/06-instance-agent/tracks/T40-search-retry.md:96"
+   ],
+   "replaced_by": "Grasp tests with the real gripper at onboarding"
+  },
+  {
+   "id": "retry-path-radius",
+   "block": "agent.retry",
+   "what": "Same path failure: within",
+   "value": "0.5",
+   "unit": "m",
+   "label": "guessed",
+   "why": "About one robot width, so a blocked spot is not tried again a few centimetres away.",
+   "src": [
+    "research/06-instance-agent/tracks/T40-search-retry.md:96"
+   ],
+   "replaced_by": "Drive runs in the twin with a blocked path"
+  },
+  {
+   "id": "retry-view-bin",
+   "block": "agent.retry",
+   "what": "Same view: within",
+   "value": "0.5 m and 45 degrees",
+   "unit": "",
+   "label": "guessed",
+   "why": "One drone step is 0.5 m, and a smaller change hardly shows anything new.",
+   "src": [
+    "research/06-instance-agent/tracks/T40-search-retry.md:96",
+    "research/06-instance-agent/tracks/T22-drive.md:104"
+   ],
+   "replaced_by": "Search runs in the twin"
+  },
+  {
+   "id": "stuck-timer",
+   "block": "agent.retry",
+   "what": "Stuck timer: no event for",
+   "value": "600 s, then it only reports \"stuck\"",
+   "unit": "",
+   "label": "guessed",
+   "why": "The built Executive allowed 600 s for a task; here the time only raises a report and ends nothing.",
+   "src": [
+    "research/07-executive/tracks/C3-gateway-bridge.md:341"
+   ],
+   "replaced_by": "Longest quiet time in the recorded clean runs, doubled"
+  },
+  {
+   "id": "stop-all-key",
+   "block": "app.header",
+   "what": "Proposed key for STOP ALL",
+   "value": "Esc, on every tab; not safe to count on in full screen, where the browser may take the key",
+   "unit": "",
+   "label": "guessed",
+   "why": "Space already stops one robot and WASD or the arrows drive, so Esc is free. In full screen the browser uses Esc to leave it, so the button on the screen stays the main way.",
+   "src": [
+    "research/08-hive-app/report.md:184"
+   ],
+   "replaced_by": "Key test in the app: also from a text field, a dialog and full screen"
+  },
+  {
+   "id": "creep-base",
+   "block": "composer.configure",
+   "what": "Creep speed, rover and mule",
+   "value": "0.1 m/s and 0.3 rad/s",
+   "unit": "",
+   "label": "guessed",
+   "why": "The safety draft sets this creep speed; it is slow enough for a person to step away and stop the robot.",
+   "src": [
+    "research/02-safety/sections/31-stack-rules.md:447"
+   ],
+   "replaced_by": "Stopping tests at creep speed at onboarding; the lead signs the safety rules"
+  },
+  {
+   "id": "creep-arm",
+   "block": "composer.configure",
+   "what": "Creep speed, arm",
+   "value": "10 % of arm speed; one joint, at most 5 degrees per press",
+   "unit": "",
+   "label": "guessed",
+   "why": "The safety draft sets this creep speed; it is slow enough for a person to step away and stop the robot.",
+   "src": [
+    "research/02-safety/sections/31-stack-rules.md:447"
+   ],
+   "replaced_by": "Stopping tests at creep speed at onboarding; the lead signs the safety rules"
+  },
+  {
+   "id": "creep-drone",
+   "block": "composer.configure",
+   "what": "Creep speed, drone",
+   "value": "0.25 m/s across, 0.2 m/s up or down",
+   "unit": "",
+   "label": "guessed",
+   "why": "The safety draft sets this creep speed; it is slow enough for a person to step away and stop the robot.",
+   "src": [
+    "research/02-safety/sections/31-stack-rules.md:447"
+   ],
+   "replaced_by": "Stopping tests at creep speed at onboarding; the lead signs the safety rules"
+  },
+  {
+   "id": "ladder-base",
+   "block": "onboard.motion-tests",
+   "what": "Speed steps, rover and mule",
+   "value": "0.1, 0.2, 0.3, 0.4 m/s with 0.3, 0.5, 0.75, 1.0 rad/s; the rover stops at the third step",
+   "unit": "",
+   "label": "guessed",
+   "why": "Steps of the safety draft; the robot goes up one step at a time and never above its own code limit. The rover ends at the third step, because its 4 in wheels are too slow for the fourth.",
+   "src": [
+    "research/02-safety/sections/31-stack-rules.md:454"
+   ],
+   "replaced_by": "Stopping and approach tests at each step, five repeats each"
+  },
+  {
+   "id": "ladder-arm",
+   "block": "onboard.motion-tests",
+   "what": "Speed steps, arm",
+   "value": "10, 25, 50",
+   "unit": "% of arm speed",
+   "label": "guessed",
+   "why": "Steps of the safety draft; the robot goes up one step at a time and never above its own code limit.",
+   "src": [
+    "research/02-safety/sections/31-stack-rules.md:455"
+   ],
+   "replaced_by": "Stopping and approach tests at each step, five repeats each"
+  },
+  {
+   "id": "ladder-drone",
+   "block": "onboard.motion-tests",
+   "what": "Speed steps, drone",
+   "value": "0.25, 0.5, 0.8 m/s across; 0.2, 0.3, 0.4 m/s up or down",
+   "unit": "",
+   "label": "guessed",
+   "why": "Steps of the safety draft; the robot goes up one step at a time and never above its own code limit.",
+   "src": [
+    "research/02-safety/sections/31-stack-rules.md:456"
+   ],
+   "replaced_by": "Stopping and approach tests at each step, five repeats each"
+  },
+  {
+   "id": "smoother-timeout",
+   "block": "app.manual",
+   "what": "Speed filter: goes to zero without input after",
+   "value": "0.5",
+   "unit": "s",
+   "label": "inferred",
+   "why": "The safety draft picks 0.5 s, the same as the deadman, so the filter never outlives a released button.",
+   "src": [
+    "research/02-safety/sections/31-stack-rules.md:448",
+    "research/02-safety/sections/31-stack-rules.md:446"
+   ],
+   "replaced_by": "Twin test: stop the input and time the zero command"
+  },
+  {
+   "id": "test-step-cap",
+   "block": "app.calibrate",
+   "what": "Cap of one small test drive",
+   "value": "0.3 m, 2 s, 45 degrees",
+   "unit": "",
+   "label": "guessed",
+   "why": "The safety draft caps a first step this low, so a wrong sign or unit moves the robot only a little.",
+   "src": [
+    "research/02-safety/tracks/X6-region-2-rules-still-missing-for-the-ask.md:218"
+   ],
+   "replaced_by": "First motion tests of each robot at onboarding"
+  },
+  {
+   "id": "test-speed-cap",
+   "block": "app.calibrate",
+   "what": "Cap of one speed test",
+   "value": "1.0 m, 5 s",
+   "unit": "",
+   "label": "guessed",
+   "why": "The safety draft allows the longer run only for measuring speed and stopping distance.",
+   "src": [
+    "research/02-safety/tracks/X6-region-2-rules-still-missing-for-the-ask.md:218"
+   ],
+   "replaced_by": "Speed and stopping tests at onboarding"
+  },
+  {
+   "id": "test-lane",
+   "block": "app.calibrate",
+   "what": "Marked, empty test lane",
+   "value": "distance cap + 1.0 m long, robot + 1.0 m wide",
+   "unit": "",
+   "label": "guessed",
+   "why": "The safety draft leaves 1.0 m of room beyond the cap.",
+   "src": [
+    "research/02-safety/sections/31-stack-rules.md:466"
+   ],
+   "replaced_by": "Measured stopping distance at each speed step"
+  },
+  {
+   "id": "watcher-distance",
+   "block": "app.calibrate",
+   "what": "Watcher stands from the physical stop",
+   "value": "at most 1",
+   "unit": "m",
+   "label": "guessed",
+   "why": "The safety draft wants the stop within arm's reach.",
+   "src": [
+    "research/02-safety/sections/31-stack-rules.md:467"
+   ],
+   "replaced_by": "Rehearsal of the stop before the first motion test"
+  },
+  {
+   "id": "pilot-distance",
+   "block": "app.calibrate",
+   "what": "Drone pilot stands outside the flight space",
+   "value": "at least 2",
+   "unit": "m",
+   "label": "guessed",
+   "why": "The safety draft keeps people clear of the propellers.",
+   "src": [
+    "research/02-safety/sections/31-stack-rules.md:467"
+   ],
+   "replaced_by": "Rehearsal with the propellers off, then the first tethered hover"
+  },
+  {
+   "id": "sandbox-memory",
+   "block": "composer.sandbox",
+   "what": "Memory for one job",
+   "value": "4",
+   "unit": "GB",
+   "label": "guessed",
+   "why": "One job only unpacks files and reads code, which takes seconds, so this is ample and still protects the desktop.",
+   "src": [
+    "research/04-composer/report.md:263"
+   ],
+   "replaced_by": "Run the Composer on the code of all three robots; set each limit to twice the highest use"
+  },
+  {
+   "id": "sandbox-cpu",
+   "block": "composer.sandbox",
+   "what": "Processor cores for one job",
+   "value": "2",
+   "unit": "cores",
+   "label": "guessed",
+   "why": "One job only unpacks files and reads code, which takes seconds, so this is ample and still protects the desktop.",
+   "src": [
+    "research/04-composer/report.md:263"
+   ],
+   "replaced_by": "Run the Composer on the code of all three robots; set each limit to twice the highest use"
+  },
+  {
+   "id": "sandbox-pids",
+   "block": "composer.sandbox",
+   "what": "Processes in one job",
+   "value": "256",
+   "unit": "processes",
+   "label": "guessed",
+   "why": "Enough for a launch dump, and a runaway program that keeps starting copies is stopped.",
+   "src": [
+    "research/04-composer/report.md:263"
+   ],
+   "replaced_by": "Run the Composer on the code of all three robots; set each limit to twice the highest use"
+  },
+  {
+   "id": "sandbox-time",
+   "block": "composer.sandbox",
+   "what": "Longest run of one job",
+   "value": "120",
+   "unit": "s",
+   "label": "guessed",
+   "why": "One dump takes seconds, so two minutes means that it hangs.",
+   "src": [
+    "research/04-composer/report.md:263"
+   ],
+   "replaced_by": "Run the Composer on the code of all three robots; set each limit to twice the highest use"
+  },
+  {
+   "id": "bat-crit",
+   "block": "drone.power",
+   "what": "Battery level that starts the landing (BAT_CRIT_THR)",
+   "value": "0.20 (20 %)",
+   "unit": "",
+   "label": "inferred",
+   "why": "100 % less the 80 % that the hover time counts on leaves 20 %; PX4 allows 0.05 to 0.5.",
+   "src": [
+    "research/01-hardware/sections/31-drone.md:283",
+    "https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/battery/module.yaml"
+   ],
+   "replaced_by": "Timed tethered hover to this level, with the cell voltage read after landing"
+  },
+  {
+   "id": "bat-low",
+   "block": "drone.power",
+   "what": "Battery level that only warns (BAT_LOW_THR)",
+   "value": "0.30 (30 %)",
+   "unit": "",
+   "label": "guessed",
+   "why": "PX4 wants it above the landing level; 10 % is about 1.8 minutes of hover (14.2 min for 80 %).",
+   "src": [
+    "https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/battery/module.yaml",
+    "research/01-hardware/sections/31-drone.md:287"
+   ],
+   "replaced_by": "Timed tethered hover"
+  },
+  {
+   "id": "pad-home",
+   "block": "drone.pad",
+   "what": "Pad centre to the edge of the home square",
+   "value": "at least 1.5",
+   "unit": "m",
+   "label": "guessed",
+   "why": "The 1.0 m clear circle plus the 0.3 m that a ground path keeps from it is 1.3 m, rounded up. Both parts are guesses of the safety draft.",
+   "src": [
+    "research/02-safety/sections/31-stack-rules.md:347",
+    "research/02-safety/sections/32-stops-and-asks.md:254"
+   ],
+   "replaced_by": "Tethered hover and landing scatter over the pad"
+  },
+  {
+   "id": "M-px-min",
+   "block": "executive.predicates",
+   "what": "M-px-min: smallest box in a colour proof",
+   "value": "12",
+   "unit": "pixels across",
+   "label": "guessed",
+   "why": "The tilted RealSense shows the 127 mm box only 12 pixels wide in the middle of the picture from 2.25 m up, and about 14 from the proof hover. A limit of 15 would refuse good views. The floor check uses 12 too.",
+   "src": [
+    "research/07-executive/tracks/X4-predicates-goal-contract.md:106",
+    "research/05-shared-perception/report.md:1636"
+   ],
+   "replaced_by": "Red test on real photos of the boxes with the real camera, at 3 to 4.5 m"
+  },
+  {
+   "id": "M-at-tol-drone",
+   "block": "executive.predicates",
+   "what": "M-at-tol-drone: drone has arrived within",
+   "value": "0.25 m across, 0.2 m in height, 10 degrees",
+   "unit": "",
+   "label": "guessed",
+   "why": "Half of the largest drone step of 0.5 m, and as wide as the ground robots' 0.25 m.",
+   "src": [
+    "research/07-executive/tracks/X4-predicates-goal-contract.md:118",
+    "research/07-executive/tracks/X4-predicates-goal-contract.md:117",
+    "research/06-instance-agent/tracks/T22-drive.md:104"
+   ],
+   "replaced_by": "Hover-hold test on a tether"
+  },
+  {
+   "id": "M-coverage",
+   "block": "executive.predicates",
+   "what": "M-coverage: share of the reachable floor seen",
+   "value": "95",
+   "unit": "%",
+   "label": "guessed",
+   "why": "The search research names 95 % as its example and leaves the final figure to the lead.",
+   "src": [
+    "research/06-instance-agent/tracks/T40-search-retry.md:90",
+    "research/07-executive/tracks/X4-predicates-goal-contract.md:120"
+   ],
+   "replaced_by": "Mapping runs in the twin, then on the floor; the lead signs the margin"
+  },
+  {
+   "id": "M-pad",
+   "block": "executive.predicates",
+   "what": "M-pad: margin around the 1.0 m pad",
+   "value": "0.10",
+   "unit": "m",
+   "label": "guessed",
+   "why": "The size of the expected position error of the drone after a depth match.",
+   "src": [
+    "research/07-executive/tracks/X4-predicates-goal-contract.md:121",
+    "research/05-shared-perception/report.md:616"
+   ],
+   "replaced_by": "Landing scatter over ten tethered landings"
+  },
+  {
+   "id": "pose-known",
+   "block": "executive.predicates",
+   "what": "M-sigma-pose and M-sigma-yaw: a robot's place counts as known",
+   "value": "error at most 0.15 m and 2 degrees",
+   "unit": "",
+   "label": "guessed",
+   "why": "The mule may be off by 0.12 m on its way home and the drone by 0.08 m; a drone without its map match is off by 0.20 m or more. The limit lies between them. At 3 m, 2 degrees move a box by 0.10 m.",
+   "src": [
+    "research/05-shared-perception/report.md:687",
+    "research/05-shared-perception/report.md:690"
+   ],
+   "replaced_by": "Place errors measured on the floor against a tape measure, one robot after the other"
+  },
+  {
+   "id": "still",
+   "block": "executive.predicates",
+   "what": "M-still, M-still-yaw, M-still-time: standing still",
+   "value": "under 0.005 m/s and 1 degree a second, for 1 s",
+   "unit": "",
+   "label": "guessed",
+   "why": "The motor board counts a wheel as still under 0.05 rad/s. On the mule's wheel that is 0.005 m/s, and 1 degree a second in a turn. The second is a guess for how long the body rocks after a stop.",
+   "src": [
+    "research/02-safety/sections/32-stops-and-asks.md:196",
+    "research/07-executive/tracks/X4-predicates-goal-contract.md:119"
+   ],
+   "replaced_by": "The settle time measured for each robot at calibration"
+  },
+  {
+   "id": "on-surface",
+   "block": "executive.predicates",
+   "what": "M-on and M-on-overlap: the box lies on the deck",
+   "value": "gap at most 0.03 m, at least 90 % of the box over the deck",
+   "unit": "",
+   "label": "guessed",
+   "why": "The LiDAR is good to 2 cm and the deck height to 1 cm. The floor is 0.22 m below the deck, so a box on the floor never passes. A box that hangs over the edge by more than 13 mm fails.",
+   "src": [
+    "research/05-shared-perception/report.md:1102",
+    "research/05-shared-perception/tracks/T16-mission-sensor-coverage.md:234"
+   ],
+   "replaced_by": "Ten placements on the real deck, seen by the wrist camera and by the LiDAR"
+  },
+  {
+   "id": "M-no-grid",
+   "block": "executive.arena",
+   "what": "No grid: fails if three boxes stand in line within, with gaps equal within",
+   "value": "0.10 m and 0.10 m",
+   "unit": "",
+   "label": "guessed",
+   "why": "As large as the expected position error; in a small count of random layouts it turned down about 1 in 9 on a 3 x 3 m floor, while 0.20 m turned down 4 in 10.",
+   "src": [
+    "research/07-executive/tracks/X4-predicates-goal-contract.md:317",
+    "research/05-shared-perception/report.md:616"
+   ],
+   "replaced_by": "Binding test in the twin with random and grid layouts"
+  },
+  {
+   "id": "motion-lease",
+   "block": "executive.lease",
+   "what": "Motion lease without a renewal",
+   "value": "3 s; renewed every 1 s with the heartbeat",
+   "unit": "",
+   "label": "guessed",
+   "why": "Three missed one-second heartbeats, and the heartbeat times are guesses. The robot itself stops much earlier, after 0.5 s without commands. The lease still goes to nobody else until the state is clear.",
+   "src": [
+    "research/06-instance-agent/tracks/T10-executive-interface.md:32"
+   ],
+   "replaced_by": "Twin test: stop the holder's heartbeat in mid-drive"
+  },
+  {
+   "id": "confirm-hover",
+   "block": "mission.point-confirm",
+   "what": "Drone hovers from the box, on the side away from the rover",
+   "value": "1.5 m to the side and 1.5 m high",
+   "unit": "",
+   "label": "guessed",
+   "why": "The box is then 2.1 m away (root of 1.5² + 1.5²): beyond the camera's 0.4 m minimum, inside its 4 m accurate range and outside the 1.0 m clear circle.",
+   "src": [
+    "research/05-shared-perception/report.md:620",
+    "research/02-safety/sections/31-stack-rules.md:344",
+    "research/05-shared-perception/report.md:675"
+   ],
+   "replaced_by": "Bench picture test with the real camera, box and gripper at this distance"
+  },
+  {
+   "id": "mule-place",
+   "block": "mission.place-mule",
+   "what": "The two places of the mule may differ by",
+   "value": "0.20 m and 10 degrees",
+   "unit": "",
+   "label": "guessed",
+   "why": "Less than the 0.3 m between two parking slots, so the mule cannot be taken for a robot in the next slot.",
+   "src": [
+    "research/02-safety/sections/31-stack-rules.md:347"
+   ],
+   "replaced_by": "Place the mule on taped marks ten times and compare both places"
+  },
+  {
+   "id": "veto-share",
+   "block": "models.keys",
+   "what": "Hive's share on the veto model",
+   "value": "1 call for each caller, 4 in all",
+   "unit": "",
+   "label": "inferred",
+   "why": "The model takes 4 calls at once and Hive has 4 callers: 4 / 4 = 1, inside the decided limit of 2.",
+   "src": [
+    "research/00-network/report.md:2533",
+    "https://docs.arc.vt.edu/ai/011_llm_api_arc_vt_edu.html"
+   ],
+   "replaced_by": "Test with all four callers busy: no 429 answer"
+  },
+  {
+   "id": "gpu-unload",
+   "block": "models.resident",
+   "what": "When graphics memory runs out, unload",
+   "value": "on-demand models first, longest unused first; never the two core models",
+   "unit": "",
+   "label": "inferred",
+   "why": "The compute research keeps the core loaded and puts everything else on demand.",
+   "src": [
+    "research/05-shared-perception/tracks/T14-compute-budget.md:103"
+   ],
+   "replaced_by": "Memory test with all filters loaded on a cluster card capped at 12 GB"
+  },
+  {
+   "id": "mule-low-battery",
+   "block": "mule.firmware",
+   "what": "Battery under 19.8 V before the mule stops",
+   "value": "2",
+   "unit": "s",
+   "label": "guessed",
+   "why": "Longer than the short voltage dip when four motors start, and far too short to harm the battery.",
+   "src": [
+    "research/01-hardware/sections/36-power.md:206",
+    "research/01-hardware/tracks/P1-power-wiring.md:254"
+   ],
+   "replaced_by": "Bench test: record the voltage while all four motors start under load"
+  },
+  {
+   "id": "stream-rate",
+   "block": "onboard.still-tests",
+   "what": "Stream rate may differ from its card by",
+   "value": "10 % on average over 30 s, with no gap over 3 frame periods",
+   "unit": "",
+   "label": "guessed",
+   "why": "30 s is the window of the clock check, and the obstacle stop also gives up after three frame periods.",
+   "src": [
+    "research/02-safety/sections/31-stack-rules.md:328",
+    "research/00-network/report.md:1429"
+   ],
+   "replaced_by": "Rates recorded over 30 minutes for each real stream"
+  },
+  {
+   "id": "fit-mount",
+   "block": "onboard.measure",
+   "what": "Largest error of a sensor mount",
+   "value": "2 cm and 1 degree",
+   "unit": "",
+   "label": "guessed",
+   "why": "One degree already moves a box by 7 cm at 4 m, so more would use up most of the 0.13 m error that is allowed.",
+   "src": [
+    "research/05-shared-perception/report.md:362"
+   ],
+   "replaced_by": "Repeat each measurement five times; the spread sets the limit"
+  },
+  {
+   "id": "fit-time",
+   "block": "onboard.measure",
+   "what": "Largest error of a time offset",
+   "value": "20",
+   "unit": "ms",
+   "label": "inferred",
+   "why": "The same bound as the clock check, which refuses to arm at 20 ms.",
+   "src": [
+    "research/00-network/report.md:1396"
+   ],
+   "replaced_by": "Repeat each measurement five times; the spread sets the limit"
+  },
+  {
+   "id": "fit-size",
+   "block": "onboard.measure",
+   "what": "Largest error of the outline and deck height",
+   "value": "2 cm outline; 1 cm for the deck height and the side that docks",
+   "unit": "",
+   "label": "guessed",
+   "why": "Small against the 0.05 m stop margin around the robot. Docking keeps only 0.02 m, so the docking side has to be known better.",
+   "src": [
+    "research/02-safety/sections/31-stack-rules.md:326"
+   ],
+   "replaced_by": "Repeat each measurement five times; the spread sets the limit"
+  },
+  {
+   "id": "fit-wheel",
+   "block": "onboard.measure",
+   "what": "Largest error of the wheel scale",
+   "value": "2",
+   "unit": "%",
+   "label": "guessed",
+   "why": "That is 2 cm on 1 m, about what a tape measure on the floor can show. A test at 0.1 m/s ends after 0.5 m, so measure the scale at 0.3 m/s or on the 2 m square.",
+   "src": [
+    "research/01-hardware/sections/32-drive-and-mule.md:202"
+   ],
+   "replaced_by": "Repeat each measurement five times; the spread sets the limit"
+  },
+  {
+   "id": "skill-passes",
+   "block": "onboard.skill-tests",
+   "what": "Clean runs that count as a pass",
+   "value": "1",
+   "unit": "run",
+   "label": "guessed",
+   "why": "The calibration plan skips instead of retrying after a failure, so each skill runs once and one clean run is the pass; the runs for a higher speed are counted apart.",
+   "src": [
+    "research/08-hive-app/tracks/X3-calibration-runner.md:153",
+    "research/04-composer/report.md:1510"
+   ],
+   "replaced_by": "Failure rate of each skill in the first ten recorded runs"
+  },
+  {
+   "id": "test-box",
+   "block": "onboard.skill-tests",
+   "what": "Test box",
+   "value": "127 mm cube, about 0.24 kg",
+   "unit": "",
+   "label": "inferred",
+   "why": "The lead signed the 127 mm cube on 25 December 2026. The weight is worked out from the print.",
+   "src": [
+    "research/01-hardware/sections/32-drive-and-mule.md:305",
+    "research/02-safety/tracks/X6-region-2-rules-still-missing-for-the-ask.md:221"
+   ],
+   "replaced_by": "Weigh and measure the printed box"
+  },
+  {
+   "id": "allowed-speed",
+   "block": "onboard.tighten",
+   "what": "Allowed speed (safety draft)",
+   "value": "the lowest of: code limit, the lead's cap, speed step reached, highest tested speed at which all 5 stops ended 0.05 m or more from a cardboard box",
+   "unit": "",
+   "label": "guessed",
+   "why": "The rule of the safety draft; nothing is worked out for speeds above the highest one tested.",
+   "src": [
+    "research/02-safety/tracks/X6-region-2-rules-still-missing-for-the-ask.md:207",
+    "research/02-safety/tracks/X6-region-2-rules-still-missing-for-the-ask.md:209"
+   ],
+   "replaced_by": "Five stops and five approaches at each speed step"
+  },
+  {
+   "id": "stop-zone-depth",
+   "block": "onboard.tighten",
+   "what": "Depth of the stop zone (safety draft)",
+   "value": "speed x worst reaction delay + worst braking distance + 0.05 m",
+   "unit": "",
+   "label": "guessed",
+   "why": "The distance the robot still covers after an obstacle appears, plus the stated margin.",
+   "src": [
+    "research/02-safety/tracks/X6-region-2-rules-still-missing-for-the-ask.md:209",
+    "research/02-safety/sections/31-stack-rules.md:326"
+   ],
+   "replaced_by": "Measured delay and braking distance at each speed step"
+  },
+  {
+   "id": "link-degraded",
+   "block": "perception.frames",
+   "what": "Link degraded: moving robot without a correction for",
+   "value": "6",
+   "unit": "s",
+   "label": "guessed",
+   "why": "Twice the longest normal gap between drone corrections (3 s); a parked ground robot does not drift, so its time does not run.",
+   "src": [
+    "research/05-shared-perception/report.md:1820"
+   ],
+   "replaced_by": "Drift measured in the twin and on the floor"
+  },
+  {
+   "id": "link-lost",
+   "block": "perception.frames",
+   "what": "Link lost: moving robot without a correction for",
+   "value": "10",
+   "unit": "s",
+   "label": "guessed",
+   "why": "At 0.2 m/s a rover drives 2 m in 10 s; in 30 s it would drive 6 m on wheel counts alone, more than nine box spacings. Ten seconds is about three missed corrections of the drone.",
+   "src": [
+    "research/05-shared-perception/report.md:1820",
+    "research/05-shared-perception/report.md:549"
+   ],
+   "replaced_by": "Drift measured in the twin and on the floor"
+  },
+  {
+   "id": "snapshot",
+   "block": "perception.world",
+   "what": "Save a snapshot every",
+   "value": "60",
+   "unit": "s",
+   "label": "inferred",
+   "why": "At most 4,400 records a second for 60 s is 264,000 records, which take about 3 s to rebuild; real traffic is far lower.",
+   "src": [
+    "research/05-shared-perception/report.md:1119",
+    "research/05-shared-perception/report.md:1069"
+   ],
+   "replaced_by": "Restart test of the world store with a recorded mission"
+  },
+  {
+   "id": "find-margin",
+   "block": "perception.find",
+   "what": "Found: best score against the second",
+   "value": "at least 2 times as high, else ambiguous",
+   "unit": "",
+   "label": "guessed",
+   "why": "Mirrors the rule that ties red to a box, where the second box must be at least twice as far; a doubt costs only one more look.",
+   "src": [
+    "research/07-executive/tracks/X4-predicates-goal-contract.md:107",
+    "research/05-shared-perception/tracks/T10-find-by-name.md:26"
+   ],
+   "replaced_by": "Labelled test questions on recorded maps"
+  },
+  {
+   "id": "map-colours",
+   "block": "perception.live-map",
+   "what": "Look of each status",
+   "value": "observed solid green; predicted see-through blue; stale gray; contested orange; declared white outline",
+   "unit": "",
+   "label": "guessed",
+   "why": "Predicted differs in colour and in fill, so nobody takes it for an observed object.",
+   "src": [
+    "research/05-shared-perception/report.md:1368"
+   ],
+   "replaced_by": "Show the map to three team members and ask which box was really seen"
+  },
+  {
+   "id": "map-rate-objects",
+   "block": "perception.live-map",
+   "what": "Objects and robots, at most",
+   "value": "10 a second",
+   "unit": "",
+   "label": "guessed",
+   "why": "Smooth for the eye, and no faster than the robots' own scans.",
+   "src": [
+    "research/05-shared-perception/report.md:1442"
+   ],
+   "replaced_by": "Browser load during a recorded mission"
+  },
+  {
+   "id": "map-rate-heavy",
+   "block": "perception.live-map",
+   "what": "Detections and clouds, at most",
+   "value": "5 and 2 a second",
+   "unit": "",
+   "label": "guessed",
+   "why": "Detections match the drone's 5 pictures a second; clouds are the heaviest part.",
+   "src": [
+    "research/00-network/report.md:269"
+   ],
+   "replaced_by": "Browser load during a recorded mission"
+  },
+  {
+   "id": "square-error",
+   "block": "rover.odometry",
+   "what": "Error allowed after a 2 x 2 m square",
+   "value": "0.20 m and 5 degrees",
+   "unit": "",
+   "label": "guessed",
+   "why": "0.20 m on 8 m of driving is 2.5 %, and 0.20 m is also the limit for tying red to a box.",
+   "src": [
+    "research/01-hardware/sections/32-drive-and-mule.md:202",
+    "research/07-executive/tracks/X4-predicates-goal-contract.md:107"
+   ],
+   "replaced_by": "Five squares each way on the real floor"
+  },
+  {
+   "id": "spin-error",
+   "block": "rover.odometry",
+   "what": "Error allowed after ten turns on the spot",
+   "value": "10",
+   "unit": "degrees",
+   "label": "guessed",
+   "why": "About 0.3 % of 3,600 degrees, plus the gyro's drift of 0.5 degrees a minute.",
+   "src": [
+    "research/01-hardware/sections/32-drive-and-mule.md:202",
+    "research/01-hardware/sections/32-drive-and-mule.md:191"
+   ],
+   "replaced_by": "Ten turns each way on the real floor"
+  },
+  {
+   "id": "lidar-age",
+   "block": "rover.obstacle-stop",
+   "what": "Oldest LiDAR data before the rover stops",
+   "value": "0.5",
+   "unit": "s",
+   "label": "guessed",
+   "why": "Three turns of the LiDAR at 5.55 Hz take 0.54 s, rounded down to the safe side. Three turns is a guess of the safety draft.",
+   "src": [
+    "research/02-safety/sections/31-stack-rules.md:328",
+    "research/05-shared-perception/report.md:339"
+   ],
+   "replaced_by": "Measured rate of the real LiDAR, then unplug it on the bench and time the stop"
+  }
+ ]
+}

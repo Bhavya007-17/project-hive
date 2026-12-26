@@ -1,0 +1,465 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.join_record/v1",
+ "title": "Join record",
+ "description": "How to reach, command and stop one robot. The gateway, the network setup and the app read it. The Composer fills in the code's part, the join adds the live part.",
+ "x-carrier": "file robots/<robot_id>/join.json on the desktop, and inside hive.package/v1",
+ "x-from": [
+  "composer.join-record"
+ ],
+ "x-to": [
+  "network.gateway",
+  "network.addresses",
+  "onboard.join",
+  "perception.world"
+ ],
+ "x-label": "draft",
+ "x-src": [
+  "00-network/report.md:1797",
+  "04-composer/report.md:1079-1105"
+ ],
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "robot_id",
+  "namespace",
+  "host_name",
+  "ip",
+  "ros_domain_id",
+  "security_mode",
+  "may_command",
+  "command_inputs",
+  "other_command_sources"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.join_record/v1"
+  },
+  "robot_id": {
+   "type": "string",
+   "pattern": "^[a-z]+-[0-9]{2}$",
+   "description": "Robot id. It stays the same when the robot is added again.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:23"
+  },
+  "namespace": {
+   "type": "string",
+   "pattern": "^/[a-z][a-z0-9_]*$",
+   "description": "Name in front of the robot's ROS 2 topics and services. Its frames start with it too, without the slash.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:1797"
+  },
+  "host_name": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Name of the robot's computer on the network.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:1797"
+  },
+  "ip": {
+   "type": "string",
+   "pattern": "^10\\.42\\.0\\.[0-9]{1,3}$",
+   "description": "Fixed address.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:1797"
+  },
+  "mac": {
+   "type": "string",
+   "pattern": "^([0-9a-f]{2}:){5}[0-9a-f]{2}$",
+   "description": "Hardware address of its Wi-Fi radio. A person reads it from the robot. Left out until then.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:1797"
+  },
+  "ros_domain_id": {
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 101,
+   "description": "ROS 2 domain of the robot.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:1797"
+  },
+  "ros_distro": {
+   "type": "string",
+   "minLength": 1,
+   "description": "ROS 2 release on the robot.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:1797"
+  },
+  "middleware": {
+   "type": "string",
+   "minLength": 1,
+   "description": "ROS 2 middleware on the robot.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:1797"
+  },
+  "security_mode": {
+   "enum": [
+    "none",
+    "unknown"
+   ],
+   "description": "\"none\" is the answer of version 1. While it is \"unknown\", Hive only reads.",
+   "x-label": "decided",
+   "x-src": [
+    "04-composer/report.md:1088",
+    "04-composer/report.md:1163"
+   ]
+  },
+  "may_command": {
+   "type": "boolean",
+   "description": "True only when the command inputs, the security mode and the other command sources are all known.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1163"
+  },
+  "command_inputs": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "part",
+     "channel",
+     "target",
+     "message_type"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.]*$",
+      "description": "Name of the input. Hand-drive buttons point to it.",
+      "x-label": "proposed",
+      "x-why": "Buttons need a name to point to."
+     },
+     "part": {
+      "type": "string",
+      "pattern": "^[a-z]+-[0-9]{2}/[a-z][a-z0-9_]*$",
+      "description": "The part it moves.",
+      "x-label": "proposed",
+      "x-why": "The gateway must know which limits hold."
+     },
+     "channel": {
+      "type": "string",
+      "x-list": "package:command_channel",
+      "description": "How it is sent.",
+      "x-label": "draft",
+      "x-src": "00-network/report.md:1797"
+     },
+     "target": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Topic, action, service, or address of the MAVLink link.",
+      "x-label": "draft",
+      "x-src": "00-network/report.md:1797"
+     },
+     "message_type": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Message, action or service type, or MAVLink message.",
+      "x-label": "draft",
+      "x-src": "00-network/report.md:1797"
+     },
+     "rate_hz": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "How often the gateway repeats the command while the robot moves.",
+      "x-label": "draft",
+      "x-src": "../plan/flow/_text/mule.md:286-312"
+     },
+     "timeout_s": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "The robot's own timeout. Left out when it has none, and then a gap says so.",
+      "x-label": "decided",
+      "x-src": "00-network/report.md:1797"
+     },
+     "on_timeout": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the robot does then, in a few words.",
+      "x-label": "draft",
+      "x-src": "00-network/report.md:1797"
+     }
+    }
+   },
+   "minItems": 0,
+   "description": "Every entry through which the robot takes commands.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:1797"
+  },
+  "priority": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1
+   },
+   "description": "Which command source wins, highest first.",
+   "x-label": "draft",
+   "x-src": "04-composer/report.md:1091"
+  },
+  "stop": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "trigger",
+    "state_stream"
+   ],
+   "properties": {
+    "trigger": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Service or command that stops the robot.",
+     "x-label": "draft",
+     "x-src": "00-network/report.md:1797"
+    },
+    "reset": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Service or command that clears the stop. Left out when only the gateway's latch holds it.",
+     "x-label": "draft",
+     "x-src": "00-network/report.md:1797"
+    },
+    "state_stream": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9_.]*$",
+     "description": "Stream with the stop state.",
+     "x-label": "draft",
+     "x-src": "00-network/report.md:1797"
+    }
+   },
+   "description": "How to stop it and how to see that it is stopped.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:1797"
+  },
+  "other_command_sources": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "what",
+     "declared"
+    ],
+    "properties": {
+     "what": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Radio, joystick program or ground station.",
+      "x-label": "draft",
+      "x-src": "../plan/flow/_text/composer.md:444-477"
+     },
+     "declared": {
+      "type": "boolean",
+      "description": "True for a source the team wants, such as the safety pilot. Any other one is a gap.",
+      "x-label": "draft",
+      "x-src": "../plan/flow/_text/composer.md:444-477"
+     }
+    }
+   },
+   "description": "Everything else that can command the robot. An empty list means that the Composer looked and found none.",
+   "x-label": "decided",
+   "x-src": [
+    "04-composer/report.md:1092",
+    "04-composer/report.md:1163"
+   ]
+  },
+  "mavlink": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "address",
+    "hive_system_id",
+    "hive_component_id",
+    "required_settings"
+   ],
+   "properties": {
+    "address": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Address the gateway sends to.",
+     "x-label": "decided",
+     "x-src": "00-network/report.md:801"
+    },
+    "system_id": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "The drone's number, read from its heartbeat. Left out until the drone joined.",
+     "x-label": "decided",
+     "x-src": "00-network/report.md:1797"
+    },
+    "hive_system_id": {
+     "const": 245,
+     "description": "Hive's own number on the link.",
+     "x-label": "decided",
+     "x-src": "00-network/report.md:1700"
+    },
+    "hive_component_id": {
+     "const": 190,
+     "description": "Hive's component number.",
+     "x-label": "decided",
+     "x-src": "00-network/report.md:1700"
+    },
+    "required_settings": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "want"
+      ],
+      "properties": {
+       "name": {
+        "type": "string",
+        "pattern": "^[A-Z][A-Z0-9_]*$",
+        "description": "PX4 setting.",
+        "x-label": "draft",
+        "x-src": "../plan/flow/_text/agent.md:167-221"
+       },
+       "want": {
+        "type": "number",
+        "description": "Value that Hive needs before it arms the drone.",
+        "x-label": "draft",
+        "x-src": "../plan/flow/_text/agent.md:167-221"
+       },
+       "live": {
+        "type": "number",
+        "description": "Value read at the join. Left out until then.",
+        "x-label": "decided",
+        "x-src": "00-network/report.md:1797"
+       }
+      }
+     },
+     "description": "Failsafe settings. Hive reads them and never writes them; one wrong value means no flight.",
+     "x-label": "draft",
+     "x-src": "../plan/flow/_text/agent.md:167-221"
+    }
+   },
+   "description": "Only for a drone.",
+   "x-label": "draft",
+   "x-src": "00-network/report.md:1797"
+  },
+  "measured": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "joined_at",
+    "clock_state",
+    "clock_error_s",
+    "link_ok",
+    "streams"
+   ],
+   "properties": {
+    "joined_at": {
+     "type": "number",
+     "description": "When the robot joined.",
+     "x-label": "decided",
+     "x-src": "00-network/report.md:1797"
+    },
+    "clock_state": {
+     "type": "string",
+     "x-list": "gateway:clock_state",
+     "description": "Result of the clock check.",
+     "x-label": "decided",
+     "x-src": "00-network/report.md:1797"
+    },
+    "clock_error_s": {
+     "type": "number",
+     "minimum": 0,
+     "description": "Worst-case clock error at the join.",
+     "x-label": "draft",
+     "x-src": "00-network/report.md:1797"
+    },
+    "link_ok": {
+     "type": "boolean",
+     "description": "Result of the link check.",
+     "x-label": "decided",
+     "x-src": "00-network/report.md:1797"
+    },
+    "streams": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "stream",
+       "rate_hz",
+       "bytes_per_s"
+      ],
+      "properties": {
+       "stream": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_.]*$",
+        "description": "Stream id.",
+        "x-label": "draft",
+        "x-src": "00-network/report.md:1797"
+       },
+       "rate_hz": {
+        "type": "number",
+        "minimum": 0,
+        "description": "Measured rate.",
+        "x-label": "decided",
+        "x-src": "00-network/report.md:1797"
+       },
+       "bytes_per_s": {
+        "type": "number",
+        "minimum": 0,
+        "description": "Measured size.",
+        "x-label": "decided",
+        "x-src": "00-network/report.md:1797"
+       }
+      }
+     },
+     "description": "What each stream really does.",
+     "x-label": "decided",
+     "x-src": "00-network/report.md:1797"
+    }
+   },
+   "description": "Added when the robot joins. Left out before.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:1797"
+  },
+  "settings_to_change": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1
+   },
+   "description": "Settings that the robot's owner must change by hand. Hive changes none.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1090"
+  }
+ },
+ "dependentSchemas": {
+  "may_command": {
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "may_command": {
+        "const": true
+       }
+      },
+      "required": [
+       "may_command"
+      ]
+     },
+     "then": {
+      "required": [
+       "stop"
+      ],
+      "properties": {
+       "security_mode": {
+        "const": "none"
+       },
+       "command_inputs": {
+        "minItems": 1
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}

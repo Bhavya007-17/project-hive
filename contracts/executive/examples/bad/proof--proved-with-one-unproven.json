@@ -1,0 +1,51 @@
+{
+ "schema": "hive.proof/v1",
+ "attempt_id": "m12.r3.t9.a1",
+ "robot_id": "rover-01",
+ "verdict": "proved",
+ "checks": [
+  {
+   "check": {
+    "pred": "on",
+    "args": [
+     "box_17",
+     "mule-01/deck"
+    ],
+    "fresh": {
+     "after": "release_end",
+     "max_age": "M-age-relation"
+    },
+    "prover": "executive"
+   },
+   "verdict": "unproven",
+   "anchor_at": 1797601002.1,
+   "evidence": [],
+   "words": "No picture after the release shows the deck."
+  },
+  {
+   "check": {
+    "pred": "held_by",
+    "args": [
+     "box_17",
+     "rover-01/gripper"
+    ],
+    "negate": true,
+    "fresh": {
+     "after": "release_end",
+     "max_age": "M-age-relation"
+    },
+    "prover": "self"
+   },
+   "verdict": "proved",
+   "anchor_at": 1797601002.1,
+   "evidence": [
+    {
+     "state_read": "gripper.gap_m",
+     "robot_id": "rover-01",
+     "sensor": "gripper",
+     "captured_at": 1797601004
+    }
+   ]
+  }
+ ]
+}

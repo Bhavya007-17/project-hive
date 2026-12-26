@@ -1,0 +1,349 @@
+[
+ {
+  "method": "GET",
+  "path": "/api/exec/state",
+  "program": "executive (127.0.0.1:8788)",
+  "what": "The whole state of the newest mission. The app asks once when it opens, then follows the events.",
+  "answer": "hive.mission_state/v1",
+  "label": "draft",
+  "src": "07-executive/tracks/C4-api-tests-run.md:61"
+ },
+ {
+  "method": "GET",
+  "path": "/api/exec/events",
+  "program": "executive (127.0.0.1:8788)",
+  "what": "Live stream of log events (server-sent events). Each event is named \"log\", and its id is its seq. Send ?after=<seq> or the header Last-Event-ID to get the missing ones first. While at least one app holds it open, someone is watching: after 10 s with none, the mission is suspended.",
+  "answer": "server-sent events: log; the data of each is one hive.log_event/v1",
+  "label": "draft",
+  "src": [
+   "07-executive/tracks/C4-api-tests-run.md:62",
+   "07-executive/lead-answers.md:146"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/exec/missions",
+  "program": "executive (127.0.0.1:8788)",
+  "what": "The list of missions for the replay view, newest first.",
+  "answer": "a JSON list of hive.mission_summary/v1",
+  "label": "draft",
+  "src": "08-hive-app/report.md:849"
+ },
+ {
+  "method": "POST",
+  "path": "/api/exec/missions",
+  "program": "executive (127.0.0.1:8788)",
+  "what": "Start a mission from a sentence. 201 with the state. 409 while another mission runs or the Composer holds the right to move.",
+  "body": "hive.mission_request/v1",
+  "answer": "hive.mission_state/v1",
+  "label": "draft",
+  "src": "07-executive/tracks/C4-api-tests-run.md:66"
+ },
+ {
+  "method": "POST",
+  "path": "/api/exec/mission/clarify",
+  "program": "executive (127.0.0.1:8788)",
+  "what": "Answer the question about the goal.",
+  "body": "hive.question_answer/v1",
+  "answer": "hive.mission_state/v1",
+  "label": "draft",
+  "src": "07-executive/tracks/C4-api-tests-run.md:67"
+ },
+ {
+  "method": "POST",
+  "path": "/api/exec/mission/messages",
+  "program": "executive (127.0.0.1:8788)",
+  "what": "Guidance during a mission.",
+  "body": "hive.operator_message/v1",
+  "answer": "hive.mission_state/v1",
+  "label": "draft",
+  "src": "07-executive/tracks/C4-api-tests-run.md:68"
+ },
+ {
+  "method": "POST",
+  "path": "/api/exec/mission/approval",
+  "program": "executive (127.0.0.1:8788)",
+  "what": "Approve, reject or send back the plan that was shown. 409 when the plan or an input changed. The plan after Resume goes the same way.",
+  "body": "hive.approval/v1",
+  "answer": "hive.mission_state/v1",
+  "label": "proposed",
+  "why": "Replaces the built routes approve, reject and edit: one message carries the decision, so version and digest are checked in one place."
+ },
+ {
+  "method": "POST",
+  "path": "/api/exec/mission/suspend",
+  "program": "executive (127.0.0.1:8788)",
+  "what": "Hold and ask me: every robot holds, and the lead goes on or ends. It is not a stop button; STOP ALL goes straight to the gateways.",
+  "body": "hive.operator_act/v1",
+  "answer": "hive.mission_state/v1",
+  "label": "decided",
+  "src": "07-executive/report.md:687"
+ },
+ {
+  "method": "POST",
+  "path": "/api/exec/mission/resume",
+  "program": "executive (127.0.0.1:8788)",
+  "what": "Go on after a suspend. 409 while a robot is not re-armed.",
+  "body": "hive.operator_act/v1",
+  "answer": "hive.mission_state/v1",
+  "label": "decided",
+  "src": "07-executive/report.md:687"
+ },
+ {
+  "method": "POST",
+  "path": "/api/exec/mission/end",
+  "program": "executive (127.0.0.1:8788)",
+  "what": "End the mission. The end checklist runs.",
+  "body": "hive.operator_act/v1",
+  "answer": "hive.mission_state/v1",
+  "label": "decided",
+  "src": "07-executive/report.md:687"
+ },
+ {
+  "method": "POST",
+  "path": "/api/exec/mission/steps/{task_id}/done",
+  "program": "executive (127.0.0.1:8788)",
+  "what": "The person did the step. Its checks run on fresh data.",
+  "body": "hive.operator_act/v1",
+  "answer": "hive.mission_state/v1",
+  "label": "proposed",
+  "why": "The cards for people need an address; no source gives one."
+ },
+ {
+  "method": "POST",
+  "path": "/api/exec/mission/steps/{task_id}/cannot",
+  "program": "executive (127.0.0.1:8788)",
+  "what": "The person cannot do it. The mission holds and asks what next.",
+  "body": "hive.operator_act/v1",
+  "answer": "hive.mission_state/v1",
+  "label": "proposed",
+  "why": "The battery step can fail for want of a charged pack, and the app must be able to say so."
+ },
+ {
+  "method": "POST",
+  "path": "/api/exec/mission/hand-ups/{attempt_id}/answer",
+  "program": "executive (127.0.0.1:8788)",
+  "what": "The lead's answer to a robot's question. The Executive passes it on.",
+  "body": "hive.answer/v1",
+  "answer": "hive.mission_state/v1",
+  "label": "proposed",
+  "why": "The app shows the question; no source names the address of the answer."
+ },
+ {
+  "method": "POST",
+  "path": "/api/exec/leases/mule_deck/release",
+  "program": "executive (127.0.0.1:8788)",
+  "what": "The Release button: the lead frees a stuck deck.",
+  "body": "hive.operator_act/v1",
+  "answer": "hive.mission_state/v1",
+  "label": "proposed",
+  "why": "The button is decided (07-executive/lead-answers.md:218); its address was open."
+ },
+ {
+  "method": "POST",
+  "path": "/api/exec/leases/motion/release",
+  "program": "executive (127.0.0.1:8788)",
+  "what": "The lead frees a stuck right to move, when its holder is dead. 409 not_safe_to_free unless that robot is latched and still; a drone must be on the ground.",
+  "body": "hive.operator_act/v1",
+  "answer": "hive.mission_state/v1",
+  "label": "proposed",
+  "why": "The flowchart lets the lead free it, and only the deck had an address."
+ },
+ {
+  "method": "POST",
+  "path": "/api/exec/leases/motion",
+  "program": "executive (127.0.0.1:8788)",
+  "what": "The Composer asks for the right to move one robot. 201 with the grant. 409 while a mission runs.",
+  "body": "hive.lease_request/v1",
+  "answer": "hive.grant/v1",
+  "label": "proposed",
+  "why": "That the Composer takes this lease is decided (07-executive/lead-answers.md:251); its address was open."
+ },
+ {
+  "method": "PUT",
+  "path": "/api/exec/leases/motion/{grant_id}",
+  "program": "executive (127.0.0.1:8788)",
+  "what": "The Composer renews: same id, later end. If it does not, the right ends by itself.",
+  "answer": "hive.grant/v1",
+  "label": "proposed",
+  "why": "The right to move has an end, so a long test must renew it."
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/exec/leases/motion/{grant_id}",
+  "program": "executive (127.0.0.1:8788)",
+  "what": "The Composer gives the right back.",
+  "answer": "204 without a body",
+  "label": "proposed",
+  "why": "As above."
+ },
+ {
+  "method": "POST",
+  "path": "/api/exec/views",
+  "program": "executive (127.0.0.1:8788)",
+  "what": "The app asks for kept pictures of a thing, or for a live feed. The Executive calls /hive/world/get_view, or /hive/world/watch for a feed. It never moves a robot.",
+  "body": "hive.view_request/v1",
+  "answer": "hive.view_answer/v1",
+  "label": "proposed",
+  "why": "The app cannot call a ROS 2 service, and no source names an address for this request. The builders of the app and of the Executive must agree."
+ },
+ {
+  "method": "GET",
+  "path": "/api/exec/missions/{mission_id}/frames/{observation_id}",
+  "program": "executive (127.0.0.1:8788)",
+  "what": "The kept picture behind a proof, for the \"why?\" link. The Executive reads it from the mission folder. 404 when no picture was kept for that observation.",
+  "answer": "the picture as JPEG",
+  "label": "proposed",
+  "why": "The app opens the picture of an observation; it can reach the Executive, but not the files."
+ },
+ {
+  "method": "GET",
+  "path": "/api/exec/missions/{mission_id}/export",
+  "program": "executive (127.0.0.1:8788)",
+  "what": "The mission folder's log as one file.",
+  "answer": "the log, one hive.log_event/v1 per line",
+  "label": "draft",
+  "src": "07-executive/report.md:665"
+ },
+ {
+  "method": "GET",
+  "path": "/api/exec/llm/slots",
+  "program": "executive (127.0.0.1:8788)",
+  "what": "Which model does each job, with one more slot for each robot that has its own setting. The Executive keeps the same list in /var/hive/model-slots.json. Every other program that asks a model reads that file when it starts and when a session begins or goes on.",
+  "answer": "a JSON list of hive.model_slot/v1",
+  "label": "proposed",
+  "why": "Slots replace the built roles with their chains (08-hive-app/report.md:619); the built address starts with /api/exec/llm."
+ },
+ {
+  "method": "PUT",
+  "path": "/api/exec/llm/slots/{job}",
+  "program": "executive (127.0.0.1:8788)",
+  "what": "Pick the model for one job, for every robot or for the one that robot_id names. The Executive first sends it the fixed test steps, which can take minutes, and saves it only when they pass. 409 check_failed when they do not, model_not_allowed for an address without a key, wrong_state while a mission runs: a plan is approved for its models.",
+  "body": "hive.model_slot/v1",
+  "answer": "hive.model_slot/v1",
+  "label": "proposed",
+  "why": "As above. That a change runs the test first stands in the chart."
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/exec/llm/slots/{job}",
+  "program": "executive (127.0.0.1:8788)",
+  "what": "Empty a slot, so that nothing does this job; ?robot_id= takes back only one robot's own setting. Taking back the consent for Google's model works this way. 409 wrong_state while a mission runs, check_failed when the file of the slots cannot be written.",
+  "answer": "204 without a body",
+  "label": "proposed",
+  "why": "A consent that is recorded must also be possible to take back."
+ },
+ {
+  "method": "POST",
+  "path": "/api/exec/llm/slots/{job}/test",
+  "program": "executive (127.0.0.1:8788)",
+  "what": "The Test button: send the fixed test steps to the model in the slot now (?robot_id= for one robot's own setting). The answer has the result in last_check. Allowed at any time, but it uses the same share of calls as the robots.",
+  "answer": "hive.model_slot/v1",
+  "label": "proposed",
+  "why": "The Test button becomes this check (08-hive-app/report.md:623); the built address is /api/exec/llm/providers/{id}/test."
+ },
+ {
+  "method": "GET",
+  "path": "/api/exec/health",
+  "program": "executive (127.0.0.1:8788)",
+  "what": "Does it run? For the supervisor and the header. 503 while it is still starting.",
+  "answer": "200 without a body",
+  "label": "draft",
+  "src": "07-executive/tracks/C4-api-tests-run.md:59"
+ },
+ {
+  "method": "PUT",
+  "path": "/v1/attempts/{attempt_id}",
+  "program": "agent (127.0.0.1:8801 rover, 8802 mule, 8803 drone)",
+  "what": "Send one goal. 201 with the status. The same id and message again: 200 and the stored status. The same id with another message: 409.",
+  "body": "hive.goal/v1",
+  "answer": "hive.status/v1",
+  "label": "decided",
+  "src": "00-network/report.md:546"
+ },
+ {
+  "method": "GET",
+  "path": "/v1/attempts/{attempt_id}",
+  "program": "agent (127.0.0.1:8801 rover, 8802 mule, 8803 drone)",
+  "what": "Status and proof of one attempt. 404 when the agent does not know it.",
+  "answer": "a JSON list: the newest hive.status/v1, and hive.proof/v1 when there is one",
+  "label": "decided",
+  "src": "00-network/report.md:547"
+ },
+ {
+  "method": "GET",
+  "path": "/v1/attempts",
+  "program": "agent (127.0.0.1:8801 rover, 8802 mule, 8803 drone)",
+  "what": "All attempts of a mission, with ?mission=<id>&live=true. Asked after a restart.",
+  "answer": "a JSON list of hive.status/v1",
+  "label": "decided",
+  "src": "00-network/report.md:548"
+ },
+ {
+  "method": "POST",
+  "path": "/v1/attempts/{attempt_id}/cancel",
+  "program": "agent (127.0.0.1:8801 rover, 8802 mule, 8803 drone)",
+  "what": "End the attempt. 202 within 1 s.",
+  "body": "hive.cancel/v1",
+  "answer": "hive.cancel_answer/v1",
+  "label": "decided",
+  "src": "00-network/report.md:549"
+ },
+ {
+  "method": "POST",
+  "path": "/v1/attempts/{attempt_id}/answer",
+  "program": "agent (127.0.0.1:8801 rover, 8802 mule, 8803 drone)",
+  "what": "Answer a waiting agent. 202.",
+  "body": "hive.answer/v1",
+  "answer": "202 without a body",
+  "label": "decided",
+  "src": "00-network/report.md:550"
+ },
+ {
+  "method": "PUT",
+  "path": "/v1/grants/{grant_id}",
+  "program": "agent (127.0.0.1:8801 rover, 8802 mule, 8803 drone)",
+  "what": "Give a right, or renew it: same id, later end. 201. An id that was revoked, given back or ran out is never taken again: 409. Another robot may have the right by then, and a renewal can arrive late.",
+  "body": "hive.grant/v1",
+  "answer": "201 without a body",
+  "label": "decided",
+  "src": "00-network/report.md:551"
+ },
+ {
+  "method": "POST",
+  "path": "/v1/grants/{grant_id}/revoke",
+  "program": "agent (127.0.0.1:8801 rover, 8802 mule, 8803 drone)",
+  "what": "Take a right back. 202, also for an id that the agent never got: a renewal may arrive later than its revoke. The right counts as held until the heartbeat no longer lists it.",
+  "answer": "202 without a body",
+  "label": "decided",
+  "src": "00-network/report.md:552"
+ },
+ {
+  "method": "PUT",
+  "path": "/v1/session",
+  "program": "agent (127.0.0.1:8801 rover, 8802 mule, 8803 drone)",
+  "what": "Where things stand: after every new connection, and when suspended changes.",
+  "body": "hive.session/v1",
+  "answer": "204 without a body",
+  "label": "decided",
+  "src": "00-network/report.md:553"
+ },
+ {
+  "method": "GET",
+  "path": "/v1/events",
+  "program": "agent (127.0.0.1:8801 rover, 8802 mule, 8803 drone)",
+  "what": "One stream of server-sent events, each with an id <runtime_epoch>:<seq>. After a break, send the last id in the header Last-Event-ID.",
+  "answer": "server-sent events: hello, status, proof, heartbeat, bye",
+  "label": "decided",
+  "src": "00-network/report.md:554"
+ },
+ {
+  "method": "GET",
+  "path": "/v1/card",
+  "program": "agent (127.0.0.1:8801 rover, 8802 mule, 8803 drone)",
+  "what": "The robot's package as this agent runs it. Read only.",
+  "answer": "hive.package/v1",
+  "label": "decided",
+  "src": "00-network/report.md:555"
+ }
+]

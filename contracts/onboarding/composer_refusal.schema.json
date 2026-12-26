@@ -1,0 +1,43 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.composer_refusal/v1",
+ "title": "Why a request was refused",
+ "description": "Answer to every request the Composer service does not carry out.",
+ "x-from": [
+  "composer.intake",
+  "onboard.review",
+  "onboard.approve"
+ ],
+ "x-to": [
+  "app.composer"
+ ],
+ "x-carrier": "body of an answer with HTTP status 404, 409 or 422",
+ "x-label": "proposed",
+ "x-why": "A refusal needs a code for the app and a sentence for the person.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "code",
+  "says"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.composer_refusal/v1"
+  },
+  "code": {
+   "type": "string",
+   "x-list": "onboarding:refusal",
+   "description": "The app decides by this what to offer.",
+   "x-label": "proposed",
+   "x-why": "See the list."
+  },
+  "says": {
+   "type": "string",
+   "minLength": 1,
+   "description": "One plain sentence for the person.",
+   "x-label": "proposed",
+   "x-why": "Asked for by the shared rules."
+  }
+ }
+}

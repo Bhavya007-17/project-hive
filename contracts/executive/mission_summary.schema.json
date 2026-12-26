@@ -1,0 +1,64 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.mission_summary/v1",
+ "title": "One line of the mission list",
+ "description": "For the list of missions in the replay view.",
+ "x-from": [
+  "executive.log"
+ ],
+ "x-to": [
+  "app.replay"
+ ],
+ "x-carrier": "GET /api/exec/missions",
+ "x-label": "draft",
+ "x-src": "07-executive/tracks/C4-api-tests-run.md:66",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "mission_id",
+  "words",
+  "started_at"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.mission_summary/v1"
+  },
+  "mission_id": {
+   "type": "string",
+   "pattern": "^m[0-9]+$",
+   "description": "The mission.",
+   "x-label": "draft",
+   "x-src": "07-executive/report.md:826"
+  },
+  "words": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 500,
+   "description": "Its goal.",
+   "x-label": "decided",
+   "x-src": "CLAUDE.md, the idea: Executive"
+  },
+  "started_at": {
+   "type": "number",
+   "minimum": 1600000000,
+   "description": "When it started.",
+   "x-label": "proposed",
+   "x-why": "The routes name no time field; a reader needs it to tell an old message from a new one."
+  },
+  "ended_at": {
+   "type": "number",
+   "minimum": 1600000000,
+   "description": "When it ended. Left out while it runs.",
+   "x-label": "draft",
+   "x-src": "07-executive/report.md:838"
+  },
+  "end_reason": {
+   "type": "string",
+   "x-list": "executive:end_reason",
+   "description": "How it ended.",
+   "x-label": "draft",
+   "x-src": "07-executive/report.md:838"
+  }
+ }
+}

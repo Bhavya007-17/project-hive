@@ -1,0 +1,42 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.stop_answer/v1",
+ "title": "Stop taken",
+ "description": "The gateway has closed its latch. It does not say that the robot stands still; the state feed says that.",
+ "x-carrier": "202 to POST /api/gw/<robot>/stop",
+ "x-from": [
+  "safety.latch"
+ ],
+ "x-to": [
+  "safety.stop-all",
+  "app.fleet"
+ ],
+ "x-label": "decided",
+ "x-src": "00-network/report.md:1095",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "schema": {
+   "const": "hive.stop_answer/v1"
+  },
+  "stop_id": {
+   "type": "string",
+   "minLength": 1,
+   "description": "The id from the request.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:1095"
+  },
+  "latch_epoch": {
+   "type": "integer",
+   "minimum": 0,
+   "description": "Number of this latch. It rises by one each time the latch closes or opens.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:1095"
+  }
+ },
+ "required": [
+  "schema",
+  "stop_id",
+  "latch_epoch"
+ ]
+}

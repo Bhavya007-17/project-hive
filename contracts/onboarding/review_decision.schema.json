@@ -1,0 +1,275 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.review_decision/v1",
+ "title": "The first decision of a person",
+ "description": "Answers to the questions, or the first click. The click comes last: it covers the bundle as rebuilt after the last answer.",
+ "x-from": [
+  "app.composer"
+ ],
+ "x-to": [
+  "onboard.review"
+ ],
+ "x-carrier": "POST /api/composer/runs/{run_id}/review",
+ "x-label": "draft",
+ "x-src": "08-hive-app/report.md:266-269",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "bundle_hash",
+  "plan_hash",
+  "verdict",
+  "by"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.review_decision/v1"
+  },
+  "bundle_hash": {
+   "type": "string",
+   "pattern": "^sha256:[0-9a-f]{64}$",
+   "description": "The bundle that was on the screen. Another one is refused.",
+   "x-label": "decided",
+   "x-src": "08-hive-app/report.md:269"
+  },
+  "plan_hash": {
+   "type": "string",
+   "pattern": "^sha256:[0-9a-f]{64}$",
+   "description": "The plan that was on the screen.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:137-140"
+  },
+  "verdict": {
+   "type": "string",
+   "x-list": "onboarding:review_verdict",
+   "description": "Go, rebuild with my answers, or stop.",
+   "x-label": "proposed",
+   "x-why": "See the list."
+  },
+  "answers": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "item_id",
+     "answer"
+    ],
+    "properties": {
+     "item_id": {
+      "type": "string",
+      "pattern": "^q[0-9]+$",
+      "description": "The question.",
+      "x-label": "proposed",
+      "x-why": "Answers a question of the bundle."
+     },
+     "answer": {
+      "type": "string",
+      "x-list": "onboarding:item_answer",
+      "description": "The answer.",
+      "x-label": "decided",
+      "x-src": "08-hive-app/report.md:267"
+     },
+     "choice": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.]*$",
+      "description": "Which value. Only with \"choose\".",
+      "x-label": "decided",
+      "x-src": "08-hive-app/report.md:267"
+     }
+    },
+    "allOf": [
+     {
+      "if": {
+       "type": "object",
+       "required": [
+        "answer"
+       ],
+       "properties": {
+        "answer": {
+         "enum": [
+          "choose"
+         ],
+         "description": "Which case this rule is for.",
+         "x-label": "proposed",
+         "x-why": "Same field as above."
+        }
+       },
+       "x-note": "Only a condition."
+      },
+      "then": {
+       "type": "object",
+       "required": [
+        "choice"
+       ]
+      }
+     }
+    ]
+   },
+   "minItems": 1,
+   "description": "Only with \"change\".",
+   "x-label": "decided",
+   "x-src": "08-hive-app/report.md:267"
+  },
+  "margins": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "limit_id",
+     "value",
+     "unit",
+     "says"
+    ],
+    "properties": {
+     "limit_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.]*$",
+      "description": "Which row of the limits table it makes stricter.",
+      "x-label": "decided",
+      "x-src": "08-hive-app/report.md:266"
+     },
+     "value": {
+      "type": "number",
+      "description": "The stricter value.",
+      "x-label": "decided",
+      "x-src": "08-hive-app/report.md:266"
+     },
+     "unit": {
+      "type": "string",
+      "minLength": 1,
+      "description": "SI unit, such as m/s.",
+      "x-label": "decided",
+      "x-src": "08-hive-app/report.md:266"
+     },
+     "says": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Why, in one sentence.",
+      "x-label": "decided",
+      "x-src": "08-hive-app/report.md:266"
+     }
+    }
+   },
+   "minItems": 1,
+   "description": "Stated safety margins. Only with \"change\". Name and time come from this message.",
+   "x-label": "decided",
+   "x-src": "08-hive-app/report.md:266"
+  },
+  "says": {
+   "type": "string",
+   "minLength": 1,
+   "description": "The reason. Needed for \"reject\".",
+   "x-label": "proposed",
+   "x-why": "Whoever brings better files must know what was wrong."
+  },
+  "by": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Name the person gave in the app. A label for the record, not a login.",
+   "x-label": "decided",
+   "x-src": "08-hive-app/report.md:269"
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "type": "object",
+    "required": [
+     "verdict"
+    ],
+    "properties": {
+     "verdict": {
+      "enum": [
+       "approve",
+       "reject"
+      ],
+      "description": "Which case this rule is for.",
+      "x-label": "proposed",
+      "x-why": "Same field as above."
+     }
+    },
+    "x-note": "Only a condition."
+   },
+   "then": {
+    "not": {
+     "anyOf": [
+      {
+       "type": "object",
+       "required": [
+        "answers"
+       ]
+      },
+      {
+       "type": "object",
+       "required": [
+        "margins"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "type": "object",
+    "required": [
+     "verdict"
+    ],
+    "properties": {
+     "verdict": {
+      "enum": [
+       "change"
+      ],
+      "description": "Which case this rule is for.",
+      "x-label": "proposed",
+      "x-why": "Same field as above."
+     }
+    },
+    "x-note": "Only a condition."
+   },
+   "then": {
+    "anyOf": [
+     {
+      "type": "object",
+      "required": [
+       "answers"
+      ]
+     },
+     {
+      "type": "object",
+      "required": [
+       "margins"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "if": {
+    "type": "object",
+    "required": [
+     "verdict"
+    ],
+    "properties": {
+     "verdict": {
+      "enum": [
+       "reject"
+      ],
+      "description": "Which case this rule is for.",
+      "x-label": "proposed",
+      "x-why": "Same field as above."
+     }
+    },
+    "x-note": "Only a condition."
+   },
+   "then": {
+    "type": "object",
+    "required": [
+     "says"
+    ]
+   }
+  }
+ ]
+}

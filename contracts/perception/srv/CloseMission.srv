@@ -1,0 +1,8 @@
+# Saves the map and the world store, closes the recordings and checks every file.
+# The open mission.
+string mission_id
+---
+# Head of the answer. save_failed when a file is missing or damaged; the sentence names it.
+Answer answer
+# Path of contents.json in the folder (hive.mission_folder/v1). This proves saved(mission).
+string contents_file

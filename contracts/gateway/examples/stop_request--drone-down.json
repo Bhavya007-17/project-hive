@@ -1,0 +1,5 @@
+{
+ "schema": "hive.stop_request/v1",
+ "stop_id": "stop-0192b1",
+ "cause": "drone_down"
+}

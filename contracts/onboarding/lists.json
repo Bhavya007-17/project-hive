@@ -1,0 +1,742 @@
+{
+ "robot_state": {
+  "what": "Where a robot stands on its way into the fleet. Only the Composer service changes it. The Executive plans only robots that are live.",
+  "values": [
+   {
+    "value": "new",
+    "means": "Added, but no person has reviewed it yet. It may be read, never commanded.",
+    "next": [
+     "reviewed"
+    ],
+    "label": "proposed",
+    "why": "The research names only reviewed, calibrating and live. A robot needs a state before the first click."
+   },
+   {
+    "value": "reviewed",
+    "means": "The first click is given: calibration may move the robot. No test has started.",
+    "next": [
+     "calibrating",
+     "new"
+    ],
+    "label": "draft",
+    "src": "04-composer/requests-from-regions-7-8.md:30"
+   },
+   {
+    "value": "calibrating",
+    "means": "The calibration run is testing it. Only test steps may move it.",
+    "next": [
+     "calibrated",
+     "new"
+    ],
+    "label": "draft",
+    "src": "04-composer/requests-from-regions-7-8.md:30"
+   },
+   {
+    "value": "calibrated",
+    "means": "All tests have a result and the lease is given back. It stands still and waits for the final approval.",
+    "next": [
+     "calibrating",
+     "live",
+     "new"
+    ],
+    "label": "proposed",
+    "why": "Between the last test and the final click nothing may move the robot, so this needs its own state."
+   },
+   {
+    "value": "live",
+    "means": "Finally approved, and its agent has sent a heartbeat. Single skills may still be paused.",
+    "next": [
+     "reviewed"
+    ],
+    "label": "draft",
+    "src": "04-composer/requests-from-regions-7-8.md:30"
+   }
+  ]
+ },
+ "run_state": {
+  "what": "Where one onboarding run stands. One run takes one robot from its files to live.",
+  "values": [
+   {
+    "value": "intake",
+    "means": "A person is handing in the files and the join fields.",
+    "next": [
+     "reading",
+     "closed"
+    ],
+    "label": "proposed",
+    "why": "Follows the first step of the decided flow."
+   },
+   {
+    "value": "reading",
+    "means": "Programs and models read the files, match them and build the review bundle and the test plan.",
+    "next": [
+     "picking_setup",
+     "reviewing",
+     "failed",
+     "closed"
+    ],
+    "label": "proposed",
+    "why": "Follows the decided flow."
+   },
+   {
+    "value": "picking_setup",
+    "means": "The files hold several setups. A person must pick one.",
+    "next": [
+     "reading",
+     "closed"
+    ],
+    "label": "proposed",
+    "why": "The lead decided that a person picks the setup, so the run has to wait for it."
+   },
+   {
+    "value": "reviewing",
+    "means": "The bundle and the plan are ready and wait for the first click.",
+    "next": [
+     "reading",
+     "ready",
+     "closed"
+    ],
+    "label": "proposed",
+    "why": "Follows the decided flow."
+   },
+   {
+    "value": "ready",
+    "means": "The first click is given. The run waits until the robot has joined the network.",
+    "next": [
+     "calibrating",
+     "closed"
+    ],
+    "label": "proposed",
+    "why": "Review and joining are separate steps, so the run needs a state to wait in."
+   },
+   {
+    "value": "calibrating",
+    "means": "Tests run, or wait for a person.",
+    "next": [
+     "suspended",
+     "approving",
+     "closed"
+    ],
+    "label": "proposed",
+    "why": "Follows the decided flow."
+   },
+   {
+    "value": "suspended",
+    "means": "STOP ALL was pressed. Nothing starts until a person resumes the run.",
+    "next": [
+     "calibrating",
+     "closed"
+    ],
+    "label": "draft",
+    "src": "08-hive-app/report.md:356"
+   },
+   {
+    "value": "approving",
+    "means": "Every test has a result. The new version waits for the final click.",
+    "next": [
+     "calibrating",
+     "starting",
+     "closed"
+    ],
+    "label": "proposed",
+    "why": "Follows the decided flow."
+   },
+   {
+    "value": "starting",
+    "means": "Approved. The Composer starts the agent and waits for its first heartbeat.",
+    "next": [
+     "done",
+     "closed"
+    ],
+    "label": "proposed",
+    "why": "The robot may not be live before its agent answers."
+   },
+   {
+    "value": "done",
+    "means": "The robot is live. The run is over.",
+    "next": [],
+    "label": "proposed",
+    "why": "End of the decided flow."
+   },
+   {
+    "value": "failed",
+    "means": "A program stopped with an error while reading. A person may start the reading again.",
+    "next": [
+     "reading",
+     "closed"
+    ],
+    "label": "proposed",
+    "why": "A crash must not look like a finding about the robot."
+   },
+   {
+    "value": "closed",
+    "means": "Ended without a live robot: rejected or withdrawn. A new try is a new run.",
+    "next": [],
+    "label": "proposed",
+    "why": "A rejected run must have an end."
+   }
+  ]
+ },
+ "test_kind": {
+  "what": "Which test program runs. The same program serves every robot; the plan says which robot and part.",
+  "values": [
+   {
+    "value": "streams_live",
+    "means": "Every stream arrives with the expected rate, age and size.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:86"
+   },
+   {
+    "value": "graph_match",
+    "means": "The live nodes, topics, senders and parameters match the expected graph.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:87"
+   },
+   {
+    "value": "live_parameters",
+    "means": "The settings that keep the robot safe are right, such as its own command timeout and the failsafes of the drone.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:88"
+   },
+   {
+    "value": "colour_or_mono",
+    "means": "Real frames show whether a camera sees colour.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:89"
+   },
+   {
+    "value": "zero_command",
+    "means": "The robot accepts a command that asks for no motion.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:90"
+   },
+   {
+    "value": "stamp_sanity",
+    "means": "Capture times fit the arrival times.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:91"
+   },
+   {
+    "value": "lens_values",
+    "means": "The lens values of a camera are there and fit the LiDAR.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:92"
+   },
+   {
+    "value": "ground_motion",
+    "means": "Drive, spin and stop in steps: speed, acceleration, stopping distance, delay.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:93"
+   },
+   {
+    "value": "arm_motion",
+    "means": "Move one joint, then open and close the empty gripper.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:94"
+   },
+   {
+    "value": "flight_motion",
+    "means": "Hover, move a little, hold and land.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:95"
+   },
+   {
+    "value": "lidar_mount",
+    "means": "Where the LiDAR sits on the robot.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:96"
+   },
+   {
+    "value": "camera_mount",
+    "means": "Where a camera sits on the robot.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:97"
+   },
+   {
+    "value": "time_offsets",
+    "means": "The delay between two streams of one robot.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:98"
+   },
+   {
+    "value": "footprint",
+    "means": "The outline and height of a robot, seen by another robot or taken from its body model.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:99"
+   },
+   {
+    "value": "deck_pose",
+    "means": "Where the deck of the mule is and how high.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:100"
+   },
+   {
+    "value": "home_base_size",
+    "means": "The size of the home base, worked out from the footprints.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:104"
+   },
+   {
+    "value": "odometry_error",
+    "means": "How far the position of a robot drifts, worked out from the motion recordings.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:105"
+   },
+   {
+    "value": "skill",
+    "means": "A whole skill on a stand-in target, with a person watching.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:106"
+   },
+   {
+    "value": "box_size",
+    "means": "The size of a box, seen by the sensors of the rover.",
+    "label": "proposed",
+    "why": "The flowchart already proposes this measurement; no source gives the box size otherwise."
+   },
+   {
+    "value": "colour_reference",
+    "means": "How red and gray look to the drone camera in the light of the lab.",
+    "label": "proposed",
+    "why": "The flowchart already proposes this record for the drone camera."
+   }
+  ]
+ },
+ "test_result": {
+  "what": "How a test ended. A test without a result has not run yet.",
+  "values": [
+   {
+    "value": "passed",
+    "means": "A fresh observation shows what the test expected.",
+    "label": "draft",
+    "src": "08-hive-app/report.md:272"
+   },
+   {
+    "value": "failed",
+    "means": "It ran and did not show it. No automatic retry; the skills that need it are taken away.",
+    "label": "draft",
+    "src": "08-hive-app/report.md:272"
+   },
+   {
+    "value": "skipped",
+    "means": "Not run, because a person said \"Can't\" or a test before it failed.",
+    "label": "draft",
+    "src": "08-hive-app/report.md:272"
+   },
+   {
+    "value": "deferred",
+    "means": "Waits for a robot that is not there yet. It joins the plan of that robot.",
+    "label": "draft",
+    "src": "08-hive-app/report.md:272"
+   },
+   {
+    "value": "stopped",
+    "means": "Broken off by a released button, a stop or a lost link. It says nothing about the robot, so a person may start it again.",
+    "label": "proposed",
+    "why": "Letting go of the button is no failure of the skill, and the research has no word for it."
+   }
+  ]
+ },
+ "drift_kind": {
+  "what": "What was found to differ from the approved version.",
+  "values": [
+   {
+    "value": "input_changed",
+    "means": "An uploaded file has another hash than the approved one.",
+    "label": "decided",
+    "src": "04-composer/report.md:1602-1610"
+   },
+   {
+    "value": "live_differs",
+    "means": "At its start the robot shows other nodes, topics, senders or parameters than expected.",
+    "label": "decided",
+    "src": "04-composer/report.md:1610"
+   },
+   {
+    "value": "firmware_changed",
+    "means": "The drone reports another firmware version.",
+    "label": "decided",
+    "src": "04-composer/report.md:1610"
+   },
+   {
+    "value": "observer_measured_again",
+    "means": "The robot that took a measurement was itself calibrated again, so that measurement no longer holds.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:151"
+   }
+  ]
+ },
+ "step_kind": {
+  "what": "What one step of a test asks for.",
+  "values": [
+   {
+    "value": "observe",
+    "means": "Read streams or parameters. Nothing moves.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:122"
+   },
+   {
+    "value": "person",
+    "means": "A person does something and presses Done or Can't.",
+    "label": "draft",
+    "src": "08-hive-app/report.md:274"
+   },
+   {
+    "value": "move",
+    "means": "The gateway runs one capped motion in test mode.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:188"
+   },
+   {
+    "value": "skill",
+    "means": "The calibration run calls the same skill code that the agent will use, with the AI model off.",
+    "label": "proposed",
+    "why": "The agent starts only after the final approval, so something else must call the skill in its test."
+   },
+   {
+    "value": "compute",
+    "means": "A program works out a value from the recordings.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:198"
+   }
+  ]
+ },
+ "input_kind": {
+  "what": "What kind of file or tree a person hands in.",
+  "values": [
+   {
+    "value": "code",
+    "means": "The robot code with its launch files, pinned to a commit.",
+    "label": "decided",
+    "src": "04-composer/report.md:140-160"
+   },
+   {
+    "value": "urdf",
+    "means": "The body file, or the xacro that builds it.",
+    "label": "decided",
+    "src": "04-composer/report.md:140-160"
+   },
+   {
+    "value": "param_file",
+    "means": "Parameters. For a drone, the export from the flight controller.",
+    "label": "decided",
+    "src": "04-composer/report.md:140-160"
+   },
+   {
+    "value": "deploy_config",
+    "means": "Environment, DDS, container, service and router files.",
+    "label": "decided",
+    "src": "04-composer/report.md:140-160"
+   },
+   {
+    "value": "user_doc",
+    "means": "A datasheet or manual. It gives hints for tests and is never a source.",
+    "label": "decided",
+    "src": "04-composer/report.md:140-160"
+   }
+  ]
+ },
+ "graph_difference": {
+  "what": "How the live robot differs from the expected graph.",
+  "values": [
+   {
+    "value": "missing",
+    "means": "Expected, but not there.",
+    "label": "draft",
+    "src": "04-composer/report.md:1473-1481"
+   },
+   {
+    "value": "extra",
+    "means": "There, but not expected.",
+    "label": "draft",
+    "src": "04-composer/report.md:1473-1481"
+   },
+   {
+    "value": "different",
+    "means": "There, with another type, delivery setting or value.",
+    "label": "draft",
+    "src": "04-composer/report.md:1473-1481"
+   },
+   {
+    "value": "unknown_command_sender",
+    "means": "A sender of movement commands that nobody declared. No motion test starts while it is there.",
+    "label": "decided",
+    "src": "04-composer/report.md:1473-1481"
+   }
+  ]
+ },
+ "item_answer": {
+  "what": "What a person may answer on one item of the review bundle.",
+  "values": [
+   {
+    "value": "confirm",
+    "means": "It is right. An L2 match counts from now on; a kept measurement stays.",
+    "label": "decided",
+    "src": "04-composer/report.md:1424-1428"
+   },
+   {
+    "value": "reject",
+    "means": "It is wrong. It becomes a gap, or the value is measured again.",
+    "label": "draft",
+    "src": "08-hive-app/report.md:267"
+   },
+   {
+    "value": "choose",
+    "means": "Take the value named in \"choice\". For conflicts and for two models that disagree.",
+    "label": "decided",
+    "src": "08-hive-app/report.md:267"
+   },
+   {
+    "value": "opt_in",
+    "means": "Let a model draft the glue for this gap.",
+    "label": "decided",
+    "src": "04-composer/report.md:1368-1375"
+   }
+  ]
+ },
+ "review_verdict": {
+  "what": "What a person decides on the whole review bundle.",
+  "values": [
+   {
+    "value": "approve",
+    "means": "Reviewed: calibration may move the robot. Covers the bundle and the plan.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:137-140"
+   },
+   {
+    "value": "change",
+    "means": "Use my answers and build the bundle and the plan again. I look at them again afterwards.",
+    "label": "proposed",
+    "why": "An answer changes the bundle and its hash, so the click has to come after the rebuild."
+   },
+   {
+    "value": "reject",
+    "means": "Close this run. The robot is added again with better files.",
+    "label": "proposed",
+    "why": "A bundle that is wrong as a whole can only be cured by other files, and other files are a new run."
+   }
+  ]
+ },
+ "final_verdict": {
+  "what": "What a person decides on the calibrated version.",
+  "values": [
+   {
+    "value": "approve",
+    "means": "This version may go live.",
+    "label": "decided",
+    "src": "04-composer/report.md:1424-1428"
+   },
+   {
+    "value": "test_again",
+    "means": "Run the named tests again, inside the reviewed plan and its caps. A new version and a new final decision follow.",
+    "label": "proposed",
+    "why": "The tests and caps are already reviewed, so no second review is needed."
+   },
+   {
+    "value": "reject",
+    "means": "Close this run. The robot is added again.",
+    "label": "proposed",
+    "why": "The same end as a rejected review."
+   }
+  ]
+ },
+ "wait_reason": {
+  "what": "What a run waits for right now. The app turns it into a card or a chip.",
+  "values": [
+   {
+    "value": "person_step",
+    "means": "A person must do something, then press Done or Can't.",
+    "label": "draft",
+    "src": "08-hive-app/report.md:274"
+   },
+   {
+    "value": "start_button",
+    "means": "The next motion test is ready. A person names the watcher and starts it.",
+    "label": "draft",
+    "src": "08-hive-app/report.md:275"
+   },
+   {
+    "value": "motion_lease",
+    "means": "Another robot holds the right to move.",
+    "label": "draft",
+    "src": "07-executive/report.md:735-736"
+   },
+   {
+    "value": "rearm",
+    "means": "A robot is stopped. The operator must re-arm it.",
+    "label": "draft",
+    "src": "08-hive-app/report.md:356"
+   },
+   {
+    "value": "robot_join",
+    "means": "The robot is not on the network yet, or its clock is not synced.",
+    "label": "proposed",
+    "why": "Joining comes after the review and can take a day."
+   },
+   {
+    "value": "unknown_command_sender",
+    "means": "Someone nobody declared sends movement commands to the robot. No motion test starts.",
+    "label": "proposed",
+    "why": "A robot that others can move is not safe to stand beside; tests without motion lose nothing."
+   },
+   {
+    "value": "unsafe_setting",
+    "means": "The owner must first change a setting of the robot, such as a command timeout that is off.",
+    "label": "decided",
+    "src": "04-composer/report.md:1359"
+   }
+  ]
+ },
+ "review_item_kind": {
+  "what": "What kind of question the review puts to a person.",
+  "values": [
+   {
+    "value": "l2_match",
+    "means": "A partial match between the robot code and a known brick.",
+    "label": "decided",
+    "src": "08-hive-app/report.md:267"
+   },
+   {
+    "value": "conflict",
+    "means": "Two sources disagree on something that is not a limit.",
+    "label": "decided",
+    "src": "08-hive-app/report.md:267"
+   },
+   {
+    "value": "models_disagree",
+    "means": "The two code-reading models give different answers.",
+    "label": "decided",
+    "src": "08-hive-app/report.md:267"
+   },
+   {
+    "value": "body_prompt",
+    "means": "The text that tells the agent about its body.",
+    "label": "decided",
+    "src": "08-hive-app/report.md:267"
+   },
+   {
+    "value": "glue",
+    "means": "A gap that a model may draft a converter for, if the person wants it.",
+    "label": "decided",
+    "src": "08-hive-app/report.md:267"
+   },
+   {
+    "value": "kept_measurement",
+    "means": "A sensor mount or a footprint from the last approved version that the change could not touch.",
+    "label": "proposed",
+    "why": "Lets a robot be added again without measuring its body anew. Without a confirm it is measured again."
+   }
+  ]
+ },
+ "approval_kind": {
+  "what": "Which of the two clicks an approval record stands for.",
+  "values": [
+   {
+    "value": "review",
+    "means": "Reviewed: calibration may move the robot.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:137-140"
+   },
+   {
+    "value": "final",
+    "means": "This version may go live.",
+    "label": "decided",
+    "src": "04-composer/report.md:1424-1428"
+   }
+  ]
+ },
+ "limit_rule": {
+  "what": "Why calibration made a limit lower.",
+  "values": [
+   {
+    "value": "measured_lower",
+    "means": "The measured value is lower than the one from the code.",
+    "label": "decided",
+    "src": "04-composer/report.md:1424-1428"
+   },
+   {
+    "value": "highest_tested",
+    "means": "The lane was too short for the full value, so the highest tested value holds.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:346"
+   },
+   {
+    "value": "stopping_distance",
+    "means": "Follows from the measured stopping distance and delay and a stated margin.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:198"
+   }
+  ]
+ },
+ "refusal": {
+  "what": "Why the Composer service refuses a request.",
+  "values": [
+   {
+    "value": "stale_hash",
+    "means": "The hash is not the one of the newest bundle, plan or package. Load it again.",
+    "label": "draft",
+    "src": "08-hive-app/report.md:269"
+   },
+   {
+    "value": "wrong_state",
+    "means": "The run or the robot is not in a state that allows this.",
+    "label": "proposed",
+    "why": "Every request belongs to certain run states."
+   },
+   {
+    "value": "nothing_changed",
+    "means": "Every file has the approved hash, so there is nothing to add again.",
+    "label": "proposed",
+    "why": "Saves a pointless run."
+   },
+   {
+    "value": "run_open",
+    "means": "This robot already has an open run.",
+    "label": "proposed",
+    "why": "Two runs of one robot would overwrite each other."
+   },
+   {
+    "value": "bad_file",
+    "means": "The uploaded bytes do not have the hash in the address.",
+    "label": "proposed",
+    "why": "The hash is the name of a file, so it must fit."
+   },
+   {
+    "value": "margin_loosens",
+    "means": "A stated margin may only make a limit stricter.",
+    "label": "decided",
+    "src": "08-hive-app/report.md:266"
+   },
+   {
+    "value": "no_watcher",
+    "means": "A motion test needs a named person at the physical stop.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:137-140"
+   },
+   {
+    "value": "no_pilot",
+    "means": "A drone test needs a named safety pilot.",
+    "label": "decided",
+    "src": "07-executive/lead-answers.md:137-140"
+   },
+   {
+    "value": "needs_first",
+    "means": "A test that this one rests on has not passed.",
+    "label": "draft",
+    "src": "08-hive-app/tracks/X3-calibration-runner.md:153"
+   },
+   {
+    "value": "waiting",
+    "means": "The run waits for something else first; \"waits_for\" of the run says what.",
+    "label": "proposed",
+    "why": "Covers the lease, the re-arm and the unknown sender with one answer."
+   },
+   {
+    "value": "unknown_id",
+    "means": "No such robot, run, test or item.",
+    "label": "proposed",
+    "why": "Every service needs an answer to a wrong name."
+   }
+  ]
+ }
+}

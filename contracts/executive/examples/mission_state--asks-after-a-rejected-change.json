@@ -1,0 +1,10 @@
+{
+ "schema": "hive.mission_state/v1",
+ "last_event": 30,
+ "mission_id": "m12",
+ "state": "recovering",
+ "ask": {
+  "words": "Plan version 2 is dropped, and the work waits. Write a message, or press End."
+ },
+ "grants": []
+}

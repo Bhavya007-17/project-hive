@@ -1,0 +1,475 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.plan/v1",
+ "title": "Plan",
+ "description": "The plan as the operator sees and approves it. A stage ends where a look decides how to go on; stages after the running one are a preview.",
+ "x-from": [
+  "executive.approve"
+ ],
+ "x-to": [
+  "app.mission"
+ ],
+ "x-carrier": "GET /api/exec/state, field plan",
+ "x-label": "draft",
+ "x-src": "07-executive/report.md:202",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "mission_id",
+  "plan_version",
+  "made_at",
+  "words",
+  "goal_checks",
+  "stages",
+  "tasks",
+  "cannot_prove",
+  "versions",
+  "digest"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.plan/v1"
+  },
+  "mission_id": {
+   "type": "string",
+   "pattern": "^m[0-9]+$",
+   "description": "The mission.",
+   "x-label": "draft",
+   "x-src": "07-executive/report.md:826"
+  },
+  "plan_version": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "Goes up with every change.",
+   "x-label": "draft",
+   "x-src": "07-executive/report.md:826"
+  },
+  "made_at": {
+   "type": "number",
+   "minimum": 1600000000,
+   "description": "When it was made.",
+   "x-label": "proposed",
+   "x-why": "The routes name no time field; a reader needs it to tell an old message from a new one."
+  },
+  "words": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 500,
+   "description": "The operator's goal, unchanged.",
+   "x-label": "decided",
+   "x-src": "CLAUDE.md, the idea: Executive"
+  },
+  "goal_checks": {
+   "type": "array",
+   "items": {
+    "$ref": "/hive.check/v1"
+   },
+   "minItems": 1,
+   "description": "The mission is done only when all of these are proved.",
+   "x-label": "decided",
+   "x-src": "07-executive/report.md:603"
+  },
+  "stages": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "stage",
+     "words",
+     "preview"
+    ],
+    "properties": {
+     "stage": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Number, from 1.",
+      "x-label": "draft",
+      "x-src": "07-executive/report.md:202"
+     },
+     "words": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "description": "What it is for.",
+      "x-label": "draft",
+      "x-src": "07-executive/report.md:202"
+     },
+     "preview": {
+      "type": "boolean",
+      "description": "True when its details still depend on an earlier stage, for example which box is red.",
+      "x-label": "draft",
+      "x-src": "07-executive/report.md:204"
+     }
+    }
+   },
+   "minItems": 1,
+   "maxItems": 4,
+   "description": "At most 4. Repeats after a failure do not count: they have their own budgets.",
+   "x-label": "draft",
+   "x-src": "07-executive/report.md:202"
+  },
+  "tasks": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "task_id",
+     "stage",
+     "kind",
+     "words",
+     "success"
+    ],
+    "properties": {
+     "task_id": {
+      "type": "string",
+      "pattern": "^t[0-9]+$",
+      "description": "Name within the mission. It stays the same in a new plan version when the task stays the same.",
+      "x-label": "draft",
+      "x-src": "07-executive/report.md:826"
+     },
+     "stage": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The stage it belongs to.",
+      "x-label": "draft",
+      "x-src": "07-executive/report.md:202"
+     },
+     "kind": {
+      "type": "string",
+      "x-list": "executive:task_kind",
+      "description": "A robot's task, a look, or a person's step.",
+      "x-label": "decided",
+      "x-src": "00-network/report.md:546"
+     },
+     "words": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "One sentence for the plan card and for the agent.",
+      "x-label": "draft",
+      "x-src": "07-executive/report.md:826"
+     },
+     "robot_id": {
+      "type": "string",
+      "pattern": "^[a-z]+-[0-9]{2}$",
+      "description": "Which robot. Code picks it, not the planner model.",
+      "x-label": "decided",
+      "x-src": "00-network/report.md:23"
+     },
+     "why_robot": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Why this robot, for example: only one with a color camera.",
+      "x-label": "draft",
+      "x-src": "07-executive/report.md:277-281"
+     },
+     "person": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "step"
+      ],
+      "properties": {
+       "step": {
+        "type": "string",
+        "x-list": "executive:person_step",
+        "description": "What to do.",
+        "x-label": "decided",
+        "x-src": "07-executive/lead-answers.md:68"
+       },
+       "about": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "pattern": "^(\\{[a-z_]+\\}|M-[a-z-]+|[a-z]+-[0-9]{2}(/[a-z_]+)?|[a-z][a-z0-9_]*(\\.[a-z0-9_]+)?|arena-rules@[0-9]+)$"
+        },
+        "description": "Which robot or boxes.",
+        "x-label": "draft",
+        "x-src": "07-executive/report.md:801"
+       }
+      },
+      "description": "What a person does. Only in a person's step.",
+      "x-label": "decided",
+      "x-src": "07-executive/lead-answers.md:68"
+     },
+     "after": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^t[0-9]+$"
+      },
+      "description": "Tasks that must be done first.",
+      "x-label": "decided",
+      "x-src": "07-executive/report.md:202"
+     },
+     "only_if_unproven": {
+      "type": "string",
+      "pattern": "^t[0-9]+$",
+      "description": "Run this only if that task ends unproven; otherwise skip it. For planned extra looks.",
+      "x-label": "proposed",
+      "x-why": "Pointing at a box and confirming it is part of the plan, but only when the match stays unclear."
+     },
+     "handoff_id": {
+      "type": "string",
+      "pattern": "^h[0-9]+$",
+      "description": "Tasks with the same id run as one handoff.",
+      "x-label": "draft",
+      "x-src": "07-executive/report.md:826"
+     },
+     "needs": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "x-list": "executive:shared_resource"
+      },
+      "uniqueItems": true,
+      "description": "Rights it must hold before it starts.",
+      "x-label": "decided",
+      "x-src": "07-executive/lead-answers.md:62"
+     },
+     "pre": {
+      "type": "array",
+      "items": {
+       "$ref": "/hive.check/v1"
+      },
+      "description": "What must be true before it is sent.",
+      "x-label": "decided",
+      "x-src": "07-executive/lead-answers.md:59"
+     },
+     "hold": {
+      "type": "array",
+      "items": {
+       "$ref": "/hive.check/v1"
+      },
+      "description": "What must stay true while it runs.",
+      "x-label": "draft",
+      "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:152"
+     },
+     "success": {
+      "type": "array",
+      "items": {
+       "$ref": "/hive.check/v1"
+      },
+      "minItems": 1,
+      "description": "All of these must be proved. There is no \"or\". For a look, the Executive tests them itself.",
+      "x-label": "decided",
+      "x-src": "07-executive/lead-answers.md:59"
+     }
+    },
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "kind": {
+         "type": "string",
+         "enum": [
+          "task",
+          "observe"
+         ],
+         "description": "A robot's task, a look, or a person's step.",
+         "x-label": "decided",
+         "x-src": "00-network/report.md:546"
+        }
+       },
+       "required": [
+        "kind"
+       ],
+       "x-note": "A rule, not new fields."
+      },
+      "then": {
+       "required": [
+        "robot_id"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "kind": {
+         "type": "string",
+         "enum": [
+          "person"
+         ],
+         "description": "A robot's task, a look, or a person's step.",
+         "x-label": "decided",
+         "x-src": "00-network/report.md:546"
+        }
+       },
+       "required": [
+        "kind"
+       ],
+       "x-note": "A rule, not new fields."
+      },
+      "then": {
+       "required": [
+        "person"
+       ]
+      }
+     }
+    ]
+   },
+   "minItems": 1,
+   "maxItems": 40,
+   "description": "The tasks in the order of the plan card.",
+   "x-label": "decided",
+   "x-src": "07-executive/report.md:202"
+  },
+  "change": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "class",
+    "words"
+   ],
+   "properties": {
+    "class": {
+     "type": "string",
+     "x-list": "executive:envelope_class",
+     "description": "What kind of change it is.",
+     "x-label": "decided",
+     "x-src": "07-executive/report.md:340"
+    },
+    "words": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 300,
+     "description": "What changed and why.",
+     "x-label": "decided",
+     "x-src": "07-executive/lead-answers.md:23"
+    }
+   },
+   "description": "Present when code made this version under the approval of an earlier one. The app shows it with a Stop button.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:23"
+  },
+  "cannot_prove": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 200
+   },
+   "description": "What Hive will not be able to prove. Empty when nothing.",
+   "x-label": "decided",
+   "x-src": "CLAUDE.md, the idea: Safety"
+  },
+  "versions": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "packages",
+    "margins_version",
+    "checks_version",
+    "zones_hash",
+    "arena_rules",
+    "envelope_rules",
+    "planner",
+    "agent_models"
+   ],
+   "properties": {
+    "packages": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "robot_id",
+       "package_hash"
+      ],
+      "properties": {
+       "robot_id": {
+        "type": "string",
+        "pattern": "^[a-z]+-[0-9]{2}$",
+        "description": "The robot.",
+        "x-label": "decided",
+        "x-src": "00-network/report.md:23"
+       },
+       "package_hash": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$",
+        "description": "The package its agent must run. It covers cards and limits.",
+        "x-label": "draft",
+        "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:279"
+       }
+      }
+     },
+     "minItems": 1,
+     "description": "One line for each robot in the plan.",
+     "x-label": "draft",
+     "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:279"
+    },
+    "margins_version": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40,
+     "description": "The signed list of margins.",
+     "x-label": "draft",
+     "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:281"
+    },
+    "checks_version": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40,
+     "description": "The list of checks.",
+     "x-label": "draft",
+     "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:282"
+    },
+    "zones_hash": {
+     "type": "string",
+     "pattern": "^sha256:[0-9a-f]{64}$",
+     "description": "Fingerprint of the zones with the source declared, such as home_base. If one of them is redrawn after the approval, the approval is void. No other zone counts, because the others change with the work: the search area comes with the mapping lap, the landing pad with the search flight, and the area around a parked robot goes when it drives off.",
+     "x-label": "draft",
+     "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:283"
+    },
+    "arena_rules": {
+     "type": "string",
+     "pattern": "^arena-rules@[0-9]+$",
+     "description": "The layout rules. Their result is not here, because the check runs only after approval.",
+     "x-label": "proposed",
+     "x-why": "The draft hashes the result of a check that runs in the middle of the mission. The rules can be approved, the result cannot."
+    },
+    "envelope_rules": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40,
+     "description": "The rules for changes that need no new approval.",
+     "x-label": "draft",
+     "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:287"
+    },
+    "planner": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120,
+     "description": "Planner model and prompt version.",
+     "x-label": "draft",
+     "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:284"
+    },
+    "agent_models": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "description": "Model of each agent slot, as robot, slot and model.",
+     "x-label": "draft",
+     "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:285"
+    }
+   },
+   "description": "What the plan was made with. If any of it changes, the approval is void.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:276-288"
+  },
+  "digest": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$",
+   "description": "SHA-256 over this message without the digest, as canonical JSON (RFC 8785): keys sorted, no spaces, numbers in their shortest form. Only the Executive computes it.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:276"
+  }
+ }
+}

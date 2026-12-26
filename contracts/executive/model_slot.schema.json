@@ -1,0 +1,207 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.model_slot/v1",
+ "title": "Model slot",
+ "description": "Which AI model does one job. A person picks it on the Models page. A job without a model has no slot, and the page shows it as empty.",
+ "x-from": [
+  "app.models",
+  "models.choose"
+ ],
+ "x-to": [
+  "models.choose",
+  "app.models"
+ ],
+ "x-carrier": "/api/exec/llm/slots, and the file /var/hive/model-slots.json on the desktop: a list of slots",
+ "x-label": "proposed",
+ "x-why": "One slot per job, without a chain, is decided (08-hive-app/report.md:557); no source writes the message, its address or the file.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "job",
+  "endpoint",
+  "model_id",
+  "runs_on",
+  "chosen_by"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.model_slot/v1"
+  },
+  "job": {
+   "type": "string",
+   "x-list": "executive:model_job",
+   "description": "The job.",
+   "x-label": "decided",
+   "x-src": "08-hive-app/report.md:557"
+  },
+  "robot_id": {
+   "type": "string",
+   "pattern": "^[a-z]+-[0-9]{2}$",
+   "description": "Only when one robot has its own setting for this job, such as less thinking for the drone, which must answer while it hovers. Left out, the slot counts for every robot without its own.",
+   "x-label": "draft",
+   "x-src": "06-instance-agent/tracks/T46-arc-api-loop-fit.md:72"
+  },
+  "endpoint": {
+   "type": "string",
+   "pattern": "^https?://[^ ]+$",
+   "maxLength": 200,
+   "description": "Base address of the service. A key is sent only to the address it was loaded for.",
+   "x-label": "decided",
+   "x-src": "08-hive-app/report.md:562"
+  },
+  "model_id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 120,
+   "description": "Exact name of the model, as the service lists it.",
+   "x-label": "decided",
+   "x-src": "08-hive-app/report.md:562"
+  },
+  "thinking": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 30,
+   "description": "Thinking level, in the service's own word. The campus service has it in the model's name, such as DeepSeek-V4.1-Flash-thinking-low, so there it only repeats the name. Left out when the service has none.",
+   "x-label": "decided",
+   "x-src": "08-hive-app/report.md:562"
+  },
+  "runs_on": {
+   "type": "string",
+   "x-list": "executive:model_place",
+   "description": "Where it runs.",
+   "x-label": "decided",
+   "x-src": "08-hive-app/report.md:568"
+  },
+  "vendor": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 60,
+   "description": "Who makes the model.",
+   "x-label": "decided",
+   "x-src": "08-hive-app/report.md:563"
+  },
+  "data_terms": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 300,
+   "description": "What the service may do with the pictures and words it gets.",
+   "x-label": "decided",
+   "x-src": "08-hive-app/report.md:563"
+  },
+  "ends_on": {
+   "type": "string",
+   "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+   "description": "Day the vendor switches it off. The page warns before that day.",
+   "x-label": "decided",
+   "x-src": "08-hive-app/report.md:563"
+  },
+  "chosen_by": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 60,
+   "description": "Who picked it.",
+   "x-label": "proposed",
+   "x-why": "Hive never switches a model by itself, so a person's name stands behind every choice."
+  },
+  "key_present": {
+   "type": "boolean",
+   "description": "Whether the key for this address is on the desktop. Only in answers. No message ever holds a key.",
+   "x-label": "decided",
+   "x-src": "08-hive-app/report.md:566"
+  },
+  "last_check": {
+   "$ref": "/hive.model_check/v1",
+   "description": "The newest check, by the Test button, by a change or by an agent. Only in answers.",
+   "x-label": "decided",
+   "x-src": "08-hive-app/report.md:563"
+  },
+  "consent": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "by",
+    "at"
+   ],
+   "description": "Who agreed that pictures from the lab go to Google, and when. While it stands, the app shows a banner.",
+   "properties": {
+    "by": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60,
+     "description": "Name of the person.",
+     "x-label": "decided",
+     "x-src": "08-hive-app/report.md:569"
+    },
+    "at": {
+     "type": "number",
+     "minimum": 1600000000,
+     "description": "When.",
+     "x-label": "decided",
+     "x-src": "08-hive-app/report.md:569"
+    }
+   },
+   "x-label": "decided",
+   "x-src": "08-hive-app/report.md:569"
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "job": {
+      "enum": [
+       "decide",
+       "look",
+       "veto",
+       "done_judge",
+       "planner"
+      ],
+      "description": "A robot's brain, its judges and the planner.",
+      "x-label": "decided",
+      "x-src": "08-hive-app/report.md:568"
+     }
+    },
+    "required": [
+     "job"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "properties": {
+     "runs_on": {
+      "enum": [
+       "campus",
+       "cloud"
+      ],
+      "description": "Never on the team's own graphics card.",
+      "x-label": "decided",
+      "x-src": "08-hive-app/report.md:568"
+     }
+    },
+    "x-note": "A rule, not new fields."
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "job": {
+      "const": "cloud_perception",
+      "description": "Google's model.",
+      "x-label": "decided",
+      "x-src": "08-hive-app/report.md:569"
+     }
+    },
+    "required": [
+     "job"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "required": [
+     "consent"
+    ]
+   }
+  }
+ ]
+}

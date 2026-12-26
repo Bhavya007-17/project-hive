@@ -1,0 +1,32 @@
+{
+ "schema": "hive.model_call/v1",
+ "call_id": "rover-01.c57",
+ "job": "decide",
+ "attempt_id": "m12.r1.t11.a1",
+ "step": 4,
+ "vote": 1,
+ "model_id": "DeepSeek-V4.1-Flash-thinking-max",
+ "endpoint": "https://llm-api.arc.vt.edu/api/v1",
+ "thinking": "max",
+ "prompt_version": "agent rules@1, package 2",
+ "sent_at": 1798114602.9,
+ "ended_at": 1798114605.8,
+ "tokens_in": 11840,
+ "tokens_out": 612,
+ "tokens_thinking": 540,
+ "saw": {
+  "text": "TASK: Look at the deck, look at the box again, then grip the box and hold it.\nDONE WHEN: held_by(box_17, rover-01/gripper), measured after the grip.\nSTEP 4. Retries used: 0.\nBASE: stands still. [odometry, 0.1 s old]\nGRIPPER: open, not stalled. [arm state, 0.1 s old]\nBOX_17: x 2.412 m, y -0.631 m, turn 0.30 rad, +-4 mm. [wrist camera, 0.3 s old, o721]\nDECK SPOT: empty. [wrist camera, 10.3 s old, o711]\nLAST RESULT: arm at the look pose, 0.25 m above the box.",
+  "pictures": [
+   {
+    "path": "calls/pictures/rover-01.c57-1.jpg",
+    "observation_id": "o721"
+   },
+   {
+    "path": "calls/pictures/rover-01.c57-2.jpg"
+   }
+  ]
+ },
+ "result": "answered",
+ "answer": "{\"tool\":\"pick\",\"args\":{\"object\":\"box_17\",\"face\":\"front_back\",\"yaw_rad\":0}}",
+ "reason": "The box was found again 0.3 s ago, nothing else stands near the jaws, and the base is still."
+}

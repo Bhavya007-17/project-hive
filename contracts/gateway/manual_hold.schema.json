@@ -1,0 +1,56 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.manual_hold/v1",
+ "title": "Hand-drive button",
+ "description": "One held button. The app repeats it every 0.25 s while the button is down and sends pressed=false on release. After 0.5 s of silence the gateway stops the robot.",
+ "x-carrier": "POST /api/gw/<robot>/manual",
+ "x-from": [
+  "app.manual"
+ ],
+ "x-to": [
+  "network.gateway"
+ ],
+ "x-label": "decided",
+ "x-src": "00-network/report.md:1137-1142",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "schema": {
+   "const": "hive.manual_hold/v1"
+  },
+  "hold_id": {
+   "type": "string",
+   "minLength": 1,
+   "description": "One per press. It is dead after the release, so a late packet cannot start the robot again.",
+   "x-label": "proposed",
+   "x-why": "Packets can overtake each other on a page that is closing."
+  },
+  "by": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Name of the person. One person holds a robot at a time.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/report.md:168"
+  },
+  "button": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Id from the robot's remote-control list, which also holds the fixed speed. In test mode: the action_id of the step that needs the held button.",
+   "x-label": "proposed",
+   "x-why": "The speed must come from the approved package and never from the browser."
+  },
+  "pressed": {
+   "type": "boolean",
+   "description": "True while held. False ends the hold at once.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:1137-1142"
+  }
+ },
+ "required": [
+  "schema",
+  "hold_id",
+  "by",
+  "button",
+  "pressed"
+ ]
+}

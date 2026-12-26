@@ -1,0 +1,280 @@
+{
+ "id": "jetson",
+ "name": "NVIDIA Jetson developer kit",
+ "short": "Jetson computer",
+ "count": 1,
+ "on": [{"robot": "rover", "count": 1}],
+ "versions": [
+  {
+   "id": "orin-nano",
+   "name": "Jetson Orin Nano Developer Kit or Orin Nano Super Developer Kit",
+   "assumed": true,
+   "links": [
+    {
+     "title": "NVIDIA carrier board specification, SP-11324-001 v1.3 (sizes, holes used, power jack)",
+     "kind": "manual",
+     "url": "https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_carrier_board_specification_sp.pdf",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "NVIDIA carrier board design files, revision A04 (Gerber drill file, schematics, assembly drawing)",
+     "kind": "drawing",
+     "url": "https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_carrier_board_reference_design_files_a04_20230320.zip",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "NVIDIA 3D STEP model of the carrier with the module envelope",
+     "kind": "3D model",
+     "url": "https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_3d_step_model.zip",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "Jetson Orin Nano Super Developer Kit data sheet (copy on the RS site)",
+     "kind": "data sheet",
+     "url": "https://docs.rs-online.com/4051/A700000009607470.pdf",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "NVIDIA hardware layout of the Orin Nano developer kit",
+     "kind": "manual",
+     "url": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html",
+     "opened": "2026-12-25"
+    }
+   ],
+   "key": [
+    ["Holes under base tray", "4 × Ø2.75 on 86 × 58 mm", "verified"],
+    ["Screw", "M2.5, M3 does not fit", "inferred"],
+    ["Standoffs", "6 mm, must be over 4.30 mm", "verified"],
+    ["Barrel jack", "5.5 × 2.5 mm, center +", "verified"],
+    ["Power in", "9 to 20 V, 3.5 A max", "verified"],
+    ["Size with base tray", "103 × 90.5 × 34.77 mm", "verified"],
+    ["Weight", "0.175 kg", "verified"],
+    ["Space around screw heads", "measure it", "measure"]
+   ],
+   "drawings": [
+    {
+     "title": "Top of the Orin Nano carrier board (P3768), with the six mounting holes",
+     "shapes": [
+      {"t": "rect", "x": -50, "y": -46, "w": 100, "h": 79, "r": 0.6, "k": "body", "label": "Carrier board 100 × 79"},
+      {"t": "rect", "x": 43.46, "y": -25.4, "w": 5.08, "h": 50.8, "k": "connector", "label": "40-pin header"}
+     ],
+     "holes": [
+      {"x": -46, "y": -29, "d": 2.75, "kind": "through"},
+      {"x": 46, "y": -29, "d": 2.75, "kind": "through"},
+      {"x": -46, "y": 29, "d": 2.75, "kind": "through"},
+      {"x": 46, "y": 29, "d": 2.75, "kind": "through"},
+      {"x": 40, "y": -29, "d": 2.75, "kind": "through"},
+      {"x": 40, "y": 29, "d": 2.75, "kind": "through"}
+     ],
+     "dims": [
+      {"a": [-50, -46], "b": [50, -46], "text": "100", "side": "bottom"},
+      {"a": [50, -46], "b": [50, 33], "text": "79", "side": "right"},
+      {"a": [-46, -29], "b": [46, -29], "text": "92", "side": "bottom"},
+      {"a": [-46, 29], "b": [40, 29], "text": "86", "side": "top"},
+      {"a": [-46, -29], "b": [-46, 29], "text": "58", "side": "left"}
+     ],
+     "note": "Seen from above, header on the right. The kit uses the 86 × 58 mm holes.",
+     "state": "verified",
+     "src": "https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_carrier_board_reference_design_files_a04_20230320.zip"
+    }
+   ]
+  },
+  {
+   "id": "orin-nx",
+   "name": "Jetson Orin NX module on the NVIDIA Orin carrier board",
+   "links": [
+    {
+     "title": "NVIDIA carrier board specification, SP-11324-001 v1.3 (sizes, holes used, power jack)",
+     "kind": "manual",
+     "url": "https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_carrier_board_specification_sp.pdf",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "NVIDIA carrier board design files, revision A04 (Gerber drill file, schematics, assembly drawing)",
+     "kind": "drawing",
+     "url": "https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_carrier_board_reference_design_files_a04_20230320.zip",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "NVIDIA 3D STEP model of the carrier with the module envelope",
+     "kind": "3D model",
+     "url": "https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_3d_step_model.zip",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "Jetson Orin Nano Super Developer Kit data sheet (copy on the RS site)",
+     "kind": "data sheet",
+     "url": "https://docs.rs-online.com/4051/A700000009607470.pdf",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "NVIDIA hardware layout of the Orin Nano developer kit",
+     "kind": "manual",
+     "url": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html",
+     "opened": "2026-12-25"
+    }
+   ],
+   "key": [
+    ["Holes under base tray", "4 × Ø2.75 on 86 × 58 mm", "verified"],
+    ["Screw", "M2.5, M3 does not fit", "inferred"],
+    ["Standoffs", "6 mm, must be over 4.30 mm", "verified"],
+    ["Barrel jack", "5.5 × 2.5 mm, center +", "verified"],
+    ["Power in", "9 to 20 V, 3.5 A max, no 40 W mode", "verified"],
+    ["Size with base tray", "103 × 90.5 × 34.77 mm", "inferred"],
+    ["Weight", "measure it", "measure"],
+    ["Holes of another carrier", "measure it", "measure"]
+   ],
+   "drawings": [
+    {
+     "title": "Top of the Orin carrier board (P3768) with an Orin NX module, same holes as the Orin Nano kit",
+     "shapes": [
+      {"t": "rect", "x": -50, "y": -46, "w": 100, "h": 79, "r": 0.6, "k": "body", "label": "Carrier board 100 × 79"},
+      {"t": "rect", "x": 43.46, "y": -25.4, "w": 5.08, "h": 50.8, "k": "connector", "label": "40-pin header"}
+     ],
+     "holes": [
+      {"x": -46, "y": -29, "d": 2.75, "kind": "through"},
+      {"x": 46, "y": -29, "d": 2.75, "kind": "through"},
+      {"x": -46, "y": 29, "d": 2.75, "kind": "through"},
+      {"x": 46, "y": 29, "d": 2.75, "kind": "through"},
+      {"x": 40, "y": -29, "d": 2.75, "kind": "through"},
+      {"x": 40, "y": 29, "d": 2.75, "kind": "through"}
+     ],
+     "dims": [
+      {"a": [-50, -46], "b": [50, -46], "text": "100", "side": "bottom"},
+      {"a": [50, -46], "b": [50, 33], "text": "79", "side": "right"},
+      {"a": [-46, -29], "b": [46, -29], "text": "92", "side": "bottom"},
+      {"a": [-46, 29], "b": [40, 29], "text": "86", "side": "top"},
+      {"a": [-46, -29], "b": [-46, 29], "text": "58", "side": "left"}
+     ],
+     "note": "Seen from above, header on the right. The kit uses the 86 × 58 mm holes.",
+     "state": "verified",
+     "src": "https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_carrier_board_reference_design_files_a04_20230320.zip"
+    }
+   ]
+  },
+  {
+   "id": "agx-orin",
+   "name": "Jetson AGX Orin Developer Kit",
+   "links": [
+    {
+     "title": "NVIDIA carrier board specification for the AGX Orin kit, SP-10900-001 v1.0 (copy on the Seeed site)",
+     "kind": "manual",
+     "url": "https://files.seeedstudio.com/wiki/JetsonOrin/Jetson_AGX_Orin_DevKit_Carrier_Board_Specification_SP-10900-001_v1.0.pdf",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "NVIDIA Jetson Orin family page (sizes of the AGX Orin developer kit)",
+     "kind": "data sheet",
+     "url": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "NVIDIA hardware layout of the AGX Orin developer kit",
+     "kind": "manual",
+     "url": "https://docs.nvidia.com/jetson/agx-orin-devkit/user-guide/latest/hardware_layout.html",
+     "opened": "2026-12-25"
+    }
+   ],
+   "key": [
+    ["Mounting holes and screw", "measure it", "measure"],
+    ["Barrel jack", "5.5 × 2.5 mm, center +", "verified"],
+    ["Power in", "7 to 20 V, or USB-C", "verified"],
+    ["Power use", "15 to 60 W", "verified"],
+    ["Kit size", "110 × 110 × 71.65 mm", "verified"],
+    ["Weight", "measure it", "measure"]
+   ],
+   "drawings": [
+    {
+     "title": "Footprint of the AGX Orin kit (outline only, hole positions not given)",
+     "shapes": [{"t": "rect", "x": -55, "y": -55, "w": 110, "h": 110, "k": "body", "label": "Kit 110 × 110"}],
+     "holes": [],
+     "dims": [{"a": [-55, -55], "b": [55, -55], "text": "110", "side": "bottom"}, {"a": [55, -55], "b": [55, 55], "text": "110", "side": "right"}],
+     "note": "Only the outline is published. Measure the holes.",
+     "state": "measure",
+     "src": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/"
+    }
+   ]
+  },
+  {
+   "id": "xavier-nx",
+   "name": "Jetson Xavier NX Developer Kit",
+   "links": [
+    {
+     "title": "Jetson Xavier NX Developer Kit user guide",
+     "kind": "manual",
+     "url": "https://developer.nvidia.com/embedded/secure/tools/files/jetpack-sdks/jetpack-4.4-ga/Jetson_Xavier_NX_Developer_Kit_User_Guide.pdf",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "NVIDIA Jetson Xavier NX module page (module size)",
+     "kind": "data sheet",
+     "url": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-xavier-nx/",
+     "opened": "2026-12-25"
+    }
+   ],
+   "key": [
+    ["Mounting holes and screw", "measure it", "measure"],
+    ["Barrel jack", "5.5 × 2.5 mm, center +", "verified"],
+    ["Power in", "9 to 20 V, 4.4 A max", "verified"],
+    ["Power use", "10 or 15 W", "verified"],
+    ["Board size and height", "measure it", "measure"],
+    ["Weight", "measure it", "measure"]
+   ],
+   "drawings": [
+    {
+     "title": "Module only (carrier holes not found)",
+     "shapes": [{"t": "rect", "x": -34.8, "y": -22.5, "w": 69.6, "h": 45, "r": 1, "k": "body", "label": "Module 69.6 × 45"}],
+     "holes": [],
+     "dims": [
+      {"a": [-34.8, -22.5], "b": [34.8, -22.5], "text": "69.6", "side": "bottom"},
+      {"a": [34.8, -22.5], "b": [34.8, 22.5], "text": "45", "side": "right"}
+     ],
+     "note": "This is the module, not the carrier board. Measure the carrier.",
+     "state": "measure",
+     "src": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-xavier-nx/"
+    }
+   ]
+  },
+  {
+   "id": "nano",
+   "name": "Jetson Nano Developer Kit (original or B01)",
+   "links": [
+    {
+     "title": "Jetson Nano Developer Kit user guide",
+     "kind": "manual",
+     "url": "https://developer.download.nvidia.com/embedded/L4T/r32-3-1_Release_v1.0/Jetson_Nano_Developer_Kit_User_Guide.pdf",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "NVIDIA Jetson Nano page (module size)",
+     "kind": "data sheet",
+     "url": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-nano/product-development/",
+     "opened": "2026-12-25"
+    }
+   ],
+   "key": [
+    ["Mounting holes and screw", "measure it", "measure"],
+    ["Barrel jack", "5.5 × 2.1 mm, center +", "verified"],
+    ["Power in", "5 V only, 4 A", "verified"],
+    ["Jumper J48", "Must be on to use the barrel jack", "verified"],
+    ["Micro-USB power", "5 V 2 A", "verified"],
+    ["Board size and height", "measure it", "measure"],
+    ["Weight", "measure it", "measure"]
+   ],
+   "drawings": [
+    {
+     "title": "Module only (carrier holes not found)",
+     "shapes": [{"t": "rect", "x": -34.8, "y": -22.5, "w": 69.6, "h": 45, "r": 1, "k": "body", "label": "Module 69.6 × 45"}],
+     "holes": [],
+     "dims": [
+      {"a": [-34.8, -22.5], "b": [34.8, -22.5], "text": "69.6", "side": "bottom"},
+      {"a": [34.8, -22.5], "b": [34.8, 22.5], "text": "45", "side": "right"}
+     ],
+     "note": "This is the module, not the carrier board. Measure the carrier.",
+     "state": "measure",
+     "src": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-nano/product-development/"
+    }
+   ]
+  }
+ ]
+}

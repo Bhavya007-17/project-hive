@@ -1,0 +1,41 @@
+{
+ "schema": "hive.arena_report/v1",
+ "mission_id": "m12",
+ "made_at": 1797600210,
+ "tested_in": "map",
+ "rules_id": "arena-rules@1",
+ "verdict": "proved",
+ "rules": [
+  {
+   "rule": "count",
+   "verdict": "proved"
+  },
+  {
+   "rule": "spacing",
+   "verdict": "proved",
+   "value": 0.81
+  },
+  {
+   "rule": "clearance",
+   "verdict": "proved",
+   "value": 0.62
+  },
+  {
+   "rule": "walls",
+   "verdict": "proved",
+   "value": 2.4
+  },
+  {
+   "rule": "no_grid",
+   "verdict": "proved"
+  },
+  {
+   "rule": "one_view",
+   "verdict": "proved"
+  }
+ ],
+ "observation_ids": [
+  "o8801",
+  "o8802"
+ ]
+}

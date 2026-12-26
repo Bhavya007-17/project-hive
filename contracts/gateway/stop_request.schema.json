@@ -1,0 +1,50 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.stop_request/v1",
+ "title": "Stop",
+ "description": "Tells one gateway to stop its robot. The app sends one to every gateway in parallel. It is never refused.",
+ "x-carrier": "POST /api/gw/<robot>/stop",
+ "x-from": [
+  "safety.stop-all",
+  "safety.app-gone",
+  "safety.one-mover",
+  "app.fleet"
+ ],
+ "x-to": [
+  "safety.latch"
+ ],
+ "x-label": "decided",
+ "x-src": "00-network/report.md:1094-1095",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "schema": {
+   "const": "hive.stop_request/v1"
+  },
+  "stop_id": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Made by the sender, one per press. Sending it again changes nothing.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:1094-1095"
+  },
+  "cause": {
+   "type": "string",
+   "x-list": "gateway:latch_cause",
+   "description": "Only stop_all, robot_stop, app_gone or drone_down may be sent. Left out means stop_all.",
+   "x-label": "proposed",
+   "x-why": "The gateway cannot tell a STOP ALL from a stop of one robot, and the feed must name the cause. A missing cause must never block a stop."
+  },
+  "by": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Name of the person, if known.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/report.md:168"
+  }
+ },
+ "required": [
+  "schema",
+  "stop_id"
+ ]
+}

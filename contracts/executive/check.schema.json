@@ -1,0 +1,282 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.check/v1",
+ "title": "One check",
+ "description": "One line of a proof: a word from the closed list, its arguments, and how fresh the evidence must be. In a goal, \"target\" stands for the thing the goal looks for, which has no id yet. A skill card may name one of its own arguments in curly brackets, such as {object}. A check that goes wrong only one way needs no \"negate\".",
+ "x-from": [
+  "executive.predicates"
+ ],
+ "x-to": [
+  "executive.verify"
+ ],
+ "x-carrier": "inside a goal, a plan, a proof and a skill card",
+ "x-label": "draft",
+ "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:146-150",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "pred",
+  "args",
+  "fresh",
+  "prover"
+ ],
+ "properties": {
+  "pred": {
+   "type": "string",
+   "x-list": "executive:check",
+   "description": "Which check.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:146"
+  },
+  "args": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^(\\{[a-z_]+\\}|M-[a-z-]+|[a-z]+-[0-9]{2}(/[a-z_]+)?|[a-z][a-z0-9_]*(\\.[a-z0-9_]+)?|arena-rules@[0-9]+)$"
+   },
+   "minItems": 1,
+   "maxItems": 9,
+   "description": "Ids and words in the order the list of checks gives. A bound is always the id of a margin, never a number.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:146"
+  },
+  "negate": {
+   "const": true,
+   "type": "boolean",
+   "description": "Present when the opposite must be shown, for example that the gripper no longer holds the box. A view that shows nothing is not enough.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:84"
+  },
+  "fresh": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "after",
+    "max_age"
+   ],
+   "properties": {
+    "after": {
+     "type": "string",
+     "x-list": "executive:anchor",
+     "description": "The event the evidence must be newer than. After a Resume it must also be newer than the Resume.",
+     "x-label": "draft",
+     "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:147"
+    },
+    "after_task": {
+     "type": "string",
+     "pattern": "^t[0-9]+$",
+     "description": "The task whose event is meant. Left out: this task. It may be a finished task of an earlier plan version.",
+     "x-label": "proposed",
+     "x-why": "The mule's proof counts from the end of the rover's release, which is an event of another task."
+    },
+    "max_age": {
+     "type": "string",
+     "pattern": "^M-age-[a-z]+$",
+     "description": "The margin for how old the evidence may be.",
+     "x-label": "draft",
+     "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:147"
+    }
+   },
+   "description": "How fresh the evidence must be. Only observed facts prove anything; that is a rule, so there is no field for it.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:147-148"
+  },
+  "prover": {
+   "type": "string",
+   "x-list": "executive:prover",
+   "description": "Who tests it.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:168"
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "pred": {
+      "type": "string",
+      "enum": [
+       "mapped",
+       "landed",
+       "located",
+       "color",
+       "class",
+       "refound",
+       "held_by",
+       "on",
+       "in_zone"
+      ],
+      "description": "Which check.",
+      "x-label": "draft",
+      "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:146"
+     }
+    },
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "properties": {
+     "args": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "Ids and words in the order the list of checks gives. A bound is always the id of a margin, never a number.",
+      "x-label": "draft",
+      "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:146"
+     }
+    },
+    "x-note": "A rule, not new fields."
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "pred": {
+      "type": "string",
+      "enum": [
+       "pose_known",
+       "at",
+       "docked"
+      ],
+      "description": "Which check.",
+      "x-label": "draft",
+      "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:146"
+     }
+    },
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "properties": {
+     "args": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "description": "Ids and words in the order the list of checks gives. A bound is always the id of a margin, never a number.",
+      "x-label": "draft",
+      "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:146"
+     }
+    },
+    "x-note": "A rule, not new fields."
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "pred": {
+      "type": "string",
+      "enum": [
+       "facing"
+      ],
+      "description": "Which check.",
+      "x-label": "draft",
+      "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:146"
+     }
+    },
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "properties": {
+     "args": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "Ids and words in the order the list of checks gives. A bound is always the id of a margin, never a number.",
+      "x-label": "draft",
+      "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:146"
+     }
+    },
+    "x-note": "A rule, not new fields."
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "pred": {
+      "type": "string",
+      "enum": [
+       "still",
+       "airborne",
+       "empty",
+       "arena_ok",
+       "saved"
+      ],
+      "description": "Which check.",
+      "x-label": "draft",
+      "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:146"
+     }
+    },
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "properties": {
+     "args": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1,
+      "description": "Ids and words in the order the list of checks gives. A bound is always the id of a margin, never a number.",
+      "x-label": "draft",
+      "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:146"
+     }
+    },
+    "x-note": "A rule, not new fields."
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "pred": {
+      "type": "string",
+      "enum": [
+       "bound"
+      ],
+      "description": "Which check.",
+      "x-label": "draft",
+      "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:146"
+     }
+    },
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "properties": {
+     "args": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "description": "Ids and words in the order the list of checks gives. A bound is always the id of a margin, never a number.",
+      "x-label": "draft",
+      "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:146"
+     }
+    },
+    "x-note": "A rule, not new fields."
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "pred": {
+      "type": "string",
+      "enum": [
+       "clear"
+      ],
+      "description": "Which check.",
+      "x-label": "draft",
+      "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:146"
+     }
+    },
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "properties": {
+     "args": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 9,
+      "description": "Ids and words in the order the list of checks gives. A bound is always the id of a margin, never a number.",
+      "x-label": "draft",
+      "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:146"
+     }
+    },
+    "x-note": "A rule, not new fields."
+   }
+  }
+ ]
+}

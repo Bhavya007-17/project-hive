@@ -1,0 +1,20 @@
+{
+ "schema": "hive.model_slot/v1",
+ "job": "decide",
+ "endpoint": "https://llm-api.arc.vt.edu/api/v1",
+ "model_id": "DeepSeek-V4.1-Flash-thinking-max",
+ "thinking": "max",
+ "runs_on": "campus",
+ "vendor": "DeepSeek",
+ "data_terms": "The campus service logs and keeps every call, pictures included.",
+ "chosen_by": "Sam",
+ "key_present": true,
+ "last_check": {
+  "job": "decide",
+  "model_id": "DeepSeek-V4.1-Flash-thinking-max",
+  "at": 1798111842.5,
+  "passed": true,
+  "took_s": 41.8,
+  "version_seen": "change log of 2026-12-15"
+ }
+}

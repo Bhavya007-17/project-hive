@@ -1,0 +1,14 @@
+{
+ "schema": "hive.robot_record/v1",
+ "robot_id": "rover-01",
+ "state": "live",
+ "changed_at": 1805003100,
+ "version": 2,
+ "package_hash": "sha256:2ff980fecb966a5970bd8cf0e30c916249f9cbccd6c40213bafe2c2e124b3751",
+ "paused": [
+  {
+   "skill": "pick",
+   "says": "The arm settings changed since the approval."
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+{
+ "id": "flight.wall_distance",
+ "quantity": "wall_distance",
+ "min": 0.5,
+ "unit": "m",
+ "applies_to": "drone-01/base",
+ "status": "unconfirmed",
+ "source": {
+  "kind": "safety_margin",
+  "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+  "stated_at": 1798070400,
+  "reason": "Chart, drone and safety areas: first value, a guess until the flight tests."
+ },
+ "calibrated": false
+}

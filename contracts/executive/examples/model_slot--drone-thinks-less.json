@@ -1,0 +1,12 @@
+{
+ "schema": "hive.model_slot/v1",
+ "job": "decide",
+ "robot_id": "drone-01",
+ "endpoint": "https://llm-api.arc.vt.edu/api/v1",
+ "model_id": "DeepSeek-V4.1-Flash",
+ "thinking": "high",
+ "runs_on": "campus",
+ "vendor": "DeepSeek",
+ "chosen_by": "Sam",
+ "key_present": true
+}

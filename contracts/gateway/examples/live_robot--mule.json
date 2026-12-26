@@ -1,0 +1,48 @@
+{
+ "schema": "hive.live_robot/v1",
+ "robot_id": "mule-01",
+ "read_at": 1798100000,
+ "topics": [
+  {
+   "name": "/mule_01/scan",
+   "type": "sensor_msgs/msg/LaserScan",
+   "publishers": [
+    "/mule_01/laser_filter"
+   ],
+   "readers": [
+    "/mule_01/collision_monitor"
+   ],
+   "rate_hz": 10
+  }
+ ],
+ "services": [
+  {
+   "name": "/mule_01/hardware/e_stop_reset",
+   "type": "std_srvs/srv/Trigger"
+  }
+ ],
+ "parameters": [
+  {
+   "node": "/mule_01/diff_drive_controller",
+   "name": "cmd_vel_timeout",
+   "value": "0.5"
+  }
+ ],
+ "static_frames": [
+  {
+   "parent": "mule_01/base_link",
+   "child": "mule_01/laser",
+   "xyz_m": [
+    0.1,
+    0,
+    0.2
+   ],
+   "quat_xyzw": [
+    0,
+    0,
+    0,
+    1
+   ]
+  }
+ ]
+}

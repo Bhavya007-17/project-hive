@@ -1,0 +1,16 @@
+{
+ "about": "deck.height",
+ "value": 0.31,
+ "unit": "m",
+ "test_id": "deck",
+ "source": {
+  "kind": "measured",
+  "run_id": "c9",
+  "captured_at": 1805090000,
+  "measured_by": "rover-01",
+  "fit_error": 0.008
+ },
+ "rests_on": [
+  "lidar.mount_pose"
+ ]
+}

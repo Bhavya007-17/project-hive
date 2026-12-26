@@ -1,0 +1,119 @@
+{
+ "id": "gear-motor",
+ "name": "E-S Motor 42PG-775 planetary gear motor with encoder",
+ "short": "Gear motor",
+ "count": 8,
+ "on": [{"robot": "rover", "count": 4}, {"robot": "mule", "count": 4}],
+ "versions": [
+  {
+   "id": "42pg-775-92",
+   "name": "42PG-775-92-EN (1:92, 24 V)",
+   "links": [
+    {
+     "title": "E-S Motor 42PG-775-EN drawing and specification table",
+     "kind": "drawing",
+     "url": "https://cdn.robotshop.com/rbm/a00a7635-653b-4220-aac9-b0c23c5c5e2c/6/6e4c492f-b375-4b8d-85e5-3274ff7c9b32/6cee6b6f_42PG-775-EN.pdf",
+     "opened": "2026-12-25"
+    },
+    {
+     "title": "RobotShop RM-ESMO-0CK product page",
+     "kind": "shop page",
+     "url": "https://www.robotshop.com/products/e-s-motor-42mm-high-torque-planetary-gear-motor-w-encoder-24v-90rpm",
+     "opened": "2026-12-25"
+    }
+   ],
+   "key": [
+    ["Mounting holes", "4 × M4, 5 mm deep, Ø35 circle", "verified"],
+    ["Screw", "M4 × 10, plate + 4.5 mm at most", "inferred"],
+    ["Center hole in our plate", "Ø26.1 mm", "inferred"],
+    ["Output shaft", "Ø8, 22 mm long, 7 mm at the flat", "verified"],
+    ["Space behind the plate", "Ø42 × 135.5 mm plus plugs", "inferred"],
+    ["Motor plug", "VH3.96 2-pin, 24 V, stalls at 24.5 A", "verified"],
+    ["Encoder plug, 3.3 V", "XH2.54 4-pin: GND C1 C2 VCC", "inferred"],
+    ["Sleeve and plugs at back", "measure it", "measure"]
+   ],
+   "drawings": [
+    {
+     "title": "Mounting face, seen from the shaft side",
+     "shapes": [
+      {"t": "circle", "x": 0, "y": 0, "d": 42, "k": "body", "label": "Gearbox Ø42"},
+      {"t": "circle", "x": 0, "y": 0, "d": 26, "k": "boss", "label": "Boss Ø26, 2 mm high"},
+      {
+       "t": "poly",
+       "pts": [
+        [2.646, 3.0],
+        [3.193, 2.41],
+        [3.611, 1.722],
+        [3.882, 0.964],
+        [3.997, 0.167],
+        [3.949, -0.636],
+        [3.742, -1.414],
+        [3.383, -2.135],
+        [2.887, -2.769],
+        [2.274, -3.291],
+        [1.569, -3.679],
+        [0.801, -3.919],
+        [0.0, -4.0],
+        [-0.801, -3.919],
+        [-1.569, -3.679],
+        [-2.274, -3.291],
+        [-2.887, -2.769],
+        [-3.383, -2.135],
+        [-3.742, -1.414],
+        [-3.949, -0.636],
+        [-3.997, 0.167],
+        [-3.882, 0.964],
+        [-3.611, 1.722],
+        [-3.193, 2.41],
+        [-2.646, 3.0]
+       ],
+       "k": "shaft",
+       "label": "Shaft Ø8 with a flat, 7 mm across"
+      },
+      {"t": "circle", "x": 0, "y": 17, "d": 7.5, "k": "keepout", "label": "Gearbox's own screw, 4 in all, place approximate"},
+      {"t": "circle", "x": 17, "y": 0, "d": 7.5, "k": "keepout"},
+      {"t": "circle", "x": 0, "y": -17, "d": 7.5, "k": "keepout"},
+      {"t": "circle", "x": -17, "y": 0, "d": 7.5, "k": "keepout"}
+     ],
+     "holes": [
+      {"x": -12.3744, "y": -12.3744, "d": 4, "kind": "threaded", "thread": "M4", "depth": 5},
+      {"x": -12.3744, "y": 12.3744, "d": 4, "kind": "threaded", "thread": "M4", "depth": 5},
+      {"x": 12.3744, "y": -12.3744, "d": 4, "kind": "threaded", "thread": "M4", "depth": 5},
+      {"x": 12.3744, "y": 12.3744, "d": 4, "kind": "threaded", "thread": "M4", "depth": 5}
+     ],
+     "dims": [
+      {"circle": [0, 0, 35], "text": "Ø35"},
+      {"circle": [0, 0, 26], "text": "Ø26"},
+      {"a": [-4, -26], "b": [4, -26], "text": "8", "side": "bottom"},
+      {"a": [-12.37436867076458, 24], "b": [12.37436867076458, 24], "text": "24.75", "side": "top"},
+      {"a": [-21, -29], "b": [21, -29], "text": "42", "side": "bottom"}
+     ],
+     "note": "Use the four plain M4 holes at 45°. The larger rings are the gearbox's own screws.",
+     "state": "verified",
+     "src": "https://cdn.robotshop.com/rbm/a00a7635-653b-4220-aac9-b0c23c5c5e2c/6/6e4c492f-b375-4b8d-85e5-3274ff7c9b32/6cee6b6f_42PG-775-EN.pdf"
+    },
+    {
+     "title": "Side view, shaft to the left (origin at the middle of the mounting face)",
+     "shapes": [
+      {"t": "rect", "x": -22, "y": -4, "w": 22, "h": 8, "k": "shaft", "label": "Shaft Ø8, 22 mm from the face"},
+      {"t": "rect", "x": -2, "y": -13, "w": 2, "h": 26, "k": "boss", "label": "Boss Ø26, 2 mm"},
+      {"t": "rect", "x": 0, "y": -21, "w": 53.5, "h": 42, "k": "body", "label": "Gearbox, 53.5 long"},
+      {"t": "rect", "x": 53.5, "y": -21, "w": 66.5, "h": 42, "k": "body", "label": "Motor can, 66.5 long"},
+      {"t": "rect", "x": 120, "y": -21, "w": 15.5, "h": 42, "k": "keepout", "label": "Encoder and plugs, 15.5 (reference)"}
+     ],
+     "holes": [],
+     "dims": [
+      {"a": [-22, 27], "b": [0, 27], "text": "22", "side": "top"},
+      {"a": [0, -26], "b": [53.5, -26], "text": "53.5", "side": "bottom"},
+      {"a": [53.5, 26], "b": [120, 26], "text": "66.5", "side": "top"},
+      {"a": [120, -26], "b": [135.5, -26], "text": "15.5", "side": "bottom"},
+      {"a": [-8, -21], "b": [-8, 21], "text": "42", "side": "left"}
+     ],
+     "note": "The shaft sticks out about 20 mm past the boss.",
+     "state": "inferred",
+     "src": "https://cdn.robotshop.com/rbm/a00a7635-653b-4220-aac9-b0c23c5c5e2c/6/6e4c492f-b375-4b8d-85e5-3274ff7c9b32/6cee6b6f_42PG-775-EN.pdf"
+    }
+   ]
+  }
+ ]
+}

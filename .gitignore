@@ -1,0 +1,38 @@
+# keys and local settings
+.env
+*.env
+!*.env.example
+/config/hive/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# ROS 2 and firmware builds
+build/
+install/
+log/
+.pio/
+
+# editors and systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.claude/settings.local.json
+
+# recordings
+*.mcap
+*.db3
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm

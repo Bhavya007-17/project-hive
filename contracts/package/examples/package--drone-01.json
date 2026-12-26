@@ -1,0 +1,1916 @@
+{
+ "schema": "hive.package/v1",
+ "robot_id": "drone-01",
+ "body": "multirotor",
+ "version": 1,
+ "created_at": 1798070400,
+ "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59",
+ "calibrated": false,
+ "inputs": [],
+ "software": [],
+ "parts": [
+  {
+   "id": "drone-01/base",
+   "kind": "base",
+   "frame": "drone_01/base_link",
+   "what": "Frame with four rotors."
+  },
+  {
+   "id": "drone-01/front_camera",
+   "kind": "sensor",
+   "frame": "drone_01/front_camera_link",
+   "what": "Colour and depth camera, looking forward and down."
+  },
+  {
+   "id": "drone-01/down_camera",
+   "kind": "sensor",
+   "frame": "drone_01/down_camera_link",
+   "what": "Colour camera, looking straight down."
+  }
+ ],
+ "facts": [
+  {
+   "id": "base.robot_type",
+   "kind": "robot_type",
+   "value": "four-rotor drone",
+   "status": "unconfirmed",
+   "sources": [],
+   "hint": "Chart, drone area."
+  },
+  {
+   "id": "base.footprint",
+   "kind": "footprint",
+   "value": [
+    [
+     0.3334,
+     0.3334
+    ],
+    [
+     0.3334,
+     -0.3334
+    ],
+    [
+     -0.3334,
+     -0.3334
+    ],
+    [
+     -0.3334,
+     0.3334
+    ]
+   ],
+   "unit": "m",
+   "status": "unconfirmed",
+   "sources": [],
+   "hint": "Square round the propellers, 0.6667 m wide."
+  },
+  {
+   "id": "base.firmware_version",
+   "kind": "firmware_version",
+   "value": "PX4 v1.18.0",
+   "status": "unconfirmed",
+   "sources": [],
+   "hint": "Recommended, not confirmed by the lead."
+  },
+  {
+   "id": "front_camera.sensor",
+   "kind": "sensor",
+   "value": "Intel RealSense D455",
+   "status": "unconfirmed",
+   "sources": [],
+   "hint": "Chart, drone area."
+  },
+  {
+   "id": "down_camera.sensor",
+   "kind": "sensor",
+   "value": "Arducam B0445",
+   "status": "unconfirmed",
+   "sources": [],
+   "hint": "Chart, drone area."
+  },
+  {
+   "id": "base.other_command_source",
+   "kind": "other_command_source",
+   "value": "Safety pilot's radio",
+   "status": "unconfirmed",
+   "sources": [],
+   "hint": "A safety pilot stands by at every flight."
+  }
+ ],
+ "streams": [
+  {
+   "id": "color",
+   "kind": "color_camera",
+   "topic": "/drone_01/front/color/image_raw/compressed",
+   "message_type": "sensor_msgs/msg/CompressedImage",
+   "part": "drone-01/front_camera",
+   "encoding": "rgb8",
+   "compression": "jpeg",
+   "width_px": 848,
+   "height_px": 480,
+   "fov_h_rad": 1.571,
+   "fov_v_rad": 1.134,
+   "bytes_per_s": 175000,
+   "pairs_with": [
+    "depth"
+   ],
+   "rate_hz": 5,
+   "stamp_means": "capture",
+   "can_prove": [
+    "color",
+    "class",
+    "size",
+    "pose",
+    "presence"
+   ],
+   "field_status": [
+    {
+     "fields": [
+      "topic",
+      "message_type",
+      "encoding",
+      "compression",
+      "width_px",
+      "height_px",
+      "fov_h_rad",
+      "fov_v_rad",
+      "bytes_per_s",
+      "pairs_with",
+      "rate_hz",
+      "stamp_means",
+      "intrinsics_topic"
+     ],
+     "status": "unconfirmed"
+    }
+   ],
+   "intrinsics_topic": "/drone_01/front/color/camera_info"
+  },
+  {
+   "id": "depth",
+   "kind": "depth_camera",
+   "topic": "/drone_01/front/depth/image_rect_raw/compressedDepth",
+   "message_type": "sensor_msgs/msg/CompressedImage",
+   "part": "drone-01/front_camera",
+   "encoding": "16UC1",
+   "compression": "compressed_depth",
+   "width_px": 424,
+   "height_px": 240,
+   "fov_h_rad": 1.518,
+   "fov_v_rad": 1.012,
+   "bytes_per_s": 87500,
+   "pairs_with": [
+    "color"
+   ],
+   "rate_hz": 1,
+   "stamp_means": "capture",
+   "can_prove": [
+    "class",
+    "size",
+    "pose",
+    "presence"
+   ],
+   "field_status": [
+    {
+     "fields": [
+      "topic",
+      "message_type",
+      "encoding",
+      "compression",
+      "width_px",
+      "height_px",
+      "fov_h_rad",
+      "fov_v_rad",
+      "bytes_per_s",
+      "pairs_with",
+      "rate_hz",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  },
+  {
+   "id": "down_color",
+   "kind": "color_camera",
+   "topic": "/drone_01/down/image_raw/compressed",
+   "message_type": "sensor_msgs/msg/CompressedImage",
+   "part": "drone-01/down_camera",
+   "encoding": "rgb8",
+   "compression": "jpeg",
+   "width_px": 728,
+   "height_px": 544,
+   "fov_h_rad": 1.463,
+   "fov_v_rad": 1.182,
+   "bytes_per_s": 175000,
+   "rate_hz": 5,
+   "stamp_means": "capture",
+   "can_prove": [
+    "color",
+    "class",
+    "size",
+    "pose",
+    "presence"
+   ],
+   "field_status": [
+    {
+     "fields": [
+      "topic",
+      "message_type",
+      "encoding",
+      "compression",
+      "width_px",
+      "height_px",
+      "fov_h_rad",
+      "fov_v_rad",
+      "bytes_per_s",
+      "rate_hz",
+      "stamp_means",
+      "intrinsics_topic"
+     ],
+     "status": "unconfirmed"
+    }
+   ],
+   "intrinsics_topic": "/drone_01/down/camera_info"
+  },
+  {
+   "id": "fixed_transforms",
+   "kind": "transforms",
+   "topic": "/drone_01/tf_static",
+   "message_type": "tf2_msgs/msg/TFMessage",
+   "part": "drone-01/base",
+   "stamp_means": "unknown",
+   "can_prove": [],
+   "field_status": [
+    {
+     "fields": [
+      "topic",
+      "message_type",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  },
+  {
+   "id": "body_model",
+   "kind": "transforms",
+   "topic": "/drone_01/robot_description",
+   "message_type": "std_msgs/msg/String",
+   "part": "drone-01/base",
+   "stamp_means": "unknown",
+   "can_prove": [],
+   "field_status": [
+    {
+     "fields": [
+      "topic",
+      "message_type",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  },
+  {
+   "id": "heartbeat",
+   "kind": "robot_state",
+   "mavlink_message": "HEARTBEAT",
+   "part": "drone-01/base",
+   "stamp_means": "arrival_at_desktop",
+   "can_prove": [],
+   "field_status": [
+    {
+     "fields": [
+      "mavlink_message",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  },
+  {
+   "id": "landed_state",
+   "kind": "robot_state",
+   "mavlink_message": "EXTENDED_SYS_STATE",
+   "part": "drone-01/base",
+   "stamp_means": "arrival_at_desktop",
+   "can_prove": [],
+   "field_status": [
+    {
+     "fields": [
+      "mavlink_message",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  },
+  {
+   "id": "radio",
+   "kind": "robot_state",
+   "mavlink_message": "RC_CHANNELS",
+   "part": "drone-01/base",
+   "rate_hz": 20,
+   "stamp_means": "arrival_at_desktop",
+   "can_prove": [],
+   "field_status": [
+    {
+     "fields": [
+      "mavlink_message",
+      "rate_hz",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  },
+  {
+   "id": "health",
+   "kind": "robot_state",
+   "mavlink_message": "SYS_STATUS",
+   "part": "drone-01/base",
+   "stamp_means": "arrival_at_desktop",
+   "can_prove": [],
+   "field_status": [
+    {
+     "fields": [
+      "mavlink_message",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  },
+  {
+   "id": "position",
+   "kind": "odometry",
+   "mavlink_message": "ODOMETRY",
+   "part": "drone-01/base",
+   "rate_hz": 30,
+   "stamp_means": "arrival_at_desktop",
+   "can_prove": [
+    "pose"
+   ],
+   "field_status": [
+    {
+     "fields": [
+      "mavlink_message",
+      "rate_hz",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  },
+  {
+   "id": "battery",
+   "kind": "robot_state",
+   "mavlink_message": "BATTERY_STATUS",
+   "part": "drone-01/base",
+   "stamp_means": "arrival_at_desktop",
+   "can_prove": [],
+   "field_status": [
+    {
+     "fields": [
+      "mavlink_message",
+      "stamp_means"
+     ],
+     "status": "unconfirmed"
+    }
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "skill": "take_off",
+   "state": "blocked",
+   "description": "Climb from the pad to a low hover with rising position targets.",
+   "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "pad",
+     "height_m"
+    ],
+    "properties": {
+     "pad": {
+      "type": "string",
+      "description": "Zone it stands on."
+     },
+     "height_m": {
+      "type": "number",
+      "description": "Height of the hover above the floor.",
+      "minimum": 0.5
+     }
+    }
+   },
+   "param_examples": [
+    {
+     "pad": "landing_pad",
+     "height_m": 0.5
+    }
+   ],
+   "before": [
+    {
+     "pred": "pose_known",
+     "args": [
+      "drone-01",
+      "M-sigma-pose",
+      "M-sigma-yaw"
+     ],
+     "fresh": {
+      "after": "goal_sent",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "executive"
+    },
+    {
+     "pred": "landed",
+     "args": [
+      "drone-01",
+      "{pad}"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "during": [],
+   "after": [
+    {
+     "pred": "airborne",
+     "args": [
+      "drone-01"
+     ],
+     "fresh": {
+      "after": "take_off_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    },
+    {
+     "pred": "still",
+     "args": [
+      "drone-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "body_conditions": [
+    "preflight_passed"
+   ],
+   "needs_streams": [
+    "heartbeat",
+    "position",
+    "radio"
+   ],
+   "proof_streams": [
+    "landed_state",
+    "position"
+   ],
+   "motion_class": "flight_transit",
+   "needs_motion_grant": true,
+   "contact": false,
+   "resources": [],
+   "limits": [
+    "flight.speed",
+    "flight.vertical_speed",
+    "flight.acceleration",
+    "flight.tilt",
+    "flight.wall_distance",
+    "flight.ceiling_distance",
+    "flight.min_height",
+    "flight.hover_time"
+   ],
+   "retry_ways": []
+  },
+  {
+   "skill": "fly_to",
+   "state": "blocked",
+   "description": "Fly to a hover pose in checked position steps.",
+   "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "pose"
+    ],
+    "properties": {
+     "pose": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "x_m",
+       "y_m",
+       "z_m",
+       "yaw_rad"
+      ],
+      "properties": {
+       "x_m": {
+        "type": "number",
+        "description": "Forward in the common frame, in metres."
+       },
+       "y_m": {
+        "type": "number",
+        "description": "Left in the common frame, in metres."
+       },
+       "z_m": {
+        "type": "number",
+        "description": "Height above the floor, in metres."
+       },
+       "yaw_rad": {
+        "type": "number",
+        "description": "Heading, in radians."
+       }
+      }
+     }
+    }
+   },
+   "param_examples": [
+    {
+     "pose": {
+      "x_m": 1.5,
+      "y_m": 0.5,
+      "z_m": 2.25,
+      "yaw_rad": 0
+     }
+    }
+   ],
+   "before": [
+    {
+     "pred": "airborne",
+     "args": [
+      "drone-01"
+     ],
+     "fresh": {
+      "after": "take_off_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    },
+    {
+     "pred": "pose_known",
+     "args": [
+      "drone-01",
+      "M-sigma-pose",
+      "M-sigma-yaw"
+     ],
+     "fresh": {
+      "after": "goal_sent",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "executive"
+    }
+   ],
+   "during": [
+    {
+     "pred": "airborne",
+     "args": [
+      "drone-01"
+     ],
+     "fresh": {
+      "after": "take_off_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "after": [
+    {
+     "pred": "at",
+     "args": [
+      "drone-01",
+      "{pose}",
+      "M-at-tol-drone"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    },
+    {
+     "pred": "still",
+     "args": [
+      "drone-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "body_conditions": [],
+   "needs_streams": [
+    "heartbeat",
+    "position",
+    "radio"
+   ],
+   "proof_streams": [
+    "position"
+   ],
+   "motion_class": "flight_transit",
+   "needs_motion_grant": true,
+   "contact": false,
+   "resources": [],
+   "limits": [
+    "flight.speed",
+    "flight.vertical_speed",
+    "flight.acceleration",
+    "flight.tilt",
+    "flight.wall_distance",
+    "flight.ceiling_distance",
+    "flight.min_height",
+    "flight.hover_time"
+   ],
+   "retry_ways": [
+    {
+     "way": "plan_around",
+     "after": [
+      "PATH_BLOCKED"
+     ],
+     "bins": [
+      {
+       "param": "blocked_spot_m"
+      }
+     ]
+    },
+    {
+     "way": "other_side",
+     "bins": [
+      {
+       "param": "side"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "skill": "search_area",
+   "state": "blocked",
+   "description": "Fly a fixed pattern of hover points over a zone and report every thing that fits the description.",
+   "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "zone",
+     "object_class",
+     "color"
+    ],
+    "properties": {
+     "zone": {
+      "type": "string",
+      "description": "Zone to search."
+     },
+     "object_class": {
+      "type": "string",
+      "description": "Kind of thing.",
+      "enum": [
+       "box"
+      ]
+     },
+     "color": {
+      "type": "string",
+      "description": "Colour it must have.",
+      "enum": [
+       "red",
+       "blue"
+      ]
+     }
+    }
+   },
+   "param_examples": [
+    {
+     "zone": "search_area",
+     "object_class": "box",
+     "color": "red"
+    }
+   ],
+   "before": [
+    {
+     "pred": "airborne",
+     "args": [
+      "drone-01"
+     ],
+     "fresh": {
+      "after": "take_off_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    },
+    {
+     "pred": "pose_known",
+     "args": [
+      "drone-01",
+      "M-sigma-pose",
+      "M-sigma-yaw"
+     ],
+     "fresh": {
+      "after": "goal_sent",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "executive"
+    }
+   ],
+   "during": [
+    {
+     "pred": "airborne",
+     "args": [
+      "drone-01"
+     ],
+     "fresh": {
+      "after": "take_off_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "after": [
+    {
+     "pred": "located",
+     "args": [
+      "target",
+      "M-sigma-object"
+     ],
+     "fresh": {
+      "after": "goal_sent",
+      "max_age": "M-age-relation"
+     },
+     "prover": "self"
+    },
+    {
+     "pred": "class",
+     "args": [
+      "target",
+      "{object_class}"
+     ],
+     "fresh": {
+      "after": "goal_sent",
+      "max_age": "M-age-relation"
+     },
+     "prover": "self"
+    },
+    {
+     "pred": "color",
+     "args": [
+      "target",
+      "{color}"
+     ],
+     "fresh": {
+      "after": "goal_sent",
+      "max_age": "M-age-relation"
+     },
+     "prover": "self"
+    }
+   ],
+   "body_conditions": [],
+   "needs_streams": [
+    "heartbeat",
+    "position",
+    "radio",
+    "color",
+    "depth"
+   ],
+   "proof_streams": [
+    "color",
+    "depth",
+    "down_color"
+   ],
+   "motion_class": "flight_transit",
+   "needs_motion_grant": true,
+   "contact": false,
+   "resources": [],
+   "limits": [
+    "flight.speed",
+    "flight.vertical_speed",
+    "flight.acceleration",
+    "flight.tilt",
+    "flight.wall_distance",
+    "flight.ceiling_distance",
+    "flight.min_height",
+    "flight.hover_time"
+   ],
+   "retry_ways": [
+    {
+     "way": "new_viewpoint",
+     "bins": [
+      {
+       "param": "view_place_m"
+      },
+      {
+       "param": "view_heading_rad"
+      }
+     ]
+    },
+    {
+     "way": "other_robot_view",
+     "bins": [
+      {
+       "param": "robot"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "skill": "give_view",
+   "state": "blocked",
+   "description": "Hover where it is and take fresh pictures of a target. The asked check is judged on them.",
+   "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "target"
+    ],
+    "properties": {
+     "target": {
+      "type": "string",
+      "description": "Object, part or zone to look at."
+     }
+    }
+   },
+   "param_examples": [
+    {
+     "target": "mule-01/deck"
+    }
+   ],
+   "before": [
+    {
+     "pred": "airborne",
+     "args": [
+      "drone-01"
+     ],
+     "fresh": {
+      "after": "take_off_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "during": [
+    {
+     "pred": "airborne",
+     "args": [
+      "drone-01"
+     ],
+     "fresh": {
+      "after": "take_off_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "after": [],
+   "body_conditions": [],
+   "needs_streams": [
+    "heartbeat",
+    "position",
+    "radio",
+    "color",
+    "depth"
+   ],
+   "proof_streams": [
+    "color",
+    "depth",
+    "down_color"
+   ],
+   "motion_class": "hover_hold",
+   "needs_motion_grant": false,
+   "contact": false,
+   "resources": [],
+   "limits": [
+    "flight.hover_time"
+   ],
+   "retry_ways": []
+  },
+  {
+   "skill": "land",
+   "state": "granted_pending_test",
+   "description": "Fly over the own pad, land there and switch the motors off.",
+   "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "pad"
+    ],
+    "properties": {
+     "pad": {
+      "type": "string",
+      "description": "Zone of the pad."
+     }
+    }
+   },
+   "param_examples": [
+    {
+     "pad": "landing_pad"
+    }
+   ],
+   "before": [
+    {
+     "pred": "airborne",
+     "args": [
+      "drone-01"
+     ],
+     "fresh": {
+      "after": "take_off_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    },
+    {
+     "pred": "located",
+     "args": [
+      "{pad}",
+      "M-sigma-object"
+     ],
+     "fresh": {
+      "after": "goal_sent",
+      "max_age": "M-age-relation"
+     },
+     "prover": "self"
+    },
+    {
+     "pred": "clear",
+     "args": [
+      "{pad}"
+     ],
+     "fresh": {
+      "after": "goal_sent",
+      "max_age": "M-age-relation"
+     },
+     "prover": "executive"
+    }
+   ],
+   "during": [],
+   "after": [
+    {
+     "pred": "landed",
+     "args": [
+      "drone-01",
+      "{pad}"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "body_conditions": [],
+   "needs_streams": [
+    "heartbeat",
+    "position",
+    "radio",
+    "down_color"
+   ],
+   "proof_streams": [
+    "landed_state",
+    "position"
+   ],
+   "motion_class": "flight_transit",
+   "needs_motion_grant": true,
+   "contact": false,
+   "resources": [],
+   "limits": [
+    "flight.speed",
+    "flight.vertical_speed"
+   ],
+   "retry_ways": [
+    {
+     "way": "new_viewpoint",
+     "bins": [
+      {
+       "param": "view_place_m"
+      },
+      {
+       "param": "view_heading_rad"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "skill": "move_aside",
+   "state": "blocked",
+   "description": "Leave the path of another robot. Code picks the place. A landed drone never moves aside. Not used in the first demo.",
+   "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "pose"
+    ],
+    "properties": {
+     "pose": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "x_m",
+       "y_m",
+       "z_m",
+       "yaw_rad"
+      ],
+      "properties": {
+       "x_m": {
+        "type": "number",
+        "description": "Forward in the common frame, in metres."
+       },
+       "y_m": {
+        "type": "number",
+        "description": "Left in the common frame, in metres."
+       },
+       "z_m": {
+        "type": "number",
+        "description": "Height above the floor, in metres."
+       },
+       "yaw_rad": {
+        "type": "number",
+        "description": "Heading, in radians."
+       }
+      }
+     }
+    }
+   },
+   "before": [
+    {
+     "pred": "airborne",
+     "args": [
+      "drone-01"
+     ],
+     "fresh": {
+      "after": "take_off_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    },
+    {
+     "pred": "pose_known",
+     "args": [
+      "drone-01",
+      "M-sigma-pose",
+      "M-sigma-yaw"
+     ],
+     "fresh": {
+      "after": "goal_sent",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "executive"
+    }
+   ],
+   "during": [
+    {
+     "pred": "airborne",
+     "args": [
+      "drone-01"
+     ],
+     "fresh": {
+      "after": "take_off_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "after": [
+    {
+     "pred": "at",
+     "args": [
+      "drone-01",
+      "{pose}",
+      "M-at-tol-drone"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "body_conditions": [],
+   "needs_streams": [
+    "heartbeat",
+    "position",
+    "radio"
+   ],
+   "proof_streams": [
+    "position"
+   ],
+   "motion_class": "flight_transit",
+   "needs_motion_grant": true,
+   "contact": false,
+   "resources": [],
+   "limits": [
+    "flight.speed",
+    "flight.vertical_speed",
+    "flight.acceleration",
+    "flight.tilt",
+    "flight.wall_distance",
+    "flight.ceiling_distance",
+    "flight.min_height",
+    "flight.hover_time"
+   ],
+   "retry_ways": []
+  },
+  {
+   "skill": "fly_step",
+   "state": "blocked",
+   "description": "One short correction from the present place, then hover and look.",
+   "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "x_m",
+     "y_m",
+     "z_m",
+     "yaw_rad"
+    ],
+    "properties": {
+     "x_m": {
+      "type": "number",
+      "description": "Forward.",
+      "minimum": -0.5,
+      "maximum": 0.5
+     },
+     "y_m": {
+      "type": "number",
+      "description": "Left.",
+      "minimum": -0.5,
+      "maximum": 0.5
+     },
+     "z_m": {
+      "type": "number",
+      "description": "Up.",
+      "minimum": -0.5,
+      "maximum": 0.5
+     },
+     "yaw_rad": {
+      "type": "number",
+      "description": "Turn to the left.",
+      "minimum": -0.524,
+      "maximum": 0.524
+     }
+    }
+   },
+   "param_examples": [
+    {
+     "x_m": 0,
+     "y_m": 0.3,
+     "z_m": 0,
+     "yaw_rad": 0
+    }
+   ],
+   "before": [
+    {
+     "pred": "airborne",
+     "args": [
+      "drone-01"
+     ],
+     "fresh": {
+      "after": "take_off_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "during": [
+    {
+     "pred": "airborne",
+     "args": [
+      "drone-01"
+     ],
+     "fresh": {
+      "after": "take_off_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "after": [
+    {
+     "pred": "still",
+     "args": [
+      "drone-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "body_conditions": [],
+   "needs_streams": [
+    "heartbeat",
+    "position",
+    "radio"
+   ],
+   "proof_streams": [
+    "position"
+   ],
+   "motion_class": "flight_transit",
+   "needs_motion_grant": true,
+   "contact": false,
+   "resources": [],
+   "limits": [
+    "flight.speed",
+    "flight.vertical_speed",
+    "flight.acceleration",
+    "flight.tilt",
+    "flight.wall_distance",
+    "flight.ceiling_distance",
+    "flight.min_height",
+    "flight.hover_time",
+    "step.distance",
+    "step.angle",
+    "creep.speed",
+    "creep.vertical_speed"
+   ],
+   "retry_ways": []
+  },
+  {
+   "skill": "hold",
+   "state": "granted_pending_test",
+   "description": "Stay at the present place in the air. After the longest hover the drone lands.",
+   "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [],
+    "properties": {}
+   },
+   "before": [],
+   "during": [],
+   "after": [
+    {
+     "pred": "still",
+     "args": [
+      "drone-01"
+     ],
+     "fresh": {
+      "after": "move_end",
+      "max_age": "M-age-telemetry"
+     },
+     "prover": "self"
+    }
+   ],
+   "body_conditions": [],
+   "needs_streams": [
+    "heartbeat",
+    "position",
+    "radio"
+   ],
+   "proof_streams": [
+    "position"
+   ],
+   "motion_class": "safety",
+   "needs_motion_grant": false,
+   "contact": false,
+   "resources": [],
+   "limits": [
+    "flight.hover_time"
+   ],
+   "retry_ways": []
+  }
+ ],
+ "limits": [
+  {
+   "id": "flight.speed",
+   "quantity": "speed",
+   "max": 0.8,
+   "unit": "m/s",
+   "applies_to": "drone-01/base",
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, drone and safety areas: first value, a guess until the flight tests."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "flight.vertical_speed",
+   "quantity": "vertical_speed",
+   "max": 0.4,
+   "unit": "m/s",
+   "applies_to": "drone-01/base",
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, drone and safety areas: first value, a guess until the flight tests."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "flight.acceleration",
+   "quantity": "acceleration",
+   "max": 2,
+   "unit": "m/s^2",
+   "applies_to": "drone-01/base",
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, drone and safety areas: first value, a guess until the flight tests."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "flight.tilt",
+   "quantity": "tilt",
+   "max": 0.349,
+   "unit": "rad",
+   "applies_to": "drone-01/base",
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, drone and safety areas: first value, a guess until the flight tests."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "flight.wall_distance",
+   "quantity": "wall_distance",
+   "min": 0.5,
+   "unit": "m",
+   "applies_to": "drone-01/base",
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, drone and safety areas: first value, a guess until the flight tests."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "flight.ceiling_distance",
+   "quantity": "ceiling_distance",
+   "min": 0.75,
+   "unit": "m",
+   "applies_to": "drone-01/base",
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, drone and safety areas: first value, a guess until the flight tests."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "flight.min_height",
+   "quantity": "altitude",
+   "min": 0.5,
+   "unit": "m",
+   "applies_to": "drone-01/base",
+   "skills": [
+    "fly_to",
+    "search_area",
+    "give_view",
+    "move_aside",
+    "fly_step"
+   ],
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, drone and safety areas: first value, a guess until the flight tests."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "flight.hover_time",
+   "quantity": "hover_time",
+   "max": 120,
+   "unit": "s",
+   "applies_to": "drone-01/base",
+   "status": "confirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "the project lead",
+    "stated_at": 1797465600,
+    "reason": "The drone hovers at most two minutes in one step, then lands."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "step.distance",
+   "quantity": "step_distance",
+   "max": 0.5,
+   "unit": "m",
+   "applies_to": "drone-01/base",
+   "skills": [
+    "fly_step"
+   ],
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, agent area: size of one drone correction, a guess."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "step.angle",
+   "quantity": "step_angle",
+   "max": 0.524,
+   "unit": "rad",
+   "applies_to": "drone-01/base",
+   "skills": [
+    "fly_step"
+   ],
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, agent area: size of one drone correction, a guess."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "creep.speed",
+   "quantity": "speed",
+   "max": 0.25,
+   "unit": "m/s",
+   "applies_to": "drone-01/base",
+   "skills": [
+    "fly_step"
+   ],
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, agent area: size of one drone correction, a guess."
+   },
+   "calibrated": false
+  },
+  {
+   "id": "creep.vertical_speed",
+   "quantity": "vertical_speed",
+   "max": 0.2,
+   "unit": "m/s",
+   "applies_to": "drone-01/base",
+   "skills": [
+    "fly_step"
+   ],
+   "status": "unconfirmed",
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, agent area: size of one drone correction, a guess."
+   },
+   "calibrated": false
+  }
+ ],
+ "remote_control": {
+  "stop": "In the air: hold the present place, then land after the longest hover. Below 0.5 m: land at once. On the ground: motors off.",
+  "controls": [
+   {
+    "id": "take_off",
+    "label": "Take off",
+    "button": "press",
+    "input": "position_target",
+    "values": [
+     {
+      "field": "height",
+      "value": 0.5,
+      "unit": "m"
+     }
+    ],
+    "limits": [
+     "flight.vertical_speed"
+    ],
+    "on_release": "nothing",
+    "needs_step": "take_off",
+    "passed": false,
+    "source": {
+     "kind": "safety_margin",
+     "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+     "stated_at": 1798070400,
+     "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+    }
+   },
+   {
+    "id": "fly_forward",
+    "label": "Forward",
+    "button": "hold",
+    "input": "position_target",
+    "values": [
+     {
+      "field": "target_speed.x",
+      "value": 0.25,
+      "unit": "m/s"
+     }
+    ],
+    "limits": [
+     "flight.speed",
+     "flight.vertical_speed"
+    ],
+    "on_release": "hold_place",
+    "needs_step": "fly",
+    "passed": false,
+    "source": {
+     "kind": "safety_margin",
+     "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+     "stated_at": 1798070400,
+     "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+    }
+   },
+   {
+    "id": "fly_back",
+    "label": "Back",
+    "button": "hold",
+    "input": "position_target",
+    "values": [
+     {
+      "field": "target_speed.x",
+      "value": -0.25,
+      "unit": "m/s"
+     }
+    ],
+    "limits": [
+     "flight.speed",
+     "flight.vertical_speed"
+    ],
+    "on_release": "hold_place",
+    "needs_step": "fly",
+    "passed": false,
+    "source": {
+     "kind": "safety_margin",
+     "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+     "stated_at": 1798070400,
+     "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+    }
+   },
+   {
+    "id": "fly_left",
+    "label": "Left",
+    "button": "hold",
+    "input": "position_target",
+    "values": [
+     {
+      "field": "target_speed.y",
+      "value": 0.25,
+      "unit": "m/s"
+     }
+    ],
+    "limits": [
+     "flight.speed",
+     "flight.vertical_speed"
+    ],
+    "on_release": "hold_place",
+    "needs_step": "fly",
+    "passed": false,
+    "source": {
+     "kind": "safety_margin",
+     "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+     "stated_at": 1798070400,
+     "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+    }
+   },
+   {
+    "id": "fly_right",
+    "label": "Right",
+    "button": "hold",
+    "input": "position_target",
+    "values": [
+     {
+      "field": "target_speed.y",
+      "value": -0.25,
+      "unit": "m/s"
+     }
+    ],
+    "limits": [
+     "flight.speed",
+     "flight.vertical_speed"
+    ],
+    "on_release": "hold_place",
+    "needs_step": "fly",
+    "passed": false,
+    "source": {
+     "kind": "safety_margin",
+     "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+     "stated_at": 1798070400,
+     "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+    }
+   },
+   {
+    "id": "fly_up",
+    "label": "Up",
+    "button": "hold",
+    "input": "position_target",
+    "values": [
+     {
+      "field": "target_speed.z",
+      "value": 0.2,
+      "unit": "m/s"
+     }
+    ],
+    "limits": [
+     "flight.speed",
+     "flight.vertical_speed"
+    ],
+    "on_release": "hold_place",
+    "needs_step": "fly",
+    "passed": false,
+    "source": {
+     "kind": "safety_margin",
+     "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+     "stated_at": 1798070400,
+     "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+    }
+   },
+   {
+    "id": "fly_down",
+    "label": "Down",
+    "button": "hold",
+    "input": "position_target",
+    "values": [
+     {
+      "field": "target_speed.z",
+      "value": -0.2,
+      "unit": "m/s"
+     }
+    ],
+    "limits": [
+     "flight.speed",
+     "flight.vertical_speed"
+    ],
+    "on_release": "hold_place",
+    "needs_step": "fly",
+    "passed": false,
+    "source": {
+     "kind": "safety_margin",
+     "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+     "stated_at": 1798070400,
+     "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+    }
+   },
+   {
+    "id": "land",
+    "label": "Land",
+    "button": "press",
+    "input": "flight_command",
+    "values": [],
+    "limits": [
+     "flight.vertical_speed"
+    ],
+    "on_release": "nothing",
+    "needs_step": "land",
+    "passed": false,
+    "source": {
+     "kind": "safety_margin",
+     "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+     "stated_at": 1798070400,
+     "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+    }
+   }
+  ]
+ },
+ "join": {
+  "schema": "hive.join_record/v1",
+  "robot_id": "drone-01",
+  "namespace": "/drone_01",
+  "host_name": "drone-01.hive.lan",
+  "ip": "10.42.0.13",
+  "ros_domain_id": 13,
+  "ros_distro": "jazzy",
+  "middleware": "rmw_fastrtps_cpp",
+  "security_mode": "none",
+  "may_command": true,
+  "command_inputs": [
+   {
+    "id": "position_target",
+    "part": "drone-01/base",
+    "channel": "mavlink",
+    "target": "udpout://10.42.0.13:14550",
+    "message_type": "SET_POSITION_TARGET_LOCAL_NED",
+    "rate_hz": 20,
+    "timeout_s": 1,
+    "on_timeout": "The drone lands by itself."
+   },
+   {
+    "id": "flight_command",
+    "part": "drone-01/base",
+    "channel": "mavlink",
+    "target": "udpout://10.42.0.13:14550",
+    "message_type": "COMMAND_LONG"
+   }
+  ],
+  "priority": [
+   "safety pilot's radio",
+   "Hive"
+  ],
+  "stop": {
+   "trigger": "Hold the present place with position targets, then land",
+   "state_stream": "heartbeat"
+  },
+  "other_command_sources": [
+   {
+    "what": "Safety pilot's radio",
+    "declared": true
+   }
+  ],
+  "mavlink": {
+   "address": "udpout://10.42.0.13:14550",
+   "hive_system_id": 245,
+   "hive_component_id": 190,
+   "required_settings": [
+    {
+     "name": "COM_RC_IN_MODE",
+     "want": 0
+    },
+    {
+     "name": "NAV_RCL_ACT",
+     "want": 3
+    },
+    {
+     "name": "COM_RC_LOSS_T",
+     "want": 0.5
+    },
+    {
+     "name": "COM_RCL_EXCEPT",
+     "want": 0
+    },
+    {
+     "name": "COM_OBL_RC_ACT",
+     "want": 4
+    },
+    {
+     "name": "COM_OF_LOSS_T",
+     "want": 1
+    },
+    {
+     "name": "NAV_DLL_ACT",
+     "want": 3
+    },
+    {
+     "name": "COM_DL_LOSS_T",
+     "want": 5
+    },
+    {
+     "name": "COM_DLL_EXCEPT",
+     "want": 0
+    },
+    {
+     "name": "COM_HOME_EN",
+     "want": 0
+    }
+   ]
+  },
+  "settings_to_change": []
+ },
+ "gaps": [
+  {
+   "id": "skill_timeouts",
+   "kind": "calibration_required",
+   "about": "timeout_s, expected_s and settle_s of every skill",
+   "text": "Nobody has timed the skills yet, so their cards have no time limit except the direct moves.",
+   "blocks": "nothing",
+   "closed_by": "live_test"
+  },
+  {
+   "id": "retry_bins",
+   "kind": "calibration_required",
+   "about": "size of the retry bins",
+   "text": "How different two tries must be to count as a new idea is not set. The tests must show it.",
+   "blocks": "nothing",
+   "closed_by": "live_test"
+  },
+  {
+   "id": "source_code",
+   "kind": "missing_role",
+   "about": "inputs",
+   "text": "The robot has no code yet: names, versions and settings here are the plan. Such a file is only for building and testing on the desktop. It is never approved for the robot.",
+   "blocks": "nothing",
+   "closed_by": "person"
+  },
+  {
+   "id": "autopilot",
+   "kind": "calibration_required",
+   "about": "base.firmware_version",
+   "text": "This package assumes PX4 v1.18.0. The lead has not confirmed PX4 against ArduPilot.",
+   "blocks": "nothing",
+   "closed_by": "person"
+  },
+  {
+   "id": "system_id",
+   "kind": "calibration_required",
+   "about": "base.mavlink_system_id",
+   "text": "The gateway reads the drone's number from its first heartbeat.",
+   "blocks": "nothing",
+   "closed_by": "live_test"
+  },
+  {
+   "id": "camera_mounts",
+   "kind": "calibration_required",
+   "about": "front_camera.mount_pose and down_camera.mount_pose",
+   "text": "Where the cameras sit must be measured, never taken from the CAD.",
+   "blocks": "nothing",
+   "closed_by": "live_test",
+   "hint": "The plan: the front camera looks down by 0.524 rad."
+  },
+  {
+   "id": "camera_model",
+   "kind": "calibration_required",
+   "about": "front_camera.sensor",
+   "text": "The label of the RealSense must be read: this package assumes the D455.",
+   "blocks": "nothing",
+   "closed_by": "person"
+  },
+  {
+   "id": "arena",
+   "kind": "missing_role",
+   "about": "size of the arena and height of the ceiling",
+   "text": "Without them the gateway cannot work out the flight box.",
+   "blocks": "skills",
+   "skills": [
+    "take_off",
+    "fly_to",
+    "search_area",
+    "give_view",
+    "move_aside",
+    "fly_step"
+   ],
+   "closed_by": "person"
+  },
+  {
+   "id": "flight_time",
+   "kind": "calibration_required",
+   "about": "flight_time",
+   "text": "The hover time of the real battery is not measured.",
+   "blocks": "nothing",
+   "closed_by": "live_test",
+   "hint": "At most about 852 s, worked out for the planned parts."
+  },
+  {
+   "id": "mass",
+   "kind": "calibration_required",
+   "about": "base.mass",
+   "text": "The drone must be weighed.",
+   "blocks": "nothing",
+   "closed_by": "live_test",
+   "hint": "2.62 to 2.68 kg, worked out."
+  },
+  {
+   "id": "image_topics",
+   "kind": "calibration_required",
+   "about": "names of the picture topics",
+   "text": "The names follow the camera drivers and are not final.",
+   "blocks": "nothing",
+   "closed_by": "person"
+  },
+  {
+   "id": "stop_distance",
+   "kind": "calibration_required",
+   "about": "stop_distance",
+   "text": "How far the drone runs on after a stop is not measured.",
+   "blocks": "nothing",
+   "closed_by": "live_test"
+  },
+  {
+   "id": "command_timeout",
+   "kind": "calibration_required",
+   "about": "join.command_inputs.flight_command",
+   "text": "Single flight commands such as arm and land have no timeout. The gateway waits for the answer COMMAND_ACK. A test must show it.",
+   "blocks": "nothing",
+   "closed_by": "live_test"
+  },
+  {
+   "id": "lens_values",
+   "kind": "calibration_required",
+   "about": "front_camera.intrinsics and down_camera.intrinsics",
+   "text": "The lens values are not known. They are read from the cameras' own topics at the join.",
+   "blocks": "nothing",
+   "closed_by": "live_test"
+  },
+  {
+   "id": "radio_address",
+   "kind": "calibration_required",
+   "about": "join.mac",
+   "text": "The hardware address of the Wi-Fi radio is not known. The robot's Wi-Fi password and fixed address hang on it, so it cannot join before a person has read it.",
+   "blocks": "nothing",
+   "closed_by": "person"
+  }
+ ],
+ "cannot": [
+  "Carry, push or touch anything.",
+  "Avoid an obstacle by itself. It flies only inside the checked flight box.",
+  "Hover longer than two minutes in one step."
+ ],
+ "body_prompt": "You are drone-01, a small drone with four rotors. You are the only robot that sees colour. You have a colour and depth camera that looks forward and down, and a colour camera that looks straight down. You fly in small position steps and stop to look. One hover lasts at most 120 s; then you land. You never touch or carry anything. A safety pilot can take over at any moment; then you stop commanding.",
+ "motion_card": [],
+ "worked_examples": []
+}

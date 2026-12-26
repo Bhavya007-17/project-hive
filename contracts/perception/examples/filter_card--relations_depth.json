@@ -1,0 +1,37 @@
+{
+ "schema": "hive.filter_card/v1",
+ "filter_id": "relations_depth",
+ "version": "1.0",
+ "title": "Tests in a color and depth picture whether a thing stands on a surface or inside a zone.",
+ "made_of": "plain",
+ "trigger": [
+  "continuous",
+  "on_demand"
+ ],
+ "reads": [
+  "color_camera",
+  "depth_camera"
+ ],
+ "writes": [
+  "relation"
+ ],
+ "properties": [],
+ "relations": [
+  "on",
+  "in"
+ ],
+ "takes_words": false,
+ "timeout_s": 1,
+ "calibrations": [
+  {
+   "calibration_id": "drone_deck_01",
+   "robot_id": "drone-01",
+   "stream": "color",
+   "words": "on deck",
+   "real": true,
+   "min_score_suggest": 0.5,
+   "min_score_prove": 0.9,
+   "file": "calibration/drone_deck_01.json"
+  }
+ ]
+}

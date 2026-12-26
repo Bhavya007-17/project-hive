@@ -1,0 +1,15 @@
+{
+ "schema": "hive.model_call/v1",
+ "call_id": "rover-01.c61",
+ "job": "veto",
+ "model_id": "decision.vllm-sr/d3-mini",
+ "endpoint": "https://llm-api.arc.vt.edu/api/v1",
+ "prompt_version": "held question@1",
+ "sent_at": 1798114612.9,
+ "ended_at": 1798114613.2,
+ "saw": {
+  "text": "Is the gripper holding a box?"
+ },
+ "result": "answered",
+ "yes_score": 0.94
+}

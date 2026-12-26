@@ -1,0 +1,22 @@
+{
+ "schema": "hive.filter_card/v1",
+ "filter_id": "robot_outlines",
+ "version": "1.0",
+ "title": "Finds the rover or the mule in a 3D LiDAR cloud by its measured outline and says where it stands.",
+ "made_of": "plain",
+ "trigger": [
+  "continuous"
+ ],
+ "reads": [
+  "lidar_3d"
+ ],
+ "writes": [
+  "pose"
+ ],
+ "properties": [
+  "pose"
+ ],
+ "takes_words": false,
+ "timeout_s": 2,
+ "calibrations": []
+}

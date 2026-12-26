@@ -1,0 +1,34 @@
+{
+ "schema": "hive.intake/v1",
+ "robot_id": "rover-01",
+ "inputs": [
+  {
+   "kind": "code",
+   "repo": "https://git.example/rover",
+   "path": "src"
+  },
+  {
+   "kind": "urdf",
+   "repo": "https://git.example/rover",
+   "commit": "4f1c4f1c4f1c4f1c4f1c4f1c4f1c4f1c4f1c4f1c",
+   "path": "src/rover_description/rover.urdf.xacro",
+   "xacro_args": [
+    "use_arm:=true"
+   ]
+  },
+  {
+   "kind": "param_file",
+   "repo": "https://git.example/rover",
+   "commit": "4f1c4f1c4f1c4f1c4f1c4f1c4f1c4f1c4f1c4f1c",
+   "path": "config/base.yaml"
+  }
+ ],
+ "not_provided": [
+  "deploy_config"
+ ],
+ "command_entry": "/cmd_vel_auto",
+ "security": "none",
+ "other_command_sources": [],
+ "mac": "2c:cf:67:0a:11:01",
+ "by": "Maya"
+}

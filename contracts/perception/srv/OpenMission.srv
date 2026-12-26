@@ -1,0 +1,10 @@
+# Makes the mission folder, starts an empty world store and a new map, and starts both recorders.
+# Made by the Executive, for example m12.
+string mission_id
+# Robots that take part. Their approved packages are read.
+string[] robot_ids
+---
+# Head of the answer. It carries the new map session.
+Answer answer
+# Full path of the mission folder. The Executive puts its own log there.
+string folder

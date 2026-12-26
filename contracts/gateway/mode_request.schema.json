@@ -1,0 +1,74 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.mode_request/v1",
+ "title": "Change of mode",
+ "description": "Hands a robot back to its agent, or opens and closes test mode. Manual mode needs no request: the first button press takes it.",
+ "x-carrier": "PUT /api/gw/<robot>/mode",
+ "x-from": [
+  "app.manual",
+  "onboard.motion-tests"
+ ],
+ "x-to": [
+  "network.gateway"
+ ],
+ "x-label": "proposed",
+ "x-why": "The drafts name the modes and the hand-back but not the message.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "schema": {
+   "const": "hive.mode_request/v1"
+  },
+  "mode": {
+   "type": "string",
+   "x-list": "gateway:control_mode",
+   "enum": [
+    "agent",
+    "test"
+   ],
+   "description": "agent = hand back. test = calibration run, AI model off.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/report.md:168"
+  },
+  "by": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Name of the person, or composer:calibration:<robot>.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/report.md:168"
+  },
+  "grant_id": {
+   "type": "string",
+   "minLength": 1,
+   "description": "The motion grant of the calibration run. Needed for test.",
+   "x-label": "proposed",
+   "x-why": "Test mode must end with the right to move.",
+   "pattern": "^(motion|mule_deck)-[0-9]+$"
+  }
+ },
+ "required": [
+  "schema",
+  "mode",
+  "by"
+ ],
+ "if": {
+  "properties": {
+   "mode": {
+    "const": "test",
+    "description": "Which case this is.",
+    "x-label": "proposed",
+    "x-why": "Case split."
+   }
+  },
+  "required": [
+   "mode"
+  ],
+  "additionalProperties": true,
+  "x-note": "Only a test on one field."
+ },
+ "then": {
+  "required": [
+   "grant_id"
+  ]
+ }
+}

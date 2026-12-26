@@ -1,0 +1,122 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.gateway_answer/v1",
+ "title": "Answer of a gateway",
+ "description": "One answer for re-arm, mode, manual, permit, flight and calibration requests. Accepted means started, not finished; the end comes in the state feed.",
+ "x-carrier": "200 or 409 to every gateway request except stop",
+ "x-from": [
+  "safety.rearm",
+  "network.gateway",
+  "network.drone-link"
+ ],
+ "x-to": [
+  "app.fleet",
+  "app.manual",
+  "onboard.motion-tests",
+  "agent.reflex"
+ ],
+ "x-label": "proposed",
+ "x-why": "One shape for all refusals keeps the readers small.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "schema": {
+   "const": "hive.gateway_answer/v1"
+  },
+  "id": {
+   "type": "string",
+   "minLength": 1,
+   "description": "The rearm_id, hold_id, action_id or grant_id from the request; for a hand-back the word agent.",
+   "x-label": "proposed",
+   "x-why": "Matches the answer to the request."
+  },
+  "accepted": {
+   "type": "boolean",
+   "description": "False: nothing was started.",
+   "x-label": "proposed",
+   "x-why": "See above."
+  },
+  "refused": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "code": {
+      "type": "string",
+      "x-list": "gateway:refusal",
+      "description": "Which check failed.",
+      "x-label": "proposed",
+      "x-why": "A program compares it."
+     },
+     "text": {
+      "type": "string",
+      "minLength": 1,
+      "description": "One plain sentence for the person.",
+      "x-label": "proposed",
+      "x-why": "The app shows it as it is."
+     }
+    },
+    "required": [
+     "code",
+     "text"
+    ]
+   },
+   "description": "Every check that failed. Empty when accepted.",
+   "x-label": "draft",
+   "x-src": "02-safety/sections/32-stops-and-asks.md:186-201"
+  },
+  "latch_epoch": {
+   "type": "integer",
+   "minimum": 0,
+   "description": "The latch number after the request.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:1135"
+  }
+ },
+ "required": [
+  "schema",
+  "id",
+  "accepted",
+  "refused",
+  "latch_epoch"
+ ],
+ "if": {
+  "properties": {
+   "accepted": {
+    "const": true,
+    "description": "Accepted.",
+    "x-label": "proposed",
+    "x-why": "Case split."
+   }
+  },
+  "required": [
+   "accepted"
+  ],
+  "x-note": "Only a test on one field."
+ },
+ "then": {
+  "properties": {
+   "refused": {
+    "maxItems": 0,
+    "type": "array",
+    "description": "Empty.",
+    "x-label": "proposed",
+    "x-why": "Case split."
+   }
+  },
+  "x-note": "Only a test on one field."
+ },
+ "else": {
+  "properties": {
+   "refused": {
+    "minItems": 1,
+    "type": "array",
+    "description": "At least one.",
+    "x-label": "proposed",
+    "x-why": "Case split."
+   }
+  },
+  "x-note": "Only a test on one field."
+ }
+}

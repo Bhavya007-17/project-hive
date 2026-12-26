@@ -1,0 +1,39 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.view_answer/v1",
+ "title": "Answer to a request for a view",
+ "description": "What the app gets for hive.view_request/v1: the kept pictures, or the id of the live feed. One of the two, never both. It has no field \"schema\".",
+ "x-from": [
+  "perception.look"
+ ],
+ "x-to": [
+  "app.map"
+ ],
+ "x-carrier": "answer 200 of POST /api/exec/views",
+ "x-label": "proposed",
+ "x-why": "No source gives the form of this answer. The Executive and the app were both built with this one.",
+ "type": "object",
+ "additionalProperties": false,
+ "minProperties": 1,
+ "maxProperties": 1,
+ "properties": {
+  "pictures": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^o[0-9]+$"
+   },
+   "description": "Kept pictures as observation ids, newest first. The app loads each one at /api/exec/missions/{mission_id}/frames/{observation_id}. An empty list: nobody has such a picture.",
+   "x-label": "proposed",
+   "x-why": "For a request with live false."
+  },
+  "feed": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 80,
+   "description": "Id of the watch that sends the pictures. They come over /ws/door2 until the time that was asked for is over.",
+   "x-label": "proposed",
+   "x-why": "For a request with live true. It is the watch_id of /hive/world/watch."
+  }
+ }
+}

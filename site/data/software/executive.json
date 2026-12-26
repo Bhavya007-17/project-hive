@@ -1,0 +1,755 @@
+{
+ "area": "executive",
+ "blocks": [
+  {
+   "id": "executive.goal",
+   "kind": "step",
+   "title": "Read the goal typed in chat",
+   "line": "The operator types one goal in words. The Executive opens a mission and keeps the words.",
+   "todo": [],
+   "tools": [
+    {"name": "FastAPI", "repo": "https://github.com/fastapi/fastapi"},
+    {"name": "Starlette TrustedHostMiddleware", "repo": "https://github.com/Kludex/starlette"},
+    {"name": "Caddy", "repo": "https://github.com/caddyserver/caddy"}
+   ]
+  },
+  {
+   "id": "executive.facts",
+   "kind": "step",
+   "title": "Gather facts, robot cards and limits",
+   "line": "Fresh world facts, approved skill cards, limits and live state go into one snapshot.",
+   "todo": [],
+   "tools": [{"name": "rclpy", "repo": "https://github.com/ros2/rclpy"}, {"name": "Pydantic", "repo": "https://github.com/pydantic/pydantic"}]
+  },
+  {
+   "id": "executive.plan",
+   "kind": "step",
+   "title": "Planner model writes the plan",
+   "line": "One AI model call returns what must be true at the end, and the tasks to get there.",
+   "todo": [],
+   "tools": [
+    {"name": "HTTPX", "repo": "https://github.com/encode/httpx"},
+    {"name": "Pydantic", "repo": "https://github.com/pydantic/pydantic"},
+    {"name": "systemd LoadCredential", "repo": "https://github.com/systemd/systemd"}
+   ]
+  },
+  {
+   "id": "executive.predicates",
+   "kind": "store",
+   "title": "The closed list of checks",
+   "line": "hive.check/v1: 17 statements about the world and 2 system checks. Nothing else can prove a task.",
+   "todo": [],
+   "tools": [{"name": "Pydantic", "repo": "https://github.com/pydantic/pydantic"}]
+  },
+  {
+   "id": "executive.clarify",
+   "kind": "decision",
+   "title": "Is the goal clear and in scope?",
+   "line": "The planner says plan, ask, refuse or answer. Unclear goals go back to the operator.",
+   "todo": []
+  },
+  {
+   "id": "executive.check",
+   "kind": "decision",
+   "title": "Can the robots do every step now?",
+   "line": "Code, not a model, tests every task against cards, limits and fresh facts.",
+   "todo": []
+  },
+  {
+   "id": "executive.pick",
+   "kind": "step",
+   "title": "Pick a robot for each task",
+   "line": "Keep the robots that can do it; the operator's choice wins, then a fixed order.",
+   "todo": []
+  },
+  {
+   "id": "executive.approve",
+   "kind": "person",
+   "title": "The operator approves the plan",
+   "line": "One click approves this exact plan, its previewed next stages and the allowed changes.",
+   "todo": [],
+   "tools": [{"name": "rfc8785", "repo": "https://github.com/trailofbits/rfc8785.py"}]
+  },
+  {
+   "id": "executive.envelope",
+   "kind": "decision",
+   "title": "Is the change inside what was approved?",
+   "line": "Small changes of an allowed kind run with a notice. Everything else holds and asks.",
+   "todo": []
+  },
+  {
+   "id": "executive.arena",
+   "kind": "decision",
+   "title": "Is the floor laid out by the rules?",
+   "line": "Code checks the boxes, gaps and views before the drone ties \"red\" to one box.",
+   "todo": [],
+   "tools": [{"name": "rclpy", "repo": "https://github.com/ros2/rclpy"}]
+  },
+  {
+   "id": "executive.lease",
+   "kind": "service",
+   "title": "Lease manager: one mover, one deck",
+   "line": "A robot moves only while it holds the one motion lease. The mule deck has its own lease.",
+   "todo": []
+  },
+  {
+   "id": "executive.send",
+   "kind": "step",
+   "title": "Send a goal to one robot's agent",
+   "line": "The task goes out as hive.goal/v1: what must be true at the end, and inside which limits.",
+   "todo": [],
+   "tools": [
+    {"name": "HTTPX", "repo": "https://github.com/encode/httpx"},
+    {"name": "FastAPI", "repo": "https://github.com/fastapi/fastapi"},
+    {"name": "Pydantic", "repo": "https://github.com/pydantic/pydantic"},
+    {"name": "Uvicorn", "repo": "https://github.com/Kludex/uvicorn"},
+    {"name": "httpx-sse", "repo": "https://github.com/florimondmanca/httpx-sse"}
+   ]
+  },
+  {
+   "id": "executive.track",
+   "kind": "service",
+   "title": "Track every task live",
+   "line": "Reads each agent's events and each gateway's feed. Silence means unknown, never failed.",
+   "todo": [],
+   "tools": [
+    {"name": "HTTPX", "repo": "https://github.com/encode/httpx"},
+    {"name": "httpx-sse", "repo": "https://github.com/florimondmanca/httpx-sse"},
+    {"name": "FastAPI", "repo": "https://github.com/fastapi/fastapi"}
+   ]
+  },
+  {
+   "id": "executive.verify",
+   "kind": "decision",
+   "title": "Do fresh observations prove it?",
+   "line": "A task is done only when new sensor data proves it. A robot's word is not enough.",
+   "todo": [],
+   "tools": [{"name": "rclpy", "repo": "https://github.com/ros2/rclpy"}, {"name": "Pydantic", "repo": "https://github.com/pydantic/pydantic"}]
+  },
+  {
+   "id": "executive.handoff",
+   "kind": "step",
+   "title": "Rover to mule handoff as one sequence",
+   "line": "Seven steps, two robots, one deck lease, one proof. Robots never talk to each other.",
+   "todo": [],
+   "tools": [{"name": "HTTPX", "repo": "https://github.com/encode/httpx"}, {"name": "Pydantic", "repo": "https://github.com/pydantic/pydantic"}]
+  },
+  {
+   "id": "executive.recover",
+   "kind": "decision",
+   "title": "Why did it fail, and what now?",
+   "line": "Code sorts the failure into one of eight classes. The class decides who acts and how often.",
+   "todo": [],
+   "tools": [
+    {"name": "nav2_msgs", "repo": "https://github.com/ros-navigation/navigation2"},
+    {"name": "moveit_msgs", "repo": "https://github.com/moveit/moveit_msgs"}
+   ]
+  },
+  {
+   "id": "executive.hand-up",
+   "kind": "decision",
+   "title": "Who may answer a robot's question?",
+   "line": "Code first, then the model for harmless choices, then the project lead. The robot holds until then.",
+   "todo": [],
+   "tools": [{"name": "HTTPX", "repo": "https://github.com/encode/httpx"}, {"name": "Pydantic", "repo": "https://github.com/pydantic/pydantic"}]
+  },
+  {
+   "id": "executive.suspend",
+   "kind": "state",
+   "title": "Mission suspended",
+   "line": "Any stop pauses the mission. Work is kept, motion rights are taken back, nothing restarts alone.",
+   "todo": [],
+   "tools": [{"name": "HTTPX", "repo": "https://github.com/encode/httpx"}, {"name": "systemd", "repo": "https://github.com/systemd/systemd"}]
+  },
+  {
+   "id": "executive.resume",
+   "kind": "person",
+   "title": "The project lead resumes or ends",
+   "line": "Re-arm, press Resume, look first, plan again, approve again.",
+   "todo": [],
+   "tools": [{"name": "FastAPI", "repo": "https://github.com/fastapi/fastapi"}, {"name": "rclpy", "repo": "https://github.com/ros2/rclpy"}]
+  },
+  {
+   "id": "executive.poses",
+   "kind": "step",
+   "title": "Choose where a robot should stand",
+   "line": "Shared perception proposes ranked spots. Code picks one and claims it. Nobody types a number.",
+   "todo": [],
+   "tools": [
+    {"name": "rclpy", "repo": "https://github.com/ros2/rclpy"},
+    {"name": "Open3D RaycastingScene", "repo": "https://github.com/isl-org/Open3D"},
+    {"name": "Shapely", "repo": "https://github.com/shapely/shapely"},
+    {"name": "Pinocchio", "repo": "https://github.com/stack-of-tasks/pinocchio"},
+    {"name": "Nav2 costmap (GetCost)", "repo": "https://github.com/ros-navigation/navigation2"}
+   ]
+  },
+  {
+   "id": "executive.done",
+   "kind": "output",
+   "title": "Mission done, every step proved",
+   "line": "The box, its color, the deck and the square in one new drone frame. Then land, release and save.",
+   "todo": [],
+   "tools": [{"name": "rclpy", "repo": "https://github.com/ros2/rclpy"}]
+  },
+  {
+   "id": "executive.end",
+   "kind": "step",
+   "title": "End early with a checklist",
+   "line": "End or a lost map closes the mission. A 14-point list says what is safe and what needs a person.",
+   "todo": [],
+   "tools": [{"name": "MCAP command line tool", "repo": "https://github.com/foxglove/mcap"}]
+  },
+  {
+   "id": "executive.log",
+   "kind": "store",
+   "title": "Mission log",
+   "line": "One append-only SQLite file per mission. It is written before each action.",
+   "todo": [],
+   "tools": [
+    {"name": "SQLite", "repo": "https://github.com/sqlite/sqlite"},
+    {"name": "MCAP Python library", "repo": "https://github.com/foxglove/mcap"},
+    {"name": "Lichtblick", "repo": "https://github.com/lichtblick-suite/lichtblick"}
+   ]
+  }
+ ],
+ "arrows": [
+  {"from": "executive.lease", "to": "agent.gate", "label": "permit to move", "kind": "data", "how": "PUT /v1/grants/{id} on 127.0.0.1"},
+  {"from": "executive.lease", "to": "agent.yield", "label": "permit to move", "kind": "data", "how": "PUT /v1/grants/{id} on 127.0.0.1"},
+  {
+   "from": "executive.lease",
+   "to": "app.header",
+   "label": "who may move now",
+   "kind": "data",
+   "how": "SSE GET /api/exec/events; the fleet status carries it too"
+  },
+  {
+   "from": "executive.approve",
+   "to": "app.mission",
+   "label": "the plan to approve",
+   "kind": "main",
+   "how": "SSE GET /api/exec/events, plan card with its hash"
+  },
+  {"from": "executive.verify", "to": "app.live", "label": "proof for each task", "kind": "data", "how": "SSE GET /api/exec/events"},
+  {"from": "executive.hand-up", "to": "app.live", "label": "a robot's question", "kind": "data", "how": "SSE GET /api/exec/events"},
+  {"from": "executive.suspend", "to": "app.live", "label": "suspended, and why", "kind": "data", "how": "SSE GET /api/exec/events"},
+  {"from": "executive.lease", "to": "app.fleet", "label": "who may move now", "kind": "data", "how": "SSE from the fleet status service"},
+  {"from": "executive.goal", "to": "executive.facts", "label": "passes the goal words", "kind": "main", "how": "inside the Executive service program"},
+  {"from": "executive.facts", "to": "executive.plan", "label": "passes the snapshot", "kind": "main", "how": "inside the Executive service program"},
+  {
+   "from": "executive.predicates",
+   "to": "executive.plan",
+   "label": "limits the checks it may use",
+   "kind": "data",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.predicates",
+   "to": "executive.verify",
+   "label": "says how each check is proved",
+   "kind": "data",
+   "how": "inside the Executive service program"
+  },
+  {"from": "executive.plan", "to": "executive.clarify", "label": "returns its answer", "kind": "main", "how": "inside the Executive service program"},
+  {"from": "executive.clarify", "to": "executive.check", "label": "yes, here is a plan", "kind": "yes", "how": "inside the Executive service program"},
+  {
+   "from": "executive.clarify",
+   "to": "app.mission",
+   "label": "no: asks, refuses or answers",
+   "kind": "no",
+   "how": "GET /api/exec/events, through Caddy"
+  },
+  {
+   "from": "executive.clarify",
+   "to": "executive.goal",
+   "label": "returns the operator's reply",
+   "kind": "loop",
+   "how": "HTTP POST /api/exec/mission/clarify"
+  },
+  {
+   "from": "executive.check",
+   "to": "executive.pick",
+   "label": "yes, every step can work",
+   "kind": "yes",
+   "how": "inside the Executive service program"
+  },
+  {"from": "executive.check", "to": "executive.plan", "label": "no, repair it once", "kind": "loop", "how": "inside the Executive service program"},
+  {
+   "from": "executive.check",
+   "to": "app.mission",
+   "label": "no, says what cannot be done",
+   "kind": "no",
+   "how": "GET /api/exec/events, through Caddy"
+  },
+  {"from": "executive.pick", "to": "executive.approve", "label": "shows the first plan", "kind": "main", "how": "GET /api/exec/events, through Caddy"},
+  {
+   "from": "executive.pick",
+   "to": "executive.envelope",
+   "label": "submits a changed plan",
+   "kind": "main",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.recover",
+   "to": "executive.envelope",
+   "label": "proposes a repair",
+   "kind": "main",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.envelope",
+   "to": "executive.lease",
+   "label": "yes, runs with a notice",
+   "kind": "yes",
+   "how": "inside the Executive service program"
+  },
+  {"from": "executive.envelope", "to": "executive.approve", "label": "no, holds and asks", "kind": "no", "how": "GET /api/exec/events, through Caddy"},
+  {
+   "from": "executive.approve",
+   "to": "executive.lease",
+   "label": "approves this exact plan",
+   "kind": "main",
+   "how": "HTTP POST /api/exec/mission/approval, decision approve"
+  },
+  {
+   "from": "executive.approve",
+   "to": "executive.plan",
+   "label": "asks for a change",
+   "kind": "loop",
+   "how": "HTTP POST /api/exec/mission/approval, decision edit"
+  },
+  {
+   "from": "executive.approve",
+   "to": "executive.log",
+   "label": "records who approved what",
+   "kind": "data",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.track",
+   "to": "executive.arena",
+   "label": "reports the rover is parked",
+   "kind": "data",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.arena",
+   "to": "executive.lease",
+   "label": "yes, the drone may fly",
+   "kind": "yes",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.arena",
+   "to": "app.mission",
+   "label": "no, a person fixes the floor",
+   "kind": "no",
+   "how": "GET /api/exec/events, through Caddy"
+  },
+  {"from": "executive.handoff", "to": "executive.lease", "label": "asks for the deck", "kind": "data", "how": "inside the Executive service program"},
+  {
+   "from": "executive.lease",
+   "to": "executive.send",
+   "label": "grants the right to move",
+   "kind": "main",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.poses",
+   "to": "executive.send",
+   "label": "gives the pose to stand at",
+   "kind": "data",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.send",
+   "to": "executive.track",
+   "label": "hands over the attempt id",
+   "kind": "main",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.send",
+   "to": "executive.log",
+   "label": "writes the goal before sending",
+   "kind": "data",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.approve",
+   "to": "executive.done",
+   "label": "rejects, the mission ends",
+   "kind": "stop",
+   "how": "HTTP POST /api/exec/mission/approval, decision reject"
+  },
+  {
+   "from": "executive.facts",
+   "to": "executive.check",
+   "label": "gives cards, limits, live state",
+   "kind": "data",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.facts",
+   "to": "executive.pick",
+   "label": "gives cards and live state",
+   "kind": "data",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.goal",
+   "to": "executive.log",
+   "label": "records the goal and messages",
+   "kind": "data",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.plan",
+   "to": "executive.log",
+   "label": "records the planner call",
+   "kind": "data",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.lease",
+   "to": "executive.log",
+   "label": "records each grant and release",
+   "kind": "data",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.envelope",
+   "to": "app.mission",
+   "label": "shows the change and a Stop button",
+   "kind": "data",
+   "how": "GET /api/exec/events, through Caddy"
+  },
+  {
+   "from": "executive.lease",
+   "to": "onboard.motion-tests",
+   "label": "grants motion, blocks missions",
+   "kind": "data",
+   "how": "The answer to POST /api/exec/leases/motion on 127.0.0.1:8788, body hive.grant/v1"
+  },
+  {
+   "from": "executive.send",
+   "to": "agent.accept",
+   "label": "sends one goal with its test",
+   "kind": "main",
+   "how": "PUT /v1/attempts/{id}, 127.0.0.1:8801 to 8803, body hive.goal/v1. The agent serves it with FastAPI."
+  },
+  {
+   "from": "executive.goal",
+   "to": "perception.record",
+   "label": "asks for the mission folder",
+   "kind": "data",
+   "how": "ROS 2 service /hive/world/open_mission, domain 42, desktop only; the answer gives the folder and the map session"
+  },
+  {
+   "from": "executive.track",
+   "to": "executive.verify",
+   "label": "passes a finished task",
+   "kind": "main",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.track",
+   "to": "executive.recover",
+   "label": "passes a failure and its reason",
+   "kind": "no",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.track",
+   "to": "executive.hand-up",
+   "label": "passes a robot's question",
+   "kind": "main",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.track",
+   "to": "executive.suspend",
+   "label": "sees a stop or a lost link",
+   "kind": "stop",
+   "how": "inside the Executive service program"
+  },
+  {"from": "executive.track", "to": "executive.end", "label": "reports a lost map", "kind": "stop", "how": "inside the Executive service program"},
+  {
+   "from": "executive.track",
+   "to": "app.live",
+   "label": "shows live progress",
+   "kind": "data",
+   "how": "GET /api/exec/events, through Caddy on 127.0.0.1:8780"
+  },
+  {"from": "executive.track", "to": "executive.log", "label": "records every event", "kind": "data", "how": "inside the Executive service program"},
+  {
+   "from": "executive.verify",
+   "to": "executive.lease",
+   "label": "yes, the next task may start",
+   "kind": "yes",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.verify",
+   "to": "executive.handoff",
+   "label": "yes, the box is on the deck",
+   "kind": "yes",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.verify",
+   "to": "executive.done",
+   "label": "yes, the delivery is proved",
+   "kind": "yes",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.verify",
+   "to": "executive.recover",
+   "label": "no, unproven or failed",
+   "kind": "no",
+   "how": "inside the Executive service program"
+  },
+  {"from": "executive.verify", "to": "executive.log", "label": "writes a proof record", "kind": "data", "how": "inside the Executive service program"},
+  {
+   "from": "executive.lease",
+   "to": "executive.handoff",
+   "label": "starts the loading sequence",
+   "kind": "main",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.handoff",
+   "to": "executive.poses",
+   "label": "asks for one joint pose",
+   "kind": "data",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.handoff",
+   "to": "executive.verify",
+   "label": "asks if the box is on the deck",
+   "kind": "main",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.handoff",
+   "to": "executive.recover",
+   "label": "reports a broken handoff",
+   "kind": "no",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.handoff",
+   "to": "app.live",
+   "label": "shows seven steps as one card",
+   "kind": "data",
+   "how": "GET /api/exec/events, through Caddy"
+  },
+  {
+   "from": "executive.recover",
+   "to": "executive.plan",
+   "label": "asks for a changed plan",
+   "kind": "loop",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.recover",
+   "to": "executive.lease",
+   "label": "changes the order of tasks",
+   "kind": "loop",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.recover",
+   "to": "executive.suspend",
+   "label": "holds after a stop or an outage",
+   "kind": "stop",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.recover",
+   "to": "app.live",
+   "label": "asks the project lead, budget is spent",
+   "kind": "no",
+   "how": "GET /api/exec/events, through Caddy"
+  },
+  {
+   "from": "executive.recover",
+   "to": "executive.log",
+   "label": "records class, code and count",
+   "kind": "data",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.hand-up",
+   "to": "executive.send",
+   "label": "sends a look to settle it",
+   "kind": "loop",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.hand-up",
+   "to": "app.alerts",
+   "label": "alerts the project lead at once",
+   "kind": "no",
+   "how": "GET /api/exec/events, through Caddy"
+  },
+  {"from": "executive.hand-up", "to": "executive.log", "label": "records who answered", "kind": "data", "how": "inside the Executive service program"},
+  {
+   "from": "executive.suspend",
+   "to": "executive.lease",
+   "label": "takes back the right to move",
+   "kind": "stop",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.suspend",
+   "to": "agent.skill",
+   "label": "cancels the live attempt",
+   "kind": "stop",
+   "how": "POST /v1/attempts/{attempt_id}/cancel, answer within 1 s"
+  },
+  {"from": "executive.suspend", "to": "app.alerts", "label": "alerts the project lead", "kind": "stop", "how": "GET /api/exec/events, through Caddy"},
+  {
+   "from": "executive.suspend",
+   "to": "executive.resume",
+   "label": "waits for the project lead",
+   "kind": "main",
+   "how": "inside the Executive service program"
+  },
+  {"from": "executive.suspend", "to": "executive.log", "label": "records the reason", "kind": "data", "how": "inside the Executive service program"},
+  {
+   "from": "executive.resume",
+   "to": "perception.questions",
+   "label": "takes looks without motion",
+   "kind": "data",
+   "how": "ROS 2 services /hive/world/query and /hive/world/get_view, domain 42, desktop only"
+  },
+  {"from": "executive.resume", "to": "executive.plan", "label": "asks for a new plan", "kind": "loop", "how": "inside the Executive service program"},
+  {"from": "executive.resume", "to": "executive.end", "label": "ends the mission", "kind": "stop", "how": "inside the Executive service program"},
+  {
+   "from": "executive.lease",
+   "to": "executive.poses",
+   "label": "asks where the robot should stand",
+   "kind": "main",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.poses",
+   "to": "perception.world",
+   "label": "claims the chosen spot",
+   "kind": "data",
+   "how": "ROS 2 service /hive/world/write_plan, as handoff_spot or look_spot, domain 42, desktop only"
+  },
+  {"from": "executive.done", "to": "app.live", "label": "shows the report with proofs", "kind": "main", "how": "GET /api/exec/events, through Caddy"},
+  {
+   "from": "executive.done",
+   "to": "perception.record",
+   "label": "asks to save the mission",
+   "kind": "main",
+   "how": "ROS 2 service /hive/world/close_mission, domain 42, desktop only; it also stops both recorders"
+  },
+  {"from": "executive.done", "to": "executive.log", "label": "writes the end event", "kind": "data", "how": "inside the Executive service program"},
+  {"from": "executive.end", "to": "app.live", "label": "shows the checklist", "kind": "data", "how": "GET /api/exec/events, through Caddy"},
+  {
+   "from": "executive.end",
+   "to": "perception.record",
+   "label": "asks to save and close files",
+   "kind": "main",
+   "how": "ROS 2 service /hive/world/close_mission, domain 42, desktop only; it also stops both recorders"
+  },
+  {
+   "from": "executive.end",
+   "to": "executive.log",
+   "label": "writes the reason and results",
+   "kind": "data",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.log",
+   "to": "executive.suspend",
+   "label": "rebuilds the state after a crash",
+   "kind": "data",
+   "how": "one append-only file per mission, read at start"
+  },
+  {
+   "from": "executive.log",
+   "to": "app.replay",
+   "label": "gives the list of missions",
+   "kind": "data",
+   "how": "mission list under /api/exec/; recordings at /lichtblick/"
+  },
+  {
+   "from": "executive.poses",
+   "to": "executive.handoff",
+   "label": "gives one joint pose",
+   "kind": "data",
+   "how": "inside the Executive service program"
+  },
+  {
+   "from": "executive.resume",
+   "to": "executive.log",
+   "label": "records looks and approval",
+   "kind": "data",
+   "how": "inside the Executive service program"
+  },
+  {"from": "executive.suspend", "to": "executive.end", "label": "map session changed", "kind": "stop", "how": "inside the Executive service program"},
+  {
+   "from": "executive.hand-up",
+   "to": "agent.unsure",
+   "label": "sends the answer",
+   "kind": "yes",
+   "how": "POST /v1/attempts/{id}/answer: retry, give_up, clarify or grant_ref"
+  },
+  {
+   "from": "executive.hand-up",
+   "to": "models.planner",
+   "label": "asks if nothing is irreversible",
+   "kind": "data",
+   "how": "HTTPS to llm-api.arc.vt.edu/api/v1/chat/completions, facts only"
+  },
+  {
+   "from": "executive.log",
+   "to": "perception.record",
+   "label": "adds mission events",
+   "kind": "data",
+   "how": "ROS 2 topic /hive/executive/events (JSON text), domain 42; hive-rec-continuous records it"
+  },
+  {
+   "from": "executive.log",
+   "to": "app.live",
+   "label": "every log event, live",
+   "kind": "data",
+   "how": "GET /api/exec/events, through Caddy on 127.0.0.1:8780. After a break the app asks with ?after=<number> for the events it missed"
+  },
+  {
+   "from": "executive.resume",
+   "to": "perception.on-demand",
+   "label": "asks for fresh looks",
+   "kind": "data",
+   "how": "ROS 2 service /hive/world/run_filter, domain 42, desktop only"
+  },
+  {
+   "from": "executive.send",
+   "to": "network.agent-link",
+   "label": "puts the goal on",
+   "kind": "main",
+   "how": "PUT /v1/attempts/{attempt_id}, 127.0.0.1:8801 to 8803"
+  },
+  {"from": "executive.plan", "to": "network.campus", "label": "sends the plan request over", "kind": "data", "how": "HTTPS to llm-api.arc.vt.edu:443"},
+  {
+   "from": "executive.arena",
+   "to": "perception.bind",
+   "label": "says the floor layout is fine",
+   "kind": "data",
+   "how": "ROS 2 service /hive/world/match, accept or refuse, domain 42, desktop only"
+  },
+  {
+   "from": "executive.send",
+   "to": "perception.world",
+   "label": "writes plan and expected result",
+   "kind": "data",
+   "how": "ROS 2 service /hive/world/write_plan, domain 42, desktop only"
+  }
+ ]
+}

@@ -1,0 +1,5 @@
+{
+ "schema": "hive.run_command/v1",
+ "command": "pick_setup",
+ "by": "Maya"
+}

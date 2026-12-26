@@ -1,0 +1,13 @@
+{
+ "schema": "hive.match/v1",
+ "match_id": "o8903",
+ "method": "point_and_confirm",
+ "result": "ruled_out",
+ "object": "box_14",
+ "layout": "passed",
+ "map_session": "m12.s1",
+ "color_seen_by": "drone-01",
+ "shape_seen_by": "rover-01",
+ "picture_id": "p231",
+ "captured_at": 1798114130.8
+}

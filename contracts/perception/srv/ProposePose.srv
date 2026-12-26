@@ -1,0 +1,24 @@
+# Offers ranked places for a purpose. Code in the Executive picks one and claims it.
+# Robot that will go there.
+string robot_id
+# List perception:pose_purpose.
+string purpose
+# What it must see, reach or stand beside. For hover_view: all things that must be in one picture.
+Target[] targets
+# Sensor that must see the targets. Empty for reach and beside.
+string stream
+# Named arm position to assume, for a camera on the arm. Empty: as it is now.
+string arm_pose
+# Fewest points or pixels on each target. 0: no limit.
+uint32 min_expected
+# Smallest distance to other things. 0: the margin of the robot's own limits.
+float32 min_clearance_m
+# Plan ids to stay clear of. Active plans of other robots always count.
+string[] keep_clear_of
+# Most places to return.
+uint8 max_count
+---
+# Head of the answer. no_pose when nothing fits.
+Answer answer
+# Best first.
+PlaceOption[] places

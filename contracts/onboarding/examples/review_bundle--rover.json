@@ -1,0 +1,29 @@
+{
+ "schema": "hive.review_bundle/v1",
+ "run_id": "c7",
+ "robot_id": "rover-01",
+ "version": 1,
+ "bundle_hash": "sha256:1e6ed65d77d6364eeaed5a745ba5c4985ae2b700dd85d7cf7f027bdf294a33fc",
+ "plan_hash": "sha256:64879f7d6b960a01909762d911a32d4582c20010c5641ee90278b644a9e3b525",
+ "package_hash": "sha256:3b0947c76c191411f2bc23f016879af650779398d7bb654498ca54222640e923",
+ "graph_hash": "sha256:eef93e1d14482804277fca0172464032d1a4fdbcc338524059fa1e861454ad4d",
+ "questions": [
+  {
+   "item_id": "q1",
+   "kind": "l2_match",
+   "asks": "Is the topic /grip the command input of the gripper?",
+   "about": "gripper.command_input",
+   "skills": [
+    "pick",
+    "place"
+   ]
+  }
+ ],
+ "warnings": [
+  {
+   "input_id": "param1",
+   "line": 12,
+   "says": "A Wi-Fi password was hidden."
+  }
+ ]
+}

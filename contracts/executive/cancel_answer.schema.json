@@ -1,0 +1,49 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.cancel_answer/v1",
+ "title": "Answer to a cancel",
+ "description": "Comes within 1 s, once the cancel is written down.",
+ "x-from": [
+  "agent.report"
+ ],
+ "x-to": [
+  "executive.track"
+ ],
+ "x-carrier": "answer of POST /v1/attempts/{attempt_id}/cancel",
+ "x-label": "decided",
+ "x-src": "00-network/report.md:549",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "cancel_id",
+  "attempt_id",
+  "result"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.cancel_answer/v1"
+  },
+  "cancel_id": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9_-]{4,64}$",
+   "description": "The cancel it answers.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:549"
+  },
+  "attempt_id": {
+   "type": "string",
+   "pattern": "^m[0-9]+\\.r[0-9]+\\.t[0-9]+\\.a[0-9]+$",
+   "description": "The try at a task: mission, plan version, task, attempt. Never used twice.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:492"
+  },
+  "result": {
+   "type": "string",
+   "x-list": "executive:cancel_result",
+   "description": "Stopping, stopped, or already over.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:549"
+  }
+ }
+}

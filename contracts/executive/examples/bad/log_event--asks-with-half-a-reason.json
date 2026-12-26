@@ -1,0 +1,10 @@
+{
+ "schema": "hive.log_event/v1",
+ "mission_id": "m12",
+ "seq": 30,
+ "at": 1797600911,
+ "event": "recovery",
+ "words": "Plan version 2 is dropped, and the work waits. Write a message, or press End.",
+ "decided_by": "code",
+ "class": "hive_fault"
+}

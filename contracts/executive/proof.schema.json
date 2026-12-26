@@ -1,0 +1,284 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.proof/v1",
+ "title": "Proof",
+ "description": "What shows that a task is done, check by check. The agent sends it before the state completed. The Executive tests it against its own rules and makes proofs of the same form for handoffs and for the mission.",
+ "x-from": [
+  "agent.report"
+ ],
+ "x-to": [
+  "executive.verify"
+ ],
+ "x-carrier": "GET /v1/events, event proof",
+ "x-label": "decided",
+ "x-src": "00-network/report.md:565",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "attempt_id",
+  "robot_id",
+  "verdict",
+  "checks"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.proof/v1"
+  },
+  "attempt_id": {
+   "type": "string",
+   "pattern": "^m[0-9]+\\.r[0-9]+\\.t[0-9]+\\.a[0-9]+$",
+   "description": "The try at a task: mission, plan version, task, attempt. Never used twice. A person step and a look have one too, so that the Executive's own verdict on them has a place.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:492"
+  },
+  "robot_id": {
+   "type": "string",
+   "pattern": "^[a-z]+-[0-9]{2}$",
+   "description": "The robot that did the task. For a person's step: the robot it is about, or the first robot of the plan when it is about none.",
+   "x-label": "decided",
+   "x-src": "00-network/report.md:23"
+  },
+  "verdict": {
+   "type": "string",
+   "x-list": "executive:verdict",
+   "description": "proved only when every check is proved; failed when one failed; else unproven.",
+   "x-label": "decided",
+   "x-src": "07-executive/report.md:756"
+  },
+  "checks": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "check",
+     "verdict",
+     "anchor_at",
+     "evidence"
+    ],
+    "properties": {
+     "check": {
+      "$ref": "/hive.check/v1",
+      "description": "The check, as the goal names it, with ids filled in.",
+      "x-label": "draft",
+      "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:329"
+     },
+     "verdict": {
+      "type": "string",
+      "x-list": "executive:verdict",
+      "description": "Its result.",
+      "x-label": "decided",
+      "x-src": "07-executive/report.md:756"
+     },
+     "anchor_at": {
+      "type": "number",
+      "minimum": 1600000000,
+      "description": "When the event happened that the evidence must be newer than.",
+      "x-label": "draft",
+      "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:147"
+     },
+     "evidence": {
+      "type": "array",
+      "items": {
+       "$ref": "/hive.evidence/v1"
+      },
+      "description": "What it rests on. May be empty only when unproven.",
+      "x-label": "decided",
+      "x-src": "07-executive/lead-answers.md:59"
+     },
+     "value": {
+      "type": "number",
+      "description": "What was measured.",
+      "x-label": "draft",
+      "x-src": "06-instance-agent/tracks/T8-proof.md:91"
+     },
+     "limit": {
+      "type": "number",
+      "description": "The bound it was held against.",
+      "x-label": "draft",
+      "x-src": "06-instance-agent/tracks/T8-proof.md:91"
+     },
+     "unit": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20,
+      "description": "Unit of both.",
+      "x-label": "draft",
+      "x-src": "06-instance-agent/tracks/T8-proof.md:91"
+     },
+     "words": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Why it failed or stayed unproven.",
+      "x-label": "draft",
+      "x-src": "06-instance-agent/tracks/T8-proof.md:91"
+     }
+    },
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "verdict": {
+         "type": "string",
+         "enum": [
+          "proved",
+          "failed"
+         ],
+         "description": "Its result.",
+         "x-label": "decided",
+         "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:28"
+        }
+       },
+       "required": [
+        "verdict"
+       ],
+       "x-note": "A rule, not new fields."
+      },
+      "then": {
+       "required": [],
+       "properties": {
+        "evidence": {
+         "type": "array",
+         "minItems": 1,
+         "description": "What it rests on. May be empty only when unproven.",
+         "x-label": "decided",
+         "x-src": "07-executive/lead-answers.md:59"
+        }
+       },
+       "x-note": "A rule, not new fields."
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "verdict": {
+         "type": "string",
+         "enum": [
+          "failed",
+          "unproven"
+         ],
+         "description": "Its result.",
+         "x-label": "decided",
+         "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:28"
+        }
+       },
+       "required": [
+        "verdict"
+       ],
+       "x-note": "A rule, not new fields."
+      },
+      "then": {
+       "required": [
+        "words"
+       ]
+      }
+     }
+    ]
+   },
+   "minItems": 1,
+   "description": "One line for each success check.",
+   "x-label": "decided",
+   "x-src": "07-executive/report.md:601-602"
+  },
+  "objection": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "model",
+    "words",
+    "observation_ids"
+   ],
+   "properties": {
+    "model": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 80,
+     "description": "The judge model.",
+     "x-label": "draft",
+     "x-src": "06-instance-agent/tracks/T8-proof.md:101-106"
+    },
+    "words": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 300,
+     "description": "What it saw that does not fit.",
+     "x-label": "draft",
+     "x-src": "06-instance-agent/tracks/T8-proof.md:101-106"
+    },
+    "observation_ids": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^o[0-9]+$"
+     },
+     "minItems": 1,
+     "description": "The pictures it looked at.",
+     "x-label": "draft",
+     "x-src": "06-instance-agent/tracks/T8-proof.md:101-106"
+    }
+   },
+   "description": "Present when a judge model objected. The proof is then unproven. A judge can never prove anything.",
+   "x-label": "decided",
+   "x-src": "06-instance-agent/report.md:258"
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "required": [
+     "objection"
+    ]
+   },
+   "then": {
+    "properties": {
+     "verdict": {
+      "const": "unproven",
+      "description": "proved only when every check is proved; failed when one failed; else unproven.",
+      "x-label": "decided",
+      "x-src": "07-executive/report.md:756"
+     }
+    },
+    "x-note": "A rule, not new fields."
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "verdict": {
+      "const": "proved",
+      "description": "proved only when every check is proved; failed when one failed; else unproven.",
+      "x-label": "decided",
+      "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:28"
+     }
+    },
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "properties": {
+     "checks": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "verdict": {
+         "const": "proved",
+         "description": "Its result.",
+         "x-label": "decided",
+         "x-src": "07-executive/report.md:756"
+        }
+       },
+       "x-note": "A rule, not new fields."
+      },
+      "description": "One line for each success check.",
+      "x-label": "decided",
+      "x-src": "07-executive/report.md:601-602"
+     }
+    },
+    "x-note": "A rule, not new fields."
+   }
+  }
+ ],
+ "x-note": "No message tells the agent that its proof was accepted. After the state completed the agent holds and gives its rights back. The verdict of the Executive goes into its log; what the agent sees next is a new goal or a cancel."
+}

@@ -1,0 +1,205 @@
+{
+ "stop": "In the air: hold the present place, then land after the longest hover. Below 0.5 m: land at once. On the ground: motors off.",
+ "controls": [
+  {
+   "id": "take_off",
+   "label": "Take off",
+   "button": "press",
+   "input": "position_target",
+   "values": [
+    {
+     "field": "height",
+     "value": 0.5,
+     "unit": "m"
+    }
+   ],
+   "limits": [
+    "flight.vertical_speed"
+   ],
+   "on_release": "nothing",
+   "needs_step": "take_off",
+   "passed": false,
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+   }
+  },
+  {
+   "id": "fly_forward",
+   "label": "Forward",
+   "button": "hold",
+   "input": "position_target",
+   "values": [
+    {
+     "field": "target_speed.x",
+     "value": 0.25,
+     "unit": "m/s"
+    }
+   ],
+   "limits": [
+    "flight.speed",
+    "flight.vertical_speed"
+   ],
+   "on_release": "hold_place",
+   "needs_step": "fly",
+   "passed": false,
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+   }
+  },
+  {
+   "id": "fly_back",
+   "label": "Back",
+   "button": "hold",
+   "input": "position_target",
+   "values": [
+    {
+     "field": "target_speed.x",
+     "value": -0.25,
+     "unit": "m/s"
+    }
+   ],
+   "limits": [
+    "flight.speed",
+    "flight.vertical_speed"
+   ],
+   "on_release": "hold_place",
+   "needs_step": "fly",
+   "passed": false,
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+   }
+  },
+  {
+   "id": "fly_left",
+   "label": "Left",
+   "button": "hold",
+   "input": "position_target",
+   "values": [
+    {
+     "field": "target_speed.y",
+     "value": 0.25,
+     "unit": "m/s"
+    }
+   ],
+   "limits": [
+    "flight.speed",
+    "flight.vertical_speed"
+   ],
+   "on_release": "hold_place",
+   "needs_step": "fly",
+   "passed": false,
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+   }
+  },
+  {
+   "id": "fly_right",
+   "label": "Right",
+   "button": "hold",
+   "input": "position_target",
+   "values": [
+    {
+     "field": "target_speed.y",
+     "value": -0.25,
+     "unit": "m/s"
+    }
+   ],
+   "limits": [
+    "flight.speed",
+    "flight.vertical_speed"
+   ],
+   "on_release": "hold_place",
+   "needs_step": "fly",
+   "passed": false,
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+   }
+  },
+  {
+   "id": "fly_up",
+   "label": "Up",
+   "button": "hold",
+   "input": "position_target",
+   "values": [
+    {
+     "field": "target_speed.z",
+     "value": 0.2,
+     "unit": "m/s"
+    }
+   ],
+   "limits": [
+    "flight.speed",
+    "flight.vertical_speed"
+   ],
+   "on_release": "hold_place",
+   "needs_step": "fly",
+   "passed": false,
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+   }
+  },
+  {
+   "id": "fly_down",
+   "label": "Down",
+   "button": "hold",
+   "input": "position_target",
+   "values": [
+    {
+     "field": "target_speed.z",
+     "value": -0.2,
+     "unit": "m/s"
+    }
+   ],
+   "limits": [
+    "flight.speed",
+    "flight.vertical_speed"
+   ],
+   "on_release": "hold_place",
+   "needs_step": "fly",
+   "passed": false,
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+   }
+  },
+  {
+   "id": "land",
+   "label": "Land",
+   "button": "press",
+   "input": "flight_command",
+   "values": [],
+   "limits": [
+    "flight.vertical_speed"
+   ],
+   "on_release": "nothing",
+   "needs_step": "land",
+   "passed": false,
+   "source": {
+    "kind": "safety_margin",
+    "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+    "stated_at": 1798070400,
+    "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+   }
+  }
+ ]
+}

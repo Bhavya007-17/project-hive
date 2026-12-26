@@ -1,0 +1,260 @@
+{
+ "area": "mule",
+ "blocks": [
+  {
+   "id": "mule.computer",
+   "kind": "part",
+   "title": "Onboard computer and motor controller",
+   "line": "A Raspberry Pi 4 runs ROS 2. A Raspberry Pi Pico 2 runs the motors in real time.",
+   "todo": [
+    "Install Ubuntu 24.04 and ROS 2 Jazzy on the Pi 4",
+    "Set the fixed address and clock sync to the desktop",
+    "Use the USB Wi-Fi adapter, turn off built-in Wi-Fi",
+    "Wire the Pico 2, encoder signals at 3.3 V only"
+   ],
+   "pending": ["RAM size of the Pi 4 boards on hand", "Bench test of Pi 4 speed and USB power"],
+   "tools": [
+    {"name": "mt76 (mt7921u)", "repo": "https://github.com/openwrt/mt76"},
+    {"name": "chrony", "repo": "https://github.com/mlichvar/chrony"},
+    {"name": "chrony maxdelay filter", "repo": "https://github.com/mlichvar/chrony"},
+    {"name": "rmw_fastrtps_cpp", "repo": "https://github.com/ros2/rmw_fastrtps"}
+   ]
+  },
+  {
+   "id": "mule.firmware",
+   "kind": "service",
+   "title": "Wheel-control firmware on the Pico 2",
+   "line": "Holds each wheel at the asked speed 100 times a second and brakes on its own if commands stop.",
+   "todo": [
+    "Hold each wheel at its asked speed at 100 Hz",
+    "Brake on 0.2 s silence, a stall or an open stop loop",
+    "Stay braked after a reset until the operator re-arms",
+    "Warn at 21.0 V battery, stop after 2 s under 19.8 V"
+   ],
+   "pending": ["PID gains from the bench", "Bench test of the motion sensor"],
+   "tools": [
+    {"name": "linorobot2_hardware", "repo": "https://github.com/linorobot/linorobot2_hardware"},
+    {"name": "rosbot-firmware", "repo": "https://github.com/husarion/rosbot-firmware"},
+    {"name": "micro_ros_platformio", "repo": "https://github.com/hippo5329/micro_ros_platformio"},
+    {"name": "micro-ROS-Agent", "repo": "https://github.com/micro-ROS/micro-ROS-Agent"},
+    {"name": "arduino-pico", "repo": "https://github.com/earlephilhower/arduino-pico"},
+    {"name": "pico-examples quadrature_encoder", "repo": "https://github.com/raspberrypi/pico-examples"},
+    {"name": "SparkFun BNO080 library", "repo": "https://github.com/sparkfun/SparkFun_BNO080_Arduino_Library"},
+    {"name": "Wheel monitor", "repo": "https://github.com/husarion/rosbot-firmware"}
+   ]
+  },
+  {
+   "id": "mule.odometry",
+   "kind": "service",
+   "title": "Work out how far it has moved",
+   "line": "Mixes wheel turns with the gyro to estimate motion, 50 times a second.",
+   "todo": [
+    "Center the motion sensor, level, away from motors",
+    "Mix wheel speed and gyro, magnetometer off",
+    "Drive a square and ten spins to set the skid factor",
+    "Stop driving if the motion sensor goes silent"
+   ],
+   "pending": ["Wheel speeds from the Pico firmware", "Skid factor and pass limit from calibration"],
+   "tools": [
+    {"name": "robot_localization", "repo": "https://github.com/cra-ros-pkg/robot_localization"},
+    {"name": "Extended Kalman filter (ekf_node)", "repo": "https://github.com/cra-ros-pkg/robot_localization"},
+    {"name": "imu_sensor_broadcaster", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "rosbot_hardware_interfaces", "repo": "https://github.com/husarion/rosbot_ros"}
+   ]
+  },
+  {
+   "id": "mule.stack",
+   "kind": "service",
+   "title": "Its own drive software",
+   "line": "Turns one speed command into four wheel speeds, using ready-made ROS 2 packages.",
+   "todo": [
+    "Connect command gate, obstacle check and controller",
+    "Send four wheel speeds to the Pico at 100 Hz",
+    "Stop when wheel data is older than 0.2 s",
+    "Use one start file for real and simulated mule"
+   ],
+   "pending": ["Wheel firmware on the Pico", "Obstacle check and Raspberry Pi setup"],
+   "tools": [
+    {"name": "twist_mux", "repo": "https://github.com/ros-teleop/twist_mux"},
+    {"name": "diff_drive_controller", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "controller_manager", "repo": "https://github.com/ros-controls/ros2_control"},
+    {"name": "rosbot_hardware_interfaces", "repo": "https://github.com/husarion/rosbot_ros"},
+    {"name": "joint_state_broadcaster", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "robot_state_publisher", "repo": "https://github.com/ros/robot_state_publisher"},
+    {"name": "xacro", "repo": "https://github.com/ros/xacro"},
+    {"name": "gz_ros2_control", "repo": "https://github.com/ros-controls/gz_ros2_control"},
+    {"name": "micro-ROS-Agent", "repo": "https://github.com/micro-ROS/micro-ROS-Agent"},
+    {"name": "husarion_ugv_ros", "repo": "https://github.com/husarion/husarion_ugv_ros"}
+   ]
+  },
+  {
+   "id": "mule.obstacle-stop",
+   "kind": "service",
+   "title": "Stop before hitting something",
+   "line": "Checks each speed command against the laser scan and slows or stops the mule.",
+   "todo": [
+    "Set a 5 cm stop zone, longer in front at speed",
+    "Stop if the laser scan is older than 0.3 s",
+    "Slow down 1 s before contact, reverse at creep speed",
+    "Pass the bench test before any floor run"
+   ],
+   "pending": ["Load test on the Raspberry Pi 4", "LiDAR calibration at close range"],
+   "tools": [
+    {"name": "nav2_collision_monitor", "repo": "https://github.com/ros-navigation/navigation2"},
+    {"name": "VelocityPolygon stop zone", "repo": "https://github.com/ros-navigation/navigation2"},
+    {"name": "Approach circle", "repo": "https://github.com/ros-navigation/navigation2"}
+   ]
+  },
+  {
+   "id": "mule.takes",
+   "kind": "input",
+   "title": "What commands it accepts",
+   "line": "One speed command topic, plus one service to stop and one to reset the stop.",
+   "todo": [
+    "Take all speed commands through one input",
+    "Ramp to a stop after 0.5 s without a command",
+    "Ignore commands while the stop is on",
+    "Add stop and reset, only the operator may reset"
+   ],
+   "tools": [
+    {"name": "geometry_msgs", "repo": "https://github.com/ros2/common_interfaces"},
+    {"name": "std_srvs", "repo": "https://github.com/ros2/common_interfaces"},
+    {"name": "husarion_ugv_ros", "repo": "https://github.com/husarion/husarion_ugv_ros"}
+   ]
+  },
+  {
+   "id": "mule.gives",
+   "kind": "output",
+   "title": "What it publishes",
+   "line": "Laser scan, odometry, transforms, wheel states, stop state and battery. No camera.",
+   "todo": [
+    "Publish laser scan at 10 Hz and odometry at 50 Hz",
+    "Publish wheel states, motion sensor and transforms",
+    "Publish stop state, its cause and battery voltage",
+    "Stamp every message with the time it was measured"
+   ],
+   "pending": ["Odometry and drive software", "Obstacle stop and red-button stop"],
+   "tools": [
+    {"name": "sensor_msgs", "repo": "https://github.com/ros2/common_interfaces"},
+    {"name": "Fast DDS", "repo": "https://github.com/eProsima/Fast-DDS"},
+    {"name": "diff_drive_controller", "repo": "https://github.com/ros-controls/ros2_controllers"}
+   ]
+  },
+  {
+   "id": "mule.own-stop",
+   "kind": "part",
+   "title": "Physical stop and command timeout",
+   "line": "Two red buttons cut motor power with no software. Silence also stops the wheels.",
+   "todo": [
+    "Wire both buttons in series into the contactor coil",
+    "Let the Pico sense which button was pressed",
+    "Keep the mule stopped until re-arm in the app",
+    "Test with the Pi off and measure stopping distance"
+   ],
+   "pending": ["Pico firmware with the brake"],
+   "tools": [{"name": "pico-examples ws2812", "repo": "https://github.com/raspberrypi/pico-examples"}]
+  }
+ ],
+ "arrows": [
+  {
+   "from": "mule.gives",
+   "to": "agent.snapshot",
+   "label": "state and sensor streams",
+   "kind": "data",
+   "how": "The gateway copies the robot's topics to the desktop bus under /mule_01/"
+  },
+  {
+   "from": "mule.gives",
+   "to": "agent.see",
+   "label": "fresh data after the action",
+   "kind": "data",
+   "how": "topics copied from domain 12 to the desktop bus under /mule_01/"
+  },
+  {
+   "from": "mule.takes",
+   "to": "mule.obstacle-stop",
+   "label": "passes the speed command to",
+   "kind": "main",
+   "how": "TwistStamped on the mule, 0.5 s timeout"
+  },
+  {"from": "mule.obstacle-stop", "to": "mule.stack", "label": "sends the safe speed to", "kind": "main", "how": "TwistStamped topic on the mule"},
+  {"from": "mule.stack", "to": "mule.firmware", "label": "sends four wheel speeds to", "kind": "main", "how": "_motors/cmd, 100 Hz, over USB serial"},
+  {
+   "from": "mule.firmware",
+   "to": "mule.stack",
+   "label": "returns wheel speeds to",
+   "kind": "loop",
+   "how": "_motors/feedback, 100 Hz, over USB serial"
+  },
+  {
+   "from": "mule.firmware",
+   "to": "mule.odometry",
+   "label": "sends gyro readings to",
+   "kind": "data",
+   "how": "_imu/data at 50 Hz, through ros2_control"
+  },
+  {"from": "mule.stack", "to": "mule.odometry", "label": "sends wheel odometry to", "kind": "data", "how": "Topic diff_drive_controller/odom, 50 Hz"},
+  {"from": "mule.computer", "to": "mule.stack", "label": "runs", "kind": "main", "how": "programs started at boot on the mule's Raspberry Pi 4"},
+  {"from": "mule.computer", "to": "mule.firmware", "label": "hosts over USB", "kind": "main", "how": "USB cable"},
+  {"from": "mule.odometry", "to": "mule.gives", "label": "publishes its estimate in", "kind": "data", "how": "/mule_01/odometry/filtered"},
+  {
+   "from": "mule.stack",
+   "to": "mule.gives",
+   "label": "publishes robot state in",
+   "kind": "data",
+   "how": "ROS 2 topics of the mule's own software, domain 12"
+  },
+  {
+   "from": "mule.obstacle-stop",
+   "to": "mule.gives",
+   "label": "reports why it stopped in",
+   "kind": "data",
+   "how": "a ROS 2 topic of the mule's own software, domain 12"
+  },
+  {
+   "from": "mule.takes",
+   "to": "mule.own-stop",
+   "label": "passes stop and reset to",
+   "kind": "stop",
+   "how": "hardware/e_stop_trigger and e_stop_reset"
+  },
+  {"from": "mule.firmware", "to": "mule.own-stop", "label": "reports silence and faults to", "kind": "stop", "how": "inside the Pico 2 firmware"},
+  {"from": "mule.own-stop", "to": "mule.gives", "label": "publishes the stop state in", "kind": "data", "how": "/mule_01/hardware/e_stop"},
+  {"from": "mule.gives", "to": "onboard.measure", "label": "sends streams to measure to", "kind": "data", "how": "Domain 12, read by the gateway"},
+  {
+   "from": "mule.gives",
+   "to": "perception.mule-pose",
+   "label": "sends scan and odometry to",
+   "kind": "data",
+   "how": "The gateway copies topics from domain 12 to the desktop bus, domain 42"
+  },
+  {
+   "from": "mule.computer",
+   "to": "composer.intake",
+   "label": "its code, from the team's Git host",
+   "kind": "main",
+   "how": "taken from the team's Git host, pinned to a commit; not copied off the robot"
+  },
+  {
+   "from": "mule.gives",
+   "to": "network.gateway",
+   "label": "streams its topics to",
+   "kind": "data",
+   "how": "domain 12, unicast UDP from port 10400, cap 2 Mbit/s"
+  },
+  {
+   "from": "mule.gives",
+   "to": "perception.streams",
+   "label": "sends scan and wheel odometry",
+   "kind": "data",
+   "how": "/mule_01/ topics: scan 10 Hz, odometry about 50 Hz, best effort"
+  },
+  {
+   "from": "mule.gives",
+   "to": "safety.says-cannot",
+   "label": "faults and sensor health",
+   "kind": "data",
+   "how": "/diagnostics and the stop state, copied by the gateway"
+  }
+ ]
+}

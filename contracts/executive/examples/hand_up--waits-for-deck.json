@@ -1,0 +1,7 @@
+{
+ "kind": "awaiting_grant",
+ "words": "I am ready to set the box down and wait for the deck.",
+ "tried": [],
+ "irreversible_next": true,
+ "resource": "mule_deck"
+}

@@ -1,0 +1,91 @@
+{
+ "area": "twin",
+ "blocks": [
+  {
+   "id": "twin.arena",
+   "kind": "step",
+   "title": "The arena in the simulation",
+   "line": "The room with walls, home base, one red box and five gray ones, in a new random order each time.",
+   "todo": [
+    "Build walls, home base, one red and five gray boxes",
+    "Keep 0.65 m between box centers, 0.5 m to walls",
+    "Keep all boxes in one drone view",
+    "Use a seed to get the same random room again"
+   ],
+   "tools": [{"name": "Gazebo with ros_gz", "repo": "https://github.com/gazebosim/ros_gz"}]
+  },
+  {
+   "id": "twin.mule",
+   "kind": "step",
+   "title": "The mule in the simulation",
+   "line": "A simulated mule that takes the same commands and sends the same data as the real one.",
+   "todo": ["Model the wheels, 2D LiDAR and deck from the CAD", "Use the same topics as the real mule", "Drive a square and stop for a wall"],
+   "pending": ["Arena in the simulation", "Final sizes from the mule CAD"],
+   "tools": [
+    {"name": "rosbot_ros", "repo": "https://github.com/husarion/rosbot_ros"},
+    {"name": "Gazebo with ros_gz", "repo": "https://github.com/gazebosim/ros_gz"},
+    {"name": "diff_drive_controller", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "gz_ros2_control", "repo": "https://github.com/ros-controls/gz_ros2_control"}
+   ]
+  },
+  {
+   "id": "twin.rover",
+   "kind": "step",
+   "title": "The rover with its arm in the simulation",
+   "line": "A simulated rover that drives to a box, picks it up and sets it on the mule.",
+   "todo": [
+    "Model wheels, 3D LiDAR, wrist camera, arm, gripper",
+    "Plan the arm with MoveIt 2",
+    "Drive to a box, pick it, set it on the mule",
+    "Reach five picks out of five"
+   ],
+   "pending": ["Arena in the simulation", "Mule in the simulation"],
+   "tools": [
+    {"name": "rosbot_ros", "repo": "https://github.com/husarion/rosbot_ros"},
+    {"name": "Gazebo with ros_gz", "repo": "https://github.com/gazebosim/ros_gz"},
+    {"name": "diff_drive_controller", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "gz_ros2_control", "repo": "https://github.com/ros-controls/gz_ros2_control"}
+   ]
+  },
+  {
+   "id": "twin.drone",
+   "kind": "step",
+   "title": "The drone in the simulation",
+   "line": "The real PX4 code flies a simulated drone with our size, weight and cameras.",
+   "todo": [
+    "Run PX4 on a laptop with a model of our drone",
+    "Add the depth camera and the down camera",
+    "Load our own PX4 settings at every start",
+    "Hold within 0.2 m, land five times out of five"
+   ],
+   "pending": ["Arena in the simulation", "PX4 settings file"],
+   "tools": [{"name": "Gazebo with ros_gz", "repo": "https://github.com/gazebosim/ros_gz"}, {"name": "PX4", "repo": "https://github.com/PX4/PX4-Autopilot"}]
+  },
+  {
+   "id": "twin.run",
+   "kind": "step",
+   "title": "One goal through the whole simulation",
+   "line": "One command starts all robots in the arena, and one typed goal brings the red box home.",
+   "todo": ["Start all three robots with one command", "Run the same programs as on the real robots", "Type one goal and bring the red box home"],
+   "pending": ["Simulated mule, rover and drone", "Gateways, agents, Executive and app"],
+   "tools": [
+    {"name": "rosbot_ros", "repo": "https://github.com/husarion/rosbot_ros"},
+    {"name": "Gazebo with ros_gz", "repo": "https://github.com/gazebosim/ros_gz"},
+    {"name": "diff_drive_controller", "repo": "https://github.com/ros-controls/ros2_controllers"},
+    {"name": "gz_ros2_control", "repo": "https://github.com/ros-controls/gz_ros2_control"},
+    {"name": "PX4", "repo": "https://github.com/PX4/PX4-Autopilot"}
+   ]
+  }
+ ],
+ "arrows": [
+  {"from": "twin.arena", "to": "twin.mule", "label": "room", "kind": "main"},
+  {"from": "twin.arena", "to": "twin.rover", "label": "room", "kind": "main"},
+  {"from": "twin.arena", "to": "twin.drone", "label": "room", "kind": "main"},
+  {"from": "twin.mule", "to": "twin.run", "label": "mule", "kind": "main"},
+  {"from": "twin.rover", "to": "twin.run", "label": "rover", "kind": "main"},
+  {"from": "twin.drone", "to": "twin.run", "label": "drone", "kind": "main"},
+  {"from": "twin.mule", "to": "network.gateway", "label": "the same topics as the real mule", "kind": "data"},
+  {"from": "twin.rover", "to": "network.gateway", "label": "the same topics as the real rover", "kind": "data"},
+  {"from": "twin.drone", "to": "network.drone-link", "label": "the same link as the real drone", "kind": "data"}
+ ]
+}

@@ -1,0 +1,139 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.approval/v1",
+ "title": "Decision on a plan",
+ "description": "A named person approves, rejects or sends back exactly the plan that was shown. \"allow\" sets which later changes need no new click; any other change asks again.",
+ "x-from": [
+  "app.mission"
+ ],
+ "x-to": [
+  "executive.approve"
+ ],
+ "x-carrier": "POST /api/exec/mission/approval",
+ "x-label": "decided",
+ "x-src": "07-executive/lead-answers.md:23",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "plan_version",
+  "digest",
+  "decision",
+  "operator_name"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.approval/v1"
+  },
+  "plan_version": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "The plan that was shown.",
+   "x-label": "decided",
+   "x-src": "07-executive/report.md:309"
+  },
+  "digest": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$",
+   "description": "Its digest. If it no longer fits, the answer is 409 and a new plan.",
+   "x-label": "decided",
+   "x-src": "07-executive/report.md:351"
+  },
+  "decision": {
+   "type": "string",
+   "enum": [
+    "approve",
+    "reject",
+    "edit"
+   ],
+   "description": "edit: plan again with the words below.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/C4-api-tests-run.md:72-73"
+  },
+  "operator_name": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 60,
+   "description": "Who decided. The Executive writes \"envelope\" in its log when code decided.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:46"
+  },
+  "allow": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "x-list": "executive:envelope_class"
+   },
+   "uniqueItems": true,
+   "description": "Changes that need no new click. The budgets are margins.",
+   "x-label": "decided",
+   "x-src": "07-executive/report.md:340-343"
+  },
+  "words": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 500,
+   "description": "What to change, or why it was rejected.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/C4-api-tests-run.md:71"
+  },
+  "watcher_name": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 60,
+   "description": "Who stands at the physical stop of the ground robots during this mission. Needed when a person approves: without a name the Executive refuses with wrong_state. An approval that code made (operator_name \"envelope\") has none.",
+   "x-label": "proposed",
+   "x-why": "The safety steps ask for the watcher's name before any motion, and no message of a mission carried it."
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "decision": {
+      "type": "string",
+      "enum": [
+       "approve"
+      ],
+      "description": "edit: plan again with the words below.",
+      "x-label": "draft",
+      "x-src": "07-executive/tracks/C4-api-tests-run.md:72-73"
+     }
+    },
+    "required": [
+     "decision"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "required": [
+     "allow"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "decision": {
+      "type": "string",
+      "enum": [
+       "edit"
+      ],
+      "description": "edit: plan again with the words below.",
+      "x-label": "draft",
+      "x-src": "07-executive/tracks/C4-api-tests-run.md:72-73"
+     }
+    },
+    "required": [
+     "decision"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "required": [
+     "words"
+    ]
+   }
+  }
+ ]
+}

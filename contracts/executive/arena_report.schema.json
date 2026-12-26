@@ -1,0 +1,173 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.arena_report/v1",
+ "title": "Floor layout report",
+ "description": "The result of the layout rules: once on the map before the drone flies, and again in the picture that ties red to a box. To shared perception goes only the outcome, as accept or refuse of that match.",
+ "x-from": [
+  "executive.arena"
+ ],
+ "x-to": [
+  "app.mission"
+ ],
+ "x-carrier": "GET /api/exec/state, field arena",
+ "x-label": "decided",
+ "x-src": [
+  "07-executive/report.md:828",
+  "07-executive/lead-answers.md:203-204"
+ ],
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "mission_id",
+  "made_at",
+  "tested_in",
+  "rules_id",
+  "verdict",
+  "rules",
+  "observation_ids"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.arena_report/v1"
+  },
+  "mission_id": {
+   "type": "string",
+   "pattern": "^m[0-9]+$",
+   "description": "The mission.",
+   "x-label": "draft",
+   "x-src": "07-executive/report.md:826"
+  },
+  "made_at": {
+   "type": "number",
+   "minimum": 1600000000,
+   "description": "When it was tested.",
+   "x-label": "proposed",
+   "x-why": "The routes name no time field; a reader needs it to tell an old message from a new one."
+  },
+  "tested_in": {
+   "type": "string",
+   "enum": [
+    "map",
+    "picture"
+   ],
+   "description": "On the map, or in the drone's picture.",
+   "x-label": "decided",
+   "x-src": "07-executive/lead-answers.md:203-204"
+  },
+  "rules_id": {
+   "type": "string",
+   "pattern": "^arena-rules@[0-9]+$",
+   "description": "The rules it was tested against.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:60"
+  },
+  "verdict": {
+   "type": "string",
+   "x-list": "executive:verdict",
+   "description": "proved only when every rule is proved.",
+   "x-label": "decided",
+   "x-src": "07-executive/report.md:756"
+  },
+  "rules": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "rule",
+     "verdict"
+    ],
+    "properties": {
+     "rule": {
+      "type": "string",
+      "x-list": "executive:arena_rule",
+      "description": "The rule.",
+      "x-label": "decided",
+      "x-src": [
+       "07-executive/report.md:828",
+       "07-executive/lead-answers.md:203-204"
+      ]
+     },
+     "verdict": {
+      "type": "string",
+      "x-list": "executive:verdict",
+      "description": "Its result.",
+      "x-label": "decided",
+      "x-src": "07-executive/report.md:756"
+     },
+     "value": {
+      "type": "number",
+      "description": "What was measured, in the unit of the rule's margin.",
+      "x-label": "draft",
+      "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:314"
+     },
+     "about": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^(\\{[a-z_]+\\}|M-[a-z-]+|[a-z]+-[0-9]{2}(/[a-z_]+)?|[a-z][a-z0-9_]*(\\.[a-z0-9_]+)?|arena-rules@[0-9]+)$"
+      },
+      "description": "The boxes or robots that break it.",
+      "x-label": "draft",
+      "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:321"
+     },
+     "words": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "What a person should do.",
+      "x-label": "draft",
+      "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:321"
+     }
+    },
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "verdict": {
+         "type": "string",
+         "enum": [
+          "failed",
+          "unproven"
+         ],
+         "description": "Its result.",
+         "x-label": "decided",
+         "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:28"
+        }
+       },
+       "required": [
+        "verdict"
+       ],
+       "x-note": "A rule, not new fields."
+      },
+      "then": {
+       "required": [
+        "words"
+       ]
+      }
+     }
+    ]
+   },
+   "minItems": 7,
+   "maxItems": 7,
+   "description": "One line for each of the seven rules.",
+   "x-label": "decided",
+   "x-src": [
+    "07-executive/report.md:828",
+    "07-executive/lead-answers.md:203-204"
+   ]
+  },
+  "observation_ids": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^o[0-9]+$"
+   },
+   "minItems": 1,
+   "description": "What it rests on.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:321"
+  }
+ }
+}

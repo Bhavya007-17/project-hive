@@ -1,0 +1,6 @@
+{
+ "schema": "hive.exec_refusal/v1",
+ "refusal": "plan_changed",
+ "words": "The rover got a new package after this plan was shown.",
+ "plan_version": 4
+}

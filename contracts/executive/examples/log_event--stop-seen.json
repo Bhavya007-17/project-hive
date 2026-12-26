@@ -1,0 +1,10 @@
+{
+ "schema": "hive.log_event/v1",
+ "mission_id": "m12",
+ "seq": 98,
+ "at": 1797600930,
+ "event": "stop_seen",
+ "words": "mule-01 is stopped by STOP ALL.",
+ "cause": "stop_all",
+ "robot_id": "mule-01"
+}

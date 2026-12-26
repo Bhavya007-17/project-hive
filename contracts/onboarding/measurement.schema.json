@@ -1,0 +1,76 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.measurement/v1",
+ "title": "One measured value",
+ "description": "A value from a live test, on its way into the package. There it becomes one more source of the fact or limit.",
+ "x-from": [
+  "onboard.measure"
+ ],
+ "x-to": [
+  "onboard.tighten",
+  "composer.manifest"
+ ],
+ "x-carrier": "inside hive.test_result/v1 and hive.calibration/v1",
+ "x-label": "decided",
+ "x-src": "04-composer/report.md:1481",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "about",
+  "value",
+  "test_id",
+  "source",
+  "rests_on"
+ ],
+ "properties": {
+  "about": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9_.]*$",
+   "description": "The fact or limit it gives a value to.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1479"
+  },
+  "value": {
+   "type": [
+    "number",
+    "string",
+    "boolean",
+    "array"
+   ],
+   "description": "In the same form as in the package.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/tracks/X3-calibration-runner.md:198"
+  },
+  "unit": {
+   "type": "string",
+   "minLength": 1,
+   "description": "SI unit, from the list of the package. Left out for a word.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/tracks/X3-calibration-runner.md:198"
+  },
+  "test_id": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9_.]*$",
+   "description": "The test, by its name in the plan.",
+   "x-label": "proposed",
+   "x-why": "The research numbers the work items; a name reads better in an address."
+  },
+  "source": {
+   "$ref": "/hive.source/v1",
+   "description": "Kind \"observed_live\" or \"measured\", with run, time, observer and fit error.",
+   "x-label": "decided",
+   "x-src": "04-composer/report.md:1481"
+  },
+  "rests_on": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^[a-z][a-z0-9_.]*$"
+   },
+   "uniqueItems": true,
+   "description": "Facts it would be wrong without. If one goes stale, this value goes too.",
+   "x-label": "draft",
+   "x-src": "08-hive-app/tracks/X3-calibration-runner.md:151"
+  }
+ }
+}

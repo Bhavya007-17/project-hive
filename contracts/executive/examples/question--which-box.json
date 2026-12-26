@@ -1,0 +1,10 @@
+{
+ "schema": "hive.question/v1",
+ "question_id": "q-51",
+ "round": 1,
+ "words": "Which box should come to home base?",
+ "choices": [
+  "The red box",
+  "Any gray box"
+ ]
+}

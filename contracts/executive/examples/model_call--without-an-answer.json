@@ -1,0 +1,14 @@
+{
+ "schema": "hive.model_call/v1",
+ "call_id": "executive.c2",
+ "job": "planner",
+ "model_id": "example-model",
+ "endpoint": "https://llm-api.arc.vt.edu/api/v1",
+ "prompt_version": "prompt@1",
+ "sent_at": 1798113661.9,
+ "ended_at": 1798113841.9,
+ "saw": {
+  "text": "GOAL: Bring the red box home."
+ },
+ "result": "quiet"
+}

@@ -1,0 +1,316 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.model_call/v1",
+ "title": "Call to a model",
+ "description": "One question to an AI model and its answer, written down by the program that asked. The app shows it as \"what the model saw\", live and in a replay. Nothing else in Hive acts on it.",
+ "x-from": [
+  "agent.journal",
+  "executive.log"
+ ],
+ "x-to": [
+  "app.live",
+  "app.replay"
+ ],
+ "x-carrier": "one line in calls/<caller>.jsonl in the mission folder, with the pictures beside it in calls/pictures/",
+ "x-label": "proposed",
+ "x-why": "The drawer is a decided part of the app (08-hive-app/report.md:855) and needs this record (08-hive-app/report.md:995); no source writes its form.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "call_id",
+  "job",
+  "model_id",
+  "endpoint",
+  "prompt_version",
+  "sent_at",
+  "ended_at",
+  "saw",
+  "result"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.model_call/v1"
+  },
+  "call_id": {
+   "type": "string",
+   "pattern": "^(executive|perception|[a-z]+-[0-9]{2})\\.c[0-9]+$",
+   "description": "Who asked, and the number of the call. Never used twice in a mission.",
+   "x-label": "proposed",
+   "x-why": "A replay and a report must be able to point at one call."
+  },
+  "job": {
+   "type": "string",
+   "x-list": "executive:model_job",
+   "description": "The job it was asked for.",
+   "x-label": "decided",
+   "x-src": "08-hive-app/report.md:557"
+  },
+  "attempt_id": {
+   "type": "string",
+   "pattern": "^m[0-9]+\\.r[0-9]+\\.t[0-9]+\\.a[0-9]+$",
+   "description": "The try at a task it belongs to. The planner has none.",
+   "x-label": "draft",
+   "x-src": "06-instance-agent/tracks/T13-runtime.md:132"
+  },
+  "step": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "Number of the agent's step in this try.",
+   "x-label": "draft",
+   "x-src": "06-instance-agent/tracks/T13-runtime.md:134"
+  },
+  "vote": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 3,
+   "description": "Which of the three answers at a grasp, a release, a placing or a done claim. All three must agree.",
+   "x-label": "decided",
+   "x-src": "06-instance-agent/report.md:34"
+  },
+  "model_id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 120,
+   "description": "Exact name of the model that was asked for.",
+   "x-label": "decided",
+   "x-src": "08-hive-app/report.md:562"
+  },
+  "model_ran": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 120,
+   "description": "Name of the model that the service says it ran.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/C2-planner-llm.md:205"
+  },
+  "endpoint": {
+   "type": "string",
+   "pattern": "^https?://[^ ]+$",
+   "maxLength": 200,
+   "description": "Base address of the service, as in the slot.",
+   "x-label": "decided",
+   "x-src": "08-hive-app/report.md:562"
+  },
+  "thinking": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 30,
+   "description": "Thinking level that was asked for.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/C2-planner-llm.md:226"
+  },
+  "prompt_version": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 80,
+   "description": "Version of the fixed text in front of the question. That text is kept once and not in every call.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/C2-planner-llm.md:204"
+  },
+  "sent_at": {
+   "type": "number",
+   "minimum": 1600000000,
+   "description": "When the question left.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/C2-planner-llm.md:205"
+  },
+  "ended_at": {
+   "type": "number",
+   "minimum": 1600000000,
+   "description": "When the answer was complete, or when Hive stopped waiting.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/C2-planner-llm.md:205"
+  },
+  "tokens_in": {
+   "type": "integer",
+   "minimum": 0,
+   "description": "Tokens read, as the service counts them.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/C2-planner-llm.md:205"
+  },
+  "tokens_out": {
+   "type": "integer",
+   "minimum": 0,
+   "description": "Tokens written, thinking included.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/C2-planner-llm.md:205"
+  },
+  "tokens_thinking": {
+   "type": "integer",
+   "minimum": 0,
+   "description": "How many of the written tokens were thinking, when the service says so.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/C2-planner-llm.md:226"
+  },
+  "cost_usd": {
+   "type": "number",
+   "minimum": 0,
+   "description": "What the call cost. Left out when it is free or the service does not say.",
+   "x-label": "proposed",
+   "x-why": "The done judge draws on a monthly limit, so its cost must be seen."
+  },
+  "saw": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "text"
+   ],
+   "description": "What the model got after the fixed text: the snapshot, or the question.",
+   "properties": {
+    "text": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 80000,
+     "description": "The words, exactly as they were sent. Of a longer text only the end is kept, because the newest question stands there. \"(no text)\" when there were none.",
+     "x-label": "decided",
+     "x-src": "08-hive-app/tracks/N8-app-needs.md:82"
+    },
+    "pictures": {
+     "type": "array",
+     "maxItems": 8,
+     "description": "The pictures, exactly as they were sent: camera pictures and drawings of the LiDAR scan.",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "path"
+      ],
+      "properties": {
+       "path": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_][A-Za-z0-9_./-]*$",
+        "description": "Path inside the mission folder.",
+        "x-label": "proposed",
+        "x-why": "The model sees a smaller copy, so the kept picture of the observation is not the same."
+       },
+       "observation_id": {
+        "type": "string",
+        "pattern": "^o[0-9]+$",
+        "description": "The stored observation it was made from, when there is one.",
+        "x-label": "proposed",
+        "x-why": "A camera picture that is also a stored observation can be found in both places."
+       }
+      }
+     },
+     "x-label": "decided",
+     "x-src": "08-hive-app/tracks/N8-app-needs.md:82"
+    }
+   },
+   "x-label": "decided",
+   "x-src": "08-hive-app/report.md:855"
+  },
+  "result": {
+   "type": "string",
+   "x-list": "executive:call_result",
+   "description": "How it ended.",
+   "x-label": "proposed",
+   "x-why": "A call can end in more ways than an answer."
+  },
+  "answer": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 80000,
+   "description": "The answer as it came, before any check: the chosen action or the plan as JSON, or a sentence. \"(no text)\" when it was empty.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/C2-planner-llm.md:204"
+  },
+  "reason": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 2000,
+   "description": "Why, in the model's own words, when it gave a reason.",
+   "x-label": "proposed",
+   "x-why": "The chart has the agent write down the reason with each choice."
+  },
+  "yes_score": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1,
+   "description": "Only for the veto: the model's number for yes.",
+   "x-label": "draft",
+   "x-src": "06-instance-agent/tracks/T46-arc-api-loop-fit.md:74"
+  },
+  "no_below": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1,
+   "description": "Only for the veto: under this number it is a no.",
+   "x-label": "draft",
+   "x-src": "06-instance-agent/tracks/T46-arc-api-loop-fit.md:74"
+  },
+  "yes_from": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1,
+   "description": "Only for the veto: from this number on there is no objection. Between the two it is unsure, and the agent looks again.",
+   "x-label": "draft",
+   "x-src": "06-instance-agent/tracks/T46-arc-api-loop-fit.md:74"
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "result": {
+      "enum": [
+       "answered",
+       "unreadable"
+      ],
+      "description": "Something came back.",
+      "x-label": "proposed",
+      "x-why": "As above."
+     },
+     "job": {
+      "not": {
+       "const": "veto"
+      },
+      "description": "Any job but the veto.",
+      "x-label": "decided",
+      "x-src": "08-hive-app/report.md:558"
+     }
+    },
+    "required": [
+     "result",
+     "job"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "required": [
+     "answer"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "result": {
+      "const": "answered",
+      "description": "It answered.",
+      "x-label": "proposed",
+      "x-why": "As above."
+     },
+     "job": {
+      "const": "veto",
+      "description": "The yes-or-no check.",
+      "x-label": "decided",
+      "x-src": "08-hive-app/report.md:558"
+     }
+    },
+    "required": [
+     "result",
+     "job"
+    ],
+    "x-note": "A rule, not new fields."
+   },
+   "then": {
+    "required": [
+     "yes_score",
+     "no_below",
+     "yes_from"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,64 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.question/v1",
+ "title": "Clarifying question",
+ "description": "One question about the goal, before there is a plan.",
+ "x-from": [
+  "executive.clarify"
+ ],
+ "x-to": [
+  "app.mission"
+ ],
+ "x-carrier": "GET /api/exec/state, field question",
+ "x-label": "draft",
+ "x-src": "07-executive/tracks/R1-llm-mission-planning.md:48",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "question_id",
+  "round",
+  "words",
+  "choices"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.question/v1"
+  },
+  "question_id": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9_-]{4,64}$",
+   "description": "The answer names it.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/C4-api-tests-run.md:67"
+  },
+  "round": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 3,
+   "description": "After the third question without a clear goal, the mission ends.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/R1-llm-mission-planning.md:48"
+  },
+  "words": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 300,
+   "description": "The question.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/C4-api-tests-run.md:67"
+  },
+  "choices": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 80
+   },
+   "maxItems": 4,
+   "description": "Up to four choices to click. Empty: type an answer.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/R1-llm-mission-planning.md:48"
+  }
+ }
+}

@@ -1,0 +1,4 @@
+{
+ "schema": "hive.composer_refusal/v1",
+ "code": "stale_hash"
+}

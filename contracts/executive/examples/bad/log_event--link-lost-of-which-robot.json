@@ -1,0 +1,9 @@
+{
+ "schema": "hive.log_event/v1",
+ "mission_id": "m12",
+ "seq": 98,
+ "at": 1797600930,
+ "event": "suspended",
+ "words": "A link is lost.",
+ "cause": "link_lost"
+}

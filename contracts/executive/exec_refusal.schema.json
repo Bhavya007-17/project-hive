@@ -1,0 +1,49 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://hive.local/hive.exec_refusal/v1",
+ "title": "Refusal by the Executive",
+ "description": "The answer with HTTP 409 when the Executive cannot do what the app or the Composer asks.",
+ "x-from": [
+  "executive.approve"
+ ],
+ "x-to": [
+  "app.mission"
+ ],
+ "x-carrier": "answer 409 of the /api/exec routes",
+ "x-label": "proposed",
+ "x-why": "The drafts give only the number 409; the app must say why.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "refusal",
+  "words"
+ ],
+ "properties": {
+  "schema": {
+   "const": "hive.exec_refusal/v1"
+  },
+  "refusal": {
+   "type": "string",
+   "x-list": "executive:refusal",
+   "description": "The reason as a word.",
+   "x-label": "proposed",
+   "x-why": "See the description of this message."
+  },
+  "words": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 300,
+   "description": "One plain sentence.",
+   "x-label": "decided",
+   "x-src": "CLAUDE.md, the idea: Safety"
+  },
+  "plan_version": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "The plan that is valid now, when the plan changed.",
+   "x-label": "draft",
+   "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:272"
+  }
+ }
+}

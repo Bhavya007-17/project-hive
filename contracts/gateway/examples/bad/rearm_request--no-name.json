@@ -1,0 +1,6 @@
+{
+ "schema": "hive.rearm_request/v1",
+ "rearm_id": "rearm-0192c4",
+ "latch_epoch": 12,
+ "looked_at_robot": true
+}

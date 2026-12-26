@@ -1,0 +1,9 @@
+{
+ "schema": "hive.view_request/v1",
+ "request_id": "view-3c1a",
+ "operator_name": "Sam",
+ "target": "mule-01/deck",
+ "robot_id": "rover-01",
+ "live": true,
+ "seconds": 30
+}

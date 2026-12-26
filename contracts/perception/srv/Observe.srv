@@ -1,0 +1,12 @@
+# A registered filter hands in what it found. Shared perception checks each record and is the only one that writes the log.
+# Each one a hive.observation/v1 as JSON text, without observation_id and stored_at.
+string[] observations
+---
+# Head of the answer. ok when at least the call itself was readable.
+Answer answer
+# Same order. The new id, or empty when the record was refused.
+string[] observation_ids
+# Same order. List perception:answer_code.
+string[] codes
+# Same order. Why it was refused, or empty.
+string[] sentences

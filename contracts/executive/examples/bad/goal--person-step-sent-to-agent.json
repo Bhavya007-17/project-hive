@@ -1,0 +1,85 @@
+{
+ "schema": "hive.goal/v1",
+ "attempt_id": "m12.r3.t8.a1",
+ "handoff_id": "h1",
+ "robot_id": "rover-01",
+ "kind": "person",
+ "words": "Grip box_17 and hold it. The mule waits beside you.",
+ "mission_epoch": 1,
+ "targets": {
+  "objects": [
+   "box_17"
+  ],
+  "parts": [
+   "rover-01/gripper"
+  ]
+ },
+ "pre": [
+  {
+   "pred": "refound",
+   "args": [
+    "box_17",
+    "rover-01"
+   ],
+   "fresh": {
+    "after": "goal_sent",
+    "max_age": "M-age-relation"
+   },
+   "prover": "self"
+  }
+ ],
+ "hold": [
+  {
+   "pred": "still",
+   "args": [
+    "mule-01"
+   ],
+   "fresh": {
+    "after": "goal_sent",
+    "max_age": "M-age-telemetry"
+   },
+   "prover": "executive"
+  }
+ ],
+ "success": [
+  {
+   "pred": "held_by",
+   "args": [
+    "box_17",
+    "rover-01/gripper"
+   ],
+   "fresh": {
+    "after": "grasp_end",
+    "max_age": "M-age-relation"
+   },
+   "prover": "self"
+  },
+  {
+   "pred": "empty",
+   "args": [
+    "box_17.last_spot"
+   ],
+   "fresh": {
+    "after": "grasp_end",
+    "max_age": "M-age-relation"
+   },
+   "prover": "self"
+  }
+ ],
+ "skills_allowed": [
+  "pick",
+  "move_arm",
+  "arm_step",
+  "hold"
+ ],
+ "needs": [
+  "motion",
+  "mule_deck"
+ ],
+ "slow_after_s": 180,
+ "versions": {
+  "package_hash": "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+  "margins_version": "margins@4",
+  "digest": "e91a4ba763802508826be3d19db511feccf4551274e66ac49f0108b9febc64eb"
+ }
+}

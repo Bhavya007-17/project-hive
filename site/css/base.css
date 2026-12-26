@@ -1,0 +1,85 @@
+@font-face { font-family: B612; src: url(../fonts/b612-regular.woff2) format('woff2'); font-weight: 400; font-display: swap }
+@font-face { font-family: B612; src: url(../fonts/b612-bold.woff2) format('woff2'); font-weight: 700; font-display: swap }
+
+/* White paper and one ink. Every other color means a state. */
+:root {
+  --page: #fff; --wash: #f0f2f2; --line: #d5dada; --ink: #1d2324; --ash: #5a6466;
+  --done: #1a7a43; --assigned: #f0a12b; --left: #c5352b; --left-tint: #fdf0ee;
+  --edge: clamp(16px, 4vw, 48px);
+  --side: max(var(--edge), calc(50vw - 700px + var(--edge)));
+  color-scheme: light;
+}
+* { box-sizing: border-box }
+html { -webkit-text-size-adjust: 100% }
+body { margin: 0; background: var(--page); color: var(--ink); font: 400 15px/1.55 B612, Verdana, sans-serif; min-height: 100vh; display: flex; flex-direction: column }
+main { flex: 1; outline: none }
+h1, h2, h3, h4 { line-height: 1.2; margin: 0; text-wrap: balance }
+h1 { font-size: clamp(30px, 4vw, 42px); letter-spacing: -.01em }
+h2 { font-size: 22px }
+h3 { font-size: 16px }
+h4 { font-size: 15px }
+p { margin: 0 0 1em; max-width: 66ch }
+ul, ol { margin: 0; padding: 0; list-style: none }
+a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px }
+a:hover { text-decoration-thickness: 2px }
+code { font-family: ui-monospace, Consolas, monospace; font-size: .92em; overflow-wrap: anywhere }
+button, input { font: inherit; color: inherit }
+button { cursor: pointer; text-align: left; border: 0; background: none; padding: 0 }
+small { font-size: 13px; color: var(--ash) }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px }
+table { border-collapse: collapse; width: 100% }
+th, td { text-align: left; vertical-align: top; padding: 7px 16px 7px 0; border-top: 1px solid var(--line); font-weight: 400 }
+summary { cursor: pointer; font-weight: 700 }
+fieldset { border: 0; padding: 0; margin: 0 }
+.hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+
+.skip { position: absolute; left: 8px; top: -60px; z-index: 9; padding: 8px 14px; background: var(--ink); color: var(--page) }
+.skip:focus { top: 8px }
+.wait { padding: 48px var(--edge) }
+.bar { display: flex; align-items: stretch; gap: 32px; padding: 0 var(--side); border-bottom: 1px solid var(--line) }
+.bar .name { font-weight: 700; text-decoration: none; padding: 15px 0; white-space: nowrap }
+.bar nav { display: flex; overflow-x: auto; scrollbar-width: none; margin-left: auto }
+.bar nav a { padding: 15px 14px 11px; text-decoration: none; white-space: nowrap; border-bottom: 4px solid transparent }
+.bar nav a:hover { border-color: var(--line) }
+.bar nav a[aria-current] { border-color: var(--ink); font-weight: 700 }
+.bar a:focus-visible { outline-offset: -4px }
+.foot { padding: 24px var(--side); color: var(--ash); font-size: 13px; border-top: 1px solid var(--line) }
+.foot p { margin: 0 }
+
+.page { max-width: 1400px; margin: 0 auto; padding: clamp(28px, 4vw, 48px) var(--edge) 80px }
+.intro, .title { margin-bottom: 32px }
+.title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px 40px }
+.lead { font-size: 18px; margin: 10px 0 0 }
+.back { display: inline-block; margin-bottom: 20px }
+.scroll { overflow-x: auto }
+.row, .legend { display: flex; flex-wrap: wrap; gap: 6px 22px }
+
+.mark { width: 16px; height: 16px; flex: none; vertical-align: -3px }
+.mark .ring { fill: var(--page); stroke: currentColor; stroke-width: 2.4 }
+.mark.done { color: var(--done) } .mark.assigned { color: var(--assigned) } .mark.left { color: var(--left) }
+.mark.done .ring, .mark .half { fill: currentColor }
+.mark .tick { fill: none; stroke: #fff; stroke-width: 2.2 }
+.state { display: inline-flex; align-items: center; gap: 7px }
+.share { display: flex; height: 24px; gap: 2px; border-radius: 4px; overflow: hidden }
+.share span { min-width: 4px; padding: 0 8px; font-size: 13px; line-height: 24px; font-weight: 700; color: #fff; overflow: hidden }
+.share .done { background: var(--done) } .share .assigned { background: var(--assigned); color: var(--ink) } .share .left { background: var(--left) }
+
+/* Points of a list, and the main sizes. */
+.bullets { max-width: 62ch } .bullets li { position: relative; margin: 8px 0; padding-left: 20px } .bullets li::before { content: ''; position: absolute; left: 3px; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: currentColor }
+.sizes { max-width: 760px; margin-top: 8px; overflow-wrap: anywhere } .sizes th { width: 40% } .sizes caption { text-align: left; font-weight: 700; padding: 14px 0 6px } .sizes td { padding-right: 0 }
+.doubt { margin-left: 10px; padding: 1px 7px; border-radius: 4px; background: var(--wash); color: var(--ash); font-size: 13px; white-space: nowrap }
+
+/* A sheet over the page for one line or one part. */
+.sheet { width: min(860px, 100vw - 24px); max-height: min(88vh, 900px); padding: 0; border: 0; border-radius: 8px; color: inherit; overflow: hidden }
+.sheet[open] { display: flex; flex-direction: column }
+.sheet::backdrop { background: #1d2324a6 }
+.sheet > header { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 18px 26px; border-bottom: 1px solid var(--line) }
+.sheet > header button { padding: 6px 14px; border-radius: 4px; background: var(--wash) } .sheet > header button:hover { background: var(--line) }
+.inside { overflow-y: auto; padding: 22px 26px 30px } .inside h3 { margin-top: 22px } .inside > h3:first-child { margin-top: 0 } .inside h4 { margin-top: 16px } .inside .more { margin-top: 24px } .inside .more p, .inside .after { margin: 14px 0 0 }
+
+@media (max-width: 760px) {
+  .bar { flex-direction: column; gap: 0; padding: 0 }
+  .bar .name { padding: 12px var(--edge) 0 }
+  .bar nav { margin: 0; padding: 0 calc(var(--edge) - 14px) } .bar nav a { padding-block: 10px 7px }
+  .sheet > header, .inside { padding-inline: 18px }
+}

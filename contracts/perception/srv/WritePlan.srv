@@ -1,0 +1,10 @@
+# The Executive writes, changes or ends plans and expected results. Stored apart from the facts.
+# New plans, or known ids with a new state.
+Plan[] plans
+# What should be seen after an action.
+ExpectedResult[] expected
+---
+# Head of the answer. When it is not ok, nothing of this call was stored.
+Answer answer
+# Plan id that already claims the spot, when code is spot_taken.
+string taken_by

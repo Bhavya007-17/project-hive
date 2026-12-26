@@ -1,0 +1,1113 @@
+[
+ {
+  "name": "/rover_01/diff_drive_controller/odom",
+  "kind": "topic",
+  "type": "nav_msgs/msg/Odometry",
+  "bus": "11 > 42",
+  "what": "Position and speed from the wheels. Its age is the age of the link.",
+  "direction": "robot to desktop",
+  "rate_hz": 50,
+  "qos": "best effort, keep last 1",
+  "readers": [
+   "the gateway: link age and speed",
+   "recorder"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "draft",
+  "src": "01-hardware/sections/32-drive-and-mule.md:498-506"
+ },
+ {
+  "name": "/rover_01/odometry/filtered",
+  "kind": "topic",
+  "type": "nav_msgs/msg/Odometry",
+  "bus": "11 > 42",
+  "what": "Wheels and motion sensor together.",
+  "direction": "robot to desktop",
+  "rate_hz": 50,
+  "qos": "best effort, keep last 1",
+  "readers": [
+   "shared perception",
+   "Nav2",
+   "the robot's agent"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "draft",
+  "src": "01-hardware/sections/32-drive-and-mule.md:498-506"
+ },
+ {
+  "name": "/rover_01/tf",
+  "kind": "topic",
+  "type": "tf2_msgs/msg/TFMessage",
+  "bus": "11 > 42",
+  "what": "Moving frames. The gateway adds the robot's prefix if it is missing.",
+  "direction": "robot to desktop",
+  "rate_hz": 50,
+  "qos": "reliable, keep last 100",
+  "readers": [
+   "shared perception",
+   "Nav2"
+  ],
+  "label": "decided",
+  "src": "00-network/report.md:248"
+ },
+ {
+  "name": "/rover_01/tf_static",
+  "kind": "topic",
+  "type": "tf2_msgs/msg/TFMessage",
+  "bus": "11 > 42",
+  "what": "Fixed frames.",
+  "direction": "robot to desktop",
+  "qos": "reliable, transient local, keep last 1",
+  "readers": [
+   "shared perception",
+   "Nav2"
+  ],
+  "label": "decided",
+  "src": "00-network/report.md:755"
+ },
+ {
+  "name": "/rover_01/robot_description",
+  "kind": "topic",
+  "type": "std_msgs/msg/String",
+  "bus": "11 > 42",
+  "what": "The robot's description (URDF).",
+  "direction": "robot to desktop",
+  "qos": "reliable, transient local, keep last 1",
+  "readers": [
+   "Composer"
+  ],
+  "label": "decided",
+  "src": "00-network/report.md:755"
+ },
+ {
+  "name": "/rover_01/joint_states",
+  "kind": "topic",
+  "type": "sensor_msgs/msg/JointState",
+  "bus": "11 > 42",
+  "what": "Wheels, arm joints and gripper, with effort.",
+  "direction": "robot to desktop",
+  "rate_hz": 50,
+  "qos": "best effort, keep last 1",
+  "readers": [
+   "the robot's agent",
+   "recorder"
+  ],
+  "label": "draft",
+  "src": "00-network/report.md:1010"
+ },
+ {
+  "name": "/rover_01/hardware/e_stop",
+  "kind": "topic",
+  "type": "std_msgs/msg/Bool",
+  "bus": "11 > 42",
+  "what": "True: the robot's own stop is locked. It becomes the field e_stop of the feed.",
+  "direction": "robot to desktop",
+  "rate_hz": 50,
+  "qos": "best effort, keep last 1",
+  "readers": [
+   "the gateway: e_stop"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "draft",
+  "src": "02-safety/sections/31-stack-rules.md:157"
+ },
+ {
+  "name": "/rover_01/base/state",
+  "kind": "topic",
+  "type": "diagnostic_msgs/msg/DiagnosticStatus",
+  "bus": "11 > 42",
+  "what": "State of the motor board and why it stopped.",
+  "direction": "robot to desktop",
+  "rate_hz": 50,
+  "qos": "best effort, keep last 1",
+  "readers": [
+   "the gateway: cause and faults"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "proposed",
+  "why": "The drafts name the topic but no type. A standard type needs no Hive package on the robot."
+ },
+ {
+  "name": "/rover_01/collision_monitor_state",
+  "kind": "topic",
+  "type": "nav2_msgs/msg/CollisionMonitorState",
+  "bus": "11 > 42",
+  "what": "The robot's own obstacle stop slowed or stopped it. Sent on a change.",
+  "direction": "robot to desktop",
+  "qos": "reliable, keep last 10",
+  "readers": [
+   "the robot's agent",
+   "app"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "draft",
+  "src": "02-safety/sections/32-stops-and-asks.md:376"
+ },
+ {
+  "name": "/rover_01/battery/battery_status",
+  "kind": "topic",
+  "type": "sensor_msgs/msg/BatteryState",
+  "bus": "11 > 42",
+  "what": "Battery voltage from the motor board.",
+  "direction": "robot to desktop",
+  "rate_hz": 1,
+  "qos": "best effort, keep last 1",
+  "readers": [
+   "the gateway: battery_v"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "proposed",
+  "why": "Name and type of the Husarion pattern that the drafts follow (https://raw.githubusercontent.com/husarion/husarion_ugv_ros/ros2/ROS_API.md)."
+ },
+ {
+  "name": "/rover_01/diagnostics",
+  "kind": "topic",
+  "type": "diagnostic_msgs/msg/DiagnosticArray",
+  "bus": "11 > 42",
+  "what": "Health of each driver. On the robot it is /diagnostics.",
+  "direction": "robot to desktop",
+  "rate_hz": 1,
+  "qos": "reliable, keep last 10",
+  "readers": [
+   "the gateway: faults",
+   "the robot's agent"
+  ],
+  "label": "draft",
+  "src": "02-safety/sections/32-stops-and-asks.md:408-411"
+ },
+ {
+  "name": "/rover_01/autonomous/cmd_vel",
+  "kind": "topic",
+  "type": "geometry_msgs/msg/TwistStamped",
+  "bus": "11",
+  "what": "The only motion command to the wheels. Zeros while latched.",
+  "direction": "desktop to robot",
+  "rate_hz": 20,
+  "qos": "reliable, keep last 1",
+  "readers": [
+   "the robot's own mux"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "decided",
+  "src": "00-network/report.md:1151"
+ },
+ {
+  "name": "/rover_01/hardware/e_stop_trigger",
+  "kind": "service",
+  "type": "std_srvs/srv/Trigger",
+  "bus": "11",
+  "what": "Close the robot's own stop. Only the gateway calls it.",
+  "direction": "desktop to robot",
+  "readers": [
+   "the robot"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "decided",
+  "src": "00-network/report.md:1097"
+ },
+ {
+  "name": "/rover_01/hardware/e_stop_reset",
+  "kind": "service",
+  "type": "std_srvs/srv/Trigger",
+  "bus": "11",
+  "what": "Open it again, only during a re-arm.",
+  "direction": "desktop to robot",
+  "readers": [
+   "the robot"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "decided",
+  "src": "00-network/report.md:1135"
+ },
+ {
+  "name": "/rover_01/<node>/get_parameters",
+  "kind": "service",
+  "type": "rcl_interfaces/srv/GetParameters",
+  "bus": "11",
+  "what": "Clock check: about 10 empty calls every 5 s, and the read at join.",
+  "direction": "desktop to robot",
+  "rate_hz": 2,
+  "readers": [
+   "the robot"
+  ],
+  "label": "decided",
+  "src": "00-network/report.md:1395-1420"
+ },
+ {
+  "name": "/hive/rover_01/cmd_vel_manual",
+  "kind": "topic",
+  "type": "geometry_msgs/msg/TwistStamped",
+  "bus": "42",
+  "what": "Wanted speed from a person's hand-drive button; the gateway writes it. Drops out after 0.5 s of silence.",
+  "direction": "desktop only",
+  "rate_hz": 10,
+  "qos": "reliable, keep last 1",
+  "readers": [
+   "twist_mux on the desktop"
+  ],
+  "label": "decided",
+  "src": "00-network/report.md:1154"
+ },
+ {
+  "name": "/hive/rover_01/cmd_vel_nav",
+  "kind": "topic",
+  "type": "geometry_msgs/msg/TwistStamped",
+  "bus": "42",
+  "what": "Wanted speed from Nav2. Drops out after 0.5 s of silence.",
+  "direction": "desktop only",
+  "rate_hz": 20,
+  "qos": "reliable, keep last 1",
+  "readers": [
+   "twist_mux on the desktop"
+  ],
+  "label": "decided",
+  "src": "00-network/report.md:1154"
+ },
+ {
+  "name": "/hive/rover_01/cmd_vel_agent",
+  "kind": "topic",
+  "type": "geometry_msgs/msg/TwistStamped",
+  "bus": "42",
+  "what": "Wanted speed from the robot's agent. Drops out after 0.5 s of silence.",
+  "direction": "desktop only",
+  "rate_hz": 10,
+  "qos": "reliable, keep last 1",
+  "readers": [
+   "twist_mux on the desktop"
+  ],
+  "label": "decided",
+  "src": "00-network/report.md:1154"
+ },
+ {
+  "name": "/hive/rover_01/cmd_vel_out",
+  "kind": "topic",
+  "type": "geometry_msgs/msg/TwistStamped",
+  "bus": "42",
+  "what": "The picked and smoothed speed. The gateway applies the latch and the limits.",
+  "direction": "desktop only",
+  "rate_hz": 20,
+  "qos": "reliable, keep last 1",
+  "readers": [
+   "the gateway"
+  ],
+  "label": "proposed",
+  "why": "The last topic of the chain had no name."
+ },
+ {
+  "name": "/rover_01/unilidar/cloud",
+  "kind": "topic",
+  "type": "sensor_msgs/msg/PointCloud2",
+  "bus": "11 > 42",
+  "what": "The full 3D cloud.",
+  "direction": "robot to desktop",
+  "rate_hz": 12.3,
+  "qos": "best effort, keep last 1",
+  "readers": [
+   "shared perception",
+   "Nav2"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "decided",
+  "src": "00-network/report.md:198"
+ },
+ {
+  "name": "/rover_01/unilidar/imu",
+  "kind": "topic",
+  "type": "sensor_msgs/msg/Imu",
+  "bus": "11 > 42",
+  "what": "Motion sensor inside the LiDAR. 200 Hz is possible.",
+  "direction": "robot to desktop",
+  "rate_hz": 500,
+  "qos": "best effort, keep last 100",
+  "readers": [
+   "shared perception"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "decided",
+  "src": "00-network/report.md:261"
+ },
+ {
+  "name": "/rover_01/wrist/image_raw/compressed",
+  "kind": "topic",
+  "type": "sensor_msgs/msg/CompressedImage",
+  "bus": "11 > 42",
+  "what": "Gray picture from the wrist, JPEG 640x400.",
+  "direction": "robot to desktop",
+  "rate_hz": 10,
+  "qos": "best effort, keep last 1",
+  "readers": [
+   "shared perception",
+   "the robot's agent",
+   "app"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "decided",
+  "src": "00-network/report.md:200"
+ },
+ {
+  "name": "/rover_01/wrist/camera_info",
+  "kind": "topic",
+  "type": "sensor_msgs/msg/CameraInfo",
+  "bus": "11 > 42",
+  "what": "Lens values of the wrist camera.",
+  "direction": "robot to desktop",
+  "rate_hz": 10,
+  "qos": "best effort, keep last 1",
+  "readers": [
+   "shared perception",
+   "Composer"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "draft",
+  "src": "08-hive-app/tracks/X3-calibration-runner.md:80-113"
+ },
+ {
+  "name": "/rover_01/arm_controller/follow_joint_trajectory",
+  "kind": "action",
+  "type": "control_msgs/action/FollowJointTrajectory",
+  "bus": "11",
+  "what": "Short arm motion, at most 0.5 s each. A cancel holds the arm where it is. Only the gateway sends it.",
+  "direction": "desktop to robot",
+  "readers": [
+   "the robot's arm controller"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "draft",
+  "src": "06-instance-agent/report.md:169"
+ },
+ {
+  "name": "/hive/rover_01/follow_joint_trajectory",
+  "kind": "action",
+  "type": "control_msgs/action/FollowJointTrajectory",
+  "bus": "42",
+  "what": "The agent's side of the same action. The gateway checks latch, permit and limits, then passes it on.",
+  "direction": "desktop only",
+  "readers": [
+   "the gateway"
+  ],
+  "label": "proposed",
+  "why": "domain_bridge copies topics, not actions; the gateway must stay the only writer."
+ },
+ {
+  "name": "/rover_01/gripper_controller/gripper_cmd",
+  "kind": "action",
+  "type": "control_msgs/action/ParallelGripperCommand",
+  "bus": "11",
+  "what": "Open or close the gripper. The result gives the gap and the stall flag. The gripper never opens on a stop or a lost link. Only the gateway sends it.",
+  "direction": "desktop to robot",
+  "readers": [
+   "the robot's arm controller"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "draft",
+  "src": "06-instance-agent/report.md:169"
+ },
+ {
+  "name": "/hive/rover_01/gripper_cmd",
+  "kind": "action",
+  "type": "control_msgs/action/ParallelGripperCommand",
+  "bus": "42",
+  "what": "The agent's side of the same action. The gateway checks latch, permit and limits, then passes it on.",
+  "direction": "desktop only",
+  "readers": [
+   "the gateway"
+  ],
+  "label": "proposed",
+  "why": "domain_bridge copies topics, not actions; the gateway must stay the only writer."
+ },
+ {
+  "name": "/mule_01/diff_drive_controller/odom",
+  "kind": "topic",
+  "type": "nav_msgs/msg/Odometry",
+  "bus": "12 > 42",
+  "what": "Position and speed from the wheels. Its age is the age of the link.",
+  "direction": "robot to desktop",
+  "rate_hz": 50,
+  "qos": "best effort, keep last 1",
+  "readers": [
+   "the gateway: link age and speed",
+   "recorder"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "draft",
+  "src": "01-hardware/sections/32-drive-and-mule.md:498-506"
+ },
+ {
+  "name": "/mule_01/odometry/filtered",
+  "kind": "topic",
+  "type": "nav_msgs/msg/Odometry",
+  "bus": "12 > 42",
+  "what": "Wheels and motion sensor together.",
+  "direction": "robot to desktop",
+  "rate_hz": 50,
+  "qos": "best effort, keep last 1",
+  "readers": [
+   "shared perception",
+   "Nav2",
+   "the robot's agent"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "draft",
+  "src": "01-hardware/sections/32-drive-and-mule.md:498-506"
+ },
+ {
+  "name": "/mule_01/tf",
+  "kind": "topic",
+  "type": "tf2_msgs/msg/TFMessage",
+  "bus": "12 > 42",
+  "what": "Moving frames. The gateway adds the robot's prefix if it is missing.",
+  "direction": "robot to desktop",
+  "rate_hz": 50,
+  "qos": "reliable, keep last 100",
+  "readers": [
+   "shared perception",
+   "Nav2"
+  ],
+  "label": "decided",
+  "src": "00-network/report.md:248"
+ },
+ {
+  "name": "/mule_01/tf_static",
+  "kind": "topic",
+  "type": "tf2_msgs/msg/TFMessage",
+  "bus": "12 > 42",
+  "what": "Fixed frames.",
+  "direction": "robot to desktop",
+  "qos": "reliable, transient local, keep last 1",
+  "readers": [
+   "shared perception",
+   "Nav2"
+  ],
+  "label": "decided",
+  "src": "00-network/report.md:755"
+ },
+ {
+  "name": "/mule_01/robot_description",
+  "kind": "topic",
+  "type": "std_msgs/msg/String",
+  "bus": "12 > 42",
+  "what": "The robot's description (URDF).",
+  "direction": "robot to desktop",
+  "qos": "reliable, transient local, keep last 1",
+  "readers": [
+   "Composer"
+  ],
+  "label": "decided",
+  "src": "00-network/report.md:755"
+ },
+ {
+  "name": "/mule_01/joint_states",
+  "kind": "topic",
+  "type": "sensor_msgs/msg/JointState",
+  "bus": "12 > 42",
+  "what": "Wheels.",
+  "direction": "robot to desktop",
+  "rate_hz": 50,
+  "qos": "best effort, keep last 1",
+  "readers": [
+   "the robot's agent",
+   "recorder"
+  ],
+  "label": "draft",
+  "src": "00-network/report.md:1010"
+ },
+ {
+  "name": "/mule_01/hardware/e_stop",
+  "kind": "topic",
+  "type": "std_msgs/msg/Bool",
+  "bus": "12 > 42",
+  "what": "True: the robot's own stop is locked. It becomes the field e_stop of the feed.",
+  "direction": "robot to desktop",
+  "rate_hz": 50,
+  "qos": "best effort, keep last 1",
+  "readers": [
+   "the gateway: e_stop"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "draft",
+  "src": "02-safety/sections/31-stack-rules.md:157"
+ },
+ {
+  "name": "/mule_01/base/state",
+  "kind": "topic",
+  "type": "diagnostic_msgs/msg/DiagnosticStatus",
+  "bus": "12 > 42",
+  "what": "State of the motor board and why it stopped.",
+  "direction": "robot to desktop",
+  "rate_hz": 50,
+  "qos": "best effort, keep last 1",
+  "readers": [
+   "the gateway: cause and faults"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "proposed",
+  "why": "The drafts name the topic but no type. A standard type needs no Hive package on the robot."
+ },
+ {
+  "name": "/mule_01/collision_monitor_state",
+  "kind": "topic",
+  "type": "nav2_msgs/msg/CollisionMonitorState",
+  "bus": "12 > 42",
+  "what": "The robot's own obstacle stop slowed or stopped it. Sent on a change.",
+  "direction": "robot to desktop",
+  "qos": "reliable, keep last 10",
+  "readers": [
+   "the robot's agent",
+   "app"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "draft",
+  "src": "02-safety/sections/32-stops-and-asks.md:376"
+ },
+ {
+  "name": "/mule_01/battery/battery_status",
+  "kind": "topic",
+  "type": "sensor_msgs/msg/BatteryState",
+  "bus": "12 > 42",
+  "what": "Battery voltage from the motor board.",
+  "direction": "robot to desktop",
+  "rate_hz": 1,
+  "qos": "best effort, keep last 1",
+  "readers": [
+   "the gateway: battery_v"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "proposed",
+  "why": "Name and type of the Husarion pattern that the drafts follow (https://raw.githubusercontent.com/husarion/husarion_ugv_ros/ros2/ROS_API.md)."
+ },
+ {
+  "name": "/mule_01/diagnostics",
+  "kind": "topic",
+  "type": "diagnostic_msgs/msg/DiagnosticArray",
+  "bus": "12 > 42",
+  "what": "Health of each driver. On the robot it is /diagnostics.",
+  "direction": "robot to desktop",
+  "rate_hz": 1,
+  "qos": "reliable, keep last 10",
+  "readers": [
+   "the gateway: faults",
+   "the robot's agent"
+  ],
+  "label": "draft",
+  "src": "02-safety/sections/32-stops-and-asks.md:408-411"
+ },
+ {
+  "name": "/mule_01/autonomous/cmd_vel",
+  "kind": "topic",
+  "type": "geometry_msgs/msg/TwistStamped",
+  "bus": "12",
+  "what": "The only motion command to the wheels. Zeros while latched.",
+  "direction": "desktop to robot",
+  "rate_hz": 20,
+  "qos": "reliable, keep last 1",
+  "readers": [
+   "the robot's own mux"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "decided",
+  "src": "00-network/report.md:1151"
+ },
+ {
+  "name": "/mule_01/hardware/e_stop_trigger",
+  "kind": "service",
+  "type": "std_srvs/srv/Trigger",
+  "bus": "12",
+  "what": "Close the robot's own stop. Only the gateway calls it.",
+  "direction": "desktop to robot",
+  "readers": [
+   "the robot"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "decided",
+  "src": "00-network/report.md:1097"
+ },
+ {
+  "name": "/mule_01/hardware/e_stop_reset",
+  "kind": "service",
+  "type": "std_srvs/srv/Trigger",
+  "bus": "12",
+  "what": "Open it again, only during a re-arm.",
+  "direction": "desktop to robot",
+  "readers": [
+   "the robot"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "decided",
+  "src": "00-network/report.md:1135"
+ },
+ {
+  "name": "/mule_01/<node>/get_parameters",
+  "kind": "service",
+  "type": "rcl_interfaces/srv/GetParameters",
+  "bus": "12",
+  "what": "Clock check: about 10 empty calls every 5 s, and the read at join.",
+  "direction": "desktop to robot",
+  "rate_hz": 2,
+  "readers": [
+   "the robot"
+  ],
+  "label": "decided",
+  "src": "00-network/report.md:1395-1420"
+ },
+ {
+  "name": "/hive/mule_01/cmd_vel_manual",
+  "kind": "topic",
+  "type": "geometry_msgs/msg/TwistStamped",
+  "bus": "42",
+  "what": "Wanted speed from a person's hand-drive button; the gateway writes it. Drops out after 0.5 s of silence.",
+  "direction": "desktop only",
+  "rate_hz": 10,
+  "qos": "reliable, keep last 1",
+  "readers": [
+   "twist_mux on the desktop"
+  ],
+  "label": "decided",
+  "src": "00-network/report.md:1154"
+ },
+ {
+  "name": "/hive/mule_01/cmd_vel_nav",
+  "kind": "topic",
+  "type": "geometry_msgs/msg/TwistStamped",
+  "bus": "42",
+  "what": "Wanted speed from Nav2. Drops out after 0.5 s of silence.",
+  "direction": "desktop only",
+  "rate_hz": 20,
+  "qos": "reliable, keep last 1",
+  "readers": [
+   "twist_mux on the desktop"
+  ],
+  "label": "decided",
+  "src": "00-network/report.md:1154"
+ },
+ {
+  "name": "/hive/mule_01/cmd_vel_agent",
+  "kind": "topic",
+  "type": "geometry_msgs/msg/TwistStamped",
+  "bus": "42",
+  "what": "Wanted speed from the robot's agent. Drops out after 0.5 s of silence.",
+  "direction": "desktop only",
+  "rate_hz": 10,
+  "qos": "reliable, keep last 1",
+  "readers": [
+   "twist_mux on the desktop"
+  ],
+  "label": "decided",
+  "src": "00-network/report.md:1154"
+ },
+ {
+  "name": "/hive/mule_01/cmd_vel_out",
+  "kind": "topic",
+  "type": "geometry_msgs/msg/TwistStamped",
+  "bus": "42",
+  "what": "The picked and smoothed speed. The gateway applies the latch and the limits.",
+  "direction": "desktop only",
+  "rate_hz": 20,
+  "qos": "reliable, keep last 1",
+  "readers": [
+   "the gateway"
+  ],
+  "label": "proposed",
+  "why": "The last topic of the chain had no name."
+ },
+ {
+  "name": "/mule_01/scan",
+  "kind": "topic",
+  "type": "sensor_msgs/msg/LaserScan",
+  "bus": "12 > 42",
+  "what": "2D scan with the mule's own body already removed by the mule's own software.",
+  "direction": "robot to desktop",
+  "rate_hz": 10,
+  "qos": "best effort, keep last 1",
+  "readers": [
+   "shared perception",
+   "Nav2",
+   "the robot's agent"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "draft",
+  "src": "01-hardware/sections/32-drive-and-mule.md:498-506"
+ },
+ {
+  "name": "/mule_01/imu/data",
+  "kind": "topic",
+  "type": "sensor_msgs/msg/Imu",
+  "bus": "12 > 42",
+  "what": "Motion sensor. Hive only checks and records it; the mule mixes it into its odometry.",
+  "direction": "robot to desktop",
+  "rate_hz": 50,
+  "qos": "best effort, keep last 1",
+  "readers": [
+   "recorder",
+   "Composer"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "draft",
+  "src": "01-hardware/tracks/X1-one-drive-stack-for-the-rover-and-mule-b.md:135"
+ },
+ {
+  "name": "/drone_01/front/color/image_raw/compressed",
+  "kind": "topic",
+  "type": "sensor_msgs/msg/CompressedImage",
+  "bus": "13 > 42",
+  "what": "Colour picture to the front, JPEG 848x480.",
+  "direction": "robot to desktop",
+  "rate_hz": 5,
+  "qos": "best effort, keep last 1",
+  "readers": [
+   "shared perception",
+   "the robot's agent",
+   "app"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "decided",
+  "src": "00-network/report.md:193"
+ },
+ {
+  "name": "/drone_01/front/color/camera_info",
+  "kind": "topic",
+  "type": "sensor_msgs/msg/CameraInfo",
+  "bus": "13 > 42",
+  "what": "Lens values of the front camera.",
+  "direction": "robot to desktop",
+  "rate_hz": 5,
+  "qos": "best effort, keep last 1",
+  "readers": [
+   "shared perception",
+   "Composer"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "draft",
+  "src": "08-hive-app/tracks/X3-calibration-runner.md:80-113"
+ },
+ {
+  "name": "/drone_01/front/depth/image_rect_raw/compressedDepth",
+  "kind": "topic",
+  "type": "sensor_msgs/msg/CompressedImage",
+  "bus": "13 > 42",
+  "what": "Depth picture 424x240, at most one a second.",
+  "direction": "robot to desktop",
+  "rate_hz": 1,
+  "qos": "best effort, keep last 1",
+  "readers": [
+   "shared perception"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "decided",
+  "src": "00-network/report.md:195"
+ },
+ {
+  "name": "/drone_01/down/image_raw/compressed",
+  "kind": "topic",
+  "type": "sensor_msgs/msg/CompressedImage",
+  "bus": "13 > 42",
+  "what": "Colour picture to the floor, JPEG 728x544.",
+  "direction": "robot to desktop",
+  "rate_hz": 5,
+  "qos": "best effort, keep last 1",
+  "readers": [
+   "shared perception",
+   "the robot's agent",
+   "app"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "decided",
+  "src": "00-network/report.md:194"
+ },
+ {
+  "name": "/drone_01/down/camera_info",
+  "kind": "topic",
+  "type": "sensor_msgs/msg/CameraInfo",
+  "bus": "13 > 42",
+  "what": "Lens values of the down camera.",
+  "direction": "robot to desktop",
+  "rate_hz": 5,
+  "qos": "best effort, keep last 1",
+  "readers": [
+   "shared perception",
+   "Composer"
+  ],
+  "plan": "Name is a plan. The Composer reads the real one at join.",
+  "label": "draft",
+  "src": "08-hive-app/tracks/X3-calibration-runner.md:80-113"
+ },
+ {
+  "name": "/drone_01/tf_static",
+  "kind": "topic",
+  "type": "tf2_msgs/msg/TFMessage",
+  "bus": "13 > 42",
+  "what": "Where the cameras sit on the drone.",
+  "direction": "robot to desktop",
+  "qos": "reliable, transient local, keep last 1",
+  "readers": [
+   "shared perception"
+  ],
+  "label": "decided",
+  "src": "00-network/report.md:755"
+ },
+ {
+  "name": "/drone_01/robot_description",
+  "kind": "topic",
+  "type": "std_msgs/msg/String",
+  "bus": "13 > 42",
+  "what": "The drone's description (URDF).",
+  "direction": "robot to desktop",
+  "qos": "reliable, transient local, keep last 1",
+  "readers": [
+   "Composer"
+  ],
+  "label": "decided",
+  "src": "00-network/report.md:755"
+ },
+ {
+  "name": "/drone_01/<node>/get_parameters",
+  "kind": "service",
+  "type": "rcl_interfaces/srv/GetParameters",
+  "bus": "13",
+  "what": "Clock check of the Pi, and the read at join.",
+  "direction": "desktop to robot",
+  "rate_hz": 2,
+  "readers": [
+   "the drone's Pi"
+  ],
+  "label": "decided",
+  "src": "00-network/report.md:1395-1420"
+ },
+ {
+  "name": "/drone_01/odometry",
+  "kind": "topic",
+  "type": "hive_interfaces/msg/DroneOdometry",
+  "bus": "42",
+  "what": "The drone's position with error and reset counter. The gateway writes it from MAVLink.",
+  "direction": "desktop only",
+  "rate_hz": 30,
+  "qos": "best effort, keep last 1",
+  "readers": [
+   "shared perception",
+   "recorder"
+  ],
+  "label": "proposed",
+  "why": "The PX4 ROS 2 topics stay on the Pi, so the position must come by MAVLink."
+ },
+ {
+  "name": "/drone_01/tf",
+  "kind": "topic",
+  "type": "tf2_msgs/msg/TFMessage",
+  "bus": "42",
+  "what": "drone_01/odom to drone_01/base_link, from the same message.",
+  "direction": "desktop only",
+  "rate_hz": 30,
+  "qos": "reliable, keep last 100",
+  "readers": [
+   "shared perception"
+  ],
+  "label": "proposed",
+  "why": "Same reason as /drone_01/odometry."
+ },
+ {
+  "name": "/mavlink/HEARTBEAT",
+  "kind": "mavlink",
+  "type": "MAVLink 2 common",
+  "bus": "UDP 14550",
+  "what": "From PX4: mode, armed, kill. From the desktop: PX4 lands when it is missing for 5 s.",
+  "direction": "both",
+  "rate_hz": 1,
+  "readers": [
+   "the drone's gateway",
+   "PX4"
+  ],
+  "label": "decided",
+  "src": "00-network/report.md:268"
+ },
+ {
+  "name": "/mavlink/ODOMETRY",
+  "kind": "mavlink",
+  "type": "MAVLink 2 common",
+  "bus": "UDP 14550",
+  "what": "Position, speed, error and reset counter.",
+  "direction": "robot to desktop",
+  "rate_hz": 30,
+  "readers": [
+   "the drone's gateway"
+  ],
+  "label": "draft",
+  "src": "https://raw.githubusercontent.com/PX4/PX4-Autopilot/v1.18.0/src/modules/mavlink/mavlink_main.cpp"
+ },
+ {
+  "name": "/mavlink/EXTENDED_SYS_STATE",
+  "kind": "mavlink",
+  "type": "MAVLink 2 common",
+  "bus": "UDP 14550",
+  "what": "On the ground or in the air.",
+  "direction": "robot to desktop",
+  "rate_hz": 5,
+  "readers": [
+   "the drone's gateway"
+  ],
+  "label": "draft",
+  "src": "https://raw.githubusercontent.com/PX4/PX4-Autopilot/v1.18.0/src/modules/mavlink/mavlink_main.cpp"
+ },
+ {
+  "name": "/mavlink/DISTANCE_SENSOR",
+  "kind": "mavlink",
+  "type": "MAVLink 2 common",
+  "bus": "UDP 14550",
+  "what": "Height over the floor.",
+  "direction": "robot to desktop",
+  "rate_hz": 10,
+  "readers": [
+   "the drone's gateway"
+  ],
+  "label": "draft",
+  "src": "https://raw.githubusercontent.com/PX4/PX4-Autopilot/v1.18.0/src/modules/mavlink/mavlink_main.cpp"
+ },
+ {
+  "name": "/mavlink/BATTERY_STATUS",
+  "kind": "mavlink",
+  "type": "MAVLink 2 common",
+  "bus": "UDP 14550",
+  "what": "Battery voltage from the speed controller.",
+  "direction": "robot to desktop",
+  "rate_hz": 0.5,
+  "readers": [
+   "the drone's gateway"
+  ],
+  "label": "draft",
+  "src": "https://raw.githubusercontent.com/PX4/PX4-Autopilot/v1.18.0/src/modules/mavlink/mavlink_main.cpp"
+ },
+ {
+  "name": "/mavlink/SYS_STATUS",
+  "kind": "mavlink",
+  "type": "MAVLink 2 common",
+  "bus": "UDP 14550",
+  "what": "Health of the sensors and of the pilot's radio.",
+  "direction": "robot to desktop",
+  "rate_hz": 5,
+  "readers": [
+   "the drone's gateway"
+  ],
+  "label": "draft",
+  "src": "https://raw.githubusercontent.com/PX4/PX4-Autopilot/v1.18.0/src/modules/mavlink/mavlink_main.cpp"
+ },
+ {
+  "name": "/mavlink/RC_CHANNELS",
+  "kind": "mavlink",
+  "type": "MAVLink 2 common",
+  "bus": "UDP 14550",
+  "what": "Switches of the pilot's radio: kill and flight mode.",
+  "direction": "robot to desktop",
+  "rate_hz": 20,
+  "readers": [
+   "the drone's gateway"
+  ],
+  "label": "draft",
+  "src": "00-network/tracks/A8-needs-from-region-2.md:134"
+ },
+ {
+  "name": "/mavlink/CURRENT_MODE",
+  "kind": "mavlink",
+  "type": "MAVLink 2 common",
+  "bus": "UDP 14550",
+  "what": "Flight mode PX4 is in.",
+  "direction": "robot to desktop",
+  "rate_hz": 0.5,
+  "readers": [
+   "the drone's gateway"
+  ],
+  "label": "draft",
+  "src": "https://raw.githubusercontent.com/PX4/PX4-Autopilot/v1.18.0/src/modules/mavlink/mavlink_main.cpp"
+ },
+ {
+  "name": "/mavlink/STATUSTEXT",
+  "kind": "mavlink",
+  "type": "MAVLink 2 common",
+  "bus": "UDP 14550",
+  "what": "PX4's own words for a failsafe or a refusal. Kept in the log.",
+  "direction": "robot to desktop",
+  "readers": [
+   "the drone's gateway"
+  ],
+  "label": "proposed",
+  "why": "The feed's failsafe event needs the reason; PX4 gives it as text."
+ },
+ {
+  "name": "/mavlink/TIMESYNC",
+  "kind": "mavlink",
+  "type": "MAVLink 2 common",
+  "bus": "UDP 14550",
+  "what": "Link check in both directions. The gateway asks; it never answers PX4's own requests.",
+  "direction": "both",
+  "rate_hz": 10,
+  "readers": [
+   "the drone's gateway",
+   "PX4"
+  ],
+  "label": "decided",
+  "src": "00-network/report.md:1633"
+ },
+ {
+  "name": "/mavlink/SET_POSITION_TARGET_LOCAL_NED",
+  "kind": "mavlink",
+  "type": "MAVLink 2 common",
+  "bus": "UDP 14550",
+  "what": "Position targets, only from the gateway's own loop.",
+  "direction": "desktop to robot",
+  "rate_hz": 20,
+  "readers": [
+   "PX4"
+  ],
+  "label": "decided",
+  "src": "00-network/report.md:1103-1107"
+ },
+ {
+  "name": "/mavlink/COMMAND_LONG",
+  "kind": "mavlink",
+  "type": "MAVLink 2 common",
+  "bus": "UDP 14550",
+  "what": "Arm, disarm, set mode Offboard, land. PX4 answers with COMMAND_ACK.",
+  "direction": "desktop to robot",
+  "readers": [
+   "PX4"
+  ],
+  "label": "decided",
+  "src": "00-network/report.md:1103-1107"
+ },
+ {
+  "name": "/mavlink/COMMAND_ACK",
+  "kind": "mavlink",
+  "type": "MAVLink 2 common",
+  "bus": "UDP 14550",
+  "what": "PX4 took or refused the command.",
+  "direction": "robot to desktop",
+  "readers": [
+   "the drone's gateway"
+  ],
+  "label": "draft",
+  "src": "https://mavlink.io/en/services/command.html"
+ },
+ {
+  "name": "/mavlink/PARAM_REQUEST_READ",
+  "kind": "mavlink",
+  "type": "MAVLink 2 common",
+  "bus": "UDP 14550",
+  "what": "Read a safety setting. Hive never sends PARAM_SET.",
+  "direction": "desktop to robot",
+  "readers": [
+   "PX4"
+  ],
+  "label": "decided",
+  "src": "00-network/report.md:1106"
+ },
+ {
+  "name": "/mavlink/PARAM_VALUE",
+  "kind": "mavlink",
+  "type": "MAVLink 2 common",
+  "bus": "UDP 14550",
+  "what": "The value of a setting.",
+  "direction": "robot to desktop",
+  "readers": [
+   "the drone's gateway"
+  ],
+  "label": "decided",
+  "src": "00-network/report.md:1106"
+ }
+]
