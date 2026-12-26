@@ -13,6 +13,7 @@ members = [
     "hive-common",
     "hive-composer",
     "hive-drone-gateway",
+    "hive-executive",
     "hive-filters",
     "hive-fleet",
     "hive-planner-eval",
@@ -495,12 +496,14 @@ name = "hive-common"
 version = "0.1.0"
 source = { editable = "desktop/common" }
 dependencies = [
+    { name = "httpx" },
     { name = "jsonschema" },
     { name = "rfc8785" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "httpx", specifier = "==0.29.0" },
     { name = "jsonschema", specifier = "==4.26.0" },
     { name = "rfc8785", specifier = "==0.1.4" },
 ]
@@ -547,6 +550,33 @@ requires-dist = [
     { name = "hive-common", editable = "desktop/common" },
     { name = "httpx", specifier = "==0.29.0" },
     { name = "mavsdk", specifier = "==4.7.0" },
+    { name = "starlette", specifier = "==1.11.2" },
+    { name = "uvicorn", specifier = "==0.58.0" },
+]
+
+[[package]]
+name = "hive-executive"
+version = "0.1.0"
+source = { editable = "desktop/executive" }
+dependencies = [
+    { name = "fastapi" },
+    { name = "hive-common" },
+    { name = "httpx" },
+    { name = "jsonschema" },
+    { name = "numpy" },
+    { name = "pyyaml" },
+    { name = "starlette" },
+    { name = "uvicorn" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "fastapi", specifier = "==0.168.4" },
+    { name = "hive-common", editable = "desktop/common" },
+    { name = "httpx", specifier = "==0.29.0" },
+    { name = "jsonschema", specifier = "==4.26.0" },
+    { name = "numpy", specifier = "==1.26.4" },
+    { name = "pyyaml", specifier = "==6.0.5" },
     { name = "starlette", specifier = "==1.11.2" },
     { name = "uvicorn", specifier = "==0.58.0" },
 ]
@@ -1414,6 +1444,8 @@ source = { virtual = "." }
 
 [package.dev-dependencies]
 dev = [
+    { name = "hive-common" },
+    { name = "hive-executive" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "ruff" },
@@ -1423,6 +1455,8 @@ dev = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "hive-common", editable = "desktop/common" },
+    { name = "hive-executive", editable = "desktop/executive" },
     { name = "pytest", specifier = "==9.2.0" },
     { name = "pytest-asyncio", specifier = "==1.4.1.post1" },
     { name = "ruff", specifier = "==0.14.10" },

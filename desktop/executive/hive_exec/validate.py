@@ -1,0 +1,301 @@
+"""The checks of a plan before a person sees it, again at the approval and again before a task is sent.
+
+Each finding is one plain sentence that names the task: it goes back to the planner model or to the lead.
+"""
+
+import re
+from collections import Counter
+from collections.abc import Collection, Iterable
+
+from hive_common import pages
+
+from .choose import pick
+from .project import in_order, project, stages_of, step_of
+from .rules import ARENA_RULES, MAX_GOAL_CHECKS, MAX_PLAN_TASKS, MAX_STAGE_TASKS, MAX_STAGES, OBJECT_CHARS, OBJECT_WORDS
+from .shapes import arg, shape_of
+from .types import Card, Shape, ValidateFacts
+
+# What the Executive can test by itself after a click on Done, without an agent that acted. Chosen here, guessed.
+PERSON_CHECKS = frozenset(("pose_known", "still", "clear", "empty", "arena_ok"))
+WORD_LISTS = {"class_word": "perception:object_class", "color_word": "perception:color_name"}
+MAX_DRAFT_TASKS = 30  # contracts/executive/plan_draft.schema.json
+# The unit that the list of margins must give for each margin a check takes. A margin of another unit would be read as
+# if it were this one: a time as a distance, a heading as a place.
+_UNITS = {"max_sigma_xy": ("m",), "max_sigma_yaw": ("rad",), "tolerance": ("m",), "max_sigma": ("m",), "gap_range": ("m",),
+          "min_expected": ("points", "pixels"), "min_coverage": ("share 0 to 1",)}
+_WORDS = re.compile(r"[a-z_ ]+")
+
+
+def check_draft(draft: dict, cards: list[Card], facts: ValidateFacts) -> list[str]:
+    """What is wrong with the planner model's answer. Empty when it can become a plan."""
+    if wrong := _page(draft, "hive.plan_draft/v1", MAX_DRAFT_TASKS):
+        return wrong
+    if draft["disposition"] != "plan":
+        return ["The answer holds no plan."]
+    tasks = draft["tasks"]
+    return _ids(tasks, facts.done) or [
+        *_sizes(draft["goal_checks"], list(stages_of(tasks, facts.done.values()).values())), *_check(draft["goal_checks"], tasks, facts.done, cards, facts)]
+
+
+def check_plan(plan: dict, cards: list[Card], facts: ValidateFacts) -> list[str]:
+    """What is wrong with a finished plan now. The robots of the plan must still be able to do their tasks."""
+    if wrong := _page(plan, "hive.plan/v1", MAX_PLAN_TASKS):
+        return wrong
+    over = _over(plan["tasks"], facts.done)
+    tasks = [task for task in plan["tasks"] if task["task_id"] not in over]
+    if found := _ids(tasks, over):
+        return found
+    found = _sizes(plan["goal_checks"], [task["stage"] for task in plan["tasks"]])
+    found += _check(plan["goal_checks"], tasks, over, cards, facts)
+    fleet = {card.robot_id: card for card in cards}
+    for task in tasks:
+        shape, robot_id = shape_of(task), task.get("robot_id")
+        if shape is None or robot_id is None:
+            continue
+        if robot_id not in fleet:
+            found.append(f"{task['task_id']} is for {robot_id}, but that robot is not ready.")
+            continue
+        chosen, dropped = pick(shape, task, [fleet[robot_id]], {})
+        if chosen is None:
+            found.append(f"{task['task_id']} is for {robot_id}, but that robot cannot do it now. {dropped[robot_id]}")
+    return list(dict.fromkeys(found))
+
+
+def _page(page: dict, name: str, most: int) -> list[str]:
+    wrong = pages.errors(page, name)
+    if not wrong:
+        return []
+    page = page if isinstance(page, dict) else {}  # a model may answer with anything that is JSON
+    tasks = page.get("tasks") if isinstance(page.get("tasks"), list) else []
+    if len(tasks) > most:
+        return [f"The plan has {len(tasks)} tasks. At most {most} are allowed."]
+    if miscounted := _miscounted(page.get("goal_checks"), tasks):
+        return miscounted
+    ids = [str(task.get("task_id")) if isinstance(task, dict) else "?" for task in tasks]
+    named = re.sub(r"\$\.tasks\[(\d+)\]", lambda found: ids[int(found[1])], wrong[0])
+    return [f"The plan does not fit its page. {named[:200]}"]  # the text may quote the whole wrong value
+
+
+def _miscounted(goal_checks: object, tasks: list) -> list[str]:
+    """Checks with too few or too many arguments. The page finds them too, but it cannot say how many are right."""
+    found = []
+    owners = [("The goal", goal_checks), *((task.get("task_id"), task.get("success")) for task in tasks if isinstance(task, dict))]
+    for who, checks in owners:
+        for check in checks if isinstance(checks, list) else []:
+            if not isinstance(check, dict) or check.get("pred") not in pages.values("executive:check") or not isinstance(check.get("args"), list):
+                continue
+            wanted, got = pages.entry("executive:check", check["pred"])["args"], len(check["args"])
+            least = sum(":" not in kind or kind.startswith("margin:") for kind in wanted)
+            if got < least or (got > len(wanted) and not any(kind.endswith(":any_number") for kind in wanted)):
+                found.append(f"{who}: the check {check['pred']} needs {least} {'argument' if least == 1 else 'arguments'} and got {got}.")
+    return found
+
+
+def _over(tasks: list[dict], done: Collection[str]) -> set[str]:
+    """The finished tasks, and every task that a finished one waited for: that one failed or was skipped."""
+    waited_for = {task["task_id"]: task.get("after", []) for task in tasks}
+    over, new = set(done), list(done)
+    while new:
+        new = [t for t in waited_for.get(new.pop(), []) if t not in over] + new
+        over.update(new)
+    return over
+
+
+def _check(goal_checks: list[dict], tasks: list[dict], over: Collection[str], cards: list[Card], facts: ValidateFacts) -> list[str]:
+    found = []
+    if facts.goal_pins is not None and not _same_checks(goal_checks, facts.goal_pins):
+        found.append("The goal checks differ from those the lead approved. They may not change.")
+    names = _Names(cards, facts, {task["task_id"] for task in tasks} | set(over) | facts.begun)
+    for check in goal_checks:
+        found += names.check("The goal", check)
+    for task in tasks:
+        found += _task(task, cards, names)
+    return found + _looks(tasks) + project(tasks, facts)
+
+
+def _looks(tasks: list[dict]) -> list[str]:
+    """A look that ties the box is read by its order: one after the pointing takes the box and the rover, the others take all boxes."""
+    shapes = {task["task_id"]: shape.name for task in tasks if (shape := shape_of(task))}
+    found = []
+    for task in tasks:
+        name, before = task["task_id"], [t for t in task.get("after", []) if t in shapes]
+        pointing = next((t for t in before if shapes[t] == "look_point"), None)
+        if shapes.get(name) == "look_bound" and pointing:
+            found.append(f"{name} confirms the box that {pointing} points at, so it must run only if the look before {pointing} ends unproven.")
+        elif shapes.get(name) == "look_confirm" and before and not pointing:
+            found.append(f"{name} runs only if {task['only_if_unproven']} ends unproven, so it must also wait for {task['only_if_unproven']}.")
+    return found
+
+
+def _ids(tasks: list[dict], done: Collection[str]) -> list[str]:
+    """Wrong ids and a wrong order. Nothing else can be judged before these are right."""
+    found = []
+    count = Counter(task["task_id"] for task in tasks)
+    found += [f"The id {t} is used {n} times." for t, n in count.items() if n > 1]
+    found += [f"The id {t} belongs to a finished task. Use a new id." for t in count if t in done]
+    known = set(count) | set(done)
+    for task in tasks:
+        name = task["task_id"]
+        found += [f"{name} waits for {t}, but there is no such task." for t in task.get("after", []) if t not in known]
+        unproven = task.get("only_if_unproven")
+        if unproven and unproven not in known:
+            found.append(f"{name} runs only if {unproven} ends unproven, but there is no such task.")
+        if unproven == name:
+            found.append(f"{name} runs only if it ends unproven itself.")
+    if not found:
+        placed = {task["task_id"] for task in in_order(tasks)}
+        circle = [task["task_id"] for task in tasks if task["task_id"] not in placed]
+        if circle:
+            found.append(f"These tasks wait for each other in a circle: {', '.join(circle)}.")
+    return found
+
+
+def _sizes(goal_checks: list[dict], stages: list[int]) -> list[str]:
+    found = []
+    if len(goal_checks) > MAX_GOAL_CHECKS:
+        found.append(f"The goal has {len(goal_checks)} checks. At most {MAX_GOAL_CHECKS} are allowed.")
+    sizes = Counter(stages)
+    if len(sizes) > MAX_STAGES:
+        found.append(f"The plan has {len(sizes)} stages. At most {MAX_STAGES} are allowed.")
+    found += [f"Stage {stage} has {n} tasks. At most {MAX_STAGE_TASKS} are allowed."
+              for stage, n in sorted(sizes.items()) if n > MAX_STAGE_TASKS]
+    return found
+
+
+def _same_checks(one: Iterable[dict], other: Iterable[dict]) -> bool:
+    one, rest = list(one), list(other)
+    if len(one) != len(rest):
+        return False
+    for check in one:
+        if check not in rest:
+            return False
+        rest.remove(check)
+    return True
+
+
+def _task(task: dict, cards: list[Card], names: "_Names") -> list[str]:
+    name = task["task_id"]
+    found = [finding for check in (*task.get("pre", []), *task.get("hold", []), *task["success"])
+             for finding in names.check(name, check)]
+    if task.get("only_if_unproven") and task["kind"] != "observe":
+        # The projection counts on every task and person's step; only a look may be skipped.
+        found.append(f"{name} runs only if {task['only_if_unproven']} ends unproven, but only a look may be left out.")
+    if task["kind"] == "person":
+        if not step_of(task):
+            found.append(f"{name} is a person's step, but it does not say which one.")
+        found += [f"{name} is a person's step, and nothing can prove {'the opposite of ' if c.get('negate') else ''}{c['pred']} after it."
+                  for c in task["success"] if c["pred"] not in PERSON_CHECKS or c["prover"] != "executive" or c.get("negate")]
+        return found
+    shape = shape_of(task)
+    if shape is None:
+        asked = ", ".join(c["pred"] for c in task["success"])
+        return [*found, f"{name} is a {_KIND[task['kind']]} with the checks {asked}. Hive knows no task that proves this."]
+    if "person" in task:
+        found.append(f"{name} is a {_KIND[task['kind']]}, so it may not name a step for a person.")
+    found += [f"{name} needs the part {part}, and there is none of that name." for part in _parts(shape, task) if part not in names.parts]
+    if shape.name == "dock" and (robot := arg(task, "docked", 0).split("/")[0]) == arg(task, "docked", 1):
+        found.append(f"{name} docks {robot} beside itself.")
+    if shape.name == "place" and (surface := arg(task, "on", 1)) in names.parts and not surface.endswith("/deck"):
+        found.append(f"{name} sets the box on {surface}, and that is no deck.")
+    if shape.pose is None and any("{pose}" in c["args"] for c in task["success"]):
+        found.append(f"{name} must name the zone to stop in, not {{pose}}.")
+    chosen, dropped = pick(shape, task, cards, {})
+    if chosen is None:
+        reasons = " ".join(f"{robot}: {reason}" for robot, reason in dropped.items()) or "No robot is ready."
+        found.append(f"No robot can do {name}. {reasons}")
+    return found
+
+
+_KIND = {"task": "robot's task", "observe": "look"}
+
+
+def _parts(shape: Shape, task: dict) -> list[str]:
+    """The parts that the goal of the task will name, where the checks alone do not show that they exist."""
+    if shape.name == "look_robot":
+        return [f"{arg(task, 'pose_known', 0)}/deck"]
+    if shape.name in ("place", "look_deck", "look_home") and (surface := arg(task, "on", 1)):
+        return [surface]  # the check `on` may name a zone, the goal of these tasks may not
+    return []
+
+
+class _Names:
+    """What the arguments of a check may name right now."""
+
+    def __init__(self, cards: list[Card], facts: ValidateFacts, tasks: set[str]) -> None:
+        self.robots = {card.robot_id for card in cards}
+        self.parts = {part["id"] for card in cards for part in card.package["parts"]}
+        self.sensors = {stream for card in cards for stream in card.streams} | self.parts
+        self.objects = {"target"} | facts.objects
+        self.zones = facts.zones
+        self.margins = facts.margins
+        self.tasks = tasks
+
+    def check(self, who: str, check: dict) -> list[str]:
+        pred, args = check["pred"], check["args"]
+        if pred not in pages.values("executive:check"):
+            return [f"{who}: Hive knows no check {pred}."]
+        wanted = pages.entry("executive:check", pred)["args"]
+        kinds = [*wanted, *[wanted[-1]] * (len(args) - len(wanted))]  # the last one may stand for any number
+        found = [f"{who}: {finding}" for kind, arg in zip(kinds, args, strict=False) if (finding := self._argument(pred, kind, arg))]
+        words = " ".join(arg for kind, arg in zip(kinds, args, strict=False) if kind in WORD_LISTS)
+        if not found and words:
+            found += [f"{who}: {finding}" for finding in phrase(words)]
+        fresh = check["fresh"]
+        if self._margin(fresh["max_age"]) is None:
+            found.append(f"{who}: there is no margin {fresh['max_age']}.")
+        if (other := fresh.get("after_task")) and other not in self.tasks:
+            found.append(f"{who}: the check {pred} counts from {other}, but there is no such task.")
+        return found
+
+    def _argument(self, pred: str, kind: str, arg: str) -> str | None:
+        kind = kind.removesuffix(":optional").removesuffix(":any_number")
+        if kind.startswith("margin:"):
+            if (value := self._margin(arg)) is None:
+                return f"{pred} needs the id of a margin, and {arg} is none."
+            sorts = ("one number", "a range")  # the proof reads the one or the other
+            wanted, got = sorts[kind.endswith("_range")], sorts[isinstance(value, tuple)]
+            if wanted != got:
+                return f"{pred} needs a margin that is {wanted}, and {arg} is {got}."
+            units = _UNITS.get(kind.removeprefix("margin:"))
+            unit = pages.entry("executive:margin", arg).get("unit") if arg in pages.values("executive:margin") else None
+            return None if not units or unit in units else f"{pred} needs a margin in {' or '.join(units)}, and {arg} is in {unit}."
+        if kind in WORD_LISTS:
+            return None if arg in pages.values(WORD_LISTS[kind]) else f"no sensor can say that something is {arg}."
+        known = {
+            "zone": self.zones,
+            "robot": self.robots,
+            "part": self.parts,
+            "gripper": {p for p in self.parts if p.endswith("/gripper")},
+            "sensor": self.sensors,
+            "object": self.objects,
+            "target": self.objects | self.robots | self.parts,
+            "entity": self.objects | self.robots,
+            "surface": self.parts | self.zones,
+            "region": self.parts | self.zones | {f"{name}.last_spot" for name in self.objects},
+            "pose_ref": self.zones | {"{pose}"},
+            "rules_id": {ARENA_RULES},
+        }.get(kind)
+        return None if known is None or arg in known else f"{arg} is not a known {_SAID.get(kind, kind)}."
+
+    def _margin(self, margin: str) -> float | tuple[float, float] | None:
+        """The value of a margin. None when the signed list has none of that name."""
+        try:
+            value = self.margins.resolve(margin)
+        except KeyError:
+            return None
+        return None if isinstance(value, str) else value  # a text that is no M-id comes back as it is
+
+
+_SAID = {"pose_ref": "place", "region": "place", "entity": "thing", "target": "thing", "rules_id": "set of floor rules"}
+
+
+def phrase(words: str) -> list[str]:
+    """What is wrong with the words for an object. The limits are those of the filter that looks for them."""
+    found = []
+    if len(words.split()) > OBJECT_WORDS:
+        found.append(f'"{words}" has more than {OBJECT_WORDS} words.')
+    if len(words) > OBJECT_CHARS:
+        found.append(f'"{words}" has more than {OBJECT_CHARS} characters.')
+    if not _WORDS.fullmatch(words):
+        found.append(f'"{words}" may hold only lower-case words, no digits.')
+    return found

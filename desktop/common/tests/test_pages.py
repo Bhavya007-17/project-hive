@@ -38,6 +38,13 @@ def test_an_unknown_page_is_an_error_and_not_a_pass():
     assert pages.errors(["no", "object"]) == ["$: there is no page None"]
 
 
+def test_two_equal_values_that_are_nested_very_deep_are_an_error_and_not_a_crash():
+    page = json.loads((pages.FOLDER / "executive" / "examples" / "approval--approve.json").read_text("utf-8"))
+    page["allow"] = json.loads(f"[{'[' * 900 + ']' * 900}, {'[' * 900 + ']' * 900}]")
+    with pytest.raises(pages.BadMessage, match="nested"):
+        pages.check(page)
+
+
 def test_a_word_outside_its_list_is_found_inside_a_referred_page_too():
     draft = json.loads((pages.FOLDER / "executive/examples/plan_draft--first-stage.json").read_text("utf-8"))
     draft["tasks"][0]["success"][0]["pred"] = "delivered"
