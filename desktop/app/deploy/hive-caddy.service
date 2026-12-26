@@ -1,0 +1,19 @@
+[Unit]
+Description=Hive front door (Caddy)
+# Caddy starts last and closes first. Add the units of the Composer, the fleet service, the live map and the three
+# gateways to this line when their names are fixed.
+After=hive-executive.service
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/opt/hive/bin/caddy run --config %h/hive/desktop/app/deploy/Caddyfile --adapter caddyfile
+# No ExecReload: a changed Caddyfile is loaded by a restart between missions.
+Restart=always
+RestartSec=0.5
+TimeoutStopSec=5s
+RuntimeDirectory=hive-caddy
+RuntimeDirectoryMode=0700
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,168 @@
+"""What follows from a failure: the class of its reason code, and what code does about it. Pure, no model."""
+
+from hive_common import pages
+
+from .shapes import shape_of
+from .types import AttemptRec, MissionView, Outcome, TaskRec
+
+ENDS = "Write a message, or press End."  # every question to the lead closes with the two ways on
+WORDS_MAX = 300  # hive.mission_state/v1, ask.words
+
+_ACTIONS = {  # by class; the exceptions are in _BY_CODE
+    "retry_in_agent": "ask", "world_changed": "look", "cannot_here": "replan", "busy": "reorder", "person_or_stop": "suspend",
+    "unknown_outcome": "look", "robot_health": "suspend", "hive_fault": "suspend",
+}
+_BY_CODE = {"PATH_BLOCKED": "replan", "PRECONDITION_MISSING": "replan", "ATTEMPT_UNKNOWN": "suspend", "PLANNER_FAILED": "ask",
+            "CONTEXT_TOO_BIG": "ask"}
+_BUDGETS = {"world_changed": ("repeat_after_look", "M-budget-look-repeat"), "unknown_outcome": ("extra_look", "M-budget-look-again"),
+            "busy": ("reorder", "M-budget-reorder")}
+_SPENT = {"world_changed": "The plan was already repeated as often as the budget allows.", "unknown_outcome": "The extra look is used up.",
+          "busy": "The order was already changed as often as the budget allows."}
+
+# The way to the box and home again. After a lost box all of it up to the failed task is done again.
+WAY = {"drive": ("the drive", "drive to it"), "dock": ("the docking", "dock"), "pick": ("the grip", "grip"),
+       "place": ("the placing", "place it"), "carry": ("the way home", "carry it home")}
+_DOES = {"map": "map the floor", "search": "search the floor", "look_bound": "look at the boxes", "look_point": "point at a box",
+         "look_confirm": "look at the boxes", "land": "land", "look_robot": "look at the mule", "drive": "drive to the box", "dock": "dock",
+         "pick": "grip the box", "place": "set the box down", "carry": "carry the box", "look_home": "look at home base",
+         "look_deck": "look at the deck"}
+
+
+def classify(reason: str) -> dict:
+    """The entry of the list executive:reason_code with the usual `action` for it. A code that the list lacks: ask the lead."""
+    if reason not in pages.values("executive:reason_code"):
+        return {"value": reason, "means": "The list of reasons does not hold this code.", "class": "hive_fault",
+                "next": "Hold and ask the lead.", "asks_person": "yes", "action": "ask"}
+    entry = pages.entry("executive:reason_code", reason)
+    return entry | {"action": _BY_CODE.get(reason, _ACTIONS[entry["class"]])}
+
+
+def decide(state: MissionView, task: TaskRec, attempt: AttemptRec | None, other_robot: bool, why: str = "") -> Outcome:
+    """What to do about a failed task. `other_robot`: another robot of the fleet could do it. `why`: what the Composer says about it."""
+    reason = task.reason or (attempt.reason if attempt else None) or "PROOF_FAILED"
+    entry = classify(reason)
+    klass, action = entry["class"], entry["action"]
+    shape = shape_of(task.task)
+    kind = shape.name if shape else "person"
+    robot = robot_words(task.task)
+
+    def out(what: str, words: str, envelope_class: str | None = None) -> Outcome:
+        return Outcome(reason, klass, what, envelope_class, words[:WORDS_MAX])
+
+    def ask(*sentences: str) -> Outcome:
+        return out("ask", question(*sentences))
+
+    if action == "suspend":
+        return out("suspend", _SUSPENDS.get(reason, "{robot} stopped: {means}").format(robot=robot, means=entry["means"]))
+    if action == "ask":
+        return ask(f"{entry['means']} ({reason})")
+    if kind == "person":
+        return ask("The person's step is not proved.", entry["means"])
+    if floor_unfit(state, task.task, reason):
+        return out("replan", f"The floor does not fit the rules. {_floor(state)} A person changes it, then the check runs again.")
+    if reason == "OBJECT_NOT_FOUND" and kind == "search":
+        return out("end", f"No {thing_of(state)} after two rounds. The drone lands, then the mission ends.")
+    if klass == "cannot_here":
+        may_not = reason in ("SKILL_PAUSED", "SKILL_NOT_GRANTED")
+        said = f"{robot} may not {_DOES[kind]} any more. {why}".rstrip() if may_not else f"{robot} cannot {_DOES[kind]}. {entry['means']}"
+        return out("replan", f"{said} Another robot takes its place.") if other_robot else ask(said, "No other robot can take its place.")
+    if attempt and attempt.cancel_reason == "PATH_BLOCKED":
+        return ask(f"{robot} could not {_DOES[kind]}: its way stayed blocked.")
+    if kind == "look_confirm" and klass == "unknown_outcome":
+        return ask(f"The rover pointed at a box and the drone looked at both, but it is still not sure which box is the {thing_of(state)}.")
+    if _failed_before(state, task, attempt, reason):
+        return ask(f"{robot} tried again to {_DOES[kind]} and failed for the same reason. {entry['means']}")
+    if reason == "BATTERY_LOW" and kind not in _FLIGHTS:
+        return ask(f"The battery of {robot.replace('The', 'the')} does not cover the rest of the work. It stands still.")
+
+    envelope_class, budget = _BUDGETS[klass]
+    left = state.budgets.get(budget, 0) > 0
+    if klass == "busy":
+        return out("reorder", f"{robot} still has another goal. The task is sent again after it.", envelope_class) if left else (
+            ask(f"{robot} still has another goal.", _SPENT[klass]))
+    if klass == "unknown_outcome":
+        if left and kind in _LOOKS_AGAIN:
+            seen = "The box is not on the deck." if kind == "place" and reason == "PROOF_FAILED" else _UNCLEAR[kind]
+            return out("look", f"{seen.format(thing=thing_of(state))} The drone takes one more look.", envelope_class)
+        known = _UNCLEAR.get(kind, "{means}").format(thing=thing_of(state), box=state.target or "the box", means=entry["means"])
+        return ask(known, _SPENT[klass]) if kind in _LOOKS_AGAIN else ask(known)
+    if not left:
+        return ask(f"{robot} could not {_DOES[kind]}. {entry['means']}", _SPENT[klass])
+    return out(*_repeat(state, kind, reason, robot), envelope_class)
+
+
+_FLIGHTS = ("search", "look_bound", "look_confirm", "look_home", "look_deck", "land")
+_LOOKS_AGAIN = ("place", "look_bound", "look_home")
+_SUSPENDS = {
+    "LINK_LOST": "{robot} lost its Wi-Fi link. The mission is suspended.",
+    "MODEL_OUTAGE": "The model of {robot} does not answer. The mission is suspended.",
+}
+_UNCLEAR = {
+    "place": "It is not clear whether the box is on the deck.",
+    "look_deck": "The rover let go of {box}, but neither the rover nor the drone sees it on the deck. Please look where the box is.",
+    "look_bound": "It is not sure which box is the {thing}.",
+    "look_home": "The {thing} is not proved on the mule in home base.",
+}
+
+
+def _repeat(state: MissionView, kind: str, reason: str, robot: str) -> tuple[str, str]:
+    """The way back into the plan after the world changed."""
+    if reason == "BATTERY_LOW" and kind == "search":
+        return "look", "The drone battery ran low. After a battery change the search goes on."
+    if reason in ("OBJECT_LOST", "OBJECT_NOT_FOUND") and kind in WAY:
+        names = [noun for noun, _ in list(WAY.values())[:list(WAY).index(kind) + 1]]
+        again = f"{and_words(names)} {'is' if len(names) == 1 else 'are'} done again"
+        return "look", f"The box moved. The drone looks for the {thing_of(state)}, then {again}."
+    if reason == "PATH_BLOCKED" and kind not in _FLIGHTS:
+        return "replan", f"{robot} found no way through. The task is done again with the newest map."
+    if reason == "PRECONDITION_MISSING" and kind not in _FLIGHTS:
+        return "replan", f"{robot} could not start: something that must be true was not. The task is done again."
+    return "replan", f"{robot} could not {_DOES[kind]}. The rest of the mission is planned again."
+
+
+def floor_unfit(state: MissionView, task: dict, reason: str) -> bool:
+    """True when the task may not start because the newest check of the floor is not proved."""
+    asks = any(check["pred"] == "arena_ok" for check in task.get("pre", []))
+    return reason == "PRECONDITION_MISSING" and asks and state.arena is not None and state.arena["verdict"] != "proved"
+
+
+def thing_of(state: MissionView) -> str:
+    """What the mission is about in two words, for example "red box", from the checks of the goal."""
+    checks = state.goal_pins or (state.plan or {}).get("goal_checks", [])
+    said = {check["pred"]: check["args"][1] for check in checks if check["pred"] in ("color", "class") and not check.get("negate")}
+    return f"{said.get('color', '')} {said.get('class', 'box')}".strip().replace("_", " ")
+
+
+def robot_words(task: dict) -> str:
+    """"The rover" for rover-01, as long as there is only one of its kind."""
+    return f"The {task['robot_id'].split('-')[0]}" if "robot_id" in task else "The person"
+
+
+def question(*sentences: str) -> str:
+    """The question to the lead: what is known, then the two ways on. Of what is known, the last sentences go if they do not fit."""
+    return f"{whole_sentences(' '.join(sentences), WORDS_MAX - len(ENDS) - 1)} {ENDS}"
+
+
+def whole_sentences(words: str, most: int = WORDS_MAX) -> str:
+    """The sentences that fit into `most` characters. Only a first sentence that is too long by itself breaks off."""
+    line = " ".join(words.split())
+    if len(line) <= most:
+        return line
+    end = line.rfind(". ", 0, most + 1) + 1
+    return line[:end] if end else f"{line[:most - 3].rstrip()}..."
+
+
+def and_words(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+
+
+def _floor(state: MissionView) -> str:
+    """The rules that the floor does not meet, in words."""
+    bad = [rule for rule in state.arena["rules"] if rule["verdict"] != "proved"]
+    return " ".join(rule.get("words") or f"The rule {rule['rule']} is not met." for rule in bad)
+
+
+def _failed_before(state: MissionView, task: TaskRec, attempt: AttemptRec | None, reason: str) -> bool:
+    """An earlier attempt at the same task ended the same way."""
+    earlier = [a for a in state.attempts.values() if a.task_id == task.task["task_id"] and a is not attempt]
+    return any(reason in (a.reason, a.cancel_reason) for a in earlier)

@@ -50,6 +50,19 @@ def _judges():
     return {s["$id"].removeprefix(HOST): judge(s, registry=registry) for s in pages}
 
 
+def read(text):
+    """The JSON in a text or in bytes, before check(). ValueError when it is none.
+
+    NaN, Infinity, 1e999 and half a Unicode character pass json.loads, but cannot be stored or sent on.
+    """
+    try:
+        message = json.loads(text)
+        json.dumps(message, ensure_ascii=False, allow_nan=False).encode()
+    except RecursionError as error:
+        raise ValueError("the JSON is nested too deep") from error
+    return message
+
+
 def errors(message, name=None):
     """All errors of a message, as text. An empty list means that it fits.
 
@@ -58,7 +71,10 @@ def errors(message, name=None):
     name = name or (message.get("schema") if isinstance(message, dict) else None)
     if name not in _judges():
         return [f"$: there is no page {name!r}"]
-    return [f"{e.json_path}: {e.message}" for e in _judges()[name].iter_errors(message)]
+    try:
+        return [f"{e.json_path}: {e.message}" for e in _judges()[name].iter_errors(message)]
+    except RecursionError:
+        return ["$: it is nested too deep"]
 
 
 def check(message, name=None):
