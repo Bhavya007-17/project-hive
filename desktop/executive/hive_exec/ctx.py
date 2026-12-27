@@ -15,6 +15,10 @@ from .settings import Settings
 from .types import Fleet, Memory, MissionView
 
 
+async def _no_check() -> None:
+    return None
+
+
 @dataclass
 class Ctx:
     settings: Settings
@@ -35,6 +39,7 @@ class Ctx:
     drop_job: Callable[[str], None]
     open_log: Callable[[str, str], None]  # mission_id, folder: makes the log file
     planner_ok: Callable[[], str | None] = lambda: None  # None, or one sentence why the planner slot cannot be used
+    planner_check: Callable[[], Awaitable[str | None]] = _no_check  # the test steps of the planner; None, or why they failed
     unsaved: Callable[[], int] = lambda: 0  # the rows that stay in memory until the disk takes rows again
 
     def check(self) -> "CheckCtx":

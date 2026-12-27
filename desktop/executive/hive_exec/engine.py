@@ -76,11 +76,15 @@ def part(name: str) -> Any:
 class Engine:
     def __init__(self, settings: Settings, margins: Margins, clock: Clock, ids: Ids, *, agents: AgentsPort,
                  gateways: GatewaysPort, composer: ComposerPort, world: WorldPort, models: ModelsPort, slots: SlotsPort,
-                 planner_ok: Callable[[], str | None] = lambda: None) -> None:
+                 planner_ok: Callable[[], str | None] = lambda: None,
+                 planner_check: Callable[[], Awaitable[str | None]] | None = None) -> None:
         self._budgets = {name: int(margins.number(name)) for name in restart.BUDGETS}
         self.ctx = Ctx(settings, margins, clock, ids, agents, gateways, composer, dispatch.SessionGuard(world, lambda: self.ctx), models,
                        slots, fold.start(self._budgets), Fleet(), Memory(executive_epoch=ids.epoch()), self._write,
-                       self._start_job, self._drop_job, self._open_log, planner_ok, lambda: len(self._unwritten))
+                       self._start_job, self._drop_job, self._open_log, planner_ok,
+                       unsaved=lambda: len(self._unwritten))
+        if planner_check:
+            self.ctx.planner_check = planner_check
         self.ready = False
         self.last_step_mono = clock.mono()  # steady time of the last finished event or step, for the watchdog
         self._queue: deque[ev.Event] = deque()

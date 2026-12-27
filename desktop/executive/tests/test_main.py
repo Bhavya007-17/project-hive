@@ -208,11 +208,10 @@ class Slots:
         return None
 
     async def check_keys(self) -> None:
-        self.keys_checked = True
-
-    async def canary(self) -> list[dict]:
-        assert self.keys_checked
         self.tested += 1
+
+    async def check_planner(self) -> str | None:
+        return None
         return []
 
 
@@ -258,8 +257,9 @@ def test_build_joins_the_parts(home, monkeypatch, parts):
     assert parts["HttpAgents args"][0]["mule-01"] == "http://127.0.0.1:8802"
     assert parts["HttpGateways args"][0]["drone-01"] == "http://127.0.0.1:8813"
     assert parts["HttpComposer args"] == ("http://127.0.0.1:8789",)
-    assert set(engine.ports) == {"agents", "gateways", "composer", "world", "models", "slots", "planner_ok"}
+    assert set(engine.ports) == {"agents", "gateways", "composer", "world", "models", "slots", "planner_ok", "planner_check"}
     assert engine.ports["planner_ok"] == slots.planner_ok
+    assert engine.ports["planner_check"] == slots.check_planner
     settings, loaded, clock, ids = engine.args
     assert settings == Settings.from_env()
     assert isinstance(loaded, margins.Margins) and isinstance(ids, RealIds)
@@ -396,14 +396,14 @@ async def test_the_jobs_of_the_start_end_before_the_engine_stops_and_a_broken_on
             ended.append(list(engine.did))
 
     async def broken() -> list[dict]:
-        raise RuntimeError("the canary broke")
+        raise RuntimeError("the key check broke")
 
     monkeypatch.setattr(main, "tell_systemd", forever)
-    slots.canary = broken
+    slots.check_keys = broken
     async with main.running(engine, slots, FakeClock()):
         for _ in range(5):
             await asyncio.sleep(0)
-        assert "the canary broke" in caplog.text
+        assert "the key check broke" in caplog.text
     assert ended == [["start"]]
     assert engine.did == ["start", "stop"]
 
