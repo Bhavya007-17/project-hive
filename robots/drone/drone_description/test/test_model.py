@@ -46,7 +46,9 @@ def place_in_base(robot, link):
     while link != "base_link":
         origin = joints[link].find("origin")
         own_turn = rotation(numbers(origin.get("rpy", "0 0 0")))
-        position = [sum(own_turn[i][k] * position[k] for k in range(3)) + numbers(origin.get("xyz"))[i] for i in range(3)]
+        position = [
+            sum(own_turn[i][k] * position[k] for k in range(3)) + numbers(origin.get("xyz"))[i] for i in range(3)
+        ]
         turn = [[sum(own_turn[i][k] * turn[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
         link = joints[link].find("parent").get("link")
     return turn, position
@@ -101,7 +103,11 @@ def test_nothing_hangs_lower_than_the_feet(real):
 
 def test_gimbal_moves_on_the_real_drone_only(real, simulated):
     def kinds(robot):
-        return {joint.get("name"): joint.get("type") for joint in robot.findall("joint") if joint.get("name").startswith("gimbal")}
+        return {
+            joint.get("name"): joint.get("type")
+            for joint in robot.findall("joint")
+            if joint.get("name").startswith("gimbal")
+        }
 
     assert kinds(real) == {"gimbal_roll_joint": "revolute", "gimbal_pitch_joint": "revolute"}
     assert kinds(simulated) == {"gimbal_roll_joint": "fixed", "gimbal_pitch_joint": "fixed"}

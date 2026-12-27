@@ -1,0 +1,67 @@
+import math
+import random
+
+import pytest
+
+from hive_sim_drone.drone import SPEED_ACROSS_MPS, SPEED_UP_DOWN_MPS
+from hive_sim_drone.route import StartFrame, place_at, search_lanes, travel_time_s
+
+
+def test_route_keeps_both_speed_limits():
+    chance = random.Random(1)
+    for _ in range(200):
+        start, goal = ([chance.uniform(-3, 6), chance.uniform(-3, 4), chance.uniform(0.1, 2.5)] for _ in range(2))
+        step = travel_time_s(start, goal) / 50
+        places = [place_at(start, goal, i * step) for i in range(51)]
+        assert places[0] == pytest.approx(start) and places[-1] == pytest.approx(goal)
+        for a, b in zip(places, places[1:], strict=False):
+            assert math.dist(a[:2], b[:2]) <= SPEED_ACROSS_MPS * step * 1.0001
+            assert abs(a[2] - b[2]) <= SPEED_UP_DOWN_MPS * step * 1.0001
+
+
+def test_route_stands_still_after_the_end_and_with_no_way_to_go():
+    assert place_at((0, 0, 0), (1, 0, 0), 99) == pytest.approx((1, 0, 0))
+    assert place_at((1, 2, 3), (1, 2, 3), 0) == pytest.approx((1, 2, 3))
+
+
+@pytest.mark.parametrize("view", [0.7, 2.0, 3.6, 9.0])
+def test_search_sees_every_place(view):
+    area_x, area_y = (2.6, 4.8), (-2.0, 2.0)
+    points = search_lanes(area_x, area_y, view)
+    lanes = [points[i][1] for i in range(0, len(points), 2)]
+    for i in range(0, len(points), 2):
+        assert points[i][1] == points[i + 1][1]
+        assert sorted((points[i][0], points[i + 1][0])) == list(area_x)
+    for step in range(401):
+        y = area_y[0] + step * 0.01
+        assert min(abs(y - lane) for lane in lanes) <= view / 2
+    assert all(abs(a - b) <= view * 0.8 + 1e-9 for a, b in zip(lanes, lanes[1:], strict=False))
+
+
+def test_search_refuses_nonsense():
+    with pytest.raises(ValueError):
+        search_lanes((0, 1), (0, 1), 0)
+
+
+def test_drone_that_faces_east():
+    """In Gazebo the room's x axis points east, and the drone starts at yaw 0, so PX4 reads a heading of 90 degrees."""
+    frame = StartFrame((0, 2.75, 0.134), 0.0, (2.75, 0, -0.134), math.pi / 2)
+    assert frame.to_ned((1.0, 0.0, 2.25)) == pytest.approx((0.0, 1.0, -2.25))
+
+
+def test_drone_whose_tracking_counts_from_its_own_start():
+    """The real tracking starts at zero, facing "north". One meter to the front is north, one to the left is west."""
+    frame = StartFrame((0, 2.75, 0.134), 0.0, (0, 0, 0), 0.0)
+    assert frame.to_ned((1.0, 3.75, 1.134)) == pytest.approx((1.0, -1.0, -1.0))
+
+
+def test_start_that_is_turned_in_the_room():
+    """A drone that faces the room's y axis sees one meter along y as one meter to its front."""
+    frame = StartFrame((0, 0, 0), math.pi / 2, (0, 0, 0), 0.0)
+    assert frame.to_ned((0.0, 1.0, 0.0)) == pytest.approx((1.0, 0.0, 0.0))
+    assert frame.to_ned((1.0, 0.0, 0.0)) == pytest.approx((0.0, 1.0, 0.0))
+
+
+def test_there_and_back():
+    frame = StartFrame((1, 2, 0.1), 0.3, (5, -4, -1), 2.0)
+    assert frame.to_room(frame.to_ned((3.0, -1.0, 2.0))) == pytest.approx((3.0, -1.0, 2.0))

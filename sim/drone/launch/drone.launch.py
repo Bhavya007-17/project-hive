@@ -6,6 +6,7 @@ from pathlib import Path
 from ament_index_python.packages import get_package_share_directory
 from hive_sim_arena.rooms import DRONE_START, WORLD
 from hive_sim_drone import px4
+from hive_sim_drone.drone import HEIGHT_ON_GROUND_M, NAME
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription, OpaqueFunction
 from launch.actions import RegisterEventHandler, Shutdown
@@ -14,8 +15,6 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
-NAME = "drone_01"
-HEIGHT_ON_GROUND_M = 0.134  # base_link above the floor when the drone stands on its feet
 FRONT, DOWN = f"/{NAME}/front", f"/{NAME}/down"
 
 
