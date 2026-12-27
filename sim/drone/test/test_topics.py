@@ -43,7 +43,7 @@ def standing_drone(tmp_path_factory):
 
 
 def test_names_types_and_rates():
-    results = check_topics(TOPICS_FILE, "drone_01", DOMAIN)
+    results = check_topics(TOPICS_FILE, "drone_01", DOMAIN, frames=())  # the drone itself sends no tf, see below
     wrong = [result for result in results if result[1] == "wrong"]
     assert not wrong
     assert sorted(name for name, state, _ in results if state == "skipped") == [
