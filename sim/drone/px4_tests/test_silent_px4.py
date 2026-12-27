@@ -1,9 +1,10 @@
-"""What a flight says when PX4 stops reporting its place.
+"""What a flight says when PX4 stops reporting its place, or when the drone does not arrive.
 
 Only the last check needs PX4 and Gazebo. For the others the reports are made here.
 """
 
 import asyncio
+import re
 import subprocess
 import time
 from types import SimpleNamespace
@@ -42,23 +43,23 @@ def flight():
     return flight
 
 
-def report(flight, height_m):
+def report(flight, height_m, speed_mps=0.0):
     flight._moved(
         SimpleNamespace(
             position=SimpleNamespace(north_m=0.0, east_m=0.0, down_m=-height_m),
-            velocity=SimpleNamespace(north_m_s=0.0, east_m_s=0.0, down_m_s=0.0),
+            velocity=SimpleNamespace(north_m_s=speed_mps, east_m_s=0.0, down_m_s=0.0),
         )
     )
 
 
-def fly(flight, part, height_m=2.25, silent=lambda second: False, tick_real_s=0.0005):
+def fly(flight, part, height_m=2.25, silent=lambda second: False, tick_real_s=0.0005, speed_mps=0.0):
     """Runs a part of a flight. silent tells for each second since the beginning whether PX4 says nothing."""
 
     async def px4():
         begin = flight.eyes.now_s()
         while True:
             if not silent(flight.eyes.now_s() - begin):
-                report(flight, height_m)
+                report(flight, height_m, speed_mps)
             await asyncio.sleep(tick_real_s)
             flight.eyes.seconds += TICK_S
 
@@ -109,6 +110,18 @@ def test_silent_px4_never_arrives(flight):
     report(flight, 2.25)
     with pytest.raises(FlightError, match="PX4 has not reported its place"):
         fly(flight, flight.fly_to((0, 0, 2.25)), silent=lambda second: second > 0.7, tick_real_s=0.005)
+
+
+def test_error_of_a_drone_that_does_not_arrive(flight):
+    """The log alone must tell why: too far off, too fast, or a simulation that hardly ran."""
+    report(flight, 2.13, 0.17)
+    began_s, began_real_s = flight.eyes.now_s(), time.monotonic()
+    with pytest.raises(FlightError, match=r"waited 20 s for arriving at \(0, 0, 2.25\)") as stopped:
+        fly(flight, flight.fly_to((0, 0, 2.25)), height_m=2.13, speed_mps=0.17)
+    share = (flight.eyes.now_s() - began_s) / (time.monotonic() - began_real_s)
+    said = str(stopped.value)
+    assert "last place (0.00, 0.00, 2.13) by PX4's own estimate, last speed 0.17 m/s" in said
+    assert float(re.search(r"ran at ([\d.]+) of real time", said)[1]) == pytest.approx(share, rel=0.2)
 
 
 def test_no_start_without_a_heading(flight):

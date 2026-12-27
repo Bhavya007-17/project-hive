@@ -206,7 +206,19 @@ class Flight:
 
     async def fly_to(self, goal):
         """Flies a straight line and waits until PX4 reports that the drone stands still there."""
-        start, began = self.target, self.eyes.now_s()
+        began, began_real = self.eyes.now_s(), time.monotonic()
+        try:
+            await self._fly_line(goal, began)
+        except FlightError as error:
+            share = (self.eyes.now_s() - began) / (time.monotonic() - began_real)
+            place = ", ".join(f"{one:.2f}" for one in self.place)
+            raise FlightError(
+                f"{error}; last place ({place}) by PX4's own estimate, last speed {self.speed:.2f} m/s, "
+                f"since the start of this line the simulation ran at {share:.2f} of real time"
+            ) from error
+
+    async def _fly_line(self, goal, began):
+        start = self.target
         total = route.travel_time_s(start, goal)
         while (elapsed := self.eyes.now_s() - began) < total:
             await self._aim(route.place_at(start, goal, elapsed))
