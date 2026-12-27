@@ -78,7 +78,10 @@ class Mule(Node):
 
     def steer(self, rule, limit_s=180):
         """Asks rule() for (speed, turning rate) 20 times a second until it returns None. Then the mule stands."""
+        end = self.now() + limit_s
         while (wanted := rule()) is not None:
+            if self.now() > end:
+                raise TimeoutError(f"the mule did not get there within {limit_s} s. Its obstacle stop may hold it")
             if self.now() - self.position_at > 0.5:
                 raise RuntimeError("no fresh position from the mule's filter")
             self.command(*wanted)

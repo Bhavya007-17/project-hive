@@ -18,5 +18,11 @@ setup(
     maintainer_email="noreply@github.com",
     description="The demo room of Project Hive in Gazebo Harmonic",
     license="Apache-2.0",
-    entry_points={"console_scripts": ["make_room = hive_sim_arena.make_room:main"]},
+    entry_points={
+        "console_scripts": [
+            "make_room = hive_sim_arena.make_room:main",
+            "mule_to_rover = hive_sim_arena.trips:main_to_rover",
+            "mule_home = hive_sim_arena.trips:main_home",
+        ]
+    },
 )

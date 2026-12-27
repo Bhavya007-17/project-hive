@@ -9,15 +9,21 @@
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>hive_sim_arena</exec_depend>
   <exec_depend>hive_sim_drone</exec_depend>
+  <exec_depend>hive_sim_rover</exec_depend>
   <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
   <exec_depend>mule_bringup</exec_depend>
   <exec_depend>rover_bringup</exec_depend>
 
   <test_depend>drone_description</test_depend>
   <test_depend>mule_description</test_depend>
-  <test_depend>launch_ros</test_depend>
   <test_depend>python3-pytest</test_depend>
   <test_depend>python3-yaml</test_depend>
+  <test_depend>rclpy</test_depend>
+  <test_depend>rosgraph_msgs</test_depend>
+  <test_depend>rover_description</test_depend>
+  <test_depend>sensor_msgs</test_depend>
+  <test_depend>tf2_msgs</test_depend>
   <test_depend>xacro</test_depend>
 
   <export>

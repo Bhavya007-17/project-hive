@@ -33,7 +33,7 @@ In a gray picture made from a color picture (0.299 red + 0.587 green + 0.114 blu
 
 ## Test
 
-`tools/test-ros.sh hive_sim_arena` measures 200 rooms in the written files and compares simulated pictures of a red and a gray box. It also tries the topic check on a pretend robot, and with a stand-in for Gazebo whether the launch file removes its temporary folder and what the reader of the true places understands. `test_driving.py` starts Gazebo with the simulated mule and measures it with the true places: it stands, drives a square, stands still within 1.0 s after the last command (1.3 s in a turn) and stops before a wall. It must end with `0 errors, 0 failures`.
+`tools/test-ros.sh hive_sim_arena` measures 200 rooms in the written files and compares simulated pictures of a red and a gray box. It also tries the topic check on a pretend robot, and with a stand-in for Gazebo whether the launch file removes its temporary folder and what the reader of the true places understands. `test_driving.py` starts Gazebo with the simulated mule and measures it with the true places: it stands, drives a square, stands still within 1.0 s after the last command (1.3 s in a turn) and stops before a wall. `test_mule_topics.py` holds the topics of the standing mule against `contracts/gateway/topics.json`. It must end with `0 errors, 0 failures`.
 
 | Test | ROS domain |
 |---|---|
@@ -41,6 +41,7 @@ In a gray picture made from a color picture (0.299 red + 0.587 green + 0.114 blu
 | `test_topic_check.py` | 83 |
 | `test_room_launch.py` | 84 |
 | `test_driving.py` | 97 |
+| `test_mule_topics.py` | 97 for Gazebo and the controllers, 98 for the mule |
 
 ## True places
 
@@ -53,9 +54,22 @@ with TruePlaces(env={"GZ_PARTITION": "..."}) as truth:
 
 A box may lie on any of its six sides: its tilt counts from the nearest side, and its yaw is the direction of a side that points sideways.
 
+## The mule's two trips
+
+Two programs, in the mule's ROS domain, while the simulated mule runs. Each drives only by the mule's own sensors and ends with exit code 0 only when these confirm the place.
+
+```
+ROS_DOMAIN_ID=12 ros2 run hive_sim_arena mule_to_rover
+ROS_DOMAIN_ID=12 ros2 run hive_sim_arena mule_home
+```
+
+- `mule_to_rover`: from the start place straight to the rover at the handoff place. The mule stops 0.30 m before it, measures the gap with its LiDAR, goes on at 0.04 m/s and measures again, until the gap between deck and rover is 0.05 m (0.01 m more or less).
+- `mule_home`: backward at 0.1 m/s to the place where the mule started.
+- The mule's LiDAR looks under the wide top of the rover: it sees the side at 0.23 m from the rover's middle, but the rover is 0.275 m wide there. The program adds the difference. The obstacle stop does not know it.
+
 ## Topic check
 
-`hive_sim_arena.topic_check` compares one running robot with `contracts/gateway/topics.json`: name, type and rate. The drone's tests use the same one, and the rover's tests will:
+`hive_sim_arena.topic_check` compares one running robot with `contracts/gateway/topics.json`: name, type and rate. The tests of all three robots use it:
 
 ```python
 frames = ["mule_01/base_link", "mule_01/fl_wheel"]
