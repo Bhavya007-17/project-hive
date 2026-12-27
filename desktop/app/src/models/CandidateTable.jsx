@@ -30,6 +30,7 @@ export function CandidateTable() {
                 <td className="py-2 pr-4 tabular-nums">
                   {row.score === null ? "not measured" : row.score.toFixed(2)}
                   {row.score !== null && row.date && <span className="block text-[13px] text-faint">{row.date}</span>}
+                  {row.score !== null && row.test && <span className="block text-[13px] text-warn">{row.test}</span>}
                 </td>
                 <td className="py-2 pr-4">{row.cost ?? "not reported"}</td>
                 <td className="py-2 pr-4">{row.license}</td>
