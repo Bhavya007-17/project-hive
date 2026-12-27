@@ -16,6 +16,7 @@ from tf2_msgs.msg import TFMessage
 
 RATE_TOLERANCE = 0.1  # share of the rate in the list. Guess from docs/notes/software/onboard.md
 SILENCE_S = 0.5  # guess: so much longer than one message apart a topic may be silent at the start and the end
+LOOKING_S = 20  # guess: so long it waits for names that are not there yet
 DESKTOP_BUS = "42"
 
 ANY_SENDER = QoSProfile(
@@ -135,7 +136,7 @@ def _compare(node, executor, to_check, frames, measure_s, end):
             executor.spin_once(timeout_sec=0.05)
         return condition()
 
-    looking_until = min(end, time.monotonic() + 20)
+    looking_until = min(end, time.monotonic() + LOOKING_S)
     spin_until(lambda: all(_found(node, *item) for item in to_check.items()) or time.monotonic() > looking_until)
     types = {name: _found(node, name, row) for name, row in to_check.items()}
 

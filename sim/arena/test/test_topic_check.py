@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 import rclpy
 from geometry_msgs.msg import TransformStamped, TwistStamped
+from hive_sim_arena import topic_check
 from hive_sim_arena.topic_check import check_topics, rate_hz, rate_is_right
 from rclpy.executors import ExternalShutdownException, SingleThreadedExecutor
 from rclpy.qos import DurabilityPolicy, QoSProfile
@@ -51,7 +52,7 @@ ROWS = [
 ]
 
 
-def pretend_robot(node, after_2_s):
+def pretend_robot(node, while_measuring):
     """Its clock ticks every 10 ms. What is odd about its topics:
 
     imu/data comes at 25 Hz instead of 50. falls_silent stops after 3 s. scan has the wrong type. pressure is missing.
@@ -59,7 +60,7 @@ def pretend_robot(node, after_2_s):
     never_speaks, robot_description and never_changes have a sender that says nothing.
     not_kept is sent all the time, but not kept for late listeners.
 
-    after_2_s: functions that are called 2 s after somebody listens, so while the check measures."""
+    while_measuring: functions that are called 2.5 s after somebody listens. The check listens for 2 s before it measures."""
     clock = node.create_publisher(Clock, "/clock", 10)
     joints = node.create_publisher(JointState, "joint_states", 10)
     imu = node.create_publisher(Imu, "imu/data", 10)
@@ -101,8 +102,8 @@ def pretend_robot(node, after_2_s):
             if sent < 150 and silent.get_subscription_count():
                 silent.publish(message)
                 sent += 1
-                if sent == 100:
-                    for change in after_2_s:
+                if sent == 125:
+                    for change in while_measuring:
                         change()
             stop.publish(Bool())
             for frame in ("base_link", "wheel"):  # two programs, one message each
@@ -127,8 +128,8 @@ def robot():
     other = rclpy.Context()  # one program cannot send two types on one topic
     rclpy.init(context=other, domain_id=DOMAIN)
     other_node = rclpy.create_node("other_program", namespace="mule_01", context=other)
-    after_2_s = [lambda: other_node.create_publisher(Imu, "two_types", 10)]
-    pretend_robot(node, after_2_s)
+    while_measuring = [lambda: other_node.create_publisher(Imu, "two_types", 10)]
+    pretend_robot(node, while_measuring)
     executor = SingleThreadedExecutor(context=context)
     executor.add_node(node)
 
@@ -140,7 +141,7 @@ def robot():
 
     thread = threading.Thread(target=run)
     thread.start()
-    yield SimpleNamespace(other_node=other_node, after_2_s=after_2_s)
+    yield SimpleNamespace(other_node=other_node, while_measuring=while_measuring)
     rclpy.shutdown(context=context)
     thread.join()
     node.destroy_node()  # else its clock is still counted in the next test
@@ -157,13 +158,14 @@ def topics_file(tmp_path):
 
 @pytest.fixture
 def quick_file(tmp_path):
-    """Without the topic that never comes, because the check looks 20 s for it."""
+    """Without the topic that never comes, because the check looks for it as long as it may."""
     file = tmp_path / "quick.json"
     file.write_text(json.dumps([row for row in ROWS if row["name"] != "/mule_01/pressure"]))
     return file
 
 
-def test_finds_what_is_wrong(robot, topics_file, capsys):
+def test_finds_what_is_wrong(robot, topics_file, capsys, monkeypatch):
+    monkeypatch.setattr(topic_check, "LOOKING_S", 5)  # pressure never comes, and the whole time is spent on it
     skip = {"hardware/e_stop": "no wheel board"}
     results = check_topics(topics_file, "mule_01", DOMAIN, FRAMES, skip=skip, measure_s=3)
     found = {name.removeprefix("/mule_01/"): (state, text) for name, state, text in results}
@@ -237,9 +239,9 @@ def test_two_clocks_are_an_error_before_the_measurement(robot, quick_file):
 
 @pytest.mark.parametrize("measure_s", [3, 1000])
 def test_a_second_clock_during_the_measurement_is_an_error(robot, quick_file, measure_s):
-    robot.after_2_s.append(lambda: second_clock(robot))
+    robot.while_measuring.append(lambda: second_clock(robot))
     with pytest.raises(RuntimeError, match=TWO_CLOCKS):
-        check_topics(quick_file, "mule_01", DOMAIN, FRAMES, measure_s=measure_s, limit_s=10)
+        check_topics(quick_file, "mule_01", DOMAIN, FRAMES, measure_s=measure_s, limit_s=6)
 
 
 def test_no_clock_is_an_error(quick_file):
