@@ -23,9 +23,13 @@ def keys_for(endpoint: str = CAMPUS, file: str = "arc") -> tuple[Keys | None, st
 
 
 def ready(endpoint: str = CAMPUS, file: str = "arc") -> tuple[Keys | None, str]:
-    """Like keys_for, and the service took the key in a free call. So a missing VPN is said before any work."""
+    """Like keys_for, and the service answers and took the key, both in free calls. So a missing VPN is said at once."""
     async def check(keys: Keys) -> str | None:
         async with httpx.AsyncClient(trust_env=False) as http:
+            try:
+                await http.head(endpoint, timeout=model_services.CHECK_S)  # any answer will do, and no key is sent
+            except httpx.HTTPError as wrong:
+                return f"{endpoint} cannot be reached ({type(wrong).__name__}). Is the VPN on?"
             return await model_services.key_problem(http, keys, endpoint)
 
     keys, reason = keys_for(endpoint, file)
