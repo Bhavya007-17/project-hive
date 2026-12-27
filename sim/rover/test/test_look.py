@@ -7,11 +7,15 @@ import time
 import pytest
 import rclpy
 from geometry_msgs.msg import PoseStamped
+from hive_sim_arena.true_places import Place
+from hive_sim_rover import grip_helper
 from hive_sim_rover.loader import LOOK_S, Loader
 from hive_sim_rover.rover import ARM, NAME
 from moveit_msgs.action import ExecuteTrajectory, MoveGroup
 from moveit_msgs.srv import ApplyPlanningScene
 from rclpy.action import ActionServer
+from rclpy.executors import SingleThreadedExecutor
+from rclpy.parameter import Parameter
 from rclpy.time import Time
 from rosgraph_msgs.msg import Clock
 
@@ -91,6 +95,33 @@ def test_nothing_in_sight_is_no_error_of_the_sender(loader):
     with Others(in_sight=()):
         loader.wait_until_ready(20)
         assert loader.look_for("deck") is None
+
+
+class Places:
+    """Gazebo's true places: the mule's deck begins 0.33 m before the rover, no box."""
+
+    def of(self, name):
+        at_x_m = {NAME: 0.0, grip_helper.MULE: 0.33 - grip_helper.DECK_FRONT_M}
+        return Place(at_x_m[name], 0.0, 0.0, 0.0, 0.0) if name in at_x_m else None
+
+
+def test_sees_the_deck_although_the_grip_helper_still_waits_for_gazebo(loader, monkeypatch):
+    """The helper stands still while it asks Gazebo for the rover's number. Until then it is no sender."""
+    monkeypatch.setattr(grip_helper, "rover_number", lambda: time.sleep(LATE_S) or "8")
+    helper, executor = grip_helper.GripHelper(), SingleThreadedExecutor()
+    helper.set_parameters([Parameter("use_sim_time", value=True)])
+    helper.truth = Places()
+    executor.add_node(helper)
+    thread = threading.Thread(target=executor.spin)
+    with Others(sender_at_s=60):
+        thread.start()
+        try:
+            loader.wait_until_ready(20)
+            assert loader.look_for("deck")[:2] == pytest.approx((0.33, 0.0))
+        finally:
+            executor.shutdown()
+            thread.join(timeout=10)
+            helper.destroy_node()
 
 
 def test_says_so_when_nobody_sends(loader):
