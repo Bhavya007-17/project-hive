@@ -18,7 +18,7 @@ _ON_THE_FLOOR = ("map", "look_point", "look_robot", *WAY)
 _OPEN = ("waiting", "running", "interrupted")
 
 _PILOT = "Safety pilot: take the remote and say that you are ready for {}."
-_SWAP = "Change the drone battery and leave the drone on its pad."
+_SWAP = "Change the drone battery and put the drone back on its pad."
 _LAYOUT = "Move the boxes until the floor fits the rules, then leave the arena."
 _LOOK_BOUND = "Fly to where the rover and all boxes are in one picture, and take it."
 _LOOK_DECK = "Hover beside the mule and take one picture of its deck."

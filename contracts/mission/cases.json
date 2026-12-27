@@ -126,7 +126,6 @@
       "bound_s": 0.006
      },
      "mode": "agent",
-     "battery_v": 24.6,
      "commanded": {
       "v_mps": 0,
       "w_radps": 0
@@ -166,7 +165,6 @@
       "bound_s": 0.006
      },
      "mode": "agent",
-     "battery_v": 23.9,
      "commanded": {
       "v_mps": 0,
       "w_radps": 0
@@ -211,7 +209,6 @@
       "bound_s": 0.006
      },
      "mode": "agent",
-     "battery_v": 25.2,
      "commanded": {
       "v_mps": 0,
       "w_radps": 0
@@ -1506,15 +1503,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -1529,7 +1526,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "a03867d8f606bea37bbbe760784896c1f0520dfdb591dcc13a11fb4166034272"
+      "digest": "3b19eb4a9d806544864216832144b7452ce98685c937cf95a48c5d3054e02028"
      }
     },
     "note": "The app shows a banner: the mission is suspended by STOP ALL. The tasks that were not done are marked as interrupted. Nothing starts again by itself."
@@ -2456,15 +2453,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -2479,7 +2476,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "f496d3cdfe63fe2327df8dfe3c6999bbe615ba9410a375e9d1cd0835a7840a02"
+      "digest": "c48f1e876ff53955c6fabe774806ac4becfb70198ebf4902ae152cccd6eacc12"
      }
     },
     "note": "The planner makes plan version 2 for what is left of the same goal. Tasks that stay the same keep their ids, t13 to t19. The plan has its own digest."
@@ -3030,15 +3027,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -3053,7 +3050,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "f496d3cdfe63fe2327df8dfe3c6999bbe615ba9410a375e9d1cd0835a7840a02"
+      "digest": "c48f1e876ff53955c6fabe774806ac4becfb70198ebf4902ae152cccd6eacc12"
      }
     },
     "note": "The app shows the new plan and waits for the lead. After a suspend the lead always approves; code alone may not."
@@ -3068,7 +3065,7 @@
     "body": {
      "schema": "hive.approval/v1",
      "plan_version": 2,
-     "digest": "f496d3cdfe63fe2327df8dfe3c6999bbe615ba9410a375e9d1cd0835a7840a02",
+     "digest": "c48f1e876ff53955c6fabe774806ac4becfb70198ebf4902ae152cccd6eacc12",
      "decision": "approve",
      "operator_name": "Sam",
      "watcher_name": "Alex",
@@ -3099,7 +3096,7 @@
      "message": {
       "schema": "hive.approval/v1",
       "plan_version": 2,
-      "digest": "f496d3cdfe63fe2327df8dfe3c6999bbe615ba9410a375e9d1cd0835a7840a02",
+      "digest": "c48f1e876ff53955c6fabe774806ac4becfb70198ebf4902ae152cccd6eacc12",
       "decision": "approve",
       "operator_name": "Sam",
       "watcher_name": "Alex",
@@ -3381,9 +3378,9 @@
      ],
      "slow_after_s": 240,
      "versions": {
-      "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc",
+      "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28",
       "margins_version": "margins@4",
-      "digest": "f496d3cdfe63fe2327df8dfe3c6999bbe615ba9410a375e9d1cd0835a7840a02"
+      "digest": "c48f1e876ff53955c6fabe774806ac4becfb70198ebf4902ae152cccd6eacc12"
      }
     },
     "note": "The mule gets the docking again as a new attempt: m12.r2 stands for plan version 2. The goal carries mission epoch 2 and the digest of the new plan."
@@ -3860,7 +3857,6 @@
       "bound_s": 0.006
      },
      "mode": "agent",
-     "battery_v": 23.9,
      "commanded": {
       "v_mps": 0,
       "w_radps": 0
@@ -3903,7 +3899,6 @@
       "bound_s": 0.006
      },
      "mode": "agent",
-     "battery_v": 23.9,
      "commanded": {
       "v_mps": 0,
       "w_radps": 0
@@ -3992,7 +3987,6 @@
       "bound_s": 0.006
      },
      "mode": "agent",
-     "battery_v": 23.9,
      "commanded": {
       "v_mps": 0,
       "w_radps": 0
@@ -5248,15 +5242,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -5271,7 +5265,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "a03867d8f606bea37bbbe760784896c1f0520dfdb591dcc13a11fb4166034272"
+      "digest": "3b19eb4a9d806544864216832144b7452ce98685c937cf95a48c5d3054e02028"
      }
     },
     "note": "The app shows the cause, the robot, and that the deck is still held by the rover."
@@ -5301,7 +5295,6 @@
       "bound_s": 0.006
      },
      "mode": "agent",
-     "battery_v": 23.9,
      "commanded": {
       "v_mps": 0,
       "w_radps": 0
@@ -5559,7 +5552,6 @@
       "bound_s": 0.006
      },
      "mode": "agent",
-     "battery_v": 23.9,
      "commanded": {
       "v_mps": 0,
       "w_radps": 0
@@ -6127,15 +6119,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -6150,7 +6142,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "186305f070a4341e61e725f3568491d5f5c518b0ee2c6a025d48d76660b211a9"
+      "digest": "803c67f5fc726be0c296ff8833dae154995031d1e9e82b65c681532069a8cd28"
      }
     },
     "note": "Plan version 2 begins with t15, because the grip of t14 is still true on fresh data. The check \"deck empty\" still names t13, the docking of version 1, as its event."
@@ -6577,15 +6569,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -6600,7 +6592,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "186305f070a4341e61e725f3568491d5f5c518b0ee2c6a025d48d76660b211a9"
+      "digest": "803c67f5fc726be0c296ff8833dae154995031d1e9e82b65c681532069a8cd28"
      }
     },
     "note": "The app shows the new plan and waits for the lead. After a suspend the lead always approves; code alone may not."
@@ -6615,7 +6607,7 @@
     "body": {
      "schema": "hive.approval/v1",
      "plan_version": 2,
-     "digest": "186305f070a4341e61e725f3568491d5f5c518b0ee2c6a025d48d76660b211a9",
+     "digest": "803c67f5fc726be0c296ff8833dae154995031d1e9e82b65c681532069a8cd28",
      "decision": "approve",
      "operator_name": "Sam",
      "watcher_name": "Alex",
@@ -6646,7 +6638,7 @@
      "message": {
       "schema": "hive.approval/v1",
       "plan_version": 2,
-      "digest": "186305f070a4341e61e725f3568491d5f5c518b0ee2c6a025d48d76660b211a9",
+      "digest": "803c67f5fc726be0c296ff8833dae154995031d1e9e82b65c681532069a8cd28",
       "decision": "approve",
       "operator_name": "Sam",
       "watcher_name": "Alex",
@@ -6966,9 +6958,9 @@
      ],
      "slow_after_s": 240,
      "versions": {
-      "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488",
+      "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0",
       "margins_version": "margins@4",
-      "digest": "186305f070a4341e61e725f3568491d5f5c518b0ee2c6a025d48d76660b211a9"
+      "digest": "803c67f5fc726be0c296ff8833dae154995031d1e9e82b65c681532069a8cd28"
      }
     },
     "note": "The rover gets the placing again as a new attempt with mission epoch 2."
@@ -7155,7 +7147,6 @@
       "bound_s": 0.006
      },
      "mode": "agent",
-     "battery_v": 23.9,
      "commanded": {
       "v_mps": 0,
       "w_radps": 0
@@ -8295,15 +8286,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -8318,7 +8309,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "a03867d8f606bea37bbbe760784896c1f0520dfdb591dcc13a11fb4166034272"
+      "digest": "3b19eb4a9d806544864216832144b7452ce98685c937cf95a48c5d3054e02028"
      }
     },
     "note": "The app shows the cause. The grip attempt is now \"unknown\" and not \"failed\", because nobody can say how it ended. The right motion-8 stays listed with the rover: a robot whose agent is gone has not given anything back. The agent of the rover gets the session message as soon as it is there again."
@@ -8335,7 +8326,7 @@
      "robot_id": "rover-01",
      "runtime_epoch": "rt-5e81",
      "started_at": 1798114610.4,
-     "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488",
+     "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0",
      "last_seq": 412,
      "live": [
       {
@@ -9534,15 +9525,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -9557,7 +9548,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "a03867d8f606bea37bbbe760784896c1f0520dfdb591dcc13a11fb4166034272"
+      "digest": "3b19eb4a9d806544864216832144b7452ce98685c937cf95a48c5d3054e02028"
      }
     },
     "note": "The mission stays suspended, now with no right to move open. No gateway has latched, so there is nothing to re-arm."
@@ -9740,7 +9731,6 @@
       "bound_s": 0.006
      },
      "mode": "agent",
-     "battery_v": 23.9,
      "commanded": {
       "v_mps": 0,
       "w_radps": 0
@@ -10276,15 +10266,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -10299,7 +10289,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "98e90637ec53575a1d6420e8a3a1c843550b6dcec75a999ac925486be6f67594"
+      "digest": "6bce71e6b7f056526e0121df499b55258279225192472fe9f9ac3f97e38735d5"
      }
     },
     "note": "Plan version 2 begins with t14, the same grip task as before, because \"held\" was never proved."
@@ -10783,15 +10773,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -10806,7 +10796,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "98e90637ec53575a1d6420e8a3a1c843550b6dcec75a999ac925486be6f67594"
+      "digest": "6bce71e6b7f056526e0121df499b55258279225192472fe9f9ac3f97e38735d5"
      }
     },
     "note": "The app shows the new plan and waits for the lead. After a suspend the lead always approves; code alone may not."
@@ -10821,7 +10811,7 @@
     "body": {
      "schema": "hive.approval/v1",
      "plan_version": 2,
-     "digest": "98e90637ec53575a1d6420e8a3a1c843550b6dcec75a999ac925486be6f67594",
+     "digest": "6bce71e6b7f056526e0121df499b55258279225192472fe9f9ac3f97e38735d5",
      "decision": "approve",
      "operator_name": "Sam",
      "watcher_name": "Alex",
@@ -10852,7 +10842,7 @@
      "message": {
       "schema": "hive.approval/v1",
       "plan_version": 2,
-      "digest": "98e90637ec53575a1d6420e8a3a1c843550b6dcec75a999ac925486be6f67594",
+      "digest": "6bce71e6b7f056526e0121df499b55258279225192472fe9f9ac3f97e38735d5",
       "decision": "approve",
       "operator_name": "Sam",
       "watcher_name": "Alex",
@@ -11124,9 +11114,9 @@
      ],
      "slow_after_s": 240,
      "versions": {
-      "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488",
+      "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0",
       "margins_version": "margins@4",
-      "digest": "98e90637ec53575a1d6420e8a3a1c843550b6dcec75a999ac925486be6f67594"
+      "digest": "6bce71e6b7f056526e0121df499b55258279225192472fe9f9ac3f97e38735d5"
      }
     },
     "note": "The rover gets the grip again as a new attempt with mission epoch 2."
@@ -11273,7 +11263,6 @@
       "bound_s": 0.006
      },
      "mode": "agent",
-     "battery_v": 23.9,
      "commanded": {
       "v_mps": 0,
       "w_radps": 0
@@ -11738,7 +11727,6 @@
       "bound_s": 0.006
      },
      "mode": "agent",
-     "battery_v": 24.6,
      "commanded": {
       "v_mps": 0,
       "w_radps": 0
@@ -11818,7 +11806,7 @@
      "robot_id": "rover-01",
      "runtime_epoch": "rt-4c2e",
      "started_at": 1798111800,
-     "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488",
+     "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0",
      "last_seq": 961,
      "live": [],
      "grants_held": []
@@ -11854,7 +11842,7 @@
      "robot_id": "mule-01",
      "runtime_epoch": "rt-7a10",
      "started_at": 1798111800,
-     "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc",
+     "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28",
      "last_seq": 744,
      "live": [
       {
@@ -11907,7 +11895,7 @@
      "robot_id": "drone-01",
      "runtime_epoch": "rt-9b3d",
      "started_at": 1798111800,
-     "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59",
+     "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e",
      "last_seq": 803,
      "live": [],
      "grants_held": []
@@ -13188,15 +13176,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -13211,7 +13199,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "a03867d8f606bea37bbbe760784896c1f0520dfdb591dcc13a11fb4166034272"
+      "digest": "3b19eb4a9d806544864216832144b7452ce98685c937cf95a48c5d3054e02028"
      }
     },
     "note": "The app connects again and asks for the whole state. It shows the banner: the Executive restarted, the mission waits for Resume or End."
@@ -13817,15 +13805,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -13840,7 +13828,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "ecb7437adacf5048b5cb339ac2740017b2a050fb6928df4059bd99a7a5c64310"
+      "digest": "7d0f9e7cba4d0fbfb349a32f0d8dd61c5f79660164b4db14faf30f7b4369bcd4"
      }
     },
     "note": "Plan version 2 holds only what is left: the drive home, the pilot's word before the flight, the last look and the landing."
@@ -14192,15 +14180,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -14215,7 +14203,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "ecb7437adacf5048b5cb339ac2740017b2a050fb6928df4059bd99a7a5c64310"
+      "digest": "7d0f9e7cba4d0fbfb349a32f0d8dd61c5f79660164b4db14faf30f7b4369bcd4"
      }
     },
     "note": "The app shows the new plan and waits for the lead. After a suspend the lead always approves; code alone may not."
@@ -14230,7 +14218,7 @@
     "body": {
      "schema": "hive.approval/v1",
      "plan_version": 2,
-     "digest": "ecb7437adacf5048b5cb339ac2740017b2a050fb6928df4059bd99a7a5c64310",
+     "digest": "7d0f9e7cba4d0fbfb349a32f0d8dd61c5f79660164b4db14faf30f7b4369bcd4",
      "decision": "approve",
      "operator_name": "Sam",
      "watcher_name": "Alex",
@@ -14261,7 +14249,7 @@
      "message": {
       "schema": "hive.approval/v1",
       "plan_version": 2,
-      "digest": "ecb7437adacf5048b5cb339ac2740017b2a050fb6928df4059bd99a7a5c64310",
+      "digest": "7d0f9e7cba4d0fbfb349a32f0d8dd61c5f79660164b4db14faf30f7b4369bcd4",
       "decision": "approve",
       "operator_name": "Sam",
       "watcher_name": "Alex",
@@ -14582,9 +14570,9 @@
      ],
      "slow_after_s": 240,
      "versions": {
-      "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc",
+      "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28",
       "margins_version": "margins@4",
-      "digest": "ecb7437adacf5048b5cb339ac2740017b2a050fb6928df4059bd99a7a5c64310"
+      "digest": "7d0f9e7cba4d0fbfb349a32f0d8dd61c5f79660164b4db14faf30f7b4369bcd4"
      }
     },
     "note": "The mule gets the drive home again as a new attempt with mission epoch 2."
@@ -14772,7 +14760,6 @@
       "bound_s": 0.006
      },
      "mode": "agent",
-     "battery_v": 23.9,
      "commanded": {
       "v_mps": 0,
       "w_radps": 0
@@ -15754,15 +15741,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -15777,7 +15764,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "acccc31a2ea486de50c61a94e86e37e9f7eefa171c003c93a04be1c15d9767bf",
+      "digest": "26030c3ddda90015f38dc927be6bd3ec8f076256a3e17b27f7e5d0b111c85b28",
       "change": {
        "class": "repeat_after_look",
        "words": "Find the red box again from the air, then drive to it, dock and grip again."
@@ -15803,7 +15790,7 @@
      "message": {
       "schema": "hive.approval/v1",
       "plan_version": 2,
-      "digest": "acccc31a2ea486de50c61a94e86e37e9f7eefa171c003c93a04be1c15d9767bf",
+      "digest": "26030c3ddda90015f38dc927be6bd3ec8f076256a3e17b27f7e5d0b111c85b28",
       "decision": "approve",
       "operator_name": "envelope",
       "allow": [
@@ -16528,15 +16515,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -16551,7 +16538,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "acccc31a2ea486de50c61a94e86e37e9f7eefa171c003c93a04be1c15d9767bf",
+      "digest": "26030c3ddda90015f38dc927be6bd3ec8f076256a3e17b27f7e5d0b111c85b28",
       "change": {
        "class": "repeat_after_look",
        "words": "Find the red box again from the air, then drive to it, dock and grip again."
@@ -16603,7 +16590,6 @@
       "bound_s": 0.006
      },
      "mode": "agent",
-     "battery_v": 25.2,
      "commanded": {
       "v_mps": 0,
       "w_radps": 0
@@ -16635,7 +16621,7 @@
       "preflight_blocked": []
      }
     },
-    "note": "The Executive reads the drone's feed: 25.2 V and on the ground. This pack is nearly full, so the flight needs no battery change."
+    "note": "The Executive reads the drone's feed: on the ground, and the check before a flight passes. The plan holds no battery change here: a person put in a fresh battery after the search flight, and the drone has not flown since."
    },
    {
     "t": 1061.3,
@@ -16917,9 +16903,9 @@
      ],
      "slow_after_s": 60,
      "versions": {
-      "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59",
+      "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e",
       "margins_version": "margins@4",
-      "digest": "acccc31a2ea486de50c61a94e86e37e9f7eefa171c003c93a04be1c15d9767bf"
+      "digest": "26030c3ddda90015f38dc927be6bd3ec8f076256a3e17b27f7e5d0b111c85b28"
      }
     },
     "note": "The drone gets the look. It has a color camera; the rover, which stands next to the box, has none."
@@ -17557,9 +17543,9 @@
      ],
      "slow_after_s": 90,
      "versions": {
-      "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59",
+      "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e",
       "margins_version": "margins@4",
-      "digest": "acccc31a2ea486de50c61a94e86e37e9f7eefa171c003c93a04be1c15d9767bf"
+      "digest": "26030c3ddda90015f38dc927be6bd3ec8f076256a3e17b27f7e5d0b111c85b28"
      }
     },
     "note": "The drone has to land before anybody drives under it."
@@ -17743,7 +17729,6 @@
       "bound_s": 0.006
      },
      "mode": "agent",
-     "battery_v": 24.5,
      "commanded": {
       "v_mps": 0,
       "w_radps": 0
@@ -18080,9 +18065,9 @@
      ],
      "slow_after_s": 180,
      "versions": {
-      "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488",
+      "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0",
       "margins_version": "margins@4",
-      "digest": "acccc31a2ea486de50c61a94e86e37e9f7eefa171c003c93a04be1c15d9767bf"
+      "digest": "26030c3ddda90015f38dc927be6bd3ec8f076256a3e17b27f7e5d0b111c85b28"
      }
     },
     "note": "The rover gets the drive again, now to box_23. The place lies straight ahead, so the rover rolls out of the dock without touching the mule."
@@ -18497,9 +18482,9 @@
      ],
      "slow_after_s": 60,
      "versions": {
-      "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59",
+      "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e",
       "margins_version": "margins@4",
-      "digest": "a03867d8f606bea37bbbe760784896c1f0520dfdb591dcc13a11fb4166034272"
+      "digest": "3b19eb4a9d806544864216832144b7452ce98685c937cf95a48c5d3054e02028"
      }
     },
     "note": "The second extra look, from a third side. Code picked the place from the offer in the match."
@@ -19990,15 +19975,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -20013,7 +19998,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "a03867d8f606bea37bbbe760784896c1f0520dfdb591dcc13a11fb4166034272"
+      "digest": "3b19eb4a9d806544864216832144b7452ce98685c937cf95a48c5d3054e02028"
      }
     },
     "note": "The app shows that both looks ended unproven and that the pointing step comes next. The plan is still version 1."
@@ -20186,9 +20171,9 @@
      ],
      "slow_after_s": 60,
      "versions": {
-      "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488",
+      "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0",
       "margins_version": "margins@4",
-      "digest": "a03867d8f606bea37bbbe760784896c1f0520dfdb591dcc13a11fb4166034272"
+      "digest": "3b19eb4a9d806544864216832144b7452ce98685c937cf95a48c5d3054e02028"
      },
      "pose_goal": {
       "pose": {
@@ -20642,9 +20627,9 @@
      ],
      "slow_after_s": 60,
      "versions": {
-      "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59",
+      "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e",
       "margins_version": "margins@4",
-      "digest": "a03867d8f606bea37bbbe760784896c1f0520dfdb591dcc13a11fb4166034272"
+      "digest": "3b19eb4a9d806544864216832144b7452ce98685c937cf95a48c5d3054e02028"
      }
     },
     "note": "The drone gets the second part: hover 1.5 m beside the box, on the side away from the rover, 1.5 m high."
@@ -21125,9 +21110,9 @@
      ],
      "slow_after_s": 90,
      "versions": {
-      "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59",
+      "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e",
       "margins_version": "margins@4",
-      "digest": "a03867d8f606bea37bbbe760784896c1f0520dfdb591dcc13a11fb4166034272"
+      "digest": "3b19eb4a9d806544864216832144b7452ce98685c937cf95a48c5d3054e02028"
      }
     },
     "note": "The drone's work is done for now: land on the pad."
@@ -21223,7 +21208,6 @@
       "bound_s": 0.006
      },
      "mode": "pilot",
-     "battery_v": 24.6,
      "commanded": {
       "v_mps": 0,
       "w_radps": 0
@@ -22472,15 +22456,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -22495,7 +22479,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "a03867d8f606bea37bbbe760784896c1f0520dfdb591dcc13a11fb4166034272"
+      "digest": "3b19eb4a9d806544864216832144b7452ce98685c937cf95a48c5d3054e02028"
      }
     },
     "note": "The app shows that the safety pilot has the drone. Resume is refused as long as the drone is not handed back."
@@ -22525,7 +22509,6 @@
       "bound_s": 0.006
      },
      "mode": "pilot",
-     "battery_v": 24.3,
      "commanded": {
       "v_mps": 0,
       "w_radps": 0
@@ -22615,7 +22598,6 @@
      },
      "mode": "agent",
      "mode_by": "Sam",
-     "battery_v": 24.3,
      "commanded": {
       "v_mps": 0,
       "w_radps": 0
@@ -23096,15 +23078,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -23119,7 +23101,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "89e8ab2e362bb4164b5f4a4b92948e53eb8fc724fb4154d097bb34ae7ce90136"
+      "digest": "3530d8bb40cb9efb7422d88f8b4a3e316abde5e2a3952f8649224da5f7167576"
      }
     },
     "note": "Plan version 2 starts with a new step t20, because every flight needs the pilot's word anew and the id of a finished task is never used again. The last look t18 and the landing t19 follow."
@@ -23417,15 +23399,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -23440,7 +23422,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "89e8ab2e362bb4164b5f4a4b92948e53eb8fc724fb4154d097bb34ae7ce90136"
+      "digest": "3530d8bb40cb9efb7422d88f8b4a3e316abde5e2a3952f8649224da5f7167576"
      }
     },
     "note": "The app shows the new plan and waits for the lead. After a suspend the lead always approves; code alone may not."
@@ -23455,7 +23437,7 @@
     "body": {
      "schema": "hive.approval/v1",
      "plan_version": 2,
-     "digest": "89e8ab2e362bb4164b5f4a4b92948e53eb8fc724fb4154d097bb34ae7ce90136",
+     "digest": "3530d8bb40cb9efb7422d88f8b4a3e316abde5e2a3952f8649224da5f7167576",
      "decision": "approve",
      "operator_name": "Sam",
      "watcher_name": "Alex",
@@ -23486,7 +23468,7 @@
      "message": {
       "schema": "hive.approval/v1",
       "plan_version": 2,
-      "digest": "89e8ab2e362bb4164b5f4a4b92948e53eb8fc724fb4154d097bb34ae7ce90136",
+      "digest": "3530d8bb40cb9efb7422d88f8b4a3e316abde5e2a3952f8649224da5f7167576",
       "decision": "approve",
       "operator_name": "Sam",
       "watcher_name": "Alex",
@@ -23724,7 +23706,6 @@
      },
      "mode": "agent",
      "mode_by": "Sam",
-     "battery_v": 24.3,
      "commanded": {
       "v_mps": 0,
       "w_radps": 0
@@ -23756,7 +23737,7 @@
       "preflight_blocked": []
      }
     },
-    "note": "The Executive reads the drone's feed: 24.3 V and on the ground. The pack still covers this short flight and the 30 s spare, so the flight needs no battery change."
+    "note": "The Executive reads the drone's feed: on the ground, and the check before a flight passes. The plan holds no battery change here: a person put in a fresh battery before the last flight, and this flight is short."
    },
    {
     "t": 1236.8,
@@ -24125,9 +24106,9 @@
       }
      ],
      "versions": {
-      "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59",
+      "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e",
       "margins_version": "margins@4",
-      "digest": "89e8ab2e362bb4164b5f4a4b92948e53eb8fc724fb4154d097bb34ae7ce90136"
+      "digest": "3530d8bb40cb9efb7422d88f8b4a3e316abde5e2a3952f8649224da5f7167576"
      }
     },
     "note": "The drone gets the last look again as a new attempt with mission epoch 2."
@@ -25677,15 +25658,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -25700,7 +25681,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "a03867d8f606bea37bbbe760784896c1f0520dfdb591dcc13a11fb4166034272"
+      "digest": "3b19eb4a9d806544864216832144b7452ce98685c937cf95a48c5d3054e02028"
      }
     },
     "note": "The app says that the model has to answer again before Resume makes sense. All robots stand still and none holds a right to move, so a person may walk in now."
@@ -25906,7 +25887,6 @@
       "bound_s": 0.006
      },
      "mode": "agent",
-     "battery_v": 23.9,
      "commanded": {
       "v_mps": 0,
       "w_radps": 0
@@ -26403,15 +26383,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -26426,7 +26406,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "efa4b08d6b0498b9ed5db53668f56a153b2d641e4027c915ad6dc336cea76749"
+      "digest": "93373060e9918c20ce9dae0fa9dd0a2e0b830a095dff994869f5fdf03c5d82e5"
      }
     },
     "note": "Plan version 2 begins with t14, the same grip task as before."
@@ -26910,15 +26890,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -26933,7 +26913,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "efa4b08d6b0498b9ed5db53668f56a153b2d641e4027c915ad6dc336cea76749"
+      "digest": "93373060e9918c20ce9dae0fa9dd0a2e0b830a095dff994869f5fdf03c5d82e5"
      }
     },
     "note": "The app shows the new plan and waits for the lead. After a suspend the lead always approves; code alone may not."
@@ -26948,7 +26928,7 @@
     "body": {
      "schema": "hive.approval/v1",
      "plan_version": 2,
-     "digest": "efa4b08d6b0498b9ed5db53668f56a153b2d641e4027c915ad6dc336cea76749",
+     "digest": "93373060e9918c20ce9dae0fa9dd0a2e0b830a095dff994869f5fdf03c5d82e5",
      "decision": "approve",
      "operator_name": "Sam",
      "watcher_name": "Alex",
@@ -26979,7 +26959,7 @@
      "message": {
       "schema": "hive.approval/v1",
       "plan_version": 2,
-      "digest": "efa4b08d6b0498b9ed5db53668f56a153b2d641e4027c915ad6dc336cea76749",
+      "digest": "93373060e9918c20ce9dae0fa9dd0a2e0b830a095dff994869f5fdf03c5d82e5",
       "decision": "approve",
       "operator_name": "Sam",
       "watcher_name": "Alex",
@@ -27251,9 +27231,9 @@
      ],
      "slow_after_s": 240,
      "versions": {
-      "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488",
+      "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0",
       "margins_version": "margins@4",
-      "digest": "efa4b08d6b0498b9ed5db53668f56a153b2d641e4027c915ad6dc336cea76749"
+      "digest": "93373060e9918c20ce9dae0fa9dd0a2e0b830a095dff994869f5fdf03c5d82e5"
      },
      "tried": [
       {
@@ -28126,15 +28106,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -28149,7 +28129,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "80327ce8e348011f9d5fa3fa02c7db3e6604323d471b7a0a758b56c214a8935a",
+      "digest": "378dee9ea0cb15f9b9490709b023e57397bec9c31f9b14ad1c80f0b7651a8d20",
       "change": {
        "class": "extra_look",
        "words": "The drone looks at the mule's deck once, and then lands."
@@ -28175,7 +28155,7 @@
      "message": {
       "schema": "hive.approval/v1",
       "plan_version": 2,
-      "digest": "80327ce8e348011f9d5fa3fa02c7db3e6604323d471b7a0a758b56c214a8935a",
+      "digest": "378dee9ea0cb15f9b9490709b023e57397bec9c31f9b14ad1c80f0b7651a8d20",
       "decision": "approve",
       "operator_name": "envelope",
       "allow": [
@@ -28642,15 +28622,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -28665,7 +28645,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "80327ce8e348011f9d5fa3fa02c7db3e6604323d471b7a0a758b56c214a8935a",
+      "digest": "378dee9ea0cb15f9b9490709b023e57397bec9c31f9b14ad1c80f0b7651a8d20",
       "change": {
        "class": "extra_look",
        "words": "The drone looks at the mule's deck once, and then lands."
@@ -28717,7 +28697,6 @@
       "bound_s": 0.006
      },
      "mode": "agent",
-     "battery_v": 25.2,
      "commanded": {
       "v_mps": 0,
       "w_radps": 0
@@ -28749,7 +28728,7 @@
       "preflight_blocked": []
      }
     },
-    "note": "The Executive reads the drone's feed: 25.2 V and on the ground. This pack is nearly full, so the flight needs no battery change."
+    "note": "The Executive reads the drone's feed: on the ground, and the check before a flight passes. The plan holds no battery change here: a person put in a fresh battery after the search flight, and the drone has not flown since."
    },
    {
     "t": 1053.9,
@@ -29047,9 +29026,9 @@
      ],
      "slow_after_s": 60,
      "versions": {
-      "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59",
+      "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e",
       "margins_version": "margins@4",
-      "digest": "80327ce8e348011f9d5fa3fa02c7db3e6604323d471b7a0a758b56c214a8935a"
+      "digest": "378dee9ea0cb15f9b9490709b023e57397bec9c31f9b14ad1c80f0b7651a8d20"
      }
     },
     "note": "The drone gets the look at the deck. The hover point lies beside the mule, not over it."
@@ -29459,9 +29438,9 @@
      ],
      "slow_after_s": 90,
      "versions": {
-      "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59",
+      "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e",
       "margins_version": "margins@4",
-      "digest": "80327ce8e348011f9d5fa3fa02c7db3e6604323d471b7a0a758b56c214a8935a"
+      "digest": "378dee9ea0cb15f9b9490709b023e57397bec9c31f9b14ad1c80f0b7651a8d20"
      }
     },
     "note": "First the drone comes down. A question to a person may take minutes, and the drone cannot hover that long."
@@ -29645,7 +29624,6 @@
       "bound_s": 0.006
      },
      "mode": "agent",
-     "battery_v": 24.6,
      "commanded": {
       "v_mps": 0,
       "w_radps": 0
@@ -30323,15 +30301,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -30346,7 +30324,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "80327ce8e348011f9d5fa3fa02c7db3e6604323d471b7a0a758b56c214a8935a",
+      "digest": "378dee9ea0cb15f9b9490709b023e57397bec9c31f9b14ad1c80f0b7651a8d20",
       "change": {
        "class": "extra_look",
        "words": "The drone looks at the mule's deck once, and then lands."
@@ -30628,15 +30606,15 @@
      "packages": [
       {
        "robot_id": "rover-01",
-       "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+       "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
       },
       {
        "robot_id": "mule-01",
-       "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+       "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
       },
       {
        "robot_id": "drone-01",
-       "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+       "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
       }
      ],
      "files": [
@@ -31333,15 +31311,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -31356,7 +31334,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "80327ce8e348011f9d5fa3fa02c7db3e6604323d471b7a0a758b56c214a8935a",
+      "digest": "378dee9ea0cb15f9b9490709b023e57397bec9c31f9b14ad1c80f0b7651a8d20",
       "change": {
        "class": "extra_look",
        "words": "The drone looks at the mule's deck once, and then lands."
@@ -31445,7 +31423,7 @@
      "state": "live",
      "changed_at": 1798114447,
      "version": 1,
-     "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc",
+     "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28",
      "paused": [
       {
        "skill": "dock_to",
@@ -32672,15 +32650,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -32695,7 +32673,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "a03867d8f606bea37bbbe760784896c1f0520dfdb591dcc13a11fb4166034272"
+      "digest": "3b19eb4a9d806544864216832144b7452ce98685c937cf95a48c5d3054e02028"
      }
     },
     "note": "The app shows the question. All robots stand still and none holds a right to move, so nothing has to be stopped, and the mission is not suspended."
@@ -32888,15 +32866,15 @@
      "packages": [
       {
        "robot_id": "rover-01",
-       "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+       "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
       },
       {
        "robot_id": "mule-01",
-       "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+       "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
       },
       {
        "robot_id": "drone-01",
-       "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+       "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
       }
      ],
      "files": [
@@ -34192,15 +34170,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -34215,7 +34193,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "a03867d8f606bea37bbbe760784896c1f0520dfdb591dcc13a11fb4166034272"
+      "digest": "3b19eb4a9d806544864216832144b7452ce98685c937cf95a48c5d3054e02028"
      }
     },
     "note": "The app shows the end and the open points."
@@ -34954,9 +34932,9 @@
      ],
      "slow_after_s": 90,
      "versions": {
-      "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59",
+      "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e",
       "margins_version": "margins@4",
-      "digest": "a03867d8f606bea37bbbe760784896c1f0520dfdb591dcc13a11fb4166034272"
+      "digest": "3b19eb4a9d806544864216832144b7452ce98685c937cf95a48c5d3054e02028"
      }
     },
     "note": "The landing is part of the approved plan, so it needs no new plan. It keeps plan version 1."
@@ -35140,7 +35118,6 @@
       "bound_s": 0.006
      },
      "mode": "agent",
-     "battery_v": 23.4,
      "commanded": {
       "v_mps": 0,
       "w_radps": 0
@@ -35379,15 +35356,15 @@
      "packages": [
       {
        "robot_id": "rover-01",
-       "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+       "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
       },
       {
        "robot_id": "mule-01",
-       "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+       "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
       },
       {
        "robot_id": "drone-01",
-       "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+       "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
       }
      ],
      "files": [
@@ -36683,15 +36660,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -36706,7 +36683,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "a03867d8f606bea37bbbe760784896c1f0520dfdb591dcc13a11fb4166034272"
+      "digest": "3b19eb4a9d806544864216832144b7452ce98685c937cf95a48c5d3054e02028"
      }
     },
     "note": "The app shows the end, the reason in words and the open points."
@@ -36782,7 +36759,6 @@
       "bound_s": 0.006
      },
      "mode": "agent",
-     "battery_v": 24.6,
      "commanded": {
       "v_mps": 0.15,
       "w_radps": 0
@@ -37908,15 +37884,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -37931,7 +37907,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "a03867d8f606bea37bbbe760784896c1f0520dfdb591dcc13a11fb4166034272"
+      "digest": "3b19eb4a9d806544864216832144b7452ce98685c937cf95a48c5d3054e02028"
      }
     },
     "note": "The state of the mission is still \"executing\". A short obstacle does not suspend it, and no try is used up."
@@ -37973,7 +37949,6 @@
       "bound_s": 0.006
      },
      "mode": "agent",
-     "battery_v": 24.6,
      "commanded": {
       "v_mps": 0.12,
       "w_radps": 0
@@ -38178,8 +38153,8 @@
  {
   "id": "battery-low",
   "title": "The drone battery runs low during the search",
-  "what": "On the way to the first hover point the drone's feed shows that the battery is weaker than expected. The flight time left does not cover the rest of the search and the flight back. The drone's agent ends the search itself and brings the drone down first.",
-  "ends": "Only the drone was in the air, so only the drone had to come down. A person changes the battery, the pilot says ready again, and the drone searches only what was not seen yet. It finds the red patch, and the mission runs on normally. The mission was never suspended.",
+  "what": "On the way to the first hover point the drone lands by itself, because its battery ran low. The flight controller decides that alone; Hive reads no battery data. The drone's feed names the reason, and the drone's agent ends the search.",
+  "ends": "Only the drone was in the air, so only the drone had to come down. A person changes the battery and puts the drone back on its pad, the pilot says ready again, and the drone searches only what was not seen yet. It finds the red patch, and the mission runs on normally. The mission was never suspended.",
   "after": 101,
   "blocks": [
    "mission.search",
@@ -38187,11 +38162,12 @@
    "agent.report",
    "executive.recover",
    "executive.envelope",
+   "drone.own-stop",
    "drone.power"
   ],
   "lines": [
    {
-    "t": 507.5,
+    "t": 504.5,
     "step": "mission.search",
     "from": "network.drone-link",
     "to": "agent.snapshot",
@@ -38201,7 +38177,7 @@
      "schema": "hive.gateway_state/v1",
      "robot_id": "drone-01",
      "gateway_epoch": 2,
-     "sent_at": 1798114107.5,
+     "sent_at": 1798114104.5,
      "link": {
       "state": "ok",
       "age_s": 0.02
@@ -38215,9 +38191,8 @@
       "bound_s": 0.006
      },
      "mode": "agent",
-     "battery_v": 21.9,
      "commanded": {
-      "v_mps": 0.5,
+      "v_mps": 0,
       "w_radps": 0
      },
      "measured": {
@@ -38227,16 +38202,16 @@
      "faults": [],
      "action": {
       "action_id": "fly-0002",
-      "state": "running"
+      "state": "cancelled"
      },
      "drone": {
-      "landed_state": "in_air",
+      "landed_state": "landing",
       "armed": true,
-      "flight_mode": "offboard",
+      "flight_mode": "land",
       "position": {
-       "captured_at": 1798114107.4,
-       "x_m": 3.33,
-       "y_m": -1.36,
+       "captured_at": 1798114104.4,
+       "x_m": 2,
+       "y_m": -0.82,
        "z_m": 2,
        "yaw_rad": 3.14,
        "sigma_xy_m": 0.04,
@@ -38246,13 +38221,17 @@
       },
       "height_m": 2,
       "failsafes_fit": true,
-      "misfits": []
+      "misfits": [],
+      "failsafe": {
+       "event": "battery_critical",
+       "at": 1798114104.4
+      }
      }
     },
-    "note": "The first sign: the battery has fallen to 21.9 V. The agent works out from the voltage that about 62 s of flight are left; that number is only an example. The rest of the search takes about 45 s and the way back about 15 s. That leaves less than the 30 s that must stay as a reserve."
+    "note": "The first sign: the drone lands by itself where it is. Its flight controller does that when its battery runs low, and it takes no more targets. The feed names the reason and holds no battery value. The gateway drops the flight to the hover point."
    },
    {
-    "t": 507.5,
+    "t": 504.5,
     "step": "mission.search",
     "from": "agent.skill",
     "to": "perception.questions",
@@ -38273,7 +38252,7 @@
        "mission_id": "m12",
        "map_session": "m12.s1",
        "store_version": 424,
-       "answered_at": 1798114107.5
+       "answered_at": 1798114104.5
       },
       "seen_share": 0.97,
       "seen_in_color_share": 0.71,
@@ -38299,7 +38278,7 @@
     "note": "The search skill asks which parts of the floor no color camera has seen. This list lives in the shared picture, so it survives the landing and the battery change."
    },
    {
-    "t": 507.7,
+    "t": 504.7,
     "step": "mission.search",
     "from": "agent.accept",
     "to": "executive.track",
@@ -38309,9 +38288,9 @@
      "schema": "hive.heartbeat/v1",
      "robot_id": "drone-01",
      "runtime_epoch": "rt-9b3d",
-     "at": 1798114107.7,
+     "at": 1798114104.7,
      "mode": "agent",
-     "step": "Battery low; flying back to the pad",
+     "step": "Landing by itself; the battery ran low",
      "holding_still": false,
      "model_state": "ok",
      "yield_state": "none",
@@ -38321,112 +38300,7 @@
      "skills_off": [],
      "attempt_id": "m12.r1.t3.a1"
     },
-    "note": "The agent tells the Executive at once what it does. It asks nobody first, because coming down safely needs no permission. The rover and the mule stand still already."
-   },
-   {
-    "t": 507.7,
-    "step": "mission.search",
-    "from": "agent.reflex",
-    "to": "network.drone-link",
-    "carrier": "POST /v1/flight",
-    "schema": "hive.flight_command/v1",
-    "body": {
-     "schema": "hive.flight_command/v1",
-     "action_id": "fly-0003",
-     "attempt_id": "m12.r1.t3.a1",
-     "grant_id": "motion-2",
-     "kind": "go_to",
-     "x_m": -0.02,
-     "y_m": 0.03,
-     "z_m": 1.5,
-     "yaw_rad": 0,
-     "reset_counter": 0,
-     "max_time_s": 30
-    },
-    "note": "The agent sends the drone back to the point above its pad. The new command replaces the flight to the hover point."
-   },
-   {
-    "t": 507.8,
-    "step": "mission.search",
-    "from": "network.drone-link",
-    "to": "agent.reflex",
-    "carrier": "POST /v1/flight",
-    "schema": "hive.gateway_answer/v1",
-    "body": {
-     "schema": "hive.gateway_answer/v1",
-     "id": "fly-0003",
-     "accepted": true,
-     "refused": [],
-     "latch_epoch": 6
-    },
-    "note": "The drone's gateway takes the command."
-   },
-   {
-    "t": 514.8,
-    "step": "mission.search",
-    "from": "agent.skill",
-    "to": "perception.questions",
-    "carrier": "/hive/world/coverage",
-    "schema": "hive_interfaces/srv/Coverage",
-    "body": {
-     "request": {
-      "zone": "landing_pad",
-      "corners": [],
-      "grow_m": 0,
-      "except_names": [],
-      "seen_after": 0
-     },
-     "answer": {
-      "answer": {
-       "code": "ok",
-       "sentence": "",
-       "mission_id": "m12",
-       "map_session": "m12.s1",
-       "store_version": 424,
-       "answered_at": 1798114114.8
-      },
-      "seen_share": 1,
-      "seen_in_color_share": 1,
-      "unseen": [],
-      "is_clear": true,
-      "inside": [],
-      "nearest_m": 1.6,
-      "oldest_look_at": 1798114111.8
-     }
-    },
-    "note": "Before it comes down, the agent asks whether the pad zone is clear. It is."
-   },
-   {
-    "t": 514.8,
-    "step": "mission.search",
-    "from": "agent.reflex",
-    "to": "network.drone-link",
-    "carrier": "POST /v1/flight",
-    "schema": "hive.flight_command/v1",
-    "body": {
-     "schema": "hive.flight_command/v1",
-     "action_id": "fly-0004",
-     "attempt_id": "m12.r1.t3.a1",
-     "kind": "land",
-     "max_time_s": 25
-    },
-    "note": "The agent orders the landing on the pad. A landing needs no right to move, so the command names none."
-   },
-   {
-    "t": 514.9,
-    "step": "mission.search",
-    "from": "network.drone-link",
-    "to": "agent.reflex",
-    "carrier": "POST /v1/flight",
-    "schema": "hive.gateway_answer/v1",
-    "body": {
-     "schema": "hive.gateway_answer/v1",
-     "id": "fly-0004",
-     "accepted": true,
-     "refused": [],
-     "latch_epoch": 6
-    },
-    "note": "The gateway takes the landing and asks the flight controller for its own landing mode."
+    "note": "The agent tells the Executive at once what happens. It sends no command: the flight controller lands the drone. The rover and the mule stand still already."
    },
    {
     "t": 528.7,
@@ -38453,7 +38327,6 @@
       "bound_s": 0.006
      },
      "mode": "agent",
-     "battery_v": 21.8,
      "commanded": {
       "v_mps": 0,
       "w_radps": 0
@@ -38464,8 +38337,8 @@
      },
      "faults": [],
      "action": {
-      "action_id": "fly-0004",
-      "state": "reached"
+      "action_id": "fly-0002",
+      "state": "cancelled"
      },
      "drone": {
       "landed_state": "on_ground",
@@ -38473,10 +38346,10 @@
       "flight_mode": "land",
       "position": {
        "captured_at": 1798114128.6,
-       "x_m": -0.02,
-       "y_m": 0.03,
+       "x_m": 2,
+       "y_m": -0.82,
        "z_m": 0.02,
-       "yaw_rad": 0,
+       "yaw_rad": 3.14,
        "sigma_xy_m": 0.04,
        "sigma_z_m": 0.03,
        "sigma_yaw_rad": 0.02,
@@ -38486,10 +38359,14 @@
       "failsafes_fit": true,
       "misfits": [],
       "preflight_ok": true,
-      "preflight_blocked": []
+      "preflight_blocked": [],
+      "failsafe": {
+       "event": "battery_critical",
+       "at": 1798114104.4
+      }
      }
     },
-    "note": "The drone is on the ground and its motors are off."
+    "note": "The drone stands on the floor of the search area and its motors are off."
    },
    {
     "t": 528.7,
@@ -38505,10 +38382,10 @@
      "subject": "drone-01",
      "pose": {
       "map_session": "m12.s1",
-      "x_m": 0.01,
-      "y_m": 2.49,
+      "x_m": 2.02,
+      "y_m": 1.66,
       "z_m": 0.02,
-      "yaw_rad": 0,
+      "yaw_rad": 3.14,
       "sigma_x_m": 0.06,
       "sigma_y_m": 0.06,
       "sigma_yaw_rad": 0.02
@@ -38523,7 +38400,7 @@
      "captured_at": 1798114128.4,
      "stored_at": 1798114128.7
     },
-    "note": "The drone's place after the landing: on the pad."
+    "note": "The drone's place after the landing: on the floor, 1.0 m from the nearest box."
    },
    {
     "t": 529.3,
@@ -38541,7 +38418,7 @@
      "reason": "BATTERY_LOW",
      "hand_up": {
       "kind": "failed",
-      "words": "The battery did not cover the rest of the search. I landed on the pad. The far part of the floor is not searched yet.",
+      "words": "I landed by myself because my battery ran low. The far part of the floor is not searched yet.",
       "tried": [
        {
         "approach": "Search from the pad side",
@@ -38550,16 +38427,16 @@
       ],
       "known": [
        "Nothing red on the 71 percent of the floor seen so far.",
-       "The drone stands on its pad."
+       "The drone stands on the floor of the search area."
       ],
       "missing": [
-       "A full battery."
+       "A fresh battery."
       ],
       "suggestion": "Change the battery and search only the rest.",
       "irreversible_next": false
      }
     },
-    "note": "Only after the landing does the agent end its attempt. The reason says that the battery did not cover the rest. The search itself did not fail."
+    "note": "Only after the landing does the agent end its attempt. The reason says why the drone landed by itself. The search itself did not fail."
    },
    {
     "t": 530.3,
@@ -38574,7 +38451,7 @@
      "runtime_epoch": "rt-9b3d",
      "at": 1798114130.3,
      "mode": "agent",
-     "step": "Landed; the battery is low",
+     "step": "Landed by itself; the battery ran low",
      "holding_still": true,
      "model_state": "ok",
      "yield_state": "none",
@@ -38705,7 +38582,7 @@
         "task_id": "t20",
         "stage": 2,
         "kind": "person",
-        "words": "Change the drone battery and leave the drone on its pad.",
+        "words": "Change the drone battery and put the drone back on its pad.",
         "person": {
          "step": "swap_battery",
          "about": [
@@ -39550,15 +39427,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -39573,7 +39450,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "64b786add194449d8185d7a918235d5c7d4fccffac55e520b389a36548833f84",
+      "digest": "36bce1577f17c8d16c572cf0d001aeab1692bbbf871b4243f4e62117e0ddf3b4",
       "change": {
        "class": "repeat_after_look",
        "words": "Change the drone battery, then search only the parts that were not seen yet."
@@ -39599,7 +39476,7 @@
      "message": {
       "schema": "hive.approval/v1",
       "plan_version": 2,
-      "digest": "64b786add194449d8185d7a918235d5c7d4fccffac55e520b389a36548833f84",
+      "digest": "36bce1577f17c8d16c572cf0d001aeab1692bbbf871b4243f4e62117e0ddf3b4",
       "decision": "approve",
       "operator_name": "envelope",
       "allow": [
@@ -39786,7 +39663,7 @@
         "task_id": "t20",
         "stage": 2,
         "kind": "person",
-        "words": "Change the drone battery and leave the drone on its pad.",
+        "words": "Change the drone battery and put the drone back on its pad.",
         "person": {
          "step": "swap_battery",
          "about": [
@@ -40631,15 +40508,15 @@
        "packages": [
         {
          "robot_id": "rover-01",
-         "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488"
+         "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0"
         },
         {
          "robot_id": "mule-01",
-         "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc"
+         "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28"
         },
         {
          "robot_id": "drone-01",
-         "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59"
+         "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e"
         }
        ],
        "margins_version": "margins@4",
@@ -40654,7 +40531,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "64b786add194449d8185d7a918235d5c7d4fccffac55e520b389a36548833f84",
+      "digest": "36bce1577f17c8d16c572cf0d001aeab1692bbbf871b4243f4e62117e0ddf3b4",
       "change": {
        "class": "repeat_after_look",
        "words": "Change the drone battery, then search only the parts that were not seen yet."
@@ -40676,10 +40553,10 @@
      "seq": 27,
      "at": 1798114130.8,
      "event": "person_step",
-     "words": "Change the drone battery and leave the drone on its pad. Press Done when the app shows its link and clock as good.",
+     "words": "Change the drone battery and put the drone back on its pad. Press Done when the app shows its link and clock as good.",
      "task_id": "t20"
     },
-    "note": "The battery change opens as a step for a person. As long as it is open, nobody gets the right to move."
+    "note": "The battery change opens as a step for a person, who also carries the drone back to its pad. As long as it is open, nobody gets the right to move."
    },
    {
     "t": 575.8,
@@ -40706,7 +40583,6 @@
       "bound_s": 0.006
      },
      "mode": "agent",
-     "battery_v": 0,
      "commanded": {
       "v_mps": 0,
       "w_radps": 0
@@ -40745,7 +40621,6 @@
       "bound_s": 0.006
      },
      "mode": "agent",
-     "battery_v": 25.2,
      "commanded": {
       "v_mps": 0,
       "w_radps": 0
@@ -40778,7 +40653,7 @@
      },
      "cause": "link_lost"
     },
-    "note": "A full pack is in: 25.2 V. The link is good again, and the drone's own position starts again from zero. The latch stays closed until a person opens it."
+    "note": "A fresh pack is in, and the drone stands on its pad. The link is good again, and the drone's own position starts again from zero. The latch stays closed until a person opens it."
    },
    {
     "t": 680.8,
@@ -40792,7 +40667,7 @@
      "act_id": "act-87a5",
      "operator_name": "Kim"
     },
-    "note": "Kim has changed the battery and presses Done."
+    "note": "Kim has changed the battery, put the drone on its pad and presses Done."
    },
    {
     "t": 681.1,
@@ -41110,7 +40985,6 @@
       "bound_s": 0.006
      },
      "mode": "agent",
-     "battery_v": 25.2,
      "commanded": {
       "v_mps": 0,
       "w_radps": 0
@@ -41142,7 +41016,7 @@
       "preflight_blocked": []
      }
     },
-    "note": "The Executive reads the drone's feed: 25.2 V and on the ground. This pack is nearly full, so the flight needs no battery change."
+    "note": "The Executive reads the drone's feed: on the ground, and the check before a flight passes. Kim put in a fresh battery just before, in step t20."
    },
    {
     "t": 704.8,
@@ -41456,9 +41330,9 @@
      ],
      "slow_after_s": 240,
      "versions": {
-      "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59",
+      "package_hash": "sha256:58cdac4464b62bfd98e83dae7eadbb4606bc72d544d756b42b5b2d345462546e",
       "margins_version": "margins@4",
-      "digest": "64b786add194449d8185d7a918235d5c7d4fccffac55e520b389a36548833f84"
+      "digest": "36bce1577f17c8d16c572cf0d001aeab1692bbbf871b4243f4e62117e0ddf3b4"
      },
      "tried": [
       {
@@ -41609,7 +41483,7 @@
     "schema": "hive.flight_command/v1",
     "body": {
      "schema": "hive.flight_command/v1",
-     "action_id": "fly-0005",
+     "action_id": "fly-0003",
      "attempt_id": "m12.r2.t3.a1",
      "grant_id": "motion-3",
      "kind": "take_off",
@@ -41627,7 +41501,7 @@
     "schema": "hive.gateway_answer/v1",
     "body": {
      "schema": "hive.gateway_answer/v1",
-     "id": "fly-0005",
+     "id": "fly-0003",
      "accepted": true,
      "refused": [],
      "latch_epoch": 8
@@ -41690,7 +41564,7 @@
     "schema": "hive.flight_command/v1",
     "body": {
      "schema": "hive.flight_command/v1",
-     "action_id": "fly-0006",
+     "action_id": "fly-0004",
      "attempt_id": "m12.r2.t3.a1",
      "grant_id": "motion-3",
      "kind": "go_to",
@@ -41712,7 +41586,7 @@
     "schema": "hive.gateway_answer/v1",
     "body": {
      "schema": "hive.gateway_answer/v1",
-     "id": "fly-0006",
+     "id": "fly-0004",
      "accepted": true,
      "refused": [],
      "latch_epoch": 8

@@ -276,7 +276,7 @@
    },
    {
     "value": "robot_state",
-    "means": "Battery, stop button, mode and faults.",
+    "means": "Stop button, mode and faults.",
     "label": "proposed",
     "why": "The gateway and the app must find the stop state of every robot; \"other\" would hide it."
    }

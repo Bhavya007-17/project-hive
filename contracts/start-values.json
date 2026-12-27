@@ -359,20 +359,6 @@
    "replaced_by": "Timed tethered hover to this level, with the cell voltage read after landing"
   },
   {
-   "id": "bat-low",
-   "block": "drone.power",
-   "what": "Battery level that only warns (BAT_LOW_THR)",
-   "value": "0.30 (30 %)",
-   "unit": "",
-   "label": "guessed",
-   "why": "PX4 wants it above the landing level; 10 % is about 1.8 minutes of hover (14.2 min for 80 %).",
-   "src": [
-    "https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/battery/module.yaml",
-    "research/01-hardware/sections/31-drone.md:287"
-   ],
-   "replaced_by": "Timed tethered hover"
-  },
-  {
    "id": "pad-home",
    "block": "drone.pad",
    "what": "Pad centre to the edge of the home square",
@@ -566,20 +552,6 @@
     "research/05-shared-perception/tracks/T14-compute-budget.md:103"
    ],
    "replaced_by": "Memory test with all filters loaded on a cluster card capped at 12 GB"
-  },
-  {
-   "id": "mule-low-battery",
-   "block": "mule.firmware",
-   "what": "Battery under 19.8 V before the mule stops",
-   "value": "2",
-   "unit": "s",
-   "label": "guessed",
-   "why": "Longer than the short voltage dip when four motors start, and far too short to harm the battery.",
-   "src": [
-    "research/01-hardware/sections/36-power.md:206",
-    "research/01-hardware/tracks/P1-power-wiring.md:254"
-   ],
-   "replaced_by": "Bench test: record the voltage while all four motors start under load"
   },
   {
    "id": "stream-rate",

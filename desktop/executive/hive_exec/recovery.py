@@ -72,8 +72,6 @@ def decide(state: MissionView, task: TaskRec, attempt: AttemptRec | None, other_
         return ask(f"The rover pointed at a box and the drone looked at both, but it is still not sure which box is the {thing_of(state)}.")
     if _failed_before(state, task, attempt, reason):
         return ask(f"{robot} tried again to {_DOES[kind]} and failed for the same reason. {entry['means']}")
-    if reason == "BATTERY_LOW" and kind not in _FLIGHTS:
-        return ask(f"The battery of {robot.replace('The', 'the')} does not cover the rest of the work. It stands still.")
 
     envelope_class, budget = _BUDGETS[klass]
     left = state.budgets.get(budget, 0) > 0

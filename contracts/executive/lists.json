@@ -673,14 +673,14 @@
    },
    {
     "value": "BATTERY_LOW",
-    "means": "The battery does not cover the rest of the work.",
+    "means": "The drone landed by itself because its battery ran low. Only the drone reports it.",
     "label": "draft",
     "src": "06-instance-agent/tracks/T9-retry.md:83",
     "class": "world_changed",
-    "next": "The drone lands first, a person changes the battery, then only the rest is done. A rover or a mule holds, and the lead is asked.",
+    "next": "A person changes the battery, then only the rest is done.",
     "asks_person": "after_budget",
     "sent_by": "agent",
-    "why": "The retry draft names the code, and the class table leaves it out. A repeat with a full battery is what the search needs, so it counts as class 2 (proposed)."
+    "why": "The retry draft names the code, and the class table leaves it out. A repeat with a fresh battery is what the search needs, so it counts as class 2 (proposed)."
    },
    {
     "value": "STALE_SENSOR",

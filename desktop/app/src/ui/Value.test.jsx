@@ -9,9 +9,9 @@ const field = (value, seen_at = 1000, from = "gateway") => ({ value, from, seen_
 
 describe("Value", () => {
   it("shows the name, the value and the source with its age", () => {
-    render(<Value field={field(23.9, 1000)} format={(v) => `${v} V`} name="Battery" now={1005} />);
-    expect(screen.getByText("Battery")).toBeTruthy();
-    expect(screen.getByText("23.9 V")).toBeTruthy();
+    render(<Value field={field(0.02, 1000)} format={(v) => `${v} s`} name="Last message" now={1005} />);
+    expect(screen.getByText("Last message")).toBeTruthy();
+    expect(screen.getByText("0.02 s")).toBeTruthy();
     expect(screen.getByText("gateway, 5 s ago")).toBeTruthy();
   });
 

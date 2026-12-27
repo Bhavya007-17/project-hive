@@ -4,7 +4,7 @@
  "body": "wheeled_base_with_arm",
  "version": 1,
  "created_at": 1798070400,
- "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488",
+ "package_hash": "sha256:759e0d105940e0a203e3c69e1d5ad2c143d0df23a64f574d962901f88c4345a0",
  "calibrated": false,
  "inputs": [],
  "software": [],
@@ -341,25 +341,6 @@
       "topic",
       "message_type",
       "rate_hz",
-      "stamp_means"
-     ],
-     "status": "unconfirmed"
-    }
-   ]
-  },
-  {
-   "id": "battery",
-   "kind": "robot_state",
-   "topic": "/rover_01/battery/battery_status",
-   "message_type": "sensor_msgs/msg/BatteryState",
-   "part": "rover-01/base",
-   "stamp_means": "capture",
-   "can_prove": [],
-   "field_status": [
-    {
-     "fields": [
-      "topic",
-      "message_type",
       "stamp_means"
      ],
      "status": "unconfirmed"

@@ -144,22 +144,6 @@
   "src": "02-safety/sections/32-stops-and-asks.md:376"
  },
  {
-  "name": "/rover_01/battery/battery_status",
-  "kind": "topic",
-  "type": "sensor_msgs/msg/BatteryState",
-  "bus": "11 > 42",
-  "what": "Battery voltage from the motor board.",
-  "direction": "robot to desktop",
-  "rate_hz": 1,
-  "qos": "best effort, keep last 1",
-  "readers": [
-   "the gateway: battery_v"
-  ],
-  "plan": "Name is a plan. The Composer reads the real one at join.",
-  "label": "proposed",
-  "why": "Name and type of the Husarion pattern that the drafts follow (https://raw.githubusercontent.com/husarion/husarion_ugv_ros/ros2/ROS_API.md)."
- },
- {
   "name": "/rover_01/diagnostics",
   "kind": "topic",
   "type": "diagnostic_msgs/msg/DiagnosticArray",
@@ -560,22 +544,6 @@
   "src": "02-safety/sections/32-stops-and-asks.md:376"
  },
  {
-  "name": "/mule_01/battery/battery_status",
-  "kind": "topic",
-  "type": "sensor_msgs/msg/BatteryState",
-  "bus": "12 > 42",
-  "what": "Battery voltage from the motor board.",
-  "direction": "robot to desktop",
-  "rate_hz": 1,
-  "qos": "best effort, keep last 1",
-  "readers": [
-   "the gateway: battery_v"
-  ],
-  "plan": "Name is a plan. The Composer reads the real one at join.",
-  "label": "proposed",
-  "why": "Name and type of the Husarion pattern that the drafts follow (https://raw.githubusercontent.com/husarion/husarion_ugv_ros/ros2/ROS_API.md)."
- },
- {
   "name": "/mule_01/diagnostics",
   "kind": "topic",
   "type": "diagnostic_msgs/msg/DiagnosticArray",
@@ -954,20 +922,6 @@
   "what": "Height over the floor.",
   "direction": "robot to desktop",
   "rate_hz": 10,
-  "readers": [
-   "the drone's gateway"
-  ],
-  "label": "draft",
-  "src": "https://raw.githubusercontent.com/PX4/PX4-Autopilot/v1.18.0/src/modules/mavlink/mavlink_main.cpp"
- },
- {
-  "name": "/mavlink/BATTERY_STATUS",
-  "kind": "mavlink",
-  "type": "MAVLink 2 common",
-  "bus": "UDP 14550",
-  "what": "Battery voltage from the speed controller.",
-  "direction": "robot to desktop",
-  "rate_hz": 0.5,
   "readers": [
    "the drone's gateway"
   ],

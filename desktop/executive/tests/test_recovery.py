@@ -145,10 +145,6 @@ def test_the_box_is_nowhere_after_the_look_at_the_deck():
     assert out.words.startswith("The rover let go of box_17, but neither the rover nor the drone sees it on the deck.")
 
 
-def test_only_the_battery_of_the_drone_is_changed():
-    assert decide(failed_state("t12", "BATTERY_LOW"), "t12").action == "ask"
-
-
 def test_a_long_sentence_keeps_the_question():
     words = recovery.question("Something long. " * 40)
     assert len(words) <= 300 and words.endswith(ENDS)

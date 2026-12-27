@@ -37,7 +37,7 @@ describe("controlState", () => {
       "A setting of the robot is unsafe: The wheel test failed.",
     ],
     ["a gap that blocks skills only", (i) => i.pkg.gaps.push({ blocks: "skills", text: "No gripper." }), null],
-    ["a gap that blocks nothing", (i) => i.pkg.gaps.push({ blocks: "nothing", text: "No battery reading." }), null],
+    ["a gap that blocks nothing", (i) => i.pkg.gaps.push({ blocks: "nothing", text: "No weight reading." }), null],
     ["a slow test that did not pass", (i) => (i.control.passed = false), "Its slow test has not passed yet."],
   ])("%s", (_, change, reason) => {
     const input = ready();

@@ -533,9 +533,9 @@
    },
    {
     "value": "battery_critical",
-    "means": "The battery is critical.",
+    "means": "The drone's battery ran low, so PX4 lands it. No battery value comes with it.",
     "label": "proposed",
-    "why": "The feed must name the loss that PX4 reacted to; the drone's block lists the losses."
+    "why": "The drone's agent needs it to report BATTERY_LOW; Hive reads no battery data."
    },
    {
     "value": "position_lost",

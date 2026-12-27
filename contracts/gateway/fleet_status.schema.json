@@ -473,46 +473,6 @@
       "x-label": "draft",
       "x-src": "08-hive-app/report.md:168"
      },
-     "battery_v": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-       "value": {
-        "type": "number",
-        "minimum": 0,
-        "description": "The value.",
-        "x-label": "proposed",
-        "x-why": "See battery_v in hive.gateway_state/v1: no page names a source."
-       },
-       "from": {
-        "type": "string",
-        "enum": [
-         "gateway",
-         "agent",
-         "executive",
-         "composer"
-        ],
-        "description": "Who said it. The app shows it as the source badge.",
-        "x-label": "draft",
-        "x-src": "08-hive-app/report.md:168"
-       },
-       "seen_at": {
-        "type": "number",
-        "minimum": 0,
-        "description": "When the source said it, UTC.",
-        "x-label": "proposed",
-        "x-why": "Lets the page show an old value as old."
-       }
-      },
-      "required": [
-       "value",
-       "from",
-       "seen_at"
-      ],
-      "description": "A plain number, without colour or warning.",
-      "x-label": "proposed",
-      "x-why": "From the gateway feed."
-     },
      "thinking_s": {
       "type": "object",
       "additionalProperties": false,

@@ -234,25 +234,6 @@
      "status": "unconfirmed"
     }
    ]
-  },
-  {
-   "id": "battery",
-   "kind": "robot_state",
-   "topic": "/mule_01/battery",
-   "message_type": "sensor_msgs/msg/BatteryState",
-   "part": "mule-01/base",
-   "stamp_means": "capture",
-   "can_prove": [],
-   "field_status": [
-    {
-     "fields": [
-      "topic",
-      "message_type",
-      "stamp_means"
-     ],
-     "status": "unconfirmed"
-    }
-   ]
   }
  ],
  "skills": [
@@ -1194,10 +1175,10 @@
    "hint": "About 0.28 m from 0.4 m/s, worked out."
   },
   {
-   "id": "state_topics",
+   "id": "state_topic",
    "kind": "missing_role",
-   "about": "battery",
-   "text": "The names of the battery and base state topics are not chosen. \"battery\" stands in for them.",
+   "about": "base.state",
+   "text": "The name of the base state topic is not chosen.",
    "blocks": "nothing",
    "closed_by": "person"
   }
