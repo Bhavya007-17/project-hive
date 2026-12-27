@@ -4,7 +4,7 @@ import random
 import pytest
 
 from hive_sim_drone.drone import SPEED_ACROSS_MPS, SPEED_UP_DOWN_MPS
-from hive_sim_drone.route import Arrival, StartFrame, place_at, search_lanes, travel_time_s
+from hive_sim_drone.route import Arrival, Settled, StartFrame, place_at, search_lanes, travel_time_s
 
 
 def test_route_keeps_both_speed_limits():
@@ -88,3 +88,26 @@ def test_arrival_needs_a_whole_second_at_the_goal():
     assert not arrival.reached(11.1, (0.3, 0, 2.25), 0.0)
     assert not arrival.reached(11.2, (0, 0, 2.25), 0.0)
     assert arrival.reached(12.2, (0, 0, 2.25), 0.0)
+
+
+def test_start_height_is_not_taken_while_px4_is_still_finding_it():
+    """PX4's height on the ground after one start, from its log. The drone stood at 0.134 m the whole time.
+
+    PX4 already called its position valid. A start height taken in this dip made the drone hover up to 0.1 m too low.
+    """
+    measured = [
+        *((2.59, 0.137), (2.83, 0.116), (3.07, 0.098), (3.31, 0.077), (3.55, 0.054), (3.79, 0.040), (4.03, 0.040)),
+        *((4.27, 0.053), (4.51, 0.071), (4.75, 0.089), (4.99, 0.103), (5.23, 0.113), (5.47, 0.120), (5.71, 0.125)),
+        *((5.95, 0.128), (6.19, 0.130), (6.43, 0.132), *((6.67 + 0.24 * step, 0.134) for step in range(20))),
+    ]
+    settled = Settled()
+    taken = next(height for now, height in measured if settled.hear(now, (2.75, 0.0, -height)))
+    assert taken == pytest.approx(0.134, abs=0.002)
+
+
+def test_settled_needs_three_seconds_of_news():
+    settled = Settled()
+    assert not settled.hear(5.0, (0, 0, 0))
+    assert not settled.hear(7.9, (0, 0, 0))
+    assert settled.hear(8.1, (0, 0, 0))
+    assert not settled.hear(8.2, (0, 0.02, 0))

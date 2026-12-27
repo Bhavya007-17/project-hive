@@ -18,6 +18,26 @@ def place_at(start, goal, elapsed_s):
     return tuple(a + (b - a) * part for a, b in zip(start, goal, strict=True))
 
 
+class Settled:
+    """Tells when PX4 has found its position: over 3 s it changed by less than 1 cm while the drone stood still.
+
+    PX4 calls its position valid earlier, but after some starts its height still sags by 0.1 m for a few seconds.
+    """
+
+    TIME_S, CHANGE_M = 3.0, 0.01
+
+    def __init__(self):
+        self.heard = []
+
+    def hear(self, now_s, ned):
+        self.heard.append((now_s, ned))
+        while len(self.heard) > 1 and self.heard[1][0] <= now_s - self.TIME_S:
+            self.heard.pop(0)
+        if now_s - self.heard[0][0] < self.TIME_S:
+            return False
+        return all(max(axis) - min(axis) < self.CHANGE_M for axis in zip(*(ned for _, ned in self.heard), strict=True))
+
+
 class Arrival:
     """Tells when the drone stands at a goal: near it and slow for a whole second.
 

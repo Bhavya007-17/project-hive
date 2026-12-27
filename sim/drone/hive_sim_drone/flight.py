@@ -78,13 +78,14 @@ class Flight:
         self.eyes = Eyes()
         self.mavsdk = Mavsdk(Configuration.create_with_component_type(ComponentType.GROUND_STATION))
         await self.mavsdk.add_any_connection(ADDRESS)
-        system = await self.mavsdk.first_autopilot(timeout_s=60.0)
+        self.system = system = await self.mavsdk.first_autopilot(timeout_s=60.0)
         if system is None:
             raise FlightError(f"no PX4 heard on {ADDRESS}")
         self.action, self.offboard, self.telemetry = ActionAsync(system), OffboardAsync(system), TelemetryAsync(system)
         self.ned = self.speed = self.landed = self.armed = self.health = None
         self.track = []  # (time, place in the room), all that PX4 reported since the start
         self.frame = self.target = None
+        self.search, self.found = route.Settled(), False  # PX4 looks for its position after the start
         followed = [
             (self.telemetry.subscribe_position_velocity_ned(), self._moved),
             (self.telemetry.subscribe_landed_state(), lambda state: setattr(self, "landed", state)),
@@ -116,8 +117,11 @@ class Flight:
         position, speed = message.position, message.velocity
         self.ned = (position.north_m, position.east_m, position.down_m)
         self.speed = (speed.north_m_s**2 + speed.east_m_s**2 + speed.down_m_s**2) ** 0.5
+        now = self.eyes.now_s()
+        if now > 0 and not self.found:  # 0 means that the clock has not come yet
+            self.found = self.search.hear(now, self.ned)
         if self.frame:
-            self.track.append((self.eyes.now_s(), self.frame.to_room(self.ned)))
+            self.track.append((now, self.frame.to_room(self.ned)))
 
     async def _until(self, done, limit_s, what):
         """Waits on the simulator's clock."""
@@ -150,7 +154,7 @@ class Flight:
         await self.offboard.set_position_ned(PositionNedYaw(north, east, down, np.degrees(self.frame.heading)))
 
     async def take_off(self, height_m=WORK_HEIGHT_M):
-        await self._until(lambda: self.health and self.health.is_local_position_ok and self.ned, 60, "PX4's position")
+        await self._until(lambda: self.health and self.health.is_local_position_ok and self.found, 60, "PX4's position")
         if self.frame is None:
             x, y, yaw = DRONE_START
             heading = np.radians((await self.telemetry.attitude_euler()).yaw_deg)
