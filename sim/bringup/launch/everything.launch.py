@@ -3,12 +3,13 @@
 from pathlib import Path
 
 from ament_index_python.packages import get_package_share_directory
-from hive_sim_arena.rooms import MULE_START, ROVER_START
+from hive_sim_arena.rooms import MULE_START, ROVER_START, WORLD
 from hive_sim_drone import px4
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription, OpaqueFunction
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
 
 
 def part(package, file, **arguments):
@@ -33,6 +34,13 @@ def start(context):
         part("hive_sim_arena", "room.launch.py", seed=seed, gui=gui, domain=rover),
         part("rover_bringup", "rover.launch.py", sim="true", domain=rover, **at(ROVER_START)),
         part("rover_bringup", "arm_planner.launch.py", sim="true", domain=rover),
+        Node(
+            package="hive_sim_rover",
+            executable="grip_helper",
+            parameters=[{"world": WORLD, "use_sim_time": True}],
+            additional_env={"ROS_DOMAIN_ID": rover},
+            output="screen",
+        ),
         part("mule_bringup", "mule.launch.py", sim="true", domain=mule, controller_domain=rover, **at(MULE_START)),
         part("hive_sim_drone", "drone.launch.py", domain=drone, px4=px4_folder),
     ]
