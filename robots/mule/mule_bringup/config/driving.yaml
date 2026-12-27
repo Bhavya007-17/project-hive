@@ -4,6 +4,8 @@
     use_stamped: true
     topics:
       autonomous: {topic: autonomous/cmd_vel, timeout: 0.5, priority: 10}
+    # twist_mux sends its health once a second by itself. At the usual 1.0 its library sends every report a second time.
+    diagnostic_updater.period: 1000.0
 
 # Outline of the mule on the floor: front and rear ends of the tyres (0.275), outer sides of the tyres (0.311).
 /mule_01/collision_monitor:
@@ -78,7 +80,7 @@
     base_link_frame: mule_01/base_link
     world_frame: mule_01/odom
     publish_tf: true
-    print_diagnostics: true
+    print_diagnostics: false  # true sends every report twice. The report on the filter's own rate comes either way
     odom0: diff_drive_controller/odom
     odom0_config: [false, false, false, false, false, false, true, true, false, false, false, true, false, false, false]
     imu0: imu/data

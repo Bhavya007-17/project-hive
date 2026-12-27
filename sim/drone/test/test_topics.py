@@ -1,0 +1,112 @@
+"""The simulated drone's topics against contracts/gateway/topics.json: name, type and rate, then what is in them."""
+
+import math
+import os
+import signal
+import subprocess
+import time
+from pathlib import Path
+
+import cv2
+import numpy as np
+import pytest
+import rclpy
+from hive_sim_arena.topic_check import check_topics
+from rclpy.executors import SingleThreadedExecutor
+from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
+from sensor_msgs.msg import CameraInfo, CompressedImage
+from tf2_msgs.msg import TFMessage
+
+DOMAIN = 96
+LENS_HEIGHT_M = 0.125  # of the depth camera when the drone stands on its feet, from the model
+HERE = Path(__file__).resolve().parent
+TOPICS_FILE = HERE.parents[2] / "contracts" / "gateway" / "topics.json"
+
+
+@pytest.fixture(scope="module", autouse=True)
+def standing_drone(tmp_path_factory):
+    log = tmp_path_factory.mktemp("standing_drone") / "launch.log"
+    env = os.environ | {"ROS_DOMAIN_ID": str(DOMAIN), "GZ_PARTITION": f"hive_test_{DOMAIN}"}
+    command = ["ros2", "launch", str(HERE / "standing_drone.launch.py")]
+    with log.open("w") as out:
+        process = subprocess.Popen(command, env=env, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
+    yield
+    for sent, seconds in ((signal.SIGINT, 15), (signal.SIGKILL, 5)):
+        try:
+            os.killpg(process.pid, sent)
+            process.wait(timeout=seconds)
+        except ProcessLookupError:
+            break
+        except subprocess.TimeoutExpired:
+            continue
+    print(log.read_text(errors="replace")[-3000:])
+
+
+def test_names_types_and_rates():
+    results = check_topics(TOPICS_FILE, "drone_01", DOMAIN)
+    wrong = [result for result in results if result[1] == "wrong"]
+    assert not wrong
+    assert sorted(name for name, state, _ in results if state == "skipped") == [
+        "/drone_01/<node>/get_parameters",
+        "/drone_01/odometry",  # Thomas's gateway makes these two on the desktop from MAVLink
+        "/drone_01/tf",
+    ]
+
+
+def newest(wanted, limit_s=30):
+    """One message of each topic. wanted: {topic: (type, how to listen)}"""
+    context = rclpy.Context()
+    rclpy.init(context=context, domain_id=DOMAIN)
+    try:
+        node, heard = rclpy.create_node("topic_reader", context=context), {}
+        for topic, (kind, how) in wanted.items():
+            node.create_subscription(kind, topic, lambda message, topic=topic: heard.update({topic: message}), how)
+        executor = SingleThreadedExecutor(context=context)
+        executor.add_node(node)
+        end = time.monotonic() + limit_s
+        while len(heard) < len(wanted) and time.monotonic() < end:
+            executor.spin_once(timeout_sec=0.1)
+    finally:
+        rclpy.shutdown(context=context)
+    assert set(heard) == set(wanted)
+    return heard
+
+
+def test_pictures_have_the_size_of_the_list():
+    color, depth, down = (
+        f"/drone_01/{name}"
+        for name in (
+            "front/color/image_raw/compressed",
+            "front/depth/image_rect_raw/compressedDepth",
+            "down/image_raw/compressed",
+        )
+    )
+    front_lens, down_lens = "/drone_01/front/color/camera_info", "/drone_01/down/camera_info"
+    pictures = dict.fromkeys((color, depth, down), (CompressedImage, qos_profile_sensor_data))
+    heard = newest(pictures | dict.fromkeys((front_lens, down_lens), (CameraInfo, qos_profile_sensor_data)))
+
+    for topic, lens, size in ((color, front_lens, (848, 480)), (down, down_lens, (728, 544))):
+        assert "jpeg" in heard[topic].format
+        picture = cv2.imdecode(np.frombuffer(heard[topic].data, np.uint8), cv2.IMREAD_COLOR)
+        assert picture.shape == (size[1], size[0], 3)
+        assert (heard[lens].width, heard[lens].height) == size
+        assert heard[topic].header.frame_id == heard[lens].header.frame_id
+
+    assert heard[depth].format.startswith("16UC1; compressedDepth")
+    packed = bytes(heard[depth].data)
+    millimeters = cv2.imdecode(np.frombuffer(packed[packed.index(b"\x89PNG") :], np.uint8), cv2.IMREAD_UNCHANGED)
+    assert millimeters.shape == (240, 424) and millimeters.dtype == np.uint16
+    # On the ground the lens is LENS_HEIGHT_M over the floor and looks 30 degrees down. In row 40 it looks at the floor
+    # beyond its shortest distance of 0.4 m, and before the wall
+    down_per_forward = (40 + 0.5 - 120) / (212 / math.tan(math.radians(87) / 2))
+    floor_m = LENS_HEIGHT_M / (math.sin(math.radians(30)) + down_per_forward * math.cos(math.radians(30)))
+    print(f"DEPTH: {millimeters[40, 212]} mm, the floor is {1000 * floor_m:.0f} mm away")
+    assert millimeters[40, 212] == pytest.approx(1000 * floor_m, rel=0.05)
+
+
+def test_cameras_are_in_tf_static():
+    once = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+    message = newest({"/drone_01/tf_static": (TFMessage, once)})["/drone_01/tf_static"]
+    frames = {one.child_frame_id for one in message.transforms}
+    lenses = ("front_color", "front_depth", "down")
+    assert {f"drone_01/{lens}_optical_frame" for lens in lenses} <= frames

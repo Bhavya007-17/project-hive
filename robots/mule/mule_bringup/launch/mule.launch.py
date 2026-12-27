@@ -1,5 +1,7 @@
-"""ros2 launch mule_bringup mule.launch.py            the real mule, on its own computer
-ros2 launch mule_bringup mule.launch.py sim:=true  the simulated mule, in a Gazebo world that already runs"""
+"""The real mule, on its own computer:
+    ros2 launch mule_bringup mule.launch.py
+The simulated mule, in the room that already runs (hive_sim_arena, room.launch.py, ROS domain 11):
+    ros2 launch mule_bringup mule.launch.py sim:=true controller_domain:=11"""
 
 from pathlib import Path
 
@@ -12,6 +14,9 @@ from launch_ros.actions import Node
 
 ROBOT = "mule_01"
 CLOCK = "/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock"
+# Gazebo's motion sensor gives the exact heading, and our programs never get the simulator's perfect positions. So the
+# simulated position filter takes only the turning rate from it, which has noise. The real sensor's heading counts.
+ONLY_TURNING_RATE = {"imu0_config": [value == 11 for value in range(15)]}
 # Until every robot's description has arrived, the simulated world stands still. The usual waiting times are too short.
 PATIENCE = ["--controller-manager-timeout", "90", "--switch-timeout", "90", "--service-call-timeout", "100"]
 
@@ -68,7 +73,13 @@ def start(context):
             remappings=frames,
         ),
         program("nav2_lifecycle_manager", "lifecycle_manager", name="collision_monitor_starter", parameters=[driving]),
-        program("robot_localization", "ekf_node", name="position_filter", parameters=[driving], remappings=frames),
+        program(
+            "robot_localization",
+            "ekf_node",
+            name="position_filter",
+            parameters=[driving, *([ONLY_TURNING_RATE] if sim else [])],
+            remappings=frames,
+        ),
         program(
             "laser_filters",
             "scan_to_scan_filter_chain",

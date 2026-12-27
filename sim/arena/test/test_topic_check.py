@@ -15,6 +15,7 @@ from std_srvs.srv import Trigger
 from tf2_msgs.msg import TFMessage
 
 DOMAIN = 83
+FRAMES = ["base_link", "wheel"]
 
 
 def row(name, kind="topic", type_="sensor_msgs/msg/JointState", **more):
@@ -26,7 +27,8 @@ ROWS = [
     row("/mule_01/imu/data", type_="sensor_msgs/msg/Imu", rate_hz=50),
     row("/mule_01/tf", type_="tf2_msgs/msg/TFMessage", rate_hz=50),
     row("/mule_01/hardware/e_stop", type_="std_msgs/msg/Bool", rate_hz=50),
-    row("/mule_01/battery", type_="sensor_msgs/msg/BatteryState", rate_hz=1),
+    row("/mule_01/falls_silent", rate_hz=50),
+    row("/mule_01/pressure", type_="sensor_msgs/msg/FluidPressure", rate_hz=1),
     row("/mule_01/scan", type_="sensor_msgs/msg/LaserScan", rate_hz=10),
     row("/mule_01/autonomous/cmd_vel", type_="geometry_msgs/msg/TwistStamped", rate_hz=20)
     | {"bus": "12", "direction": "desktop to robot"},
@@ -38,7 +40,8 @@ ROWS = [
 
 
 def pretend_robot(node):
-    """Its clock ticks every 10 ms. imu/data comes at 25 Hz instead of 50, scan has the wrong type, battery is missing."""
+    """Its clock ticks every 10 ms. imu/data comes at 25 Hz instead of 50, falls_silent stops
+    after 1.5 s, scan has the wrong type, pressure is missing."""
     clock = node.create_publisher(Clock, "/clock", 10)
     joints = node.create_publisher(JointState, "joint_states", 10)
     imu = node.create_publisher(Imu, "imu/data", 10)
@@ -47,10 +50,11 @@ def pretend_robot(node):
     node.create_publisher(JointState, "scan", 10)
     node.create_subscription(TwistStamped, "autonomous/cmd_vel", lambda _: None, 10)
     node.create_service(Trigger, "reset", lambda _, answer: answer)
-    ticks = 0
+    silent = node.create_publisher(JointState, "falls_silent", 10)
+    ticks = sent = 0
 
     def tick():
-        nonlocal ticks
+        nonlocal ticks, sent
         ticks += 1
         now = Clock()
         now.clock.sec, now.clock.nanosec = divmod(ticks * 10_000_000, 1_000_000_000)
@@ -59,6 +63,9 @@ def pretend_robot(node):
             message = JointState()
             message.header.stamp = now.clock
             joints.publish(message)
+            if sent < 75 and silent.get_subscription_count():
+                silent.publish(message)
+                sent += 1
             stop.publish(Bool())
             for frame in ("base_link", "wheel"):  # two programs, one message each
                 transform = TransformStamped(child_frame_id=frame)
@@ -102,14 +109,16 @@ def topics_file(tmp_path):
 
 
 def test_finds_what_is_wrong(robot, topics_file, capsys):
-    results = check_topics(topics_file, "mule_01", DOMAIN, skip={"hardware/e_stop": "no wheel board"}, measure_s=3)
+    skip = {"hardware/e_stop": "no wheel board"}
+    results = check_topics(topics_file, "mule_01", DOMAIN, FRAMES, skip=skip, measure_s=3)
     found = {name.removeprefix("/mule_01/"): (state, text) for name, state, text in results}
     assert {name: state for name, (state, _) in found.items()} == {
         "joint_states": "ok",
         "imu/data": "wrong",
         "tf": "ok",
         "hardware/e_stop": "skipped",
-        "battery": "wrong",
+        "falls_silent": "wrong",
+        "pressure": "wrong",
         "scan": "wrong",
         "autonomous/cmd_vel": "ok",
         "reset": "ok",
@@ -117,22 +126,29 @@ def test_finds_what_is_wrong(robot, topics_file, capsys):
         "made_by_us": "skipped",
     }
     assert "25.0 Hz" in found["imu/data"][1]
-    assert found["battery"][1] == "not there"
+    assert "silent" in found["falls_silent"][1]
+    assert found["pressure"][1] == "not there"
     assert "JointState instead of sensor_msgs/msg/LaserScan" in found["scan"][1]
     printed = capsys.readouterr().out
     assert "skipped /mule_01/hardware/e_stop: no wheel board" in printed
 
 
 def test_measures_messages_without_a_time_stamp(robot, topics_file):
-    results = {name: state for name, state, _ in check_topics(topics_file, "mule_01", DOMAIN, measure_s=3)}
+    results = {name: state for name, state, _ in check_topics(topics_file, "mule_01", DOMAIN, FRAMES, measure_s=3)}
     assert results["/mule_01/hardware/e_stop"] == "ok"
 
 
+def test_misses_a_frame_that_nobody_sends(robot, topics_file):
+    frames = [*FRAMES, "laser"]
+    results = {name: rest for name, *rest in check_topics(topics_file, "mule_01", DOMAIN, frames, measure_s=1)}
+    assert results["/mule_01/tf"] == ["wrong", "missing: laser"]
+
+
 def test_refuses_names_that_are_not_in_the_list(topics_file):
-    with pytest.raises(ValueError, match="battry"):
-        check_topics(topics_file, "mule_01", DOMAIN, skip={"battry": "typing error"})
+    with pytest.raises(ValueError, match="presure"):
+        check_topics(topics_file, "mule_01", DOMAIN, FRAMES, skip={"presure": "typing error"})
     with pytest.raises(ValueError, match="no row for truck_01"):
-        check_topics(topics_file, "truck_01", DOMAIN)
+        check_topics(topics_file, "truck_01", DOMAIN, FRAMES)
 
 
 def test_rate():

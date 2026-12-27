@@ -16,6 +16,7 @@ from rosidl_runtime_py.utilities import get_message
 from tf2_msgs.msg import TFMessage
 
 RATE_TOLERANCE = 0.1  # share of the rate in the list
+SILENCE_S = 0.5  # guess: so much longer than one message apart a topic may be silent at the start and the end
 DESKTOP_BUS = "42"
 
 
@@ -52,11 +53,12 @@ def stamps(message, arrival_s):
     return [("", seconds(message.header.stamp) if hasattr(message, "header") else arrival_s)]
 
 
-def check_topics(topics_file, robot, domain, skip=None, renamed=None, measure_s=5.0, limit_s=120.0):
+def check_topics(topics_file, robot, domain, frames, skip=None, renamed=None, measure_s=5.0, limit_s=120.0):
     """Returns one (row name, "ok" / "wrong" / "skipped", text) per row of the robot and prints them.
 
-    skip: {name without the robot: reason}, for rows the simulation cannot have. renamed: {name without the robot: name
-    on the robot}. Rates are measured over measure_s of simulation time, limit_s is real time."""
+    frames: the child frames that have to come in the robot's tf. skip: {name without the robot: reason}, for rows the
+    simulation cannot have. renamed: {name without the robot: name on the robot}. Rates are measured over measure_s of
+    simulation time, limit_s is real time."""
     rows, skip, renamed = rows_of(topics_file, robot), skip or {}, renamed or {}
     if not rows:
         raise ValueError(f"no row for {robot} in {topics_file}")
@@ -79,7 +81,7 @@ def check_topics(topics_file, robot, domain, skip=None, renamed=None, measure_s=
         )
         executor = SingleThreadedExecutor(context=context)
         executor.add_node(node)
-        results += _compare(node, executor, to_check, measure_s, time.monotonic() + limit_s)
+        results += _compare(node, executor, to_check, set(frames), measure_s, time.monotonic() + limit_s)
     finally:
         rclpy.shutdown(context=context)
     for name, state, text in results:
@@ -98,7 +100,7 @@ def _found(node, name, row):
     return sorted({end.topic_type for end in ends})
 
 
-def _compare(node, executor, to_check, measure_s, end):
+def _compare(node, executor, to_check, frames, measure_s, end):
     def spin_until(condition):
         while not condition() and time.monotonic() < end:
             executor.spin_once(timeout_sec=0.05)
@@ -120,18 +122,27 @@ def _compare(node, executor, to_check, measure_s, end):
 
         node.create_subscription(get_message(types[name][0]), name, hear, qos_profile_sensor_data)
 
-    for name, row in to_check.items():
-        if types[name] == [row["type"]] and "rate_hz" in row and row["direction"] == "robot to desktop":
-            listen(name)
+    listening = [
+        name
+        for name, row in to_check.items()
+        if types[name] == [row["type"]] and "rate_hz" in row and row["direction"] == "robot to desktop"
+    ]
+    for name in listening:
+        listen(name)
     if not spin_until(lambda: now() > 0):
         raise TimeoutError("no /clock, so no rate can be measured")
+    connected_until = min(end, time.monotonic() + 2)  # a new subscription needs a moment before it hears anything
+    spin_until(lambda: all(heard[name] for name in listening) or time.monotonic() > connected_until)
+    for name in listening:
+        heard[name].clear()
     start = now()
     if not spin_until(lambda: now() - start >= measure_s):
         raise TimeoutError(f"the simulation ran only {now() - start:.1f} of {measure_s} s")
-    return [(row["name"], *_judge(row, types[name], heard[name])) for name, row in to_check.items()]
+    window = start, now()
+    return [(row["name"], *_judge(row, types[name], heard[name], frames, window)) for name, row in to_check.items()]
 
 
-def _judge(row, types, heard):
+def _judge(row, types, heard, frames, window):
     if not types:
         return "wrong", "not there"
     if types != [row["type"]]:
@@ -142,6 +153,13 @@ def _judge(row, types, heard):
         return "ok", f"{row['type']}, the rate is up to the sender"
     if not heard:
         return "wrong", "no message came"
+    if row["type"] == "tf2_msgs/msg/TFMessage" and (missing := frames - heard.keys()):
+        return "wrong", f"missing: {', '.join(sorted(missing))}"
+    allowed_s = 1 / row["rate_hz"] + SILENCE_S
+    for what, times in sorted(heard.items()):
+        silent_s = max(times[0] - window[0], window[1] - times[-1])
+        if silent_s > allowed_s:
+            return "wrong", f"{what} silent for {silent_s:.1f} s at the start or the end".strip()
     rates = {what: rate_hz(times) for what, times in heard.items()}
     wrong = {
         what: rate for what, rate in rates.items() if not math.isclose(rate, row["rate_hz"], rel_tol=RATE_TOLERANCE)

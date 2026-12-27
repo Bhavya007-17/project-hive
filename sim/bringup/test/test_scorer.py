@@ -55,6 +55,43 @@ def test_the_end_of_the_run_counts():
     assert failed(drive(0.2, 1.2)) == ["red_box is in the home square"]
 
 
+def drive_home(red_box, gray_box):
+    """The mule drives home from x 2.2 in 3 s, then stands for 1.5 s. The boxes are given for each place of the mule."""
+    track = []
+    for i in range(226):
+        mule = MULE._replace(x_m=2.2 - 2.0 * min(1, i / 150))
+        track.append((0.02 * i, {"red_box": red_box(mule), "gray_box_1": gray_box(mule), "mule_01": mule}))
+    return track
+
+
+ON_THE_FLOOR = Place(3.0, 1.0, 0.0635, 0)
+NOT_DELIVERED = ["red_box is in the home square", "red_box is on the mule's deck"]
+
+
+def carried(mule):
+    return on_mule(0.12, 0.0, mule)
+
+
+def left_behind(mule):
+    return ON_THE_FLOOR
+
+
+def test_only_the_red_box_counts():
+    assert failed(drive_home(red_box=carried, gray_box=left_behind)) == []
+    assert failed(drive_home(red_box=left_behind, gray_box=carried)) == NOT_DELIVERED
+
+
+def test_a_box_that_never_moved_is_not_delivered():
+    assert failed(drive_home(red_box=left_behind, gray_box=left_behind)) == NOT_DELIVERED
+
+
+def test_a_box_dropped_on_the_way_is_not_delivered():
+    def dropped(mule):
+        return carried(mule) if mule.x_m > 1.5 else Place(1.6, -0.3, 0.0635, 0)
+
+    assert failed(drive_home(red_box=dropped, gray_box=left_behind)) == NOT_DELIVERED
+
+
 def test_each_rule_fails_alone():
     assert failed(standing(Place(0.5, 0.5, 0.0635, 0))) == ["red_box is on the mule's deck"]
     far = MULE._replace(x_m=2.2)

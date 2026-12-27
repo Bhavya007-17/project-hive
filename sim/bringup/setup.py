@@ -9,12 +9,13 @@ setup(
     data_files=[
         ("share/ament_index/resource_index/packages", [f"resource/{name}"]),
         (f"share/{name}", ["package.xml"]),
+        (f"share/{name}/launch", ["launch/everything.launch.py"]),
     ],
     install_requires=["setuptools"],
     extras_require={"test": ["pytest"]},
     zip_safe=True,
     maintainer="CRO Labs",
     maintainer_email="noreply@github.com",
-    description="The scorer of the simulation",
+    description="The launch file for everything and the scorer of the simulation",
     license="Apache-2.0",
 )
