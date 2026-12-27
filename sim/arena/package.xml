@@ -8,15 +8,18 @@
 
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>diagnostic_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>gz_ros2_control</exec_depend>
   <exec_depend>launch_ros</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
   <exec_depend>rclpy</exec_depend>
   <exec_depend>ros_gz_bridge</exec_depend>
   <exec_depend>ros_gz_sim</exec_depend>
   <exec_depend>rosidl_runtime_py</exec_depend>
   <exec_depend>tf2_msgs</exec_depend>
 
-  <test_depend>geometry_msgs</test_depend>
+  <test_depend>mule_bringup</test_depend>
+  <test_depend>nav2_msgs</test_depend>
   <test_depend>python3-numpy</test_depend>
   <test_depend>python3-pytest</test_depend>
   <test_depend>rosgraph_msgs</test_depend>
