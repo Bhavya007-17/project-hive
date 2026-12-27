@@ -27,12 +27,12 @@ def start(context):
         str(model), mappings={"sim": str(sim).lower(), "namespace": NAME, "controllers_file": controllers}
     ).toxml()
 
-    def node(package, executable, *, domain=value("domain"), parameters=(), **options):
+    def node(package, executable, *, parameters=(), **options):
         return Node(
             package=package,
             executable=executable,
             namespace=NAME,
-            additional_env={"ROS_DOMAIN_ID": domain},
+            additional_env={"ROS_DOMAIN_ID": value("domain")},
             parameters=[*parameters, {"use_sim_time": sim}],
             **options,
         )
@@ -53,8 +53,7 @@ def start(context):
         node(
             "controller_manager",
             "spawner",
-            domain=value("controller_domain") or value("domain"),
-            arguments=[*CONTROLLERS, "-c", f"/{NAME}/controller_manager", *WAIT],
+            arguments=[*CONTROLLERS, *([] if sim else ["imu_sensor_broadcaster"]), "-c", f"/{NAME}/controller_manager", *WAIT],
         ),
     ]
     if sim:
@@ -65,15 +64,21 @@ def start(context):
             node("rover_bringup", "gray_picture"),
         ]
     else:
-        programs.append(node("controller_manager", "ros2_control_node", parameters=[controllers]))
+        programs.append(
+            node(
+                "controller_manager",
+                "ros2_control_node",
+                parameters=[controllers],
+                remappings=[("~/robot_description", "robot_description"), ("imu_sensor_broadcaster/imu", "imu/data")],
+            )
+        )
     return programs
 
 
 def generate_launch_description():
     arguments = {
         "sim": ("false", "true: simulated motors and bridges. false: the real rover"),
-        "domain": ("11", "ROS domain of the rover's programs"),
-        "controller_domain": ("", "ROS domain of the controllers in the simulation. Empty: the same as domain"),
+        "domain": ("11", "ROS domain of the rover's programs, in the simulation also the one of the Gazebo server"),
         "x": ("0.0", "start place in the simulation, meters"),
         "y": ("0.5", "start place in the simulation, meters"),
         "yaw": ("0.0", "start direction in the simulation, radians"),

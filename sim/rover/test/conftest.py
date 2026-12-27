@@ -1,4 +1,5 @@
-"""One rover on its bench for all tests of a file. ROS domains of these tests: 88 to 94."""
+"""One rover on its bench for all tests of a file. ROS domains of these tests: 88 to 94.
+A test file names its DOMAIN, and the class of its rover in NODE when Rover is not enough."""
 
 import time
 
@@ -28,11 +29,12 @@ def controllers_run(rover):
 @pytest.fixture(scope="module")
 def rover(request, tmp_path_factory, monkeypatch_module):
     domain = request.module.DOMAIN
-    monkeypatch_module.setenv("ROS_DOMAIN_ID", str(domain))
     with Simulation(domain, tmp_path_factory.mktemp("bench")) as simulation:
+        for name in ("ROS_DOMAIN_ID", "GZ_PARTITION"):
+            monkeypatch_module.setenv(name, simulation.env[name])
         simulation.start("ros2", "launch", "hive_sim_rover", "bench.launch.py", f"domain:={domain}", "gui:=false")
         rclpy.init()
-        node = Rover("rover_test")
+        node = getattr(request.module, "NODE", Rover)("rover_test")
         try:
             assert controllers_run(node), simulation.logs()
             assert node.wait(lambda: node.position and node.odom, 10), f"/{NAME} sends no joint states or odometry"

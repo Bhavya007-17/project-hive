@@ -22,6 +22,8 @@
   <xacro:property name="body_top_z"        value="0.159"/>   <!-- CAD, upper limit over the layout plate -->
   <xacro:property name="base_mass"         value="10.3"/>    <!-- MEASURE, with wheels, without arm -->
   <xacro:property name="wheel_mass"        value="0.45"/>    <!-- GUESS -->
+  <xacro:property name="wheel_effort"      value="9.0"/>     <!-- worked out, N*m steady, docs/notes/rover.md -->
+  <xacro:property name="wheel_speed"       value="7.1"/>     <!-- worked out, rad/s, the clamp of the wheel board, docs/notes/rover.md -->
   <!-- Arm. joint_1 turns the turret, joint_2 the upper arm, joint_3 the forearm, joint_4 the gripper -->
   <xacro:property name="arm_x"             value="0.0"/>     <!-- CAD, joint_1 axis -->
   <xacro:property name="arm_from_left"     value="0.1625"/>  <!-- CAD, joint_1 axis to the left side -->
@@ -45,6 +47,7 @@
   <xacro:property name="wrist_effort"      value="2.9"/>     <!-- ST3215 at 12 V, 30 kg*cm -->
   <xacro:property name="turret_mass"       value="2.0"/>     <!-- GUESS. MEASURE -->
   <xacro:property name="upper_arm_mass"    value="0.30"/>    <!-- GUESS. MEASURE -->
+  <xacro:property name="elbow_mass"        value="0.05"/>    <!-- GUESS, with its size of 40 mm. MEASURE -->
   <xacro:property name="forearm_mass"      value="0.30"/>    <!-- GUESS. MEASURE -->
   <xacro:property name="wrist_mass"        value="0.10"/>    <!-- GUESS. MEASURE -->
   <!-- Gripper. gripper_joint is the gap between the jaws -->
@@ -112,7 +115,7 @@
     </link>
     <joint name="${name}_wheel_joint" type="continuous">
       <parent link="base_link"/><child link="${name}_wheel"/><origin xyz="${x} ${y} ${wheel_radius}"/><axis xyz="0 1 0"/>
-      <limit effort="20" velocity="20"/>
+      <limit effort="${wheel_effort}" velocity="${wheel_speed}"/>
     </joint>
   </xacro:macro>
   <xacro:wheel name="fl" x="${wheel_base/2}" y="${wheel_track/2}"/>
@@ -148,7 +151,7 @@
   <!-- The crank and its 175 mm rod turn the forearm from the turret, and the leveling linkage keeps the wrist flange level.
        So joint_3 is the angle of the forearm against the floor and not against the upper arm. Two passive joints show that. -->
   <link name="elbow">
-    <xacro:box_inertial m="0.05" x="0.04" y="0.04" z="0.04"/>
+    <xacro:box_inertial m="${elbow_mass}" x="0.04" y="0.04" z="0.04"/>
   </link>
   <joint name="elbow_level_joint" type="revolute">
     <parent link="upper_arm"/><child link="elbow"/><origin xyz="0 0 ${upper_arm_length}"/><axis xyz="0 1 0"/>
@@ -256,7 +259,15 @@
   </xacro:macro>
 
   <ros2_control name="rover_wheels" type="system">
-    <xacro:hardware real="rosbot_hardware_interfaces/RosbotSystem"/>
+    <hardware>
+      <xacro:if value="${sim}"><plugin>gz_ros2_control/GazeboSimSystem</plugin></xacro:if>
+      <xacro:unless value="${sim}">
+        <plugin>rosbot_hardware_interfaces/RosbotSystem</plugin>
+        <param name="connection_timeout_ms">25000</param>  <!-- both as on the ROSbot -->
+        <param name="connection_check_period_ms">20</param>
+        <param name="velocity_command_joint_order">fl_wheel_joint, fr_wheel_joint, rl_wheel_joint, rr_wheel_joint</param>
+      </xacro:unless>
+    </hardware>
     <xacro:wheel_motor name="fl"/><xacro:wheel_motor name="fr"/><xacro:wheel_motor name="rl"/><xacro:wheel_motor name="rr"/>
   </ros2_control>
   <ros2_control name="rover_arm" type="system">
@@ -269,6 +280,23 @@
     <xacro:arm_motor name="joint_4" start="0" effort="true"/><xacro:arm_motor name="gripper_joint" start="${gap_open}" effort="true"/>
     <xacro:passive name="left_jaw_joint" start="${gap_open/2}"/>
   </ros2_control>
+
+  <xacro:unless value="${sim}">
+    <!-- the motion sensor hangs on the wheel board and comes through its link -->
+    <ros2_control name="rover_motion_sensor" type="sensor">
+      <hardware>
+        <plugin>rosbot_hardware_interfaces/RosbotImuSensor</plugin>
+        <param name="connection_timeout_ms">25000</param>
+        <param name="connection_check_period_ms">20</param>
+      </hardware>
+      <sensor name="imu">
+        <state_interface name="orientation.x"/><state_interface name="orientation.y"/>
+        <state_interface name="orientation.z"/><state_interface name="orientation.w"/>
+        <state_interface name="angular_velocity.x"/><state_interface name="angular_velocity.y"/><state_interface name="angular_velocity.z"/>
+        <state_interface name="linear_acceleration.x"/><state_interface name="linear_acceleration.y"/><state_interface name="linear_acceleration.z"/>
+      </sensor>
+    </ros2_control>
+  </xacro:unless>
 
   <xacro:if value="${sim}"><xacro:include filename="simulation.xacro"/></xacro:if>
 </robot>

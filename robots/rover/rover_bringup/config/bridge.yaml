@@ -1,5 +1,5 @@
 # Simulation only: what the sensor drivers send on the real rover comes from Gazebo.
-- {ros_topic_name: /clock, gz_topic_name: /clock, ros_type_name: rosgraph_msgs/msg/Clock, gz_type_name: gz.msgs.Clock, direction: GZ_TO_ROS}
+# Not /clock: whoever starts Gazebo bridges it, and two clocks in one domain disturb each other.
 - {ros_topic_name: /rover_01/imu/data, gz_topic_name: /rover_01/imu/data, ros_type_name: sensor_msgs/msg/Imu, gz_type_name: gz.msgs.IMU, direction: GZ_TO_ROS}
 - {ros_topic_name: /rover_01/unilidar/imu, gz_topic_name: /rover_01/unilidar/imu, ros_type_name: sensor_msgs/msg/Imu, gz_type_name: gz.msgs.IMU, direction: GZ_TO_ROS}
 - {ros_topic_name: /rover_01/unilidar/cloud, gz_topic_name: /rover_01/unilidar/points, ros_type_name: sensor_msgs/msg/PointCloud2, gz_type_name: gz.msgs.PointCloudPacked, direction: GZ_TO_ROS}
