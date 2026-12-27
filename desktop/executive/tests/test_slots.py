@@ -392,3 +392,24 @@ async def test_the_check_of_one_key_does_not_wait_for_the_next(tmp_path, monkeyp
     go.set()
     await job
     assert asked == [ARC, "https://h.example/v1"]  # every address with a key, also one that no slot uses
+
+
+async def test_a_dropped_question_joins_the_test_that_is_running(store, monkeypatch):
+    await store.put(slot(), closed)
+    runs, go, test = [], asyncio.Event(), store.test
+
+    async def slow(choice):
+        runs.append(choice)
+        await go.wait()
+        return await test(choice)
+
+    monkeypatch.setattr(store, "test", slow)
+    first = asyncio.create_task(store.check_planner())
+    await asyncio.sleep(0.01)
+    first.cancel()  # an operator message drops the planning job while the test runs
+    second = asyncio.create_task(store.check_planner())
+    await asyncio.sleep(0.01)
+    go.set()
+    assert await asyncio.wait_for(second, 5) is None
+    assert len(runs) == 1
+    assert await store.check_planner() is None and len(runs) == 2  # a later start or resume tests again
