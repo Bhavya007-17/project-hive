@@ -172,6 +172,7 @@ def test_only_one_program_gets_a_port_and_stopping_does_not_wait():
     ({"type": "array", "items": {"type": "integer", "minimum": 3}, "minItems": 2}, [3, 3]),
     ({"$defs": {"One": {"const": 1}}, "anyOf": [{"$ref": "#/$defs/One"}, {"type": "null"}]}, 1),
     ({"type": "boolean"}, False),
+    ({"type": ["number", "null"]}, None),
 ])
 def test_the_shortest_answer_in_a_form(schema, value):
     assert fitting(schema) == value

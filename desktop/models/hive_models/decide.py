@@ -134,16 +134,16 @@ def read_step(answer: ModelAnswer, package: dict, situation: str) -> Step:
     """The one step in the answer, inside the robot's limits. NoStep with the first reason otherwise."""
     if answer.data is None or _objects(answer.text) != 1:
         raise NoStep("The answer is not exactly one JSON object.")
-    if wrong := _first_error(answer.data, answer_form(package)):
+    if wrong := first_error(answer.data, answer_form(package)):
         raise NoStep(wrong)
     card, args = allowed(package)[answer.data["tool"]], answer.data["args"]
-    if wrong := _first_error(args, card["params"], besides=("minimum", "maximum")):
+    if wrong := first_error(args, card["params"], besides=("minimum", "maximum")):
         raise NoStep(f"{card['skill']}: {wrong}")
     for name in _names(card, args):
         if not re.search(rf"(?<![\w/-]){re.escape(name)}(?![\w-])", situation):
             raise NoStep(f"{card['skill']}: {name!r} stands nowhere in the facts.")
     step = _inside_limits(Step(card["skill"], args, answer.data["reason"]), card, package["limits"])
-    if wrong := _first_error(step.args, card["params"]):
+    if wrong := first_error(step.args, card["params"]):
         raise NoStep(f"{card['skill']}: {wrong}")
     return step
 
@@ -160,7 +160,7 @@ def _objects(text: str) -> int:
     return count
 
 
-def _first_error(value: dict, form: dict, besides: tuple[str, ...] = ()) -> str:
+def first_error(value: dict, form: dict, besides: tuple[str, ...] = ()) -> str:
     for error in Draft202012Validator(form).iter_errors(value):
         if error.validator not in besides:
             return f"{error.json_path.removeprefix('$').removeprefix('.') or 'answer'}: {error.message}"[:300]

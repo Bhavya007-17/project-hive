@@ -23,10 +23,10 @@ from pathlib import Path
 from hive_common.models import ModelClient
 
 from .judges import CHECKS, NO, NO_OBJECTION, UNSURE, band, veto_question
-from .live import campus_keys
+from .live import campus_ready
 from .pictures import Picture, file_url
 from .pretend_campus import VETO_MODEL
-from .slots import CAMPUS, FixedSlots, slot
+from .slots import CALLER, CAMPUS, FixedSlots, slot
 
 COLUMNS = ["file", "check", "worked", "goal"]
 ENOUGH = 50  # labeled photos per check before the cutoffs mean something, docs/notes/software/models.md
@@ -133,7 +133,7 @@ def words(line: dict) -> str:
 
 
 async def run(photos: list[Photo], keys, endpoint: str = CAMPUS, say=print) -> dict:
-    client = ModelClient("photo-scorer", FixedSlots(slot("veto", VETO_MODEL, endpoint)), keys)
+    client = ModelClient(CALLER, FixedSlots(slot("veto", VETO_MODEL, endpoint)), keys)
     try:
         rows = await score(client, photos, lambda row: say(
             f"{row['file']} ({row['check']}, {'worked' if row['worked'] else 'did not work'}): "
@@ -156,7 +156,7 @@ def main(endpoint: str = CAMPUS) -> int:
     except BadLabels as wrong:
         print(f"not run: {wrong}")
         return 1
-    keys, reason = campus_keys(endpoint)
+    keys, reason = campus_ready(endpoint)
     if keys is None:
         print(f"not run: {reason}")
         return 1

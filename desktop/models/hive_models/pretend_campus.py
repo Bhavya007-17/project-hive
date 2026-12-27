@@ -88,6 +88,8 @@ def fitting(schema: dict, root: dict | None = None) -> Any:
     if "const" in schema or "enum" in schema:
         return schema["const"] if "const" in schema else schema["enum"][0]
     kind = schema.get("type", "object")
+    if isinstance(kind, list):
+        kind = "null" if "null" in kind else kind[0]
     if kind == "object":
         fields = schema.get("properties", {})
         return {name: fitting(fields.get(name, {}), root) for name in schema.get("required", [])}

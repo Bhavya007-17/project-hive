@@ -97,8 +97,8 @@ def test_without_a_key_nothing_runs(folder, tmp_path, monkeypatch, capsys):
     assert not (tmp_path / "scores.json").exists()
 
 
-def test_without_the_vpn_no_photo_has_a_score(folder, tmp_path, monkeypatch, capsys):
+def test_without_the_vpn_nothing_runs(folder, tmp_path, monkeypatch, capsys):
     with PretendCampus(refuse="vpn") as campus:
         assert start(folder, tmp_path, monkeypatch, campus.endpoint) == 1
-    result = json.loads((tmp_path / "scores.json").read_text("utf-8"))
-    assert not any("yes_score" in row for row in result["photos"]) and "no answer" in capsys.readouterr().out
+    assert capsys.readouterr().out.startswith("not run: The VT Campus VPN is off")
+    assert not (tmp_path / "scores.json").exists()

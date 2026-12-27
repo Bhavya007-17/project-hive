@@ -6,6 +6,7 @@ from hive_common import pages
 from hive_common.model_slots import SlotReader
 
 CAMPUS = "https://llm-api.arc.vt.edu/api/v1"
+CALLER = "executive"  # hive.model_call/v1 has no name for a script on the desktop
 
 
 class FixedSlots(SlotReader):
