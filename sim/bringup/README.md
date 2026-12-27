@@ -36,7 +36,7 @@ What should happen: mule and rover stand side by side in the home square, the mu
 ros2 run hive_sim_bringup scripted_run
 ```
 
-The whole demo without an agent, in a second terminal while `everything.launch.py` runs. It starts one program after the other, each in the ROS domain of its robot: `search_flight` (drone), `fetch_box` (rover), `mule_to_rover` (mule), `load_box` (rover), `mule_home` (mule). After the flight and at the end the scorer looks at the true places. The first program that fails ends the run. Exit code 0 means that the drone landed on its pad and the red box is in the home square, on the mule.
+The whole demo without an agent, in a second terminal while `everything.launch.py` runs. It starts one program after the other, each in the ROS domain of its robot: `search_flight` (drone), `fetch_box` (rover), `mule_to_rover` (mule), `load_box` (rover), `mule_home` (mule). After the flight and at the end the scorer looks at the true places. `fetch_box` gets the rough place of the red box from the written room, so give `--seed` the same number as `everything.launch.py`. The drone's flight finds nothing here, finding the box is the part of world memory. The first program that fails ends the run. Exit code 0 means that the drone landed on its pad and the red box is in the home square, on the mule.
 
 Not run yet: the rover's `fetch_box` and `load_box` are not here yet, and without them the run says so and starts nothing.
 

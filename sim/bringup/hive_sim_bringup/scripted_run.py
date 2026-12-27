@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from ament_index_python.packages import get_package_prefix
+from hive_sim_arena.rooms import make_room
 from hive_sim_arena.true_places import TruePlaces
 from hive_sim_bringup.scorer import DRONE, MULE, RED_BOX, score, score_landing
 
@@ -52,10 +53,10 @@ def wait(condition, limit_s, otherwise):
         time.sleep(0.05)
 
 
-def do(step, file, domain):
+def do(step, file, domain, options):
     print(f"-- {step.program} ({step.robot})", flush=True)
     began = time.monotonic()
-    with subprocess.Popen([str(file)], env=os.environ | {"ROS_DOMAIN_ID": str(domain)}) as program:
+    with subprocess.Popen([str(file), *options], env=os.environ | {"ROS_DOMAIN_ID": str(domain)}) as program:
         try:
             code = program.wait(STEP_LIMIT_S)
         except subprocess.TimeoutExpired:
@@ -72,9 +73,15 @@ def judge(checks):
     return all(check.ok for check in checks)
 
 
-def scripted_run(domains):
-    """domains: {"rover": 11, ...}. True when the drone landed on its pad and the red box is at home on the mule."""
+def scripted_run(domains, seed):
+    """domains: {"rover": 11, ...}. seed: the room that everything.launch.py shows. True when the drone landed on its pad and the red box is at home on the mule."""
     files = [program_file(step) for step in STEPS]  # stops here when one is missing, before anything moves
+    red = next(box for box in make_room(seed)["boxes"] if box["name"] == RED_BOX)
+    options = {"fetch_box": ["--box", str(red["x_m"]), str(red["y_m"])]}
+    print(
+        f"rough place of the red box: {red['x_m']}, {red['y_m']} m, from the written room {seed}, not from the flight",
+        flush=True,
+    )
     track = []
     with TruePlaces(on_places=lambda *moment: track.append(moment)) as truth:
         wait(
@@ -90,7 +97,7 @@ def scripted_run(domains):
 
         landed = False
         for step, file in zip(STEPS, files, strict=True):
-            do(step, file, domains[step.robot])
+            do(step, file, domains[step.robot], options.get(step.program, []))
             if step.robot == "drone":
                 landed = judge(score_landing(settled()))
         return judge(score(settled())) and landed
@@ -98,11 +105,14 @@ def scripted_run(domains):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--seed", type=int, default=1, help="number of the room, as given to everything.launch.py")
     for robot, domain in (("rover", 11), ("mule", 12), ("drone", 13)):
         parser.add_argument(f"--{robot}-domain", type=int, default=domain, help="as given to everything.launch.py")
     chosen = parser.parse_args()
     try:
-        delivered = scripted_run({robot: getattr(chosen, f"{robot}_domain") for robot in ("rover", "mule", "drone")})
+        delivered = scripted_run(
+            {robot: getattr(chosen, f"{robot}_domain") for robot in ("rover", "mule", "drone")}, chosen.seed
+        )
     except RunError as error:
         raise SystemExit(f"FAILED: {error}") from error
     if not delivered:
