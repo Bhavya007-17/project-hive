@@ -17,6 +17,14 @@ World frame: x forward, y left, z up, zero in the middle of the home square. All
 - The drone sees all boxes and the parking spot in one picture from (1.0, 0, 2.25), and each box is at least 12 pixels wide.
 - The straight way from the rover's parking spot to the red box is free.
 
+## Colors
+
+In a gray picture made from a color picture (0.299 red + 0.587 green + 0.114 blue), every face of a gray box is as bright as the same face of the red box, within 2 of 255. Don't use Gazebo's own gray format `L8`: it takes only the red channel, so the red box is five times brighter there.
+
 ## Test
 
-`tools/test-ros.sh hive_sim_arena` measures 200 rooms in the written files. It must end with `0 errors, 0 failures`.
+`tools/test-ros.sh hive_sim_arena` measures 200 rooms in the written files and compares simulated pictures of a red and a gray box. It must end with `0 errors, 0 failures`.
+
+| Test | ROS domain |
+|---|---|
+| `test_colors.py` | 81 |
