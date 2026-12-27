@@ -7,8 +7,9 @@ WALL_COLOR = (0.85, 0.85, 0.80)
 TAPE_COLOR = (0.90, 0.75, 0.10)
 PAD_BLUE = (0.02, 0.12, 0.80)
 PAD_WHITE = (1.0, 1.0, 1.0)
+# In a gray picture (0.299 red + 0.587 green + 0.114 blue) both look the same. Measured in test/test_colors.py.
 RED = (0.80, 0.05, 0.05)
-GRAY = (0.36, 0.36, 0.36)
+GRAY = (0.166, 0.166, 0.166)
 
 WALL_THICKNESS_M = 0.1
 TAPE_WIDTH_M = 0.05
@@ -47,7 +48,7 @@ HEAD = f"""<?xml version="1.0"?>
 <scene><ambient>0.5 0.5 0.5 1</ambient><background>0.7 0.7 0.7 1</background><shadows>false</shadows><grid>false</grid></scene>
 <light type="directional" name="lamp">
   <pose>0 0 10 0 0 0</pose><cast_shadows>false</cast_shadows><intensity>1.0</intensity>
-  <diffuse>0.8 0.8 0.8 1</diffuse><specular>0 0 0 1</specular><direction>-0.3 0.2 -0.9</direction>
+  <diffuse>0.8 0.8 0.8 1</diffuse><specular>0 0 0 1</specular><direction>0.3 0.2 -0.9</direction>
 </light>
 """
 
