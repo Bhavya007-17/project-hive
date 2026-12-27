@@ -49,5 +49,8 @@ python -m pytest -s -p no:launch_testing_ros_pytest_entrypoint sim/drone/px4_tes
 | `test_silent_px4.py` | A flight in which PX4 stops reporting its place ends in an error and a landing, never in a good result |
 | `test_topics_in_flight.py` | The ROS rows of the list while the drone flies |
 | `test_other_rooms.py` | The search flight in the rooms 2 and 3 stays inside and ends on the pad, by the drone's own estimate |
+| `test_hover.py` | The hover flight: height for 20 s, side step and landing |
+| `test_landings.py` | Five flights that come back beside the pad and land on it, 5 out of 5 |
+| `test_search.py` | The search flight: every box was in the down camera's view, speed, distance to the walls, landing |
 
-No check here compares a flight with the drone's true place in Gazebo. What a flight reports about its height and its landing is the drone's own estimate.
+The last three read the drone's true place from Gazebo (`truth.py`) and judge it with the scorer of `hive_sim_bringup`, so that package must be built too. No flight script gets a true place. In all other checks, height and landing are the drone's own estimate.
