@@ -180,6 +180,30 @@ def test_the_code_is_data_and_the_second_model_never_sees_the_first_answer(spots
     assert "How often?" in second and "reader" not in second and "quote" not in second
 
 
+def test_no_message_to_the_second_model_holds_the_first_answer(spots, code, tmp_path):
+    lies = {"odom.topic": found("wheel_7319", 3, 'get("topic", "odom")'), "odom.stream_rate": found(7321, 4, "rate(50)"),
+            "arm.joint": found(7333, 1, "joints: 4", "arm/arm.yaml")}  # these values stand in no file
+    report, campus = run(spots, code, tmp_path / "run", models(lies))
+    sent = [body["messages"] for _, body in campus.calls if body["model"] == GLM]
+    assert len(sent) == 3 and len(report["for_a_person"]) == 3
+    for messages in sent:
+        words = " ".join(message["content"] for message in messages)
+        for said in lies.values():
+            [source] = said["sources"]
+            assert str(said["value"]) not in words
+            # The quote is a piece of the code, so it stands there once, with the code, or not at all.
+            assert words.count(source["quote"]) == (f"FILE {source['file']}\n" in words)
+
+
+def test_every_quote_of_a_fact_has_to_stand(spots, code, tmp_path):
+    two = found(50, 4, "rate(50)")
+    two["sources"] += found(50, 3, "rate(50); // made up")["sources"]
+    report, _ = run(spots, code, tmp_path / "run", models({"odom.stream_rate": two}))
+    assert "odom.stream_rate" not in ids(report["facts"])
+    row = next(row for row in report["not_settled"] if row["id"] == "odom.stream_rate")
+    assert row["why"] == "The quote does not stand in base/drive.cpp lines 3 to 3."
+
+
 def test_a_run_that_stopped_goes_on_from_the_kept_answers(spots, code, tmp_path):
     down = Reply(status=503, error="queue_timeout")
     with pytest.raises(Stopped, match="GLM-5.3 did not answer: HTTP 503"):

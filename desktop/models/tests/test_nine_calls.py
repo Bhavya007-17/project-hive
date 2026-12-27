@@ -6,7 +6,7 @@ import sys
 import pytest
 
 from hive_models import nine_calls
-from hive_models.nine_calls import CODE_WORD, NineCalls, drawn_frames
+from hive_models.nine_calls import CODE_WORD, NineCalls, Result, drawn_frames
 from hive_models.pretend_campus import DEEPSEEK, MODELS, PRETEND_KEY, VETO_MODEL, PretendCampus, Reply
 
 STEP = {"speed_mps": 0.05, "turn_rate_radps": 0, "time_s": 1.5}
@@ -187,3 +187,14 @@ def test_the_script_writes_its_results_without_the_key(monkeypatch, capsys, tmp_
     text = out.read_text("utf-8")
     assert [row["name"] for row in json.loads(text)["results"]] == list(nine_calls.NAMES.values())
     assert PRETEND_KEY not in text + capsys.readouterr().out
+
+
+def test_results_with_a_key_in_them_are_not_written(monkeypatch, tmp_path):
+    out = tmp_path / "results.json"
+    (tmp_path / "arc").write_text(PRETEND_KEY + "\n", "utf-8")
+    monkeypatch.setenv("CREDENTIALS_DIRECTORY", str(tmp_path))
+    monkeypatch.setattr(NineCalls, "run", lambda self: [Result(1, "measured", "It works.", {"said": f"Bearer {PRETEND_KEY}"})])
+    script(monkeypatch, "--out", str(out))
+    with pytest.raises(RuntimeError, match="A key is in the results. Nothing was written.") as stopped:
+        nine_calls.main("https://made-up.invalid/v1")
+    assert not out.exists() and PRETEND_KEY not in str(stopped.value)
