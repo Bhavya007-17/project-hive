@@ -2,7 +2,6 @@
 
 import json
 import logging
-import re
 from pathlib import Path
 
 import httpx
@@ -15,7 +14,7 @@ log = logging.getLogger(__name__)
 CAMPUS_URL = "https://llm-api.arc.vt.edu/api/v1"  # desktop/executive/TASK.md, "Campus address"
 HOKIEAI_FILE = Path(".config/hive/hokieai.json")  # in the home folder: {"endpoint": "https://..."}
 CHECK_S = 15.0  # chosen; the model list is a short answer
-_HOKIEAI_ADDRESS = re.compile(r"(https://|http://(127\.0\.0\.1|localhost)(?=[:/]|$))[^ ]+")
+_THIS_COMPUTER = ("127.0.0.1", "localhost")
 
 
 def hokieai_url(home: Path) -> str:
@@ -25,11 +24,24 @@ def hokieai_url(home: Path) -> str:
         return ""
     try:
         address = json.loads(path.read_text("utf-8"))["endpoint"]
-        if not _HOKIEAI_ADDRESS.fullmatch(address):
-            raise ValueError("the address does not start with https://")
-    except (OSError, ValueError, KeyError, TypeError) as wrong:
+        _check_hokieai_address(address)
+    except (OSError, ValueError, KeyError, TypeError, httpx.InvalidURL) as wrong:
         raise ValueError(f'{path.name} must hold {{"endpoint": "https://..."}}: {wrong}') from wrong
     return address
+
+
+def _check_hokieai_address(address: str) -> None:
+    """The HokieAI key goes to this address, so it is read the way the client that sends it reads it."""
+    url = httpx.URL(address)
+    host = url.host.rstrip(".")
+    if " " in address or not host or not (url.scheme == "https" or (url.scheme == "http" and host in _THIS_COMPUTER)):
+        raise ValueError("the address does not start with https://")
+    if url.userinfo:
+        raise ValueError("the address must not hold a user name or password")
+    if url.port is not None and not 0 < url.port < 65536:
+        raise ValueError("the address has no usable port")
+    if host == httpx.URL(CAMPUS_URL).host:
+        raise ValueError("this is the campus address, which must not get the HokieAI key")
 
 
 async def key_problem(http: httpx.AsyncClient, keys: Keys, endpoint: str) -> str | None:

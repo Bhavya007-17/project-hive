@@ -107,3 +107,9 @@ def test_missing_and_bad_key_files(tmp_path):
     with pytest.raises(ValueError) as wrong:
         Keys.load(tmp_path, {"arc": ARC})
     assert SECRET not in str(wrong.value)
+
+
+def test_a_key_file_without_an_address_is_said(tmp_path, caplog):
+    (tmp_path / "hokieai").write_text(SECRET, "utf-8")
+    keys = Keys.load(tmp_path, {"arc": ARC, "hokieai": ""})
+    assert keys.addresses() == [] and "hokieai.json" in caplog.text and SECRET not in caplog.text

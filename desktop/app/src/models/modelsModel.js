@@ -13,7 +13,10 @@ export const candidatesFor = (job) => candidates.filter((c) => c.job === job).so
 /** The form after a candidate was picked. A campus model has its thinking level in its name. */
 export function withCandidate(form, { model, address }) {
   const runs_on = address === CAMPUS_URL ? "campus" : "cloud";
-  return { ...form, model_id: model, endpoint: address ?? "", runs_on, thinking: "" };
+  // Without an address in the table a typed one stays, but never the campus address: this model is not there.
+  const endpoint = address ?? (form.endpoint === CAMPUS_URL ? "" : form.endpoint);
+  const next = { ...form, model_id: model, endpoint, runs_on, thinking: "" };
+  return model === form.model_id ? next : { ...next, vendor: "", data_terms: "", ends_on: "" };
 }
 
 export const GROUPS = [

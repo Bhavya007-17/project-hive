@@ -141,3 +141,19 @@ describe("candidates", () => {
     expect(formFrom("done_judge")).toMatchObject({ endpoint: "", runs_on: "" });
   });
 });
+
+describe("withCandidate", () => {
+  const old = { job: "done_judge", model_id: "m1", endpoint: "https://h.example/v1", runs_on: "cloud", vendor: "A",
+    data_terms: "kept", ends_on: "2027-01-14", thinking: "high" };
+
+  it("drops what was said about another model", () => {
+    const form = model.withCandidate(old, { model: "m2", address: "https://b.example/v1" });
+    expect(form).toMatchObject({ model_id: "m2", vendor: "", data_terms: "", ends_on: "", thinking: "" });
+    expect(model.withCandidate(old, { model: "m1", address: null })).toMatchObject({ vendor: "A", data_terms: "kept" });
+  });
+
+  it("keeps a typed address for a candidate without one, but never the campus address", () => {
+    expect(model.withCandidate(old, { model: "m2", address: null }).endpoint).toBe("https://h.example/v1");
+    expect(model.withCandidate({ ...old, endpoint: model.CAMPUS_URL }, { model: "m2", address: null }).endpoint).toBe("");
+  });
+});

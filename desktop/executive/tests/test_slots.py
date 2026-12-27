@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import json
 import zlib
@@ -341,3 +342,53 @@ async def test_a_good_key_changes_nothing(store):
     await store.put(slot(), closed)
     await store.check_keys(httpx.AsyncClient(transport=httpx.MockTransport(lambda request: httpx.Response(200, json={}))))
     assert store.planner_ok() is None
+
+
+async def test_the_refusal_of_a_failed_check_names_the_way_out(store, service):
+    await store.put(slot(), closed)
+    service.wrong.add("example-model")
+    why = await store.check_planner()
+    assert store.planner_ok().startswith(why[:100]) and store.planner_ok().endswith("press Test on the Models page.")
+    assert len(store.planner_ok()) <= 300
+
+
+async def test_a_key_check_never_overwrites_a_newer_test(store, service, monkeypatch):
+    await store.put(slot(), closed)
+    asked, go = asyncio.Event(), asyncio.Event()
+
+    async def key_problem(http, keys, endpoint):
+        asked.set()
+        await go.wait()
+        return "The key was refused."
+
+    monkeypatch.setattr(slots.model_services, "key_problem", key_problem)
+    job = asyncio.create_task(store.check_keys())
+    await asyncio.wait_for(asked.wait(), 5)
+    await store.retest("planner", None)  # a person presses Test while the service is asked
+    go.set()
+    await job
+    assert store.planner_ok() is None
+
+
+async def test_the_check_of_one_key_does_not_wait_for_the_next(tmp_path, monkeypatch, service):
+    path = tmp_path / "model-slots.json"
+    path.write_text(json.dumps([slot()]), "utf-8")
+    keys = Keys({ARC: SECRET, "https://h.example/v1": SECRET})
+    store = SlotStore(path, keys, lambda reader: ModelClient("executive", reader, keys), FakeClock())
+    asked, go = [], asyncio.Event()
+
+    async def key_problem(http, keys, endpoint):
+        asked.append(endpoint)
+        if endpoint == ARC:
+            return "The key was refused."
+        await go.wait()
+
+    monkeypatch.setattr(slots.model_services, "key_problem", key_problem)
+    job = asyncio.create_task(store.check_keys())
+    for _ in range(100):  # bounded: the second request starts after the first answer
+        await asyncio.sleep(0)
+    assert len(asked) == 2
+    assert store.planner_ok().startswith("The key was refused.")
+    go.set()
+    await job
+    assert asked == [ARC, "https://h.example/v1"]  # every address with a key, also one that no slot uses

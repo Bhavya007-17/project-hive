@@ -1,5 +1,7 @@
 """The two addresses, the free key check and what a refused key means."""
 
+import json
+
 import httpx
 import pytest
 
@@ -85,3 +87,16 @@ def test_a_service_on_this_computer_may_be_plain_http(tmp_path):
     file.parent.mkdir(parents=True)
     file.write_text('{"endpoint": "http://127.0.0.1:8791/v1"}', "utf-8")
     assert model_services.hokieai_url(tmp_path) == "http://127.0.0.1:8791/v1"
+
+
+@pytest.mark.parametrize("address", [
+    "https://h.example:port/v1", "https://h.example:99999/v1", "http://localhost:x@evil.example/v1",
+    "http://localhost:1@evil.example/v1", "https://me@h.example/v1", "https://:secret@h.example/v1", "https:///v1",
+    model_services.CAMPUS_URL, model_services.CAMPUS_URL + "/", "https://LLM-API.arc.vt.edu./other",
+])
+def test_an_address_that_must_not_get_the_hokieai_key_is_refused(tmp_path, address):
+    file = tmp_path / ".config" / "hive" / "hokieai.json"
+    file.parent.mkdir(parents=True)
+    file.write_text(json.dumps({"endpoint": address}), "utf-8")
+    with pytest.raises(ValueError, match="hokieai.json"):
+        model_services.hokieai_url(tmp_path)
