@@ -7,6 +7,7 @@ import subprocess
 import pytest
 from hive_sim_arena.true_places import TruePlaces
 from hive_sim_rover.bench import DECK, DECK_HEIGHT_M, NAME
+from hive_sim_rover.grip_helper import seen_from
 from hive_sim_rover.picker import BOX_M, Box, Deck, Picker
 
 DOMAIN = 90
@@ -92,3 +93,16 @@ def test_refuses_to_move_into_the_deck(rover, truth):
     with pytest.raises(RuntimeError, match="MoveIt error"):
         rover.move_arm(rover.geometry.joints_over(x, y, 0.30, DECK[3]))
     assert all(abs(rover.position[j] - before[j]) < 0.001 for j in ("joint_1", "joint_2", "joint_3", "joint_4"))
+
+
+def test_flange_stays_level_when_the_jaws_hold_the_box_square(rover, truth):
+    """Exactly parallel to the box, flat jaws in Gazebo once left the arm without force, and it sank with the box."""
+    set_box(Box(0.36, 0.14, 0.41))
+    pause(rover, 0.5)
+    stands, box, tilts_rad = truth.of("rover_01"), truth.of("red_box"), []
+    x, y, _ = seen_from(stands, box.x_m, box.y_m, box.z_m)
+    truth.on_places = lambda _, places: tilts_rad.append(places["gripper_body"].tilt_rad)
+    rover.pick(Box(x, y, box.yaw_rad - stands.yaw_rad))
+    rover.place(Deck(*DECK))
+    print(f"largest tilt of the flange {max(tilts_rad):.4f} rad")
+    assert max(tilts_rad) < 0.02  # guess. The linkage keeps it level, the simulated one lags up to 0.01 rad behind

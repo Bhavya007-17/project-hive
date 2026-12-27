@@ -190,12 +190,23 @@
   <link name="gripper"/>
   <joint name="grip_point_joint" type="fixed"><parent link="gripper_body"/><child link="gripper"/><origin xyz="0 0 ${-flange_to_grip}"/></joint>
 
+  <!-- The simulated jaw has the same outer size, but touches the box with one upright bead in its middle. With flat jaws
+       exactly parallel to a held box Gazebo left the motors of the arm without force, and the arm sank. -->
+  <xacro:property name="jaw_bead" value="${0.001 if sim else 0.0}"/>  <!-- GUESS, how far the bead stands out -->
   <xacro:macro name="jaw" params="name side">
+    <xacro:property name="jaw_height" value="${flange_to_tips - jaw_top}"/>
+    <xacro:property name="jaw_middle" value="${-(flange_to_tips + jaw_top)/2}"/>
     <link name="${name}">
-      <xacro:box_inertial m="${jaw_mass}" x="${jaw_size_x}" y="${jaw_size_y}" z="${flange_to_tips - jaw_top}"
-                          xyz="0 ${side*jaw_size_y/2} ${-(flange_to_tips + jaw_top)/2}"/>
-      <xacro:box_shape x="${jaw_size_x}" y="${jaw_size_y}" z="${flange_to_tips - jaw_top}"
-                       xyz="0 ${side*jaw_size_y/2} ${-(flange_to_tips + jaw_top)/2}" color="rail"/>
+      <xacro:box_inertial m="${jaw_mass}" x="${jaw_size_x}" y="${jaw_size_y}" z="${jaw_height}"
+                          xyz="0 ${side*jaw_size_y/2} ${jaw_middle}"/>
+      <xacro:box_shape x="${jaw_size_x}" y="${jaw_size_y - jaw_bead}" z="${jaw_height}"
+                       xyz="0 ${side*(jaw_size_y + jaw_bead)/2} ${jaw_middle}" color="rail"/>
+      <xacro:if value="${sim}">
+        <collision>
+          <origin xyz="0 ${side*jaw_size_y/2} ${jaw_middle}"/>
+          <geometry><cylinder radius="${jaw_size_y/2}" length="${jaw_height}"/></geometry>
+        </collision>
+      </xacro:if>
     </link>
   </xacro:macro>
   <!-- One servo moves both jaws. The right jaw hangs on the left one, so gripper_joint reads the gap itself. -->
