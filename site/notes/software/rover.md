@@ -8,9 +8,9 @@ How sure a number is: **checked** (read in a data sheet or in the CAD), **worked
 
 ### Jetson: the rover's computer
 
-The rover has three computers. An NVIDIA Jetson runs the rover's own ROS 2 software. A Raspberry Pi Pico 2 controls the wheels in real time, so a hung Jetson still stops the rover within 0.2 seconds. A Teensy 4.1 steps the three large arm motors. Hive's own code, the AI models and shared perception do not run here.
+The rover has two computers. An NVIDIA Jetson runs the rover's own ROS 2 software and the arm's driver. A Raspberry Pi Pico 2 controls the wheels in real time, so a hung Jetson still stops the rover within 0.2 seconds. Hive's own code, the AI models and shared perception do not run here.
 
-**Where it runs:** On the rover. Jetson: ROS 2 programs. Pico 2: wheel firmware. Teensy 4.1: arm firmware.
+**Where it runs:** On the rover. Jetson: ROS 2 programs and the arm driver. Pico 2: wheel firmware.
 
 **How it works**
 
@@ -20,18 +20,17 @@ The rover has three computers. An NVIDIA Jetson runs the rover's own ROS 2 softw
 4. Give the Jetson's Ethernet port 192.168.1.2/24 with no gateway. Only the LiDAR sits on it.
 5. Set the clock with chrony before any camera program starts.
 6. Pico 2: one core runs the wheel loop 100 times a second; the other talks to the Jetson over USB.
-7. Pico 2: count four encoders, drive two motor drivers, read the gyro, and watch the stop button and the battery.
-8. Teensy 4.1: step the motors of J1 to J3 and read their output-shaft encoders.
-9. Give each small controller a fixed USB name, and repeat the Pico 2's time sync while it runs, because it otherwise syncs only once per connection.
-10. Build the adapter's driver (mt7921u, with its helpers mt76-usb and mt792x-usb) from NVIDIA's own kernel source for this JetPack, and install it. Build it again after each kernel update.
-11. An Orin Nano kit has four USB-A ports, but the rover has five USB devices. Plug the servo adapter into the USB-C port, which can also act as host. The Wi-Fi adapter may draw 0.54 A, just over the 0.5 A listed per port: test it with all devices running.
+7. Pico 2: count four encoders, drive two motor drivers, read the gyro, and watch the red button.
+8. Give the Pico 2 a fixed USB name, and repeat its time sync while it runs, because it otherwise syncs only once per connection.
+9. Build the adapter's driver (mt7921u, with its helpers mt76-usb and mt792x-usb) from NVIDIA's own kernel source for this JetPack, and install it. Build it again after each kernel update.
+10. An Orin Nano kit has four USB-A ports, and the rover has four USB devices: the Pico 2, the arm's servo adapter, the wrist camera and the Wi-Fi adapter. The Wi-Fi adapter may draw 0.54 A, just over the 0.5 A listed per port: test it with all devices running.
 
 **Rules**
 
 - Nothing from Hive is installed here. This is the rover's own software, as a bought robot would ship it.
 - Each motor speed pin has a 4.7 kΩ resistor to ground, so a dead or starting controller means brake.
 - After any reset the wheel controller starts locked: the wheels stay braked until the operator re-arms.
-- The Pico 2 and the Teensy get 5 V from both USB and the power rail. The two must be kept apart: a Schottky diode into VSYS on the Pico 2, and the cut link between VUSB and VIN on the Teensy.
+- The Pico 2 gets 5 V from both USB and the power rail. The two are kept apart by a Schottky diode into VSYS.
 
 **Numbers**
 
@@ -52,11 +51,11 @@ The rover has three computers. An NVIDIA Jetson runs the rover's own ROS 2 softw
 
 | If | Then |
 | --- | --- |
-| The Jetson hangs or its USB cable comes out | The Pico 2 brakes within 0.2 s and stays locked. The Teensy stops the arm steps within 0.2 s. |
+| The Jetson hangs or its USB cable comes out | The Pico 2 brakes within 0.2 s and stays locked. |
 | The Jetson is older than Orin | The rover uses a Raspberry Pi 5. The one on hand is planned for the drone, so the project lead moves it to the rover or buys another. |
 | The Pico 2 firmware hangs | Its watchdog restarts it in the locked state. |
 
-**It is done when:** The Jetson boots, joins the network, its clock is in step, and both small controllers answer over USB.
+**It is done when:** The Jetson boots, joins the network, its clock is in step, and the wheel controller and the arm servos answer over USB.
 
 **Still open**
 
@@ -82,9 +81,9 @@ This is the software a bought rover would ship with. The team writes and sets it
 1. Start chrony and wait until the clock is in step.
 2. Start the robot model publisher with one model for base, arm, gripper, LiDAR and camera.
 3. Start the controller manager at 100 Hz with the wheel, arm and gripper controllers and the state publishers.
-4. Start the link to the Pico 2, the arm driver, the servo driver, the LiDAR driver and the camera driver.
+4. Start the link to the Pico 2, the arm's driver, the LiDAR driver and the camera driver.
 5. Wheels: limit the speed command, turn it into four wheel speeds and send them to the Pico 2.
-6. Arm: follow a path of at most 0.5 s, then hold the last point. Cancel a goal if no new one arrives in 0.5 s.
+6. Arm: follow a path of at most 0.5 s, then hold the last point. With no new goal the arm stays where it is.
 7. Gripper: go to the asked gap and report a stall.
 8. On a stop: cancel arm and gripper goals and hold. Never switch the arm drivers off. After old wheel data, reset first switches the wheel plug-in and its controllers on again; no restart.
 
@@ -92,9 +91,9 @@ This is the software a bought rover would ship with. The team writes and sets it
 
 - Nothing from Hive runs here.
 - The base drives only with the arm folded; the arm moves only with the base stopped.
-- A stop never switches off the arm's drivers or its torque.
-- Each limit is kept in two places: the controller and the small controller's firmware.
-- The 0.5 s rule is for the arm only. The gripper has no such timeout, so a held box is never dropped. Planned arm paths go out in pieces of 0.5 s.
+- A software stop never switches off the arm's driver or its torque. Only the red button cuts the arm's power.
+- The wheel limits are kept in two places: the controller and the Pico 2 firmware.
+- The 0.5 s command timeout is for the wheels only. The arm holds its last angle when commands stop, and the gripper has no timeout, so a held box is never dropped. Planned arm paths go out in pieces of 0.5 s.
 - The rover's own software knows nothing of Hive's rights (who may move, who may use the mule's deck) and zones. The desktop checks the right to the deck and the keep-out zones before a command goes out.
 
 **Numbers**
@@ -106,23 +105,22 @@ This is the software a bought rover would ship with. The team writes and sets it
 | Wheel speed clamp in the Pico 2 | 1.2 x the cap | worked out |
 | Arm speed | at most half of what each motor can do | guess |
 | Arm path tolerance | 0.1 rad | guess |
-| Arm path length and command timeout | 0.5 s | worked out |
+| Arm path length | 0.5 s | worked out |
 | After a wheel error | the plug-in goes to "unconfigured" and can be switched on again without a restart | checked |
 
 **When something fails**
 
 | If | Then |
 | --- | --- |
-| The controller program dies | The Pico 2 brakes and the Teensy stops stepping, both within 0.2 s. |
+| The controller program dies | The Pico 2 brakes within 0.2 s. The arm holds its last angle. |
 | The arm hits something | The path tolerance is broken. The controller stops the path and holds. |
-| The servo driver restarts | The stock driver would release the grip. Our patch keeps the torque on. |
 | Wheel data is older than 0.2 s | The wheel plug-in reports an error and the wheel controllers switch off. Re-arm brings them back. If that fails, Re-arm is refused and the app shows "wheel data missing". |
 
 **It is done when:** All controllers are active, all topics arrive at their rates, and every fault was tripped once on the bench.
 
 **Still open**
 
-- The rover's final joint limits, from the finished CAD model of the arm.
+- The arm's joint limits and force limits, set when the arm is built.
 
 **Code and tools**
 
@@ -130,14 +128,13 @@ This is the software a bought rover would ship with. The team writes and sets it
 | --- | --- | --- | --- | --- | --- |
 | [controller_manager (ros2_control)](https://github.com/ros-controls/ros2_control) | Loads the controllers and runs them 100 times a second | 4.50.0 | Apache-2.0 | Rover Jetson, CPU, ROS 2 Jazzy | Settings file only. |
 | [diff_drive_controller](https://github.com/ros-controls/ros2_controllers) | Turns a speed command into four wheel speeds, limits it, stops on silence, and gives wheel odometry | 4.43.1 | Apache-2.0 | Rover Jetson, CPU, ROS 2 Jazzy | Settings file only: wheel names, wheel radius, spacing, limits, 0.5 s timeout. |
-| [joint_trajectory_controller](https://github.com/ros-controls/ros2_controllers) | Moves the four arm joints along a short path and holds the last point | 4.43.1 | Apache-2.0 | Rover Jetson, CPU, ROS 2 Jazzy | Settings: joints, 0.1 rad path tolerance, 0.5 s goal time. We add a 0.5 s command timeout beside it. |
+| [joint_trajectory_controller](https://github.com/ros-controls/ros2_controllers) | Moves the five arm joints along a short path and holds the last point | 4.43.1 | Apache-2.0 | Rover Jetson, CPU, ROS 2 Jazzy | Settings: joints, 0.1 rad path tolerance, 0.5 s goal time. |
 | [parallel_gripper_action_controller (package parallel_gripper_controller)](https://github.com/ros-controls/ros2_controllers) | Moves the jaws and reports a stall | 4.43.1 | Apache-2.0 | Rover Jetson, CPU, ROS 2 Jazzy | Settings: gripper joint, allow_stalling true. |
 | [joint_state_broadcaster](https://github.com/ros-controls/ros2_controllers) | Publishes the position and speed of every wheel, arm and gripper joint | 4.43.1 | Apache-2.0 | Rover Jetson, CPU, ROS 2 Jazzy | Settings only. |
 | [imu_sensor_broadcaster](https://github.com/ros-controls/ros2_controllers) | Publishes the gyro data as a ROS topic | 4.43.1 | Apache-2.0 | Rover Jetson, CPU, ROS 2 Jazzy | Settings only. |
 | [rosbot_hardware_interfaces](https://github.com/husarion/rosbot_ros) | Carries wheel speeds and gyro data between ros2_control and the Pico 2 | 1.1.1 | Apache-2.0 | Rover Jetson, CPU, ROS 2 Jazzy | Fork it for one patch: report an error when wheel feedback is older than 0.2 s, and forget the last wheel message on an error, so switching on again waits for fresh data. |
 | [micro-ROS Agent](https://github.com/micro-ROS/micro-ROS-Agent) | Links the Pico 2 to ROS 2 over USB serial | jazzy branch, 5.0.2 | Apache-2.0 | Rover Jetson, CPU, ROS 2 Jazzy | Nothing in its code. A start file and a fixed USB device name. |
-| [ar4_ros_driver](https://github.com/Annin-Robotics/ar4_ros_driver) | Teensy firmware and ros2_control driver for the three stepper joints | last commit 2026-06-09 | MIT | Teensy 4.1, Jetson, ROS 2 Jazzy | Fork it: three joints, encoders on the output shafts, no homing move, 0.2 s command timeout, stop latch and motor-power sensing. |
-| [feetech_ros2_driver](https://github.com/ros-physical-ai/feetech_ros2_driver) | ros2_control driver for the wrist and gripper servos | 0.2.2 in apt; we need main | BSD-3-Clause | Rover Jetson, CPU, ROS 2 Jazzy | Fork main with two patches: add an effort reading, and keep torque on at start and at shutdown. |
+| [SO-ARM-102 with its ROS 2 driver](https://github.com/roboninecom/SO-ARM102) | The arm (five joints and the gripper, six Feetech servos on one bus) and its ros2_control driver | release v0.4.0 (2026-12-20); ROS package so_arm_102_hardware 0.1.0 | Repository CC-BY-4.0, ROS package Apache-2.0 (checked 2026-12-27; flag the CC-BY-4.0 of the repository) | Rover Jetson, CPU, ROS 2; Waveshare Bus Servo Adapter on USB | Settings: servo ids, angle limits and a force limit for each servo. The driver has only been tested with simulated motors, so it is tried first on the real arm. |
 | [robot_state_publisher](https://github.com/ros/robot_state_publisher) | Publishes the robot model and the position of every part | 3.3.4 | BSD-3-Clause | Rover Jetson, CPU, ROS 2 Jazzy | We write one URDF (robot model file) for base, arm, gripper, LiDAR and camera. |
 | [xacro](https://github.com/ros/xacro) | Builds the robot model file from templates | 2.2.0 | BSD | CPU, ROS 2 Jazzy | We write the templates; one switch selects the simulation twin. |
 | [gz_ros2_control](https://github.com/ros-controls/gz_ros2_control) | Runs the same controllers in the Gazebo simulation twin | 1.2.20 | Apache-2.0 | Desktop, Gazebo | One switch in the robot model replaces the hardware driver. |
@@ -200,7 +197,7 @@ When the rover turns, its wheels slide sideways, so wheel counts alone give a wr
 
 ### Wheel firmware on the Pico 2
 
-The same firmware as on the mule, with the rover's own numbers. The small controller counts the wheel turns, holds each wheel at its speed and measures the tilt of the robot. It brakes and locks by itself when no command comes, when a wheel is blocked or when the stop circuit opens.
+The same firmware as on the mule, with the rover's own numbers. The small controller counts the wheel turns, holds each wheel at its speed and measures the tilt of the robot. It brakes and locks by itself when no command comes, when a wheel is blocked or when the red button is pressed.
 
 **Where it runs:** Pico 2 on the rover, connected to the Jetson over USB.
 
@@ -218,19 +215,30 @@ The same firmware as on the mule, with the rover's own numbers. The small contro
 | [SparkFun BNO080 Arduino Library](https://github.com/sparkfun/SparkFun_BNO080_Arduino_Library) | Reads the BNO085 gyro | v1.1.12 is the newest release | MIT | I2C on the Pico 2 | Nothing. Update time 20 ms. |
 | [pico-sdk](https://github.com/raspberrypi/pico-sdk) | Raspberry Pi's base library for the Pico 2, used under arduino-pico | the one inside arduino-pico | BSD-3-Clause | Pico 2 | Nothing. |
 
-### Arm firmware on the Teensy 4.1
+### Arm driver for the six servos
 
-The Jetson sends one target angle for each joint. The firmware ramps every motor up and down, compares the steps it made with the real angle, and stops a joint that did not move as far as it should. The wrist and the gripper are servos with their own controller.
+The Jetson runs the maker's ROS 2 driver of the SO-ARM-102. It sends one target angle to each of the six servos (five joints and the gripper) on one USB bus and reads back where each is and how hard it pushes. Each servo has its own encoder and controller. When commands stop, the arm holds its last angle.
 
-**Where it runs:** Teensy 4.1 on the rover, connected to the Jetson over USB.
+**Where it runs:** Jetson, CPU. The servos hang in one chain behind a Waveshare Bus Servo Adapter on USB.
 
-**It is done when:** A jammed joint stops within 3 degrees in the test, and after a stop nothing moves without a new start command.
+**Numbers**
+
+| What | Value | How sure |
+| --- | --- | --- |
+| Sag of the stretched arm, stock settings | about 50 mm | checked |
+| Sag of the stretched arm, maker's tuned settings | about 5 mm | checked |
+
+**It is done when:** The arm follows joint commands, holds its last angle when they stop, sags less than 5 mm stretched out, and its force limit does not crush the box.
+
+**Still open**
+
+- The built arm.
 
 **Code and tools**
 
 | Name | For | Version | License | Needs | What we change |
 | --- | --- | --- | --- | --- | --- |
-| [ar4_ros_driver](https://github.com/Annin-Robotics/ar4_ros_driver) | Teensy firmware and ros2_control driver for the three stepper joints | last commit 2026-06-09 | MIT | Teensy 4.1, Jetson, ROS 2 Jazzy | Fork it: three joints, encoders on the output shafts, no homing move, 0.2 s command timeout, stop latch and motor-power sensing. |
+| [SO-ARM-102 with its ROS 2 driver](https://github.com/roboninecom/SO-ARM102) | The arm (five joints and the gripper, six Feetech servos on one bus) and its ros2_control driver | release v0.4.0 (2026-12-20); ROS package so_arm_102_hardware 0.1.0 | Repository CC-BY-4.0, ROS package Apache-2.0 (checked 2026-12-27; flag the CC-BY-4.0 of the repository) | Rover Jetson, CPU, ROS 2; Waveshare Bus Servo Adapter on USB | Settings: servo ids, angle limits and a force limit for each servo. The driver has only been tested with simulated motors, so it is tried first on the real arm. |
 
 ### Do the jaws hold the box?
 
@@ -265,22 +273,23 @@ Sending a close command does not prove that a box is held. The rover's own readi
 
 | If | Then |
 | --- | --- |
-| The jaws close on nothing | The gap reads about 107 mm, so the answer is no. |
+| The jaws close on nothing | The gap reads about 56 mm, so the answer is no. |
 | Another object of the same size is held | This check cannot tell. The camera look and the world store (shared perception's record of objects and facts) must. |
-| The driver gives no effort | The driver patch is missing. The check cannot pass. |
+| The driver gives no effort | True today: the driver publishes only position and speed (read in its code on 2026-12-27). The check cannot pass until it gives an effort reading. |
 
 **It is done when:** With the real box the check says yes, and with empty jaws it says no, on every bench trial.
 
 **Still open**
 
 - The effort threshold with the real box.
+- How the check gets an effort reading for the gripper.
 
 **Code and tools**
 
 | Name | For | Version | License | Needs | What we change |
 | --- | --- | --- | --- | --- | --- |
 | [parallel_gripper_action_controller (package parallel_gripper_controller)](https://github.com/ros-controls/ros2_controllers) | Moves the jaws and reports a stall | 4.43.1 | Apache-2.0 | Rover Jetson, CPU, ROS 2 Jazzy | Settings: gripper joint, allow_stalling true. |
-| [feetech_ros2_driver](https://github.com/ros-physical-ai/feetech_ros2_driver) | ros2_control driver for the wrist and gripper servos | 0.2.2 in apt; we need main | BSD-3-Clause | Rover Jetson, CPU, ROS 2 Jazzy | Fork main with two patches: add an effort reading, and keep torque on at start and at shutdown. |
+| [SO-ARM-102 with its ROS 2 driver](https://github.com/roboninecom/SO-ARM102) | The arm (five joints and the gripper, six Feetech servos on one bus) and its ros2_control driver | release v0.4.0 (2026-12-20); ROS package so_arm_102_hardware 0.1.0 | Repository CC-BY-4.0, ROS package Apache-2.0 (checked 2026-12-27; flag the CC-BY-4.0 of the repository) | Rover Jetson, CPU, ROS 2; Waveshare Bus Servo Adapter on USB | Settings only. Open: its driver gives no effort reading, and the "held" check needs one. |
 | [joint_state_broadcaster](https://github.com/ros-controls/ros2_controllers) | Publishes the position and speed of every wheel, arm and gripper joint | 4.43.1 | Apache-2.0 | Rover Jetson, CPU, ROS 2 Jazzy | Settings only. |
 
 ## In and out
@@ -322,14 +331,14 @@ The rover has a small, fixed set of inputs. The gateway on the desktop is the on
 | Commands stop arriving | After 0.5 s the wheels brake to zero. The arm finishes its short path and holds. |
 | The clocks differ | Fresh commands look old and the wheels stay still. Re-arm is refused at 20 ms or more. |
 
-**It is done when:** Each input was tested: a command moves the rover, and silence stops it in 0.5 s.
+**It is done when:** Each input was tested: a command moves the rover, and silence stops the wheels in 0.5 s.
 
 **Code and tools**
 
 | Name | For | Version | License | Needs | What we change |
 | --- | --- | --- | --- | --- | --- |
 | [twist_mux](https://github.com/ros-teleop/twist_mux) | Command gate: passes the newest command and drops an input that is silent for 0.5 s | 4.5.0 | Apache-2.0 | Rover Jetson, CPU, ROS 2 Jazzy | Settings only: one input, the autonomy input, with a 0.5 s timeout. |
-| [joint_trajectory_controller](https://github.com/ros-controls/ros2_controllers) | Moves the four arm joints along a short path and holds the last point | 4.43.1 | Apache-2.0 | Rover Jetson, CPU, ROS 2 Jazzy | Settings: joints, 0.1 rad path tolerance, 0.5 s goal time. We add a 0.5 s command timeout beside it. |
+| [joint_trajectory_controller](https://github.com/ros-controls/ros2_controllers) | Moves the five arm joints along a short path and holds the last point | 4.43.1 | Apache-2.0 | Rover Jetson, CPU, ROS 2 Jazzy | Settings: joints, 0.1 rad path tolerance, 0.5 s goal time. |
 | [parallel_gripper_action_controller (package parallel_gripper_controller)](https://github.com/ros-controls/ros2_controllers) | Moves the jaws and reports a stall | 4.43.1 | Apache-2.0 | Rover Jetson, CPU, ROS 2 Jazzy | Settings: gripper joint, allow_stalling true. |
 | [control_msgs](https://github.com/ros-controls/control_msgs) | Message types of the arm and gripper goals | 5.11.0 | BSD-3-Clause | ROS 2 Jazzy | Nothing. |
 
@@ -345,17 +354,16 @@ These are the streams that everything else in Hive reads. They are the rover's o
 2. LiDAR motion data on unilidar/imu, 500 per second (200 if the mapping accepts it).
 3. Wrist pictures as JPEG, 640x400, 10 per second.
 4. Wheel odometry from the wheel controller, 50 per second, and the filtered odometry.
-5. Joint states for wheels, arm and gripper, with position, speed and effort.
+5. Joint states for wheels, arm and gripper, with position and speed. The arm's driver gives no effort yet.
 6. The robot model on /robot_description, and part positions on /tf and /tf_static.
 7. The stop state on hardware/e_stop (true or false), 50 per second. The cause goes out in the base state (a status message of the wheel base, planned as base/state), because this message has no room for it.
-8. The battery state.
 
 **Rules**
 
 - Every message carries its capture time. The LiDAR cloud carries the computer's receive time.
 - Pictures are never sent raw.
 - The stop state reads "unknown" when the link is down, never "false".
-- Topic names are a plan, such as diff_drive_controller/odom, wrist/image_raw/compressed and battery/battery_status. The Composer reads the real ones when the rover joins.
+- Topic names are a plan, such as diff_drive_controller/odom and wrist/image_raw/compressed. The Composer reads the real ones when the rover joins.
 - Picked to fill a gap: the rover's LiDAR sends 500 motion readings a second. 200 would save about 6 points of the channel's time. It is taken only if the simulation check shows an equally good map.
 
 **Numbers**
@@ -445,7 +453,7 @@ This is the last check before the wheels. It runs on the rover itself, so it wor
 
 **Still open**
 
-- The 0.10 m zone ahead still needs its test in the twin. The box center must stay at least 344 mm from the arm's base.
+- The 0.10 m zone ahead still needs its test in the twin.
 - A slow-down circle around the whole rover would reach about 0.15 m ahead of its front edge and stop the last creep to the box. So the check uses the rover's real outline. The twin has to test it.
 
 **Code and tools**
@@ -456,70 +464,69 @@ This is the last check before the wheels. It runs on the rover itself, so it wor
 
 ### Red button and command timeouts
 
-The rover can stop itself in three ways. A red button cuts power to the wheels and the three large arm motors with no software involved. The rover's own software stop holds everything still. And each layer stops by itself when commands stop coming. In every case the arm keeps its load: the worm gears are expected to hold the shoulder and elbow (a bench test must prove it), and the servos stay powered.
+The rover can stop itself in three ways. A red button cuts power to the wheels and the arm with no software involved. The rover's own software stop holds everything still. And the wheels stop by themselves when commands stop coming. After a button press the arm has no power and sinks onto its rest on the deck. After a software stop the arm and the gripper keep their power and hold, so a box stays in the jaws.
 
-**Where it runs:** Button and contactor: wiring only. Locks: Pico 2 and Teensy. Software stop: Jetson.
+**Where it runs:** Button and relay: wiring only. Wheel controller: Pico 2. Software stop: Jetson.
 
 **How it works**
 
-1. Press: contact 1 opens the contactor. Wheels and J1 to J3 lose power. No software is needed.
-2. Contact 2 tells the Pico 2 that the button is pressed.
-3. Contact 3 opens the servo data line, so the wrist and jaws keep their last goal.
-4. Contact 4 tells the Teensy, which stops stepping and locks.
-5. The Pico 2 sets the brake at once, turns its own enable signal off and locks.
-6. Silence from the Jetson for 0.2 s: the Pico 2 brakes and locks; the Teensy stops the arm.
-7. Silence from Hive for 0.5 s: the wheel controller brakes to zero.
-8. Releasing the button changes nothing. Only the operator re-arms, in the app.
-9. Re-arm: the gateway checks the clock and sends zero speed for 0.3 s, then calls the rover's reset. The Pico 2 also checks: loop closed for 0.5 s, button released, motor bus dead if the contactor was opened, wheels still, commands zero.
-10. After re-arm the Teensy sets its step counters from the shaft encoders. Nothing moves until a new command, and the mission stays paused until the project lead resumes it.
+1. Press: contact 1 opens the relay. The wheels and the arm lose power. No software is needed.
+2. Contact 2 tells the Pico 2: GP18 goes high. The Pico 2 sets the brake at once and locks.
+3. The arm has no power and sinks onto its rest.
+4. Silence from the Jetson for 0.2 s: the Pico 2 brakes and locks.
+5. Silence from Hive for 0.5 s: the wheel controller brakes to zero.
+6. Releasing the button moves nothing by itself. Only a person re-arms, in the app.
+7. Re-arm: the gateway checks the clock and sends zero speed for 0.3 s, then calls the rover's reset. The Pico 2 also checks: GP18 low for 0.5 s, wheels still, commands zero.
+8. After re-arm nothing moves until a new command, and the mission stays paused until the project lead resumes it.
 
 **Rules**
 
 - Releasing the button, a restart or a returning link never re-arms the rover.
-- The gripper never opens on a stop.
+- The gripper never opens on a software stop.
 - The physical stop never depends on software.
-- STOP ALL in the app keeps motor power on. Only the red button, or a rover that moves although it is stopped, opens the contactor.
-- The wrist and jaw servos keep their power on a physical stop, so that the box does not fall.
+- STOP ALL in the app keeps motor power on. Only the red button opens the relay.
+- Before a stop on purpose, the program parks the arm on its rest. After the red button a person puts it back by hand.
 
 **Numbers**
 
 | What | Value | How sure |
 | --- | --- | --- |
-| Small controller timeout | 0.2 s | worked out |
+| Wheel controller timeout | 0.2 s | worked out |
 | Rover's own command timeout | 0.5 s |  |
-| Contactor release | within 10 ms | checked |
+| Relay release | within 10 ms | checked |
 | Travel after a lost link at 0.4 m/s | at most 0.3 m | worked out |
-| Re-arm: loop closed | 0.5 s | worked out |
+| Re-arm: GP18 low | 0.5 s | worked out |
 | Zero speed sent before the reset | 0.3 s |  |
 | Clock error at which re-arm is refused | 20 ms or more |  |
 | Wheels count as still | below 0.05 rad/s | worked out |
 | Blocked wheel | at least 60 % drive but under 0.3 rad/s, for 0.5 s | guess |
 | Wheel turning the wrong way | at least 50 % drive and 0.6 rad/s backwards, for 0.1 s | guess |
 | Wheel too fast | 1.3 x the wheel speed clamp, for 0.2 s | guess |
-| Alarm: stopped rover moves | over 0.02 m/s for 0.2 s, or an arm joint over 1 degree | guess |
+| Alarm: stopped rover moves | over 0.02 m/s for 0.2 s | guess |
 | Way after the motor power is cut | 0.02 to 0.10 m at 0.2 m/s, 0.08 to 0.40 m at 0.4 m/s; braked to coasting | guess |
 
 **When something fails**
 
 | If | Then |
 | --- | --- |
-| The button is pressed just after a wrist or jaw goal | That goal still finishes. The safety work must accept this. |
-| The wire, plug or fuse of the stop loop breaks | The contactor opens and the wheels lock, as with a press. The cause reads "loop open", not "button pressed", because a second contact still reads released. |
-| The contactor opens while driving | The motor drivers lose power and the wheels may coast. Measure the distance. |
+| The wire or fuse of the relay's coil loop breaks | The relay opens, so the wheels and the arm lose power. GP18 stays low, so the wheel controller does not see it. |
+| The wire of the button's second contact breaks | GP18 reads high, so the wheels brake and lock. The motor power stays on. The app shows 'button pressed or wire broken'. |
+| The relay opens while driving | The motor drivers lose power and the wheels may coast. Measure the distance. |
+| The button is pressed with a box in the jaws | The arm has no brakes and sinks onto its rest, so the box may fall (inferred). |
 | The firmware sees a stall, a wrong direction or an overspeed | The wheels brake and lock, with the cause reported. |
-| The stopped rover still moves | The gateway sees it in the rover's own readings and raises the alarm STOP_NOT_HELD. The alarm is only a warning over Wi-Fi. The rover's own motor board also opens the contactor by itself. |
+| The stopped rover still moves | The gateway sees it in the rover's own readings and raises the alarm STOP_NOT_HELD. The alarm is only a warning over Wi-Fi. |
 
-**It is done when:** Bench test: a press kills the motor bus, the box stays up, a release moves nothing, and the app shows the cause.
+**It is done when:** Bench test: a press kills the motor power, the arm sinks onto its rest, a release moves nothing, and the app shows the cause.
 
 **Still open**
 
-- The stopping distance after the contactor opens.
+- The stopping distance after the relay opens.
+- The rest for the arm on the deck.
 
 **Code and tools**
 
 | Name | For | Version | License | Needs | What we change |
 | --- | --- | --- | --- | --- | --- |
 | [rosbot-firmware](https://github.com/husarion/rosbot-firmware) | Source of the safety logic: command watchdog and wheel monitor | v2.5.0 | Apache-2.0 | Written for an STM32F4, so it is ported, not flashed | Port its watchdog and wheel checks to the Pico 2 with our time limits. |
-| [ar4_ros_driver](https://github.com/Annin-Robotics/ar4_ros_driver) | Teensy firmware and ros2_control driver for the three stepper joints | last commit 2026-06-09 | MIT | Teensy 4.1, Jetson, ROS 2 Jazzy | Fork it: three joints, encoders on the output shafts, no homing move, 0.2 s command timeout, stop latch and motor-power sensing. |
 | [diff_drive_controller](https://github.com/ros-controls/ros2_controllers) | Turns a speed command into four wheel speeds, limits it, stops on silence, and gives wheel odometry | 4.43.1 | Apache-2.0 | Rover Jetson, CPU, ROS 2 Jazzy | Settings file only: wheel names, wheel radius, spacing, limits, 0.5 s timeout. |
 | [husarion_ugv_ros](https://github.com/husarion/husarion_ugv_ros) | Pattern for the stop topic and the stop and reset services | 2.3.2 | Apache-2.0 | Read only; not run on the rover | We write a small program with the same names: hardware/e_stop, e_stop_trigger, e_stop_reset. |

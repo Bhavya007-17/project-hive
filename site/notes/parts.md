@@ -38,7 +38,7 @@ The drone's onboard computer: a whole computer on one small board, with a fan co
 | Size | Value | How sure |
 | --- | --- | --- |
 | USB | 2 × USB 3.0 and 2 × USB 2.0 (the RealSense and the Wi-Fi adapter use these) | [checked](https://datasheets.raspberrypi.com/rpi5/raspberry-pi-5-product-brief.pdf) |
-| 5 V from the drone's regulator | To the 5 V pins 2 and 4 of the 40-pin header. Because the board cannot ask for 5 A over those pins, set PSU_MAX_CURRENT=5000 in the bootloader (the setting tells the board it has a 5 A supply). | [checked](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html) |
+| 5 V from the drone's regulator | Through the USB-C port, on an 18 AWG USB-C lead under 15 cm. Because the board cannot ask for 5 A over a plain lead, set PSU_MAX_CURRENT=5000 in the bootloader (the setting tells the board it has a 5 A supply). | [checked](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html) |
 | Camera sockets | 2 × 22-pin MIPI sockets (4 lanes each). The down camera, the Arducam B0445, also has a 22-pin socket: use a 22-to-22-pin cable. A camera with a 15-pin socket, like the Camera Module 3, needs a 22-to-15-pin cable. | worked out |
 | Fan socket | 4-pin JST-SH, 1 mm pitch: pin 1 +5 V, pin 2 PWM, pin 3 GND, pin 4 tach. It sits between the 40-pin header and the USB 2.0 ports. | [checked](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html) |
 | Serial links to the flight controller | Two serial ports are needed (one for MAVLink, one for uXRCE-DDS). UART0 is on header pins 8 (TXD) and 10 (RXD); switch it on with dtoverlay=uart0-pi5. A free choice for the second is UART2 on GPIO 4 and 5, header pins 7 and 29, with dtoverlay=uart2-pi5. The choice is a proposal: test it on the bench. | [worked out](https://github.com/raspberrypi/firmware/blob/master/boot/overlays/README) |
@@ -148,7 +148,7 @@ The main computer of the rover. It runs the robot's software, the LiDAR driver a
 | Which holes the kit really uses | The 4 holes on the 86 × 58 mm rectangle. They hold the kit's base tray, a part under the board. The 2 outer holes on the right are free | [checked](https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_3d_step_model.zip) |
 | How to fix it to the rover | Take off the base tray and use its 4 holes (86 × 58 mm) for our standoffs. Or keep the base tray on and hold it in a printed cradle | [worked out](https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_carrier_board_specification_sp.pdf) |
 | Screw size | M2.5. An M3 screw does not pass a Ø2.75 hole | [worked out](https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_carrier_board_reference_design_files_a04_20230320.zip) |
-| Standoffs and inserts in our part | M2.5 standoffs, and M2.5 heat-set inserts in the printed tray (insert 94459A768 is already in the plan for the Teensy). The CAD still says M3 | worked out |
+| Standoffs and inserts in our part | M2.5 standoffs, and M2.5 heat-set inserts in the printed tray (the same insert 94459A768 holds the Raspberry Pi 5 tray). The CAD still says M3 | worked out |
 | Room under the board | Parts reach 4.30 mm below the board, so standoffs must be taller than that. The 6 mm standoffs in the plan are enough. The board is 1.57 mm thick | [checked](https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_carrier_board_specification_sp.pdf) |
 | Height of the kit | 34.77 ±1.09 mm (base tray, carrier, module and heatsink together) | [checked](https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_carrier_board_specification_sp.pdf) |
 | Room around a screw head | Not published: look at the board for parts near each hole before you choose the screw head | measure it |
@@ -197,7 +197,7 @@ The main computer of the rover. It runs the robot's software, the LiDAR driver a
 | Which holes the kit really uses | The 4 holes on the 86 × 58 mm rectangle. They hold the kit's base tray, a part under the board. The 2 outer holes on the right are free | [checked](https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_3d_step_model.zip) |
 | How to fix it to the rover | Take off the base tray and use its 4 holes (86 × 58 mm) for our standoffs. Or keep the base tray on and hold it in a printed cradle | [worked out](https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_carrier_board_specification_sp.pdf) |
 | Screw size | M2.5. An M3 screw does not pass a Ø2.75 hole | [worked out](https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_carrier_board_reference_design_files_a04_20230320.zip) |
-| Standoffs and inserts in our part | M2.5 standoffs, and M2.5 heat-set inserts in the printed tray (insert 94459A768 is already in the plan for the Teensy). The CAD still says M3 | worked out |
+| Standoffs and inserts in our part | M2.5 standoffs, and M2.5 heat-set inserts in the printed tray (the same insert 94459A768 holds the Raspberry Pi 5 tray). The CAD still says M3 | worked out |
 | Room under the board | Parts reach 4.30 mm below the board, so standoffs must be taller than that. The 6 mm standoffs in the plan are enough. The board is 1.57 mm thick | [checked](https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_carrier_board_specification_sp.pdf) |
 | Height of the kit | 34.77 ±1.09 mm (base tray, carrier, module and heatsink together). This is for the Orin Nano module; check it with an Orin NX | [worked out](https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_carrier_board_specification_sp.pdf) |
 | Room around a screw head | Not published: look at the board for parts near each hole before you choose the screw head | measure it |
@@ -350,7 +350,7 @@ A camera that sees color and also measures distance for each pixel (depth). On t
 - The M4 threads in the camera are only 4 mm deep. A longer screw hits the bottom of the hole and can damage the camera.
 - Keep the color, depth and projector view cones clear of props, arms and landing gear. The cones are 90° × 65°, 87° × 58° and 90° × 63°.
 - The USB-C socket is on the bottom face, so leave room under the camera for the plug and its bend.
-- The maker allows the back of the case to reach 50 °C, and advises a 6000-series aluminum bracket because it carries the heat away. The plan uses a 5 mm aluminum plate. Do not put PLA against the camera.
+- The maker allows the back of the case to reach 50 °C, and advises a 6000-series aluminum bracket because it carries the heat away. Our wedge is printed, so keep the back of the camera open to air and do not print the wedge in PLA.
 - The Raspberry Pi 5 gives its USB ports 1.6 A in total only with a 5 V 5 A supply, and the camera takes about 0.7 A of that. Measure on the bench.
 
 **Mounting**
@@ -360,7 +360,7 @@ A camera that sees color and also measures distance for each pixel (depth). On t
 | Screw holes on the back | 2 × M4 threaded, 95 mm apart, on the center line | [checked](https://www.realsenseai.com/wp-content/uploads/2026/03/RealSense-D400-Series-Datasheet-Mar-2026.pdf) |
 | Deepest screw allowed | 4 mm of thread into the camera | [checked](https://www.realsenseai.com/wp-content/uploads/2026/03/RealSense-D400-Series-Datasheet-Mar-2026.pdf) |
 | Tightening torque | 0.4 N·m on both M4 screws | [checked](https://www.realsenseai.com/wp-content/uploads/2026/03/RealSense-D400-Series-Datasheet-Mar-2026.pdf) |
-| Screw length | Bracket wall + at most 4 mm. The plan: M4 × 8 through a 5 mm aluminum plate, which leaves 3 mm in the camera | worked out |
+| Screw length | Bracket wall + at most 4 mm | worked out |
 | Second mount on the bottom | One 1/4-20 tripod hole, 9 mm deep at most | [checked](https://www.realsenseai.com/wp-content/uploads/2026/03/RealSense-D400-Series-Datasheet-Mar-2026.pdf) |
 | Cable lock | 2 × M2 holes next to the USB-C socket on the bottom | [checked](https://www.realsenseai.com/wp-content/uploads/2026/03/RealSense-D400-Series-Datasheet-Mar-2026.pdf) |
 
@@ -1235,7 +1235,7 @@ The 9 inch propeller that turns on each of the four drone motors. It makes the l
 
 ## Ovonic 6S 6000 mAh LiPo battery, XT90
 
-The lithium-polymer (LiPo) battery pack that powers the drone: six cells in a row, 22.2 V, 6000 mAh. The team has one 50C pack on hand and plans two 100C packs more, so the drone can swap packs by hand.
+The lithium-polymer (LiPo) battery pack that powers the drone: six cells in a row, 22.2 V, 6000 mAh. The team has one 50C pack on hand and plans one 100C pack more, so the drone can swap packs by hand.
 
 **Which one is it?** Read the C rating printed on the pack label: 50C is the pack on hand, 100C is the pack to buy. The size and the mass differ, so the tray must fit the real packs. Also read the plug: plain XT90 or XT90 with an anti-spark part.
 
@@ -1246,17 +1246,17 @@ The lithium-polymer (LiPo) battery pack that powers the drone: six cells in a ro
 **Watch out**
 
 - Every size has ±5 mm on the maker's page, so this pack can be 55 mm wide and then fills the 55 mm tray with no gap. Measure the real pack with calipers before the tray is printed.
-- There are no screw holes. If the straps loosen, the pack slides and the drone's balance point moves. The straps and the non-slip pad are part of the design.
+- There are no screw holes. If the straps loosen, the pack slides and the drone's balance point moves. The straps are part of the design.
 - The XT90 is plain, so a small spark jumps when it is plugged in. That is normal on multirotors. Plug in with the drone disarmed and keep hands clear of the propellers. For bench work, take the propellers off.
 - Charge only with a balance charger and stop at 4.2 V per cell. Put the pack in a LiPo bag while it charges.
-- The tray has to clear the arm-bolt nuts inside the body. In the present CAD a 54 mm tall pack stands about 15 mm above the top plate (an estimate from the CAD). Check that the cover still closes.
+- The tray has to clear the arm-bolt nuts inside the body. In the present CAD a 54 mm tall pack stands about 15 mm above the top plate (an estimate from the CAD). Check that the top deck still clears it.
 - The shop page says "600mAh" in its package line. That is a typing mistake: its specification line and the label in the maker's picture both say 6000 mAh.
 
 **Mounting**
 
 | Size | Value | How sure |
 | --- | --- | --- |
-| How it is held | No screws. The pack lies in a tray inside the body and two hook-and-loop straps, 20 mm wide, hold it down. A non-slip pad lies under it. | worked out |
+| How it is held | No screws. The pack lies in a tray inside the body and two hook-and-loop straps, 20 mm wide, hold it down. | worked out |
 | Tray, inside size | At least 163 × 55 × 54 mm, or the measured pack plus 2 mm. This takes the largest pack of both types: 158 + 5 mm long, 50 + 5 mm wide, 52 + 2 mm high. | worked out |
 | Strap slots in the tray | 2 slots, 22 × 3 mm each, for the 20 mm straps | worked out |
 | Tray fastening to the body | 4 × M3 heat-set inserts (McMaster 94459A140, hole Ø4.0 × 6.7 mm deep) | worked out |
@@ -1277,7 +1277,7 @@ The lithium-polymer (LiPo) battery pack that powers the drone: six cells in a ro
 | --- | --- | --- |
 | Cells and capacity | 6S1P (six cells in a row), 6000 mAh | [checked](https://us.ovonicshop.com/products/ovonic-6s-lipo-battery-6000mah-6s1p-50c-22-2v-rc-lipo-battery-with-xt90-plug-for-fpv-long-range-drone-cinelifter-rc-airplane-quadcopter-helicopter-car-truck-boat-hobby) |
 | Voltage | 22.2 V nominal. A full cell reads 4.2 V, so a full pack reads 25.2 V. | [checked](https://us.ovonicshop.com/products/ovonic-6s-lipo-battery-6000mah-6s1p-50c-22-2v-rc-lipo-battery-with-xt90-plug-for-fpv-long-range-drone-cinelifter-rc-airplane-quadcopter-helicopter-car-truck-boat-hobby) |
-| Empty voltage | 18 V for the pack, which is 3.0 V per cell. Land well before this. The plan uses only 80 % of the capacity. | worked out |
+| Empty voltage | 18 V for the pack, which is 3.0 V per cell. | worked out |
 | Energy | 133.2 Wh (printed on the pack's label in the maker's picture) | [checked](https://us.ovonicshop.com/cdn/shop/files/6000-50c-6s_3.jpg?v=1744957777) |
 | Discharge rate | 50C continuous, 100C burst. C means a multiple of the capacity: 50C of 6 Ah is 300 A. | [checked](https://us.ovonicshop.com/products/ovonic-6s-lipo-battery-6000mah-6s1p-50c-22-2v-rc-lipo-battery-with-xt90-plug-for-fpv-long-range-drone-cinelifter-rc-airplane-quadcopter-helicopter-car-truck-boat-hobby) |
 | Size, length × width × height | 150 × 50 × 47 mm, each ±5 mm | [checked](https://us.ovonicshop.com/products/ovonic-6s-lipo-battery-6000mah-6s1p-50c-22-2v-rc-lipo-battery-with-xt90-plug-for-fpv-long-range-drone-cinelifter-rc-airplane-quadcopter-helicopter-car-truck-boat-hobby) |
@@ -1286,13 +1286,13 @@ The lithium-polymer (LiPo) battery pack that powers the drone: six cells in a ro
 | Plug | XT90, plain (not anti-spark) | [checked](https://us.ovonicshop.com/products/ovonic-6s-lipo-battery-6000mah-6s1p-50c-22-2v-rc-lipo-battery-with-xt90-plug-for-fpv-long-range-drone-cinelifter-rc-airplane-quadcopter-helicopter-car-truck-boat-hobby) |
 | Length and wire size of the leads | The maker does not publish them. Measure both leads with a ruler. | measure it |
 
-**Drawing: Top view of the pack. Wires leave at the left short end..** The pack has no screw holes. The small block at the left only marks the side the leads leave; it is not to scale, because the maker gives no lead length. The maker allows ±5 mm on each size. The outer 163 × 55 rectangle is our own tray size (it is the same for both packs); it is not a maker figure.
+**Drawing: Top view of the pack. Wires leave at the left short end.** The pack has no screw holes. The small block at the left only marks the side the leads leave; it is not to scale, because the maker gives no lead length. The maker allows ±5 mm on each size. The outer 163 × 55 rectangle is our own tray size (it is the same for both packs); it is not a maker figure.
 
 **Drawing: End view, seen from the wire side.** The pack is a soft pouch. It swells with age, so the tray is bigger than the pack. The pack is drawn in the middle; the straps pass over its top and under its bottom. The 55 × 54 mm rectangle is our own tray size, not a maker's figure.
 
 **Files:** [Ovonic 6S 6000 mAh 50C XT90, maker's shop page (sizes, mass, plugs)](https://us.ovonicshop.com/products/ovonic-6s-lipo-battery-6000mah-6s1p-50c-22-2v-rc-lipo-battery-with-xt90-plug-for-fpv-long-range-drone-cinelifter-rc-airplane-quadcopter-helicopter-car-truck-boat-hobby) (shop page, opened 2026-12-25), [Maker's product-details picture: 150 × 50 × 47 mm, 757 g, plugs](https://us.ovonicshop.com/cdn/shop/files/6000-50c-6s_3.jpg?v=1744957777) (drawing, opened 2026-12-25)
 
-### Ovonic 6S 6000 mAh 100C, XT90 (to buy, 2 packs)
+### Ovonic 6S 6000 mAh 100C, XT90 (to buy, 1 pack)
 
 **How to tell:** The label says 100C. It measures about 158 × 46 × 52 mm and weighs 817 g.
 
@@ -1308,7 +1308,7 @@ The lithium-polymer (LiPo) battery pack that powers the drone: six cells in a ro
 
 | Size | Value | How sure |
 | --- | --- | --- |
-| How it is held | No screws. The pack lies in a tray inside the body and two hook-and-loop straps, 20 mm wide, hold it down. A non-slip pad lies under it. | worked out |
+| How it is held | No screws. The pack lies in a tray inside the body and two hook-and-loop straps, 20 mm wide, hold it down. | worked out |
 | Tray, inside size | At least 163 × 55 × 54 mm, or the measured pack plus 2 mm. This takes the largest pack of both types: 158 + 5 mm long, 50 + 5 mm wide, 52 + 2 mm high. | worked out |
 | Strap slots in the tray | 2 slots, 22 × 3 mm each, for the 20 mm straps | worked out |
 | Tray fastening to the body | 4 × M3 heat-set inserts (McMaster 94459A140, hole Ø4.0 × 6.7 mm deep) | worked out |
@@ -1329,14 +1329,14 @@ The lithium-polymer (LiPo) battery pack that powers the drone: six cells in a ro
 | --- | --- | --- |
 | Cells and capacity | 6S1P, 6000 mAh | [checked](https://us.ovonicshop.com/products/ovonic-100c-6s-6000mah-lipo-battery-xt90) |
 | Voltage | 22.2 V nominal; 25.2 V full (6 × 4.2 V) | [worked out](https://us.ovonicshop.com/products/ovonic-100c-6s-6000mah-lipo-battery-xt90) |
-| Empty voltage | 18 V for the pack, which is 3.0 V per cell. Land well before this. The plan uses only 80 % of the capacity. | worked out |
+| Empty voltage | 18 V for the pack, which is 3.0 V per cell. | worked out |
 | Discharge rate | 100C continuous, 200C burst | [checked](https://us.ovonicshop.com/products/ovonic-100c-6s-6000mah-lipo-battery-xt90) |
 | Size, length × width × height | 158 mm (±5) × 46 mm (±2) × 52 mm (±2) | [checked](https://us.ovonicshop.com/products/ovonic-100c-6s-6000mah-lipo-battery-xt90) |
 | Mass | 817 g, ±20 g. That is 60 g more than the 50C pack. | [checked](https://us.ovonicshop.com/products/ovonic-100c-6s-6000mah-lipo-battery-xt90) |
 | Plug | XT90 for power, JST-XHR-7P for balancing | [checked](https://us.ovonicshop.com/products/ovonic-100c-6s-6000mah-lipo-battery-xt90) |
 | Length and wire size of the leads | The maker does not publish them. Measure both leads with a ruler. | measure it |
 
-**Drawing: Top view of the pack. Wires leave at the left short end..** The pack has no screw holes. The small block at the left only marks the side the leads leave; it is not to scale, because the maker gives no lead length. The maker allows ±5 mm on the length and ±2 mm on the width and the height. The outer 163 × 55 rectangle is our own tray size (it is the same for both packs); it is not a maker figure. The marker reaches past the tray because the leads need an opening in that end.
+**Drawing: Top view of the pack. Wires leave at the left short end.** The pack has no screw holes. The small block at the left only marks the side the leads leave; it is not to scale, because the maker gives no lead length. The maker allows ±5 mm on the length and ±2 mm on the width and the height. The outer 163 × 55 rectangle is our own tray size (it is the same for both packs); it is not a maker figure. The marker reaches past the tray because the leads need an opening in that end.
 
 **Drawing: End view, seen from the wire side.** The pack is a soft pouch. It swells with age, so the tray is bigger than the pack. The pack is drawn in the middle; the straps pass over its top and under its bottom. The 55 × 54 mm rectangle is our own tray size, not a maker's figure.
 

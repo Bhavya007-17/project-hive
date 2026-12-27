@@ -12,3 +12,8 @@ site/fonts
   B612 (regular and bold), version 1.008
   https://github.com/polarsys/b612
   SIL Open Font License 1.1, its text is in site/fonts/OFL.txt
+
+site/js/vendor
+  marked, version 18.4.4
+  https://github.com/markedjs/marked
+  MIT License, its text is in site/js/vendor/marked-LICENSE

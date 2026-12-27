@@ -1,9 +1,10 @@
-Closes #
+**Task** (its id, for example s1)
+
 
 **What this adds**
 
 
-**How I tested it** (the command and its last line, or a picture of the drawing)
+**How I tested it** (the command and its last line)
 
 
 **What's not tested or still open**

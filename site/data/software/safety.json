@@ -66,7 +66,7 @@
     {"name": "diff_drive_controller", "repo": "https://github.com/ros-controls/ros2_controllers"},
     {"name": "joint_trajectory_controller", "repo": "https://github.com/ros-controls/ros2_controllers"},
     {"name": "linorobot2_hardware", "repo": "https://github.com/linorobot/linorobot2_hardware"},
-    {"name": "ar4_ros_driver", "repo": "https://github.com/Annin-Robotics/ar4_ros_driver"},
+    {"name": "SO-ARM-102 with its ROS 2 driver", "repo": "https://github.com/roboninecom/SO-ARM102"},
     {"name": "MAVSDK", "repo": "https://github.com/mavlink/MAVSDK"},
     {"name": "tc netem (iproute2)", "repo": "https://github.com/iproute2/iproute2"},
     {"name": "nftables", "repo": "https://git.netfilter.org/nftables/"}
@@ -91,8 +91,7 @@
     {"name": "rosbot-firmware", "repo": "https://github.com/husarion/rosbot-firmware"},
     {"name": "PX4", "repo": "https://github.com/PX4/PX4-Autopilot"},
     {"name": "linorobot2_hardware", "repo": "https://github.com/linorobot/linorobot2_hardware"},
-    {"name": "ar4_ros_driver", "repo": "https://github.com/Annin-Robotics/ar4_ros_driver"},
-    {"name": "feetech_ros2_driver", "repo": "https://github.com/ros-physical-ai/feetech_ros2_driver"}
+    {"name": "SO-ARM-102 with its ROS 2 driver", "repo": "https://github.com/roboninecom/SO-ARM102"}
    ]
   },
   {
@@ -170,8 +169,7 @@
    "tools": [
     {"name": "diff_drive_controller", "repo": "https://github.com/ros-controls/ros2_controllers"},
     {"name": "joint_trajectory_controller", "repo": "https://github.com/ros-controls/ros2_controllers"},
-    {"name": "ar4_ros_driver", "repo": "https://github.com/Annin-Robotics/ar4_ros_driver"},
-    {"name": "feetech_ros2_driver", "repo": "https://github.com/ros-physical-ai/feetech_ros2_driver"},
+    {"name": "SO-ARM-102 with its ROS 2 driver", "repo": "https://github.com/roboninecom/SO-ARM102"},
     {"name": "rosbot-firmware", "repo": "https://github.com/husarion/rosbot-firmware"},
     {"name": "PX4", "repo": "https://github.com/PX4/PX4-Autopilot"}
    ]

@@ -59,7 +59,7 @@ Model the cartridge as one printed PETG block per wheel. It holds two flanged he
 
 ### Motor plates: four, with the right motor holes
 
-Make one plate per motor from 1/4 in 6061. The motor face is 4 × M4 on a Ø35 circle, 5 mm deep, with a Ø26 × 2 mm boss. Drill 4 × Ø4.5 slotted ±0.5 mm on the Ø35 circle, turned 45° from the gearbox screws, and a Ø26.1 pilot hole, so the motor shaft can be lined up with the bearings. Bolt each plate to the rails with 2 to 4 drop-in nuts and 1/4-20 × 1/2 in screws. The plate takes 32 N·m of stall torque. Check on a real motor whether the gearbox screw heads stand proud of the face before the shop cuts. Finished when the plate has the slots and the pilot hole, and the CAD shows no clash with the coupling or the other motor.
+Make one plate per motor from 1/4 in 6061. The motor face is 4 × M4 on a Ø35 circle, 5 mm deep, with a Ø26 × 2 mm boss. Drill 4 × Ø4.5 on the Ø35 circle, turned 45° from the gearbox screws. The motor shaft has to line up with the bearings, and there are two ways. Either slot the four holes ±0.5 mm and make the center hole bigger than the boss, so the motor can move. Or keep a tight Ø26.1 center hole and use thin shims. Slots with a tight center hole do not work, because the boss cannot move. Bolt each plate to the rails with 2 to 4 drop-in nuts and 1/4-20 × 1/2 in screws. The plate takes 32 N·m of stall torque. Check on a real motor whether the gearbox screw heads stand proud of the face before the shop cuts. Finished when the plate has one of the two ways, and the CAD shows no clash with the coupling or the other motor.
 
 - **Why:** The CAD has 4 × M3 on a 22 mm square. That is the wrong pattern for this motor.
 - **Waits for:** The length of the coupling (use the reference, 53 mm, until it is chosen).
@@ -71,7 +71,7 @@ Make one plate per motor from 1/4 in 6061. The motor face is 4 × M4 on a Ø35 c
 | Size | Value | How sure |
 | --- | --- | --- |
 | Motor face | 4 × M4 on Ø35, 5 mm deep; Ø26 × 2 mm boss; Ø8 D-shaft with a 7 mm flat | checked |
-| Plate holes | 4 × Ø4.5 slotted ±0.5 mm; Ø26.1 pilot | checked |
+| Plate holes | 4 × Ø4.5 on Ø35; slotted ±0.5 mm with a bigger center hole, or plain with a tight Ø26.1 center hole and shims | worked out |
 | Screws | M4 × 10 class 12.9 (91290A144) through a 6 to 6.35 mm plate, with Loctite 243 | checked |
 | Plate size (older cut list; the CAD sets it) | about 3 × 3.25 in, 1/4 in 6061 | worked out |
 | Stall reaction on the plate | 32 N·m | worked out |
@@ -109,7 +109,7 @@ Swap the four 8 × 3 in placeholder wheels for the wheel that is chosen (1/2 in 
 
 ### Deck plate: one aluminum plate, no front lip
 
-Replace the four PLA deck tiles with one 1/8 in 6061 plate, about 20 × 20 in, under 2 mm mats. Delete the front lip. Drill 0.281 in (7.1 mm) clearance holes over the outer top-rail center lines, about 5 in apart, and none inside the 16 × 16 in cargo zone. Use button-head screws, because the plate is too thin for countersunk heads. Set the post length from the deck-height check. Mark the cargo zone 50.8 mm behind the front edge. Add the deck holes for the rear stop pods, the lips and the antenna lead (see those jobs). Finished when the CAD shows one plate, no front lip, the cargo zone, and no hole inside it.
+Replace the four PLA deck tiles with one 1/8 in 6061 plate, about 20 × 20 in, under 2 mm mats. Delete the front lip. Drill 0.281 in (7.1 mm) clearance holes over the outer top-rail center lines, about 5 in apart, and none inside the 16 × 16 in cargo zone. Use button-head screws, because the plate is too thin for countersunk heads. Set the post length from the deck-height check. Mark the cargo zone 50.8 mm behind the front edge. Add the deck holes for the red button's pod, the lips and the antenna lead (see those jobs). Finished when the CAD shows one plate, no front lip, the cargo zone, and no hole inside it.
 
 - **Why:** The deck is also the top service hatch, so every screw stays on the rail lines outside the cargo zone.
 - **Waits for:** The deck height check.
@@ -142,7 +142,7 @@ Model 3/4 × 3/4 × 1/8 in 6061 angle along the plate edge on the two sides and 
 
 ### Floor tiles: add the holes for the electronics
 
-The four printed floor tiles are in the CAD on the bottom rails (top at 79.4 mm), each with 4 × Ø6.6 mm rail holes and 4 × Ø30 mm cable holes. Place every electronics part on them first: two drivers, Pi 4, Pico, motion sensor, three regulators, two fuse blocks, contactor, stop board and battery cradle. Then add their holes (the sizes are in the job for each part). Keep parts taller than the beam out of the front half circle of the LiDAR. Finished when every part has a place, no two parts touch, and the PWM wires can stay under 150 mm.
+The four printed floor tiles are in the CAD on the bottom rails (top at 79.4 mm), each with 4 × Ø6.6 mm rail holes and 4 × Ø30 mm cable holes. Place every electronics part on them first: two drivers, Pi 4, Pico, motion sensor, three regulators, two fuse blocks, relay and battery cradle. Then add their holes (the sizes are in the job for each part). Keep parts taller than the beam out of the front half circle of the LiDAR. Finished when every part has a place, no two parts touch, and the PWM wires can stay under 150 mm.
 
 - **In the CAD:** partly there
 - **At home:** yes, a laptop is enough
@@ -218,9 +218,9 @@ Add a printed tray on a floor tile, with fan air and a USB cable exit. The Pi 4 
 | Heights over the board | USB 16.0 mm, Ethernet 13.5 mm, GPIO 8.5 mm | checked |
 | Insert and screw | M2.5 × 6 (91292A010) on 10 mm standoffs 98952A107 into inserts 94459A768 | checked |
 
-### Carrier for the Pico 2
+### Carrier for the wheel controller
 
-Add a printed carrier or a spot on the stop board for the Pico 2, near the motor drivers. The board is 51 × 21 mm, with four Ø2.1 holes on 11.4 × 47.0 mm. Use M2 screws into M2 inserts on 3 to 5 mm standoffs. Keep the USB end free for the cable bend, keep the BOOTSEL button reachable, and put no metal under the board. Finished when the board fits, the USB plug goes in, and a finger reaches BOOTSEL.
+Add a printed carrier for the Pico 2, near the motor drivers. The board is 51 × 21 mm, with four Ø2.1 holes on 11.4 × 47.0 mm. Use M2 screws into M2 inserts on 3 to 5 mm standoffs. Keep the USB end free for the cable bend, keep the BOOTSEL button reachable, and put no metal under the board. Finished when the board fits, the USB plug goes in, and a finger reaches BOOTSEL.
 
 - **Supplies:** 94459A120 × 4
 - **In the CAD:** not there yet
@@ -248,7 +248,7 @@ Add a rigid printed pad at the turning center of the mule, level, with x pointin
 
 ### Battery cradle with strap slots
 
-Add a cradle low on the floor between the axle lines. It must hold the 100C pack and also the drone's 50C pack. Cut two slots for a 20 mm strap. Let the XT90 lead leave toward the breaker, away from driver heat, and make the pack come out through the removable rear skirt panel for charging, because the deck above it is bolted on. Finished when both packs fit in the CAD and can be pulled out.
+Add a cradle low on the floor between the axle lines. It must hold the 100C pack and also the drone's 50C pack. Cut two slots for a 20 mm strap. Let the XT90 lead leave toward the breaker, away from driver heat, and let the pack slide out at the rear without tools, because the deck above it is bolted on. Finished when both packs fit in the CAD and can be pulled out.
 
 - **Why:** The CAD has a 150 × 65 × 50 mm placeholder on the rear floor.
 - **In the CAD:** there, but wrong
@@ -263,7 +263,7 @@ Add a cradle low on the floor between the axle lines. It must hold the 100C pack
 
 ### Bracket for the main breaker
 
-Design a printed bracket on a rear rail so that the breaker lever can be reached from outside the skirt. The breaker is the main switch. The bracket bolts to the rail with drop-in nuts, and the breaker bolts to the bracket with 1/4-20 screws into inserts. Measure the real part before you drill: the maker sheet gives no hole spacing. Finished when the lever moves fully and can be reached with the skirt on.
+Design a printed bracket on a rear rail so that the breaker lever can be reached from outside. The breaker is the main switch. The bracket bolts to the rail with drop-in nuts, and the breaker bolts to the bracket with 1/4-20 screws into inserts. Measure the real part before you drill: the maker sheet gives no hole spacing. Finished when the lever moves fully and can be reached from outside.
 
 - **Waits for:** A real breaker to measure.
 - **Supplies:** 94459A737 × 2; 3136N405 × 2
@@ -278,7 +278,7 @@ Design a printed bracket on a rear rail so that the breaker lever can be reached
 
 ### Mounts for the two fuse blocks
 
-Add two mounts on the electronics floor. Block 1 is always on. Block 2 is after the contactor. Leave room to lift each cover and pull a fuse in place. The hole positions of the Blue Sea 5025 are not published: measure the block you buy. Finished when both covers open and every fuse can be pulled in the CAD.
+Add two mounts on the electronics floor. Block 1 is always on. Block 2 is after the relay. Leave room to lift each cover and pull a fuse in place. The hole positions of the Blue Sea 5025 are not published: measure the block you buy. Finished when both covers open and every fuse can be pulled in the CAD.
 
 - **Waits for:** The fuse block in hand.
 - **Supplies:** 94459A170 (count after measuring)
@@ -291,9 +291,9 @@ Add two mounts on the electronics floor. Block 1 is always on. Block 2 is after 
 | Mounting screws | #8 or M4; inserts M4 94459A170 (Ø5.6 × 9.2 mm deep) | worked out |
 | Hole positions | measure the block you buy; the maker does not publish them | measure it |
 
-### Mount for the contactor
+### Mount for the relay
 
-Put the ALEV100-B on the electronics floor with two M4 through-bolts (an insert is too weak at 2.3 N·m). Leave 30 mm free above the M5 terminals for lugs and the rectifier, which stays at least 5 mm from the plate. Standing up it needs 58 + 30 = 88 mm of height. If that does not fit under the deck, lay it on its side: the maker allows any direction. Keep it out of the front half circle of the LiDAR. Finished when the free space above the terminals is shown in the CAD.
+Put the relay (first idea: the ALEV100-B) on the electronics floor with two M4 through-bolts (an insert is too weak at 2.3 N·m). Leave 30 mm free above the M5 terminals for lugs and the rectifier, which stays at least 5 mm from the plate. Standing up it needs 58 + 30 = 88 mm of height. If that does not fit under the deck, lay it on its side: the maker allows any direction. Keep it out of the front half circle of the LiDAR. Finished when the free space above the terminals is shown in the CAD.
 
 - **Supplies:** M4 screws, washers 93475A230, lock nuts 93625A150
 - **In the CAD:** not there yet
@@ -308,11 +308,11 @@ Put the ALEV100-B on the electronics floor with two M4 through-bolts (an insert 
 | Body, flange, height | Ø39.9 mm, 53.85 mm, 58.0 mm | checked |
 | Mounting direction | any | checked |
 
-### Stop-button pods at the rear corners
+### Mount for the red button
 
-Model one printed PETG pod at each rear corner of the deck, inside the lips, to hold an IDEC XW1E button. Each pod has a Ø22.3 +0.4/0 hole with a 3.2 mm notch (24.1 mm dimension), a 4 mm wall, at least 55 mm of depth inside and a cable exit in the side (a straight exit at the back needs about 69 mm). Pick the number of bolts and bolt it to the deck plate with M4 through-bolts. Put a grommet where the cable passes the deck plate. Keep it clear of the lip nuts and of the rover arm at the handoff. Finished when the button model fits in both pods and a cable path leads to the stop board.
+Model one printed PETG pod on the deck, inside the lips, where a person can hit the red button on the move (first idea: an IDEC XW1E). The pod has a Ø22.3 +0.4/0 hole with a 3.2 mm notch (24.1 mm dimension), a 4 mm wall, at least 55 mm of depth inside and a cable exit in the side (a straight exit at the back needs about 69 mm). Pick the number of bolts and bolt it to the deck plate with M4 through-bolts. Put a grommet where the cable passes the deck plate. Keep it clear of the lip nuts and of the rover arm at the handoff. Finished when the button model fits in the pod and a cable path leads to the relay and the wheel controller.
 
-- **Why:** A person must reach a stop button from any side without reaching past a wheel.
+- **Why:** A person must reach the stop button without reaching past a wheel.
 - **Supplies:** 93475A230 × 2 per bolt; 93625A150 × 1 per bolt; M4 screws (length from the CAD)
 - **In the CAD:** not there yet
 - **At home:** yes, a laptop is enough
@@ -323,28 +323,12 @@ Model one printed PETG pod at each rear corner of the deck, inside the lips, to 
 | Panel thickness the button takes | 0.8 to 6 mm (pod wall 4 mm) | checked |
 | Head height above the panel | 32 mm | checked |
 | Depth behind the panel | at least 55 mm with a side cable exit; about 69 mm with a straight exit (48.7 mm button + about 20 mm wire bend) | worked out |
-| Space between button heads | at least 70 mm | checked |
 | Locking ring torque | 2.0 N·m | checked |
 | Pod to deck | M4 through-bolts with a washer on both faces (93475A230) and lock nuts (93625A150) | worked out |
 
-### Place for the stop board and the stop plug
-
-Add a spot on the electronics floor within 150 mm of both motor drivers and the Pico for the stop board (perfboard about 50 × 70 mm) with four M3 inserts. Keep the battery-voltage wires apart from the signal lines. Add a spot on the outside for the XT30 stop plug with its jumper. Finished when the board has four screw points and the stop plug can be pulled from outside.
-
-- **Waits for:** The board you buy (measure the holes).
-- **Supplies:** 94459A140 × 4
-- **In the CAD:** not there yet
-- **At home:** no, it needs the lab or the parts
-
-| Size | Value | How sure |
-| --- | --- | --- |
-| Perfboard | about 50 × 70 mm, 4 corner holes | guess |
-| Distance to the motor drivers | within 150 mm | worked out |
-| Insert | M3: 94459A140, hole Ø4.0 × 6.7 mm deep | checked |
-
 ### Mounts for the three regulators
 
-Add three small mounts on the electronics floor: one Pololu D36V50F12 (contactor coil only) and two D24V50F5 (number 1 for the Pi 4 and the Pico, number 2 for the lights and buzzer). All use M2 screws into M2 inserts on 3 mm standoffs. Leave 5 to 10 mm of air between modules, and short thick leads for the Pi 4 supply. Finished when all three boards fit with their air gaps and wires.
+Add three small mounts on the electronics floor: one Pololu D36V50F12 (relay coil only) and two D24V50F5 (number 1 for the Pi 4 and the Pico, number 2 for the LiDAR). All use M2 screws into M2 inserts on 3 mm standoffs. Leave 5 to 10 mm of air between modules, and short thick leads for the Pi 4 supply. Finished when all three boards fit with their air gaps and wires.
 
 - **Waits for:** The D36V50F12 in hand (measure its hole spacing).
 - **Supplies:** 94459A120 × 7
@@ -357,31 +341,6 @@ Add three small mounts on the electronics floor: one Pololu D36V50F12 (contactor
 | D24V50F5 holes | 2 × Ø2.18 (#2 or M2), 13.46 mm across and 16.0 mm up (about 20.9 mm on the diagonal); board 17.8 × 20.3 × 8.8 mm | [checked](https://www.pololu.com/product/2851) |
 | Insert and screw | M2 × 6 into M2 inserts 94459A120 | checked |
 | Air between modules | 5 to 10 mm | guess |
-
-### Clip for the current sensor board
-
-Add a printed clip, or plan heat shrink, that holds the Matek INA228 board on the main 10 AWG lead between the breaker and fuse block 1. The board is 27 × 20 × 6 mm and has no screw holes. Leave room for the JST-GH plug. Finished when the board cannot touch metal and the plug can be pulled.
-
-- **In the CAD:** not there yet
-- **At home:** yes, a laptop is enough
-
-| Size | Value | How sure |
-| --- | --- | --- |
-| Board | 27 × 20 × 6 mm, no holes | checked |
-
-### Channel for the light band and mount for the buzzer
-
-Add a diffuser channel round the mule below the deck edge, with M3 inserts every 100 mm in the skirt (about 24) for the channel. Keep the band out of the LiDAR slot. Add a buzzer mount with two M3 inserts at the rear, inside. Leave a slot where the wire enters. Finished when the channel closes round the body and covers no screw.
-
-- **Waits for:** The light strip in hand.
-- **Supplies:** 94459A140 × about 26
-- **In the CAD:** not there yet
-- **At home:** yes, a laptop is enough
-
-| Size | Value | How sure |
-| --- | --- | --- |
-| Insert spacing | M3 every 100 mm: 94459A140 | guess |
-| LED current at full white | about 5.0 A for 84 LEDs (60 mA each, a guess) | guess |
 
 ### Antenna holder and Wi-Fi adapter clip
 
@@ -397,22 +356,9 @@ Add a printed antenna holder through-bolted to the rear lip, so the antenna stan
 | Antenna holder bolt | M4 through the rear lip, washer 93475A230, lock nut 93625A150 | worked out |
 | Adapter size | 87 × 29 × 12 mm without antennas | checked |
 
-### Skirt panels
-
-Model yellow PETG skirt panels round the frame between the layers, below the deck. Leave an open slot across the front 180° at the LiDAR beam height, sized for the beam of the model you have. Keep the breaker lever and the stop plug reachable from outside, and one rear panel easy to remove, so that the battery comes out without taking the bolted deck off. Pick the panel thickness on a small test print. Finished when the pack slides out in the CAD and the scan of the LiDAR is free. Panels fix with 1/4-20 button heads into drop-in nuts.
-
-- **Waits for:** The label of the LiDAR.
-- **Supplies:** 97654A262; 3136N405
-- **In the CAD:** not there yet
-- **At home:** yes, a laptop is enough
-
-| Size | Value | How sure |
-| --- | --- | --- |
-| Screws | 1/4-20 × 1/2 in flanged button heads 97654A262 into 3136N405 | worked out |
-
 ### Cable routes, ties and grommets
 
-Add tie mounts, grommets and cable holes so that every wire has a place: main leads, driver feeds, motor leads, encoder cables, the stop ladder and the antenna lead. Keep the shielded encoder cables away from the motor leads. Use the Ø30 holes in the floor tiles and a grommet at every plate crossing. Finished when every line of the wiring plan has a drawn route.
+Add tie mounts, grommets and cable holes so that every wire has a place: main leads, driver feeds, motor leads, encoder cables, the red button wires and the antenna lead. Keep the shielded encoder cables away from the motor leads. Use the Ø30 holes in the floor tiles and a grommet at every plate crossing. Finished when every line of the wiring plan has a drawn route.
 
 - **Supplies:** 7338K37; 7566K25; 7566K27
 - **In the CAD:** partly there
@@ -451,7 +397,6 @@ Send the drawings of one deck plate, four bearing plates, four motor plates and 
 | Deck plate | 1/8 in 6061, about 20 × 20 in | worked out |
 | Bearing plates | 4, 1/4 in 6061, 76 × 162 mm | checked |
 | Motor plates | 4, 1/4 in 6061, about 3 × 3.25 in (the CAD sets it) | worked out |
-| Price | about 80 to 140 dollars for the sheets (the shop cuts) | guess |
 | LiDAR plate | 1, 3 mm 6061, pattern of the LiDAR on hand | checked |
 
 ### Cut four axles and turn the motor ends to Ø12 mm
@@ -482,11 +427,11 @@ Print the cartridge in PETG. First print a short test piece with the bearing sea
 
 ### Print floor tiles, trays and mounts
 
-Print the four floor tiles and every tray and mount for the electronics in PETG: driver trays, driver covers, Pi 4 tray, Pico carrier, motion-sensor pad, regulator mounts, battery cradle, breaker bracket, fuse block and contactor mounts, current-sensor clip, antenna holder, buzzer mount and light channel. Set heat-set inserts at 245 °C with the McMaster press 8751N111, in straight holes 1 mm deeper than the insert. Set one insert in a scrap print first. Finished when every part from the CAD list is printed and each real board fits its holes.
+Print the four floor tiles and every tray and mount for the electronics in PETG: driver trays, driver covers, Pi 4 tray, Pico carrier, motion-sensor pad, regulator mounts, battery cradle, breaker bracket, fuse block and relay mounts and antenna holder. Set heat-set inserts at 245 °C with the McMaster press 8751N111, in straight holes 1 mm deeper than the insert. Set one insert in a scrap print first. Finished when every part from the CAD list is printed and each real board fits its holes.
 
 - **Why:** All prints are PLA or PETG. PETG gets soft at about 69 °C, so the tile under a driver is checked for heat in the bench test.
 - **Waits for:** The signed drawing (due 19 January 2027).
-- **Supplies:** 94459A120; 94459A768; 94459A140; 94459A170; 94459A737; 8751N111 press
+- **Supplies:** 94459A120; 94459A768; 94459A170; 94459A737; 8751N111 press
 - **In the CAD:** partly there
 - **At home:** no, it needs the lab or the parts
 
@@ -495,11 +440,11 @@ Print the four floor tiles and every tray and mount for the electronics in PETG:
 | Iron temperature for PETG | about 245 °C (225 °C for PLA) | checked |
 | Insert hole depth | insert length + 1 mm | worked out |
 
-### Print the two stop-button pods
+### Print the mount of the red button
 
-Print the pods in PETG with a 4 mm wall. Test the Ø22.3 hole with a spare button ring before printing both. The button must lock with the ring at 2.0 N·m and not turn.
+Print the pod in PETG with a 4 mm wall. Test the Ø22.3 hole with a spare button ring before printing it. The button must lock with the ring at 2.0 N·m and not turn.
 
-- **Waits for:** The buttons in hand.
+- **Waits for:** The button in hand.
 - **In the CAD:** not there yet
 - **At home:** no, it needs the lab or the parts
 
@@ -508,22 +453,9 @@ Print the pods in PETG with a 4 mm wall. Test the Ø22.3 hole with a spare butto
 | Panel hole | Ø22.3 +0.4/0 with a 3.2 mm notch | checked |
 | Wall | 4 mm | worked out |
 
-### Print the yellow skirt and cut the LiDAR slot
-
-Print the skirt panels in yellow PETG. Leave an open slot across the front 180° at the beam height of the LiDAR. Fix the panels with button heads into drop-in nuts. Put red and white or yellow hazard tape on the corners. Check that the breaker lever, the stop plug and the battery are reachable. Finished when the panels are on, the scan is free and the rear panel comes off for the battery.
-
-- **Waits for:** The LiDAR label and the signed drawing.
-- **Supplies:** yellow PETG 2 kg; 97654A262; 3136N405
-- **In the CAD:** not there yet
-- **At home:** no, it needs the lab or the parts
-
-| Size | Value | How sure |
-| --- | --- | --- |
-| Filament for the skirt, trays and covers | yellow PETG, about 2 kg | guess |
-
 ### Assemble the four wheel modules
 
-For each corner: press two bearings into the cartridge, bolt the cartridge to the bearing plate with four M5 bolts (washers on both faces, lock nuts), bolt the plate to the rails. Slide the hex axle through, fit the collars and the wheel. Bolt the motor plate to the rails and the motor to the plate with four M4 screws and Loctite 243. Fit the coupling hubs and line up the motor shaft with the axle using the slots. Turn the wheel by hand: it must run free.
+For each corner: press two bearings into the cartridge, bolt the cartridge to the bearing plate with four M5 bolts (washers on both faces, lock nuts), bolt the plate to the rails. Slide the hex axle through, fit the collars and the wheel. Bolt the motor plate to the rails and the motor to the plate with four M4 screws and Loctite 243. Fit the coupling hubs and line up the motor shaft with the axle with the slots or the shims. Turn the wheel by hand: it must run free.
 
 - **Waits for:** The test of the first coupling set.
 - **Supplies:** 91290A144; 91292A128 or 91292A129; 93475A240; 93625A200; Loctite 243
@@ -539,7 +471,7 @@ For each corner: press two bearings into the cartridge, bolt the cartridge to th
 
 ### Assemble the deck
 
-Bolt the deck plate to the top rails with button heads into drop-in nuts, outside the cargo zone. Bond the 2 mm mat to the plate. Fit the aluminum angle lips on the sides and rear only. Mark the 16 × 16 in cargo zone with tape, 50.8 mm behind the open front edge. Measure the mat surface above the floor and write it in the shared notes: the rover arm poses use it. Finished when the mat is at 217.9 mm and no screw head is inside the cargo zone.
+Bolt the deck plate to the top rails with button heads into drop-in nuts, outside the cargo zone. Bond the 2 mm mat to the plate. Fit the aluminum angle lips on the sides and rear only. Mark the 16 × 16 in cargo zone with tape, 50.8 mm behind the open front edge. Measure the mat surface above the floor and send it to Bhavya: the rover arm poses use it. Finished when the mat is at 217.9 mm and no screw head is inside the cargo zone.
 
 - **Waits for:** The signed drawing (due 19 January 2027).
 - **In the CAD:** there, but wrong
@@ -550,27 +482,9 @@ Bolt the deck plate to the top rails with button heads into drop-in nuts, outsid
 | Mat surface height | 217.9 mm | checked |
 | Cargo zone | 16 × 16 in, 50.8 mm behind the front edge | worked out |
 
-### Build the stop board
+### Mount the electronics, the red button and the LiDAR
 
-Solder these parts on a perfboard of about 50 × 70 mm: the PC817 loop sensor (output to GP18 of the Pico, 10 kΩ to 3.3 V); the AQV252G switch for ENABLE (GP19 through 270 Ω, 4.7 kΩ to ground); the ladder input (5 V through 1.0 kΩ to node A, then 20 kΩ to GP26 and 30 kΩ to ground); the bus divider (100 kΩ and 10 kΩ to GP27, with the 2.2 kΩ 1 W bleeder); and the battery divider (100 kΩ and 10 kΩ to GP28). The two 470 Ω resistors and the second 1.0 kΩ do not go here: they sit at the buttons. Finished when a meter shows no short between 5 V, 3.3 V, battery and ground, and each divider gives one eleventh of its input.
-
-- **Why:** This board lets the Pico tell a pressed button from a broken wire or a stuck contact.
-- **Waits for:** The interface board parts.
-- **Supplies:** 94459A140 × 4; resistors 1 %
-- **In the CAD:** not there yet
-- **At home:** no, it needs the lab or the parts
-
-| Size | Value | How sure |
-| --- | --- | --- |
-| Loop sense | 2.2 kΩ to the PC817 LED, 1N4148 reversed across it; output to GP18 with 10 kΩ to 3.3 V | worked out |
-| ENABLE drive | GP19, 270 Ω to the AQV252G LED, 4.7 kΩ from GP19 to ground | worked out |
-| Ladder | 5 V, 1.0 kΩ, node A, 20 kΩ to GP26, 30 kΩ to ground | worked out |
-| Bus sense | 1 A fuse, 100 kΩ to GP27, 10 kΩ to ground; 2.2 kΩ 1 W bleeder | worked out |
-| Battery sense | 100 kΩ and 10 kΩ to GP28: 2.3 V at 25.2 V | worked out |
-
-### Mount the electronics, the stop parts and the LiDAR
-
-Screw every part to its place on the floor tiles: two motor drivers, Pi 4 with fan, Pico, motion sensor, three regulators, two fuse blocks, contactor, stop board, breaker bracket and battery cradle with its strap. Fit the covers over the driver test buttons. Fit both red buttons in their pods and tighten the rings. Fit the LiDAR and level it with shims. Finished when nothing moves by hand, no metal touches the back of a board, the breaker lever can be reached from outside, and the pack slides in and out.
+Screw every part to its place on the floor tiles: two motor drivers, Pi 4 with fan, Pico, motion sensor, three regulators, two fuse blocks, relay, breaker bracket and battery cradle with its strap. Fit the covers over the driver test buttons. Fit the red button in its pod and tighten the ring. Fit the LiDAR and level it with shims. Finished when nothing moves by hand, no metal touches the back of a board, the breaker lever can be reached from outside, and the pack slides in and out.
 
 - **Why:** The wiring can start only when each part has its final place.
 - **Waits for:** The printed tiles and mounts, and the parts of the first order.
@@ -582,7 +496,7 @@ Screw every part to its place on the floor tiles: two motor drivers, Pi 4 with f
 | Size | Value | How sure |
 | --- | --- | --- |
 | Button ring | 2.0 N·m | checked |
-| Contactor mounting bolts | 2.3 N·m | checked |
+| Relay mounting bolts | 2.3 N·m | checked |
 | LiDAR level | within 1° | checked |
 | Air above each motor driver | at least 15 mm | guess |
 
@@ -590,7 +504,7 @@ Screw every part to its place on the floor tiles: two motor drivers, Pi 4 with f
 
 ### Main power path
 
-Wire the battery to the breaker, then the current sensor, then fuse block 1, then the contactor, then fuse block 2, with 10 AWG silicone wire. Use 1/4 in ring lugs on the breaker, M5 ring lugs on the contactor, and solder the wires to the pads of the INA228 board. Pack plus goes XT90, breaker, INA228 IN+, block 1 bus, contactor +A1; contactor -A2 goes to block 2 bus. Pack minus goes to the negative bus of block 1 and from there to block 2: this is the single ground point. Put the 10 A rectifier across the contactor: cathode on +A1, anode on -A2, leads at most 50 mm, at least 5 mm from the plate. Plug or unplug the battery only with the breaker open. Finished when a meter shows the right polarity at both fuse blocks and no short to the frame.
+Wire the battery to the breaker, then fuse block 1, then the relay, then fuse block 2, with 10 AWG silicone wire. Use 1/4 in ring lugs on the breaker and M5 ring lugs on the relay. Pack plus goes XT90, breaker, block 1 bus, relay +A1; relay -A2 goes to block 2 bus. Pack minus goes to the negative bus of block 1 and from there to block 2: this is the single ground point. Put the 10 A rectifier across the relay: cathode on +A1, anode on -A2, leads at most 50 mm, at least 5 mm from the plate. Plug or unplug the battery only with the breaker open. Finished when a meter shows the right polarity at both fuse blocks and no short to the frame.
 
 - **Why:** The motor drivers have no reverse-polarity protection. Check the polarity with a meter before the first connection.
 - **Supplies:** 10 AWG silicone; 1/4 in ring lugs × 2; M5 ring lugs × 2; ring lugs for the fuse block studs; XT90 plug
@@ -600,16 +514,16 @@ Wire the battery to the breaker, then the current sensor, then fuse block 1, the
 | Size | Value | How sure |
 | --- | --- | --- |
 | Wire | 10 AWG silicone, lead from the pack at most 0.3 m | checked |
-| Contactor terminals | M5 ring lugs at 3.4 to 4.5 N·m | checked |
+| Relay terminals | M5 ring lugs at 3.4 to 4.5 N·m | checked |
 | Regen rectifier | 10 A, at least 100 V, standard silicon (not a Schottky), leads at most 50 mm | worked out |
 | Bus limit of the motor drivers | 30 V absolute maximum (a full 6S pack is 25.2 V) | checked |
 | Breaker terminals | 1/4 in ring lugs | checked |
 
 ### Feeds and motor leads for the two motor drivers
 
-From fuse block 2 run a 14 AWG pair with a 25 A fuse to each MDD20A. Wire the left driver to the two left motors and the right driver to the two right motors, one channel per motor. Fit motor connectors (JST VH 3.96 2-pin) or solder 16 AWG leads: the plug is not checked against a 24.5 A stall. Finished when each motor is on its own channel and a pull on each wire does not loosen it.
+From fuse block 2 run a 14 AWG pair with a 25 A fuse to each MDD20A. Wire the left driver to the two left motors and the right driver to the two right motors, one channel per motor. The motor plug must survive 24.5 A for a moment and is the same on the rover. Ayush and Kyle pick it. Solder a 0.1 µF capacitor across each motor. Finished when each motor is on its own channel and a pull on each wire does not loosen it.
 
-- **Supplies:** 14 AWG; ATO fuse 25 A × 2; JST VHR-2N with SVH crimps × 4
+- **Supplies:** 14 AWG; ATO fuse 25 A × 2; motor plug × 4; 0.1 µF capacitor × 4
 - **In the CAD:** not there yet
 - **At home:** no, it needs the lab or the parts
 - **Parts:** [Cytron MDD20A motor driver](parts.md#cytron-mdd20a-motor-driver), [E-S Motor 42PG-775 planetary gear motor with encoder](parts.md#e-s-motor-42pg-775-planetary-gear-motor-with-encoder)
@@ -618,11 +532,11 @@ From fuse block 2 run a 14 AWG pair with a 25 A fuse to each MDD20A. Wire the le
 | --- | --- | --- |
 | Feed | 14 AWG pair, 25 A ATO fuse, screw terminals | worked out |
 | Motor stall current | 24.5 A | checked |
-| Motor power plug | JST VH 3.96, 2-pin | checked |
+| Plug that comes on the motor | JST VH 3.96, 2-pin | checked |
 
 ### Feeds for the three regulators
 
-From fuse block 1 run 18 AWG wires, each with a 5 A fuse, to the D36V50F12 (contactor coil only), to D24V50F5 number 1 (Pi 4 and Pico) and to D24V50F5 number 2 (lights and buzzer). The Pi 4 gets 5 V from number 1 through the short USB-C pigtail. Feed the Pico VSYS pin with the 5 V of number 1 through a Schottky diode, so that the Pico lives when the Pi dies; the board has one from USB already, so neither feeds the other. Finished when each output reads its voltage (12 V or 5 V) with nothing connected.
+From fuse block 1 run 18 AWG wires, each with a 5 A fuse, to the D36V50F12 (relay coil only), to D24V50F5 number 1 (Pi 4 and Pico) and to D24V50F5 number 2 (the LiDAR, which the Pi 4 cannot feed). The Pi 4 gets 5 V from number 1 through the short USB-C pigtail. Feed the Pico VSYS pin with the 5 V of number 1 through a Schottky diode, so that the Pico lives when the Pi dies; the board has one from USB already, so neither feeds the other. Finished when each output reads its voltage (12 V or 5 V) with nothing connected.
 
 - **Supplies:** 18 AWG; ATO fuse 5 A × 3; Schottky diode
 - **In the CAD:** not there yet
@@ -635,11 +549,11 @@ From fuse block 1 run 18 AWG wires, each with a 5 A fuse, to the D36V50F12 (cont
 | Pi 4 supply | 5.1 V at 3 A (the 5 V regulator gives 5 V ±4 %): keep leads short and thick | checked |
 | Regulator limits | D24V50F5: 6 to 38 V in, 5 A; D36V50F12: 13.3 to 50 V in, 4.5 A | [checked](https://www.pololu.com/product/2851) |
 
-### Stop coil loop
+### Red button and relay
 
-Wire the 12 V loop in this order: D36V50F12 output, 1 A inline fuse, button A contact NC1, a rear cross-cable, button B contact NC1, the XT30 stop plug (with its jumper), node X, the contactor coil (non-polar, supplied 22 AWG lead), the AQV252G output to ground. Solder the P6KE18CA across the coil leads at the contactor, leads at most 30 mm. Use 20 AWG. Pressing either button opens the loop and the contactor in about 10 ms. Finished when pressing either button, or pulling the stop plug, opens the loop on a meter.
+Wire the 12 V loop in this order: D36V50F12 output, 1 A inline fuse, the button's contact 1, the relay coil (non-polar, supplied 22 AWG lead), ground. Solder the P6KE18CA across the coil leads at the relay, leads at most 30 mm. Use 20 AWG. Wire contact 2 of the button to the wheel controller: it joins GP18 to ground while the button is out, and a 2.2 kΩ resistor pulls GP18 up to 3.3 V. High then means pressed or wire broken. Pressing the button opens the loop and the relay in about 10 ms. Finished when a meter shows three things. Pressing the button opens the loop and GP18 reads high. Cutting a loop wire opens the relay. Cutting a contact 2 wire makes GP18 read high.
 
-- **Supplies:** 20 AWG; inline blade fuse holder 1 A; XT30 pair
+- **Supplies:** 20 AWG; P6KE18CA; inline blade fuse holder 1 A; 2.2 kΩ resistor
 - **In the CAD:** not there yet
 - **At home:** no, it needs the lab or the parts
 
@@ -647,35 +561,8 @@ Wire the 12 V loop in this order: D36V50F12 output, 1 A inline fuse, button A co
 | --- | --- | --- |
 | Loop wire | 20 AWG; 1 A inline blade fuse | worked out |
 | Coil absorber | bidirectional P6KE18CA across the coil, leads at most 30 mm | worked out |
-| Contactor opening time | within 10 ms | checked |
-
-### Stop ladder to the two buttons
-
-Run a separate 24 AWG twisted pair from the stop board to the NC2 contacts of the two buttons: 5 V, 1.0 kΩ, node A, button A NC2 with a 470 Ω resistor across it, the cross-cable, button B NC2 with a 1.0 kΩ across it, a 470 Ω resistor at button B, then back to ground. The resistors sit at the buttons, so a short between the two cores reads 0 V and not "released". Keep it apart from the 24 V wires. Finished when node A reads the four levels in the sizes.
-
-- **Supplies:** 24 AWG twisted pair; resistors 470 Ω × 2, 1.0 kΩ × 2
-- **In the CAD:** not there yet
-- **At home:** no, it needs the lab or the parts
-
-| Size | Value | How sure |
-| --- | --- | --- |
-| Cable | 24 AWG twisted pair, its own cable | worked out |
-| Expected levels at node A, before the 20 kΩ and 30 kΩ divider (the Pico pin sees 0.6 times these) | released 1.60 V; button A 2.42 V; button B 2.98 V; both 3.30 V | worked out |
-| Current in a closed contact | 2.0 to 3.4 mA (the button needs 1 mA at least) | worked out |
-
-### Bus and battery sense lines
-
-Wire a 22 AWG line from circuit 3 of block 2 (1 A fuse) to the bus divider on the stop board: 100 kΩ to GP27, 10 kΩ to ground, plus the 2.2 kΩ 1 W bleeder to ground. Wire a 22 AWG line from circuit 4 of block 1 (1 A fuse) to the battery divider for GP28. Finished when GP27 and GP28 read one eleventh of the voltage on their line.
-
-- **Why:** Bus sense lets the Pico see a welded contactor: the bus stays at battery voltage after a stop.
-- **In the CAD:** not there yet
-- **At home:** no, it needs the lab or the parts
-
-| Size | Value | How sure |
-| --- | --- | --- |
-| Bus line | 22 AWG, 1 A ATO fuse | worked out |
-| Battery line | 22 AWG, 1 A ATO fuse | worked out |
-| Pico ADC pins | GP27 bus, GP28 battery, GP26 ladder | worked out |
+| Relay opening time | within 10 ms | checked |
+| Contact 2 | GP18 to ground, 2.2 kΩ up to 3.3 V, high means pressed or wire broken | worked out |
 
 ### Encoder cables
 
@@ -695,7 +582,7 @@ Make four shielded cables from each motor encoder (JST XH 2.54, 4-pin: ground, A
 
 ### PWM and direction lines with pull-downs
 
-Wire the Pico to the two MDD20As: PWM and DIR on GP8/9, GP12/13, GP14/15 and GP16/17, each under 150 mm. Solder a 4.7 kΩ resistor from every PWM pin to ground at the driver. The left driver takes the front-left and rear-left wheels, the right driver the other two. A loose or unpowered PWM wire then means brake. Finished when each PWM input reads about 4.7 kΩ to ground with the Pico unplugged.
+Wire the Pico to the two MDD20As: PWM and DIR on GP8/9, GP12/13, GP14/15 and GP16/17, each under 150 mm. Solder a 4.7 kΩ resistor from every PWM pin to ground at the driver. The left driver takes the front-left and rear-left wheels, the right driver the other two. Run one signal ground wire from the Pico to each driver. A loose or unpowered PWM wire then means brake. Finished when each PWM input reads about 4.7 kΩ to ground with the Pico unplugged.
 
 - **Why:** A floating PWM pin near 2.2 V reads high and runs the motor.
 - **In the CAD:** not there yet
@@ -708,9 +595,9 @@ Wire the Pico to the two MDD20As: PWM and DIR on GP8/9, GP12/13, GP14/15 and GP1
 | Pull-down | 4.7 kΩ on each of the 4 PWM inputs | worked out |
 | PWM frequency | 20 kHz | checked |
 
-### USB and I2C connections
+### USB, LiDAR and motion sensor
 
-Connect the Pico to the Pi 4 with the short micro-B cable (strain relief). Plug the LiDAR into a Pi 4 USB port and the Wi-Fi adapter on its USB 3 extension. Wire the BNO085 to the Pico I2C pins GP4 and GP5 with the STEMMA QT socket cable, and the Matek INA228 on the same I2C bus with its JST-GH plug (power 4 to 9 V, so use the 5 V rail; check its pull-up voltage with a meter before you connect it to the 3.3 V Pico). Finished when the Pi lists the Pico, the LiDAR and the adapter, and the Pico finds both I2C boards.
+Connect the Pico to the Pi 4 with the short micro-B cable (strain relief). Plug the LiDAR into a Pi 4 USB port through its USB adapter, and feed its 5 V from regulator 2, not from the Pi. Plug the Wi-Fi adapter into its USB 3 extension. Wire the BNO085 to the Pico I2C pins GP4 and GP5 with the STEMMA QT socket cable. Finished when the Pi lists the Pico, the LiDAR and the adapter, and the Pico finds the motion sensor.
 
 - **In the CAD:** not there yet
 - **At home:** no, it needs the lab or the parts
@@ -719,26 +606,14 @@ Connect the Pico to the Pi 4 with the short micro-B cable (strain relief). Plug 
 | Size | Value | How sure |
 | --- | --- | --- |
 | I2C pins | GP4 (SDA) and GP5 (SCL) | worked out |
-| INA228 supply | 4 to 9 V; I2C address 0x45 by default | checked |
-
-### Light band and buzzer
-
-Wire the WS2812B band and the buzzer to the 5 V output of regulator number 2 (its 5 A fuse is on the input side, in fuse block 1). The buzzer is switched by a small transistor. GP0, GP1 and GP22 are the Pico pins that no other wire uses: take one for the band data and one for the buzzer, and write them in the pin table. Do not use GP23. Finished when the band shows each color and the buzzer is silent at power-up.
-
-- **In the CAD:** not there yet
-- **At home:** no, it needs the lab or the parts
-
-| Size | Value | How sure |
-| --- | --- | --- |
-| Light count | about 84 LEDs | guess |
-| Current at full white | about 5 A, the whole rating of regulator number 2 | guess |
-| Free Pico pins | GP0, GP1, GP22 (left over after the pin table) | worked out |
+| LiDAR at start | 0.8 A at 5 V, from regulator 2 | checked |
+| USB ports of the Pi 4 | 1.2 A together | checked |
 
 ## Firmware and software on the robot
 
 ### Wheel firmware for the Pico 2: fork and build
 
-Fork linorobot2_hardware (branch jazzy) and set up the pico2 build with PlatformIO. Remove its steering maths, because the Pi does that: the firmware takes four wheel speeds and nothing else. Serve three topics over micro-ROS with best-effort delivery on both ends: _motors/cmd (four wheel speeds, rad/s), _motors/feedback (wheel position, speed, duty) and _imu/data. Core 1 runs the 100 Hz wheel loop (encoders in PIO, PID, checks, PWM at 20 kHz). Core 0 runs micro-ROS and re-syncs its clock with the Pi on a timer. Take the safety rules from Husarion rosbot-firmware (Apache-2.0) as the pattern. Pin one commit of the fork and of the micro-ROS library. Record the licenses (arduino-pico LGPL-2.1, rp2040-encoder-library LGPL-3.0). Finished when the pico2 build runs without errors and the pin table and licenses are in the README.
+Fork linorobot2_hardware (branch jazzy) and set up the pico2 build with PlatformIO. Remove its steering maths, because the Pi does that: the firmware takes four wheel speeds and nothing else. Use micro-ROS with best-effort delivery on both ends. Messages in: _motors/cmd (four wheel speeds, rad/s) and the re-arm. Messages out: _motors/feedback (wheel position, speed, duty), _imu/data, the base state and the stop state. Core 1 runs the 100 Hz wheel loop (encoders in PIO, PID, checks, PWM at 20 kHz). Core 0 runs micro-ROS and re-syncs its clock with the Pi on a timer. Take the safety rules from Husarion rosbot-firmware (Apache-2.0) as the pattern. Pin one commit of the fork and of the micro-ROS library. Record the licenses (arduino-pico LGPL-2.1, rp2040-encoder-library LGPL-3.0). Finished when the pico2 build runs without errors and the pin table and licenses are in the README.
 
 - **Why:** The default pins of linorobot2 collide with the encoder and I2C pins, and GP23 must not be used.
 - **Waits for:** A Pico 2 board (marking A3 or A4).
@@ -750,12 +625,12 @@ Fork linorobot2_hardware (branch jazzy) and set up the pico2 build with Platform
 | PWM | 20 kHz (wrap 7499 at 150 MHz) | worked out |
 | Encoder pins | GP2/3, GP6/7, GP10/11, GP20/21 | worked out |
 | Motor pins | PWM/DIR GP8/9, GP12/13, GP14/15, GP16/17 | worked out |
-| Other pins | I2C GP4/5; loop opto GP18; ENABLE GP19; ladder GP26; bus GP27; battery GP28 | worked out |
+| Other pins | I2C GP4/5; red button GP18 (high means pressed or wire broken) | worked out |
 | Topics published | wheel feedback at 100 Hz; motion sensor, base state and stop state at 50 Hz | guess |
 
 ### Wheel firmware: safety rules
 
-Write these rules into the firmware. At boot and after every reset all motor signals go low before anything else; the state is DISARMED. No command for 0.2 s: brake and latch. A 0.25 s hardware watchdog is fed only while the wheel loop is under 50 ms old and the USB loop under 500 ms. Wheel speed clamp 4.97 rad/s. Power rises from zero to full in at least 0.5 s and can drop at once. Stall (power 0.6 or more with under 0.3 rad/s for 0.5 s), wrong direction (power 0.5 or more while turning 0.6 rad/s the other way for 0.1 s) and overspeed (over 6.5 rad/s for 0.2 s) each brake and latch with a cause. When GP18 goes high (loop open) set all PWM to zero in the same loop pass. If the mule is stopped but still moves, switch ENABLE off so that the contactor opens. If the motor side falls more than 3 V below the battery while armed, disarm. If the motor side does not come up after re-arm, report that the contactor did not close. Braking power is capped at 0.3. Release, link return and reboot never re-arm. Battery under 21.0 V warns, under 19.8 V for 2 s brakes and latches. Re-arm follows the checks in the sizes. Finished when each rule has a test that runs on a laptop or on a bare Pico, and all pass.
+Write these rules into the firmware. At boot and after every reset all motor signals go low before anything else; the state is DISARMED. No command for 0.2 s: brake and latch. A 0.25 s hardware watchdog is fed only while the wheel loop is under 50 ms old and the USB loop under 500 ms. Wheel speed clamp 4.97 rad/s. Power rises from zero to full in at least 0.5 s and can drop at once. Stall (power 0.6 or more with under 0.3 rad/s for 0.5 s), wrong direction (power 0.5 or more while turning 0.6 rad/s the other way for 0.1 s) and overspeed (over 6.5 rad/s for 0.2 s) each brake and latch with a cause. When GP18 goes high (button pressed or wire broken) set all PWM to zero in the same loop pass. Braking power is capped at 0.3. Release, link return and reboot never re-arm. Re-arm follows the checks in the sizes. Finished when each rule has a test that runs on a laptop or on a bare Pico, and all pass.
 
 - **Why:** A dead Pi or a lost USB cable must still stop the wheels within 0.2 s.
 - **At home:** yes, a laptop is enough
@@ -767,10 +642,7 @@ Write these rules into the firmware. At boot and after every reset all motor sig
 | Stall trip | power 0.6 or more with under 0.3 rad/s for 0.5 s | guess |
 | Wrong-direction trip | power 0.5 or more with 0.6 rad/s the other way for 0.1 s | guess |
 | Overspeed trip | over 1.3 × the clamp (6.5 rad/s) for 0.2 s | guess |
-| Re-arm is accepted only when | GP18 low for 0.5 s; ladder in the released band; bus below battery - 3 V; wheels under 0.05 rad/s; commands zero; then the bus must reach battery - 1.5 V within 100 ms | worked out |
-| Contactor weld | ENABLE low and bus above battery - 1 V for 2 s: report a weld fault | worked out |
-| Sense faults | ladder node at 0 V: short; near 5 V: open; stuck contact or open loop if the loop and ladder disagree for over 50 ms | worked out |
-| "Stopped but still moves" means | over 0.02 m/s for 0.2 s | guess |
+| Re-arm is accepted only when | GP18 low for 0.5 s; wheels under 0.05 rad/s; commands zero; a person switches the wheels on again in the app | worked out |
 | Braking power cap | 0.3 of full power | guess |
 
 ### Motion sensor driver
@@ -785,21 +657,9 @@ Read the BNO085 over I2C on the Pico and publish _imu/data at 50 Hz (set bno085U
 | Rate | 50 Hz | checked |
 | Drift of the heading | about 0.5° a minute (about 5° over 10 minutes) | checked |
 
-### Light band and buzzer code
-
-Drive the WS2812B band from the Pico with the pico-examples ws2812 PIO program, and the buzzer through its transistor. Show the state: green armed, amber waiting for re-arm, red stopped, blinking blue link lost, and a chirp before the first move. Cap the brightness so that the band never draws more than the 5 A of its regulator. Record the license of the code you copy. Finished when the code builds for the Pico 2 and each state has its color; the real band is tested later.
-
-- **Why:** The light shows what the mule is doing to a person standing near it.
-- **At home:** yes, a laptop is enough
-
-| Size | Value | How sure |
-| --- | --- | --- |
-| Light count | about 84, about 5.0 A at full white | guess |
-| Light source | pico-examples ws2812 (BSD-3-Clause) | checked |
-
 ### Set up the Raspberry Pi 4
 
-Flash Ubuntu 24.04 Server on the card. Install ROS 2 Jazzy, and set rmw_fastrtps_cpp (Fast DDS), the fixed address 10.42.0.12, the host name mule-01 and ROS_DOMAIN_ID 12. Turn the onboard radio off with dtoverlay=disable-wifi, turn power saving off for the USB adapter, lock it to the one Hive access point and set the regulatory domain to US. Install chrony so the clock follows the Hive desktop, with maxdelay 0.04. Fit the heatsink and fan. Nothing from Hive goes on this computer. Finished when the Pi starts without a screen, a laptop on the same network sees its topics, and the clock offset is under 20 ms.
+Flash Ubuntu 24.04 Server on the card. Install ROS 2 Jazzy, and set rmw_fastrtps_cpp (Fast DDS), the fixed address 10.42.0.12, the host name mule-01 and ROS_DOMAIN_ID 12. Turn the onboard radio off with dtoverlay=disable-wifi, turn power saving off for the USB adapter, lock it to the one Hive access point and set the regulatory domain to US. Install chrony so the clock follows the Hive desktop, with maxdelay 0.04. Fit the heatsink and fan. Use an Ethernet cable for the first setup. Nothing from Hive goes on this computer. Finished when the Pi starts without a screen, a laptop on the same network sees its topics, and the clock offset is under 20 ms.
 
 - **Waits for:** The Wi-Fi adapter (after the university's yes) for the radio part.
 - **At home:** no, it needs the lab or the parts
@@ -864,7 +724,7 @@ Read the model off the LiDAR label. Install rplidar_ros 2.1.0 from apt for an A1
 | Size | Value | How sure |
 | --- | --- | --- |
 | Scan rate | 10 Hz | worked out |
-| C1 supply | 5 V, 230 mA running, 800 mA at start | checked |
+| C1 supply | 5 V from regulator 2, 230 mA running, 800 mA at start; data over a USB adapter | checked |
 | C1 closest range | 0.05 m (an A1M8 starts at 0.15 m, an A2M12 at 0.2 m, so they lose the rover too early when it docks) | checked |
 | Scan time stamp error with a C1 | up to one turn, 100 ms (4 cm at 0.4 m/s); accepted in version 1 | worked out |
 
@@ -882,7 +742,7 @@ Start from the ROSbot robot_localization config: forward and sideways speed and 
 
 ### Topics and sensor health that the mule publishes
 
-Make the launch file publish everything Hive reads, all under /mule_01: scan, diff_drive_controller/odom, odometry/filtered, the transforms, the robot description, the wheel states, the motion sensor, hardware/e_stop (true while a stop is latched), base/state (with the cause and the button), collision_monitor_state and battery/battery_status. Report the health of every sensor on /diagnostics. Send sensor data best effort, stamped when it was measured. Finished when a second computer receives every topic at its rate for 10 minutes, under 2 Mbit/s in total.
+Make the launch file publish everything Hive reads, all under /mule_01: scan, diff_drive_controller/odom, odometry/filtered, the transforms, the robot description, the wheel states, the motion sensor, hardware/e_stop (true while a stop is latched), base/state (with the cause) and collision_monitor_state. Report the health of every sensor on /diagnostics. Send sensor data best effort, stamped when it was measured. Finished when a second computer receives every topic at its rate for 10 minutes, under 2 Mbit/s in total.
 
 - **Why:** Hive installs nothing on the robot. It sees only what the mule publishes.
 - **Waits for:** The command chain; test it in the twin first.
@@ -910,7 +770,7 @@ Make the Gazebo twin run the same launch file as the real mule, with only the ha
 
 ### Real materials and mass in the CAD
 
-Open the mule CAD and give every body its real material: 6063 aluminum for the rails, 6061 for the plates, PETG for the printed parts, PLA for covers, TPU for the mat. Then read the total mass and the center of mass from Fusion and write both in the shared notes. Compare them with the old spec of 26 lb empty and 41 lb loaded. Finished when no body reads "Steel" by mistake and both numbers are in the notes.
+Open the mule CAD and give every body its real material: 6063 aluminum for the rails, 6061 for the plates, PETG for the printed parts, PLA for covers, TPU for the mat. Then read the total mass and the center of mass from Fusion and send both to Bhavya. Compare them with the old spec of 26 lb empty and 41 lb loaded. Finished when no body reads "Steel" by mistake and both numbers are in the notes.
 
 - **Why:** The program cannot tell mass or balance while every body is steel. The tip check and the motor torque check both start here.
 - **In the CAD:** there, but wrong
@@ -923,7 +783,7 @@ Open the mule CAD and give every body its real material: 6063 aluminum for the r
 
 ### Tip check with 15 lb at the front edge
 
-Put 15 lb (6.8 kg) at the front edge of the deck, on paper or in the CAD. Work out the moments about the front axle line: the empty mule holds it down, the load tips it forward. Ratio = (mule weight × its distance behind the axle) ÷ (load × its distance ahead of the axle). Use the real mass and center of mass. Then add the braking moment (total mass × braking rate × height of the center of mass) to the tipping side. Repeat with the box in the cargo zone. Finished when you have the ratios on one page; every ratio must be above 1, and the shared notes show the lowest.
+Put 15 lb (6.8 kg) at the front edge of the deck, on paper or in the CAD. Work out the moments about the front axle line: the empty mule holds it down, the load tips it forward. Ratio = (mule weight × its distance behind the axle) ÷ (load × its distance ahead of the axle). Use the real mass and center of mass. Then add the braking moment (total mass × braking rate × height of the center of mass) to the tipping side. Repeat with the box in the cargo zone. Finished when you have the ratios on one page; every ratio must be above 1. Send Bhavya the lowest.
 
 - **Why:** The front edge is open and the load is far forward, so the tip margin is the one balance number that matters.
 - **Waits for:** The real mass from the materials job.
@@ -970,7 +830,7 @@ Read in Fusion whether the deck plate rests on the top rails or sits between the
 
 ### Pick the cheaper wheel and set the axle height
 
-Find a wheel with a 1/2 in hex bore, about 7.6 in across, cheaper than the AndyMark am-3936. Read its width and load rating on the seller page. The loaded mule weighs 41 lb, so each wheel carries 10.25 lb, or 20.5 lb with a safety factor of 2: the rating must be at least 20.5 lb. Work out the axle height from the real radius and the distance the bearing seats move. Check the clearances in the sizes. Finished when the shared notes hold one wheel with its link, price, width, rating and axle height.
+Find a wheel with a 1/2 in hex bore, about 7.6 in across, cheaper than the AndyMark am-3936. Read its width and load rating on the seller page. The loaded mule weighs 41 lb, so each wheel carries 10.25 lb, or 20.5 lb with a safety factor of 2: the rating must be at least 20.5 lb. Work out the axle height from the real radius and the distance the bearing seats move. Check the clearances in the sizes. Finished when Bhavya has one wheel from you, with its link, width, rating and axle height.
 
 - **Why:** The deck must stay at 217.9 mm and the LiDAR plane at about 109 mm whatever wheel is bought.
 - **In the CAD:** there, but wrong
@@ -986,7 +846,7 @@ Find a wheel with a 1/2 in hex bore, about 7.6 in across, cheaper than the AndyM
 
 ### Room for the motors and couplings on each axle line
 
-On each axle line there is a left and a right motor. Check in the CAD that the two motors (Ø42 mm × 135.5 mm each) and the two couplings fit between the bearing cartridges without touching each other, the battery or the electronics. Leave room for the coupling and its key window, about 45 mm between the inner bearing and the motor face (a guess; take the real number from the coupling you pick). Finished when the shared notes hold the free length on each axle line and a picture.
+On each axle line there is a left and a right motor. Check in the CAD that the two motors (Ø42 mm × 135.5 mm each) and the two couplings fit between the bearing cartridges without touching each other, the battery or the electronics. Leave room for the coupling and its key window, about 45 mm between the inner bearing and the motor face (a guess; take the real number from the coupling you pick). Finished when Bhavya has the free length on each axle line and a picture.
 
 - **Why:** The CAD today has four shaft clashes because it has no coupling at all.
 - **In the CAD:** there, but wrong
@@ -1015,12 +875,12 @@ Check three things in the CAD with the LiDAR model on hand. First, the beam plan
 | Beam plane with a C1 | about 109 mm (79.4 mm + 29.8 mm) with the mounting face at 79.4 mm; about 112 mm if a 3 mm plate lies on top | worked out |
 | Beam plane with an A1M8 | about 121 mm | worked out |
 | Width of a C1 | 55.6 mm | worked out |
-| Space between the left and right motors on one axle | about 2.8 in (71 mm) | worked out |
+| Space between the left and right motors on one axle | about 2.8 in (71 mm): a C1 fits, an A2M12 (76 mm) does not | worked out |
 | Level of the LiDAR | within 1° | checked |
 
 ### Handoff reach with the rover
 
-Put the rover next to the front edge of the mule in the CAD, with its left side 70 mm from the deck edge. Repeat at 50 and 95 mm. At each gap check two things: the gripper can place the 127 mm box in the cargo zone over the open edge, and the rover keeps 50 mm from every part of the mule. The front wheels stand 25 mm past the deck edge, so at a gap of 70 mm a wheel is only 45 mm from the rover. Finished with a table of the three gaps, the arm reach and the smallest distance, and the gap you propose.
+Put the rover next to the front edge of the mule in the CAD, 70 mm from the deck edge. Repeat at 50 and 95 mm. At each gap check two things: the gripper can place the 127 mm box in the cargo zone over the open edge, and the rover keeps 50 mm from every part of the mule. The front wheels stand 25 mm past the deck edge, so at a gap of 70 mm a wheel is only 45 mm from the rover. Finished with a table of the three gaps, the arm reach and the smallest distance, and the gap you propose.
 
 - **Why:** If the arm cannot reach, the mission stops at the handoff, so the check is done before the deck is cut.
 - **In the CAD:** not there yet
@@ -1028,7 +888,7 @@ Put the rover next to the front edge of the mule in the CAD, with its left side 
 
 | Size | Value | How sure |
 | --- | --- | --- |
-| Arm reach needed at gaps of 50, 70 and 95 mm, from the shoulder J2 to the wrist flange | 371, 389 and 411 mm (limit 411 mm, so 95 mm is the widest gap) | worked out |
+| Arm reach needed at gaps of 50, 70 and 95 mm (the box center is 360 to 420 mm in front of the arm's base; John and Alex confirm for the SO-ARM-102) | 371, 389 and 411 mm (limit 411 mm, so 95 mm is the widest gap) | worked out |
 | Rover footprint to the mule | at least 0.05 m | guess |
 | Near edge of the cargo zone, and where the box sits in it | 50.8 mm behind the front edge; box 15 mm inside the zone | worked out |
 | Front wheels past the deck edge | 25 mm | checked |
@@ -1036,7 +896,7 @@ Put the rover next to the front edge of the mule in the CAD, with its left side 
 
 ### Top view against the rover
 
-Draw the mule and rover outlines from above, on one sheet. Use the new rover, about 0.55 m wide, not its old CAD. The drone looks down at the robots, so the outlines must differ clearly. Check that the open front and the two red buttons at the rear let a person (and the drone) tell front from back. Finished with one picture and the two differences in millimeters.
+Draw the mule and rover outlines from above, on one sheet. Use the new rover, not its old CAD: the frame is about 0.55 m wide and the track about 610 mm. The drone looks down at the robots, so the outlines must differ clearly. Check that the open front and the red button let a person (and the drone) tell front from back. Finished with one picture and the two differences in millimeters.
 
 - **Why:** The mule is the same from front and back in the CAD today.
 - **In the CAD:** not there yet
@@ -1047,9 +907,9 @@ Draw the mule and rover outlines from above, on one sheet. Use the new rover, ab
 | Outlines should differ by more than | about 15 cm on both axes | guess |
 | Mule outline from above (CAD) against the rover (CAD) | 686 × 559 mm against about 550 × 360 mm: 136 mm and 199 mm apart, so one side misses the 15 cm wish | worked out |
 
-### Wiring plan, wire sizes and fuse rule
+### Wiring plan, wire sizes and fuses
 
-Draw one wiring diagram of the whole mule from the 25 wires in the stop-chain list. Mark the wire size and the fuse on each line. Check the rule: a fuse must never be bigger than the wire can carry. Keep the PWM wires from the Pico to the drivers under 150 mm and the stop board within 150 mm of the motor drivers. Finished when every line has its two ends, wire size, fuse and plug.
+Draw one wiring diagram of the whole mule from the wire list. Mark the wire size and the fuse on each line. Check the rule: a fuse must never be bigger than the wire can carry. Keep the PWM wires from the Pico to the drivers under 150 mm. Finished when every line has its two ends, wire size, fuse and plug.
 
 - **Why:** The motor drivers have no reverse-polarity protection and break above 30 V, so a wiring mistake costs a part.
 - **In the CAD:** not there yet
@@ -1058,16 +918,15 @@ Draw one wiring diagram of the whole mule from the 25 wires in the stop-chain li
 
 | Size | Value | How sure |
 | --- | --- | --- |
-| Main path (battery, breaker, shunt, block 1, contactor, block 2) | 10 AWG, 50 A breaker | checked |
+| Main path (battery, breaker, block 1, relay, block 2) | 10 AWG, 50 A breaker | checked |
 | Each motor driver feed | 14 AWG pair with a 25 A ATO fuse | worked out |
 | Each regulator feed | 18 AWG with a 5 A ATO fuse | worked out |
 | Coil loop wire | 20 AWG with a 1 A inline blade fuse | worked out |
-| Sense lines (bus and battery) | 22 AWG with a 1 A ATO fuse | worked out |
 | PWM wires, Pico to driver | under 150 mm | worked out |
 
 ### USB current budget on the Pi 4
 
-List what is plugged into the USB ports of the Pi 4 (Wi-Fi adapter, LiDAR, Pico) and add up the current. All ports share one limit of 1.2 A. The adapter at its most (0.54 A) and a C1 at start (0.80 A) already make 1.34 A, before the Pico. While the C1 runs, they make 0.77 A. Look up the Pico and the model on the LiDAR label. Finished with a table for "start" and "running", and a proposal if the start goes over, for example powering the LiDAR from the 5 V regulator or starting it before the radio.
+List what is plugged into the USB ports of the Pi 4 (Wi-Fi adapter, Pico, the LiDAR's USB adapter) and add up the current. All ports share one limit of 1.2 A. The adapter at its most (0.54 A) and a C1 at start (0.80 A) would already make 1.34 A, before the Pico. That is why the LiDAR gets its 5 V from regulator 2 and only its data goes over USB. Finished with a table for "start" and "running" that shows the ports stay under 1.2 A.
 
 - **Why:** Over the limit the supply can drop, and the mule can lose its radio or its LiDAR.
 - **At home:** yes, a laptop is enough
@@ -1082,7 +941,7 @@ List what is plugged into the USB ports of the Pi 4 (Wi-Fi adapter, LiDAR, Pico)
 
 ### Coupling data: ask for the holding torque
 
-Ask the seller of the cheaper jaw coupling, and Ruland for the reference coupling, for the holding torque of the 8 mm hub and the 12 mm hub, and the torque rating of the spider. Write the answers in the shared notes. An 8 mm bore is not a catalog size in the Ruland 41 range, so ask for a D-bore or keyway. Finished when the answers, or "no data", are in the shared notes for both couplings.
+Ask the seller of the cheaper jaw coupling, and Ruland for the reference coupling, for the holding torque of the 8 mm hub and the 12 mm hub, and the torque rating of the spider. Send the answers to Bhavya on Discord. An 8 mm bore is not a catalog size in the Ruland 41 range, so ask for a D-bore or keyway. Finished when Bhavya has the answers, or "no data", for both couplings.
 
 - **Why:** A clamp hub on a small bore can slip below the spider rating.
 - **In the CAD:** not there yet
@@ -1096,7 +955,7 @@ Ask the seller of the cheaper jaw coupling, and Ruland for the reference couplin
 
 ### Count the insert holes in the finished CAD
 
-When the drawing is final, count the holes for heat-set inserts by size (M2, M2.5, M3, M4, 1/4-20) and the through-bolts, and send the counts to the supplies page. The parts list gives 15 M2, 12 M2.5 and about 30 M3; the CAD has none yet.
+When the drawing is final, count the holes for heat-set inserts by size (M2, M2.5, M3, M4, 1/4-20) and the through-bolts, and send the counts to the supplies page. The parts list gives 15 M2 and 12 M2.5; the CAD has none yet.
 
 - **Why:** The inserts for all three robots come in one order, so a missing hole shows up too late.
 - **Waits for:** The signed drawing.
@@ -1107,7 +966,7 @@ When the drawing is final, count the holes for heat-set inserts by size (M2, M2.
 | --- | --- | --- |
 | M2 (94459A120) | 15: Pico 4, motion sensor 4, 12 V regulator 3, two 5 V regulators 2 each | worked out |
 | M2.5 (94459A768) | 12: two motor drivers and the Pi 4, 4 each | worked out |
-| M3 (94459A140) | about 30: stop board 4, light channel about 24, buzzer 2 | guess |
+| M3 (94459A140) | none counted yet | guess |
 | 1/4-20 (94459A737) | 2, for the breaker | checked |
 | M4 for the fuse blocks (94459A170) | count on the block you buy | measure it |
 
@@ -1127,9 +986,9 @@ Before the battery goes in, power the mule from the borrowed bench supply set be
 
 ### Read the labels on the Pi 4 and the LiDAR
 
-Read and photograph two labels: the memory size of the Raspberry Pi 4 and the exact model of the Slamtec RPLIDAR. Write both in the shared notes. The LiDAR model sets the hole pattern, the beam height and the driver. Finished when both are written down and the matching hole pattern is ticked in the LiDAR mount job.
+Read and photograph two labels: the memory size of the Raspberry Pi 4 and the exact model of the Slamtec RPLIDAR. Send both to Bhavya. The LiDAR model sets the hole pattern, the beam height and the driver. Finished when both are written down and the matching hole pattern is ticked in the LiDAR mount job.
 
-- **Why:** The LiDAR plate and the skirt slot cannot be cut before the model is known.
+- **Why:** The LiDAR plate cannot be cut before the model is known.
 - **Waits for:** Access to the parts after the winter break.
 - **At home:** no, it needs the lab or the parts
 - **Parts:** [Raspberry Pi 4 Model B](parts.md#raspberry-pi-4-model-b), [Slamtec RPLIDAR](parts.md#slamtec-rplidar)
@@ -1180,18 +1039,18 @@ On one wheel module, hold the wheel at 0.6 duty for 0.5 s and look for slip of t
 | Steady and jerk torque | 9 N·m and 32 N·m | checked |
 | Hold test | 0.6 duty for 0.5 s | worked out |
 
-### Stop buttons and re-arm
+### Red button and re-arm
 
-With the Pi switched off, press each button: the contactor must open and the motor side must go dead. Release it: nothing moves. With the mule on stands and stopped by software, turn a wheel by hand: the Pico must open the contactor. On the floor at 0.4 m/s, press each button and measure the stopping distance (the limit is 0.3 m). Then run the other faults: a cut loop wire, a cut sense wire, a button forced shut. Check the ladder levels (1.60, 2.42, 2.98, 3.30 V at node A). Re-arm in the app only, after the loop has been closed for 0.5 s and both buttons are out. Check that the motor side reaches battery level within 0.1 s, and that a welded contactor is reported after 2 s.
+With the Pi switched off, press the button: the relay must open and the motor side must go dead. Release it: nothing moves. On the floor at 0.4 m/s, press the button and measure the stopping distance (the limit is 0.3 m). Then run the other faults: a cut loop wire and a cut sense wire. Re-arm in the app only, after GP18 has been low for 0.5 s, the wheels are still and commands are zero.
 
 - **Why:** No safety rating: the test shows what the parts do, not that they are certified.
-- **Waits for:** The stop board, buttons and firmware.
+- **Waits for:** The wired button and relay, and the firmware.
 - **At home:** no, it needs the lab or the parts
 
 | Size | Value | How sure |
 | --- | --- | --- |
 | Stopping distance limit from 0.4 m/s | 0.3 m | worked out |
-| Contactor opening time | within 10 ms (maker sheet; conditions not stated) | checked |
+| Relay opening time | within 10 ms (maker sheet; conditions not stated) | checked |
 | Clock limit to re-arm | 20 ms | checked |
 
 ### Lost link and crashed programs
@@ -1210,10 +1069,10 @@ Drive at 0.1 m/s and switch the Wi-Fi off: the mule must stop within 0.3 m and s
 
 ### Stop in front of a box
 
-Put a 127 mm box in the path and drive at it. Start at 0.1 m/s and go up level by level to 0.4 m/s. A person stands at a red button. Finished when the mule stops at 0.4 m/s before it touches the box, 20 times out of 20. Write down the gap that is left each time. Then unplug the LiDAR while driving: the mule must stop.
+Put a 127 mm box in the path and drive at it. Start at 0.1 m/s and go up level by level to 0.4 m/s. A person stands at the red button. Finished when the mule stops at 0.4 m/s before it touches the box, 20 times out of 20. Write down the gap that is left each time. Then unplug the LiDAR while driving: the mule must stop.
 
 - **Why:** The laser sees only one flat slice at about 109 mm, so this test uses the real box height.
-- **Waits for:** The stop buttons and the lost-link test passed.
+- **Waits for:** The red button and the lost-link test passed.
 - **At home:** no, it needs the lab or the parts
 
 | Size | Value | How sure |
@@ -1236,7 +1095,7 @@ With a full pack (25.2 V), brake hard from top speed on stands and read the peak
 
 ### LiDAR on the floor
 
-Put a 127 mm box 0.5 m, 1 m and 2 m in front of the mule: it must show in /mule_01/scan. No point may land on the mule itself. Measure the beam height from the floor with a ruler and write it in the URDF and in the shared notes. Check the level within 1°.
+Put a 127 mm box 0.5 m, 1 m and 2 m in front of the mule: it must show in /mule_01/scan. No point may land on the mule itself. Measure the beam height from the floor with a ruler and write it in the URDF. Check the level within 1°.
 
 - **Waits for:** The LiDAR driver.
 - **At home:** no, it needs the lab or the parts
@@ -1293,17 +1152,7 @@ With the rover parked 70 mm from the front edge (50 to 95 mm is allowed), the ro
 | Size | Value | How sure |
 | --- | --- | --- |
 | Gap between the rover and the front edge | 70 mm aimed; 50 to 95 mm allowed | worked out |
-| Reach limit of the rover arm | 411 mm | worked out |
-
-### Battery handling and voltage stop
-
-Charge the pack on the bench, watched, on a balance charger, in a LiPo bag. Open the breaker, then unplug the pack. Check that the Pico warns at 21.0 V and stops motion at 19.8 V, and that a short dip while the motors start does not trip it. The stop locks until a charged pack and a re-arm. The mule has no charge port. Finished when both voltages are logged and the locked stop is seen.
-
-- **At home:** no, it needs the lab or the parts
-
-| Size | Value | How sure |
-| --- | --- | --- |
-| Warn and stop | 21.0 V and 19.8 V (2 s) | guess |
+| Reach of the rover arm (John and Alex confirm for the SO-ARM-102) | box center 360 to 420 mm in front of the arm's base | worked out |
 
 ### Ten clean runs at each speed level
 
@@ -1317,48 +1166,3 @@ Drive short runs at each speed level, 0.1, 0.2, 0.3 and 0.4 m/s, ten clean runs 
 | Speed levels | 0.1, 0.2, 0.3 and 0.4 m/s; turning 0.3, 0.5, 0.75 and 1.0 rad/s | guess |
 | Clean runs | 10 per level | checked |
 | Reverse and turning on the spot | at most 0.1 m/s | checked |
-
-## To buy
-
-These are first ideas, not the final picks. Everyone with a "Find the … parts" task picks the exact ones, and the people who draw a part pick its metal and gears.
-
-Prices are in US dollars, for the whole count, without shipping. Check each one before you order.
-
-| Part | Count | Product | What it is for | Order it | Price | Holes | Good to know |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| [1010 extrusion, cut to length](https://8020.net/1010.html) | about 215 in | 8020.net 1010 (1 in series, 1/4-20), \$0.45 per inch plus \$3.00 per cut | The rails and posts of the two-layer 18 × 18 in frame. | after the drawing is signed | 105 to 130 |  | The price is for 155 to 185 in. At 215 in and 16 cuts it is about 145 dollars. Order nothing before the drawing is signed. Count: 16 pieces in the old list; the CAD today counts about 215 in in all. The finished CAD sets the final list. |
-| [End taps for the rails](https://8020.net/1010.html) | 6 ends | 8020.net end-tap option, \$3.00 each | Taps the rail ends where the outer plates bolt on. | after the drawing is signed | 18 |  | The 6 ends come from an older frame. Count the rail ends that take a plate in the finished CAD. Full name: 1/4-20 end taps (an option on the extrusion order). |
-| [End caps for the extrusion](https://8020.net/1010.html) | 4 | 8020.net 2015, \$2.02 each | Close the open rail ends. | after the drawing is signed | 8 |  |  |
-| Plates cut by the university shop | 1 lot | 6061 aluminum sheet: deck 1/8 in; bearing plates and motor plates 1/4 in; LiDAR plate 3 mm. A laser or waterjet cut in the university shop | The deck plate, four bearing plates, four motor plates and the LiDAR plate. | after the drawing is signed | 80 to 140 | See the jobs for each plate | Pay for the sheet only; the shop cuts the plates. The finished CAD sets the sizes. The older cut order named a 22 × 25 in deck and a bottom plate; the CAD has a 20 × 20 in deck and floor tiles instead. |
-| Barrier angle for the deck lips | 6 ft | 6061 aluminum angle 3/4 × 3/4 × 1/8 in (McMaster, part to pick) | The 19 mm lips on the two sides and the rear of the deck. | after the drawing is signed | 25 | Through holes drilled in the shop | Two sides and the rear of a 20 × 20 in deck need 60 in, so 6 ft leaves about 12 in for the cuts. |
-| Non-slip mat for the deck | 1 | A mat 2 mm thick, at least 16 × 16 in (or print it in TPU) | Grips the box on the deck. Its 2 mm is the last part of the 217.9 mm height. | after the drawing is signed | 15 |  |  |
-| [Wheels](https://www.andymark.com/products/8-in-hd-pneumatic-wheels) | 4 | A cheaper wheel with a 1/2 in hex bore, about 7.6 in across (type to pick with the drawing). The reference is the AndyMark am-3936 at \$59 each on sale | The four drive wheels. | after the drawing is signed | 100 | 1/2 in hex bore | Read the wheel width and its load rating before you buy: the CAD sets the axle height again for the wheel that is chosen. |
-| [Flanged bearings with a 1/2 in hex bore](https://andymark.com/am-2986) | 8 | AndyMark am-2986, 1.125 in outside diameter, 1/2 in hex bore, about \$4 each | Two bearings carry each wheel axle, so the gearbox carries no wheel load. | after the drawing is signed | 32 | Seat Ø28.6 mm (1.125 in), two per cartridge, about 51 mm apart |  |
-| 1/2 in hex shaft | 28 in | Steel or 7075 aluminum hex bar, 1/2 in (FRC vendor or McMaster, to pick) | The four live axles, about 176.6 mm long each. The motor end of each axle is turned to Ø12 mm. | after the drawing is signed | 15 to 30 |  | Four axles of 176.6 mm are 706 mm (27.8 in). The older list says 24 in, which is too short. The price is a guess for the short bar: ask again. Count: at least 28 in, plus the saw cuts. |
-| 1/2 in hex shaft collars | 8 | Clamp style, 1/2 in hex bore | Hold each axle in place on both sides of the wheel. | after the drawing is signed | 24 to 40 |  |  |
-| [Jaw coupling, one set to test](https://www.ruland.com/mjcc41-20-a-jd26-41-98r-mjc41-20-a.html) | 1 set | A cheaper jaw coupling with an 8 mm hub (motor shaft) and a 12 mm hub (axle end). The reference is the Ruland MJC41 with a JD26/41-98R spider | Joins the motor shaft to the axle. | first order | 10 to 15 | Clamp screws M4, 3 mm hex key; body Ø41.3 × 53 mm | This one set is tested on a motor before the others are bought: it must carry 9 N·m all the time and 32 N·m in a jerk. |
-| [Jaw couplings, the other three sets](https://www.ruland.com/mjcc41-20-a-jd26-41-98r-mjc41-20-a.html) | 3 sets | The same cheaper jaw coupling as the test set | The other three wheel couplings. | after the sample passes | 30 to 45 | Clamp screws M4, 3 mm hex key; body Ø41.3 × 53 mm | Bought only after the test set passes. |
-| [Raspberry Pi Pico 2](https://www.pishop.us/product/raspberry-pi-pico-2/) | 1 | Raspberry Pi Pico 2, SC1631 (SparkFun DEV-26124 or PiShop SKU 65-1). The chip marking must read A3 or A4, not A2 | The wheel controller: counts the encoders, drives the motor boards and watches the stop loop. | first order | 5 to 6 | 4 × Ø2.1 on 11.4 × 47.0 mm (board 51 × 21 mm) |  |
-| [BNO085 motion sensor board](https://www.adafruit.com/product/4754) | 1 | Adafruit BNO085, product 4754 (STEMMA QT) | Measures how the mule turns (gyro) so that its heading is better than wheel counts alone. | first order | 30 | 4 × Ø2.5 on 20.32 × 17.78 mm |  |
-| STEMMA QT to female-socket cable | 1 | JST SH 4-pin to socket cable, about 150 mm (Adafruit, SKU to pick) | Joins the BNO085 to the Pico. | first order | 1 |  |  |
-| Interface board parts | 1 set | Perfboard about 50 × 70 mm, 4.7 kΩ resistors (5: four for the PWM inputs, one for the ENABLE line; 8 more only if the encoders prove to be open-collector), pin headers, screw terminals | The stop board and the wiring between the Pico and the motor drivers. | first order | 15 | 4 corner holes, positions set by the board you buy |  |
-| USB cable, micro-B, Pico to the Pi 4 | 1 | Short cable with strain relief | Carries power and data between the Pico and the Pi 4. | first order | 5 |  |  |
-| LiPo voltage alarm | 1 | Buzzer alarm for 1S to 8S packs | Warns a person who handles the pack on the bench. The mule does not use it while it runs. | first order | 5 |  |  |
-| Heatsink and 5 V fan for the Pi 4 | 1 | To pick | The Pi 4 slows itself down at 80 to 85 °C and sits in a closed body. | first order | 15 | Fits the Pi 4 holes: 4 × M2.5 on 58 × 49 mm |  |
-| Storage for the Pi 4 | 1 | 64 GB A2 microSD card or a USB SSD | Holds Ubuntu and the robot software. | first order | 15 to 40 |  |  |
-| USB-C power cable for the Pi 4 | 1 | Short, 18 AWG, with bare wires on the other end | Brings 5 V from the regulator to the Pi 4. | first order | 8 |  |  |
-| [6S LiPo battery](https://ampow.com/products/ovonic-100c-6s-6000mah-lipo-battery-xt90) | 2 | Ovonic 100C 6S 6000 mAh, XT90, Ampow SKU O-100C-6000-6S1P-XT90 | The main power. | first order | 120 | Two strap slots for a 20 mm strap in the cradle | Pack 158 × 46 × 52 mm and 817 g. The cradle is sized so that the drone's 50C pack on hand fits too. Count: 2 (one for the mule, one spare that all three robots share). |
-| [Main breaker, 50 A](https://waytekwire.com/product/eaton-s-bussmann-series-185050f-01-1-surface-mount) | 1 | Eaton Bussmann 185050F-01-1 | The main switch and the main protection in one part. | first order | 53 | 2 × Ø6.60 on a diagonal, about 56.6 mm apart along the long side and 27 to 28 mm across (measure the part) | Footprint 73.4 × 48.3 mm, 36.6 mm tall plus lever travel. Also needed: two 1/4 in ring lugs for 10 AWG wire. |
-| [Contactor, 100 A, 12 V coil](https://www.digikey.com/en/products/result?keywords=ALEV100-B) | 1 | Altran Magnetics ALEV100-B (DigiKey 2040-ALEV100-B-ND) | The relay that switches the motor power. A stop button opens it. | first order | 33 | 2 × M4, 46.2 mm apart | Body Ø39.9 mm, flange 53.85 mm, 58.0 mm tall. |
-| [Red stop buttons](https://www.digikey.com/en/products/detail/idec/XW1E-BV402M-R/8344267) | 2 | IDEC XW1E-BV402M-R, 40 mm, 2 normally-closed contacts (DigiKey 1885-1002-ND), about \$50.65 each | The physical stop at each rear corner. It needs no software. | first order | 101 | Panel hole Ø22.3 +0.4/0 with a 3.2 mm notch | No safety rating: these are ordinary industrial buttons. |
-| Name plates for the stop buttons | 2 | IDEC HWAV-27, Ø60 mm "Emergency Stop" plate for a 22 mm hole | Labels the red buttons. | first order | 10 to 20 |  |  |
-| [Small stop-chain parts](https://www.vishay.com/docs/88369/p6ke.pdf) | 1 set | Panasonic AQV252G switch (ENABLE), 2 × Vishay P6KE18CA-E3/54 (one spare), one 10 A rectifier of at least 100 V (10A1G class), PC817 and 1N4148, one small Schottky diode for the Pico supply (part to pick), resistors, XT30 plug with jumper plug | Soft re-arm switch, the spike absorber on the contactor coil, the rectifier for braking power and the readback parts. | first order | 12 |  | Set 1 % resistors: 2 × 1.0 kΩ, 2 × 470 Ω, 20 kΩ, 30 kΩ, 2 × 100 kΩ, 3 × 10 kΩ, 270 Ω, 2.2 kΩ and one 2.2 kΩ 1 W. Choose a rectifier that has a live maker data sheet. |
-| [12 V regulator for the contactor coil](https://www.pololu.com/product/4095) | 1 | Pololu D36V50F12, item 4095 | Gives the contactor coil a steady 12 V from the battery. | first order | 45 | 3 × Ø2.18 mm (#2 or M2); board 25.4 × 25.4 × 9.5 mm; hole spacing not on the page: measure | Input 13.3 to 50 V, 4.5 A. |
-| [5 V regulators](https://www.pololu.com/product/2851) | 2 | Pololu D24V50F5, item 2851, \$32.95 each | Number 1 powers the Pi 4 and the Pico. Number 2 powers the lights and the buzzer. | first order | 66 | 2 × Ø2.18 mm (#2 or M2), 13.46 mm across and 16.0 mm up, so about 20.9 mm on the diagonal; board 17.8 × 20.3 × 8.8 mm | Input 6 to 38 V, 5 A. The shop has rationed this item at times: order early. |
-| [Fuse blocks, 6 circuits with a negative bus](https://lakesidemarineandservice.com/products/blue-sea-5025-6-gang-fuse-block-st-ato-atc-negative-bus-and-cover) | 2 | A cheaper 6-way ATO block; the reference is the Blue Sea 5025 (\$40 each) | Block 1 is always on. Block 2 sits after the contactor and feeds the motor drivers. | first order | 30 to 40 | #8 or M4 mounting screws; block about 124.3 × 84.2 × 38.6 mm (Blue Sea 5025); hole positions not read: measure | Choose a block with the same circuit count and a cover. |
-| [Current and voltage sensor board](http://www.mateksys.com/?portfolio=i2c-ina-bm) | 1 | Matek I2C-INA-BM (INA228 chip, 150 A) | Measures battery voltage and current on the main lead. | first order | 20 |  | Board 27 × 20 × 6 mm with a JST-GH 4-pin plug. Not screwed down: a printed clip or heat shrink holds it. |
-| Light band | 1 set | WS2812B 5 V strip, 30 LED/m, 3 m (the rover shares the strip) | Shows the state of the mule: green armed, amber waiting, red stopped, blue blink link lost. | first order | 12 to 20 | M3 inserts every 100 mm in the skirt | Cap the brightness in the code: 84 LEDs at full white draw about 5 A, the whole rating of the 5 V regulator. |
-| Buzzer and transistor | 1 | Active buzzer, 5 V, with a small switching transistor | Chirps before the first move. | first order | 5 | 2 × M3 inserts (positions set by the part) |  |
-| [Wi-Fi adapter and USB 3 extension cable](https://store.rokland.com/collections/items/products/alfa-awus036axm-wifi-6e-3000-mbps-tri-band-2-4-5-6-ghz-wifi-usb-adapter) | 1 | ALFA AWUS036AXM (MT7921AUN chip), one model for all three robots, with a short USB 3 extension | The mule's only Wi-Fi link to the Hive desktop. | after the university's yes | 50 to 70 | Antenna holder: 1 × M4 through-bolt in the rear lip | Size 87 × 29 × 12 mm without antennas, at most 2.7 W. Buy one first and test it before the other two are bought. Nothing for robot Wi-Fi is bought before the university says yes in writing. Full name: Wi-Fi adapter with an outside antenna, and a USB 3 extension cable. |
-
-Product or price is still a guess for: Plates cut by the university shop, Barrier angle for the deck lips, Non-slip mat for the deck, Wheels, 1/2 in hex shaft, 1/2 in hex shaft collars, Jaw coupling, one set to test, Jaw couplings, the other three sets, STEMMA QT to female-socket cable, USB cable, micro-B, Pico to the Pi 4, LiPo voltage alarm, Heatsink and 5 V fan for the Pi 4, Storage for the Pi 4, USB-C power cable for the Pi 4, Name plates for the stop buttons, Light band, Buzzer and transistor, Wi-Fi adapter and USB 3 extension cable.

@@ -2,7 +2,7 @@
 
 Version 1 is the real drone, rover and mule delivering one red box to home base from one typed goal. The target is May 8, 2027.
 
-The website shows every block and its state: https://bhavya007-17.github.io/project-hive/#software. The numbers and failure cases of each block are in [`notes/software/`](notes/software/). This page is the short form.
+The website shows every block and its state: https://bhavya007-17.github.io/project-hive/#software. The numbers and failure cases of each block are in [`site/notes/software/`](../site/notes/software/). This page is the short form.
 
 ## The mission
 

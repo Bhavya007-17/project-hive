@@ -1,654 +1,689 @@
 {
- "id": "arm-station",
- "name": "Fixed arm station",
- "what": "Stands still, takes the box off the mule and puts it down. It comes after the first demo.",
- "list": [
-  {
-   "title": "Plan",
-   "items": [
-    {"name": "Choose the arm", "jobs": ["station-choose-arm", "station-cad-clean"]},
-    {"name": "Its task", "jobs": ["station-define-task"]},
-    {"name": "Reach and strength", "jobs": ["station-reach-study", "station-torque-check", "station-sweep"]},
-    {"name": "Hold without power", "jobs": ["station-hold-plan"]},
-    {"name": "Floor or table", "jobs": ["station-fixing-plan"]},
-    {"name": "Camera", "jobs": ["station-camera-plan"]},
-    {"name": "Power and controller", "jobs": ["station-power-controller-plan"]}
-   ]
-  },
-  {
-   "title": "Holes and mounts",
-   "items": [
-    {"name": "Base", "jobs": ["station-base-holes"]},
-    {"name": "Turntable", "jobs": ["station-turret-mount"]},
-    {"name": "Motors and belts", "jobs": ["station-motor-mounts", "station-belt-layout"]},
-    {"name": "Locks", "jobs": ["station-solenoid-pockets"]},
-    {"name": "Sensors", "jobs": ["station-encoder-mounts", "station-end-switches"]},
-    {"name": "Gripper and camera", "jobs": ["station-gripper-mount", "station-camera-bracket"]},
-    {"name": "Stop button and electronics", "jobs": ["station-button-mount", "station-electronics-box"]},
-    {"name": "Cables", "jobs": ["station-cable-ways"]}
-   ]
-  },
-  {
-   "title": "Parts to make",
-   "items": [
-    {"name": "Gearboxes", "jobs": ["station-gearboxes"]},
-    {"name": "Stand", "jobs": ["station-stand"]},
-    {"name": "Links", "jobs": ["station-links"]},
-    {"name": "Gripper", "jobs": ["station-gripper-sensing"]},
-    {"name": "Covers", "jobs": ["station-covers"]},
-    {"name": "Parts list", "jobs": ["station-parts-to-make"]}
-   ]
-  },
-  {
-   "title": "Wiring",
-   "items": [
-    {"name": "Power", "jobs": ["station-power-wiring"]},
-    {"name": "Stop button", "jobs": ["station-stop-wiring"]},
-    {"name": "Motors and sensors", "jobs": ["station-wiring"]}
-   ]
-  },
-  {
-   "title": "Software",
-   "items": [
-    {"name": "Computer", "jobs": ["station-computer"]},
-    {"name": "Arm control", "jobs": ["station-firmware", "station-ros-driver", "station-stop-state"]},
-    {"name": "Gripper", "jobs": ["station-gripper-action"]},
-    {"name": "Camera", "jobs": ["station-camera-driver", "station-calibration"]},
-    {"name": "Pick and place", "jobs": ["station-pick-place"]}
-   ]
-  },
-  {
-   "title": "In the lab",
-   "items": [
-    {"name": "One joint", "jobs": ["station-bench-joint"]},
-    {"name": "Stop and hold", "jobs": ["station-bench-stop", "station-bench-hold"]},
-    {"name": "Motion", "jobs": ["station-bench-motion"]},
-    {"name": "Mule parking", "jobs": ["station-mule-dock"]},
-    {"name": "Hand-over", "jobs": ["station-bench-held"]}
-   ]
-  }
- ],
- "buy": [
-  {"name": "Motors with gearboxes for the joints", "count": "5"},
-  {"name": "Drivers that power the motors", "count": "6"},
-  {"name": "Belts, pulleys and gears", "count": "1 set"},
-  {"name": "Bearings for the turret and the joints", "count": "1 set"},
-  {"name": "Locks that hold the arm with the power off", "count": "5"},
-  {"name": "Angle sensors and end switches", "count": "5 and 10"},
-  {"name": "Controller board for the arm", "count": "1"},
-  {"name": "Small computer with storage and cooling", "count": "1 set, computer on hand"},
-  {"name": "Wi-Fi or cable link to our network", "count": "1"},
-  {"name": "Power supply and voltage regulators", "count": "1 set"},
-  {"name": "Main switch and fuses", "count": "1 set"},
-  {"name": "Red stop buttons with name plates", "count": "1"},
-  {"name": "Contactor (big relay) and stop board parts", "count": "1 set"},
-  {"name": "Gray camera for the wrist, with cable", "count": "1"},
-  {"name": "Gripper motor, grip sensor and tool changer", "count": "1 set"},
-  {"name": "Metal for the stand and the arm", "count": "1 set"}
- ],
- "jobs": [
-  {
-   "id": "station-choose-arm",
-   "title": "Choose the arm: the five-joint draft or the rover's worm-gear design",
-   "todo": ["Compare the draft arm with the rover's arm", "Judge reach, torque, power-off hold, parts, cost", "Write down the choice and the reason"],
-   "pending": ["The first demo"],
-   "key": [
-    ["Draft arm", "5 joints, 3 NEMA 17, 2 NEMA 23", "inferred"],
-    ["Rover's arm", "4 joints, worm gears, 3 NEMA 17", "verified"],
-    ["Shoulder torque", "Draft 5.5 to 5.9, rover 0.79 N·m", "guessed"],
-    ["Cost in dollars", "Draft 700 to 1,200, rover 600 to 900", "guessed"],
-    ["Moving mass with box", "Draft 4.1 to 4.4, rover 1.22 kg", "guessed"]
-   ]
-  },
-  {
-   "id": "station-define-task",
-   "title": "Write down the station's task and the destination",
-   "todo": [
-    "Choose the destination: table, shelf or bin",
-    "Write down its height and size",
-    "Write down which side the mule parks and how far",
-    "Sketch it from above and from the side"
-   ],
-   "pending": ["The first demo", "Final mule drawing"],
-   "key": [
-    ["Box", "127 mm cube", "verified"],
-    ["Mule deck", "217.9 mm high, no front lip", "verified"],
-    ["Cargo zone, old drawing", "Near edge 50.8 mm behind deck front", "inferred"],
-    ["Box weight", "About 0.24 kg, weigh a printed one", "inferred"]
-   ]
-  },
-  {
-   "id": "station-cad-clean",
-   "title": "Set up the CAD file for the chosen design",
-   "todo": [
-    "Copy the arm to a new Fusion file, keep the old one",
-    "Set the real material on every body",
-    "Give every joint its limits",
-    "Add the 127 mm box, deck, destination and floor"
-   ],
-   "pending": ["Choice of the arm", "The station's task"],
-   "key": [["Draft file", "No joints, everything set to \"Steel\"", "inferred"], ["Box in the draft", "152.4 mm, change to 127 mm", "inferred"]]
-  },
-  {
-   "id": "station-reach-study",
-   "title": "Reach study: can the arm reach the deck and the destination?",
-   "todo": [
-    "Find a stand height that fits deck and destination",
-    "Keep every joint at least 10° from its end",
-    "Write down the joint angles of each pose",
-    "Check that no pose hits the mule"
-   ],
-   "pending": ["New CAD file and the station's task", "Final mule drawing"],
-   "key": [
-    ["Draft: J2 to J3", "About 340 mm", "inferred"],
-    ["Draft: J3 to J4", "About 281 mm", "inferred"],
-    ["Draft: J4 to box center", "About 382 mm, hand pointing down", "inferred"],
-    ["Box center on the deck", "281.4 mm above the floor", "inferred"],
-    ["Old mule outline", "About 686 × 559 mm", "inferred"]
-   ]
-  },
-  {
-   "id": "station-torque-check",
-   "title": "Torque check with real masses",
-   "todo": ["Work out the worst torque per joint with the box", "Multiply by 1.5 and check each motor gives more"],
-   "pending": ["The reach study"],
-   "key": [
-    ["Draft torque J2 / J3", "5.5 to 5.9 / 2.2 to 2.3 N·m", "guessed"],
-    ["Draft J2, floor pick", "10.2 to 13.4 N·m", "guessed"],
-    ["Box weight", "About 0.24 kg, weigh a printed one", "inferred"],
-    ["Weights of the parts", "Read from the data sheets", "measure"]
-   ]
-  },
-  {
-   "id": "station-hold-plan",
-   "title": "Plan how each joint holds the box when the power goes off",
-   "todo": [
-    "Pick per joint: worm gear, lock pin or brake motor",
-    "Work out how far a joint sags before the pin locks",
-    "Check what a stop in the middle of a move does",
-    "Make the jaws hold without motor power"
-   ],
-   "pending": ["The torque check"],
-   "key": [
-    ["Draft lock solenoids", "5, one per joint", "inferred"],
-    ["Draft gripper drive", "Lead screw, hold not tested", "measure"],
-    ["Hold test", "10 minutes, worst pose, with box", "inferred"]
-   ]
-  },
-  {
-   "id": "station-sweep",
-   "title": "Draw the area the arm can reach and keep people out of it",
-   "todo": [
-    "Draw how far arm, gripper and box can reach",
-    "Draw the keep-out line outside that circle",
-    "Put stop button, electronics and watcher outside too"
-   ],
-   "pending": ["The reach study"],
-   "key": [["Draft: J4 to jaw tips", "About 442 mm", "inferred"], ["Largest reach", "Measure in CAD, joints stretched", "measure"]]
-  },
-  {
-   "id": "station-fixing-plan",
-   "title": "Plan how the stand is fixed to the floor or a table",
-   "todo": [
-    "Choose floor or table",
-    "Work out tipping with the arm out and the box held",
-    "Pick bolts, clamps or a base that holds 2 times that",
-    "Ask before drilling into a university floor"
-   ],
-   "pending": ["Weight of the arm from the torque check"],
-   "key": [["Draft turret disc", "Round, Ø304 mm, about 43 mm thick", "inferred"], ["Draft J1 drive depth", "About 100 mm", "inferred"]]
-  },
-  {
-   "id": "station-camera-plan",
-   "title": "Plan the wrist camera and its view",
-   "todo": [
-    "Place the camera to see both jaw tips and the box",
-    "Draw its view in the CAD",
-    "Choose the cable length, with a loop at each joint",
-    "Write down which robot checks the box after release"
-   ],
-   "pending": ["Choice of the arm"],
-   "key": [
-    ["Arducam B0332 picture", "1280 × 800, monochrome, 70° wide", "verified"],
-    ["B0332 board", "38 × 38 mm, 5 V, up to 200 mA", "verified"],
-    ["Camera cable", "1 m, or 2, 3 or 5 m", "verified"]
-   ]
-  },
-  {
-   "id": "station-power-controller-plan",
-   "title": "Plan the controller, the computer, the power and the stop chain",
-   "todo": [
-    "Draw one wiring diagram of the whole station",
-    "Let the contactor cut only the motor power",
-    "Write voltage and highest current on every branch",
-    "Check that the controller has enough pins"
-   ],
-   "pending": ["The torque check", "The hold plan"],
-   "key": [
-    ["Draft motors", "6, five joints and the gripper", "inferred"],
-    ["Signals for 6 drivers", "18 (step, direction, enable)", "inferred"],
-    ["Signals besides the stop", "5 sensors, 10 switches, 5 solenoids", "measure"]
-   ]
-  },
-  {
-   "id": "station-base-holes",
-   "title": "Holes that fix the arm to the stand and the stand to the ground",
-   "todo": [
-    "Draw the holes between turret base and stand",
-    "Draw the holes in the foot of the stand",
-    "Use at least 4 holes in each set, evenly spread",
-    "Keep J1 drive, turning part and cable exit free"
-   ],
-   "pending": ["The fixing plan"],
-   "key": [["Draft turret disc", "Round, Ø304 mm, about 43 mm thick", "inferred"], ["Hole for 1/4-20 screws", "Ø6.76 mm (0.266 in)", "inferred"]]
-  },
-  {
-   "id": "station-turret-mount",
-   "title": "Turret bearing seat and J1 ring gear mount",
-   "todo": [
-    "Rover's arm chosen: copy its turret plate and belt",
-    "Draft chosen: draw the seat for the turret bearing",
-    "Draw the mounts for the J1 ring and the J1 motor",
-    "Take bearing and gear sizes from the data sheets"
-   ],
-   "pending": ["The torque check"],
-   "key": [
-    ["Draft turret bearing", "78 mm, check in the CAD", "inferred"],
-    ["Draft J1 ring", "94 teeth, 192 mm", "inferred"],
-    ["Holes for a NEMA 17", "4 × Ø3.4, 31 mm square, pilot Ø22", "inferred"]
-   ]
-  },
-  {
-   "id": "station-motor-mounts",
-   "title": "Motor and gearbox mounts at J2 to J5",
-   "todo": [
-    "Draw a plate or pocket for each motor and gearbox",
-    "Use NEMA 23 at J2, J3 and NEMA 17 at J4, J5",
-    "Take the holes from the motor data sheet",
-    "Leave room to reach every screw and plug"
-   ],
-   "pending": ["The torque check", "Choice of the motors"],
-   "key": [
-    ["Draft NEMA 23 size", "57 mm square, 115.6 mm long", "inferred"],
-    ["Draft NEMA 17 size", "42.3 × 50 mm", "inferred"],
-    ["Holes for a NEMA 17", "4 × Ø3.4, 31 mm square, pilot Ø22", "inferred"]
-   ]
-  },
-  {
-   "id": "station-belt-layout",
-   "title": "Belt pulleys and belt tension at J2 to J4",
-   "todo": ["Choose belts and pulleys for J2, J3 and J4", "Work out the shaft distance from the belt length", "Add slots or a roller to tighten each belt"],
-   "pending": ["The torque check"],
-   "key": [["Pitch, width, teeth", "Read from CAD, then data sheet", "measure"]]
-  },
-  {
-   "id": "station-solenoid-pockets",
-   "title": "Lock solenoid pockets and pin holes",
-   "todo": [
-    "Draw a pocket and pin holes for each lock",
-    "Lock the joint's output side, not the motor side",
-    "Space the holes for the sag in the hold plan",
-    "Skip joints with a worm gear"
-   ],
-   "pending": ["The hold plan", "Choice of the lock solenoid"],
-   "key": [["Draft lock solenoids", "5", "inferred"]]
-  },
-  {
-   "id": "station-encoder-mounts",
-   "title": "Magnet and sensor board mounts on each joint output shaft",
-   "todo": [
-    "Draw a magnet mount on each joint's output shaft",
-    "Draw the sensor board mount facing it",
-    "Center the magnet, set the gap from the data sheet",
-    "Keep steel parts away from the magnet"
-   ],
-   "pending": ["Choice of the angle sensor"],
-   "key": [["Sensors", "5, one per joint", "inferred"]]
-  },
-  {
-   "id": "station-end-switches",
-   "title": "End switches at each joint",
-   "todo": ["Draw a mount for two end switches per joint", "Draw the bump that presses each switch", "Make the switch open before the hard stop"],
-   "pending": ["Joint limits from the reach study", "Choice of the end switch"],
-   "key": [["Switches", "10, two per joint", "guessed"]]
-  },
-  {
-   "id": "station-gripper-mount",
-   "title": "Tool plate and gripper mount at J5",
-   "todo": [
-    "Bolt the gripper to J5 with a plain plate",
-    "Keep the tool changer only for more than one tool",
-    "Add a hole for motor, sensor and camera cables"
-   ],
-   "pending": ["Choice of the arm"],
-   "key": [
-    ["Draft gripper", "96 × 240 × 215.5 mm", "inferred"],
-    ["Draft J5 connection", "Quick-change with pogo pins", "inferred"],
-    ["Screw pattern", "Read in the CAD", "measure"]
-   ]
-  },
-  {
-   "id": "station-camera-bracket",
-   "title": "Wrist camera bracket",
-   "todo": [
-    "Draw a printed camera bracket on the gripper",
-    "Screw the board on at its 4 corner holes",
-    "Leave room for plug, cable bend and focus finger",
-    "Check that jaw tips and box are in the 70° view"
-   ],
-   "pending": ["The camera plan"],
-   "key": [
-    ["Board", "38 × 38 mm", "verified"],
-    ["Board corner holes", "4 × Ø2.6 mm on 34 × 34 mm", "verified"],
-    ["Hole for M2 insert", "Ø3.3 × 5.0 deep, wall min 1.3 mm", "inferred"]
-   ]
-  },
-  {
-   "id": "station-button-mount",
-   "title": "Mount for the stop button",
-   "todo": ["Draw a panel or box for the stop button", "Put it outside the keep-out line, in plain view", "Add the label plate"],
-   "pending": ["Drawing of the arm's reach"],
-   "key": [
-    ["Hole", "Ø22.3 mm, notch 3.2 mm", "verified"],
-    ["Panel", "0.8 to 6 mm thick, 4 mm if printed", "verified"],
-    ["Free space behind", "At least 55 mm", "verified"]
-   ]
-  },
-  {
-   "id": "station-electronics-box",
-   "title": "Electronics box",
-   "todo": [
-    "Draw a box beside the stand for the electronics",
-    "Add air openings at the motor drivers",
-    "Add an exit for each cable",
-    "Make a lid that opens without moving the arm"
-   ],
-   "pending": ["The power and controller plan", "Sizes of drivers, stop board and supply"],
-   "key": [
-    ["Regulators", "3 × Ø2.18 mm on 25.4 mm board", "verified"],
-    ["Contactor holes", "2 × M4, 46.2 mm apart", "verified"],
-    ["Contactor space", "58.0 mm tall, 30 mm free above", "verified"],
-    ["Raspberry Pi 4", "M2.5 on 58 × 49, holes Ø4.0 × 5.0", "inferred"],
-    ["Controller board", "4 × M2.5, our own board", "inferred"]
-   ]
-  },
-  {
-   "id": "station-cable-ways",
-   "title": "Cable ways through the joints",
-   "todo": [
-    "Draw the cable way from J5 to the electronics box",
-    "Give each joint a cable guide and a loop",
-    "Measure the loop at both ends of the joint's travel",
-    "Let no joint turn endlessly"
-   ],
-   "pending": ["CAD with joints defined"]
-  },
-  {
-   "id": "station-gearboxes",
-   "title": "Buy or make the five gearboxes",
-   "todo": [
-    "Read ratio, teeth and bearing sizes in the CAD",
-    "Decide per joint: buy a gearbox or make this one",
-    "List the part number, or draw every gear and housing"
-   ],
-   "pending": ["The torque check"],
-   "key": [["Draft gearboxes", "5, two planetary stages each", "inferred"]]
-  },
-  {
-   "id": "station-stand",
-   "title": "Make the stand",
-   "todo": [
-    "Build the stand at the height from the reach study",
-    "Leave space under the turret for the J1 drive",
-    "Add a cable exit and both sets of fixing holes",
-    "Use metal, no printed parts, to carry the arm"
-   ],
-   "pending": ["The fixing plan", "Drawing of the fixing holes"],
-   "key": [["Draft turret disc", "Round, Ø304 mm, about 43 mm thick", "inferred"], ["Draft J1 drive depth", "About 100 mm", "inferred"]]
-  },
-  {
-   "id": "station-links",
-   "title": "Upper arm, forearm and wrist",
-   "todo": [
-    "Split the arm into parts we can print or machine",
-    "Add screws, bearing seats and ribs",
-    "Check the bending with the torque check loads",
-    "Make a drawing or print file for every part"
-   ],
-   "pending": ["The torque check", "The motor mounts"],
-   "key": [["Draft upper arm", "508 mm tall", "inferred"], ["Draft forearm", "413 mm long", "inferred"]]
-  },
-  {
-   "id": "station-gripper-sensing",
-   "title": "Gripper with a gap and force reading",
-   "todo": [
-    "Add a sensor for the jaw gap",
-    "Read the grip force, maybe from the motor current",
-    "Resize jaws and soft pads for the 127 mm box",
-    "Open 10 mm wider on each side, close under 127 mm"
-   ],
-   "pending": ["Choice of the arm"],
-   "key": [
-    ["Rover's gripper", "147 mm open, 107 mm closed", "inferred"],
-    ["Draft opening", "About 240 mm, for a 152.4 mm cube", "inferred"],
-    ["Draft jaws", "2, each 80 × 30 × 170 mm", "inferred"]
-   ]
-  },
-  {
-   "id": "station-covers",
-   "title": "Covers for gears and belts",
-   "todo": [
-    "Cover the J1 ring, the belts and the gripper gears",
-    "Leave no gap for fingers, hair or cables",
-    "Screw each cover on, keep belt tension reachable"
-   ],
-   "pending": ["The finished arm parts"],
-   "key": [["Hole for M3 insert", "Ø4.0 × 6.7 deep, wall min 1.6 mm", "inferred"]]
-  },
-  {
-   "id": "station-parts-to-make",
-   "title": "List of all parts to make",
-   "todo": [
-    "Put every printed and cut part in one table",
-    "List count, material, wall, inserts and screws",
-    "Add the print file or drawing of each part",
-    "Use PLA or PETG for printed parts"
-   ],
-   "pending": ["Drawings of all parts"]
-  },
-  {
-   "id": "station-power-wiring",
-   "title": "Wire the power supply, main switch, fuses and regulators",
-   "todo": [
-    "Wire supply, main switch and fuses",
-    "Put the contactor only in the motor driver branch",
-    "Never open the supply or wire mains voltage",
-    "Measure 5 V and 12 V before connecting a board"
-   ],
-   "pending": ["The wiring diagram", "Supply, switch, fuses, regulators"],
-   "key": [
-    ["5 V regulator", "5.5 to 50 V in, 5.5 A out", "verified"],
-    ["12 V regulator", "13.3 to 50 V in, 4.5 A out", "verified"],
-    ["Fuses", "From the wiring diagram currents", "measure"]
-   ]
-  },
-  {
-   "id": "station-stop-wiring",
-   "title": "Wire the stop button and the contactor",
-   "todo": [
-    "Wire the 12 V contactor coil through the stop button",
-    "Wire the second contact to the controller",
-    "Put a surge clamp on the coil, never a plain diode",
-    "Put the button where nobody reaches past the arm"
-   ],
-   "pending": ["The wiring diagram", "Stop button, contactor and surge clamp"],
-   "key": [
-    ["Button", "IDEC XW1E-BV402M-R, 2 NC contacts", "verified"],
-    ["Terminals", "M3, wire up to 16 AWG", "verified"],
-    ["Clamp P6KE18CA leads", "At most 30 mm", "inferred"],
-    ["Contact for the coil", "Normally closed (NC)", "verified"]
-   ]
-  },
-  {
-   "id": "station-wiring",
-   "title": "Wire the motors, sensors and end switches",
-   "todo": [
-    "Wire motors, drivers, sensors and end switches",
-    "Give each solenoid its own switch and surge clamp",
-    "Fuse each branch, label both ends of each wire",
-    "Check every wire with a meter before power on"
-   ],
-   "pending": ["The wiring diagram", "Motors, drivers, sensors and switches"],
-   "key": [["Draft motors", "6", "inferred"], ["Fuses and wire sizes", "From the wiring diagram currents", "measure"]]
-  },
-  {
-   "id": "station-computer",
-   "title": "Set up the Raspberry Pi 4",
-   "todo": [
-    "Install Ubuntu 24.04 and ROS 2 Jazzy",
-    "Set its clock (chrony) to follow the Hive desktop",
-    "Give it a ROS domain ID that is not 11, 12 or 13",
-    "Check that the desktop sees its joint angles"
-   ],
-   "pending": ["Choice of the network"],
-   "key": [["Clock source", "Hive desktop, 10.42.0.1", "verified"], ["Memory of the Pi 4", "Read it on the board", "measure"]]
-  },
-  {
-   "id": "station-firmware",
-   "title": "Controller firmware: step pulses, angles, limits and stop",
-   "todo": [
-    "Write firmware for steps, angles, switches, limits",
-    "Stop on the stop input or 0.2 s without a command",
-    "Stay stopped until someone re-arms it in the app"
-   ],
-   "pending": ["Choice of the arm", "The wiring diagram"],
-   "key": [["Draft motors to drive", "5 joints and the gripper", "inferred"], ["Angle against steps", "Stop at a limit set on the bench", "measure"]]
-  },
-  {
-   "id": "station-ros-driver",
-   "title": "ROS 2 driver and model of the arm",
-   "todo": ["Write the arm model (URDF) from the CAD", "Write the driver for joint commands and angles", "Set up MoveIt 2 to avoid stand, deck, destination"],
-   "pending": ["CAD file with joints and real weights"],
-   "key": [["Joint angles", "From angle sensors, not steps", "inferred"], ["One movement step sent", "At most 0.5 s", "verified"]]
-  },
-  {
-   "id": "station-gripper-action",
-   "title": "Gripper action with the \"held\" proof",
-   "todo": ["Allow the gripper to stall on the box", "Say \"held\" only if jaws stop, gap and force fit", "Never let a stop open the gripper"],
-   "pending": ["Choice of the gripper sensor"],
-   "key": [["Gap for the box", "124 to 128 mm", "inferred"], ["Force limit", "Set on the bench with the box", "measure"]]
-  },
-  {
-   "id": "station-camera-driver",
-   "title": "Wrist camera driver",
-   "todo": ["Run the camera at 10 pictures per second", "List the formats of the real camera, pick one", "Send compressed pictures with the capture time"],
-   "pending": ["The wrist camera"],
-   "key": [["Formats on data sheet", "MJPG and YUY2", "verified"]]
-  },
-  {
-   "id": "station-stop-state",
-   "title": "Report the stop state and re-arm only from the app",
-   "todo": [
-    "Publish if the button is pressed and the arm armed",
-    "Make STOP ALL hold the pose with the power on",
-    "Never re-arm just by releasing the button"
-   ],
-   "pending": ["The arm's firmware and driver"],
-   "key": [["Stop state", "Second contact of the button", "inferred"]]
-  },
-  {
-   "id": "station-calibration",
-   "title": "Start-up check and camera calibration",
-   "todo": [
-    "Read all angle sensors at start-up",
-    "Refuse to move when a joint is past its limit",
-    "Find the camera position with a printed marker",
-    "Repeat until two runs in a row agree"
-   ],
-   "pending": ["The arm's driver"]
-  },
-  {
-   "id": "station-pick-place",
-   "title": "Pick and place from the mule deck to the destination",
-   "todo": [
-    "Write pick: rest, over box, down, grip, check, up",
-    "Write place: over destination, down, release, up",
-    "Stop and say why when \"held\" fails",
-    "Run it in simulation first, then on the real arm"
-   ],
-   "pending": ["The reach study", "The arm's driver and gripper action"],
-   "key": [["Release height", "10 mm, as on the rover", "inferred"]]
-  },
-  {
-   "id": "station-bench-joint",
-   "title": "Test one joint on a plate first",
-   "todo": [
-    "Bolt one complete shoulder joint to a plate",
-    "Hang the test weight on a lever",
-    "Lift it up and down without skipped steps",
-    "Cut the power: it must hold for 10 minutes"
-   ],
-   "pending": ["Parts of one joint"],
-   "key": [["Test torque", "Torque check value times 1.5", "measure"]]
-  },
-  {
-   "id": "station-bench-stop",
-   "title": "Test the stop button and a lost connection",
-   "todo": [
-    "Start slow, no box, one person at the stop button",
-    "Press stop mid-move: it must hold and stay off",
-    "Pull the USB cable: it must stop within 0.2 s",
-    "Cut the network: it must hold within 0.5 s"
-   ],
-   "pending": ["The built arm", "The firmware"],
-   "key": [["Watcher at the button", "Within about 1 m", "inferred"]]
-  },
-  {
-   "id": "station-bench-hold",
-   "title": "Hold test with the power off",
-   "todo": [
-    "Keep hands and feet out from under the arm",
-    "Put the box in the gripper, arm in its worst pose",
-    "Press stop and wait 10 minutes",
-    "Check that the box is held and measure the sag"
-   ],
-   "pending": ["The built arm"],
-   "key": [["Allowed sag", "From the hold plan", "measure"]]
-  },
-  {
-   "id": "station-bench-motion",
-   "title": "Speed and accuracy test",
-   "todo": [
-    "Move each joint with the box at three speeds",
-    "Start with the slowest speed",
-    "Write down skipped steps, motor heat and noise",
-    "Pick and place 10 times per speed, measure the miss"
-   ],
-   "pending": ["Hold test and stop test passed"],
-   "key": [["Clean runs per speed", "10", "verified"]]
-  },
-  {
-   "id": "station-mule-dock",
-   "title": "Parking marks for the mule",
-   "todo": [
-    "Tape a front line and a side line for the mule",
-    "Drive the mule in 10 times, measure the error",
-    "Check that the arm reaches the box all 10 times"
-   ],
-   "pending": ["The built arm", "A finished mule"],
-   "key": [["Parking place", "From the reach study", "measure"]]
-  },
-  {
-   "id": "station-bench-held",
-   "title": "Test the \"held\" proof and the hand-over from the mule",
-   "todo": [
-    "Grip the box, nothing, an object of another width",
-    "Check that only the box gives \"held\"",
-    "Lift the box off the mule's deck",
-    "Confirm it with another robot's camera"
-   ],
-   "pending": ["The built arm and gripper action", "A finished mule"],
-   "key": [["Gap for the box", "124 to 128 mm", "inferred"]]
-  }
- ]
+  "id": "arm-station",
+  "name": "Fixed arm station",
+  "what": "Stands still, takes the box off the mule and puts it down. It comes after the first demo.",
+  "list": [
+    {
+      "title": "Plan",
+      "items": [
+        {
+          "name": "Its task",
+          "jobs": [
+            "station-define-task"
+          ]
+        },
+        {
+          "name": "Reach and strength",
+          "jobs": [
+            "station-reach-study",
+            "station-torque-check"
+          ]
+        },
+        {
+          "name": "Floor or table",
+          "jobs": [
+            "station-fixing-plan"
+          ]
+        },
+        {
+          "name": "Power and controller",
+          "jobs": [
+            "station-power-controller-plan"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Parts to make",
+      "items": [
+        {
+          "name": "Base and turntable",
+          "jobs": [
+            "station-base-holes",
+            "station-turret-mount"
+          ]
+        },
+        {
+          "name": "Gearboxes",
+          "jobs": [
+            "station-gearboxes"
+          ]
+        },
+        {
+          "name": "Arm links",
+          "jobs": [
+            "station-links"
+          ]
+        },
+        {
+          "name": "Gripper and camera",
+          "jobs": [
+            "station-gripper-mount",
+            "station-camera-bracket"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Wiring",
+      "items": [
+        {
+          "name": "Power and stop button",
+          "jobs": [
+            "station-power-wiring",
+            "station-stop-wiring"
+          ]
+        },
+        {
+          "name": "Motors and sensors",
+          "jobs": [
+            "station-wiring"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Software",
+      "items": [
+        {
+          "name": "Arm control",
+          "jobs": [
+            "station-firmware",
+            "station-ros-driver"
+          ]
+        },
+        {
+          "name": "Pick and place",
+          "jobs": [
+            "station-pick-place"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "In the lab",
+      "items": [
+        {
+          "name": "First joint",
+          "jobs": [
+            "station-bench-joint"
+          ]
+        },
+        {
+          "name": "Stop and hold",
+          "jobs": [
+            "station-bench-stop",
+            "station-bench-hold"
+          ]
+        },
+        {
+          "name": "Taking the box",
+          "jobs": [
+            "station-bench-held"
+          ]
+        }
+      ]
+    }
+  ],
+  "jobs": [
+    {
+      "id": "station-define-task",
+      "title": "Write down the station's task and the destination",
+      "todo": [
+        "Choose the destination: table, shelf or bin",
+        "Write down its height and size",
+        "Write down which side the mule parks and how far",
+        "Sketch it from above and from the side"
+      ],
+      "pending": [
+        "The first demo",
+        "Final mule drawing"
+      ],
+      "key": [
+        [
+          "Box",
+          "127 mm cube",
+          "verified"
+        ],
+        [
+          "Mule deck",
+          "217.9 mm high, no front lip",
+          "verified"
+        ],
+        [
+          "Cargo zone, old drawing",
+          "Near edge 50.8 mm behind deck front",
+          "inferred"
+        ],
+        [
+          "Box weight",
+          "About 0.24 kg, weigh a printed one",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "station-reach-study",
+      "title": "Can the arm reach the deck and the destination?",
+      "todo": [
+        "Find a stand height that fits deck and destination",
+        "Keep every joint at least 10° from its end",
+        "Write down the joint angles of each pose",
+        "Check that no pose hits the mule"
+      ],
+      "pending": [
+        "The station's task",
+        "Final mule drawing"
+      ],
+      "key": [
+        [
+          "Draft: J2 to J3",
+          "About 340 mm",
+          "inferred"
+        ],
+        [
+          "Draft: J3 to J4",
+          "About 281 mm",
+          "inferred"
+        ],
+        [
+          "Draft: J4 to box center",
+          "About 382 mm, hand pointing down",
+          "inferred"
+        ],
+        [
+          "Box center on the deck",
+          "281.4 mm above the floor",
+          "inferred"
+        ],
+        [
+          "Old mule outline",
+          "About 686 × 559 mm",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "station-torque-check",
+      "title": "Torque check with real masses",
+      "todo": [
+        "Work out the worst torque per joint with the box",
+        "Multiply by 1.5 and check each motor gives more"
+      ],
+      "pending": [
+        "The reach check"
+      ],
+      "key": [
+        [
+          "Draft torque J2 / J3",
+          "5.5 to 5.9 / 2.2 to 2.3 N·m",
+          "guessed"
+        ],
+        [
+          "Draft J2, floor pick",
+          "10.2 to 13.4 N·m",
+          "guessed"
+        ],
+        [
+          "Box weight",
+          "About 0.24 kg, weigh a printed one",
+          "inferred"
+        ],
+        [
+          "Weights of the parts",
+          "Read from the data sheets",
+          "measure"
+        ]
+      ]
+    },
+    {
+      "id": "station-fixing-plan",
+      "title": "How the stand is fixed to the floor or a table",
+      "todo": [
+        "Choose floor or table",
+        "Work out tipping with the arm out and the box held",
+        "Pick bolts, clamps or a base that holds 2 times that",
+        "Ask before drilling into a university floor"
+      ],
+      "pending": [
+        "Weight of the arm"
+      ],
+      "key": [
+        [
+          "Draft turret disc",
+          "Round, Ø304 mm, about 43 mm thick",
+          "inferred"
+        ],
+        [
+          "Draft J1 drive depth",
+          "About 100 mm",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "station-power-controller-plan",
+      "title": "Controller, computer, power and stop button",
+      "todo": [
+        "Draw one wiring diagram of the whole station",
+        "The red button cuts only the motor power",
+        "Write voltage and highest current on every branch",
+        "Check that the controller has enough pins"
+      ],
+      "pending": [
+        "The strength check"
+      ],
+      "key": [
+        [
+          "Draft motors",
+          "6, five joints and the gripper",
+          "inferred"
+        ],
+        [
+          "Signals for 6 drivers",
+          "18 (step, direction, enable)",
+          "inferred"
+        ],
+        [
+          "Signals besides the stop",
+          "5 sensors, 10 switches, 5 solenoids",
+          "measure"
+        ]
+      ]
+    },
+    {
+      "id": "station-base-holes",
+      "title": "Holes for the arm on the stand",
+      "todo": [
+        "Draw the holes between turret base and stand",
+        "Draw the holes in the foot of the stand",
+        "Use at least 4 holes in each set, evenly spread",
+        "Keep J1 drive, turning part and cable exit free"
+      ],
+      "key": [
+        [
+          "Draft turret disc",
+          "Round, Ø304 mm, about 43 mm thick",
+          "inferred"
+        ],
+        [
+          "Hole for 1/4-20 screws",
+          "Ø6.76 mm (0.266 in)",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "station-turret-mount",
+      "title": "Turntable and its motor",
+      "todo": [
+        "Draw the seat for the turntable bearing",
+        "Draw the mounts for the ring gear and the motor",
+        "Take bearing and gear sizes from the data sheets"
+      ],
+      "pending": [
+        "The strength check"
+      ],
+      "key": [
+        [
+          "Draft turret bearing",
+          "78 mm, check in the CAD",
+          "inferred"
+        ],
+        [
+          "Draft J1 ring",
+          "94 teeth, 192 mm",
+          "inferred"
+        ],
+        [
+          "Holes for a NEMA 17",
+          "4 × Ø3.4, 31 mm square, pilot Ø22",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "station-gripper-mount",
+      "title": "Gripper on the last joint",
+      "todo": [
+        "Bolt the gripper to the last joint",
+        "Add a hole for the motor and camera cables"
+      ],
+      "key": [
+        [
+          "Draft gripper",
+          "96 × 240 × 215.5 mm",
+          "inferred"
+        ],
+        [
+          "Draft J5 connection",
+          "Quick-change with pogo pins",
+          "inferred"
+        ],
+        [
+          "Screw pattern",
+          "Read in the CAD",
+          "measure"
+        ]
+      ]
+    },
+    {
+      "id": "station-camera-bracket",
+      "title": "Wrist camera bracket",
+      "todo": [
+        "Draw a printed camera bracket on the gripper",
+        "Screw the board on at its 4 corner holes",
+        "Leave room for plug, cable bend and focus finger",
+        "Check that jaw tips and box are in the 70° view"
+      ],
+      "pending": [
+        "The camera"
+      ],
+      "key": [
+        [
+          "Board",
+          "38 × 38 mm",
+          "verified"
+        ],
+        [
+          "Board corner holes",
+          "4 × Ø2.6 mm on 34 × 34 mm",
+          "verified"
+        ],
+        [
+          "Hole for M2 insert",
+          "Ø3.3 × 5.0 deep, wall min 1.3 mm",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "station-gearboxes",
+      "title": "Buy or make the five gearboxes",
+      "todo": [
+        "Read ratio, teeth and bearing sizes in the CAD",
+        "Decide per joint: buy a gearbox or make this one",
+        "List the part number, or draw every gear and housing"
+      ],
+      "pending": [
+        "The strength check"
+      ],
+      "key": [
+        [
+          "Draft gearboxes",
+          "5, two planetary stages each",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "station-links",
+      "title": "Upper arm, forearm and wrist",
+      "todo": [
+        "Split the arm into parts we can print or machine",
+        "Add screws, bearing seats and ribs",
+        "Check the bending with the torque check loads",
+        "Make a drawing or print file for every part"
+      ],
+      "pending": [
+        "The strength check"
+      ],
+      "key": [
+        [
+          "Draft upper arm",
+          "508 mm tall",
+          "inferred"
+        ],
+        [
+          "Draft forearm",
+          "413 mm long",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "station-power-wiring",
+      "title": "Wire the power supply, main switch and fuses",
+      "todo": [
+        "Wire supply, main switch and fuses",
+        "The relay goes only into the motor branch",
+        "Never open the supply or wire mains voltage",
+        "Measure 5 V and 12 V before connecting a board"
+      ],
+      "pending": [
+        "The wiring diagram",
+        "Supply, switch, fuses, regulators"
+      ],
+      "key": [
+        [
+          "5 V regulator",
+          "5.5 to 50 V in, 5.5 A out",
+          "verified"
+        ],
+        [
+          "12 V regulator",
+          "13.3 to 50 V in, 4.5 A out",
+          "verified"
+        ],
+        [
+          "Fuses",
+          "From the wiring diagram currents",
+          "measure"
+        ]
+      ]
+    },
+    {
+      "id": "station-stop-wiring",
+      "title": "Wire the red button and the relay",
+      "todo": [
+        "Wire the relay coil through the red button",
+        "Wire the second contact to the controller",
+        "Put a surge clamp on the coil, never a plain diode",
+        "Put the button where nobody reaches past the arm"
+      ],
+      "pending": [
+        "The wiring diagram",
+        "Button, relay and surge clamp"
+      ],
+      "key": [
+        [
+          "Button",
+          "IDEC XW1E-BV402M-R, 2 NC contacts",
+          "verified"
+        ],
+        [
+          "Terminals",
+          "M3, wire up to 16 AWG",
+          "verified"
+        ],
+        [
+          "Clamp P6KE18CA leads",
+          "At most 30 mm",
+          "inferred"
+        ],
+        [
+          "Contact for the coil",
+          "Normally closed (NC)",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "station-wiring",
+      "title": "Wire the motors, sensors and end switches",
+      "todo": [
+        "Wire motors, drivers, sensors and end switches",
+        "Give each solenoid its own switch and surge clamp",
+        "Fuse each branch, label both ends of each wire",
+        "Check every wire with a meter before power on"
+      ],
+      "pending": [
+        "The wiring diagram",
+        "Motors, drivers, sensors and switches"
+      ],
+      "key": [
+        [
+          "Draft motors",
+          "6",
+          "inferred"
+        ],
+        [
+          "Fuses and wire sizes",
+          "From the wiring diagram currents",
+          "measure"
+        ]
+      ]
+    },
+    {
+      "id": "station-firmware",
+      "title": "Controller code: steps, angles, limits and stop",
+      "todo": [
+        "Write firmware for steps, angles, switches, limits",
+        "Stop on the stop input or 0.2 s without a command",
+        "Stay stopped until someone re-arms it in the app"
+      ],
+      "pending": [
+        "The wiring diagram"
+      ],
+      "key": [
+        [
+          "Draft motors to drive",
+          "5 joints and the gripper",
+          "inferred"
+        ],
+        [
+          "Angle against steps",
+          "Stop at a limit set on the bench",
+          "measure"
+        ]
+      ]
+    },
+    {
+      "id": "station-ros-driver",
+      "title": "ROS 2 driver and model of the arm",
+      "todo": [
+        "Write the arm model (URDF) from the CAD",
+        "Write the driver for joint commands and angles",
+        "Set up MoveIt 2 to avoid stand, deck, destination"
+      ],
+      "pending": [
+        "The arm in the CAD, with real weights"
+      ],
+      "key": [
+        [
+          "Joint angles",
+          "From angle sensors, not steps",
+          "inferred"
+        ],
+        [
+          "One movement step sent",
+          "At most 0.5 s",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "station-pick-place",
+      "title": "Take the box off the mule and put it down",
+      "todo": [
+        "Pick: over the box, down, grip, check, up",
+        "Place: over the spot, down, release, up",
+        "Stop and say why when \"held\" fails",
+        "Run it in simulation first, then on the real arm"
+      ],
+      "pending": [
+        "The reach check",
+        "The arm's driver"
+      ],
+      "key": [
+        [
+          "Release height",
+          "10 mm, as on the rover",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "station-bench-joint",
+      "title": "Test one joint on a plate first",
+      "todo": [
+        "Bolt one complete shoulder joint to a plate",
+        "Hang the test weight on a lever",
+        "Lift it up and down without skipped steps",
+        "Cut the power: it must hold for 10 minutes"
+      ],
+      "pending": [
+        "Parts of one joint"
+      ],
+      "key": [
+        [
+          "Test torque",
+          "Torque check value times 1.5",
+          "measure"
+        ]
+      ]
+    },
+    {
+      "id": "station-bench-stop",
+      "title": "Test the red button and a lost connection",
+      "todo": [
+        "Start slow, no box, one person at the stop button",
+        "Press stop mid-move: it must hold and stay off",
+        "Pull the USB cable: it must stop within 0.2 s",
+        "Cut the network: it must hold within 0.5 s"
+      ],
+      "pending": [
+        "The built arm",
+        "The firmware"
+      ],
+      "key": [
+        [
+          "Watcher at the button",
+          "Within about 1 m",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "station-bench-hold",
+      "title": "Hold test with the power off",
+      "todo": [
+        "Keep hands and feet out from under the arm",
+        "Put the box in the gripper, arm in its worst pose",
+        "Press stop and wait 10 minutes",
+        "Check that the box is held and measure the sag"
+      ],
+      "pending": [
+        "The built arm"
+      ],
+      "key": [
+        [
+          "Allowed sag",
+          "From the hold plan",
+          "measure"
+        ]
+      ]
+    },
+    {
+      "id": "station-bench-held",
+      "title": "Test the \"held\" proof and the hand-over from the mule",
+      "todo": [
+        "Grip the box, nothing, an object of another width",
+        "Check that only the box gives \"held\"",
+        "Lift the box off the mule's deck",
+        "Confirm it with another robot's camera"
+      ],
+      "pending": [
+        "The built arm and gripper action",
+        "A finished mule"
+      ],
+      "key": [
+        [
+          "Gap for the box",
+          "124 to 128 mm",
+          "inferred"
+        ]
+      ]
+    }
+  ]
 }

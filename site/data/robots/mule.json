@@ -1,1235 +1,2630 @@
 {
- "id": "mule",
- "name": "Mule",
- "what": "Carries the box home on four wheels.",
- "list": [
-  {
-   "title": "Frame and wheels",
-   "items": [
-    {"name": "Frame", "jobs": ["mule-cad-frame"]},
-    {"name": "Deck", "jobs": ["mule-cad-deck", "mule-cad-lips"]},
-    {"name": "Floor", "jobs": ["mule-cad-floor-tiles"]},
-    {"name": "Skirt", "jobs": ["mule-cad-skirt"]},
-    {"name": "Motor plates", "jobs": ["mule-cad-motor-plate"]},
-    {"name": "Bearings", "jobs": ["mule-cad-bearing-plate", "mule-cad-cartridge"]},
-    {"name": "Axles", "jobs": ["mule-cad-axle-coupling"]},
-    {"name": "Wheels", "jobs": ["mule-cad-wheels"]}
-   ]
-  },
-  {
-   "title": "Holes and mounts",
-   "items": [
-    {"name": "LiDAR", "jobs": ["mule-cad-lidar-mount"]},
-    {"name": "Motor drivers", "jobs": ["mule-cad-driver-trays", "mule-cad-driver-covers"]},
-    {"name": "Raspberry Pi 4", "jobs": ["mule-cad-pi-tray"]},
-    {"name": "Pico 2", "jobs": ["mule-cad-pico-carrier"]},
-    {"name": "Motion sensor", "jobs": ["mule-cad-imu-pad"]},
-    {"name": "Battery", "jobs": ["mule-cad-battery-cradle"]},
-    {"name": "Breaker, fuses, regulators", "jobs": ["mule-cad-breaker", "mule-cad-fuse-blocks", "mule-cad-regulators", "mule-cad-ina-clip"]},
-    {"name": "Stop buttons", "jobs": ["mule-cad-stop-pods", "mule-cad-stop-board", "mule-cad-contactor"]},
-    {"name": "Lights and buzzer", "jobs": ["mule-cad-lights-buzzer"]},
-    {"name": "Wi-Fi", "jobs": ["mule-cad-antenna"]},
-    {"name": "Cables", "jobs": ["mule-cad-cables"]}
-   ]
-  },
-  {
-   "title": "Checks in the CAD",
-   "items": [
-    {"name": "Weight and tipping", "jobs": ["mule-paper-materials-mass", "mule-paper-tip", "mule-paper-deck-bend"]},
-    {"name": "Deck height and wheels", "jobs": ["mule-paper-deck-height", "mule-paper-wheel"]},
-    {"name": "Room for the motors", "jobs": ["mule-paper-motor-room", "mule-paper-coupling"]},
-    {"name": "LiDAR view", "jobs": ["mule-paper-lidar-view"]},
-    {"name": "Loading from the rover", "jobs": ["mule-paper-handoff", "mule-paper-top-view"]},
-    {"name": "Screws and inserts", "jobs": ["mule-paper-insert-count"]}
-   ]
-  },
-  {
-   "title": "Parts to make",
-   "items": [
-    {"name": "Frame", "jobs": ["mule-make-frame"]},
-    {"name": "Plates", "jobs": ["mule-make-plates"]},
-    {"name": "Axles and bearings", "jobs": ["mule-make-axles", "mule-make-cartridges"]},
-    {"name": "Wheel modules", "jobs": ["mule-make-wheel-modules"]},
-    {"name": "Deck", "jobs": ["mule-make-deck"]},
-    {"name": "Printed parts", "jobs": ["mule-make-tiles", "mule-make-pods", "mule-make-skirt"]},
-    {"name": "Stop board", "jobs": ["mule-make-stop-board"]},
-    {"name": "Electronics", "jobs": ["mule-make-electronics-bay"]}
-   ]
-  },
-  {
-   "title": "Wiring",
-   "items": [
-    {"name": "Wiring plan", "jobs": ["mule-paper-wires", "mule-paper-usb"]},
-    {"name": "Battery and power", "jobs": ["mule-wire-main", "mule-wire-regulators"]},
-    {"name": "Motors", "jobs": ["mule-wire-drivers", "mule-wire-encoders", "mule-wire-pwm"]},
-    {"name": "Stop buttons", "jobs": ["mule-wire-coil-loop", "mule-wire-ladder"]},
-    {"name": "Sensors and USB", "jobs": ["mule-wire-sense", "mule-wire-usb-i2c"]},
-    {"name": "Lights", "jobs": ["mule-wire-lights"]}
-   ]
-  },
-  {
-   "title": "Software on the mule",
-   "items": [
-    {"name": "Wheel control", "jobs": ["mule-sw-firmware-fork", "mule-sw-firmware-safety"]},
-    {"name": "Drive and stop", "jobs": ["mule-sw-chain", "mule-sw-topics"]},
-    {"name": "Robot description", "jobs": ["mule-sw-urdf"]},
-    {"name": "Position tracking", "jobs": ["mule-sw-ekf", "mule-sw-imu"]},
-    {"name": "LiDAR", "jobs": ["mule-sw-lidar"]},
-    {"name": "Raspberry Pi 4", "jobs": ["mule-sw-pi-setup", "mule-sw-udev-agent"]},
-    {"name": "Simulation", "jobs": ["mule-sw-twin"]},
-    {"name": "Lights", "jobs": ["mule-sw-leds"]}
-   ]
-  },
-  {
-   "title": "In the lab, from January 19",
-   "items": [
-    {"name": "First power", "jobs": ["mule-bench-first-power", "mule-bench-labels"]},
-    {"name": "Motors", "jobs": ["mule-bench-motor", "mule-bench-coupling", "mule-bench-regen"]},
-    {"name": "Wheel control", "jobs": ["mule-bench-pico"]},
-    {"name": "Stop tests", "jobs": ["mule-bench-stop", "mule-bench-link-loss", "mule-bench-obstacle"]},
-    {"name": "LiDAR and computer", "jobs": ["mule-bench-lidar", "mule-bench-pi"]},
-    {"name": "Weigh and measure", "jobs": ["mule-bench-measure"]},
-    {"name": "Loading and braking", "jobs": ["mule-bench-deck-brake", "mule-bench-handoff"]},
-    {"name": "Battery", "jobs": ["mule-bench-battery"]},
-    {"name": "Ten clean runs", "jobs": ["mule-bench-speed-levels"]}
-   ]
-  }
- ],
- "buy": [
-  {"name": "Rails, plates and brackets for the frame", "count": "1 set", "task": "m2"},
-  {"name": "Edge strips and non-slip mat for the deck", "count": "1 set", "task": "m2"},
-  {"name": "Wheels, axles, bearings and couplings", "count": "4 sets", "task": "m6"},
-  {"name": "Wheel controller, motion sensor and cables", "count": "1 set", "task": "e7"},
-  {"name": "Status lights and buzzer", "count": "1 set", "task": "e7"},
-  {"name": "Storage and cooling for the computer", "count": "1 of each", "task": "e7"},
-  {"name": "Wi-Fi adapter with an extension cable", "count": "1", "task": "e7"},
-  {"name": "Batteries with a low voltage alarm", "count": "2 packs, 1 alarm", "task": "e10"},
-  {"name": "Main breaker, fuses and current sensor", "count": "1 set", "task": "e10"},
-  {"name": "Voltage regulators, power cables and plugs", "count": "1 set", "task": "e10"},
-  {"name": "Red stop buttons with name plates", "count": "2", "task": "e9"},
-  {"name": "Contactor (big relay) and stop board parts", "count": "1 set", "task": "e9"}
- ],
- "jobs": [
-  {
-   "id": "mule-cad-frame",
-   "title": "Frame: swap the brackets and count the parts",
-   "todo": ["Replace the 40 old corner brackets", "Keep the frame height when the wheels change", "List rail lengths, tapped ends and brackets"],
-   "key": [
-    ["Frame", "18 × 18 in, 1010, 4.375 in posts", "verified"],
-    ["Brackets today", "40 marked \"4119\"", "verified"],
-    ["Plate nuts", "3136N405, 97654A262 screws", "verified"],
-    ["Tap", "2521A621, 1/4-20", "verified"]
-   ]
-  },
-  {
-   "id": "mule-cad-bearing-plate",
-   "title": "Bearing plates: four, 1/4 in aluminum",
-   "todo": ["Move the Ø41.3 mm hole down with the axle", "Line up bolt holes with rails and cartridge", "Show every hole on the shop drawing"],
-   "pending": ["Post length from the deck height check", "The chosen wheel"],
-   "key": [
-    ["Plate", "76 × 162 mm, 1/4 in 6061", "verified"],
-    ["Holes to the rails", "4 × Ø6.6 (1/4-20)", "verified"],
-    ["Holes for the cartridge", "4 × Ø5.5 on a 40 mm square", "verified"],
-    ["Bearing boss hole", "1 × Ø41.3", "verified"],
-    ["Axle drop, am-3936", "5.1 mm", "inferred"]
-   ]
-  },
-  {
-   "id": "mule-cad-cartridge",
-   "title": "Bearing cartridge: seats, bolts and height",
-   "todo": [
-    "Draw one printed bearing cartridge per wheel",
-    "Add two bearing seats about 51 mm apart",
-    "Move the seats down to the new axle line",
-    "Remove the motor holes from the cartridge"
-   ],
-   "pending": ["The chosen wheel"],
-   "key": [["Bearing seats", "2 × Ø28.6 mm, flanged", "verified"], ["Bolts", "4 × M5 on a 40 mm square", "verified"], ["Material", "PETG", "verified"]]
-  },
-  {
-   "id": "mule-cad-motor-plate",
-   "title": "Motor plates: four, with the right motor holes",
-   "todo": [
-    "Draw four motor plates, one per motor",
-    "Add four slotted screw holes and a pilot hole",
-    "Turn the holes 45° from the gearbox screws",
-    "Before cutting, check screw heads on a real motor"
-   ],
-   "pending": ["Length of the coupling"],
-   "key": [
-    ["Motor face", "4 × M4 on Ø35, 5 mm deep", "verified"],
-    ["Plate holes", "4 × Ø4.5 slotted, Ø26.1 pilot", "verified"],
-    ["Motor screws", "M4 × 10 class 12.9", "verified"],
-    ["Stall torque", "32 N·m", "inferred"],
-    ["Plate size", "about 3 × 3.25 in, 1/4 in 6061", "inferred"]
-   ]
-  },
-  {
-   "id": "mule-cad-axle-coupling",
-   "title": "Axle ends and coupling room",
-   "todo": [
-    "Put a jaw coupling between each motor and axle",
-    "Keep Ø48 mm free and a window for the hex key",
-    "Draw the motor end of each axle as Ø12 mm",
-    "Keep the coupling outside the bearing cartridge"
-   ],
-   "pending": ["Seller data for the cheaper coupling"],
-   "key": [
-    ["Coupling body", "Ø41.3 × 53 mm", "verified"],
-    ["Free space", "Ø48 mm", "inferred"],
-    ["Clamp screws", "M4, 4.6 N·m, 3 mm hex key", "verified"],
-    ["Axle today", "176.6 mm long, 1/2 in hex", "verified"]
-   ]
-  },
-  {
-   "id": "mule-cad-wheels",
-   "title": "Wheels: replace the placeholders",
-   "todo": [
-    "Swap the four placeholder wheels for the real one",
-    "Set the axle height from the real wheel radius",
-    "Check tire gaps to frame, deck and lip nuts",
-    "Compare the outer width with the 25 in limit"
-   ],
-   "pending": ["The chosen wheel"],
-   "key": [
-    ["Placeholder wheels", "8 × 3 in, axle 101.6 mm up", "verified"],
-    ["Reference am-3936", "about 7.6 × 2 in, axle 96.5 mm", "verified"],
-    ["Tire gap", "at least 0.25 in", "inferred"]
-   ]
-  },
-  {
-   "id": "mule-cad-deck",
-   "title": "Deck plate: one aluminum plate, no front lip",
-   "todo": ["Draw one 1/8 in aluminum plate, no front lip", "Keep all holes out of the cargo zone", "Add holes for stop pods, lips and antenna lead"],
-   "pending": ["Post length from the deck height check"],
-   "key": [
-    ["Plate", "1/8 in 6061, about 20 × 20 in", "inferred"],
-    ["Rail holes", "0.281 in, about 5 in apart", "inferred"],
-    ["Cargo zone", "16 × 16 in, 50.8 mm from the front", "inferred"],
-    ["Mat surface", "217.9 mm (plate top 215.9 mm)", "inferred"],
-    ["Screws", "1/4-20 × 3/8 in button heads", "verified"]
-   ]
-  },
-  {
-   "id": "mule-cad-lips",
-   "title": "Deck lips on the sides and rear",
-   "todo": ["Add 19 mm lips on the sides and rear", "Keep lip nuts at least 0.25 in from the tires", "List the lip holes for the shop"],
-   "key": [
-    ["Lip height", "19 mm (0.75 in)", "verified"],
-    ["Fasteners", "M4 socket heads, washers, lock nuts", "inferred"],
-    ["Gap to the tires", "at least 0.25 in", "inferred"]
-   ]
-  },
-  {
-   "id": "mule-cad-floor-tiles",
-   "title": "Floor tiles: add the holes for the electronics",
-   "todo": [
-    "Place all electronics on the floor tiles first",
-    "Then add the holes for each part",
-    "Keep tall parts out of the LiDAR's front view",
-    "Keep the PWM wires under 150 mm"
-   ],
-   "key": [
-    ["Tile holes", "4 × Ø6.6 and 4 × Ø30 each", "verified"],
-    ["Tile thickness", "at least 4.5 mm", "verified"],
-    ["Tile top above floor", "79.4 mm", "verified"],
-    ["Screws", "1/4-20 × 1/2 in button heads", "verified"]
-   ]
-  },
-  {
-   "id": "mule-cad-lidar-mount",
-   "title": "LiDAR mount, low at the front center",
-   "todo": [
-    "Swap the LiDAR shelf for a 3 mm plate at the front",
-    "Set the plate top level with the floor tiles",
-    "Cut the holes for our LiDAR and a cable notch",
-    "Make sure shims can level it within 1°"
-   ],
-   "pending": ["LiDAR model, read from its label"],
-   "key": [
-    ["C1 pattern", "4 × M2.5, 43 × 43 mm, max 4 mm deep", "verified"],
-    ["A2M12 or S2 pattern", "4 × M3 on a 41.7 mm square", "verified"],
-    ["A1M8 pattern", "4 × Ø3, 56/40 mm trapezoid, sink it", "verified"],
-    ["Beam height, C1", "about 109 mm", "inferred"]
-   ]
-  },
-  {
-   "id": "mule-cad-driver-trays",
-   "title": "Trays for the two motor drivers",
-   "todo": ["Add a tray for each motor driver on the floor", "Leave room for feed wires and motor leads", "Keep every screw terminal reachable"],
-   "key": [
-    ["Board", "78.74 × 88.90 mm", "verified"],
-    ["Holes", "4 × Ø3.0 on 73.66 × 83.82 mm", "verified"],
-    ["Screw and standoff", "M2.5 × 6, standoff 10 mm", "verified"],
-    ["Air above the board", "at least 15 mm", "guessed"]
-   ]
-  },
-  {
-   "id": "mule-cad-driver-covers",
-   "title": "Covers over the driver test buttons",
-   "todo": ["Cover the test buttons that start the motors", "Keep the cover off the screw terminals"],
-   "key": [["Air above the board", "about 15 mm must stay free", "guessed"]]
-  },
-  {
-   "id": "mule-cad-pi-tray",
-   "title": "Tray for the Raspberry Pi 4",
-   "todo": ["Add a tray for the Raspberry Pi 4 on the floor", "Leave room for fan air, plugs and the USB cable"],
-   "key": [
-    ["Board", "85 × 56 mm", "verified"],
-    ["Holes", "4 × Ø2.7 on 58 × 49 mm", "verified"],
-    ["Heights over the board", "USB 16.0, Ethernet 13.5, GPIO 8.5 mm", "verified"],
-    ["Standoffs", "10 mm on M2.5 inserts", "verified"]
-   ]
-  },
-  {
-   "id": "mule-cad-pico-carrier",
-   "title": "Carrier for the Pico 2",
-   "todo": [
-    "Place the Pico 2 near the motor drivers",
-    "Put it on a carrier or on the stop board",
-    "Leave room to plug in USB and press BOOTSEL",
-    "Put no metal under the board"
-   ],
-   "key": [["Board", "51 × 21 mm", "verified"], ["Holes", "4 × Ø2.1 on 11.4 × 47.0 mm", "verified"], ["Insert", "M2, hole Ø3.3 × 5.0 mm deep", "verified"]]
-  },
-  {
-   "id": "mule-cad-imu-pad",
-   "title": "Pad for the BNO085 motion sensor",
-   "todo": ["Put the motion sensor at the turning center", "Level it on a stiff pad, x forward, no foam", "Keep 100 mm or more to motors and power wires"],
-   "key": [["Holes", "4 × Ø2.5 on 20.32 × 17.78 mm", "verified"], ["Gap to motors and wires", "at least 100 mm", "guessed"]]
-  },
-  {
-   "id": "mule-cad-battery-cradle",
-   "title": "Battery cradle with strap slots",
-   "todo": [
-    "Add a low battery cradle between the axles",
-    "Make it fit the 100C pack and the drone's 50C pack",
-    "Let the pack slide out through the rear panel",
-    "Point the XT90 lead at the breaker"
-   ],
-   "key": [
-    ["Inside size", "at least 163 × 55 × 54 mm", "inferred"],
-    ["Pack, 100C", "158 × 46 × 52 mm, 817 g", "verified"],
-    ["Pack, 50C on hand", "150 × 50 × 47 mm", "verified"],
-    ["Strap", "20 mm wide, 2 slots", "inferred"]
-   ]
-  },
-  {
-   "id": "mule-cad-breaker",
-   "title": "Bracket for the main breaker",
-   "todo": ["Put the breaker bracket on a rear rail", "Keep the lever reachable with the skirt on", "Measure the real breaker before drawing holes"],
-   "pending": ["Hole spacing of the real breaker"],
-   "key": [
-    ["Footprint and height", "73.4 × 48.3 × 36.6 mm", "verified"],
-    ["Holes", "2 × Ø6.60, about 56.6 mm apart", "inferred"],
-    ["Insert", "1/4-20, 2 of them", "verified"]
-   ]
-  },
-  {
-   "id": "mule-cad-fuse-blocks",
-   "title": "Mounts for the two fuse blocks",
-   "todo": ["Add mounts for the two fuse blocks on the floor", "Leave room to open the covers and pull fuses"],
-   "pending": ["Hole positions of the fuse block"],
-   "key": [
-    ["Block outline", "124.3 × 84.2 × 38.6 mm", "inferred"],
-    ["Hole positions", "measure the block you buy", "measure"],
-    ["Screws", "#8 or M4, M4 inserts", "inferred"]
-   ]
-  },
-  {
-   "id": "mule-cad-contactor",
-   "title": "Mount for the contactor",
-   "todo": ["Bolt the contactor down with M4 bolts, no inserts", "Leave 30 mm free above its terminals"],
-   "key": [
-    ["Holes", "2 × M4, 46.2 mm apart", "verified"],
-    ["Free above terminals", "30 mm", "verified"],
-    ["Height standing", "58.0 mm", "verified"],
-    ["Mounting direction", "any, even on its side", "verified"],
-    ["Bolt torque", "2.3 N·m", "verified"]
-   ]
-  },
-  {
-   "id": "mule-cad-stop-pods",
-   "title": "Stop-button pods at the rear corners",
-   "todo": [
-    "Put one stop button at each rear deck corner",
-    "Add the 3.2 mm notch to each button hole",
-    "Lead the cable out the side and through the deck",
-    "Keep the pods clear of lip nuts and the rover arm"
-   ],
-   "key": [
-    ["Panel hole", "Ø22.3 +0.4/0, 3.2 mm notch", "verified"],
-    ["Pod wall", "4 mm", "verified"],
-    ["Depth behind the panel", "at least 55 mm, side exit", "inferred"],
-    ["Gap between heads", "at least 70 mm", "verified"],
-    ["Locking ring torque", "2.0 N·m", "verified"]
-   ]
-  },
-  {
-   "id": "mule-cad-stop-board",
-   "title": "Place for the stop board and the stop plug",
-   "todo": [
-    "Put the stop board close to the drivers and Pico",
-    "Keep battery wires away from signal wires",
-    "Put the stop plug where you can pull it from outside"
-   ],
-   "pending": ["Hole positions of the perfboard"],
-   "key": [
-    ["Perfboard", "about 50 × 70 mm, 4 corner holes", "guessed"],
-    ["Insert", "M3, hole Ø4.0 × 6.7 mm deep", "verified"],
-    ["Distance to drivers", "within 150 mm", "inferred"]
-   ]
-  },
-  {
-   "id": "mule-cad-regulators",
-   "title": "Mounts for the three regulators",
-   "todo": ["Add mounts for the three regulators on the floor", "Keep the Raspberry Pi 4 power wires short and thick"],
-   "pending": ["Hole spacing of the contactor regulator"],
-   "key": [
-    ["D36V50F12 holes", "3 × Ø2.18 on a 25.4 mm board", "verified"],
-    ["D24V50F5 holes", "2 × Ø2.18, 13.46 across, 16.0 up", "verified"],
-    ["Insert and screw", "M2 × 6 into M2 inserts", "verified"],
-    ["Air between modules", "5 to 10 mm", "guessed"]
-   ]
-  },
-  {
-   "id": "mule-cad-ina-clip",
-   "title": "Clip for the current sensor board",
-   "todo": ["Clip the current sensor between breaker and fuses", "Keep the sensor off metal and its plug reachable"],
-   "key": [["Board", "27 × 20 × 6 mm, no holes", "verified"]]
-  },
-  {
-   "id": "mule-cad-lights-buzzer",
-   "title": "Channel for the light band and mount for the buzzer",
-   "todo": ["Run a light channel around the body below the deck", "Keep the lights out of the LiDAR slot", "Put the buzzer inside at the rear"],
-   "pending": ["The light strip in hand"],
-   "key": [["Insert spacing", "M3 every 100 mm", "guessed"]]
-  },
-  {
-   "id": "mule-cad-antenna",
-   "title": "Antenna holder and Wi-Fi adapter clip",
-   "todo": [
-    "Bolt the antenna upright to the rear lip",
-    "Keep the antenna above the metal deck plate",
-    "Strap the Wi-Fi adapter under the deck",
-    "Avoid the cargo zone, rover arm and motor cables"
-   ],
-   "key": [["Holder bolt", "M4 through the rear lip", "inferred"], ["Adapter size", "87 × 29 × 12 mm", "verified"]]
-  },
-  {
-   "id": "mule-cad-skirt",
-   "title": "Skirt panels",
-   "todo": [
-    "Draw yellow skirt panels below the deck",
-    "Leave the front 180° open at LiDAR height",
-    "Keep the breaker lever and stop plug reachable",
-    "Make one rear panel removable for the battery"
-   ],
-   "pending": ["LiDAR model, read from its label"],
-   "key": [["Screws", "1/4-20 × 1/2 in button heads", "inferred"]]
-  },
-  {
-   "id": "mule-cad-cables",
-   "title": "Cable routes, ties and grommets",
-   "todo": ["Draw a route for every wire", "Keep encoder cables away from motor leads", "Put a grommet wherever a wire crosses a plate"],
-   "key": [["Cable ties", "7338K37", "verified"], ["Tie mounts", "7566K25 and 7566K27", "verified"]]
-  },
-  {
-   "id": "mule-make-frame",
-   "title": "Cut and build the frame",
-   "todo": [
-    "Order the rails cut to the final CAD list",
-    "Tap the rail ends that take a plate",
-    "Join the layers and posts with brackets",
-    "Check both diagonals match and nothing rocks"
-   ],
-   "pending": ["Final drawing (January 19)"],
-   "key": [["Frame", "18 × 18 in, two layers, four posts", "verified"], ["Rail ends tapped", "6 ends, 1/4-20", "verified"]]
-  },
-  {
-   "id": "mule-make-plates",
-   "title": "Plates cut in the university shop",
-   "todo": [
-    "Send the plate drawings to the university shop",
-    "Deburr every edge and hole",
-    "Test every hole with the real screw",
-    "Drill the lips with the deck plate as template"
-   ],
-   "pending": ["Final drawing (January 19)", "LiDAR model, read from its label"],
-   "key": [
-    ["Deck plate", "1/8 in 6061, about 20 × 20 in", "inferred"],
-    ["Bearing plates", "4, 1/4 in 6061, 76 × 162 mm", "verified"],
-    ["Motor plates", "4, 1/4 in 6061, about 3 × 3.25 in", "inferred"],
-    ["LiDAR plate", "1, 3 mm 6061", "verified"],
-    ["Price", "about 80 to 140 dollars", "guessed"]
-   ]
-  },
-  {
-   "id": "mule-make-axles",
-   "title": "Cut four axles and turn the motor ends to Ø12 mm",
-   "todo": [
-    "Measure the bore length on the real coupling",
-    "Cut four axles from the hex bar",
-    "Turn the motor end of one axle to Ø12 mm first",
-    "Check the hub has no play and the clamp holds"
-   ],
-   "pending": ["The coupling in hand"],
-   "key": [["Axle length", "176.6 mm", "verified"], ["Turned end", "Ø12 mm over the hub bore length", "inferred"]]
-  },
-  {
-   "id": "mule-make-cartridges",
-   "title": "Print four bearing cartridges",
-   "todo": ["Print one bearing seat first to test the press fit", "Print four bearing cartridges in PETG", "Check that an axle turns freely in each one"],
-   "pending": ["Final drawing (January 19)"],
-   "key": [["Seat diameter", "Ø28.6 mm (1.125 in)", "verified"], ["Material", "PETG", "verified"]]
-  },
-  {
-   "id": "mule-make-tiles",
-   "title": "Print floor tiles, trays and mounts",
-   "todo": ["Print the floor tiles, trays and mounts in PETG", "Test one insert in a scrap print first", "Check that every board fits its holes"],
-   "pending": ["Final drawing (January 19)"],
-   "key": [["Insert iron temperature", "about 245 °C PETG, 225 °C PLA", "verified"], ["Insert hole depth", "insert length + 1 mm", "inferred"]]
-  },
-  {
-   "id": "mule-make-pods",
-   "title": "Print the two stop-button pods",
-   "todo": ["Test the hole with a spare button ring first", "Print both stop-button pods in PETG", "Check the button does not turn at 2.0 N·m"],
-   "pending": ["The buttons in hand"],
-   "key": [["Panel hole", "Ø22.3 +0.4/0, 3.2 mm notch", "verified"], ["Wall", "4 mm", "inferred"]]
-  },
-  {
-   "id": "mule-make-skirt",
-   "title": "Print the yellow skirt and cut the LiDAR slot",
-   "todo": ["Print the yellow skirt with the LiDAR slot open", "Put hazard tape on the corners", "Check you can reach lever, stop plug and battery"],
-   "pending": ["LiDAR model, read from its label", "Final drawing"],
-   "key": [["Filament", "yellow PETG, about 2 kg", "guessed"]]
-  },
-  {
-   "id": "mule-make-wheel-modules",
-   "title": "Assemble the four wheel modules",
-   "todo": [
-    "Press two bearings into each cartridge",
-    "Bolt cartridge to plate and plate to rails",
-    "Fit axle, collars, wheel, motor and coupling",
-    "Line up the motor, then spin the wheel by hand"
-   ],
-   "pending": ["Test of the first coupling set"],
-   "key": [
-    ["Motor screws", "M4 × 10 class 12.9, Loctite 243", "verified"],
-    ["Cartridge bolts", "M5 × 20 or × 25, lock nuts", "verified"],
-    ["Coupling clamp screws", "M4 at 4.6 N·m", "verified"]
-   ]
-  },
-  {
-   "id": "mule-make-deck",
-   "title": "Assemble the deck",
-   "todo": [
-    "Bolt the deck down, no screws in the cargo zone",
-    "Fit the mat and the lips, no lip at the front",
-    "Mark the cargo zone with tape",
-    "Measure the mat height and write it in the notes"
-   ],
-   "pending": ["Final drawing (January 19)"],
-   "key": [["Mat surface height", "217.9 mm", "verified"], ["Cargo zone", "16 × 16 in, 50.8 mm from the front", "inferred"]]
-  },
-  {
-   "id": "mule-make-stop-board",
-   "title": "Build the stop board",
-   "todo": [
-    "Solder loop sensor, ENABLE switch, ladder, dividers",
-    "Add the 2.2 kΩ 1 W bleeder at the bus divider",
-    "Leave off the resistors that sit at the buttons",
-    "Check for shorts, dividers must give one eleventh"
-   ],
-   "pending": ["Interface board parts"],
-   "key": [
-    ["Loop sensor input", "2.2 kΩ, 1N4148 reversed across LED", "inferred"],
-    ["Loop sensor output", "GP18, 10 kΩ to 3.3 V", "inferred"],
-    ["ENABLE switch", "GP19, 270 Ω, 4.7 kΩ to ground", "inferred"],
-    ["Ladder", "1.0 kΩ, 20 kΩ to GP26, 30 kΩ to GND", "inferred"],
-    ["Bus, battery divider", "100 kΩ and 10 kΩ to GP27, GP28", "inferred"]
-   ]
-  },
-  {
-   "id": "mule-make-electronics-bay",
-   "title": "Mount the electronics, the stop parts and the LiDAR",
-   "todo": [
-    "Screw all electronics and the contactor to the tiles",
-    "Fit the driver button covers and both red buttons",
-    "Fit the LiDAR and level it with shims",
-    "Keep metal off board backs, breaker lever in reach"
-   ],
-   "pending": ["Printed tiles and mounts", "Parts of the first order"],
-   "key": [
-    ["Red button ring", "2.0 N·m", "verified"],
-    ["Contactor bolts", "2.3 N·m", "verified"],
-    ["LiDAR level", "within 1°", "verified"],
-    ["Air above each driver", "at least 15 mm", "guessed"]
-   ]
-  },
-  {
-   "id": "mule-wire-main",
-   "title": "Main power path",
-   "todo": [
-    "Wire breaker, sensor, block 1, contactor, block 2",
-    "Run pack minus to block 1, from there to block 2",
-    "Put the rectifier across the contactor",
-    "Plug or unplug the battery only with breaker open"
-   ],
-   "pending": ["10 AWG wire, ring lugs and XT90 plug"],
-   "key": [
-    ["Wire", "10 AWG, at most 0.3 m from the pack", "verified"],
-    ["Contactor lugs", "M5 at 3.4 to 4.5 N·m", "verified"],
-    ["Breaker lugs", "1/4 in", "verified"],
-    ["Rectifier", "10 A, 100 V or more, not Schottky", "inferred"],
-    ["Rectifier fit", "cathode to +A1, leads max 50 mm", "inferred"]
-   ]
-  },
-  {
-   "id": "mule-wire-drivers",
-   "title": "Feeds and motor leads for the two motor drivers",
-   "todo": [
-    "Run a 14 AWG pair with a 25 A fuse to each driver",
-    "Wire left motors to left driver, one channel each",
-    "Fit JST VH plugs or solder 16 AWG leads"
-   ],
-   "pending": ["14 AWG wire, 25 A fuses, motor plugs"],
-   "key": [["Motor stall current", "24.5 A, plug not checked for it", "verified"], ["Motor power plug", "JST VH 3.96, 2-pin", "verified"]]
-  },
-  {
-   "id": "mule-wire-regulators",
-   "title": "Feeds for the three regulators",
-   "todo": [
-    "Feed only the stop coil from the 12 V regulator",
-    "Feed Pi 4 and Pico from 5 V no. 1, lights from no. 2",
-    "Feed the Pico VSYS pin through a Schottky diode",
-    "Check each output before you connect anything"
-   ],
-   "pending": ["18 AWG wire, 5 A fuses, Schottky diode"],
-   "key": [
-    ["Feeds from block 1", "18 AWG, 5 A fuse each", "inferred"],
-    ["Pi 4 supply", "5.1 V at 3 A, short thick leads", "verified"],
-    ["12 V regulator input", "13.3 to 50 V", "verified"],
-    ["5 V regulator input", "6 to 38 V", "verified"]
-   ]
-  },
-  {
-   "id": "mule-wire-coil-loop",
-   "title": "Stop coil loop",
-   "todo": [
-    "Wire 12 V, 1 A fuse, contact NC1 of buttons A and B",
-    "Then stop plug, coil and ENABLE switch to ground",
-    "Solder the absorber across the coil leads",
-    "Press each button, pull the plug: loop must open"
-   ],
-   "pending": ["Finished stop board", "20 AWG wire, fuse holder, XT30 plug"],
-   "key": [["Loop wire", "20 AWG", "inferred"], ["Coil absorber", "P6KE18CA, leads at most 30 mm", "inferred"]]
-  },
-  {
-   "id": "mule-wire-ladder",
-   "title": "Stop ladder to the two buttons",
-   "todo": [
-    "Wire the ladder to contact NC2 of both buttons",
-    "Use its own twisted pair, away from the 24 V wires",
-    "Put its resistors at the buttons, not on the board",
-    "Measure node A: released, A, B, both pressed"
-   ],
-   "pending": ["Finished stop board", "Twisted pair wire and resistors"],
-   "key": [
-    ["Cable", "24 AWG twisted pair", "inferred"],
-    ["At button A", "470 Ω across NC2", "inferred"],
-    ["At button B", "1.0 kΩ across NC2, then 470 Ω", "inferred"],
-    ["Node A, released, both", "1.60 V, 3.30 V", "inferred"],
-    ["Node A, button A, B", "2.42 V, 2.98 V", "inferred"]
-   ]
-  },
-  {
-   "id": "mule-wire-sense",
-   "title": "Bus and battery sense lines",
-   "todo": ["Wire block 2, circuit 3 to the motor bus divider", "Wire block 1, circuit 4 to the battery divider", "Check GP27 and GP28 read one eleventh"],
-   "pending": ["Finished stop board", "22 AWG wire and 1 A fuses"],
-   "key": [["Both lines", "22 AWG, 1 A fuse", "inferred"], ["Pico pins", "GP27 motor bus, GP28 battery", "inferred"]]
-  },
-  {
-   "id": "mule-wire-encoders",
-   "title": "Encoder cables",
-   "todo": [
-    "Make four shielded encoder cables, about 0.5 m",
-    "Feed the encoders 3.3 V from the Pico, never 5 V",
-    "Keep encoder cables away from the motor leads"
-   ],
-   "pending": ["Cable length from the CAD", "Shielded cable and JST XH plugs"],
-   "key": [["Encoder plug", "XH 2.54, 4-pin: GND, A, B, VCC", "verified"], ["Pico pin pairs", "GP2/3, GP6/7, GP10/11, GP20/21", "inferred"]]
-  },
-  {
-   "id": "mule-wire-pwm",
-   "title": "PWM and direction lines with pull-downs",
-   "todo": [
-    "Wire PWM and DIR to the drivers, under 150 mm",
-    "Solder 4.7 kΩ to ground at each driver PWM pin",
-    "Unplug the Pico, each PWM pin must read 4.7 kΩ"
-   ],
-   "pending": ["Pico and 4.7 kΩ resistors"],
-   "key": [["PWM/DIR pins", "GP8/9, GP12/13, GP14/15, GP16/17", "inferred"]]
-  },
-  {
-   "id": "mule-wire-usb-i2c",
-   "title": "USB and I2C connections",
-   "todo": [
-    "Plug Pico, LiDAR and Wi-Fi adapter into the Pi 4",
-    "Wire motion sensor and current sensor to the Pico",
-    "Meter the INA228 pull-up voltage before connecting"
-   ],
-   "pending": ["Wi-Fi adapter", "Motion sensor and current sensor"],
-   "key": [["I2C pins", "GP4 (SDA), GP5 (SCL)", "inferred"], ["INA228 current sensor", "4 to 9 V, use the 5 V rail", "verified"]]
-  },
-  {
-   "id": "mule-wire-lights",
-   "title": "Light band and buzzer",
-   "todo": [
-    "Wire band and buzzer to 5 V regulator number 2",
-    "Switch the buzzer with a small transistor",
-    "Use two of GP0, GP1, GP22, never GP23",
-    "Write both pins in the pin table"
-   ],
-   "pending": ["Light band, buzzer and transistor"],
-   "key": [["Light count", "about 84 LEDs", "guessed"], ["Current at full white", "about 5 A", "guessed"]]
-  },
-  {
-   "id": "mule-sw-firmware-fork",
-   "title": "Wheel firmware for the Pico 2: fork and build",
-   "todo": [
-    "Fork linorobot2 jazzy, build it for the Pico 2",
-    "Remove steering math, take only four wheel speeds",
-    "Publish wheel and motion data over micro-ROS",
-    "Pin the commits, list the licenses in the README"
-   ],
-   "pending": ["Pico 2 marked A3 or A4"],
-   "key": [
-    ["Wheel loop, PWM", "100 Hz, 20 kHz", "inferred"],
-    ["Encoder pins", "GP2/3, GP6/7, GP10/11, GP20/21", "inferred"],
-    ["Motor PWM/DIR pins", "GP8/9, GP12/13, GP14/15, GP16/17", "inferred"],
-    ["Stop pins", "loop GP18, ENABLE GP19, ladder GP26", "inferred"],
-    ["Other pins", "I2C GP4/5, bus GP27, battery GP28", "inferred"]
-   ]
-  },
-  {
-   "id": "mule-sw-firmware-safety",
-   "title": "Wheel firmware: safety rules",
-   "todo": [
-    "Boot with motors off, never re-arm by itself",
-    "Set PWM to zero at once when the stop loop opens",
-    "Brake and lock on lost commands, stall, low battery",
-    "Write one test for each safety rule"
-   ],
-   "key": [
-    ["Lost commands", "0.2 s", "inferred"],
-    ["Stall", "power 0.6+, under 0.3 rad/s, 0.5 s", "guessed"],
-    ["Wrong direction", "power 0.5+, 0.6 rad/s back, 0.1 s", "guessed"],
-    ["Overspeed", "over 6.5 rad/s for 0.2 s", "guessed"],
-    ["Stopped but moving", "0.02 m/s for 0.2 s, then ENABLE off", "guessed"]
-   ]
-  },
-  {
-   "id": "mule-sw-imu",
-   "title": "Motion sensor driver",
-   "todo": ["Read the BNO085 on the Pico, publish at 50 Hz", "Use the game rotation vector, not the magnet", "Turn the board, heading must turn the same way"],
-   "pending": ["BNO085 and Pico 2"],
-   "key": [["Update setting", "20 ms", "verified"], ["Heading drift", "about 0.5° a minute", "verified"]]
-  },
-  {
-   "id": "mule-sw-leds",
-   "title": "Light band and buzzer code",
-   "todo": [
-    "Show green armed, amber waiting, red stopped",
-    "Blink blue on lost link, chirp before first move",
-    "Cap the brightness, band must stay within 5 A"
-   ],
-   "key": [
-    ["Light count", "about 84", "guessed"],
-    ["Current at full white", "about 5.0 A", "guessed"],
-    ["Code to copy", "pico-examples ws2812, BSD-3-Clause", "verified"]
-   ]
-  },
-  {
-   "id": "mule-sw-pi-setup",
-   "title": "Set up the Raspberry Pi 4",
-   "todo": [
-    "Flash Ubuntu 24.04 Server, install ROS 2 Jazzy",
-    "Set Fast DDS, fixed address, name and domain ID",
-    "Use USB Wi-Fi only, region US, power saving off",
-    "Sync clock to the Hive desktop, install no Hive code"
-   ],
-   "pending": ["Wi-Fi adapter, once VT says OK"],
-   "key": [
-    ["Address, name, domain", "10.42.0.12, mule-01, domain 12", "inferred"],
-    ["Adapter ID", "0e8d:7961 (check with lsusb)", "verified"],
-    ["Pi 4 supply", "5.1 V at 3 A", "verified"]
-   ]
-  },
-  {
-   "id": "mule-sw-udev-agent",
-   "title": "Device names and the micro-ROS agent",
-   "todo": [
-    "Give the Pico and the LiDAR fixed device names",
-    "Build the micro-ROS agent from source, jazzy branch",
-    "Add a service that restarts the agent if it dies",
-    "Reset the Pico, the agent must reconnect"
-   ],
-   "pending": ["Pi 4 with the Pico and the LiDAR"]
-  },
-  {
-   "id": "mule-sw-urdf",
-   "title": "Robot description and drive controller settings",
-   "todo": [
-    "Write one robot description for real mule and twin",
-    "Mark every size that is still to measure",
-    "Enter braking limits as negative numbers",
-    "Treat wheel feedback older than 0.2 s as an error"
-   ],
-   "pending": ["Measured wheel radius and track"],
-   "key": [
-    ["Controller rate", "100 Hz, timeout 0.5 s", "verified"],
-    ["Speed limits", "0.4 m/s and 1.0 rad/s", "guessed"],
-    ["Acceleration", "0.5 m/s² and 1.5 rad/s²", "guessed"],
-    ["Braking", "-1.0 m/s² and -1.5 rad/s²", "guessed"]
-   ]
-  },
-  {
-   "id": "mule-sw-chain",
-   "title": "Command chain, obstacle stop and stop node",
-   "todo": [
-    "Launch command mux, obstacle stop, drive controller",
-    "Draw forward, reverse, turning zones to the outline",
-    "Write a stop node tied to the Pico brake",
-    "Add a service that restarts the stack"
-   ],
-   "key": [
-    ["Command timeout", "0.5 s", "verified"],
-    ["Stop zone", "footprint + 0.05 m", "guessed"],
-    ["Oldest scan allowed", "0.3 s", "inferred"],
-    ["Slow down", "1.0 s before contact", "inferred"],
-    ["Docking zone", "footprint + 0.02 m, max 0.05 m/s", "guessed"]
-   ]
-  },
-  {
-   "id": "mule-sw-lidar",
-   "title": "LiDAR driver and filter",
-   "todo": [
-    "Install the driver, for a C1 build it from source",
-    "Set 10 scans a second",
-    "Filter out wheels and frame, never the rover",
-    "Measure the beam height from the floor"
-   ],
-   "pending": ["LiDAR label"],
-   "key": [["C1 closest range", "0.05 m", "verified"], ["A1M8, A2M12 closest", "0.15 m and 0.2 m", "verified"]]
-  },
-  {
-   "id": "mule-sw-ekf",
-   "title": "Odometry filter (EKF)",
-   "todo": [
-    "Start from the ROSbot position filter settings",
-    "Combine wheel speeds with motion sensor heading",
-    "Drive a square in the twin, compare with wheels only",
-    "Block new drives when motion sensor data stops"
-   ],
-   "pending": ["Skid multiplier from the bench"],
-   "key": [["Filter package version", "3.8.4 for Jazzy", "verified"]]
-  },
-  {
-   "id": "mule-sw-topics",
-   "title": "Topics and sensor health that the mule publishes",
-   "todo": [
-    "Publish scan, odometry, battery, robot description",
-    "Publish sensor health and the stop with its cause",
-    "Stamp sensor data with the time it was measured",
-    "Get every topic on a second computer for 10 minutes"
-   ],
-   "pending": ["Command chain"],
-   "key": [["Scan rate", "10 Hz", "inferred"], ["Wheel odometry rate", "50 Hz", "inferred"], ["Data limit", "2 Mbit/s", "guessed"]]
-  },
-  {
-   "id": "mule-sw-twin",
-   "title": "Simulated twin that runs the same launch file",
-   "todo": [
-    "Start twin and real mule from one launch file",
-    "Compare heading error with and without the gyro",
-    "Never judge wheel slip, Wi-Fi or vision in the twin"
-   ],
-   "key": [["Same as the real mule", "controllers and topic names", "verified"]]
-  },
-  {
-   "id": "mule-paper-materials-mass",
-   "title": "Real materials and mass in the CAD",
-   "todo": ["Give every CAD body its real material, not Steel", "Write mass and center of mass in the shared notes"],
-   "key": [
-    ["Mass of the CAD today", "14 to 18 kg", "guessed"],
-    ["Old spec", "26 lb empty, 41 lb loaded", "verified"],
-    ["Old center, loaded", "7.1 in (180 mm)", "verified"]
-   ]
-  },
-  {
-   "id": "mule-paper-tip",
-   "title": "Tip check with 15 lb at the front edge",
-   "todo": [
-    "Put 15 lb at the front edge of the deck",
-    "Work out the tipping ratio, standing and braking",
-    "Repeat with the box in the cargo zone",
-    "Check that every ratio is above 1"
-   ],
-   "pending": ["Real mass and center of mass"],
-   "key": [
-    ["Center to front axle", "177.8 mm", "verified"],
-    ["Deck front edge", "about 254 mm from the center", "inferred"],
-    ["Test load", "15 lb", "inferred"],
-    ["Expected ratio, standing", "about 4.0", "inferred"],
-    ["Braking rate", "1.0 m/s²", "guessed"]
-   ]
-  },
-  {
-   "id": "mule-paper-deck-bend",
-   "title": "How far the deck plate bends",
-   "todo": [
-    "Work out how far the deck bends under 15 lb",
-    "Check the deck edges that stick out past the rails",
-    "Note the bend in mm and the new deck height"
-   ],
-   "pending": ["The deck plate in the CAD"],
-   "key": [["Load", "15 lb at the front edge", "inferred"], ["Plate", "1/8 in (3.175 mm) 6061 aluminum", "inferred"]]
-  },
-  {
-   "id": "mule-paper-deck-height",
-   "title": "Post length so the mat top is 217.9 mm",
-   "todo": [
-    "Check if the deck sits on or between the rails",
-    "Change the posts until the mat top is at 217.9 mm",
-    "Change the bearing plates to match the posts"
-   ],
-   "pending": ["The chosen wheel"],
-   "key": [
-    ["Plate top", "215.9 mm (8.5 in)", "verified"],
-    ["Mat on top", "2 mm, so 217.9 mm in all", "verified"],
-    ["Plate on the top rails", "posts about 14 mm longer", "inferred"],
-    ["Plate flush in rails", "posts about 3 mm shorter", "inferred"]
-   ]
-  },
-  {
-   "id": "mule-paper-wheel",
-   "title": "Pick the cheaper wheel and set the axle height",
-   "todo": [
-    "Find a cheaper wheel with a 1/2 in hex bore",
-    "Check that it carries at least 20.5 lb",
-    "Work out the axle height from its real radius",
-    "Note its link, price, width and axle height"
-   ],
-   "key": [
-    ["Load per wheel", "10.25 lb; 20.5 lb with a factor of 2", "inferred"],
-    ["Tire gap", "at least 0.25 in", "inferred"],
-    ["Axle depth in the bore", "at least 0.4 in", "guessed"],
-    ["Width limit", "25 in (635 mm)", "verified"],
-    ["Reference am-3936", "about 7.6 in, axle at 96.5 mm", "verified"]
-   ]
-  },
-  {
-   "id": "mule-paper-motor-room",
-   "title": "Room for the motors and couplings on each axle line",
-   "todo": [
-    "Check two motors and two couplings fit per axle",
-    "Keep them clear of the battery and electronics",
-    "Save the free length and a picture in the notes"
-   ],
-   "key": [
-    ["Needed per axle line", "about 18.2 in (462 mm)", "inferred"],
-    ["Free on the mule", "about 21 in (533 mm)", "inferred"],
-    ["Free space, coupling", "Ø48 mm, with a clamp screw window", "inferred"],
-    ["Coupling room", "about 45 mm", "guessed"]
-   ]
-  },
-  {
-   "id": "mule-paper-lidar-view",
-   "title": "LiDAR view: beam height, front 180° and the motors",
-   "todo": [
-    "Check the beam height above the floor",
-    "Check that nothing blocks the front 180°",
-    "Check the LiDAR fits between the front motors",
-    "Save a side view and a top view with the beam"
-   ],
-   "pending": ["LiDAR model, read from its label"],
-   "key": [
-    ["Beam plane, C1", "about 109 mm", "inferred"],
-    ["Beam plane, A1M8", "about 121 mm", "inferred"],
-    ["Width of a C1", "55.6 mm", "inferred"],
-    ["Gap between motors", "about 2.8 in (71 mm)", "inferred"]
-   ]
-  },
-  {
-   "id": "mule-paper-handoff",
-   "title": "Handoff reach with the rover",
-   "todo": [
-    "Place the rover 50, 70 and 95 mm from the deck edge",
-    "Check the arm can put the box in the cargo zone",
-    "Keep the rover 50 mm off the mule, wheels included",
-    "Make a table of the three gaps and propose one"
-   ],
-   "key": [
-    ["Reach at 50, 70, 95 mm", "371, 389, 411 mm; limit 411 mm", "inferred"],
-    ["Gap, aimed", "70 mm; 50 to 95 mm allowed", "inferred"],
-    ["Front wheels past edge", "25 mm", "verified"],
-    ["Cargo zone", "50.8 mm behind the front edge", "inferred"]
-   ]
-  },
-  {
-   "id": "mule-paper-top-view",
-   "title": "Top view against the rover",
-   "todo": [
-    "Draw mule and rover from above on one sheet",
-    "Use the new rover, about 0.55 m wide, not its CAD",
-    "Check that you can tell front from back",
-    "Note both size differences in mm"
-   ],
-   "key": [
-    ["Wish", "differ by about 15 cm on both axes", "guessed"],
-    ["Mule outline, CAD", "686 × 559 mm", "inferred"],
-    ["Rover outline, CAD", "about 550 × 360 mm", "inferred"],
-    ["Difference today", "136 mm and 199 mm", "inferred"]
-   ]
-  },
-  {
-   "id": "mule-paper-wires",
-   "title": "Wiring plan, wire sizes and fuse rule",
-   "todo": [
-    "Draw all 25 wires in one diagram",
-    "Mark wire size, fuse and plug on each",
-    "Never pick a fuse bigger than the wire can carry",
-    "Keep PWM wires and stop board within 150 mm"
-   ],
-   "key": [
-    ["Battery to fuse block 2", "10 AWG, 50 A breaker", "verified"],
-    ["Motor driver feed", "14 AWG pair, 25 A fuse", "inferred"],
-    ["Regulator feed", "18 AWG, 5 A fuse", "inferred"],
-    ["Stop coil loop", "20 AWG, 1 A inline fuse", "inferred"],
-    ["Sense lines", "22 AWG, 1 A fuse", "inferred"]
-   ]
-  },
-  {
-   "id": "mule-paper-usb",
-   "title": "USB current budget on the Pi 4",
-   "todo": ["Add up USB current: Wi-Fi adapter, LiDAR, Pico", "Do one sum for start and one for running", "Propose a fix if the start is over 1.2 A"],
-   "pending": ["LiDAR label"],
-   "key": [
-    ["Pi 4 USB limit", "1.2 A for all ports", "verified"],
-    ["Wi-Fi adapter", "at most 0.54 A", "verified"],
-    ["C1 LiDAR", "230 mA running, 800 mA at start", "verified"],
-    ["Adapter + C1, no Pico", "1.34 A at start, 0.77 A running", "inferred"]
-   ]
-  },
-  {
-   "id": "mule-paper-coupling",
-   "title": "Coupling data: ask for the holding torque",
-   "todo": [
-    "Ask both coupling sellers for the holding torque",
-    "Ask for the torque rating of the coupling spider",
-    "Ask for an 8 mm hub with a D-bore or keyway",
-    "Write the answers in the shared notes"
-   ],
-   "key": [
-    ["Steady torque", "9 N·m", "verified"],
-    ["Jerk torque (a stall)", "32 N·m", "verified"],
-    ["Reference spider", "18.7 N·m nominal, 37.4 N·m peak", "verified"]
-   ]
-  },
-  {
-   "id": "mule-paper-insert-count",
-   "title": "Count the insert holes in the finished CAD",
-   "todo": ["Count insert holes and through-bolts by size", "Send the counts to the supplies page"],
-   "pending": ["Final drawing"],
-   "key": [
-    ["M2", "15 on the parts list", "inferred"],
-    ["M2.5", "12 on the parts list", "inferred"],
-    ["M3", "about 30 on the parts list", "guessed"],
-    ["1/4-20", "2, for the breaker", "verified"],
-    ["M4 for the fuse blocks", "count on the block you buy", "measure"]
-   ]
-  },
-  {
-   "id": "mule-bench-first-power",
-   "title": "First power-up with a current-limited supply",
-   "todo": [
-    "Set the bench supply under 25.2 V, limit the current",
-    "Lift the wheels, open the breaker, check polarity",
-    "Close the breaker, check regulators, add Pi and Pico",
-    "Connect the battery only after that"
-   ],
-   "pending": ["Finished wiring", "Borrowed bench supply"],
-   "key": [["Bench supply", "0 to 30 V, at least 10 A", "guessed"], ["Drivers break", "above 30 V or with swapped polarity", "verified"]]
-  },
-  {
-   "id": "mule-bench-labels",
-   "title": "Read the labels on the Pi 4 and the LiDAR",
-   "todo": ["Photograph the labels of the Pi 4 and the LiDAR", "Write memory size and LiDAR model in shared notes", "Tick the matching LiDAR hole pattern"],
-   "pending": ["Access to the parts after winter break"],
-   "key": [["Pi 4 memory wanted", "4 GB or more", "guessed"]]
-  },
-  {
-   "id": "mule-bench-motor",
-   "title": "Bench one motor: encoder, resistance, stall",
-   "todo": [
-    "Count encoder edges over 10 turns, scope the output",
-    "Read the no-load current at 24.0 V after 30 s",
-    "Lock the shaft: 2 V, 3 A limit, read volts and amps",
-    "Buy fuses after this, redo sizes if stall over 30 A"
-   ],
-   "pending": ["A motor and the bench supply"],
-   "key": [
-    ["Counts per wheel turn", "5,520 or 6,256", "inferred"],
-    ["Motor current", "5 A rated, 24.5 A stall", "verified"],
-    ["Stall current", "25.2 V divided by lowest V/I", "inferred"],
-    ["No-load current", "0.7 A or less", "guessed"]
-   ]
-  },
-  {
-   "id": "mule-bench-pico",
-   "title": "Bench the Pico firmware on stands",
-   "todo": [
-    "On stands, restart the Pico: no wheel may move",
-    "Unplug USB while driving, wheels stop within 0.3 s",
-    "Swap encoder A and B, block a wheel: both must lock",
-    "Tune the wheels to hold 2 rad/s within 5 %"
-   ],
-   "pending": ["Wheel firmware", "Finished wiring"],
-   "key": [["Lock on blocked wheel", "within 0.6 s", "guessed"]]
-  },
-  {
-   "id": "mule-bench-coupling",
-   "title": "Stall test of the coupling",
-   "todo": [
-    "Mark the hub, hold the wheel at 0.6 duty for 0.5 s",
-    "If the hub slips, pin it or change the coupling",
-    "Buy the other three sets only after it passes"
-   ],
-   "pending": ["First coupling set"],
-   "key": [["Torque to carry", "9 N·m steady, 32 N·m jerk", "verified"]]
-  },
-  {
-   "id": "mule-bench-stop",
-   "title": "Stop buttons and re-arm",
-   "todo": [
-    "With the Pi off, press each button: motor power dies",
-    "Release it, nothing moves until re-arm in the app",
-    "Press at 0.4 m/s, mule must stop within 0.3 m",
-    "Cut a loop wire, cut a sense wire, jam a button shut"
-   ],
-   "pending": ["Stop board and buttons", "Wheel firmware"],
-   "key": [["Contactor opening", "within 10 ms", "verified"], ["Clock limit to re-arm", "20 ms", "verified"]]
-  },
-  {
-   "id": "mule-bench-link-loss",
-   "title": "Lost link and crashed programs",
-   "todo": ["Cut Wi-Fi at each speed: stops in 0.3 m, stays put", "On stands, kill each program: wheels must stop"],
-   "pending": ["Wi-Fi link", "Command chain"],
-   "key": [["Command timeout", "0.5 s", "verified"], ["Hive marks it lost after", "1.0 s", "inferred"]]
-  },
-  {
-   "id": "mule-bench-obstacle",
-   "title": "Stop in front of a box",
-   "todo": ["Keep a person at a red button", "Drive at a 127 mm box, from 0.1 up to 0.4 m/s", "Unplug the LiDAR while driving, mule must stop"],
-   "pending": ["Stop button test passed", "Lost-link test passed"],
-   "key": [
-    ["Pass", "20 of 20 at 0.4 m/s, no touch", "verified"],
-    ["Obstacle to zero speed", "at most 0.2 s", "guessed"],
-    ["No scan for 0.3 s", "zero speed", "inferred"]
-   ]
-  },
-  {
-   "id": "mule-bench-regen",
-   "title": "Brake voltage on the motor bus",
-   "todo": ["On stands, brake hard from top speed, full pack", "Scope the motor bus, peak must stay under 30 V"],
-   "pending": ["Mule driving on stands"],
-   "key": [["Full pack", "25.2 V", "verified"]]
-  },
-  {
-   "id": "mule-bench-lidar",
-   "title": "LiDAR on the floor",
-   "todo": [
-    "Put a 127 mm box 0.5 m, 1 m and 2 m ahead",
-    "Check the scan shows the box, not the mule itself",
-    "Measure beam height, enter it in robot description",
-    "Check the LiDAR is level within 1°"
-   ],
-   "pending": ["LiDAR driver"],
-   "key": [["Beam height to expect", "about 109 mm with a C1", "inferred"]]
-  },
-  {
-   "id": "mule-bench-pi",
-   "title": "Pi 4 load, heat and USB",
-   "todo": [
-    "Run everything for 30 minutes with the real LiDAR",
-    "Log processor load, delay and temperature",
-    "Measure the USB current of the Wi-Fi adapter",
-    "Pull the USB cable to the Pico, wheels must stop"
-   ],
-   "pending": ["All mule software", "Wi-Fi adapter"],
-   "key": [
-    ["Obstacle check time", "99 % within 20 ms", "guessed"],
-    ["Processor load", "at most 25 % of one core", "guessed"],
-    ["Obstacle to zero command", "within 0.2 s", "guessed"],
-    ["Pi 4 USB limit", "1.2 A for all ports", "verified"]
-   ]
-  },
-  {
-   "id": "mule-bench-measure",
-   "title": "Weigh and measure the mule; calibrate the odometry",
-   "todo": [
-    "Weigh it empty and with the box, ignore the spec",
-    "Measure track, wheelbase and wheel radius",
-    "Turn on the spot ten times loaded, motors under 5 A",
-    "Drive a 2 × 2 m square, set the skid multiplier"
-   ],
-   "pending": ["The built mule"],
-   "key": [["Spec for comparison", "26 lb empty, 41 lb loaded", "verified"]]
-  },
-  {
-   "id": "mule-bench-deck-brake",
-   "title": "Brake test with a box on the deck",
-   "todo": [
-    "Put a 127 mm box in the cargo zone on the mat",
-    "Stop the mule fully from 0.4 m/s",
-    "If the box slides, brake softer or add grip",
-    "Never add a front lip"
-   ],
-   "pending": ["The deck", "Drive software"],
-   "key": [["Box weight", "about 0.24 kg", "inferred"]]
-  },
-  {
-   "id": "mule-bench-handoff",
-   "title": "Handoff trial with the rover",
-   "todo": [
-    "Park the rover 70 mm from the front edge",
-    "Let the rover load the box, ten out of ten",
-    "Stop from 0.4 m/s, the box must stay put",
-    "Never move the mule while the rover is loading"
-   ],
-   "pending": ["Rover base, ready about March 19, 2027"],
-   "key": [["Gap to the front edge", "50 to 95 mm allowed", "inferred"], ["Rover arm reach limit", "411 mm", "inferred"]]
-  },
-  {
-   "id": "mule-bench-battery",
-   "title": "Battery handling and voltage stop",
-   "todo": [
-    "Charge in a LiPo bag, balance charger, stay with it",
-    "Open the breaker, then unplug the pack",
-    "Check the Pico warns at 21.0 V, stops at 19.8 V",
-    "Check a short dip at motor start does not stop it"
-   ],
-   "pending": ["Battery pack and balance charger"],
-   "key": [["Stop voltage", "19.8 V for 2 s", "guessed"]]
-  },
-  {
-   "id": "mule-bench-speed-levels",
-   "title": "Ten clean runs at each speed level",
-   "todo": ["Do ten clean runs at 0.1, 0.2, 0.3 and 0.4 m/s", "Do not count a run that an obstacle stopped", "Measure the stop distance at each level"],
-   "pending": ["First slow runs"],
-   "key": [["Turning levels", "0.3, 0.5, 0.75, 1.0 rad/s", "guessed"], ["Reverse, turn in place", "at most 0.1 m/s", "verified"]]
-  }
- ]
+  "id": "mule",
+  "name": "Mule",
+  "what": "Carries the box home on four wheels.",
+  "list": [
+    {
+      "title": "Frame and wheels",
+      "items": [
+        {
+          "name": "Frame",
+          "jobs": [
+            "mule-cad-frame"
+          ]
+        },
+        {
+          "name": "Deck",
+          "jobs": [
+            "mule-cad-deck",
+            "mule-cad-lips"
+          ]
+        },
+        {
+          "name": "Floor",
+          "jobs": [
+            "mule-cad-floor-tiles"
+          ]
+        },
+        {
+          "name": "Motor plates",
+          "jobs": [
+            "mule-cad-motor-plate"
+          ]
+        },
+        {
+          "name": "Bearings",
+          "jobs": [
+            "mule-cad-bearing-plate",
+            "mule-cad-cartridge"
+          ]
+        },
+        {
+          "name": "Axles",
+          "jobs": [
+            "mule-cad-axle-coupling"
+          ]
+        },
+        {
+          "name": "Wheels",
+          "jobs": [
+            "mule-cad-wheels"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Holes and mounts",
+      "items": [
+        {
+          "name": "LiDAR",
+          "jobs": [
+            "mule-cad-lidar-mount"
+          ]
+        },
+        {
+          "name": "Motor drivers",
+          "jobs": [
+            "mule-cad-driver-trays",
+            "mule-cad-driver-covers"
+          ]
+        },
+        {
+          "name": "Raspberry Pi 4",
+          "jobs": [
+            "mule-cad-pi-tray"
+          ]
+        },
+        {
+          "name": "Wheel controller",
+          "jobs": [
+            "mule-cad-pico-carrier"
+          ]
+        },
+        {
+          "name": "Motion sensor",
+          "jobs": [
+            "mule-cad-imu-pad"
+          ]
+        },
+        {
+          "name": "Battery",
+          "jobs": [
+            "mule-cad-battery-cradle"
+          ]
+        },
+        {
+          "name": "Breaker, fuses, regulators",
+          "jobs": [
+            "mule-cad-breaker",
+            "mule-cad-fuse-blocks",
+            "mule-cad-regulators"
+          ]
+        },
+        {
+          "name": "Red button and relay",
+          "jobs": [
+            "mule-cad-stop-pods",
+            "mule-cad-contactor"
+          ]
+        },
+        {
+          "name": "Wi-Fi",
+          "jobs": [
+            "mule-cad-antenna"
+          ]
+        },
+        {
+          "name": "Cables",
+          "jobs": [
+            "mule-cad-cables"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Checks in the CAD",
+      "items": [
+        {
+          "name": "Weight and tipping",
+          "jobs": [
+            "mule-paper-materials-mass",
+            "mule-paper-tip",
+            "mule-paper-deck-bend"
+          ]
+        },
+        {
+          "name": "Deck height and wheels",
+          "jobs": [
+            "mule-paper-deck-height",
+            "mule-paper-wheel"
+          ]
+        },
+        {
+          "name": "Room for the motors",
+          "jobs": [
+            "mule-paper-motor-room",
+            "mule-paper-coupling"
+          ]
+        },
+        {
+          "name": "LiDAR view",
+          "jobs": [
+            "mule-paper-lidar-view"
+          ]
+        },
+        {
+          "name": "Loading from the rover",
+          "jobs": [
+            "mule-paper-handoff",
+            "mule-paper-top-view"
+          ]
+        },
+        {
+          "name": "Screws and inserts",
+          "jobs": [
+            "mule-paper-insert-count"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Parts to make",
+      "items": [
+        {
+          "name": "Frame",
+          "jobs": [
+            "mule-make-frame"
+          ]
+        },
+        {
+          "name": "Plates",
+          "jobs": [
+            "mule-make-plates"
+          ]
+        },
+        {
+          "name": "Axles and bearings",
+          "jobs": [
+            "mule-make-axles",
+            "mule-make-cartridges"
+          ]
+        },
+        {
+          "name": "Wheel modules",
+          "jobs": [
+            "mule-make-wheel-modules"
+          ]
+        },
+        {
+          "name": "Deck",
+          "jobs": [
+            "mule-make-deck"
+          ]
+        },
+        {
+          "name": "Printed parts",
+          "jobs": [
+            "mule-make-tiles",
+            "mule-make-pods"
+          ]
+        },
+        {
+          "name": "Electronics",
+          "jobs": [
+            "mule-make-electronics-bay"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Wiring",
+      "items": [
+        {
+          "name": "Wiring plan",
+          "jobs": [
+            "mule-paper-wires",
+            "mule-paper-usb"
+          ]
+        },
+        {
+          "name": "Battery and power",
+          "jobs": [
+            "mule-wire-main",
+            "mule-wire-regulators"
+          ]
+        },
+        {
+          "name": "Motors",
+          "jobs": [
+            "mule-wire-drivers",
+            "mule-wire-encoders",
+            "mule-wire-pwm"
+          ]
+        },
+        {
+          "name": "Red button",
+          "jobs": [
+            "mule-wire-coil-loop"
+          ]
+        },
+        {
+          "name": "Sensors and USB",
+          "jobs": [
+            "mule-wire-usb-i2c"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Software on the mule",
+      "items": [
+        {
+          "name": "Wheel control",
+          "jobs": [
+            "mule-sw-firmware-fork",
+            "mule-sw-firmware-safety"
+          ]
+        },
+        {
+          "name": "Drive and stop",
+          "jobs": [
+            "mule-sw-chain",
+            "mule-sw-topics"
+          ]
+        },
+        {
+          "name": "Robot description",
+          "jobs": [
+            "mule-sw-urdf"
+          ]
+        },
+        {
+          "name": "Position tracking",
+          "jobs": [
+            "mule-sw-ekf",
+            "mule-sw-imu"
+          ]
+        },
+        {
+          "name": "LiDAR",
+          "jobs": [
+            "mule-sw-lidar"
+          ]
+        },
+        {
+          "name": "Raspberry Pi 4",
+          "jobs": [
+            "mule-sw-pi-setup",
+            "mule-sw-udev-agent"
+          ]
+        },
+        {
+          "name": "Simulation",
+          "jobs": [
+            "mule-sw-twin"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "In the lab, from January 19",
+      "items": [
+        {
+          "name": "First power",
+          "jobs": [
+            "mule-bench-first-power",
+            "mule-bench-labels"
+          ]
+        },
+        {
+          "name": "Motors",
+          "jobs": [
+            "mule-bench-motor",
+            "mule-bench-coupling",
+            "mule-bench-regen"
+          ]
+        },
+        {
+          "name": "Wheel control",
+          "jobs": [
+            "mule-bench-pico"
+          ]
+        },
+        {
+          "name": "Stop tests",
+          "jobs": [
+            "mule-bench-stop",
+            "mule-bench-link-loss",
+            "mule-bench-obstacle"
+          ]
+        },
+        {
+          "name": "LiDAR and computer",
+          "jobs": [
+            "mule-bench-lidar",
+            "mule-bench-pi"
+          ]
+        },
+        {
+          "name": "Weigh and measure",
+          "jobs": [
+            "mule-bench-measure"
+          ]
+        },
+        {
+          "name": "Loading and braking",
+          "jobs": [
+            "mule-bench-deck-brake",
+            "mule-bench-handoff"
+          ]
+        },
+        {
+          "name": "Ten clean runs",
+          "jobs": [
+            "mule-bench-speed-levels"
+          ]
+        }
+      ]
+    }
+  ],
+  "jobs": [
+    {
+      "id": "mule-cad-frame",
+      "title": "Frame: swap the brackets and count the parts",
+      "todo": [
+        "Replace the 40 old corner brackets",
+        "Keep the frame height when the wheels change",
+        "List rail lengths, tapped ends and brackets"
+      ],
+      "key": [
+        [
+          "Frame",
+          "18 × 18 in, 1010, 4.375 in posts",
+          "verified"
+        ],
+        [
+          "Brackets today",
+          "40 marked \"4119\"",
+          "verified"
+        ],
+        [
+          "Plate nuts",
+          "3136N405, 97654A262 screws",
+          "verified"
+        ],
+        [
+          "Tap",
+          "2521A621, 1/4-20",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-cad-bearing-plate",
+      "title": "Bearing plates: four, 1/4 in aluminum",
+      "todo": [
+        "Move the Ø41.3 mm hole down with the axle",
+        "Line up bolt holes with rails and cartridge",
+        "Show every hole on the shop drawing"
+      ],
+      "pending": [
+        "Post length from the deck height check",
+        "The chosen wheel"
+      ],
+      "key": [
+        [
+          "Plate",
+          "76 × 162 mm, 1/4 in 6061",
+          "verified"
+        ],
+        [
+          "Holes to the rails",
+          "4 × Ø6.6 (1/4-20)",
+          "verified"
+        ],
+        [
+          "Holes for the cartridge",
+          "4 × Ø5.5 on a 40 mm square",
+          "verified"
+        ],
+        [
+          "Bearing boss hole",
+          "1 × Ø41.3",
+          "verified"
+        ],
+        [
+          "Axle drop, am-3936",
+          "5.1 mm",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-cad-cartridge",
+      "title": "Bearing cartridge: seats, bolts and height",
+      "todo": [
+        "Draw one printed bearing cartridge per wheel",
+        "Add two bearing seats about 51 mm apart",
+        "Move the seats down to the new axle line",
+        "Remove the motor holes from the cartridge"
+      ],
+      "pending": [
+        "The chosen wheel"
+      ],
+      "key": [
+        [
+          "Bearing seats",
+          "2 × Ø28.6 mm, flanged",
+          "verified"
+        ],
+        [
+          "Bolts",
+          "4 × M5 on a 40 mm square",
+          "verified"
+        ],
+        [
+          "Material",
+          "PETG",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-cad-motor-plate",
+      "title": "Motor plates: four, with the right motor holes",
+      "todo": [
+        "Draw four motor plates, one per motor",
+        "Slots and a wide center hole, or tight and shims",
+        "Turn the holes 45° from the gearbox screws",
+        "Before cutting, check screw heads on a real motor"
+      ],
+      "pending": [
+        "Length of the coupling"
+      ],
+      "key": [
+        [
+          "Motor face",
+          "4 × M4 on Ø35, 5 mm deep",
+          "verified"
+        ],
+        [
+          "Plate holes",
+          "4 × Ø4.5 on the Ø35 circle",
+          "verified"
+        ],
+        [
+          "Motor screws",
+          "M4 × 10 class 12.9",
+          "verified"
+        ],
+        [
+          "Stall torque",
+          "32 N·m",
+          "inferred"
+        ],
+        [
+          "Plate size",
+          "about 3 × 3.25 in, 1/4 in 6061",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-cad-axle-coupling",
+      "title": "Axle ends and coupling room",
+      "todo": [
+        "Put a jaw coupling between each motor and axle",
+        "Keep Ø48 mm free and a window for the hex key",
+        "Draw the motor end of each axle as Ø12 mm",
+        "Keep the coupling outside the bearing cartridge"
+      ],
+      "pending": [
+        "Seller data for the cheaper coupling"
+      ],
+      "key": [
+        [
+          "Coupling body",
+          "Ø41.3 × 53 mm",
+          "verified"
+        ],
+        [
+          "Free space",
+          "Ø48 mm",
+          "inferred"
+        ],
+        [
+          "Clamp screws",
+          "M4, 4.6 N·m, 3 mm hex key",
+          "verified"
+        ],
+        [
+          "Axle today",
+          "176.6 mm long, 1/2 in hex",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-cad-wheels",
+      "title": "Wheels: replace the placeholders",
+      "todo": [
+        "Swap the four placeholder wheels for the real one",
+        "Set the axle height from the real wheel radius",
+        "Check tire gaps to frame, deck and lip nuts",
+        "Compare the outer width with the 25 in limit"
+      ],
+      "pending": [
+        "The chosen wheel"
+      ],
+      "key": [
+        [
+          "Placeholder wheels",
+          "8 × 3 in, axle 101.6 mm up",
+          "verified"
+        ],
+        [
+          "Reference am-3936",
+          "about 7.6 × 2 in, axle 96.5 mm",
+          "verified"
+        ],
+        [
+          "Tire gap",
+          "at least 0.25 in",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-cad-deck",
+      "title": "Deck plate: one aluminum plate, no front lip",
+      "todo": [
+        "Draw one 1/8 in aluminum plate, no front lip",
+        "Keep all holes out of the cargo zone",
+        "Add holes for red button, lips and antenna lead"
+      ],
+      "pending": [
+        "Post length from the deck height check"
+      ],
+      "key": [
+        [
+          "Plate",
+          "1/8 in 6061, about 20 × 20 in",
+          "inferred"
+        ],
+        [
+          "Rail holes",
+          "0.281 in, about 5 in apart",
+          "inferred"
+        ],
+        [
+          "Cargo zone",
+          "16 × 16 in, 50.8 mm from the front",
+          "inferred"
+        ],
+        [
+          "Mat surface",
+          "217.9 mm (plate top 215.9 mm)",
+          "inferred"
+        ],
+        [
+          "Screws",
+          "1/4-20 × 3/8 in button heads",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-cad-lips",
+      "title": "Deck lips on the sides and rear",
+      "todo": [
+        "Add 19 mm lips on the sides and rear",
+        "Keep lip nuts at least 0.25 in from the tires",
+        "List the lip holes for the shop"
+      ],
+      "key": [
+        [
+          "Lip height",
+          "19 mm (0.75 in)",
+          "verified"
+        ],
+        [
+          "Fasteners",
+          "M4 socket heads, washers, lock nuts",
+          "inferred"
+        ],
+        [
+          "Gap to the tires",
+          "at least 0.25 in",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-cad-floor-tiles",
+      "title": "Floor tiles: add the holes for the electronics",
+      "todo": [
+        "Place all electronics on the floor tiles first",
+        "Then add the holes for each part",
+        "Keep tall parts out of the LiDAR's front view",
+        "Keep the PWM wires under 150 mm"
+      ],
+      "key": [
+        [
+          "Tile holes",
+          "4 × Ø6.6 and 4 × Ø30 each",
+          "verified"
+        ],
+        [
+          "Tile thickness",
+          "at least 4.5 mm",
+          "verified"
+        ],
+        [
+          "Tile top above floor",
+          "79.4 mm",
+          "verified"
+        ],
+        [
+          "Screws",
+          "1/4-20 × 1/2 in button heads",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-cad-lidar-mount",
+      "title": "LiDAR mount, low at the front center",
+      "todo": [
+        "Swap the LiDAR shelf for a 3 mm plate at the front",
+        "Set the plate top level with the floor tiles",
+        "Cut the holes for our LiDAR and a cable notch",
+        "Make sure shims can level it within 1°"
+      ],
+      "pending": [
+        "LiDAR model, read from its label"
+      ],
+      "key": [
+        [
+          "C1 pattern",
+          "4 × M2.5, 43 × 43 mm, max 4 mm deep",
+          "verified"
+        ],
+        [
+          "A2M12 or S2 pattern",
+          "4 × M3 on a 41.7 mm square",
+          "verified"
+        ],
+        [
+          "A1M8 pattern",
+          "4 × Ø3, 56/40 mm trapezoid, sink it",
+          "verified"
+        ],
+        [
+          "Beam height, C1",
+          "about 109 mm",
+          "inferred"
+        ],
+        [
+          "Free height",
+          "71 mm: a C1 fits, an A2M12 not",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-cad-driver-trays",
+      "title": "Trays for the two motor drivers",
+      "todo": [
+        "Add a tray for each motor driver on the floor",
+        "Leave room for feed wires and motor leads",
+        "Keep every screw terminal reachable"
+      ],
+      "key": [
+        [
+          "Board",
+          "78.74 × 88.90 mm",
+          "verified"
+        ],
+        [
+          "Holes",
+          "4 × Ø3.0 on 73.66 × 83.82 mm",
+          "verified"
+        ],
+        [
+          "Screw and standoff",
+          "M2.5 × 6, standoff 10 mm",
+          "verified"
+        ],
+        [
+          "Air above the board",
+          "at least 15 mm",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "mule-cad-driver-covers",
+      "title": "Covers over the driver test buttons",
+      "todo": [
+        "Cover the test buttons that start the motors",
+        "Keep the cover off the screw terminals"
+      ],
+      "key": [
+        [
+          "Air above the board",
+          "about 15 mm must stay free",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "mule-cad-pi-tray",
+      "title": "Tray for the Raspberry Pi 4",
+      "todo": [
+        "Add a tray for the Raspberry Pi 4 on the floor",
+        "Leave room for fan air, plugs and the USB cable"
+      ],
+      "key": [
+        [
+          "Board",
+          "85 × 56 mm",
+          "verified"
+        ],
+        [
+          "Holes",
+          "4 × Ø2.7 on 58 × 49 mm",
+          "verified"
+        ],
+        [
+          "Heights over the board",
+          "USB 16.0, Ethernet 13.5, GPIO 8.5 mm",
+          "verified"
+        ],
+        [
+          "Standoffs",
+          "10 mm on M2.5 inserts",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-cad-pico-carrier",
+      "title": "Carrier for the wheel controller",
+      "todo": [
+        "Place the board near the motor drivers",
+        "Leave room to plug in USB and press BOOTSEL",
+        "Put no metal under the board"
+      ],
+      "key": [
+        [
+          "Pico 2",
+          "51 × 21 mm",
+          "verified"
+        ],
+        [
+          "Holes",
+          "4 × Ø2.1 on 11.4 × 47.0 mm",
+          "verified"
+        ],
+        [
+          "Insert",
+          "M2, hole Ø3.3 × 5.0 mm deep",
+          "verified"
+        ],
+        [
+          "To the motor drivers",
+          "at most 150 mm of wire",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-cad-imu-pad",
+      "title": "Pad for the BNO085 motion sensor",
+      "todo": [
+        "Put the motion sensor at the turning center",
+        "Level it on a stiff pad, x forward, no foam",
+        "Keep 100 mm or more to motors and power wires"
+      ],
+      "key": [
+        [
+          "Holes",
+          "4 × Ø2.5 on 20.32 × 17.78 mm",
+          "verified"
+        ],
+        [
+          "Gap to motors and wires",
+          "at least 100 mm",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "mule-cad-battery-cradle",
+      "title": "Battery cradle with strap slots",
+      "todo": [
+        "Add a low battery cradle between the axles",
+        "Make it fit the 100C pack and the drone's 50C pack",
+        "Let the pack slide out through the rear panel",
+        "Point the XT90 lead at the breaker"
+      ],
+      "key": [
+        [
+          "Inside size",
+          "at least 163 × 55 × 54 mm",
+          "inferred"
+        ],
+        [
+          "Pack, 100C",
+          "158 × 46 × 52 mm, 817 g",
+          "verified"
+        ],
+        [
+          "Pack, 50C on hand",
+          "150 × 50 × 47 mm",
+          "verified"
+        ],
+        [
+          "Strap",
+          "20 mm wide, 2 slots",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-cad-breaker",
+      "title": "Bracket for the main breaker",
+      "todo": [
+        "Put the breaker bracket on a rear rail",
+        "Keep the lever reachable from outside",
+        "Measure the real breaker before drawing holes"
+      ],
+      "pending": [
+        "Hole spacing of the real breaker"
+      ],
+      "key": [
+        [
+          "Footprint and height",
+          "73.4 × 48.3 × 36.6 mm",
+          "verified"
+        ],
+        [
+          "Holes",
+          "2 × Ø6.60, about 56.6 mm apart",
+          "inferred"
+        ],
+        [
+          "Insert",
+          "1/4-20, 2 of them",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-cad-fuse-blocks",
+      "title": "Mounts for the two fuse blocks",
+      "todo": [
+        "Add mounts for the two fuse blocks on the floor",
+        "Leave room to open the covers and pull fuses"
+      ],
+      "pending": [
+        "Hole positions of the fuse block"
+      ],
+      "key": [
+        [
+          "Block outline",
+          "124.3 × 84.2 × 38.6 mm",
+          "inferred"
+        ],
+        [
+          "Hole positions",
+          "measure the block you buy",
+          "measure"
+        ],
+        [
+          "Screws",
+          "#8 or M4, M4 inserts",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-cad-contactor",
+      "title": "Mount for the relay",
+      "todo": [
+        "Bolt the relay down with M4 bolts, no inserts",
+        "Leave 30 mm free above its terminals"
+      ],
+      "key": [
+        [
+          "Holes",
+          "2 × M4, 46.2 mm apart",
+          "verified"
+        ],
+        [
+          "Free above terminals",
+          "30 mm",
+          "verified"
+        ],
+        [
+          "Height standing",
+          "58.0 mm",
+          "verified"
+        ],
+        [
+          "Mounting direction",
+          "any, even on its side",
+          "verified"
+        ],
+        [
+          "Bolt torque",
+          "2.3 N·m",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-cad-stop-pods",
+      "title": "Mount for the red button",
+      "todo": [
+        "Put the button where you can hit it on the move",
+        "Add the 3.2 mm notch to the hole",
+        "Keep it clear of the lips and the rover's arm"
+      ],
+      "key": [
+        [
+          "Panel hole",
+          "Ø22.3 +0.4/0, 3.2 mm notch",
+          "verified"
+        ],
+        [
+          "Wall",
+          "4 mm",
+          "verified"
+        ],
+        [
+          "Depth behind the panel",
+          "at least 55 mm, side exit",
+          "inferred"
+        ],
+        [
+          "Locking ring torque",
+          "2.0 N·m",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-cad-regulators",
+      "title": "Mounts for the three regulators",
+      "todo": [
+        "Add mounts for the three regulators on the floor",
+        "Keep the Raspberry Pi 4 power wires short and thick"
+      ],
+      "pending": [
+        "Hole spacing of the relay regulator"
+      ],
+      "key": [
+        [
+          "D36V50F12 holes",
+          "3 × Ø2.18 on a 25.4 mm board",
+          "verified"
+        ],
+        [
+          "D24V50F5 holes",
+          "2 × Ø2.18, 13.46 across, 16.0 up",
+          "verified"
+        ],
+        [
+          "Insert and screw",
+          "M2 × 6 into M2 inserts",
+          "verified"
+        ],
+        [
+          "Air between modules",
+          "5 to 10 mm",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "mule-cad-antenna",
+      "title": "Antenna holder and Wi-Fi adapter clip",
+      "todo": [
+        "Bolt the antenna upright to the rear lip",
+        "Keep the antenna above the metal deck plate",
+        "Strap the Wi-Fi adapter under the deck",
+        "Avoid the cargo zone, rover arm and motor cables"
+      ],
+      "key": [
+        [
+          "Holder bolt",
+          "M4 through the rear lip",
+          "inferred"
+        ],
+        [
+          "Adapter size",
+          "87 × 29 × 12 mm",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-cad-cables",
+      "title": "Cable routes, ties and grommets",
+      "todo": [
+        "Draw a route for every wire",
+        "Keep encoder cables away from motor leads",
+        "Put a grommet wherever a wire crosses a plate"
+      ],
+      "key": [
+        [
+          "Cable ties",
+          "7338K37",
+          "verified"
+        ],
+        [
+          "Tie mounts",
+          "7566K25 and 7566K27",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-make-frame",
+      "title": "Cut and build the frame",
+      "todo": [
+        "Order the rails cut to the final CAD list",
+        "Tap the rail ends that take a plate",
+        "Join the layers and posts with brackets",
+        "Check both diagonals match and nothing rocks"
+      ],
+      "pending": [
+        "Final drawing (January 19)"
+      ],
+      "key": [
+        [
+          "Frame",
+          "18 × 18 in, two layers, four posts",
+          "verified"
+        ],
+        [
+          "Rail ends tapped",
+          "6 ends, 1/4-20",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-make-plates",
+      "title": "Plates cut in the university shop",
+      "todo": [
+        "Send the plate drawings to the university shop",
+        "Deburr every edge and hole",
+        "Test every hole with the real screw",
+        "Drill the lips with the deck plate as template"
+      ],
+      "pending": [
+        "Final drawing (January 19)",
+        "LiDAR model, read from its label"
+      ],
+      "key": [
+        [
+          "Deck plate",
+          "1/8 in 6061, about 20 × 20 in",
+          "inferred"
+        ],
+        [
+          "Bearing plates",
+          "4, 1/4 in 6061, 76 × 162 mm",
+          "verified"
+        ],
+        [
+          "Motor plates",
+          "4, 1/4 in 6061, about 3 × 3.25 in",
+          "inferred"
+        ],
+        [
+          "LiDAR plate",
+          "1, 3 mm 6061",
+          "verified"
+        ],
+        [
+          "Price",
+          "about 80 to 140 dollars",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "mule-make-axles",
+      "title": "Cut four axles and turn the motor ends to Ø12 mm",
+      "todo": [
+        "Measure the bore length on the real coupling",
+        "Cut four axles from the hex bar",
+        "Turn the motor end of one axle to Ø12 mm first",
+        "Check the hub has no play and the clamp holds"
+      ],
+      "pending": [
+        "The coupling in hand"
+      ],
+      "key": [
+        [
+          "Axle length",
+          "176.6 mm",
+          "verified"
+        ],
+        [
+          "Turned end",
+          "Ø12 mm over the hub bore length",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-make-cartridges",
+      "title": "Print four bearing cartridges",
+      "todo": [
+        "Print one bearing seat first to test the press fit",
+        "Print four bearing cartridges in PETG",
+        "Check that an axle turns freely in each one"
+      ],
+      "pending": [
+        "Final drawing (January 19)"
+      ],
+      "key": [
+        [
+          "Seat diameter",
+          "Ø28.6 mm (1.125 in)",
+          "verified"
+        ],
+        [
+          "Material",
+          "PETG",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-make-tiles",
+      "title": "Print floor tiles, trays and mounts",
+      "todo": [
+        "Print the floor tiles, trays and mounts in PETG",
+        "Test one insert in a scrap print first",
+        "Check that every board fits its holes"
+      ],
+      "pending": [
+        "Final drawing (January 19)"
+      ],
+      "key": [
+        [
+          "Insert iron temperature",
+          "about 245 °C PETG, 225 °C PLA",
+          "verified"
+        ],
+        [
+          "Insert hole depth",
+          "insert length + 1 mm",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-make-pods",
+      "title": "Print the mount of the red button",
+      "todo": [
+        "Test the hole with a spare button ring first",
+        "Print it in PETG",
+        "Check the button does not turn at 2.0 N·m"
+      ],
+      "pending": [
+        "The button in hand"
+      ],
+      "key": [
+        [
+          "Panel hole",
+          "Ø22.3 +0.4/0, 3.2 mm notch",
+          "verified"
+        ],
+        [
+          "Wall",
+          "4 mm",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-make-wheel-modules",
+      "title": "Assemble the four wheel modules",
+      "todo": [
+        "Press two bearings into each cartridge",
+        "Bolt cartridge to plate and plate to rails",
+        "Fit axle, collars, wheel, motor and coupling",
+        "Line up the motor, then spin the wheel by hand"
+      ],
+      "pending": [
+        "Test of the first coupling set"
+      ],
+      "key": [
+        [
+          "Motor screws",
+          "M4 × 10 class 12.9, Loctite 243",
+          "verified"
+        ],
+        [
+          "Cartridge bolts",
+          "M5 × 20 or × 25, lock nuts",
+          "verified"
+        ],
+        [
+          "Coupling clamp screws",
+          "M4 at 4.6 N·m",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-make-deck",
+      "title": "Assemble the deck",
+      "todo": [
+        "Bolt the deck down, no screws in the cargo zone",
+        "Fit the mat and the lips, no lip at the front",
+        "Mark the cargo zone with tape",
+        "Measure the mat height and write it in the notes"
+      ],
+      "pending": [
+        "Final drawing (January 19)"
+      ],
+      "key": [
+        [
+          "Mat surface height",
+          "217.9 mm",
+          "verified"
+        ],
+        [
+          "Cargo zone",
+          "16 × 16 in, 50.8 mm from the front",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-make-electronics-bay",
+      "title": "Mount the electronics, the red button and the LiDAR",
+      "todo": [
+        "Screw all boards and the relay to the tiles",
+        "Fit the driver covers and the red button",
+        "Fit the LiDAR and level it with shims",
+        "Keep metal off board backs, breaker lever in reach"
+      ],
+      "pending": [
+        "Printed tiles and mounts",
+        "Parts of the first order"
+      ],
+      "key": [
+        [
+          "Red button ring",
+          "2.0 N·m",
+          "verified"
+        ],
+        [
+          "Relay bolts",
+          "2.3 N·m",
+          "verified"
+        ],
+        [
+          "LiDAR level",
+          "within 1°",
+          "verified"
+        ],
+        [
+          "Air above each driver",
+          "at least 15 mm",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "mule-wire-main",
+      "title": "Main power path",
+      "todo": [
+        "Wire breaker, block 1, relay, block 2",
+        "Run battery minus to block 1, from there to block 2",
+        "Put the rectifier across the relay",
+        "Plug or unplug the battery only with breaker open"
+      ],
+      "pending": [
+        "10 AWG wire, ring lugs and XT90 plug"
+      ],
+      "key": [
+        [
+          "Wire",
+          "10 AWG, at most 0.3 m from the pack",
+          "verified"
+        ],
+        [
+          "Relay lugs",
+          "M5 at 3.4 to 4.5 N·m",
+          "verified"
+        ],
+        [
+          "Breaker lugs",
+          "1/4 in",
+          "verified"
+        ],
+        [
+          "Rectifier",
+          "10 A, 100 V or more, not Schottky",
+          "inferred"
+        ],
+        [
+          "Rectifier fit",
+          "cathode to +A1, leads max 50 mm",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-wire-drivers",
+      "title": "Feeds and motor leads for the two motor drivers",
+      "todo": [
+        "Run a 14 AWG pair with a 25 A fuse to each driver",
+        "Wire left motors to left driver, one channel each",
+        "Run a ground wire to the wheel controller",
+        "Solder a 0.1 µF capacitor across each motor"
+      ],
+      "pending": [
+        "The motor plug from Ayush and Kyle"
+      ],
+      "key": [
+        [
+          "Motor stall current",
+          "24.5 A",
+          "verified"
+        ],
+        [
+          "Motor plug",
+          "survives 24.5 A for a moment",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-wire-regulators",
+      "title": "Feeds for the three regulators",
+      "todo": [
+        "Feed only the relay coil from the 12 V regulator",
+        "Pi 4 and wheel controller from 5 V no. 1",
+        "The LiDAR from 5 V no. 2",
+        "Check each output before you connect anything"
+      ],
+      "pending": [
+        "18 AWG wire, 5 A fuses, Schottky diode"
+      ],
+      "key": [
+        [
+          "Feeds from block 1",
+          "18 AWG, 5 A fuse each",
+          "inferred"
+        ],
+        [
+          "Pi 4 supply",
+          "5.1 V at 3 A, short thick leads",
+          "verified"
+        ],
+        [
+          "12 V regulator input",
+          "13.3 to 50 V",
+          "verified"
+        ],
+        [
+          "5 V regulator input",
+          "6 to 38 V",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-wire-coil-loop",
+      "title": "Red button and relay",
+      "todo": [
+        "12 V regulator, 1 A fuse, contact 1, coil, ground",
+        "Contact 2 to the wheel controller, GP18",
+        "Solder the absorber across the coil leads",
+        "Press the button: the relay must open"
+      ],
+      "pending": [
+        "Button and relay",
+        "20 AWG wire and the 1 A fuse holder"
+      ],
+      "key": [
+        [
+          "Loop wire",
+          "20 AWG",
+          "inferred"
+        ],
+        [
+          "Coil absorber",
+          "P6KE18CA, leads at most 30 mm",
+          "inferred"
+        ],
+        [
+          "Contact 2",
+          "2.2 kΩ up to 3.3 V, high = pressed",
+          "inferred"
+        ],
+        [
+          "Across the relay",
+          "rectifier 10 A, 100 V, ≤ 50 mm",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-wire-encoders",
+      "title": "Encoder cables",
+      "todo": [
+        "Make four shielded encoder cables, about 0.5 m",
+        "Feed the encoders 3.3 V from the Pico, never 5 V",
+        "Keep encoder cables away from the motor leads"
+      ],
+      "pending": [
+        "Cable length from the CAD",
+        "Shielded cable and JST XH plugs"
+      ],
+      "key": [
+        [
+          "Encoder plug",
+          "XH 2.54, 4-pin: GND, A, B, VCC",
+          "verified"
+        ],
+        [
+          "Pico pin pairs",
+          "GP2/3, GP6/7, GP10/11, GP20/21",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-wire-pwm",
+      "title": "PWM and direction lines with pull-downs",
+      "todo": [
+        "Wire PWM and DIR to the drivers, under 150 mm",
+        "Solder 4.7 kΩ to ground at each driver PWM pin",
+        "Unplug the Pico, each PWM pin must read 4.7 kΩ"
+      ],
+      "pending": [
+        "Pico and 4.7 kΩ resistors"
+      ],
+      "key": [
+        [
+          "PWM/DIR pins",
+          "GP8/9, GP12/13, GP14/15, GP16/17",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-wire-usb-i2c",
+      "title": "USB, LiDAR and motion sensor",
+      "todo": [
+        "Plug wheel controller, LiDAR and Wi-Fi into the Pi 4",
+        "Feed the LiDAR from its own 5 V regulator",
+        "Wire the motion sensor to the wheel controller"
+      ],
+      "pending": [
+        "Wi-Fi adapter",
+        "USB adapter for the LiDAR, motion sensor"
+      ],
+      "key": [
+        [
+          "I2C pins",
+          "GP4 (SDA), GP5 (SCL)",
+          "inferred"
+        ],
+        [
+          "LiDAR at start",
+          "0.8 A at 5 V",
+          "verified"
+        ],
+        [
+          "USB ports of the Pi 4",
+          "1.2 A together",
+          "verified"
+        ],
+        [
+          "Wi-Fi adapter",
+          "up to 0.54 A",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-sw-firmware-fork",
+      "title": "Wheel firmware for the Pico 2: fork and build",
+      "todo": [
+        "Fork linorobot2 jazzy, build it for the Pico 2",
+        "Remove steering math, take only four wheel speeds",
+        "Publish wheel and motion data over micro-ROS",
+        "Pin the commits, list the licenses in the README"
+      ],
+      "pending": [
+        "Pico 2 marked A3 or A4"
+      ],
+      "key": [
+        [
+          "Wheel loop, PWM",
+          "100 Hz, 20 kHz",
+          "inferred"
+        ],
+        [
+          "Encoder pins",
+          "GP2/3, GP6/7, GP10/11, GP20/21",
+          "inferred"
+        ],
+        [
+          "Motor PWM/DIR pins",
+          "GP8/9, GP12/13, GP14/15, GP16/17",
+          "inferred"
+        ],
+        [
+          "Red button",
+          "GP18",
+          "inferred"
+        ],
+        [
+          "Motion sensor",
+          "I2C on GP4/5",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-sw-firmware-safety",
+      "title": "Wheel firmware: safety rules",
+      "todo": [
+        "Boot with motors off, never re-arm by itself",
+        "Set PWM to zero at once when the button is hit",
+        "Brake and lock on lost commands or a stall",
+        "Write one test for each safety rule"
+      ],
+      "key": [
+        [
+          "Lost commands",
+          "0.2 s",
+          "inferred"
+        ],
+        [
+          "Stall",
+          "power 0.6+, under 0.3 rad/s, 0.5 s",
+          "guessed"
+        ],
+        [
+          "Wrong direction",
+          "power 0.5+, 0.6 rad/s back, 0.1 s",
+          "guessed"
+        ],
+        [
+          "Overspeed",
+          "over 6.5 rad/s for 0.2 s",
+          "guessed"
+        ],
+        [
+          "Arming",
+          "by a person, GP18 low, wheels still",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-sw-imu",
+      "title": "Motion sensor driver",
+      "todo": [
+        "Read the BNO085 on the Pico, publish at 50 Hz",
+        "Use the game rotation vector, not the magnet",
+        "Turn the board, heading must turn the same way"
+      ],
+      "pending": [
+        "BNO085 and Pico 2"
+      ],
+      "key": [
+        [
+          "Update setting",
+          "20 ms",
+          "verified"
+        ],
+        [
+          "Heading drift",
+          "about 0.5° a minute",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-sw-pi-setup",
+      "title": "Set up the Raspberry Pi 4",
+      "todo": [
+        "Flash Ubuntu 24.04 Server, install ROS 2 Jazzy",
+        "Set Fast DDS, fixed address, name and domain ID",
+        "Use USB Wi-Fi only, region US, power saving off",
+        "Sync clock to the Hive desktop, install no Hive code"
+      ],
+      "pending": [
+        "Wi-Fi adapter, once VT says OK"
+      ],
+      "key": [
+        [
+          "Address, name, domain",
+          "10.42.0.12, mule-01, domain 12",
+          "inferred"
+        ],
+        [
+          "Adapter ID",
+          "0e8d:7961 (check with lsusb)",
+          "verified"
+        ],
+        [
+          "Pi 4 supply",
+          "5.1 V at 3 A",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-sw-udev-agent",
+      "title": "Device names and the micro-ROS agent",
+      "todo": [
+        "Give the Pico and the LiDAR fixed device names",
+        "Build the micro-ROS agent from source, jazzy branch",
+        "Add a service that restarts the agent if it dies",
+        "Reset the Pico, the agent must reconnect"
+      ],
+      "pending": [
+        "Pi 4 with the Pico and the LiDAR"
+      ]
+    },
+    {
+      "id": "mule-sw-urdf",
+      "title": "Robot description and drive controller settings",
+      "todo": [
+        "Write one robot description for real mule and twin",
+        "Mark every size that is still to measure",
+        "Enter braking limits as negative numbers",
+        "Treat wheel feedback older than 0.2 s as an error"
+      ],
+      "pending": [
+        "Measured wheel radius and track"
+      ],
+      "key": [
+        [
+          "Controller rate",
+          "100 Hz, timeout 0.5 s",
+          "verified"
+        ],
+        [
+          "Speed limits",
+          "0.4 m/s and 1.0 rad/s",
+          "guessed"
+        ],
+        [
+          "Acceleration",
+          "0.5 m/s² and 1.5 rad/s²",
+          "guessed"
+        ],
+        [
+          "Braking",
+          "-1.0 m/s² and -1.5 rad/s²",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "mule-sw-chain",
+      "title": "Command chain, obstacle stop and stop node",
+      "todo": [
+        "Launch command mux, obstacle stop, drive controller",
+        "Draw forward, reverse, turning zones to the outline",
+        "Write a stop node tied to the Pico brake",
+        "Add a service that restarts the stack"
+      ],
+      "key": [
+        [
+          "Command timeout",
+          "0.5 s",
+          "verified"
+        ],
+        [
+          "Stop zone",
+          "footprint + 0.05 m",
+          "guessed"
+        ],
+        [
+          "Oldest scan allowed",
+          "0.3 s",
+          "inferred"
+        ],
+        [
+          "Slow down",
+          "1.0 s before contact",
+          "inferred"
+        ],
+        [
+          "Docking zone",
+          "footprint + 0.02 m, max 0.05 m/s",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "mule-sw-lidar",
+      "title": "LiDAR driver and filter",
+      "todo": [
+        "Install the driver, for a C1 build it from source",
+        "Set 10 scans a second",
+        "Filter out wheels and frame, never the rover",
+        "Measure the beam height from the floor"
+      ],
+      "pending": [
+        "LiDAR label"
+      ],
+      "key": [
+        [
+          "C1 closest range",
+          "0.05 m",
+          "verified"
+        ],
+        [
+          "A1M8, A2M12 closest",
+          "0.15 m and 0.2 m",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-sw-ekf",
+      "title": "Odometry filter (EKF)",
+      "todo": [
+        "Start from the ROSbot position filter settings",
+        "Combine wheel speeds with motion sensor heading",
+        "Drive a square in the twin, compare with wheels only",
+        "Block new drives when motion sensor data stops"
+      ],
+      "pending": [
+        "Skid multiplier from the bench"
+      ],
+      "key": [
+        [
+          "Filter package version",
+          "3.8.4 for Jazzy",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-sw-topics",
+      "title": "Topics and sensor health that the mule publishes",
+      "todo": [
+        "Publish scan, odometry and robot description",
+        "Publish sensor health and the stop with its cause",
+        "Stamp sensor data with the time it was measured",
+        "Get every topic on a second computer for 10 minutes"
+      ],
+      "pending": [
+        "Command chain"
+      ],
+      "key": [
+        [
+          "Scan rate",
+          "10 Hz",
+          "inferred"
+        ],
+        [
+          "Wheel odometry rate",
+          "50 Hz",
+          "inferred"
+        ],
+        [
+          "Data limit",
+          "2 Mbit/s",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "mule-sw-twin",
+      "title": "Simulated twin that runs the same launch file",
+      "todo": [
+        "Start twin and real mule from one launch file",
+        "Compare heading error with and without the gyro",
+        "Never judge wheel slip, Wi-Fi or vision in the twin"
+      ],
+      "key": [
+        [
+          "Same as the real mule",
+          "controllers and topic names",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-paper-materials-mass",
+      "title": "Real materials and mass in the CAD",
+      "todo": [
+        "Give every CAD body its real material, not Steel",
+        "Write mass and center of mass in the shared notes"
+      ],
+      "key": [
+        [
+          "Mass of the CAD today",
+          "14 to 18 kg",
+          "guessed"
+        ],
+        [
+          "Old spec",
+          "26 lb empty, 41 lb loaded",
+          "verified"
+        ],
+        [
+          "Old center, loaded",
+          "7.1 in (180 mm)",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-paper-tip",
+      "title": "Tip check with 15 lb at the front edge",
+      "todo": [
+        "Put 15 lb at the front edge of the deck",
+        "Work out the tipping ratio, standing and braking",
+        "Repeat with the box in the cargo zone",
+        "Check that every ratio is above 1"
+      ],
+      "pending": [
+        "Real mass and center of mass"
+      ],
+      "key": [
+        [
+          "Center to front axle",
+          "177.8 mm",
+          "verified"
+        ],
+        [
+          "Deck front edge",
+          "about 254 mm from the center",
+          "inferred"
+        ],
+        [
+          "Test load",
+          "15 lb",
+          "inferred"
+        ],
+        [
+          "Expected ratio, standing",
+          "about 4.0",
+          "inferred"
+        ],
+        [
+          "Braking rate",
+          "1.0 m/s²",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "mule-paper-deck-bend",
+      "title": "How far the deck plate bends",
+      "todo": [
+        "Work out how far the deck bends under 15 lb",
+        "Check the deck edges that stick out past the rails",
+        "Note the bend in mm and the new deck height"
+      ],
+      "pending": [
+        "The deck plate in the CAD"
+      ],
+      "key": [
+        [
+          "Load",
+          "15 lb at the front edge",
+          "inferred"
+        ],
+        [
+          "Plate",
+          "1/8 in (3.175 mm) 6061 aluminum",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-paper-deck-height",
+      "title": "Post length so the mat top is 217.9 mm",
+      "todo": [
+        "Check if the deck sits on or between the rails",
+        "Change the posts until the mat top is at 217.9 mm",
+        "Change the bearing plates to match the posts"
+      ],
+      "pending": [
+        "The chosen wheel"
+      ],
+      "key": [
+        [
+          "Plate top",
+          "215.9 mm (8.5 in)",
+          "verified"
+        ],
+        [
+          "Mat on top",
+          "2 mm, so 217.9 mm in all",
+          "verified"
+        ],
+        [
+          "Plate on the top rails",
+          "posts about 14 mm longer",
+          "inferred"
+        ],
+        [
+          "Plate flush in rails",
+          "posts about 3 mm shorter",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-paper-wheel",
+      "title": "Pick the cheaper wheel and set the axle height",
+      "todo": [
+        "Find a cheaper wheel with a 1/2 in hex bore",
+        "Check that it carries at least 20.5 lb",
+        "Work out the axle height from its real radius",
+        "Note its link, price, width and axle height"
+      ],
+      "key": [
+        [
+          "Load per wheel",
+          "10.25 lb; 20.5 lb with a factor of 2",
+          "inferred"
+        ],
+        [
+          "Tire gap",
+          "at least 0.25 in",
+          "inferred"
+        ],
+        [
+          "Axle depth in the bore",
+          "at least 0.4 in",
+          "guessed"
+        ],
+        [
+          "Width limit",
+          "25 in (635 mm)",
+          "verified"
+        ],
+        [
+          "Reference am-3936",
+          "about 7.6 in, axle at 96.5 mm",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-paper-motor-room",
+      "title": "Room for the motors and couplings on each axle line",
+      "todo": [
+        "Check two motors and two couplings fit per axle",
+        "Keep them clear of the battery and electronics",
+        "Save the free length and a picture in the notes"
+      ],
+      "key": [
+        [
+          "Needed per axle line",
+          "about 18.2 in (462 mm)",
+          "inferred"
+        ],
+        [
+          "Free on the mule",
+          "about 21 in (533 mm)",
+          "inferred"
+        ],
+        [
+          "Free space, coupling",
+          "Ø48 mm, with a clamp screw window",
+          "inferred"
+        ],
+        [
+          "Coupling room",
+          "about 45 mm",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "mule-paper-lidar-view",
+      "title": "LiDAR view: beam height, front 180° and the motors",
+      "todo": [
+        "Check the beam height above the floor",
+        "Check that nothing blocks the front 180°",
+        "Check the LiDAR fits between the front motors",
+        "Save a side view and a top view with the beam"
+      ],
+      "pending": [
+        "LiDAR model, read from its label"
+      ],
+      "key": [
+        [
+          "Beam plane, C1",
+          "about 109 mm",
+          "inferred"
+        ],
+        [
+          "Beam plane, A1M8",
+          "about 121 mm",
+          "inferred"
+        ],
+        [
+          "Width of a C1",
+          "55.6 mm",
+          "inferred"
+        ],
+        [
+          "Gap between motors",
+          "about 2.8 in (71 mm)",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-paper-handoff",
+      "title": "Handoff reach with the rover",
+      "todo": [
+        "Place the rover 50, 70 and 95 mm from the deck edge",
+        "Check the arm can put the box in the cargo zone",
+        "Keep the rover 50 mm off the mule, wheels included",
+        "Make a table of the three gaps and propose one"
+      ],
+      "key": [
+        [
+          "Reach at 50, 70, 95 mm",
+          "371, 389, 411 mm; limit 411 mm",
+          "inferred"
+        ],
+        [
+          "Gap, aimed",
+          "70 mm; 50 to 95 mm allowed",
+          "inferred"
+        ],
+        [
+          "Front wheels past edge",
+          "25 mm",
+          "verified"
+        ],
+        [
+          "Cargo zone",
+          "50.8 mm behind the front edge",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-paper-top-view",
+      "title": "Top view against the rover",
+      "todo": [
+        "Draw mule and rover from above on one sheet",
+        "Use the new rover, about 0.55 m wide, not its CAD",
+        "Check that you can tell front from back",
+        "Note both size differences in mm"
+      ],
+      "key": [
+        [
+          "Wish",
+          "differ by about 15 cm on both axes",
+          "guessed"
+        ],
+        [
+          "Mule outline, CAD",
+          "686 × 559 mm",
+          "inferred"
+        ],
+        [
+          "Rover outline, CAD",
+          "about 550 × 360 mm",
+          "inferred"
+        ],
+        [
+          "Difference today",
+          "136 mm and 199 mm",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-paper-wires",
+      "title": "Wiring plan, wire sizes and fuses",
+      "todo": [
+        "Draw all wires in one diagram",
+        "Mark wire size, fuse and plug on each",
+        "Never pick a fuse bigger than the wire can carry",
+        "Keep the speed wires under 150 mm"
+      ],
+      "key": [
+        [
+          "Battery to fuse block 2",
+          "10 AWG, 50 A breaker",
+          "verified"
+        ],
+        [
+          "Motor driver feed",
+          "14 AWG pair, 25 A fuse",
+          "inferred"
+        ],
+        [
+          "Regulator feed",
+          "18 AWG, 5 A fuse",
+          "inferred"
+        ],
+        [
+          "Red button loop",
+          "20 AWG, 1 A inline fuse",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-paper-usb",
+      "title": "USB current budget on the Pi 4",
+      "todo": [
+        "Add up USB current: Wi-Fi adapter, LiDAR, Pico",
+        "Do one sum for start and one for running",
+        "Propose a fix if the start is over 1.2 A"
+      ],
+      "pending": [
+        "LiDAR label"
+      ],
+      "key": [
+        [
+          "Pi 4 USB limit",
+          "1.2 A for all ports",
+          "verified"
+        ],
+        [
+          "Wi-Fi adapter",
+          "at most 0.54 A",
+          "verified"
+        ],
+        [
+          "C1 LiDAR",
+          "230 mA running, 800 mA at start",
+          "verified"
+        ],
+        [
+          "Adapter + C1, no Pico",
+          "1.34 A at start, 0.77 A running",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-paper-coupling",
+      "title": "Coupling data: ask for the holding torque",
+      "todo": [
+        "Ask both coupling sellers for the holding torque",
+        "Ask for the torque rating of the coupling spider",
+        "Ask for an 8 mm hub with a D-bore or keyway",
+        "Write the answers in the shared notes"
+      ],
+      "key": [
+        [
+          "Steady torque",
+          "9 N·m",
+          "verified"
+        ],
+        [
+          "Jerk torque (a stall)",
+          "32 N·m",
+          "verified"
+        ],
+        [
+          "Reference spider",
+          "18.7 N·m nominal, 37.4 N·m peak",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-paper-insert-count",
+      "title": "Count the insert holes in the finished CAD",
+      "todo": [
+        "Count insert holes and through-bolts by size",
+        "Send the counts to the supplies page"
+      ],
+      "pending": [
+        "Final drawing"
+      ],
+      "key": [
+        [
+          "M2",
+          "15 on the parts list",
+          "inferred"
+        ],
+        [
+          "M2.5",
+          "12 on the parts list",
+          "inferred"
+        ],
+        [
+          "M3",
+          "about 30 on the parts list",
+          "guessed"
+        ],
+        [
+          "1/4-20",
+          "2, for the breaker",
+          "verified"
+        ],
+        [
+          "M4 for the fuse blocks",
+          "count on the block you buy",
+          "measure"
+        ]
+      ]
+    },
+    {
+      "id": "mule-bench-first-power",
+      "title": "First power-up with a current-limited supply",
+      "todo": [
+        "Set the bench supply under 25.2 V, limit the current",
+        "Lift the wheels, open the breaker, check polarity",
+        "Close the breaker, check regulators, add Pi and Pico",
+        "Connect the battery only after that"
+      ],
+      "pending": [
+        "Finished wiring",
+        "Borrowed bench supply"
+      ],
+      "key": [
+        [
+          "Bench supply",
+          "0 to 30 V, at least 10 A",
+          "guessed"
+        ],
+        [
+          "Drivers break",
+          "above 30 V or with swapped polarity",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-bench-labels",
+      "title": "Read the labels on the Pi 4 and the LiDAR",
+      "todo": [
+        "Photograph the labels of the Pi 4 and the LiDAR",
+        "Write memory size and LiDAR model in shared notes",
+        "Tick the matching LiDAR hole pattern"
+      ],
+      "pending": [
+        "Access to the parts after winter break"
+      ],
+      "key": [
+        [
+          "Pi 4 memory wanted",
+          "4 GB or more",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "mule-bench-motor",
+      "title": "Bench one motor: encoder, resistance, stall",
+      "todo": [
+        "Count encoder edges over 10 turns, scope the output",
+        "Read the no-load current at 24.0 V after 30 s",
+        "Lock the shaft: 2 V, 3 A limit, read volts and amps",
+        "Buy fuses after this, redo sizes if stall over 30 A"
+      ],
+      "pending": [
+        "A motor and the bench supply"
+      ],
+      "key": [
+        [
+          "Counts per wheel turn",
+          "5,520 or 6,256",
+          "inferred"
+        ],
+        [
+          "Motor current",
+          "5 A rated, 24.5 A stall",
+          "verified"
+        ],
+        [
+          "Stall current",
+          "25.2 V divided by lowest V/I",
+          "inferred"
+        ],
+        [
+          "No-load current",
+          "0.7 A or less",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "mule-bench-pico",
+      "title": "Bench the Pico firmware on stands",
+      "todo": [
+        "On stands, restart the Pico: no wheel may move",
+        "Unplug USB while driving, wheels stop within 0.3 s",
+        "Swap encoder A and B, block a wheel: both must lock",
+        "Tune the wheels to hold 2 rad/s within 5 %"
+      ],
+      "pending": [
+        "Wheel firmware",
+        "Finished wiring"
+      ],
+      "key": [
+        [
+          "Lock on blocked wheel",
+          "within 0.6 s",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "mule-bench-coupling",
+      "title": "Stall test of the coupling",
+      "todo": [
+        "Mark the hub, hold the wheel at 0.6 duty for 0.5 s",
+        "If the hub slips, pin it or change the coupling",
+        "Buy the other three sets only after it passes"
+      ],
+      "pending": [
+        "First coupling set"
+      ],
+      "key": [
+        [
+          "Torque to carry",
+          "9 N·m steady, 32 N·m jerk",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-bench-stop",
+      "title": "Red button and re-arm",
+      "todo": [
+        "With the Pi off, press the button: motor power dies",
+        "Release it, nothing moves until re-arm in the app",
+        "Press at 0.4 m/s, mule must stop within 0.3 m",
+        "Cut a wire of the loop: motor power dies"
+      ],
+      "pending": [
+        "Wired button and relay",
+        "Wheel firmware"
+      ],
+      "key": [
+        [
+          "Relay opening",
+          "within 10 ms",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-bench-link-loss",
+      "title": "Lost link and crashed programs",
+      "todo": [
+        "Cut Wi-Fi at each speed: stops in 0.3 m, stays put",
+        "On stands, kill each program: wheels must stop"
+      ],
+      "pending": [
+        "Wi-Fi link",
+        "Command chain"
+      ],
+      "key": [
+        [
+          "Command timeout",
+          "0.5 s",
+          "verified"
+        ],
+        [
+          "Hive marks it lost after",
+          "1.0 s",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-bench-obstacle",
+      "title": "Stop in front of a box",
+      "todo": [
+        "Keep a person at a red button",
+        "Drive at a 127 mm box, from 0.1 up to 0.4 m/s",
+        "Unplug the LiDAR while driving, mule must stop"
+      ],
+      "pending": [
+        "Stop button test passed",
+        "Lost-link test passed"
+      ],
+      "key": [
+        [
+          "Pass",
+          "20 of 20 at 0.4 m/s, no touch",
+          "verified"
+        ],
+        [
+          "Obstacle to zero speed",
+          "at most 0.2 s",
+          "guessed"
+        ],
+        [
+          "No scan for 0.3 s",
+          "zero speed",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-bench-regen",
+      "title": "Brake voltage on the motor bus",
+      "todo": [
+        "On stands, brake hard from top speed, full pack",
+        "Scope the motor bus, peak must stay under 30 V"
+      ],
+      "pending": [
+        "Mule driving on stands"
+      ],
+      "key": [
+        [
+          "Full pack",
+          "25.2 V",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-bench-lidar",
+      "title": "LiDAR on the floor",
+      "todo": [
+        "Put a 127 mm box 0.5 m, 1 m and 2 m ahead",
+        "Check the scan shows the box, not the mule itself",
+        "Measure beam height, enter it in robot description",
+        "Check the LiDAR is level within 1°"
+      ],
+      "pending": [
+        "LiDAR driver"
+      ],
+      "key": [
+        [
+          "Beam height to expect",
+          "about 109 mm with a C1",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-bench-pi",
+      "title": "Pi 4 load, heat and USB",
+      "todo": [
+        "Run everything for 30 minutes with the real LiDAR",
+        "Log processor load, delay and temperature",
+        "Measure the USB current of the Wi-Fi adapter",
+        "Pull the USB cable to the Pico, wheels must stop"
+      ],
+      "pending": [
+        "All mule software",
+        "Wi-Fi adapter"
+      ],
+      "key": [
+        [
+          "Obstacle check time",
+          "99 % within 20 ms",
+          "guessed"
+        ],
+        [
+          "Processor load",
+          "at most 25 % of one core",
+          "guessed"
+        ],
+        [
+          "Obstacle to zero command",
+          "within 0.2 s",
+          "guessed"
+        ],
+        [
+          "Pi 4 USB limit",
+          "1.2 A for all ports",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-bench-measure",
+      "title": "Weigh and measure the mule; calibrate the odometry",
+      "todo": [
+        "Weigh it empty and with the box, ignore the spec",
+        "Measure track, wheelbase and wheel radius",
+        "Turn on the spot ten times loaded, motors under 5 A",
+        "Drive a 2 × 2 m square, set the skid multiplier"
+      ],
+      "pending": [
+        "The built mule"
+      ],
+      "key": [
+        [
+          "Spec for comparison",
+          "26 lb empty, 41 lb loaded",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "mule-bench-deck-brake",
+      "title": "Brake test with a box on the deck",
+      "todo": [
+        "Put a 127 mm box in the cargo zone on the mat",
+        "Stop the mule fully from 0.4 m/s",
+        "If the box slides, brake softer or add grip",
+        "Never add a front lip"
+      ],
+      "pending": [
+        "The deck",
+        "Drive software"
+      ],
+      "key": [
+        [
+          "Box weight",
+          "about 0.24 kg",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-bench-handoff",
+      "title": "Handoff trial with the rover",
+      "todo": [
+        "Park the rover 70 mm from the front edge",
+        "Let the rover load the box, ten out of ten",
+        "Stop from 0.4 m/s, the box must stay put",
+        "Never move the mule while the rover is loading"
+      ],
+      "pending": [
+        "Rover base, ready about March 19, 2027"
+      ],
+      "key": [
+        [
+          "Gap to the front edge",
+          "50 to 95 mm allowed",
+          "inferred"
+        ],
+        [
+          "Rover arm reach limit",
+          "411 mm",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "mule-bench-speed-levels",
+      "title": "Ten clean runs at each speed level",
+      "todo": [
+        "Do ten clean runs at 0.1, 0.2, 0.3 and 0.4 m/s",
+        "Do not count a run that an obstacle stopped",
+        "Measure the stop distance at each level"
+      ],
+      "pending": [
+        "First slow runs"
+      ],
+      "key": [
+        [
+          "Turning levels",
+          "0.3, 0.5, 0.75, 1.0 rad/s",
+          "guessed"
+        ],
+        [
+          "Reverse, turn in place",
+          "at most 0.1 m/s",
+          "verified"
+        ]
+      ]
+    }
+  ]
 }

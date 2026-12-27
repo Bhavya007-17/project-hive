@@ -88,7 +88,7 @@ Before each decision the agent builds a new snapshot. It holds the robot's own s
 - No value without a source and an age.
 - The agent senses only through its own robot. Everything about other robots comes from the shared map.
 - For a grasp or a proof, stop first, then take the picture.
-- Battery is not shown in version 1.
+- No battery data goes into the snapshot.
 
 **Numbers**
 
@@ -294,7 +294,7 @@ The gate stands between the model and the robot. It is ordinary code with no mod
 | Name | For | Version | License | Needs | What we change |
 | --- | --- | --- | --- | --- | --- |
 | [Pydantic](https://github.com/pydantic/pydantic) | Checks the shape, unit and frame of each value. |  | MIT | Desktop CPU | Generate the models from the package. |
-| [nav2_map_server](https://github.com/ros-navigation/navigation2) | Holds the map and the keep-out mask that the gate reads. | 1.3.14 | Apache-2.0 and BSD-3-Clause | Desktop CPU | Write the keep-out mask for home base, the drone pad and the walls. |
+| [nav2_map_server](https://github.com/ros-navigation/navigation2) | Holds the map and the keep-out mask that the gate reads. | 1.3.14 | Apache-2.0 and BSD-3-Clause | Desktop CPU | Write the keep-out mask for home base, the drone's start spot and the walls. |
 | [Nav2 keepout filter](https://github.com/ros-navigation/navigation2) | Blocks marked cells of the map, so the path planner obeys the same zones as the gate. | 1.3.14 | Apache-2.0 and BSD-3-Clause | Desktop CPU | Configure it in the costmap file and publish our mask. |
 | [MoveIt 2 planning scene](https://github.com/moveit/moveit2) | Checks arm joints and arm collisions before a move. | 2.12.4 | BSD-3-Clause | Desktop CPU | Needs the arm description and its collision shapes. |
 | [Pinocchio](https://github.com/stack-of-tasks/pinocchio) | Works out where the arm tip will be, for the joint, step and work-box checks. | 4.1.0 | BSD-2-Clause | Desktop CPU | Load the arm description and write the work-box check. |
@@ -408,11 +408,11 @@ A skill is a tested piece of code that does one whole job. The model chooses the
 3. Rover and mule: publish the path again at least once a second. If something blocks it, ask for a new path and check that one too. Nav2's own recovery moves are not used, because they would go around the gate.
 4. Rover mapping lap: at the start of a mission, drive around the arena so shared perception can build the map. Code lists the open edges of the map, the agent picks one, and this skill drives there, again and again until none is left.
 5. Rover pick: stop at a standoff, collect LiDAR for a few seconds, remove the floor, group the points and fit a rectangle to the box top.
-6. Rover pick: compare the short side plus twice the clearance with the gripper opening. Then plan a top-down grasp, look down with the wrist camera, correct, and close.
+6. Rover pick: compare the short side plus twice the clearance with the gripper opening. Then line the rover up with one side of the box (within about 6 degrees and 7 mm), reach in from the front with level jaws, look with the wrist camera, correct, and close.
 7. Rover place: plan to the mule's deck, open the gripper, move back, and leave the arm still for the look.
 8. Drone take-off: check the pilot and failsafe settings, stream the current position, switch to Offboard mode, arm, then climb in capped steps. PX4's own Takeoff mode is not used, because it ends in Hold.
 9. Drone search: code flies a fixed pattern of hover points. The model is asked only about candidates. After two rounds with nothing, report no box.
-10. Drone landing: fly to its own pad and command Land.
+10. Drone landing: fly to its start spot and command Land.
 11. Watch the action in code all the time. Stop it on a timeout, a tripped monitor, a lost lease or a cancel.
 12. Report how it ended. This is only a claim; the look that follows decides.
 13. Mule docking: from about 0.3 m, creep nose first until the gap to the rover's side is about 70 mm, measured with the mule's own LiDAR.
@@ -460,7 +460,7 @@ A skill is a tested piece of code that does one whole job. The model chooses the
 
 **Still open**
 
-- The arm, the gripper and the drone are decided but not built. Their configurations wait for the finished drawings and the first bench tests.
+- The arm (SO-ARM-102, whose ROS 2 driver has only run with simulated motors), the gripper and the drone are not built. Their configurations wait for the first bench tests.
 
 **Code and tools**
 
@@ -469,7 +469,7 @@ A skill is a tested piece of code that does one whole job. The model chooses the
 | [Nav2 planner and controller](https://github.com/ros-navigation/navigation2) | Plans a path and follows it. | 1.3.14 | Apache-2.0, with some LGPL-2.1 parts | Desktop CPU | One configuration file per robot. Call ComputePathToPose and FollowPath from our code, not NavigateToPose. |
 | [Nav2 costmap layers](https://github.com/ros-navigation/navigation2) | Marks obstacles from the LiDAR and widens them by the robot size. | 1.3.14 | Apache-2.0 and BSD-3-Clause | Desktop CPU | Set the footprint, the obstacle and inflation layers, and the LiDAR topic for each robot. |
 | [MoveIt 2](https://github.com/moveit/moveit2) | Plans arm moves without collisions. | 2.12.4 | BSD-3-Clause | Desktop CPU | Write the arm configuration. Add the box and the mule deck as collision objects. |
-| [MoveIt Task Constructor](https://github.com/moveit/moveit_task_constructor) | Builds the pick and place sequence and ranks top-down grasps. | 0.1.8 | BSD-3-Clause | Desktop CPU | Write one pick task and one place task for the fitted box. |
+| [MoveIt Task Constructor](https://github.com/moveit/moveit_task_constructor) | Builds the pick and place sequence for a reach from the front with level jaws. | 0.1.8 | BSD-3-Clause | Desktop CPU | Write one pick task and one place task for the fitted box. |
 | [ros2_controllers](https://github.com/ros-controls/ros2_controllers) | Run the arm path and the gripper. They are part of the rover's own stack. | 4.43.1 | Apache-2.0 | Rover's own computer | Turn on the command timeout, which is off by default for arm paths. Send segments of about 0.5 s. |
 | [MAVSDK](https://github.com/mavlink/MAVSDK) | Sends drone position setpoints, take-off, arm and Land. | 4.7.0 | BSD-3-Clause | Desktop CPU | Write the drone gateway around it: our setpoint loop at 20 Hz, our limits and our stop latch. |
 | [Fields2Cover](https://github.com/Fields2Cover/Fields2Cover) | Can lay out the drone's search pattern. | 2.1.1 | BSD-3-Clause | Desktop CPU | Try it against a plain grid of hover points. It was made for ground vehicles, so the grid may win. |
@@ -714,7 +714,7 @@ Models often say done when it is not true. So code decides, with data captured a
 
 | Name | For | Version | License | Needs | What we change |
 | --- | --- | --- | --- | --- | --- |
-| [Red-in-box check (OpenCV color mask)](https://github.com/opencv/opencv) | Checks for red inside the detected box. Exposure and white balance are locked on the drone camera. | 4.11.0 | Apache-2.0 | Desktop CPU | Set thresholds from lab frames with a gray card at the take-off spot. |
+| [Red-in-box check (OpenCV color mask)](https://github.com/opencv/opencv) | Checks for red inside the detected box. Exposure and white balance are locked on the drone camera. | 4.11.0 | Apache-2.0 | Desktop CPU | Set thresholds from lab frames at the take-off spot. |
 | [Depth size gate](https://github.com/opencv/opencv) | Rejects red things that are not box-sized. Written by us on aligned depth. | 4.11.0 | Apache-2.0 | Desktop CPU | Write the size check from the depth frame and the camera values. |
 | [Position-error gate](https://github.com/opencv/opencv) | Needs the 95 % error radius under half the distance to the next box. Written by us; OpenCV supplies only the matrix maths. | 4.11.0 | Apache-2.0 | Desktop CPU | Write the check on the covariance from shared perception. |
 | [parallel_gripper_controller](https://github.com/ros-controls/ros2_controllers) | Reports gripper position and stall. Part of the rover's own stack. | 4.43.1 | Apache-2.0 | Rover's own computer | Needs a gripper that reports position. Set the stall speed and time. |
@@ -848,7 +848,7 @@ Being unsure is a normal state with its own rules. Code decides when it starts; 
 6. Ask the shared map for another robot's view if this body cannot see it.
 7. If a look settles it, go back to the normal loop.
 8. If not, hold and send input_required with a question of kind unsure, the candidates, what was tried and what would help.
-9. Wait for the answer. Ground robots hold. A flying drone hovers for at most 2 minutes, then lands at its own pad.
+9. Wait for the answer. Ground robots hold. A flying drone hovers for at most 2 minutes, then lands at its start spot.
 10. The answer clears things up or says retry: take a fresh snapshot and go on. It says give up: report failed with UNRESOLVED_UNCERTAINTY.
 
 **Rules**
@@ -893,7 +893,7 @@ Every accepted goal ends in one clear result. Done always carries the proof reco
 
 **How it works**
 
-1. Bring the robot to a safe state: wheels stopped, arm holding, drone landed or on its way to its pad.
+1. Bring the robot to a safe state: wheels stopped, arm holding, drone landed or on its way to its start spot.
 2. Done: send completed with the hive.proof/v1 record, which names the checks, observation ids, robot, sensor, time and package hash.
 3. Failed: pick one reason code from the fixed list.
 4. If the Executive could still help, do not fail yet: send input_required with a question of kind retriable. It answers retry or give up.

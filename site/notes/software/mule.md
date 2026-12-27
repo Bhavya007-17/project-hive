@@ -14,19 +14,19 @@ Two small boards split the work. The Raspberry Pi 4 runs Ubuntu 24.04 and ROS 2 
 
 **How it works**
 
-1. Install Ubuntu 24.04 Server and ROS 2 Jazzy on the Pi 4, with a heatsink and fan.
+1. Install Ubuntu 24.04 Server and ROS 2 Jazzy on the Pi 4, with a heatsink and fan. Use an Ethernet cable for the first setup.
 2. Set the fixed address 10.42.0.12, host name mule-01 and ROS domain 12. Set Fast DDS as the ROS 2 messaging layer.
 3. Fit one USB Wi-Fi adapter with its antenna above the aluminum deck. Turn the Pi built-in radio off with dtoverlay=disable-wifi, turn power saving off, lock it to the one Hive access point and set the US radio region.
 4. Install chrony, which keeps the clock in step with the Hive desktop.
-5. Connect the Pico 2 and the LiDAR by USB. Give each a fixed device name with a udev rule, a Linux setting that recognises a USB device.
-6. Wire the Pico to the two motor drivers, four encoders, the motion sensor, the stop loop and the battery divider.
+5. Connect the Pico 2 and the LiDAR by USB. The LiDAR takes only its data over a USB adapter; its 5 V comes from regulator 2. Give each a fixed device name with a udev rule, a Linux setting that recognises a USB device.
+6. Wire the Pico to the two motor drivers, four encoders, the motion sensor and the red button's second contact (GP18).
 7. Write one launch file that starts the whole robot stack, with the robot name, frame prefix and ROS domain as arguments.
 8. Run the obstacle check on the bench and record processor load, delay and temperature before any floor run.
 
 **Rules**
 
 - No Hive software goes on this computer.
-- The radio, LiDAR and Pico share 1.2 A of USB power.
+- The radio and the Pico share 1.2 A of USB power. The LiDAR does not: the Pi cannot feed it (Wi-Fi adapter 0.54 A plus LiDAR 0.80 A at start is more than 1.2 A), so it takes 5 V from regulator 2.
 - Encoder signals must be 3.3 V at the Pico pins.
 - The robot programs do not wait for the clock at start-up. Hive's own checks on the desktop refuse to arm the mule until the clock is right.
 
@@ -138,7 +138,7 @@ Odometry is a running estimate of how far the robot has moved since it started. 
 
 **How it works**
 
-1. Mount the motion sensor level at the center of the base, away from the motors and the contactor.
+1. Mount the motion sensor level at the center of the base, away from the motors and the relay.
 2. The motion sensor fuses its own gyro and accelerometer into an orientation. The magnetometer stays off, because indoor steel bends it.
 3. The drive controller turns wheel speeds into forward and turning speed, with a skid correction factor.
 4. The Kalman filter takes forward speed from the wheels and turning rate from the gyro.
@@ -199,10 +199,9 @@ Firmware is the program inside the microcontroller. This one counts the wheel en
 3. Core 1 runs every 10 ms: count encoders, run PID for each wheel, check the wheels, check the command age, write PWM at 20 kHz. Power rises from zero to full in at least 0.5 s; it can drop at once.
 4. Core 0 talks to the Pi through micro-ROS, a small ROS 2 client for microcontrollers, over USB. It re-syncs its clock with the Pi on a timer.
 5. Publish wheel position and speed at 100 Hz, the motion sensor at 50 Hz, and the base state and stop state at 50 Hz.
-6. Brake and latch (stay stopped until the operator re-arms) if no new command comes for 0.2 s, if a wheel stalls, turns the wrong way or runs too fast, or if the stop loop opens. Record the cause.
+6. Brake and latch (stay stopped until the operator re-arms) if no new command comes for 0.2 s, if a wheel stalls, turns the wrong way or runs too fast, or if the red button pin (GP18) goes high. Record the cause.
 7. Feed the hardware watchdog only while both cores are fresh. If either stops, the chip resets and the motors brake.
 8. At start-up and after every reset, hold all motor signals low before anything else, and wait for re-arm.
-9. Read the battery voltage. Warn at 21.0 V and stop motion at 19.8 V. This stop brakes and locks like the others, because the voltage rises again when the motors rest. A short dip while the motors start must not trip it.
 
 **Rules**
 
@@ -225,7 +224,6 @@ Firmware is the program inside the microcontroller. This one counts the wheel en
 | Overspeed trip | 6.5 rad/s for 0.2 s | guess |
 | Wrong-direction trip | 50 % power or more while turning 0.6 rad/s or faster the other way, for 0.1 s | guess |
 | Motor signal frequency | 20 kHz | worked out |
-| Battery under 19.8 V before the mule stops | 2 s | guess |
 
 **When something fails**
 
@@ -246,7 +244,7 @@ Firmware is the program inside the microcontroller. This one counts the wheel en
 
 | Name | For | Version | License | Needs | What we change |
 | --- | --- | --- | --- | --- | --- |
-| [linorobot2_hardware](https://github.com/linorobot/linorobot2_hardware) | Base firmware: PID, encoders, micro-ROS | jazzy branch; the plan was checked against 3d18632 (2026-12-08). Pin one commit | Apache-2.0 |  | Remove kinematics, serve three wheel topics, add watchdogs, wheel monitor and stop pins |
+| [linorobot2_hardware](https://github.com/linorobot/linorobot2_hardware) | Base firmware: PID, encoders, micro-ROS | jazzy branch; the plan was checked against 3d18632 (2026-12-08). Pin one commit | Apache-2.0 |  | Remove kinematics, take wheel speeds and the re-arm, send wheel feedback, IMU data, base state and stop state, add watchdogs, wheel monitor and the stop pin |
 | [rosbot-firmware](https://github.com/husarion/rosbot-firmware) | Source of the command timeout, task watchdog and wheel monitor | 2.5.0 (2026-11-24) | Apache-2.0 |  | Port those three parts only; the rest is for an STM32 chip |
 | [micro_ros_platformio](https://github.com/hippo5329/micro_ros_platformio) | micro-ROS client on the Pico |  | Apache-2.0 |  | Pin one commit |
 | [micro-ROS-Agent](https://github.com/micro-ROS/micro-ROS-Agent) | Runs on the Pi and joins the Pico to ROS 2 | jazzy branch; pin one commit | Apache-2.0 |  | None; serial over USB |
@@ -321,8 +319,8 @@ These are the ROS 2 topics the mule sends, all under /mule_01. Hive reads them o
 2. Publish /mule_01/diff_drive_controller/odom at 50 Hz and /mule_01/odometry/filtered.
 3. Publish the moving and fixed transforms, with frame names starting mule_01/.
 4. Publish the robot description, wheel states and motion sensor.
-5. Publish /mule_01/hardware/e_stop, true while a stop is latched. This message is only true or false. The cause, and which button is still pressed, go out in the base state.
-6. Publish the base state (base/state), the obstacle-stop state (collision_monitor_state) and the battery voltage (battery/battery_status). These names are a plan; the real ones are read at onboarding.
+5. Publish /mule_01/hardware/e_stop, true while a stop is latched. This message is only true or false. The cause goes out in the base state.
+6. Publish the base state (base/state) and the obstacle-stop state (collision_monitor_state). These names are a plan; the real ones are read at onboarding.
 7. Send sensor streams best effort: a lost message is skipped, not sent again.
 
 **Rules**
@@ -353,7 +351,7 @@ These are the ROS 2 topics the mule sends, all under /mule_01. Hive reads them o
 
 | Name | For | Version | License | Needs | What we change |
 | --- | --- | --- | --- | --- | --- |
-| [sensor_msgs](https://github.com/ros2/common_interfaces) | Scan, motion sensor, joint and battery messages | 5.3.8 | Apache-2.0 |  | None |
+| [sensor_msgs](https://github.com/ros2/common_interfaces) | Scan, motion sensor and joint messages | 5.3.8 | Apache-2.0 |  | None |
 | [Fast DDS](https://github.com/eProsima/Fast-DDS) | Carries the topics over Wi-Fi | 2.14.8 | Apache-2.0 |  | None on the robot |
 | [diff_drive_controller](https://github.com/ros-controls/ros2_controllers) | Publishes the wheel odometry | 4.43.1 | Apache-2.0 | The mule's own computer, ROS 2 Jazzy | Settings only: publish at 50 Hz. |
 
@@ -421,53 +419,41 @@ A ready-made ROS 2 node watches the laser scan and every speed command. If somet
 
 ### Physical stop and command timeout
 
-The mule stops itself in two ways. Pressing either red button opens the contactor and removes motor power, and no program is involved. Silence also stops it: the Pico brakes after 0.2 s without orders from the Pi, and the drive software ramps to a stop after 0.5 s without commands from Hive. At 1.0 s Hive marks the mule lost and holds it stopped. After a pressed button, the 0.2 s stop or the 1.0 s stop, the operator must re-arm it in the app. A gap in the Hive commands under 1.0 s does not lock: the mule drives on when they return. These are ordinary parts, not safety-rated ones.
+The mule stops itself in two ways. Pressing the red button cuts the motor power through a relay, and no program is involved. Silence also stops it: the Pico brakes after 0.2 s without orders from the Pi, and the drive software ramps to a stop after 0.5 s without commands from Hive. At 1.0 s Hive marks the mule lost and holds it stopped. After a pressed button, the 0.2 s stop or the 1.0 s stop, the operator must re-arm it in the app. A gap in the Hive commands under 1.0 s does not lock: the mule drives on when they return. These are ordinary parts, not safety-rated ones.
 
-**Where it runs:** Buttons at the two rear corners. Logic in the Pico. Re-arm button in the Hive app.
+**Where it runs:** The button sits where a person can hit it on the move. Logic in the Pico. Re-arm button in the Hive app.
 
 **How it works**
 
-1. Wire one contact of each button in series in the 12 V coil circuit of the contactor. Pressing either opens it within about 10 ms.
-2. The Pico sees the open loop and brakes at once, before the contactor finishes opening.
-3. The second contact on each button goes to a resistor ladder, so the Pico can tell which button was pressed.
-4. The computers stay on. The mule publishes that it is stopped and why.
-5. Someone twists the button out. The mule stays stopped.
-6. The operator presses re-arm in the app. Hive sends zero speed for 0.3 s, then calls the reset.
-7. The Pico re-arms only if the loop has been closed for 0.5 s, both buttons are out, the motor side is off if the contactor was opened, the wheels are still and commands are zero.
-8. After re-arm, the motor side must reach battery level within 0.1 s. If not, the Pico reports that the contactor did not close.
+1. Wire contact 1 of the button in the 12 V coil circuit of the relay: 12 V regulator, 1 A fuse, button, relay coil, ground. Pressing it opens the relay within about 10 ms.
+2. Contact 2 tells the Pico: GP18 to ground, 2.2 kΩ up to 3.3 V. High means pressed or wire broken. The Pico brakes at once, before the relay finishes opening.
+3. The computers stay on. The mule publishes that it is stopped and why.
+4. Someone twists the button out. The mule stays stopped.
+5. The operator presses re-arm in the app. Hive sends zero speed for 0.3 s, then calls the reset.
+6. The Pico re-arms only if GP18 has been low for 0.5 s, the wheels are still and commands are zero.
 
 **Rules**
 
 - Releasing a button never starts motion.
-- The stop buttons need no software to work.
+- The red button needs no software to work.
 - Silence between the Pi and the Pico for 0.2 s, or a lost link for 1.0 s, also needs the operator to re-arm. A shorter gap in the Hive commands does not.
-- STOP ALL and the timeouts brake the motors and keep the motor power on. Only the red button, or a mule that moves although it is stopped, opens the contactor.
-- Picked to fill a gap: the light on the robot shows its state: green for armed, amber for waiting, red for stopped, blinking blue for a lost link.
+- STOP ALL and the timeouts brake the motors and keep the motor power on. Only the red button opens the relay.
 
 **Numbers**
 
 | What | Value | How sure |
 | --- | --- | --- |
-| Contactor opens in | within 10 ms | checked |
+| Relay opens in | within 10 ms | checked |
 | Timeouts in order | 0.2 s Pico, 0.5 s drive software, 1.0 s Hive marks it lost | worked out |
 | Wheels count as still under | 0.05 rad/s | guess |
 | Clock limit to re-arm | 20 ms |  |
-| Light count | 84 | guess |
 
 **When something fails**
 
 | If | Then |
 | --- | --- |
-| The contactor welds shut | Motor bus still live 2 s after a stop: report a weld fault and refuse to re-arm. |
-| A stop wire breaks | The loop opens, so the mule stops. It reports an open loop. |
-| The button sense wire breaks | The stop still works; the mule reports a sense fault. |
-| A button contact sticks closed | The Pico sees a press while the loop stays closed and reports a stuck contact. |
+| A wire of the 12 V coil circuit breaks | The relay opens and the motors lose power. GP18 stays low, because it only sees contact 2. |
+| The button sense wire breaks | GP18 reads high, so the mule brakes and reports a stop. The motor power stays on. |
 | Motor power goes before the wheels stop | The wheels may coast. Measure the stopping distance on the floor. |
 
-**It is done when:** Each button cuts the motor side even with the Pi switched off. The measured stop from 0.4 m/s is written down. Releasing a button causes no motion.
-
-**Code and tools**
-
-| Name | For | Version | License | Needs | What we change |
-| --- | --- | --- | --- | --- | --- |
-| [pico-examples ws2812](https://github.com/raspberrypi/pico-examples) | Drives the light strip |  | BSD-3-Clause |  | Colors for each state |
+**It is done when:** The button cuts the motor side even with the Pi switched off. The measured stop from 0.4 m/s is written down. Releasing the button causes no motion.

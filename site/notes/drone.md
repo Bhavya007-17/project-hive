@@ -185,19 +185,19 @@ The RealSense rides on a stiff wedge in front of the body. The front wall has a 
 | Material needed | about 7.7 mm: the 6.7 mm hole plus 1 mm behind it. Only about 4.8 mm of wall is left with a 163 mm battery pocket | worked out |
 | Short insert for a thin wall | 94459A769, Ø4.0 mm × 4.4 mm deep | checked |
 
-### Holes in the body floor for the gimbal dampers
+### Holes in the body floor for the gimbal
 
-The gimbal hangs from the center of the floor on four rubber damper balls. Redraw the four holes for M3 inserts, and add a rounded slot for the camera ribbon and a hole for the gimbal wires. Delete the extra Ø6.0 mm hole if nobody on the team knows what it was for.
+The gimbal hangs from the center of the floor on four printed posts. Redraw the four holes for M3 inserts, and add a rounded slot for the camera ribbon and a hole for the gimbal wires. Delete the extra Ø6.0 mm hole if nobody on the team knows what it was for.
 
 - **Why:** Ø4.45 mm is too wide for any 94459A insert.
-- **Waits for:** The damper balls (measure the stem).
+- **Waits for:** The choice of gimbal wires.
 - **Supplies:** M3 insert 94459A140 × 4
 - **In the CAD:** there, but wrong
 - **At home:** yes, a laptop is enough
 
 | Size | Value | How sure |
 | --- | --- | --- |
-| Damper holes | 4 on a circle of Ø50.8 mm (radius 25.4 mm), 90° apart; today Ø4.45 mm, 10 mm deep | checked |
+| Holes for the posts | 4 on a circle of Ø50.8 mm (radius 25.4 mm), 90° apart; today Ø4.45 mm, 10 mm deep | checked |
 | New hole for the inserts | Ø4.0 mm × 6.7 mm deep (94459A140) | worked out |
 | Slot for the ribbon | about 15 × 3 mm, rounded | guess |
 | Hole for the gimbal wires | size set when the wires are chosen | measure it |
@@ -264,19 +264,6 @@ Give each 5 A inline fuse holder a place with zip-tie slots, where a hand can re
 | Number | 2 (one per regulator) | worked out |
 | Wire | 20 AWG from the ESC pads to each fuse | worked out |
 
-### A place for the buzzer
-
-Glue or clip the 5 V buzzer near a window of the body so that its tone is heard. It is soldered to the 5V pad and the Z- pad of the Kakute.
-
-- **Why:** The beeps tell the crew that the drone is armed or has a fault.
-- **In the CAD:** not there yet
-- **At home:** yes, a laptop is enough
-
-| Size | Value | How sure |
-| --- | --- | --- |
-| Pads on the flight controller | 5V and Z- | checked |
-| Buzzer size | measure the buzzer you buy | measure it |
-
 ### Holes for the landing gear
 
 The gimbal is the lowest part today, so the drone would land on it. Draw bolt holes for four legs, one at the root of each arm. Use through-bolts with a washer on both faces and a lock nut, and no inserts, because a landing is an impact.
@@ -313,7 +300,7 @@ Draw a path for every cable so that no edge cuts it and no cover pinches it: the
 
 ### Mounts for the Pico 2 and the motion sensor
 
-Put the BNO085 on the moving camera plate and the Pico 2 on the damped top plate of the gimbal, where the servo wires are short. Both are held by M2 inserts on 3 mm bosses. Keep the motion sensor away from the servos and any wire with high current. The USB port of the Pico must face the cable to the Raspberry Pi 5.
+Put the BNO085 on the moving camera plate and the Pico 2 on the top plate of the gimbal, where the servo wires are short. Both are held by M2 inserts on 3 mm bosses. Keep the motion sensor away from the servos and any wire with high current. The USB port of the Pico must face the cable to the Raspberry Pi 5.
 
 - **Why:** The motion sensor measures where the camera points. Shaking and wire noise would spoil that angle.
 - **Supplies:** M2 insert 94459A120 × 8; M2 × 6 screw × 8
@@ -340,14 +327,14 @@ Print the body, arms, deck, wedge, legs and gimbal frame in PETG-CF on the X1 Ca
 
 | Size | Value | How sure |
 | --- | --- | --- |
-| Material | PETG-CF on the X1 Carbon for the frame, arms, gimbal and sensor mounts; PETG for general brackets; PLA only for covers, jigs and cable guides | worked out |
+| Material | PETG-CF on the X1 Carbon for the frame, arms, gimbal and sensor mounts; PETG for general brackets; PLA only for jigs and cable guides | worked out |
 | Iron temperature for inserts | 245 °C for PETG; 265 to 275 °C for PETG-CF | worked out |
 | Mass of the CAD arms solid | 159.1 g each, 636 g in all | checked |
 | Printed parts solid (arms, body, top plate, gimbal) | about 1.22 kg | checked |
 
 ### Draw the RealSense wedge
 
-Draw a short, stiff wedge that holds the D455 tilted 30° down in front of the body. Two M4 screws hold the camera to a 5 mm aluminum plate on the wedge. Use no dampers. Leave room for the USB-C plug and its bend, and keep the back of the camera open to the air.
+Draw a short, stiff wedge that holds the D455 tilted 30° down in front of the body. Two M4 screws hold the camera to the printed wedge. Use no dampers. Leave room for the USB-C plug and its bend, and keep the back of the camera open to the air.
 
 - **Why:** One camera does both the tracking and the depth, so it must not move against the body.
 - **Waits for:** The label of the RealSense on hand (a D455 has M4 holes 95 mm apart; a D435 has M3 holes 45 mm apart and cannot do the tracking).
@@ -361,43 +348,26 @@ Draw a short, stiff wedge that holds the D455 tilted 30° down in front of the b
 | Tilt | 30° down | checked |
 | Camera | 124 × 29 × 26 mm, 116 g (±10 %) | checked |
 | Rear holes | 2 × M4, 95 mm apart, 4 mm deep at most, 0.4 N·m | checked |
-| Screw | M4 × 8 (91292A108) through a 5 mm plate leaves 3 mm of thread in the camera | worked out |
+| Screw | M4 × 8 (91292A108) through a 5 mm wall of the wedge leaves 3 mm of thread in the camera | worked out |
 | Cones to keep free | color 90° × 65°; depth 87° × 58°; projector 90° × 63° (±3°) | checked |
 | USB-C plug | on the bottom face, 37 mm from the 1/4-20 hole | checked |
 | Wedge to body | 4 × M3 | worked out |
 | Back case of the camera | 0 to 50 °C when it runs | checked |
 
-### Draw the aluminum plate for the RealSense
+### Gimbal: top plate
 
-Draw a 5 mm plate of 6000-series aluminum for the university shop to cut. It has two holes for the camera screws and four for the screws into the wedge. Done when the shop has a drawing with every size on it.
+Draw the plate that is bolted to the body floor on four printed posts and carries the Pico 2 and the seat of the first servo. Match its four posts to the holes in the floor. The plate in the CAD was drawn for another camera, so redraw it.
 
-- **Why:** The maker wants an aluminum mating surface and air on the back of the camera.
-- **Waits for:** The wedge drawing.
-- **In the CAD:** not there yet
-- **At home:** yes, a laptop is enough
-- **Parts:** [Intel RealSense depth camera](parts.md#intel-realsense-depth-camera)
-
-| Size | Value | How sure |
-| --- | --- | --- |
-| Thickness | 5 mm | worked out |
-| Camera holes | 2 × Ø4.5 mm (M4 clearance), 95 mm apart | worked out |
-| Outline and fixing holes | set with the wedge | measure it |
-
-### Gimbal: damped top plate
-
-Draw the plate that hangs from the body floor on four damper balls and carries the Pico 2 and the seat of the first servo. Match its four damper posts to the holes in the floor, and leave room for it to sway. The plate in the CAD was drawn for another camera, so redraw it.
-
-- **Why:** The dampers keep the shaking of the motors out of the picture.
-- **Waits for:** The damper balls (to measure the stem).
+- **Why:** The plate joins the gimbal to the body.
+- **Waits for:** The size of the gimbal servos.
 - **Supplies:** M2 insert 94459A120; M3 insert 94459A140
 - **In the CAD:** there, but wrong
 - **At home:** yes, a laptop is enough
 
 | Size | Value | How sure |
 | --- | --- | --- |
-| Damper posts | 4 on the Ø50.8 mm circle, to match the floor | checked |
+| Posts | 4 on the Ø50.8 mm circle, to match the floor | checked |
 | CAD plate today | 4 × Ø4.0 mm and 1 × Ø4.8 mm; the gimbal top has 4 × Ø3.0 mm holes, 1.3 mm deep | checked |
-| Sway of the damped plate | ±3 mm clear all round | guess |
 | Pico 2 | 4 × Ø2.1 mm; 11.4 mm across and about 47 mm along | checked |
 | CAD gimbal today | z -81.8 to 16.7 mm | checked |
 
@@ -470,39 +440,6 @@ Put the stack holes, the tray of the Raspberry Pi 5, the regulator bosses and th
 | --- | --- | --- |
 | Material for the boards, the camera and the regulator mounts | PETG-CF (heat deflection 74 °C), not PLA (57 °C) | checked |
 
-### Draw the covers for the deck
-
-Draw light covers that keep hands and wires off the boards. They must not close the fan of the Raspberry Pi 5, the USB-C and microSD edges of the flight controller, or the space around the antennas. Keep them away from the ESC, which gets hot.
-
-- **Why:** PLA is light and easy to print, but it goes soft at about 57 °C.
-- **Waits for:** The deck and the measured stack height.
-- **In the CAD:** not there yet
-- **At home:** yes, a laptop is enough
-
-| Size | Value | How sure |
-| --- | --- | --- |
-| Material | PLA, for covers only | worked out |
-| Air above the cooler fan | at least 10 mm | guess |
-| Stack height | measure the real stack and leave 5 mm above it | measure it |
-| PLA heat deflection | 57 °C (PETG-CF 74 °C) | checked |
-
-### Landing pad
-
-Make a stiff 1.0 × 1.0 m sheet in matte blue with a white ring and a white H. The blue must differ from the floor, the tape and the boxes. Tape the edges flat so that the propeller wind does not lift it.
-
-- **Why:** The drone finds its pad by color and shape; there are no markers.
-- **Waits for:** The floor color of the arena (known by 19 January).
-- **In the CAD:** not there yet
-- **At home:** no, it needs the lab or the parts
-
-| Size | Value | How sure |
-| --- | --- | --- |
-| Size | 1.0 × 1.0 m | worked out |
-| Stroke of the ring and the H | 80 mm or wider | guess |
-| Sheet | 3 to 5 mm PVC foam board or Coroplast | guess |
-| Distance to the ground robots' parking spots | at least 1.0 m | checked |
-| Pad in the view from 2.25 m | the pad spans about 361 pixels at full camera size | worked out |
-
 ## Wiring
 
 ### Battery to ESC and motors
@@ -527,9 +464,9 @@ Solder the 10 AWG lead with the plain XT90 to the battery pads of the Tekko32, w
 
 ### ESC to flight controller
 
-Plug the 8-pin JST-SH cable from the ESC into the flight controller (65 mm and 25 mm cables come with the ESC). It carries the motor signals, battery voltage and current, and the ESC's telemetry. Keep the IMU of the flight controller away from the 10 AWG battery leads.
+Plug the 8-pin JST-SH cable from the ESC into the flight controller (65 mm and 25 mm cables come with the ESC). It carries the motor signals and the ESC's telemetry. Keep the IMU of the flight controller away from the 10 AWG battery leads.
 
-- **Why:** PX4 reads the battery here and uses it to land at a critical level.
+- **Why:** The motors and the ESC's telemetry both reach the flight controller over this cable.
 - **Supplies:** Heat-shrink
 - **In the CAD:** not there yet
 - **At home:** no, it needs the lab or the parts
@@ -538,7 +475,6 @@ Plug the 8-pin JST-SH cable from the ESC into the flight controller (65 mm and 2
 | Size | Value | How sure |
 | --- | --- | --- |
 | Cable | 8-pin JST-SH 1 mm, 65 mm or 25 mm | checked |
-| Current scale | Holybro scale 180; BAT1_A_PER_V = 55.6 on ESC PCB V1.7 to V1.8, 59.5 on V1.4 to V1.6 | checked |
 
 ### Power for the Raspberry Pi 5
 
@@ -606,7 +542,7 @@ Connect the XR1 Nano receiver to USART6 of the Kakute (CRSF) and give it 5 V fro
 
 Connect the telemetry wire of the ESC to UART7 of the Kakute. It is receive only.
 
-- **Why:** PX4 then reads the ESC's own current and temperature.
+- **Why:** PX4 then gets the telemetry of the ESC itself.
 - **In the CAD:** not there yet
 - **At home:** no, it needs the lab or the parts
 - **Parts:** [Holybro Kakute H7 v1.5 flight controller with Tekko32 F4 Metal 4-in-1 ESC (65 A)](parts.md#holybro-kakute-h7-v15-flight-controller-with-tekko32-f4-metal-4-in-1-esc-65-a)
@@ -614,19 +550,6 @@ Connect the telemetry wire of the ESC to UART7 of the Kakute. It is receive only
 | Size | Value | How sure |
 | --- | --- | --- |
 | Port | UART7, /dev/ttyS5, receive only | checked |
-
-### Buzzer
-
-Solder the buzzer to the 5V pad and the Z- pad of the Kakute (the positive leg goes to 5V).
-
-- **Why:** The beeps are the drone's own sound.
-- **In the CAD:** not there yet
-- **At home:** no, it needs the lab or the parts
-- **Parts:** [Holybro Kakute H7 v1.5 flight controller with Tekko32 F4 Metal 4-in-1 ESC (65 A)](parts.md#holybro-kakute-h7-v15-flight-controller-with-tekko32-f4-metal-4-in-1-esc-65-a)
-
-| Size | Value | How sure |
-| --- | --- | --- |
-| Pads | 5V and Z- | checked |
 
 ### USB cables to the Raspberry Pi 5
 
@@ -753,7 +676,7 @@ Add these settings to the parameter file. They say what the drone does when it l
 | Data link loss | NAV_DLL_ACT = 3; COM_DL_LOSS_T = 5 | worked out |
 | RC loss | NAV_RCL_ACT = 3; COM_RC_LOSS_T = 0.5; COM_RC_IN_MODE = 0 | worked out |
 | Geofence action | GF_ACTION = 5, with no fence loaded | worked out |
-| Low battery | COM_LOW_BAT_ACT = 2 (land at the critical level) | worked out |
+| Low battery | COM_LOW_BAT_ACT = 2; BAT_CRIT_THR = 0.20; 6 cells (land at the critical level; this is the only battery rule) | worked out |
 | Kept at their defaults and checked | COM_RCL_EXCEPT 0; COM_DLL_EXCEPT 0; COM_FAIL_ACT_T 5; CBRK_FLIGHTTERM 121212; CP_DIST -1; MAN_OVERRIDE_SPD above 0 | worked out |
 
 ### PX4 speed and tilt limits
@@ -786,22 +709,6 @@ Run PX4 v1.18.0 on a laptop with the simulated drone gz_x500_vision and load the
 | --- | --- | --- |
 | Simulated drone | gz_x500_vision, part of PX4 | checked |
 | Loss of the control commands | the drone reacts after 1.0 s (COM_OF_LOSS_T) | worked out |
-
-### Battery readout and critical level
-
-Read the board version printed on the ESC and set the current scale to match. Compare the current that PX4 shows with a wattmeter. Then set the battery level at which the drone lands by itself.
-
-- **Why:** The drone must never fall from an empty battery.
-- **Waits for:** The PCB version printed on the ESC.
-- **In the CAD:** not there yet
-- **At home:** no, it needs the lab or the parts
-- **Parts:** [Holybro Kakute H7 v1.5 flight controller with Tekko32 F4 Metal 4-in-1 ESC (65 A)](parts.md#holybro-kakute-h7-v15-flight-controller-with-tekko32-f4-metal-4-in-1-esc-65-a)
-
-| Size | Value | How sure |
-| --- | --- | --- |
-| BAT1_A_PER_V | 55.6 A/V on ESC PCB V1.7 to V1.8; 59.5 A/V on V1.4 to V1.6 | checked |
-| Critical level | BAT_CRIT_THR = 0.20 (20 %) to start with | worked out |
-| Landing on a critical battery | COM_LOW_BAT_ACT = 2 | worked out |
 
 ### Set up the Raspberry Pi 5
 
@@ -885,7 +792,7 @@ Write the settings file for mavlink-router. It reads TELEM1 at 921600 baud and p
 Write the boot settings and the launch file for the down camera, with the values below. Later, on the Raspberry Pi 5, check that the camera opens under Ubuntu: its maker describes only Raspberry Pi OS.
 
 - **Why:** Fixed settings keep the red of the box the same from frame to frame.
-- **Waits for:** The camera, the lens and a gray card.
+- **Waits for:** The camera and the lens.
 - **In the CAD:** not there yet
 - **At home:** yes, a laptop is enough
 - **Parts:** [Raspberry Pi 5 with Active Cooler](parts.md#raspberry-pi-5-with-active-cooler)
@@ -896,7 +803,7 @@ Write the boot settings and the launch file for the down camera, with the values
 | Exposure | 8333 µs, one period of 120 Hz flicker | worked out |
 | JPEG | jpeg_quality 80, 5 Hz | worked out |
 | Software | camera_ros 0.8.1 (MIT), libcamera 0.8.0 | checked |
-| Analogue gain and color gains | set on the bench with the gray card | measure it |
+| Analogue gain and color gains | set on the bench | measure it |
 | camera_ros settings | 1456 × 1088; use_node_time false; FrameDurationLimits \[200000, 200000\]; ExposureTimeMode 1; AnalogueGainMode 1; AwbEnable false; fixed ColorGains | worked out |
 
 ### Gimbal firmware on the Pico 2
@@ -1083,7 +990,7 @@ For every bolt of the drone, set the length with the rule: grip + washers + nut 
 
 | Size | Value | How sure |
 | --- | --- | --- |
-| RealSense M4 screw | plate 5 mm + 3 mm of thread = M4 × 8 | worked out |
+| RealSense M4 screw | M4 × 8 through a 5 mm wedge wall leaves 3 mm of thread in the camera | worked out |
 | Motor screw | M3 × 10 into a 6 mm pad leaves about 4 mm | worked out |
 | Arm bolt | M5 × 25 is the starting length | worked out |
 
@@ -1135,7 +1042,7 @@ Weigh each part, put the weights into the CAD and compare the total with the bud
 
 ### Measure what nobody publishes
 
-Measure: the four holes of the B0445 board; how deep the motor threads go; the real height of the stack; the ball stem of the damper balls; and the lens focus with the U0756 holder (focus at about 0.8 m).
+Measure: the four holes of the B0445 board; how deep the motor threads go; the real height of the stack, and the lens focus with the U0756 holder (focus at about 0.8 m).
 
 - **Why:** The drawings for the gimbal and the motor screws wait for these numbers.
 - **In the CAD:** not there yet
@@ -1167,7 +1074,7 @@ Print a small PETG-CF block with the holes for M2, M2.5 and M3 inserts. Press in
 
 ### Calibrate and check the down camera
 
-Mount the camera, set the focus, fix exposure and color with the gray card under the arena lights, find the intrinsics with a checkerboard, and make a lens-shading calibration with the Raspberry Pi CTT. Check the color of the red box at the corners of the image, and check the color frames of the RealSense for dots of the projector.
+Mount the camera, set the focus, fix exposure and color under the arena lights, find the intrinsics with a checkerboard, and make a lens-shading calibration with the Raspberry Pi CTT. Check the color of the red box at the corners of the image, and check the color frames of the RealSense for dots of the projector.
 
 - **Why:** The drone is the only robot that can tell red from gray.
 - **Waits for:** The arena lights.
@@ -1299,7 +1206,6 @@ Sweep both servos through their full travel and check that nothing touches the b
 
 | Size | Value | How sure |
 | --- | --- | --- |
-| Sway | ±3 mm clear all round | guess |
 | Blur | a drift of 0.2 m/s moves the view 1.7 mm on the floor, under half a pixel (at 8.3 ms exposure) | worked out |
 | Accuracy needed | not set yet; agree on it with the software group | measure it |
 
@@ -1320,7 +1226,7 @@ Fit each propeller on its shaft with a flanged M5 nut. Do this last, with the ba
 
 ### First flights
 
-Fly in this order: a loop carried by hand, a hover on a tether, a free hover, and a timed hover down to the critical battery level. Always start on the tape square, facing its arrow. After the tethered hover, feel the battery plug: it must not be hot. Look at the vibration in the flight log before the free hover.
+Fly in this order: a loop carried by hand, a hover on a tether, a free hover, and a timed hover. Always start on the tape square, facing its arrow. After the tethered hover, feel the battery plug: it must not be hot. Look at the vibration in the flight log before the free hover.
 
 - **Why:** Each step risks a little more than the one before.
 - **Waits for:** The 20-minute bench test, the kill switch test and the motor check have passed.
@@ -1349,60 +1255,30 @@ Change the battery by hand as in the mission. Take the time from pulling the plu
 | Plug | plain XT90; no anti-spark; the small spark into the ESC capacitors is accepted | worked out |
 | Three times in a row | our starting number | guess |
 
-### Battery care
+## Test rig
 
-Charge in a LiPo bag on a surface that does not burn, and never leave it alone. Bring a pack to storage voltage if it sits for more than a few days. Check the cells before and after each flight, and stop using a pack that has swollen.
+### Test rig: the whole drone on one axle
 
-- **Why:** A damaged LiPo battery can catch fire.
-- **In the CAD:** not there yet
-- **At home:** no, it needs the lab or the parts
-- **Parts:** [Ovonic 6S 6000 mAh LiPo battery, XT90](parts.md#ovonic-6s-6000-mah-lipo-battery-xt90)
+The rig holds the whole drone on one rod between two posts. The drone can only tilt one way at a time. The rod goes through the balance point, so the drone does not fall to one side by itself.
+
+It is for the first tests with propellers: motor order, direction, and the settings that keep the drone level. If a setting is wrong, the drone wobbles on the rod and does not crash.
+
+- Test roll first. Then turn the drone by 90° on the rod and test pitch.
+- Two stops end the tilt at 30°, before a propeller can touch a post.
+- Clamp the rig to a heavy table or weigh it down. The motors together can lift more than the drone.
+- Nobody stands beside the propellers. The person with the kill switch stays at least 3 m away.
 
 | Size | Value | How sure |
 | --- | --- | --- |
-| Charge | in a bag or box, never unattended | worked out |
-| Storage | about 3.8 V per cell | guess |
+| Drone | about 620 mm across, 2.8 kg | worked out |
+| Motors | 438 mm apart, side by side | checked |
+| Tilt | 30° each way, then a stop | guess |
+| Rig stands on | a table or the floor, clamped | worked out |
 
-## To buy
+### First tests on the rig
 
-These are first ideas, not the final picks. Everyone with a "Find the … parts" task picks the exact ones, and the people who draw a part pick its metal and gears.
+The first test with propellers happens on the rig, not in the air. Clamp the rig down, bolt the drone in and test the kill switch before anything else.
 
-Prices are in US dollars, for the whole count, without shipping. Check each one before you order.
+Start with little throttle. Tilt the drone by hand with a long stick or let the pilot tilt it: PX4 has to bring it back to level without swinging. If it swings, lower the gains and try again. Then turn the drone by 90° and test the other direction.
 
-| Part | Count | Product | What it is for | Order it | Price | Holes | Good to know |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| [Radio transmitter for the safety pilot](https://radiomasterrc.com/collections/tx12-mark-ii) | 1 | RadioMaster TX12 MKII (EdgeTX, Micro module bay) | The pilot holds it in every flight. A 2-position switch is the kill switch. | first order | 140 |  | The pilot sets the switch layout. The price is a guess. |
-| [ELRS transmitter module, 915 MHz](https://radiomasterrc.com/collections/bandit) | 1 | RadioMaster Bandit Micro ExpressLRS 915 MHz RF module (FCC915) | Plugs into the radio and sends the pilot to the drone on 915 MHz, away from the 2.4 GHz noise of USB 3. | first order | 50 |  |  |
-| ELRS receiver | 1 | RadioMaster XR1 Nano, Dual-Band / FCC package, SKU HP0157.XR1-DB | Gets the pilot's sticks and the kill switch and gives them to the flight controller (CRSF). | first order | 12 | none (20 × 13 × 3 mm, 1.0 g without antenna; heat-shrink and tape) | Buy the Dual-Band package: the 900 MHz-only packages were sold out when checked. |
-| microSD card for the flight controller | 1 | 32 GB, high endurance (for example SanDisk High Endurance) | PX4 writes its logs and parameters here. | first order | 10 |  |  |
-| [5 V regulator for the Raspberry Pi 5](https://www.pololu.com/product/4091) | 1 | Pololu D36V50F5, item 4091 | Turns the 22 V of the battery into 5 V at up to 5.5 A for the Raspberry Pi 5. | first order | 45 | 3 × Ø2.18 mm (for #2 or M2), 21.1 mm apart on a 25.4 mm square board | Often on backorder: order it first. |
-| [5 V regulator for the gimbal servos](https://www.pololu.com/product/4091) | 1 | Pololu D36V50F5, item 4091 (the same part) | Feeds the two gimbal servos. The servos must not draw from the flight controller's 5 V. | first order | 45 | 3 × Ø2.18 mm (for #2 or M2), 21.1 mm apart on a 25.4 mm square board | Another regulator of 5 V with 3 A or more would also do; only this one has been checked. |
-| [Down camera](https://www.uctronics.com/1-58mp-imx296-color-global-shutter-camera-module-with-m12-lens-for-raspberry-pi.html) | 1 | Arducam B0445, 1.58 MP IMX296 color global-shutter camera, 22-pin CSI | The color camera that looks straight down from the gimbal. | first order | 110 | Not published: measure the four holes on the board (perhaps M2) | It was sold out at one shop in December, and another gave about 3 weeks. Order it first. |
-| [Lens for the down camera](https://www.uctronics.com/m27280m07s.html) | 1 | Arducam M27280M07S, 2.8 mm, F2.8, 650 nm IR filter | Gives the wide view of 83.8° × 67.7°. | first order | 13 |  |  |
-| [Lens holder for the down camera](https://www.uctronics.com/index.php/m12x-p05-small-camera-lens-metal-mount-for-raspberry-pi-with-gasket-p-1904l.html) | 1 | Arducam U0756, 7 mm M12 holder with gasket, screw spacing 20 mm | A shorter holder than the one on the camera, so the 2.8 mm lens can reach focus. | first order | 3 | Two screws 20 mm apart (the maker's figure for this holder; the camera board's own spacing is not published) | Check that it fits the camera board when it arrives. |
-| CSI ribbon cable for the down camera | 1 | Arducam CB023, 150 mm, 22-pin to 22-pin, 0.5 mm pitch | Joins the camera to the CAM1 port of the Raspberry Pi 5. | first order | 1 |  | It is the only 22-to-22 length found. The gimbal must move inside it, so the route is part of the gimbal design. |
-| Gimbal servos | 2 | EMAX ES9051 digital micro servo (4.1 g, 19.74 × 8.34 × 23.25 mm, 4.0 to 5.5 V) | One servo tilts the camera plate in pitch and one in roll. | first order |  | 2 tabs for M2 self-tapping screws (guessed): measure on the servo | No maker page was found; only shop listings. One shop lists the 4.1 g version as discontinued: read the exact size before the servo seat is cut. Nobody has priced it. |
-| [Raspberry Pi Pico 2](https://www.raspberrypi.com/products/raspberry-pi-pico-2/) | 1 | Raspberry Pi Pico 2 (SC1631; SC1632 with headers) | Reads the gimbal's motion sensor, drives the two servos and tells the Raspberry Pi 5 the real camera angle over USB. | first order | 5 | 4 × Ø2.1 mm, 11.4 mm apart across and about 47 mm apart along the board (board 51 × 21 mm) | Measuring the camera angle this way is our own design. It has not been built yet. |
-| [Motion sensor for the gimbal](https://www.adafruit.com/product/4754) | 1 | Adafruit BNO085 breakout, item 4754 | Sits on the camera plate and measures how the camera really points. | first order | 29.5 | 4 × Ø2.5 mm plated, 20.32 × 17.78 mm apart (board 25.6 × 22.7 mm) | The ground robots use the same part. |
-| USB cable, micro-B to USB-A, short | 1 | Any short micro-USB cable (0.3 m or less) | Joins the Pico 2 on the gimbal to a USB port of the Raspberry Pi 5. | first order |  |  | Nobody has priced it. |
-| Gray card | 1 | Flat, matte, 18 % gray photo card | Sets the fixed color of the cameras under the arena lights. | first order | 10 |  |  |
-| USB cable for the RealSense | 1 | USB-C to USB-A, USB 3.2 Gen 1, right-angle, shielded, 0.3 m or shorter, locking if one can be found | Joins the D455 to a USB 3 port of the Raspberry Pi 5. | first order | 10 |  | The D455 datasheet recommends a locking cable. |
-| Wiring kit for the serial links | 1 | 26 to 28 AWG silicone wire, Dupont housings, heat-shrink; the flight controller's own plugs are JST-SH 1.0 | Links the flight controller to the Raspberry Pi 5 (two serial ports) and the gimbal parts to each other. | first order | 15 |  |  |
-| Battery lead, robot side | 1 | Plain XT90 with a 10 AWG silicone lead | Joins the battery to the ESC. Pulling this plug is the stop on the ground. | first order | 10 |  | Do not use an XT90-S: the battery has a plain XT90. |
-| Battery pad | 1 | Non-slip pad for under the battery | Keeps the battery from sliding in the tray. | first order | 10 |  |  |
-| Silicone damper balls | 4 + spares | Silicone balls, about 100 g load class | Hold the gimbal under the body floor and soak up vibration. | first order | 10 | Ball stem size not known: measure when they arrive | The gimbal hangs on four. Choose the softness from the weighed gimbal: with servos, camera and sensor it is about 100 g. Count: 4, plus spares. |
-| Spare propellers | 4 sets | HQProp 9x4.5 nylon composite | Spares for the many hard landings of the first flights. | first order | 20 |  | Spares are not fallbacks. |
-| Inline fuse holders with 5 A fuses | 2 | Inline ATM blade fuse holder, 20 AWG, with 5 A ATM fuses | One fuse for each 5 V regulator. The main battery lead has no fuse on purpose. | first order | 10 | Zip-tie slots, no screws |  |
-| USB-C power lead for the Raspberry Pi 5 | 2 | 18 AWG USB-C pigtail, under 15 cm | Carries 5 V from the regulator into the Raspberry Pi 5. | first order | 8 |  | Count: 1, plus 1 spare. |
-| Buzzer | 1 | 5 V piezo buzzer | Beeps the flight controller's status tones. | first order | 3 |  | It is soldered to the 5V and Z- pads of the Kakute. |
-| [Battery packs](https://ampow.com/products/ovonic-100c-6s-6000mah-lipo-battery-xt90) | 1 | Ovonic 6S1P 6000 mAh 100C, XT90, 817 g (Ampow SKU O-100C-6000-6S1P-XT90) | With the one on hand, the drone has two packs so that one can be swapped in the middle of a mission. | first order | 60 |  | One new 100C pack. The 50C pack on hand is the second one; it is sold out. |
-| [Wi-Fi adapter and USB 3 extension cable](https://www.alfa.com.tw/products/awus036axm) | 1 | ALFA AWUS036AXM (MT7921AUN, USB 3.2 Gen 1 Type-A, 2 × RP-SMA, 87.4 × 28.5 × 12 mm) | The only link to the Hive desktop. The Raspberry Pi 5's own radio is switched off. | after the university's yes | 50 to 70 | none (clip and strap) | The adapter comes with two antennas and a 90° USB adapter. The first unit is tested before more are bought. Full name: USB Wi-Fi adapter with two antennas, and a short USB 3 extension cable. |
-| Landing pad | 1 | 1.0 × 1.0 m matte blue rigid sheet (3 to 5 mm PVC foam board or Coroplast) with a white ring and an H | Gives the down camera something to find and a flat place to land. | first order | 30 to 60 |  | The color waits for the floor color of the arena. |
-| Aluminum plate for the RealSense mount | 1 | 6000-series aluminum, 5 mm thick, cut by the university shop | Spreads the camera's load and carries away its heat. | after the drawing is signed |  | 2 × Ø4.5 mm, 95 mm apart | Nobody has priced it. |
-| [RealSense D455](https://store.realsenseai.com/buy-realsense-depth-camera-d455.html) | maybe 1 | Intel RealSense D455, 82635DSD455 | Gives depth, color and motion data for the position tracking. | after the label is read | 499 | 2 × M4, 95 mm apart, 4 mm deep at most; 1/4-20 on the bottom | Buy only if the RealSense on hand is not a D455. A D435 has no motion sensor and cannot feed the tracking. |
-| AT-LINK programmer | maybe 1 | Artery AT-LINK | Writes the AM32 bootloader to the ESC. | after the label is read | 15 to 25 |  | Only if the ESC on hand runs BLHeli_32 instead of AM32. |
-| Thrust stand | maybe 1 | A stand that measures thrust and current (Tyto Series 1585 class), or a scale | Measures one motor with the 9x4.5 propeller before the weight budget is frozen. | borrow | 0 to 300 |  | Borrow one if you can. |
-| [Active Cooler for the Raspberry Pi 5](https://www.pishop.us/product/raspberry-pi-active-cooler/) | 1 | Raspberry Pi Active Cooler | Keeps the Raspberry Pi 5 below its heat limit with the tracking running. | first order | 13 to 14 | none (two spring push pins) | Buy only if the Raspberry Pi 5 on hand has none. |
-| Boot microSD card for the Raspberry Pi 5 | 1 | 32 GB or more, A1 or A2 | Holds Ubuntu 24.04 and the drone's software. | first order | 10 to 15 |  | Buy only if there is none on hand. |
-
-Product or price is still a guess for: Radio transmitter for the safety pilot, microSD card for the flight controller, Gimbal servos, USB cable, micro-B to USB-A, short, Gray card, USB cable for the RealSense, Battery lead, robot side, Battery pad, Silicone damper balls, Spare propellers, Inline fuse holders with 5 A fuses, USB-C power lead for the Raspberry Pi 5, Wi-Fi adapter and USB 3 extension cable, Landing pad, AT-LINK programmer, Thrust stand, Boot microSD card for the Raspberry Pi 5.
+Only after both directions are calm does the drone fly.

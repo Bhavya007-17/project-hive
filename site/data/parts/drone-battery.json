@@ -3,7 +3,7 @@
  "name": "Ovonic 6S 6000 mAh LiPo battery, XT90",
  "short": "Drone battery",
  "count": 3,
- "on": [{"robot": "drone", "count": 3}],
+ "on": [{"robot": "drone", "count": 1}],
  "versions": [
   {
    "id": "ovonic-50c",

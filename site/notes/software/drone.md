@@ -143,7 +143,7 @@ There is no GPS indoors, and steel and motor current upset a compass. So the dro
 
 **How it works**
 
-1. Place the drone on its own pad, facing the pad's heading mark, before tracking starts. Heading is measured from there.
+1. Place the drone on its taped start spot, facing the spot's heading mark, before tracking starts. Heading is measured from there.
 2. OpenVINS starts at rest. This needs try_zupt: true; without it, OpenVINS waits for a jerk.
 3. Find up to 200 corner points in each picture and follow them from picture to picture.
 4. Join the points with the motion data in a sliding-window Kalman filter. Points that do not fit are refused.
@@ -338,7 +338,7 @@ PX4 is ready-made, but its factory settings do not fit indoors: no GPS, a low ce
 
 **Where it runs:** In the repository under robots/drone/px4. Loaded into the flight controller once, then compared before every flight.
 
-**It is done when:** In the simulation the drone lands by itself when the link, the position or the battery is lost, once for each case.
+**It is done when:** In the simulation the drone lands by itself when the link or the position is lost, or when PX4 calls the battery critical, once for each case.
 
 **Code and tools**
 
@@ -425,7 +425,7 @@ Hive only reads what the drone's own software sends. Pictures go out as ROS 2 to
 3. Depth: 424x240 as compressedDepth (lossless, 16-bit, millimeters), at most 1 Hz. The driver sets the depth and color sizes separately (depth_module.depth_profile, rgb_camera.color_profile).
 4. Frames of the body and cameras on /tf_static, and /robot_description, with the prefix drone_01/.
 5. MAVLink HEARTBEAT: flight mode, armed or not, and "flight termination" when the kill switch is on.
-6. MAVLink RC_CHANNELS (20 Hz) for the switches, SYS_STATUS for radio health, plus position and battery.
+6. MAVLink RC_CHANNELS (20 Hz) for the switches, SYS_STATUS for radio health, plus position.
 7. Each picture carries the time it was taken. MAVLink messages get the desktop's time on arrival.
 
 **Rules**

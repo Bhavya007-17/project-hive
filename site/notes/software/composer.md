@@ -776,7 +776,7 @@ The library lists software Hive already trusts, and what each piece needs before
 
 **How it works**
 
-1. Drone: "take off and hold low" needs an arm and mode command, a position or height estimate, battery state, and a fence or height limit.
+1. Drone: "take off and hold low" needs an arm and mode command, a position or height estimate, and a fence or height limit.
 2. Drone: "fly to a point" needs a position setpoint, a position estimate and a speed limit. "Stream color video" needs a video stream in the code and a mount frame. "Land" needs a land command and a position estimate.
 3. Rover base and mule: "drive by velocity" needs a velocity command, odometry, a top speed and a footprint.
 4. Rover base and mule: "navigate to a pose" needs a scan, odometry, a map or live mapping, a chain of frames, a footprint and speed limits. "Stop" needs a zero-velocity command.

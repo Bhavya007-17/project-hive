@@ -61,7 +61,7 @@ No stop message can cross a dead link, so each robot must stop by itself. A grou
 
 **How it works**
 
-1. On the robot, the motor board stops the wheels after 0.2 s without a message from the robot's own computer. The arm's board does the same.
+1. On the robot, the motor board stops the wheels after 0.2 s without a message from the robot's own computer. The arm's driver holds its last angle when moves stop.
 2. On the robot, the wheel controller stops after 0.5 s without a fresh command.
 3. The arm gets moves of at most 0.5 s. With no new one it holds its pose. The gripper never opens.
 4. On the desktop, check the age of the robot's speed messages every 50 ms.
@@ -108,7 +108,7 @@ No stop message can cross a dead link, so each robot must stop by itself. A grou
 | [diff_drive_controller](https://github.com/ros-controls/ros2_controllers) | Stops the wheels when commands get old | 4.43.1 | Apache-2.0 | the rover and mule computers | Set cmd_vel_timeout to 0.5 s; never 0, because 0 turns the timeout off |
 | [joint_trajectory_controller](https://github.com/ros-controls/ros2_controllers) | Holds the last point when no new arm move comes | 4.43.1 | Apache-2.0 | the rover computer | Keep each move at most 0.5 s long. Its own cmd_timeout setting counts only from the end of a move, so the arm stack needs its own 0.5 s timer that cancels the move |
 | [linorobot2_hardware](https://github.com/linorobot/linorobot2_hardware) | Motor board code with a message timeout | jazzy branch | Apache-2.0; it pulls in LGPL-2.1 and LGPL-3.0 parts (copyleft, flag) | a Raspberry Pi Pico 2 in each ground robot, with a chip marked A3 or A4, never A2 | Set its command timeout to 0.2 s and brake the motors |
-| [ar4_ros_driver](https://github.com/Annin-Robotics/ar4_ros_driver) | Firmware of the arm's board, a Teensy | main branch | MIT | the arm's Teensy and the rover computer | The stock firmware has no timeout: after a speed command the motors keep turning. Fork it: add a 0.2 s message timeout that stops the arm motors and locks |
+| [SO-ARM-102 with its ROS 2 driver](https://github.com/roboninecom/SO-ARM102) | Holds the arm's last angles when no new move comes |  |  | the rover computer | Settings only |
 | [MAVSDK](https://github.com/mavlink/MAVSDK) | Sends time requests to the drone and reads the replies | 4.7.0 | BSD-3-Clause | the desktop, no GPU | Send TIMESYNC at 10 Hz and stop the targets after 0.7 s with no reply |
 | [tc netem (iproute2)](https://github.com/iproute2/iproute2) | Test tool: adds delay and loss on the desktop's network port |  | GPL-2.0 | the desktop only | Write one test script per fault; it never runs on a robot |
 | [nftables](https://git.netfilter.org/nftables/) | Test tool: cuts one robot's traffic on the desktop |  | GPL-2.0 | the desktop only | Add one drop rule per robot address during a test, then remove it |
@@ -127,7 +127,7 @@ The agent is the AI program that drives one robot. If it crashes, hangs or loses
 4. The Executive misses the heartbeat, sent once a second. After 3 s it marks the agent silent. If the connection closes and a reconnect fails within 1 s, the agent is down.
 5. Mark the agent's open attempts "unknown", never "failed", and suspend the mission.
 6. If the agent is alive but its model gives no answer for 3 minutes: ask once more, hold, and report "degraded".
-7. A flying drone holds its place through the gateway for at most 120 s, then lands where it is. The flight back to the pad is only for a drone that waits for an answer.
+7. A flying drone holds its place through the gateway for at most 120 s, then lands where it is. The flight back to the taped start spot is only for a drone that waits for an answer.
 
 **Rules**
 
@@ -237,7 +237,7 @@ nav2_collision_monitor is a ready-made filter in each ground robot's own softwar
 - The mule's LiDAR does not see behind it, so it backs up or turns in place only at creep speed and only where the map is clear.
 - When the way clears, the robot goes on by itself. That run does not count as a clean run.
 - A smaller zone ahead for docking, so that the mule can creep to 50 to 95 mm from the rover. The normal zone would stop it at 75 mm. The twin tests it first.
-- Picked to fill a gap: the circle around the landing pad (1.0 m) is enforced on the desktop. The gate refuses a goal inside it, and Nav2, which also runs on the desktop, plans around it with its keepout filter. Nothing is added to a robot.
+- Picked to fill a gap: the circle around the taped landing spot (1.0 m) is enforced on the desktop. The gate refuses a goal inside it, and Nav2, which also runs on the desktop, plans around it with its keepout filter. Nothing is added to a robot.
 - Picked to fill a gap: the slow-down check uses the robot's real outline, not a circle around it. A circle would stop the mule about 190 mm before the rover.
 
 **Numbers**
@@ -270,7 +270,7 @@ nav2_collision_monitor is a ready-made filter in each ground robot's own softwar
 | --- | --- | --- | --- | --- | --- |
 | [nav2_collision_monitor](https://github.com/ros-navigation/navigation2) | The obstacle stop filter | 1.3.14 | Apache-2.0 | the rover and mule computers, each with its own LiDAR | Write zones that change with speed (VelocityPolygon: forward, reverse, turning): footprint plus 0.05 m at creep. Set time_before_collision 1.0 s, source_timeout 0.3 s for the mule, base_shift_correction on |
 | [joint_trajectory_controller](https://github.com/ros-controls/ros2_controllers) | Stops the arm when it touches something and falls behind | 4.43.1 | Apache-2.0 | the rover computer | Path tolerance 0.1 rad, goal_time 0.5 s |
-| [nav2_costmap_2d (keepout filter)](https://github.com/ros-navigation/navigation2) | Keeps ground paths out of the drone's landing area | 1.3.14 | Apache-2.0 and BSD-3-Clause | the desktop, no GPU | Draw a mask with a circle of 1.0 m radius around the pad |
+| [nav2_costmap_2d (keepout filter)](https://github.com/ros-navigation/navigation2) | Keeps ground paths out of the drone's landing area | 1.3.14 | Apache-2.0 and BSD-3-Clause | the desktop, no GPU | Draw a mask with a circle of 1.0 m radius around the taped landing spot |
 | [unilidar_sdk2](https://github.com/unitreerobotics/unilidar_sdk2) | Driver that gives the rover's 3D points | v2.0.10 | LICENSE file BSD-3-Clause, but package.xml says GPLv3 and the core is a closed library (flag both) | the rover computer and the Unitree LiDAR | Settings only here. Measure its real rate, then set source_timeout to three frames |
 | [rplidar_ros](https://github.com/Slamtec/rplidar_ros) | Driver that gives the mule's 2D scan | 2.1.0 | BSD-2-Clause | the mule computer and the RPLIDAR | Settings only: port, frame name and 10 Hz |
 
@@ -318,7 +318,7 @@ A latch is a lock in software: once closed, it stays closed. Each robot has its 
 | If | Then |
 | --- | --- |
 | The gateway crashes | The robot stops by its own timeout. The gateway restarts latched. |
-| The robot moves while latched | Alarm in the app, and the motor board opens the contactor. The watcher presses the physical stop. |
+| The robot moves while latched | Alarm in the app. The watcher presses the physical stop. |
 | The feed is silent for 3 s | The Executive counts the gateway as down and suspends. |
 
 **It is done when:** The feed says latched, with a cause, and the robot's own speed is zero.
@@ -352,7 +352,8 @@ The same word "stop" means something different for each body. Wheels go to zero 
 
 **Rules**
 
-- A stop never drops the load.
+- A software stop never drops the load.
+- The physical stop is different: it cuts the power of the wheels and, on the rover, of the arm. The arm then sinks onto its rest on the deck.
 - A stop never cuts a flying drone's motors. Only the pilot's kill switch does.
 
 **Numbers**
@@ -377,8 +378,7 @@ The same word "stop" means something different for each body. Wheels go to zero 
 | --- | --- | --- | --- | --- | --- |
 | [diff_drive_controller](https://github.com/ros-controls/ros2_controllers) | Brings the wheels to zero | 4.43.1 | Apache-2.0 | the rover and mule computers | Limit the braking to 1.0 m/s2 |
 | [joint_trajectory_controller](https://github.com/ros-controls/ros2_controllers) | Holds the arm's pose | 4.43.1 | Apache-2.0 | the rover computer | Keep it active during a stop, so that the arm has power |
-| [ar4_ros_driver](https://github.com/Annin-Robotics/ar4_ros_driver) | Moves and holds the first three arm joints | main branch | MIT | the arm's Teensy and the rover computer | On a stop, end the move and hold with power on |
-| [feetech_ros2_driver](https://github.com/ros-physical-ai/feetech_ros2_driver) | Keeps the gripper servo at its last target | 0.2.2 in apt; we need main | BSD-3-Clause | the rover computer | Set the grip force limit to about 50 % |
+| [SO-ARM-102 with its ROS 2 driver](https://github.com/roboninecom/SO-ARM102) | Holds the arm's pose and the gripper at the last target | | | the rover computer | On a stop, end the move and hold with power on. Set the grip force limit to about 50 % |
 | [rosbot-firmware](https://github.com/husarion/rosbot-firmware) | Example of a motor board with a stop and a reset | v2.5.0 | Apache-2.0 | its own board; we only port the logic to the Pico 2 | Port its stop and reset logic to our Pico 2 |
 | [PX4](https://github.com/PX4/PX4-Autopilot) | Keeps the drone level, holds and lands it | v1.18.0 | BSD-3-Clause | the drone's Holybro Kakute H7 flight controller | None beyond the loss settings |
 
@@ -404,9 +404,9 @@ A drone cannot just switch off, so its flight controller has its own rules. If t
 - Hive never writes a flight controller setting.
 - Every loss ends in Land, never in Return.
 - Take-off, landing and waiting need clear floor. A short look may pass over boxes, never over a robot or a person.
-- After 120 s of waiting for an answer, the drone flies back to its pad and lands. After a stop it does not fly back: it lands where it is, also when that is on a box.
+- After 120 s of waiting for an answer, the drone flies back to its taped start spot and lands. After a stop it does not fly back: it lands where it is, also when that is on a box.
 - For the pilot's first hovers without Wi-Fi, the rule for the lost desktop link is off. It is switched on again before the drone joins.
-- Two battery rules stay in version 1, only to protect the drone: it lands by itself on a critical battery, and it does not take off when the flight time left is too short.
+- One battery rule stays in version 1, only to protect the drone: PX4 lands it by itself on a critical battery (BAT_CRIT_THR) and only says why (BATTERY_LOW). No Hive program reads, shows or decides on battery data.
 
 **Numbers**
 
@@ -434,7 +434,7 @@ A drone cannot just switch off, so its flight controller has its own rules. If t
 
 | Name | For | Version | License | Needs | What we change |
 | --- | --- | --- | --- | --- | --- |
-| [PX4](https://github.com/PX4/PX4-Autopilot) | Holds and runs the loss rules | v1.18.0 | BSD-3-Clause | the drone's Holybro Kakute H7 flight controller | Builder sets: COM_HOME_EN 0, COM_OF_LOSS_T 1.0, COM_OBL_RC_ACT 4, COM_DL_LOSS_T 5, NAV_DLL_ACT 3, COM_DLL_EXCEPT 0, COM_RC_LOSS_T 0.5, NAV_RCL_ACT 3, COM_RCL_EXCEPT 0, COM_RC_IN_MODE 0, GF_ACTION 5, COM_LOW_BAT_ACT 2. Keep COM_FAIL_ACT_T 5, CP_DIST -1 and CBRK_FLIGHTTERM 121212 |
+| [PX4](https://github.com/PX4/PX4-Autopilot) | Holds and runs the loss rules | v1.18.0 | BSD-3-Clause | the drone's Holybro Kakute H7 flight controller | Builder sets: COM_HOME_EN 0, COM_OF_LOSS_T 1.0, COM_OBL_RC_ACT 4, COM_DL_LOSS_T 5, NAV_DLL_ACT 3, COM_DLL_EXCEPT 0, COM_RC_LOSS_T 0.5, NAV_RCL_ACT 3, COM_RCL_EXCEPT 0, COM_RC_IN_MODE 0, GF_ACTION 5, COM_LOW_BAT_ACT 2, BAT_CRIT_THR 0.20. Keep COM_FAIL_ACT_T 5, CP_DIST -1 and CBRK_FLIGHTTERM 121212 |
 | [MAVSDK](https://github.com/mavlink/MAVSDK) | Reads the settings before each flight | 4.7.0 | BSD-3-Clause | the desktop, no GPU | Compare with the signed list. Send targets with MavlinkDirect, not the Offboard plugin, which repeats the last target by itself |
 | [PX4 simulator with gz_x500_vision](https://github.com/PX4/PX4-Autopilot) | Tests every lost link before a real flight | v1.18.0 | BSD-3-Clause | the desktop, no flight hardware | Load our settings after it starts, because its own defaults differ. Then cut each link in turn |
 | [PX4 failsafe state machine simulator](https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/commander/failsafe) | Shows which action PX4 picks when a link, the position or the battery is lost | 1.18.0 | BSD-3-Clause | Desktop with a browser and the emscripten compiler. No GPU, no ROS 2. | Nothing in its code. We enter the drone's real settings, walk through every loss case and write down the action. We repeat this when a setting changes. It only helps if PX4 stays the autopilot. |
@@ -464,7 +464,6 @@ After a stop that closed the latch, nothing starts by itself. Not when the link 
 - Re-arm and Resume are two separate presses.
 - A clock that is off blocks arming. It does not stop a running mission.
 - No model may re-arm a robot.
-- The check for a dead motor line applies only when the contactor was opened. After a software stop the motor power stays on.
 - A drone is never re-armed in the air. After a stop it lands first, by itself at 120 s or earlier by the pilot, and is re-armed on the ground.
 - Picked to fill a gap: only in the app. A button on the robot would be a second way to re-arm, beside the checks of the app.
 
@@ -475,7 +474,7 @@ After a stop that closed the latch, nothing starts by itself. Not when the link 
 | Clock limit | under 20 ms |  |
 | Zero speed before the reset | 0.3 s |  |
 | Link back | 2.0 s without a gap over 0.3 s | guess |
-| Button circuit closed before power returns | 0.5 s | worked out |
+| Button released (GP18 low) before the re-arm | 0.5 s | worked out |
 | Wheels count as still | under 0.05 rad/s | worked out |
 
 **When something fails**
@@ -483,7 +482,6 @@ After a stop that closed the latch, nothing starts by itself. Not when the link 
 | If | Then |
 | --- | --- |
 | The clock is off | Re-arm is refused. Fix the time service on the robot, then try again. |
-| The motor line does not come up as expected | The motor board opens the contactor again and reports the fault. |
 
 **It is done when:** The latch is open, with a new number and the operator's name in the log, and the robot has not moved.
 
@@ -560,8 +558,7 @@ Every robot has a table of limits: speed, turn rate, acceleration, joint speed, 
 | [rosbot-firmware](https://github.com/husarion/rosbot-firmware) | Example of motor fault checks | v2.5.0 | Apache-2.0 | its own board; we only port the logic to the Pico 2 | Port its stall and fault checks to our motor board, with the limits listed here |
 | [PX4](https://github.com/PX4/PX4-Autopilot) | The drone's own speed limits | v1.18.0 | BSD-3-Clause | the drone's Holybro Kakute H7 flight controller | Builder sets MPC_XY_VEL_MAX, MPC_VEL_MANUAL and MPC_XY_CRUISE 1.0, MPC_Z_VEL_MAX_UP and _DN 0.5, MPC_TILTMAX_AIR 20, MPC_ACC_HOR 2, MPC_LAND_SPEED 0.6. SYS_VEHICLE_RESP and MPC_XY_VEL_ALL stay negative, or PX4 rewrites the caps |
 | [linorobot2_hardware](https://github.com/linorobot/linorobot2_hardware) | The motor board code that holds the second wheel limit | jazzy branch | Apache-2.0; it pulls in LGPL-2.1 and LGPL-3.0 parts (copyleft, flag) | a Raspberry Pi Pico 2 in each ground robot, with a chip marked A3 or A4, never A2 | Cap each wheel at 1.2 times the allowed speed and add the fault checks |
-| [ar4_ros_driver](https://github.com/Annin-Robotics/ar4_ros_driver) | Joint range limits on the arm's own board | main branch | MIT | the arm's Teensy and the rover computer | Fork it: add range limits for the first three joints, read from encoders on their output shafts |
-| [feetech_ros2_driver](https://github.com/ros-physical-ai/feetech_ros2_driver) | Grip force limit | 0.2.2 in apt; we need main | BSD-3-Clause | the rover computer | Set max_torque_limit to about 50 % and protection_current above the squeeze current |
+| [SO-ARM-102 with its ROS 2 driver](https://github.com/roboninecom/SO-ARM102) | Angle limits and grip force limit, one for each servo | | | the rover computer | Set the angle limits in the driver. Every servo has its own encoder. Set the grip force limit to about 50 % |
 
 ### Only one robot moves at a time
 
@@ -668,9 +665,9 @@ Hive must not hide a problem. Each robot's own software reports faults, old sens
 
 - Never show an unknown stop state as "not stopped".
 - Hive installs no health program on a robot.
-- The standing list says: no drone obstacle stop, no safety-rated part, the kill switch is firmware, the arm's gears may slip.
-- Picked to fill a gap: the arm reports four faults of its own: ARM_STALL, ARM_OVERLOAD, ARM_HOT and ARM_SHUTDOWN. The block of the arm says when. The arm never backs off by itself.
-- Picked to fill a gap: Hive passes such a fault on as MOTOR_FAULT, with the arm's own word as the detail. The Executive then holds the robot and asks the project lead.
+- The standing list says: no drone obstacle stop, no safety-rated part, the kill switch is firmware, the arm sinks without power.
+- Picked to fill a gap: the arm never backs off by itself after a fault.
+- Picked to fill a gap: Hive passes a fault of the arm on as MOTOR_FAULT, with the arm's own word as the detail. The Executive then holds the robot and asks the project lead.
 
 **Numbers**
 
@@ -693,4 +690,4 @@ Hive must not hide a problem. Each robot's own software reports faults, old sens
 | --- | --- | --- | --- | --- | --- |
 | [diagnostic_updater](https://github.com/ros/diagnostics) | Publishes each driver's health on /diagnostics | 4.2.7 | BSD-3-Clause | the rover and mule computers, as part of their own stacks | Add one health report per driver in the robot's own software |
 | [diagnostic_msgs](https://github.com/ros2/common_interfaces) | The message type of the health reports | 5.3.8 | Apache-2.0 | nothing extra | None |
-| [MAVSDK](https://github.com/mavlink/MAVSDK) | Reads the drone's mode, health and events | 4.7.0 | BSD-3-Clause | the desktop, no GPU | Read HEARTBEAT, SYS_STATUS, battery state and events, and put them on the gateway's feed |
+| [MAVSDK](https://github.com/mavlink/MAVSDK) | Reads the drone's mode, health and events | 4.7.0 | BSD-3-Clause | the desktop, no GPU | Read HEARTBEAT, SYS_STATUS and events (the landing reason BATTERY_LOW included, never a battery value), and put them on the gateway's feed |

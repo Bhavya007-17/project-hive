@@ -55,9 +55,9 @@
     "Tape a 2.0 m square with an arrow on one side",
     "Set map zero to the rover's start on the square",
     "Make the home zone from the measured robot sizes",
-    "Find the blue landing pad with the color camera"
+    "Mark the spot where the drone starts and lands"
    ],
-   "pending": ["Measured size of each robot", "Landing pad test on real pictures"],
+   "pending": ["Measured size of each robot"],
    "tools": [{"name": "tf2 (geometry2)", "repo": "https://github.com/ros2/geometry2"}, {"name": "OmDet-Turbo", "repo": "https://github.com/om-ai-lab/OmDet"}]
   },
   {
@@ -149,8 +149,7 @@
    "todo": [
     "Refuse color questions on a gray camera",
     "Look for red at both ends of the hue scale",
-    "Accept red only on a piece the size of a box",
-    "Find the blue landing pad with the same code"
+    "Accept red only on a piece the size of a box"
    ],
    "pending": ["Real drone pictures from the lab"],
    "tools": [
@@ -399,10 +398,10 @@
   {
    "id": "perception.plain-filters",
    "kind": "step",
-   "title": "Plain filters for boxes and pads",
-   "line": "Finds the red box, the blue landing pad and box shapes with plain image filters, without an AI model.",
+   "title": "Plain filters for boxes",
+   "line": "Finds the red box and box shapes with plain image filters, without an AI model.",
    "todo": [
-    "Find red and blue with a color filter",
+    "Find red with a color filter",
     "Find box shapes on the floor with a depth filter",
     "Give position, size and certainty for each find",
     "Get red within 5 cm, never call a gray box red"
@@ -653,7 +652,7 @@
   {
    "from": "perception.red-gate",
    "to": "perception.observation",
-   "label": "no red, no color, or the pad",
+   "label": "no red or no color",
    "kind": "no",
    "how": "inside the filter server program"
   },
@@ -950,7 +949,7 @@
   {
    "from": "perception.home",
    "to": "safety.one-mover",
-   "label": "pad and parking places",
+   "label": "landing and parking places",
    "kind": "data",
    "how": "ROS 2 service /hive/world/query, domain 42, desktop only"
   },

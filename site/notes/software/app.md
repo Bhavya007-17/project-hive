@@ -238,7 +238,7 @@ The Mission tab is a chat. The operator types a goal in plain words, such as "de
 
 | What | Value | How sure |
 | --- | --- | --- |
-| Hover time while the drone waits | up to 120 s, then it flies back to its own pad and lands |  |
+| Hover time while the drone waits | up to 120 s, then it flies back to its start spot and lands |  |
 
 **When something fails**
 
@@ -270,7 +270,7 @@ Once a mission runs, the same tab shows what is really happening. Every task has
 4. For a plan change, show one of two cards: "Needs your approval", or "Applied inside your approval" with Stop and "Hold and ask me".
 5. In the inbox, show each robot's question with the camera frame, the options and how long the robot has been holding. Show who answered: code, the Executive's model or the operator.
 6. Show the rover-to-mule handoff as one sequence with one proof. If the right to the deck is stuck, a Release button frees it.
-7. Show person-step cards, such as "Place the drone on its own pad", with Done and Can't. "Pilot ready" before each flight is such a card.
+7. Show person-step cards, such as "Place the drone on its taped spot", with Done and Can't. "Pilot ready" before each flight is such a card.
 8. After a stop, show "Suspended" with the reason, such as a stop, a lost link, a silent agent or a restart. Resume works only when every needed robot is re-armed. A robot that a later person step brings in, such as the waiting mule, does not count yet. Then Hive looks again, plans again and asks for approval.
 9. On End, show the end checklist: robots stopped, drone landed, arm holding its load, box position, records saved, arena handed back.
 10. Show a mini-map with the robots, the box and the planned spots.
@@ -401,7 +401,7 @@ The Fleet tab lists every robot that passed onboarding. For each one a person se
 4. Show how long the robot's model has been thinking: amber after 90 s, red after 3 minutes.
 5. Show the drone's hover time counting down from 2 minutes, and whether the drone's own link-loss settings are right.
 6. Show the onboarding state (live, pending test, paused, motion refused, calibrating), the clock state, a pressed physical stop, and a badge for waiting questions.
-7. Give every value a source badge: read from code, observed, measured or margin. Battery is a plain number with no colors or warnings.
+7. Give every value a source badge: read from code, observed, measured or margin.
 8. Offer Stop for this robot and Drive by hand.
 9. Offer Re-arm, one robot at a time, with the operator's name. It is grayed out, with the reason, while the link or clock is bad or the physical stop is pressed.
 10. For engineers, list the robot's topics and open simple viewers: LiDAR, image and values. Also show the log of commands that a limit refused or cut down, with the limit that was hit.
@@ -410,11 +410,10 @@ The Fleet tab lists every robot that passed onboarding. For each one a person se
 
 **Rules**
 
-- Hive shows no charge warning in version 1. The battery is a number only.
 - Re-arming needs a named person. The app never re-arms by itself.
 - Robots start latched. The first re-arm is a deliberate act.
 - No value is shown without its source.
-- The fleet service reads link, clock, stop and battery voltage from the gateways, the thinking time from the agents, the onboarding state from the Composer and the clean runs from the Executive.
+- The fleet service reads link, clock and stop from the gateways, the thinking time from the agents, the onboarding state from the Composer and the clean runs from the Executive.
 
 **Numbers**
 

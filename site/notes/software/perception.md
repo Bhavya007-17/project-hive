@@ -186,7 +186,7 @@ Everything needed to look back at a mission goes into one folder. The fact log, 
 
 ### Home base sets the origin
 
-Home base is a square of tape on the floor with an arrow on one side. The rover starts on it. Its start position becomes the zero point of the shared frame, named "hive", and its heading becomes the x direction. So nobody types in a position. Home base is also where the box must end up. The mule uses the same square later. The drone does not: it starts on its own pad and finds that pad by name with its color camera.
+Home base is a square of tape on the floor with an arrow on one side. The rover starts on it. Its start position becomes the zero point of the shared frame, named "hive", and its heading becomes the x direction. So nobody types in a position. Home base is also where the box must end up. The mule uses the same square later. The drone does not: it starts and lands on its own taped spot, away from the square.
 
 **Where it runs:** The lab floor and the Hive desktop.
 
@@ -197,17 +197,17 @@ Home base is a square of tape on the floor with an arrow on one side. The rover 
 3. At mission start, Hive sets the shared frame "hive" to the rover's position at that moment. This is zero by definition.
 4. Name the zone around it "home_base". Its size is the measured footprint of the robots that start there, plus a stated margin.
 5. The rover drives off to map. The mule is put on the free square later, after the drone's first landing, and the arrow gives it a first guess of its heading.
-6. The drone stands on its own pad, away from the square, facing the pad's heading mark. During the search flight it finds the "landing pad" by name, and the pad zone is what it saw plus a stated margin. In the first demo a plain check for the blue pad does this, without an AI model.
+6. The drone stands on its own taped spot, away from the square. In the contracts this spot keeps the id "landing_pad". Nothing looks for it with a camera.
 7. Save the frame and the zones with this mission.
 8. Mark the free places on the square as slots, and give this map session its own id, so other parts can ask for them.
-9. The pad's place comes from the rover's map, and the drone's first hover confirms its pose before the search starts.
+9. The spot's place comes from the rover's map, and the drone's first hover confirms its pose before the search starts.
 
 **Rules**
 
 - Nobody types in a position, a size or a zone.
 - The arrow is only a first guess. The scan match gives the real heading.
 - No printed markers on robots or boxes.
-- If the drone has not found its pad by the end of the search, it flies back to the place where it took off, looks for the pad there, and lands there.
+- After the search the drone flies back to the place where it took off and lands there.
 
 **Numbers**
 
@@ -221,20 +221,15 @@ Home base is a square of tape on the floor with an arrow on one side. The rover 
 | If | Then |
 | --- | --- |
 | The rover is placed crooked | The whole map is turned with it. That does no harm, but the tape itself then sits slightly off in the map. |
-| The drone cannot find its pad | The camera looks for the pad during the search flight, so this shows only in the air. The drone reports it. Before take-off its start place comes from the match with the rover's map; without that match it stays on the ground. |
+| No match with the rover's map | Before take-off the drone's start place comes from that match. Without it the drone stays on the ground. |
 
-**It is done when:** At mission start the rover reads 0, 0 in the "hive" frame, and the home base zone exists without anyone typing a number. The landing pad zone is added when the drone has seen its pad during the search flight.
-
-**Still open**
-
-- How well the check for the landing pad works on real pictures has not been tested.
+**It is done when:** At mission start the rover reads 0, 0 in the "hive" frame, and the home base zone exists without anyone typing a number.
 
 **Code and tools**
 
 | Name | For | Version | License | Needs | What we change |
 | --- | --- | --- | --- | --- | --- |
 | [tf2 (geometry2)](https://github.com/ros2/geometry2) | Publishes the shared "hive" frame that everything else is placed in | 0.36.23 | BSD-3-Clause | CPU | We write a small node that publishes the "hive" frame. |
-| [OmDet-Turbo](https://github.com/om-ai-lab/OmDet) | Finds the "landing pad" by name in the drone's color picture | Swin-T weights | Apache-2.0 | NVIDIA GPU, 774 MiB | Prompt text only. |
 
 ### Build a fresh 3D map each mission
 
@@ -387,7 +382,7 @@ The mule has wheels, wheel encoders and a flat 2D LiDAR, but no camera. Its own 
 
 - The mule does not move until its place has been checked by the rover.
 - The mule's wheel odometry alone is never treated as its place in the map.
-- Picked to fill a gap: this place in the map is not used for the last gap to the rover (error up to 0.2 m, gap 50 to 95 mm). The mule measures that gap directly with its LiDAR.
+- Picked to fill a gap: this place in the map is not used for the last gap to the rover (error up to 0.2 m). The mule measures that gap directly with its LiDAR.
 
 **Numbers**
 
@@ -496,8 +491,7 @@ Only the drone sees color, so the fact "this box is red" can come only from here
 4. Clean up single pixels and count the red ones in each patch.
 5. If there is a red patch, pass it on and ask for a keyframe now.
 6. When the detector has cut out a box, run the same test on the pixels inside that outline only.
-7. Run the same code with a blue range to find the landing pad. It must be strong blue, flat on the floor and about 1 m wide in the depth picture.
-8. Write the answer with the picture it came from. "No red seen" is also an answer, with the area that was looked at.
+7. Write the answer with the picture it came from. "No red seen" is also an answer, with the area that was looked at.
 
 **Rules**
 
@@ -560,7 +554,7 @@ The filter server is one Python program on the desktop that runs all filters. Tw
 - Test results from simulation do not count as proof that a filter works.
 - In version 1 the operator's words may name only the kind of object, its color and its size.
 - Nothing counts as proof without a calibration record for that filter, word, camera and set of weights. The record holds the pictures it was tested on, the result, and two score limits: one to suggest, a higher one to prove.
-- The first demo runs only the plain filters of this program: the red test, the check for the blue pad, the box-sized groups from the depth picture and the LiDAR, and the outlines of the rover and the mule. The two AI models join after their test on the campus cluster.
+- The first demo runs only the plain filters of this program: the red test, the box-sized groups from the depth picture and the LiDAR, and the outlines of the rover and the mule. The two AI models join after their test on the campus cluster.
 - The first demo also needs plain tests on the gray wrist picture: where the deck is and whether it is empty, where the box is, and whether the gripper holds it. A filter that reads two kinds of sensor has one card for each kind.
 
 **Numbers**
@@ -665,9 +659,9 @@ An observation is one thing one sensor saw at one moment. The rest of Hive is bu
 | [tf2_ros](https://github.com/ros2/geometry2) | Gives the sensor's place at the moment of capture | 0.36.23 (Jazzy) | BSD-3-Clause | ROS 2 Jazzy | Look the pose up at capture time and copy it into the record. tf2 keeps only 10 s and carries no error size, so the writer adds the error. |
 | Sensor ability check | Refuses a property the sensor cannot see, such as color from a mono camera |  | Hive code; the idea of an observable property comes from the W3C SOSA standard |  | Build a small table from the sensor cards. A color filter on a mono picture returns "unknown", never "gray". |
 
-### Plain filters for boxes and pads
+### Plain filters for boxes
 
-For the first demo no AI model looks for the box. A color filter finds red and blue, a depth filter finds box-shaped things on the floor. Each find becomes a sighting with a position, a size and how sure the filter is. The AI models come after the demo.
+For the first demo no AI model looks for the box. A color filter finds red, a depth filter finds box-shaped things on the floor. Each find becomes a sighting with a position, a size and how sure the filter is. The AI models come after the demo.
 
 **Where it runs:** Hive desktop, on the processor.
 
@@ -834,7 +828,7 @@ The world store is one Python program on the desktop. It keeps every observation
 - A robot is never part of the fixed map. Robots have their own layer.
 - Every margin is stored with an id and who set it.
 - The zone "search_area" is the floor inside the walls of the rover's map. The store makes it during the mapping lap, with the source "observed"; nobody types it.
-- Home base and its slots have the source "declared" and stay the same for the whole mission, because the approval of a plan counts them. No other zone gets that source: the search area, the landing pad and the area around a parked robot change with the work.
+- Home base and its slots have the source "declared" and stay the same for the whole mission, because the approval of a plan counts them. No other zone gets that source: the search area, the drone's start spot (id landing_pad) and the area around a parked robot change with the work.
 
 **Numbers**
 
@@ -1162,7 +1156,7 @@ The operator sees the same picture as the robots. A small server beside the worl
 5. Caddy passes the feed on at /ws/door2 on 127.0.0.1:8780.
 6. The app shows Lichtblick at /lichtblick/ with a fixed layout that has no publish panel.
 7. The small map in the app uses the same feed.
-8. "Why?" on an object: the app asks Hive's fleet service (/api on 127.0.0.1:8787), which finds the stored picture behind the fact. The browser draws the box on it.
+8. "Why?" on an object: the app asks the Executive (/api/exec on 127.0.0.1:8788), which opens the stored picture behind the fact. The browser draws the box on it.
 
 **Rules**
 

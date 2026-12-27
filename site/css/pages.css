@@ -14,28 +14,30 @@
 .card h4 { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-weight: 400; line-height: 1.4 } .card .mark { margin-top: 3px }
 .card a:hover h4 { text-decoration: underline; text-underline-offset: 4px }
 .ticks { font-size: 13.5px } .ticks li { position: relative; padding: 2px 0 2px 21px; line-height: 1.4 }
-.ticks li::before, .steps > li::before { content: ''; position: absolute; left: 0; top: 4px; width: 12px; height: 12px; border: 1.5px solid var(--ash); border-radius: 2px; background: var(--page) }
-.ticks li.yes::before, .steps > li.yes::before { border-color: var(--done); background: var(--done) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='white' stroke-width='2'%3E%3Cpath d='M2.5 6.3 5 8.8 9.7 3.6'/%3E%3C/svg%3E") center / 100% no-repeat }
+.ticks li::before { content: ''; position: absolute; left: 0; top: 4px; width: 12px; height: 12px; border: 1.5px solid var(--ash); border-radius: 2px; background: var(--page) }
+.ticks li.yes::before { border-color: var(--done); background: var(--done) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='white' stroke-width='2'%3E%3Cpath d='M2.5 6.3 5 8.8 9.7 3.6'/%3E%3C/svg%3E") center / 100% no-repeat }
 
-.task > * { max-width: 1000px }
 .person { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-bottom: 8px }
 .own { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 4px 0 22px } .own a[aria-current] { font-weight: 700; text-decoration: none }
-.split { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 32px 64px; margin-top: 32px } .split aside { grid-row: span 2 }
-.parts section { margin-bottom: 40px } .parts h2 { margin-bottom: 8px } .parts h3 { margin-top: 18px }
-.steps > li { position: relative; padding: 0 0 22px 32px } .steps > li::before { top: 4px; width: 16px; height: 16px } .steps strong { display: block; font-size: 16px } .steps .bullets { margin-top: 4px }
-.split aside h2 { font-size: 16px; margin-bottom: 6px } .split aside ul { margin-bottom: 24px } .split aside li { margin: 6px 0 } .due { font-weight: 700; margin: 0 }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 360px); gap: 36px clamp(32px, 5vw, 72px); align-items: start; margin-top: 28px }
+.split section { margin-top: 36px } .split h2 { margin-bottom: 12px }
+.steps > li { position: relative; padding: 0 0 26px 34px } .steps label { display: block; margin-left: -34px; padding-left: 34px; font-size: 16px; cursor: pointer }
+.steps input { position: absolute; left: 0; top: 2px; width: 20px; height: 20px; margin: 0; accent-color: var(--done) } .steps li > p { margin: 3px 0 0 } .steps .facts, .steps details { margin-top: 10px }
+.steps li:has(:checked) > :not(label) { color: var(--ash) } .end { font-weight: 700; margin: 0 }
+.split aside h2 { font-size: 17px; margin-bottom: 4px } .split aside section { margin-top: 28px } .split aside section li { margin: 7px 0 } .split aside > p { margin: 28px 0 0 }
+.task > .more, .task > section { max-width: 900px } .task > .more { margin-top: 40px } .task > section { margin-top: 36px } .task > section h3 { margin-top: 18px }
 .more { border-top: 1px solid var(--line) } .more summary { padding: 14px 0 }
-.more h3 { margin-top: 22px } .more summary + h3 { margin-top: 4px } .more .shop { margin-top: 0 }
+.more h3 { margin-top: 22px } .more summary + h3 { margin-top: 4px }
 .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px } .pills button { padding: 5px 12px; border-radius: 4px; background: var(--wash) } .pills button:hover { background: var(--line) }
 
 /* A robot */
 .people { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 12px 0 0 } .inside .people { margin: 0 0 16px }
-.robot > section { margin-bottom: 48px } .robot > section h2 { margin-bottom: 14px } .robot .title { margin-bottom: 16px }
-.todo { columns: 4 230px; column-gap: 32px; margin-top: 32px } .todo section { break-inside: avoid; margin-bottom: 28px } .todo h2 { font-size: 16px; margin-bottom: 6px }
+.robot > section { margin-bottom: 48px } .robot > section h2 { margin-bottom: 14px } 
+.top { max-width: 720px; margin-bottom: 48px } .top .lead { margin-bottom: 14px } .top .share { margin-top: 24px } .top .legend { margin-top: 12px }
+.todo { columns: 4 230px; column-gap: 32px } .todo section { break-inside: avoid; margin-bottom: 28px } .todo h3 { margin-bottom: 6px }
 .todo button { display: flex; gap: 10px; width: 100%; padding: 5px 0; line-height: 1.4 } .todo .mark { margin-top: 2px } .todo button:hover { text-decoration: underline; text-underline-offset: 3px }
 .have { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px }
 .have button { display: grid; gap: 2px; padding: 16px; border-radius: 8px; background: var(--wash) } .have u { margin-top: 10px; text-underline-offset: 3px; text-decoration-thickness: 1px } .have button:hover u { text-decoration-thickness: 2px }
-.shop { columns: 3 300px; column-gap: 40px } .shop li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; break-inside: avoid; padding: 9px 0; border-bottom: 1px solid var(--line) } .shop strong { font-weight: 400 } .shop span { color: var(--ash); text-align: right } .shop small { grid-column: 1 / -1 }
 .models { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-bottom: 18px } .models legend { font-weight: 700; margin-bottom: 6px } .models input { width: 17px; height: 17px; margin: 0 8px 0 0; accent-color: var(--ink); vertical-align: -3px }
 .drawings { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 16px 0 20px }
 .drawing { margin: 0; padding: 18px 20px; background: var(--page); border: 1px solid var(--line); border-radius: 6px }
@@ -51,6 +53,10 @@
 .drawing .no circle { fill: var(--ink) } .drawing .no text { fill: var(--page); font-size: 9.5px; font-weight: 700; stroke: none; text-anchor: middle; dominant-baseline: central }
 .legend-list { columns: 2; font-size: 13px; margin: 0 0 14px; padding-left: 22px; list-style: decimal }
 .holes { font-size: 13px } .holes th[scope=row] { white-space: nowrap } .drawing .note { font-size: 13px; margin: 12px 0 0 }
+
+/* Setup */
+.setup section { max-width: 760px; margin-bottom: 52px; scroll-margin-top: 20px; outline: none } .setup section h2 { margin-bottom: 10px } .setup .intro .row { margin-top: 16px }
+.numbered { margin: 16px 0; padding-left: 26px; list-style: decimal } .numbered li { margin: 10px 0; padding-left: 4px }
 
 /* Supplies */
 .supplies { columns: 2 460px; column-gap: 56px } .supplies table { break-inside: avoid; margin-bottom: 36px } .supplies caption { font-size: 18px; font-weight: 700; text-align: left; padding-bottom: 8px }
@@ -96,5 +102,5 @@
   .names > div { grid-template-columns: repeat(2, minmax(0, 1fr)) }
   .cards { gap: 10px }
   .stages { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px }
-  .split { grid-template-columns: 1fr } .legend-list { columns: 1 }
+  .split { grid-template-columns: minmax(0, 1fr); gap: 0 } .legend-list { columns: 1 }
 }

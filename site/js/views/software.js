@@ -1,6 +1,7 @@
 // The software in three steps: all areas on one screen, then the flowchart of one area, then one block.
-import { h, s, rich, out, mark, legend, day, listed } from '../dom.js'
-import { load, count, inRepo, notes } from '../data.js'
+import { h, s, rich, link, mark, legend, day, listed } from '../dom.js'
+import { load, count } from '../data.js'
+import { note } from '../notes.js'
 import { route } from '../route.js'
 
 /** Which areas somebody builds at this moment. Before the start date the other tasks only wait for it. */
@@ -52,15 +53,15 @@ function allCode(hive) {
       const github = t.repo.match(/^https:\/\/github\.com\/([^/]+\/[^/]+)/)
       return github ? [github[1], github[0]] : [t.repo.replace(/^https?:\/\/(www\.)?/, ''), t.repo]
     }))
-    list.replaceChildren(...[...repos].sort(([a], [b]) => a.localeCompare(b)).map(([name, url]) => h('li', null, out(url, name))))
+    list.replaceChildren(...[...repos].sort(([a], [b]) => a.localeCompare(b)).map(([name, url]) => h('li', null, link(url, name))))
   }
   return h('details', { class: 'more', ontoggle: fill }, h('summary', null, 'All open-source code we use'), list)
 }
 
 /** What is left to do for one block, what is pending, the code it uses and its neighbors. */
 function blockCard(hive, area, b, data) {
-  if (!b) return [h('p', null, "Click a box to see what's left to do."), h('p', null, out(inRepo(hive, area.folder), 'Folder on GitHub'))]
-  const code = data.tools ?? [], row = (t) => h('li', null, out(t.repo, t.name)), short = code.length > 5 ? 4 : 5
+  if (!b) return [h('p', null, "Click a box to see what's left to do."), h('p', null, link(area.folder, 'Folder on GitHub'))]
+  const code = data.tools ?? [], row = (t) => h('li', null, link(t.repo, t.name)), short = code.length > 5 ? 4 : 5
   const near = (title, ids) => ids.length > 0 && h('details', null, h('summary', null, title), h('ul', null, [...new Set(ids)].map((id) => h('li', null, h('a', { href: `#software/${id}` }, hive.blocks.get(id).title)))))
   return [
     h('h2', null, b.title),
@@ -71,7 +72,7 @@ function blockCard(hive, area, b, data) {
       code.length > short && h('details', null, h('summary', null, `${code.length - short} more`), h('ul', null, code.slice(short).map(row)))),
     near('Gets from', hive.chart.links.filter((l) => l[1] === b.id).map((l) => l[0])),
     near('Gives to', hive.chart.links.filter((l) => l[0] === b.id).map((l) => l[1])),
-    h('p', { class: 'after' }, out(notes(hive, `software/${area.id}`, b.title), 'How it works, all the details'))
+    h('p', { class: 'after' }, note(`software/${area.id}`, b.title, 'How it works, all the details'))
   ].flat(3).filter(Boolean)
 }
 

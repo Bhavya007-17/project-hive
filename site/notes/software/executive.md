@@ -78,7 +78,6 @@ The planner may only plan with things that are true now. So the Executive first 
 - The Executive reads cards, limits and world facts. It never writes them.
 - No skill enters a mission untested.
 - Plan only robots that the Composer approved and made live.
-- One battery rule only: a drone takes off only when its flight time left covers the planned flight. Nothing else is planned around the battery.
 - Picked to fill a gap: the planner's prompt may hold 32,000 tokens to start with. DeepSeek-V4.1-Flash reads up to 1 million, but a short prompt is answered sooner.
 
 **Numbers**
@@ -148,7 +147,7 @@ Hive needs one exact language for "done". A predicate is a short statement that 
 | M-px-min: smallest box in a color proof | 12 pixels across | guess |
 | M-at-tol-drone: drone has arrived within | 0.25 m across, 0.2 m in height, 10 degrees | guess |
 | M-coverage: share of the reachable floor seen | 95 % | guess |
-| M-pad: margin around the 1.0 m pad | 0.10 m | guess |
+| M-pad: margin around the drone's start spot | 0.10 m | guess |
 | M-sigma-pose and M-sigma-yaw: a robot's place counts as known | error at most 0.15 m and 2 degrees | guess |
 | M-still, M-still-yaw, M-still-time: standing still | under 0.005 m/s and 1 degree a second, for 1 s | guess |
 | M-on and M-on-overlap: the box lies on the deck | gap at most 0.03 m, at least 90 % of the box over the deck | guess |
@@ -297,7 +296,7 @@ A model alone is not a trustworthy planner, so code checks the plan. It walks th
 - A flight needs a drone that passed its preflight check. The gateway joins the parts of the check into one flag in the drone's feed, with the reason when it is false.
 - Picked to fill a gap: our own projection code, grown from the built validator.py. A plan holds at most 16 tasks in a stage and the checks are a closed list, so a planning library brings more conversion code than it saves.
 - Picked to fill a gap: the drone's preflight check passes only if PX4's safety settings equal the approved set (the gateway names the wrong one), no fence is loaded in PX4, the pilot's radio is healthy and the kill switch is off.
-- Picked to fill a gap: it also needs: position tracking runs, PX4 says it can arm, link and clock are good, the battery covers the planned flight, and the pilot has pressed "pilot ready".
+- Picked to fill a gap: it also needs: position tracking runs, PX4 says it can arm, link and clock are good, and the pilot has pressed "pilot ready".
 
 **Numbers**
 
@@ -363,7 +362,7 @@ No robot gets a task before a person approves the plan. The operator sees the go
 
 **Rules**
 
-- The digest covers: the goals and tasks with their robots; each robot's package hash, which covers its card and limits; the margins; the list of checks; the zones with the source "declared", such as home base. No other zone counts, because the others change with the work: the search area, the landing pad, the area around a parked robot.
+- The digest covers: the goals and tasks with their robots; each robot's package hash, which covers its card and limits; the margins; the list of checks; the zones with the source "declared", such as home base. No other zone counts, because the others change with the work: the search area, the drone's landing spot, the area around a parked robot.
 - It also covers: the planner model and prompt; the agent model slots; the envelope rules. It holds the rules of the floor layout check, not the result, because that check runs after the approval. The result must be proved before the drone's matching flight.
 - A changed card, limit, margin or list of checks voids the approval. Robots hold and the operator is asked.
 - A calibration change that only tightens limits keeps the approval and is logged. So does an ARC model swap that passes its canary test.
@@ -374,7 +373,7 @@ No robot gets a task before a person approves the plan. The operator sees the go
 | What | Value | How sure |
 | --- | --- | --- |
 | Digest | full SHA-256, 64 hex characters | worked out |
-| Longest hover while a drone waits for an answer | 120 s, then it flies back to its own pad and lands |  |
+| Longest hover while a drone waits for an answer | 120 s, then it flies back to its start spot and lands |  |
 
 **When something fails**
 
@@ -382,7 +381,7 @@ No robot gets a task before a person approves the plan. The operator sees the go
 | --- | --- |
 | The world changed since the plan was made | The approval is refused with HTTP 409 and the plan is made again. |
 | The operator rejects the plan | Nothing from it is sent. Rejecting the first plan ends the mission. After a rejected change the work waits, and Hive asks the lead how to go on. |
-| A drone is in the air and nobody answers | It hovers for up to 2 minutes, then flies back to its own pad and lands. |
+| A drone is in the air and nobody answers | It hovers for up to 2 minutes, then flies back to its start spot and lands. |
 
 **It is done when:** The log holds the plan version, the digest, the envelope and the name of the person who approved.
 
@@ -730,7 +729,7 @@ Loading the box needs two robots at the same place at the right time. If each ac
 **Still open**
 
 - Bench test: the gripper stays closed on a box when the network drops. It is designed to keep its last goal; nobody has tried it yet.
-- On paper one rover spot reaches the box on the floor and the deck, with the draft arm and a gap of at most 95 mm. The LiDAR range from there is not checked.
+- On paper one rover spot reaches the box on the floor and the deck, with the SO-ARM-102: the box center is 360 to 420 mm in front of the arm's base, on the floor and above the mule's deck (217.9 mm). The LiDAR range from there is not checked.
 - The wrist camera's view of the deck works on paper only. If it fails in the CAD model or on the bench, the drone or the rover's LiDAR has to show the box on the deck.
 
 **Code and tools**
@@ -761,8 +760,8 @@ Some poses depend on two robots, such as the mule's place beside the rover, or a
 
 - The planner names targets and relations, never numbers.
 - The Executive picks: rover park and turn, drone binding, look-again, confirm and arrival hovers, mule loading spot, rover place pose, rover watch pose.
-- The agent picks: search path, stand-off, approach, grasp, back-off, yield spot, return to the pad.
-- Shared perception gives as facts: home base, the common frame, the drone's pad, the mule's slot.
+- The agent picks: search path, stand-off, approach, grasp, back-off, yield spot, return to the start spot.
+- Shared perception gives as facts: home base, the common frame, the drone's start spot, the mule's slot.
 - Ranges come from can_see and reach plus a stated margin with an id.
 
 **Numbers**
@@ -786,7 +785,7 @@ Some poses depend on two robots, such as the mule's place beside the rover, or a
 
 **Still open**
 
-- On paper one loading spot serves the pick and the place if the gap to the deck stays at or under 95 mm. LiDAR range and wrist view from that spot are not checked. The mule closes this gap.
+- On paper one loading spot serves the pick and the place with the SO-ARM-102, if the box center stays 360 to 420 mm in front of the arm's base. LiDAR range and wrist view from that spot are not checked. The mule closes this gap.
 
 **Code and tools**
 
@@ -886,7 +885,7 @@ Plans change during a mission: a box is lost, or a view is not good enough. Aski
 - These always ask too: a safety or person stop, a robot health fault, a fault in Hive itself, and a grasp, release or place after "unsure".
 - Code decides the class. A model never does.
 - Code never approves over a person's change. When something that the approval counts has changed since, such as a robot package, the margins or home base, every change of the plan asks and says what changed.
-- If an allowed look needs a flight, its "Pilot ready" step, and a battery swap if needed, come with it. They are waiting tasks and do not suspend the mission.
+- If an allowed look needs a flight, its "Pilot ready" step comes with it. It is a waiting task and does not suspend the mission.
 - The operator sets the dial at each approval. For the first real runs it can start with only "next stage" on.
 
 **Numbers**
@@ -925,7 +924,7 @@ An agent that is unsure does not guess. It stops and asks. The Executive answers
 **Rules**
 
 - No time limit. The mission stays open until the project lead answers or ends it.
-- Ground robots hold. A flying drone hovers up to 120 s, then flies back to its own pad and lands.
+- Ground robots hold. A flying drone hovers up to 120 s, then flies back to its start spot and lands.
 - The model sees no raw images.
 - A model alone never allows an irreversible act.
 - Code settles a wait for a right. A look settles which object, an unseen result, facts that disagree, a weak fact, or a goal this body cannot see. The model may say where to search next. The project lead settles more tries, pictures and the rest.
@@ -1063,7 +1062,7 @@ Only the project lead can continue a suspended mission. During the stop, people 
 
 ### Mission done, every step proved
 
-The mission is not done when the mule says it arrived. The drone flies a second time and takes a color frame of home base. That one frame must show the red box, on the mule, inside the square. The mission closes only when the drone is back on its pad, all leases are free and the files are saved.
+The mission is not done when the mule says it arrived. The drone flies a second time and takes a color frame of home base. That one frame must show the red box, on the mule, inside the square. The mission closes only when the drone is back on its start spot, all leases are free and the files are saved.
 
 **Where it runs:** Hive desktop (Linux), CPU, inside the Executive service on 127.0.0.1:8788.
 
@@ -1071,7 +1070,7 @@ The mission is not done when the mule says it arrived. The drone flies a second 
 
 1. The mule stops in the square. in_zone(mule, home_base) proves the mule's task only, not the delivery.
 2. The Executive claims a hover spot 1 to 3 m beside home base, not over the mule, and sends the drone.
-3. The drone takes the proof frame, flies back to its pad and lands. The agent's judge models check the frame after landing.
+3. The drone takes the proof frame, flies back to its start spot and lands. The agent's judge models check the frame after landing.
 4. Test three checks on one color frame that is newer than the mule's stop: in_zone(box_k, home_base), on(box_k, mule-01/deck) and color(box_k, red).
 5. Ask shared perception to save the mission and wait for its list of saved files. Then test the end checks: landed(drone, pad_zone), still for every robot, every lease released, saved(mission).
 6. Write the end event and show the report: each step with its proof and frame.
@@ -1102,7 +1101,7 @@ The mission is not done when the mule says it arrived. The drone flies a second 
 | The drone cannot fly | The mission stops and the person decides. |
 | The judges reject the frame | The drone flies again. |
 
-**It is done when:** The three delivery checks are proved from one fresh drone frame, the drone is on its pad, every robot is still, every lease is released and the mission is saved.
+**It is done when:** The three delivery checks are proved from one fresh drone frame, the drone is on its start spot, every robot is still, every lease is released and the mission is saved.
 
 **Still open**
 
@@ -1140,7 +1139,7 @@ A mission can also end without success: the project lead presses End, or the rov
 - End is always possible, even when the planner or a link is down.
 - Robots do not drive home. Going home is a new mission or a manual drive.
 - A stuck deck lease is never cleared by a timer.
-- Picked to fill a gap: after End no command opens the gripper. A person presses the rover's red button, puts something soft under the box, opens the breaker and takes the box out by hand. Without power the jaws go loose and the box can drop; it weighs about 0.24 kg.
+- Picked to fill a gap: after End no command opens the gripper. A person puts something soft under the box, presses the rover's red button and takes the box out by hand. The red button cuts the power of the wheels and the arm, so the arm sinks onto its rest and the jaws go loose; the box can drop. It weighs about 0.24 kg.
 
 **Numbers**
 

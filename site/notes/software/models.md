@@ -419,7 +419,7 @@ These filters stay ready on the Hive desktop. OmDet-Turbo finds objects from wor
 - A filter without a valid card does not load.
 - A low score cutoff may suggest an object; only a high one may support a proof.
 - No result counts as proof until the filter is calibrated for that word, that camera and those model weights.
-- The first demo needs neither of the two AI models. Plain filters find red, the landing pad and box-sized pieces.
+- The first demo needs neither of the two AI models. Plain filters find red and box-sized pieces.
 - Every model test runs on the campus cluster, with one exception: the speed of the two small models is timed once on the desktop's RTX 3060, because the cluster cannot show it.
 
 **Numbers**
