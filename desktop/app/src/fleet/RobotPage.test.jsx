@@ -92,7 +92,7 @@ describe("RobotPage", () => {
     expect(screen.getByText(/The values are old\. Last heard/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Re-arm" }).disabled).toBe(true);
     expect(screen.getByRole("button", { name: "Stop this robot" }).disabled).toBe(false);
-    expect(screen.getByText("23.9 V")).toBeTruthy();
+    expect(screen.getByText("0.02 s")).toBeTruthy();
   });
 
   it("before any value came the robot can be stopped", async () => {

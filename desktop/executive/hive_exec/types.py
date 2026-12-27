@@ -151,10 +151,7 @@ class Fleet:
         return bool(robot and robot.gateway and robot.gateway.get("latched"))
 
     def ready(self, robot_id: str, now_mono: float, margins: Margins) -> str | None:
-        """None when the robot may get a task; else one plain sentence that says why not.
-
-        The gateway's preflight already covers the battery, so there is no battery check here.
-        """
+        """None when the robot may get a task; else one plain sentence that says why not."""
         robot = self.robots.get(robot_id)
         if robot is None or robot.record is None:
             return f"{robot_id} is not known to the Composer."

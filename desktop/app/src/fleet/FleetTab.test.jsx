@@ -81,7 +81,7 @@ describe("with a status", () => {
     expect(card("rover-01").getByRole("button", { name: "Re-arm" }).disabled).toBe(false);
     act(() => vi.advanceTimersByTime(12_000));
     expect(screen.getByText("The values are old. Last heard 12 s ago.")).toBeTruthy();
-    expect(card("rover-01").getByText("23.9 V")).toBeTruthy();
+    expect(card("rover-01").getByText("0.02 s")).toBeTruthy();
     expect(card("rover-01").getByRole("button", { name: "Re-arm" }).disabled).toBe(true);
     expect(card("rover-01").getByRole("button", { name: "Stop this robot" }).disabled).toBe(false);
     service(false);

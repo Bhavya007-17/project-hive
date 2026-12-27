@@ -1,7 +1,6 @@
 number,from,to,carries,wire,length,color,end at from,end at to,protected by,note
 R1,Battery +,"Breaker, battery side",battery 24 V,10 AWG silicone,0.3 m at most,,XT90,1/4 in ring lug,,The breaker is the main switch
-R2,"Breaker, load side",Current sensor IN+,battery 24 V,10 AWG,,,1/4 in ring lug,solder pad,50 A breaker,Matek I2C-INA-BM
-R3,Current sensor OUT+,"Fuse block 1, bus stud",battery 24 V,10 AWG,,,solder pad,ring lug,50 A breaker,Block 1 stays live when the stop button is pressed
+R2,"Breaker, load side","Fuse block 1, bus stud",battery 24 V,10 AWG,,,1/4 in ring lug,ring lug,50 A breaker,Block 1 stays live when the stop button is pressed
 R4,"Fuse block 1, bus stud",Contactor +A1,battery 24 V,10 AWG,,,ring lug,M5 ring lug,50 A breaker,+A1 is the battery side. 3.4 to 4.5 N·m
 R5,Contactor -A2,"Fuse block 2, bus stud",motor 24 V,10 AWG,,,M5 ring lug,ring lug,50 A breaker,Block 2 is dead when the stop button is pressed
 R6,Contactor -A2,Contactor +A1,current from braking motors,"diode leads, 50 mm at most",50 mm at most,,"M5 ring lug, anode","M5 ring lug, cathode",,"Standard silicon diode, 10 A, 100 V or more. No Schottky diode"
@@ -17,7 +16,6 @@ R15,"Fuse block 1, circuit 1","Regulator D36V50F12 no. 1, VIN",battery 24 V,18 A
 R16,"Fuse block 1, circuit 2","Regulator D36V50F12 no. 2, VIN",battery 24 V,18 AWG,,,blade,solder,5 A blade fuse,12 V for the two servos
 R17,"Fuse block 1, circuit 3","Regulator D36V50F5 no. 1, VIN",battery 24 V,18 AWG,,,blade,solder,5 A blade fuse,"5 V for Pico 2, Teensy, encoders and button voltage"
 R18,"Fuse block 1, circuit 4","Regulator D36V50F5 no. 2, VIN",battery 24 V,18 AWG,,,blade,solder,5 A blade fuse,5 V for lights and buzzer
-R19,"Fuse block 1, circuit 5","Stop board, then Pico 2 GP28",battery voltage,22 AWG,,,blade,stop board,1 A blade fuse,100 kΩ and 10 kΩ
 R20,"Regulator D36V50F12 no. 1, OUT","Jetson, power jack",12 V,18 AWG,,,solder,5.5 × 2.5 mm plug,the regulator,Input range to confirm when the label of the Jetson is read
 R21,"Regulator D36V50F12 no. 1, OUT",LiDAR Unitree L2,12 V,18 AWG,,,solder,3.5 × 1.35 mm plug,the regulator,
 R22,"Regulator D36V50F12 no. 2, OUT","Servo bus adapter, then both ST3215 servos",12 V,18 AWG,,,solder,adapter terminal,7.5 A inline fuse,"Stays live when the stop button is pressed, so the gripper keeps the box"

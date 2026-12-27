@@ -17,6 +17,5 @@ constexpr uint8_t kStopLoopOpen = 18;   // high: a stop button is pressed or a w
 constexpr uint8_t kEnable = 19;         // high: the contactor may close
 constexpr uint8_t kButtonVoltage = 26;  // analog, second contact of the stop buttons
 constexpr uint8_t kMotorVoltage = 27;   // analog, behind the contactor, 100 kOhm to 10 kOhm
-constexpr uint8_t kBatteryVoltage = 28; // analog, 100 kOhm to 10 kOhm
 
 }  // namespace pins

@@ -16,7 +16,6 @@
   "bound_s": 0.006
  },
  "mode": "agent",
- "battery_v": 23.9,
  "commanded": {
   "v_mps": 0.2,
   "w_radps": 0

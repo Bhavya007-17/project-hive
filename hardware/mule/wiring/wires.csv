@@ -1,7 +1,6 @@
 number,from,to,carries,wire,length,color,end at from,end at to,protected by,note
 M1,Battery +,"Breaker, battery side",battery 24 V,10 AWG silicone,0.3 m at most,,XT90,1/4 in ring lug,,The breaker is the main switch
-M2,"Breaker, load side",Current sensor IN+,battery 24 V,10 AWG,,,1/4 in ring lug,solder pad,50 A breaker,Matek I2C-INA-BM
-M3,Current sensor OUT+,"Fuse block 1, bus stud",battery 24 V,10 AWG,,,solder pad,ring lug,50 A breaker,Block 1 stays live when the stop button is pressed
+M2,"Breaker, load side","Fuse block 1, bus stud",battery 24 V,10 AWG,,,1/4 in ring lug,ring lug,50 A breaker,Block 1 stays live when the stop button is pressed
 M4,"Fuse block 1, bus stud",Contactor +A1,battery 24 V,10 AWG,,,ring lug,M5 ring lug,50 A breaker,+A1 is the battery side. 3.4 to 4.5 N·m
 M5,Contactor -A2,"Fuse block 2, bus stud",motor 24 V,10 AWG,,,M5 ring lug,ring lug,50 A breaker,Block 2 is dead when the stop button is pressed
 M6,Contactor -A2,Contactor +A1,current from braking motors,"diode leads, 50 mm at most",50 mm at most,,"M5 ring lug, anode","M5 ring lug, cathode",,"Standard silicon diode, 10 A, 100 V or more. No Schottky diode"
@@ -13,7 +12,6 @@ M11,"Fuse block 2, circuit 3","Stop board, then Pico 2 GP27",is the motor voltag
 M12,"Fuse block 1, circuit 1","Regulator D36V50F12, VIN",battery 24 V,18 AWG,,,blade,solder,5 A blade fuse,12 V for the stop circuit only
 M13,"Fuse block 1, circuit 2","Regulator D24V50F5 no. 1, VIN",battery 24 V,18 AWG,,,blade,solder,5 A blade fuse,5 V for Raspberry Pi 4 and Pico 2
 M14,"Fuse block 1, circuit 3","Regulator D24V50F5 no. 2, VIN",battery 24 V,18 AWG,,,blade,solder,5 A blade fuse,"5 V for lights and buzzer. The encoders get 3.3 V from the Pico 2"
-M15,"Fuse block 1, circuit 4","Stop board, then Pico 2 GP28",battery voltage,22 AWG,,,blade,stop board,1 A blade fuse,100 kΩ and 10 kΩ
 M16,"Regulator D36V50F12, OUT","Button A, contact NC1",stop circuit 12 V,20 AWG,,,solder,M3 screw terminal,1 A inline fuse,
 M17,"Button A, contact NC1","Button B, contact NC1",stop circuit 12 V,20 AWG,,,M3 screw terminal,M3 screw terminal,1 A inline fuse,The cable across the rear of the mule
 M18,"Button B, contact NC1","Stop plug, then node X on the stop board",stop circuit 12 V,20 AWG,,,M3 screw terminal,XT30 with a jumper plug,1 A inline fuse,

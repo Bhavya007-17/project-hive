@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "https://hive.local/hive.gateway_state/v1",
  "title": "State of one robot",
- "description": "What a gateway knows about its robot: link, stop, clock, mode, speed, battery. One shape for all robots; only the drone fills \"drone\". Sent once a second and on every change; for an armed drone five times a second (proposed).",
+ "description": "What a gateway knows about its robot: link, stop, clock, mode, speed. One shape for all robots; only the drone fills \"drone\". Sent once a second and on every change; for an armed drone five times a second (proposed).",
  "x-carrier": "GET /v1/feed (server-sent events, event \"state\")",
  "x-from": [
   "network.gateway",
@@ -157,13 +157,6 @@
    "description": "Name of the person who drives by hand or handed back. Left out when the pilot took over with the radio remote, because the gateway cannot see who holds it.",
    "x-label": "draft",
    "x-src": "00-network/report.md:1116-1123"
-  },
-  "battery_v": {
-   "type": "number",
-   "minimum": 0,
-   "description": "Battery voltage as the robot reports it. Left out if it reports none.",
-   "x-label": "proposed",
-   "x-why": "No page named a source. The ground robots publish a battery message, the drone sends BATTERY_STATUS."
   },
   "commanded": {
    "type": "object",

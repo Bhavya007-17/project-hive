@@ -27,7 +27,7 @@ export function RobotValues({ status, now, all = false }) {
   const listed = (name, field, list, tones, rest) => (
     <Value field={field} list={list} name={name} now={now} tone={toneOf(list, field, tones)} {...rest} />
   );
-  const { link, link_age_s, clock, e_stop, battery_v, thinking_s, hover_left_s, failsafes_fit, onboarding, clean_runs, speed_level } = status;
+  const { link, link_age_s, clock, e_stop, thinking_s, hover_left_s, failsafes_fit, onboarding, clean_runs, speed_level } = status;
   // The page has no field for the kind of robot. The first part of the id is the only sign.
   const drone = status.robot_id.startsWith("drone-");
 
@@ -46,7 +46,6 @@ export function RobotValues({ status, now, all = false }) {
         {listed("Physical stop", e_stop, "gateway:e_stop_state", E_STOP_TONE)}
         {e_stop?.value === "unknown" && <p className="text-[13px] text-muted">The robot does not say.</p>}
       </div>
-      <Value field={battery_v} format={(v) => number(v, "V", 1)} name="Battery" now={now} />
       {listed("Onboarding", onboarding, "onboarding:robot_state", ONBOARDING_TONE, { staleAfterS: Infinity })}
       <Value field={clean_runs} format={(n) => cleanRuns(n, speed_level)} name="Clean runs" now={now} staleAfterS={Infinity} />
       {/* The page leaves this field out when the model is not thinking. */}

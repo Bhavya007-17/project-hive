@@ -137,7 +137,7 @@ describe("valueRows", () => {
   });
 
   it("shows a message that is one plain value", () => {
-    expect(valueRows(23.9)).toEqual([["value", "23.9"]]);
+    expect(valueRows(0.4)).toEqual([["value", "0.4"]]);
   });
 });
 

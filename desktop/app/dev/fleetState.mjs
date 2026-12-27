@@ -1,6 +1,6 @@
 // The fleet service of the play server: one record for each robot, kept up to date from the played gateway lines.
 const ROBOT = /^(?:POST|PUT) \/api\/gw\/([^/]+)\/(\w+)$/;
-const GATEWAY_FIELDS = ["link", "link_age_s", "clock", "stop", "stop_cause", "latch_epoch", "e_stop", "mode", "mode_by", "battery_v", "hover_left_s"];
+const GATEWAY_FIELDS = ["link", "link_age_s", "clock", "stop", "stop_cause", "latch_epoch", "e_stop", "mode", "mode_by", "hover_left_s"];
 
 /** sample: a hive.fleet_status/v1 to start from. onChange(): something a screen shows has changed. */
 export function createFleetState({ sample, now, onChange = () => {} }) {
@@ -49,9 +49,9 @@ export function createFleetState({ sample, now, onChange = () => {} }) {
     const robot = get(body.robot_id);
     if (!robot) return;
     robot.flying = body.drone?.landed_state === "in_air";
-    const { link, mode, mode_by = null, battery_v = null, drone } = body;
+    const { link, mode, mode_by = null, drone } = body;
     latch(robot, body.latch_epoch, { stop: body.stop_state, stop_cause: body.latched ? body.cause : null, e_stop: body.e_stop });
-    set(robot.robot_id, { link: link.state, link_age_s: link.age_s ?? null, mode, mode_by, battery_v, hover_left_s: drone?.hover_left_s ?? null });
+    set(robot.robot_id, { link: link.state, link_age_s: link.age_s ?? null, mode, mode_by, hover_left_s: drone?.hover_left_s ?? null });
   }
 
   function apply(line, { stopCause = "stop_all" } = {}) {

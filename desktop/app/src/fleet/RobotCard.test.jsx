@@ -25,15 +25,10 @@ const tile = (name) => screen.getByText(name).parentElement;
 describe("the values", () => {
   it("each show their source and age", () => {
     draw(robot("rover-01"));
-    expect(tile("Battery").textContent).toContain("23.9 V");
-    expect(tile("Battery").textContent).toMatch(/gateway.*just now/);
+    expect(tile("Last message").textContent).toContain("0.02 s");
+    expect(tile("Last message").textContent).toMatch(/gateway.*just now/);
     expect(tile("Onboarding").textContent).toContain("composer");
     expect(tile("Onboarding").textContent).not.toMatch(/old/i);
-  });
-
-  it("the battery has no color, even when it is nearly empty", () => {
-    draw(robot("rover-01", { battery_v: 3 }));
-    expect(within(tile("Battery")).getByText("3 V").className).not.toMatch(/warn|danger|live/);
   });
 
   it.each([

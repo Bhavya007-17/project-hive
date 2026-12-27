@@ -43,11 +43,10 @@ it("puts every robot on the clock of the simulation, so that the app marks each 
 describe("a gateway state", () => {
   it("replaces what is known and tells the watcher", () => {
     clock = 1010;
-    fleet.apply(state("mule-01", { battery_v: 23.5, link: { state: "amber", age_s: 1.2 } }));
+    fleet.apply(state("mule-01", { link: { state: "amber", age_s: 1.2 } }));
     expect(robot("mule-01")).toMatchObject({
       link: { value: "amber", from: "gateway", seen_at: 1010 },
       stop: { value: "none" },
-      battery_v: { value: 23.5 },
       rearm_blocked: ["link_not_ok"],
     });
     expect(robot("mule-01").stop_cause).toBeUndefined();

@@ -95,7 +95,7 @@ def test_the_cases_join_at_the_lines_of_the_file():
     assert {case_id: script.after(case_id) for case_id in ("stop-all", "two-boxes-fit", "battery-low")} == {
         "stop-all": 214, "two-boxes-fit": 130, "battery-low": 101}
     ends = {case_id: (len(lines), lines[-1].t) for case_id, lines in script.cases().items()}
-    assert (ends["stop-all"], ends["model-silent"], ends["battery-low"]) == ((275, 1083.5), (274, 1738.3), (147, 727.8))
+    assert (ends["stop-all"], ends["model-silent"], ends["battery-low"]) == ((275, 1083.5), (274, 1738.3), (142, 727.8))
 
 
 def test_the_good_mission_is_good_up_to_its_last_line(tmp_path):

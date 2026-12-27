@@ -305,25 +305,6 @@
      "status": "unconfirmed"
     }
    ]
-  },
-  {
-   "id": "battery",
-   "kind": "robot_state",
-   "topic": "/mule_01/battery",
-   "message_type": "sensor_msgs/msg/BatteryState",
-   "part": "mule-01/base",
-   "stamp_means": "capture",
-   "can_prove": [],
-   "field_status": [
-    {
-     "fields": [
-      "topic",
-      "message_type",
-      "stamp_means"
-     ],
-     "status": "unconfirmed"
-    }
-   ]
   }
  ],
  "skills": [
