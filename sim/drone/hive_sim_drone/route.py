@@ -21,7 +21,7 @@ def place_at(start, goal, elapsed_s):
 class Settled:
     """Tells when PX4 has found its position: over 3 s it changed by less than 1 cm while the drone stood still.
 
-    PX4 calls its position valid earlier, but after some starts its height still sags by 0.1 m for a few seconds.
+    PX4 calls its position valid earlier, but after some starts its height still sags by up to 0.2 m for a few seconds.
     """
 
     TIME_S, CHANGE_M = 3.0, 0.01

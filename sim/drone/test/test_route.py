@@ -98,11 +98,34 @@ def test_start_height_is_not_taken_while_px4_is_still_finding_it():
     measured = [
         *((2.59, 0.137), (2.83, 0.116), (3.07, 0.098), (3.31, 0.077), (3.55, 0.054), (3.79, 0.040), (4.03, 0.040)),
         *((4.27, 0.053), (4.51, 0.071), (4.75, 0.089), (4.99, 0.103), (5.23, 0.113), (5.47, 0.120), (5.71, 0.125)),
-        *((5.95, 0.128), (6.19, 0.130), (6.43, 0.132), *((6.67 + 0.24 * step, 0.134) for step in range(20))),
+        (5.95, 0.128),
     ]
+    # not measured: the drone took off there, so the height is taken to rise on to 0.134 m and to stand still
+    rest = [(6.19, 0.130), (6.43, 0.132), *((6.67 + 0.24 * step, 0.134) for step in range(20))]
     settled = Settled()
-    taken = next(height for now, height in measured if settled.hear(now, (2.75, 0.0, -height)))
+    taken = next(height for now, height in measured + rest if settled.hear(now, (2.75, 0.0, -height)))
     assert taken == pytest.approx(0.134, abs=0.002)
+
+
+def test_start_height_is_not_taken_at_the_bottom_of_the_dip():
+    """The deepest dip so far, from PX4's log, heard from its lowest point on. The drone stood at 0.134 m."""
+    measured = [
+        *((3.69, -0.060), (3.90, -0.050), (4.10, -0.025), (4.30, 0.005), (4.50, 0.033), (4.70, 0.058), (4.90, 0.078)),
+        *((5.10, 0.093), (5.30, 0.103), (5.51, 0.112), (5.71, 0.117), (5.91, 0.121), (6.11, 0.124), (6.31, 0.126)),
+        *((6.52, 0.128), (6.72, 0.129), (6.92, 0.130), (7.12, 0.130), (7.32, 0.130), (7.53, 0.131), (7.73, 0.131)),
+        *((7.93, 0.131), (8.13, 0.130), (8.33, 0.130), (8.53, 0.130), (8.73, 0.130), (8.93, 0.130)),
+    ]
+    still = [(9.13, 0.130), (9.33, 0.130)]  # not measured: the drone took off at 8.93, so its last height is repeated
+    settled = Settled()
+    taken = next(height for now, height in measured + still if settled.hear(now, (2.75, 0.0, -height)))
+    assert taken == pytest.approx(0.134, abs=0.005)
+
+
+def test_a_dip_that_begins_and_ends_inside_the_three_seconds_counts():
+    settled = Settled()
+    for now, height in ((1.0, 0.134), (1.5, 0.134), (2.0, 0.110), (2.5, 0.090), (3.0, 0.110), (3.5, 0.134)):
+        assert not settled.hear(now, (2.75, 0.0, -height))
+    assert not settled.hear(4.1, (2.75, 0.0, -0.134))
 
 
 def test_settled_needs_three_seconds_of_news():
