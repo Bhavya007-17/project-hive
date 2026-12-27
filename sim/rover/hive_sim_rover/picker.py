@@ -61,7 +61,7 @@ class Picker(PlannedArm):
 
     def wait_until_ready(self, limit_s=60):
         super().wait_until_ready(limit_s)
-        if not self.scene.wait_for_service(timeout_sec=limit_s):
+        if not self.wait(self.scene.service_is_ready, limit_s):
             raise RuntimeError("move_group takes no changes of its scene")
 
     # ----- jaws -----

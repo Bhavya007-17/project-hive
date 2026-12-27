@@ -60,7 +60,8 @@ class Rover(Node):
             raise RuntimeError(f"/clock did not move for {CLOCK_STANDS_S:.0f} s. Does the simulator run?")
 
     def wait(self, done, limit_s):
-        """Lets messages in until done() is true. False when the limit is over."""
+        """Lets messages in until done() is true. False when the limit is over. Every wait goes through here: one that lets no
+        messages in, like wait_for_server, stops the simulator's clock for this program, and then the next limit is wrong."""
         self.wait_for_clock()
         end_s = self.timer_s() + limit_s
         while not done():
@@ -101,7 +102,7 @@ class Rover(Node):
 
     def ask(self, action, goal, limit_s):
         """Sends a goal to an action and returns its result, or raises when it is refused or takes too long."""
-        if not action.wait_for_server(timeout_sec=30):
+        if not self.wait(action.server_is_ready, 30):
             raise RuntimeError(f"nobody offers {action._action_name}")
         sent = action.send_goal_async(goal)
         if not self.wait(sent.done, 10) or not sent.result().accepted:
