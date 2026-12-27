@@ -629,16 +629,20 @@ source = { editable = "desktop/models" }
 dependencies = [
     { name = "hive-common" },
     { name = "httpx" },
+    { name = "httpx2" },
     { name = "jsonschema" },
     { name = "pydantic-ai-slim", extra = ["openai"] },
+    { name = "pyyaml" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "hive-common", editable = "desktop/common" },
     { name = "httpx", specifier = "==0.29.0" },
+    { name = "httpx2", specifier = "==2.18.2" },
     { name = "jsonschema", specifier = "==4.26.0" },
     { name = "pydantic-ai-slim", extras = ["openai"], specifier = "==2.84.0" },
+    { name = "pyyaml", specifier = "==6.0.5" },
 ]
 
 [[package]]

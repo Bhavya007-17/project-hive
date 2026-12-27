@@ -26,6 +26,7 @@ from .errors import NotFound, Refused
 log = logging.getLogger(__name__)
 
 ONLY_IN_ANSWERS = ("key_present", "last_check")
+WAY_OUT = "Then press Test on the Models page."  # a failed check stays until a test passes
 TEST_VERSION = "canary@1"
 TEST_TOKENS = 16_000  # flowchart, block models.decide: the output cap for one stream; thinking counts too
 RED, GRAY = (200, 30, 30), (128, 128, 128)
@@ -103,18 +104,22 @@ class SlotStore:
         self._save([s for s in self._reader.all() if _owner(s) != _owner(slot)])
 
     async def check_keys(self, http: httpx.AsyncClient | None = None) -> None:
-        """The free check of each key at the start. A refused key fails every job of its address, without a model call."""
+        """The free check of each key at the start. A refused key fails every job of its address, without a model call.
+
+        Each answer counts as soon as it is there, and never over a check that was made while the service was asked.
+        """
         async with http or httpx.AsyncClient(trust_env=False) as client:
-            slots = self._reader.all()
-            refused = {}
-            for endpoint in dict.fromkeys([model_services.CAMPUS_URL, *(slot["endpoint"] for slot in slots)]):
-                if words := await model_services.key_problem(client, self._keys, endpoint):
-                    log.error(words)
-                    refused[endpoint] = words
-        for slot in slots:
-            if words := refused.get(slot["endpoint"]):
-                self._checked(slot, {"job": slot["job"], "model_id": slot["model_id"], "at": self._clock.now(),
-                                     "passed": False, "words": words[:300]})
+            for address in self._keys.addresses():
+                before = dict(self._checks)
+                words = await model_services.key_problem(client, self._keys, address)
+                if not words:
+                    continue
+                log.error(words)
+                for slot in self._reader.all():
+                    choice = _choice(slot)
+                    if slot["endpoint"].removesuffix("/") == address and self._checks.get(choice) is before.get(choice):
+                        self._checked(slot, {"job": slot["job"], "model_id": slot["model_id"], "at": self._clock.now(),
+                                             "passed": False, "words": words[:300]})
 
     async def check_planner(self) -> str | None:
         """The 3 test steps of the planner's model, when a mission starts or goes on. None when it passed."""
@@ -131,7 +136,9 @@ class SlotStore:
         if not self._keys.has(slot["endpoint"]):
             return f"The desktop has no key for {slot['endpoint']}."
         check = self._checks.get(_choice(slot))
-        return None if check is None or check["passed"] else check["words"]  # untested: the test runs when a mission starts
+        if check is None or check["passed"]:  # untested: the test runs when a mission starts
+            return None
+        return f"{check['words'][: 299 - len(WAY_OUT)]} {WAY_OUT}"
 
     def _own(self, job: str, robot_id: str | None) -> dict:
         for slot in self._reader.all():

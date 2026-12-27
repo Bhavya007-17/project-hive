@@ -212,7 +212,6 @@ class Slots:
 
     async def check_planner(self) -> str | None:
         return None
-        return []
 
 
 class Client:

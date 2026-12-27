@@ -10,10 +10,12 @@ from hive_common import pages, plans
 from hive_common.model_types import ModelAnswer
 
 from hive_exec import cards, dispatch, draft, fold, intake
+from hive_exec.engine import Engine
+from hive_exec.settings import Settings
 from hive_exec.errors import Refused
 from hive_exec.margins import Margins
 from hive_exec.testing import build
-from hive_exec.testing.fakes import FakeModels, FakeSlots, FakeWorld
+from hive_exec.testing.fakes import FakeAgents, FakeComposer, FakeGateways, FakeModels, FakeSlots, FakeWorld
 from hive_exec.types import AttemptRec, Fleet, PlannerResult, RobotNow
 
 sys.path.append(str(Path(__file__).parent))  # pytest's import mode "importlib" does not add it
@@ -1095,6 +1097,39 @@ def test_a_planner_that_fails_its_test_suspends_the_mission_without_a_question(c
     assert (ctx.state.state, ctx.state.suspend_cause) == ("suspended", "model_outage")
     assert "did not pass its test" in ctx.rows[-1]["words"] and "step 2 of 3" in ctx.rows[-1]["words"]
     assert ctx.mem.planner_test_due
+
+
+async def test_a_mission_start_on_the_real_engine_runs_the_test_of_the_planner(tmp_path):
+    """The engine starts new notes when it makes the log of a mission, so a mark set before that is lost."""
+    ran = []
+
+    async def check() -> str | None:
+        ran.append(True)
+        return "Test step 2 of 3: a wrong answer"
+
+    made = world()
+    (tmp_path / "m12").mkdir()
+    made.answers["open_mission"] = [{"folder": str(tmp_path / "m12")}]
+    models = FakeModels()
+    engine = Engine(Settings(missions_dir=tmp_path), Margins(build.margins()), made.clock, build.FakeIds(), agents=FakeAgents(),
+                    gateways=FakeGateways(), composer=FakeComposer(), world=made, models=models, slots=FakeSlots(),
+                    planner_check=check)
+    engine.ctx.fleet = Fleet({r: robot(r) for r in ROBOTS}, composer_ok=True)
+    await intake.on_start(engine.ctx, REQUEST)
+    await engine._settle()
+    await engine.drain()
+    assert ran and not models.calls
+
+
+def test_a_question_that_is_dropped_does_not_bring_the_test_again(ctx):
+    ran = checking(ctx, None, None)
+    do(intake.on_start(ctx, REQUEST))
+    do(intake.ask_planner(ctx))
+    ctx.models = FakeModels([ModelAnswer("quiet")])
+    do(ctx.jobs.pop("planner"))  # the test passed; a message then drops the question before its answer counts
+    do(intake.ask_planner(ctx))
+    let_planner_answer(ctx, build.derive_draft(plan_1()))
+    assert len(ran) == 1
 
 
 @pytest.mark.parametrize("relations, place", [

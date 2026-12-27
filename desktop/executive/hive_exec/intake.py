@@ -55,9 +55,9 @@ async def on_start(ctx: Ctx, request: dict) -> None:
     if opened["answer"]["code"] != "ok":
         raise Refused("robot_not_ready", opened["answer"]["sentence"] or "Shared perception could not open the mission.")
     _drop_planner(ctx)
-    ctx.mem.planner_test_due = True
     ctx.mem.map_session = opened["answer"]["map_session"]
     ctx.open_log(mission_id, opened["folder"])
+    ctx.mem.planner_test_due = True  # after open_log: it starts new notes for the mission
     words = request["words"]
     said = words[0].lower() + words[1:] if words[1:2].islower() else words
     ctx.write("mission_created", _short(f"Mission {mission_id}: {said}"),
@@ -198,8 +198,10 @@ async def ask_planner(ctx: Ctx, recovery: tuple[str, str, str] | None = None) ->
     check = ctx.planner_check if ctx.mem.planner_test_due else None
 
     async def job(gen: int) -> PlannerDone:
-        if check and (why_not := await check()):
-            return PlannerDone(gen, PlannerResult("check_failed", findings=(why_not,)))
+        if check:
+            if why_not := await check():
+                return PlannerDone(gen, PlannerResult("check_failed", findings=(why_not,)))
+            ctx.mem.planner_test_due = False  # here, not with the answer: a dropped question must not bring the test again
         calls = ctx.settings.missions_dir / frame.mission_id / "calls" / "executive.jsonl"
         return PlannerDone(gen, await planner.plan(ctx.models, ctx.slots, facts, compile_, calls_file=calls))
 
@@ -312,7 +314,6 @@ async def on_planner_done(ctx: Ctx, gen: int, result: PlannerResult) -> None:
     if result.kind == "check_failed":
         await _suspend(ctx, "model_outage", words=" ".join(["The planner's model did not pass its test. The mission is suspended.", *result.findings]))
         return
-    ctx.mem.planner_test_due = False
     if result.kind == "quiet":
         await _suspend(ctx, "model_outage", words=" ".join(["The planner model does not answer. The mission is suspended.", *result.findings]))
     elif result.kind == "too_big":

@@ -39,9 +39,18 @@ class Keys:
         """`addresses`: name of the file in `credentials_dir` to the address of the service. A missing file is no key."""
         found = {}
         for name, endpoint in addresses.items():
-            if credentials_dir is not None and endpoint and (credentials_dir / name).is_file():
+            if credentials_dir is None or not (credentials_dir / name).is_file():
+                continue
+            if endpoint:
                 found[endpoint] = _read_key(credentials_dir / name)
+            else:
+                log.error("The key file %s is not used: its service has no address. The HokieAI address stands in "
+                          "~/.config/hive/hokieai.json.", name)
         return cls(found)
+
+    def addresses(self) -> list[str]:
+        """Every address that has a key, without a slash at its end."""
+        return list(self.__keys)
 
     def has(self, endpoint: str) -> bool:
         return _address(endpoint) in self.__keys
