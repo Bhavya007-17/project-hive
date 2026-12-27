@@ -4,8 +4,9 @@ import { requireName } from "./session.js";
 
 const BASE = "/api/exec/llm/slots";
 
-// Saving and testing send the fixed test steps to the model first, which can take minutes.
-const TEST_MS = 10 * 60 * 1000;
+// Saving and testing send 3 fixed test steps to the model first, 2 at a time, so 2 rounds. The code checker may wait
+// 12 minutes for each answer (CHECKER_QUIET_S in hive_common/models.py).
+export const TEST_MS = 30 * 60 * 1000;
 
 const address = (job, robotId, action = "") =>
   `${BASE}/${encodeURIComponent(job)}${action}${robotId ? `?robot_id=${encodeURIComponent(robotId)}` : ""}`;
