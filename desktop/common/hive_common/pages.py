@@ -1,7 +1,7 @@
 """Checks messages against the shared pages in contracts/.
 
 A program checks every message that it receives. A message that does not fit is refused with the first error;
-it is never repaired. The rules for names, units and times are in contracts/README.md.
+it is never repaired. The rules for names, units and times are in docs/formats.md.
 """
 
 import json

@@ -30,7 +30,7 @@
    "Send me your GitHub name on Discord. I'll invite you",
    "Get the code and make your own branch. The name of your branch is on your task page",
    {
-    "code": "git clone https://github.com/Bhavya007-17/project-hive.git\ncd project-hive\ngit switch -c task/s1-ground-bridge"
+    "code": "git clone https://github.com/Bhavya007-17/project-hive.git\ncd project-hive\ngit switch -c YOUR-BRANCH"
    },
    "Save your work with `git add`, `git commit` and `git push`, a few times a week",
    "Done? Open a [pull request](https://github.com/Bhavya007-17/project-hive/pulls) and tell me on Discord",

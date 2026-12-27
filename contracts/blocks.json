@@ -183,7 +183,7 @@
  "onboard.tighten": "Tighten limits, remove failed skills",
  "pages.mission": "One whole mission as messages",
  "pages.ros": "ROS 2 messages of Hive",
- "pages.schemas": "Shared pages",
+ "pages.schemas": "Message formats",
  "perception.bind": "Is red tied to exactly one box?",
  "perception.confirm": "Point at the box and confirm",
  "perception.detect": "Find and outline objects",

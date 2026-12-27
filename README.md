@@ -1,40 +1,48 @@
 # Project Hive
 
-Hive makes different kinds of robots work as one team. Each robot gets its own brain, an agent that knows that body. The robots share what they sense. One goal from a person becomes coordinated work across the whole fleet.
+A drone, a rover and a mule team up to bring one red box home. Only the drone sees color, only the rover can grab, only the mule carries. We build them at CRO Labs, a student club at Virginia Tech.
 
-The example it's built around: a red box is hidden among gray boxes that look the same. The drone is the only robot that sees color, but it can't lift. The rover can lift, but it sees only gray. The mule carries. Together they deliver the red box. Alone, none of them can.
+- [Website](https://bhavya007-17.github.io/project-hive/): robots, parts, tasks and news
+- [Your task](https://bhavya007-17.github.io/project-hive/#tasks)
+- [Set up your laptop](https://bhavya007-17.github.io/project-hive/#setup)
+- [How we work](CONTRIBUTING.md)
 
-Hive is a project of CRO Labs, a student club at Virginia Tech.
+## The software
 
-**Everything about the project is on its website: https://bhavya007-17.github.io/project-hive/**
-You'll find each robot with its parts and screw holes, the supplies, the whole software as one flowchart, and everyone's tasks.
+[![Flowchart of the software: you type one goal in the Hive app, the Executive turns it into tasks, and one agent for each robot carries them out](https://bhavya007-17.github.io/project-hive/flowchart.svg)](https://bhavya007-17.github.io/project-hive/#software)
 
-## Where things live
+One small square is one piece of the software: green is done, orange is assigned, red is left. The names show who's on it. Click the picture to look inside.
 
-| Folder | What is in it |
-|---|---|
-| [`contracts/`](contracts/) | The shared pages: every message, topic, web address and closed list that Hive's programs use with each other |
-| [`hardware/`](hardware/) | Final CAD exports and drawings of each robot, and the shared supplies. We draw in the Fusion project HIVE |
-| [`firmware/`](firmware/) | Code for the small controllers: wheels and gimbal |
-| [`robots/`](robots/) | What runs on each robot's own computer: settings, launch files, robot models |
-| [`desktop/`](desktop/) | What runs on the team's Linux desktop: Executive, app, agents, shared perception, Composer, gateways |
-| [`sim/`](sim/) | The simulation twin: the arena and the three robots in Gazebo |
-| [`site/`](site/) | The website, with everyone's tasks and the long notes behind them |
-| [`docs/`](docs/) | What version 1 does and doesn't do |
-| [`tools/`](tools/) | Small scripts that check the repository |
+## Find your folder
 
-A robot's own software never contains Hive code. It's the stack a bought robot of its kind would come with. Hive runs on the desktop and talks to the robots over Wi-Fi.
+| Who | Task | Folder | On the flowchart |
+| --- | --- | --- | --- |
+| Adam E. | [Bridge to the ground robots](https://bhavya007-17.github.io/project-hive/#tasks/s1) | [desktop/gateway/ground](desktop/gateway/ground) | [Network and gateways](https://bhavya007-17.github.io/project-hive/#software/network) |
+| Nico P. | [Fleet status service](https://bhavya007-17.github.io/project-hive/#tasks/s2) | [desktop/fleet](desktop/fleet) | [Hive app](https://bhavya007-17.github.io/project-hive/#software/app) |
+| Aarya G. | [Read a robot's code](https://bhavya007-17.github.io/project-hive/#tasks/s3) | [desktop/composer](desktop/composer) | [Composer](https://bhavya007-17.github.io/project-hive/#software/composer) |
+| Allison Z. | [Memory of what the robots saw](https://bhavya007-17.github.io/project-hive/#tasks/s4) | [desktop/perception/world](desktop/perception/world) | [Shared perception](https://bhavya007-17.github.io/project-hive/#software/perception) |
+| Vivian W. | [The robot's brain](https://bhavya007-17.github.io/project-hive/#tasks/s6) | [desktop/agent](desktop/agent) | [Robot agents](https://bhavya007-17.github.io/project-hive/#software/agent) |
+| Thomas B. | [Bridge to the drone](https://bhavya007-17.github.io/project-hive/#tasks/s7) | [desktop/gateway/drone](desktop/gateway/drone) | [Network and gateways](https://bhavya007-17.github.io/project-hive/#software/network) |
+| Aryan P. | [Find the red box](https://bhavya007-17.github.io/project-hive/#tasks/s8) | [desktop/perception/filters](desktop/perception/filters) | [Shared perception](https://bhavya007-17.github.io/project-hive/#software/perception) |
+| Shaashwat M. | [Live map](https://bhavya007-17.github.io/project-hive/#tasks/s11) | [desktop/perception/map](desktop/perception/map) | [Shared perception](https://bhavya007-17.github.io/project-hive/#software/perception) |
+| Bhavya D. | [Simulations](https://bhavya007-17.github.io/project-hive/#tasks/s9) | [sim](sim) | [Simulation](https://bhavya007-17.github.io/project-hive/#software/twin) |
+| Bhavya D. | [Models page](https://bhavya007-17.github.io/project-hive/#tasks/s10) | [desktop/executive](desktop/executive) | [Models](https://bhavya007-17.github.io/project-hive/#software/models) |
 
-## Start here
+Drawing or picking parts? You don't need GitHub, everything is on your task page.
 
-1. Find your name on the [Tasks page](https://bhavya007-17.github.io/project-hive/#tasks). Your whole task is there.
-2. Writing code? Set up your laptop with the [Setup page](https://bhavya007-17.github.io/project-hive/#setup) and read [`CONTRIBUTING.md`](CONTRIBUTING.md).
-3. Using an AI helper? Let it read [`AGENTS.md`](AGENTS.md) first.
+<details>
+<summary>What's in every folder</summary>
 
-## Version 1
+| Folder | What's in it |
+| --- | --- |
+| [desktop](desktop) | The programs on the Hive computer |
+| [contracts](contracts) | The formats these programs write to each other in |
+| [robots](robots) | The robots' own software |
+| [firmware](firmware) | Code for the small boards |
+| [sim](sim) | The simulated robots |
+| [hardware](hardware) | Final drawings and wiring plans |
+| [site](site) | The website |
+| [docs](docs) | Longer reading |
+| [tools](tools) | Scripts for setup and tests |
 
-Version 1 is the real drone, rover and mule delivering the red box to a taped home base from one typed goal. The target is May 8, 2027. What it does and doesn't do is in [`docs/version-1.md`](docs/version-1.md).
-
-## License
-
-Hive's own code and drawings are under the [Apache License 2.0](LICENSE). Parts made by others keep their own licenses; they are listed in [`NOTICE`](NOTICE) and in [`site/notes/software/`](site/notes/software/).
+</details>

@@ -157,7 +157,7 @@
     {"id":"agent.yield","kind":"step","title":"Move aside for another robot","line":"A path check sees a conflict. The moving robot pauses and an idle robot moves out of the way."},
     {"id":"agent.quiet","kind":"state","title":"No model answer for 3 minutes","line":"The robot holds, asks the same model once more, then reports degraded and waits."},
     {"id":"agent.journal","kind":"store","title":"The agent's own record","line":"A small database on the desktop with every step, so a restart or a replay loses nothing."},
-    {"id":"pages.schemas","kind":"store","title":"Shared pages","line":"One written format for every message between two programs, with good and bad examples."},
+    {"id":"pages.schemas","kind":"store","title":"Message formats","line":"One written format for every message between two programs, with good and bad examples."},
     {"id":"pages.mission","kind":"store","title":"One whole mission as messages","line":"Every message of a good mission in order, and 13 ways in which a mission can go wrong."},
     {"id":"pages.ros","kind":"store","title":"ROS 2 messages of Hive","line":"The package hive_interfaces with 27 messages and services for the Hive bus."},
     {"id":"network.wifi","kind":"service","title":"One lab access point, one radio each","line":"A closed 5 GHz network, hive-lab. Robots reach the desktop and nothing else."},

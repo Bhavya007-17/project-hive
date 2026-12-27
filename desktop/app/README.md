@@ -1,12 +1,12 @@
-# App
+# Hive app
 
-One page in the browser to run Hive: Mission, Fleet, Map, Composer and Models, with STOP ALL on every tab.
-STOP ALL (or the Escape key) is a software stop. It does not replace the physical stop of a robot.
+You talk to the robots here: one page in the browser, with STOP ALL on every tab.
 
-## Start it without robots
+- Flowchart: [Hive app](https://bhavya007-17.github.io/project-hive/#software/app)
+- Test: `npm test`, or one folder: `npx vitest run src/fleet`
+- Built and tested without robots so far
 
-You need Node 22.12 or newer. The play server takes the place of all services and plays the mission in `../../contracts/mission/`.
-It has no robot, no AI model and no camera, so nothing it shows is evidence that a robot works.
+## Try it on your laptop
 
 ```
 npm ci
@@ -14,30 +14,19 @@ npm run play
 npm run dev
 ```
 
-Run the last two in two windows, then open http://localhost:5173. Type any goal: the server always plays the same mission,
-and waits where a person has to act.
+Run the last two in two windows, open http://localhost:5173 and type any goal. The robots are pretend, you need no key.
 
-Useful options (put `--` before them):
+- Something goes wrong on purpose: `npm run play -- --case grip-fails`
+- All options: `npm run play -- --help`
 
-```
-npm run play -- --help                            all options and all cases
-npm run play -- --case grip-fails                 play one of the cases that go wrong
-npm run play -- --at 1000 --speed 1               begin at second 1000, in real time
-npm run play -- --onboarding calibrating          open the Composer in the middle of a run
-```
+Rules:
 
-## Test and build
+- STOP ALL is a software stop. It doesn't replace the red button on a robot
+- Messages and word lists come from [contracts](../../contracts). Change them there, never here
+- The app never shows or takes a key
 
-```
-npm test                                          all tests, about 50 s
-npx vitest run src/fleet                          the tests of one folder
-npm run build                                     writes dist/
-```
-
-After a build the play server also serves the app itself, at http://127.0.0.1:8780.
-On the Hive desktop, Caddy serves `dist/`. Its settings are in `deploy/`.
-
-## Folders
+<details>
+<summary>Which folder does what</summary>
 
 | Folder | What is in it |
 |---|---|
@@ -53,5 +42,6 @@ On the Hive desktop, Caddy serves `dist/`. Its settings are in `deploy/`.
 | `src/e2e` | one test per tab that acts like a person, with the play server |
 | `dev` | the play server and the test harness |
 
-Messages, addresses and the words of all lists come from `../../contracts/`. Change them there, never here.
-The app never shows or takes a key. Keys are set on the desktop.
+</details>
+
+On the Hive computer: [deploy](deploy)

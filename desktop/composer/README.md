@@ -1,16 +1,16 @@
-# Composer
+# Composer and Onboarding
 
-Takes a robot's code and turns it into a description of the robot: sensors, actuators, limits and skills. Every fact names the file and line it came from. What it cannot prove goes into a gap report. A person approves the result.
+Reads the code of a new robot, then tests the robot before it joins.
 
-- **Address:** 127.0.0.1:8789.
-- **Pages:** [`../../contracts/onboarding/`](../../contracts/onboarding/) and [`../../contracts/package/`](../../contracts/package/).
-- **Starts from:** [tree-sitter](https://github.com/tree-sitter/tree-sitter) 0.27 (MIT) with its grammars for C++ and Python, [lxml](https://github.com/lxml/lxml) 6.2.1 (BSD-3-Clause), [PyYAML](https://github.com/yaml/pyyaml) 6.0.5 (MIT).
+- Who: Aarya G., [Read a robot's code](https://bhavya007-17.github.io/project-hive/#tasks/s3)
+- Flowchart: [Composer](https://bhavya007-17.github.io/project-hive/#software/composer), [Onboarding](https://bhavya007-17.github.io/project-hive/#software/onboard)
+- Test: `uv run pytest desktop/composer`
+- Address: `127.0.0.1:8789`
+- Formats: [contracts/onboarding](../../contracts/onboarding), [contracts/package](../../contracts/package)
 
-## Rules
+Rules:
 
-- It never invents a skill. A robot that looks like a known one does not inherit what that one can do.
-- The robot's code is untrusted. It is read, never run outside the sandbox, and secrets are removed before anything is stored.
-
-## Test
-
-`uv run pytest desktop/composer`.
+- Every fact names the file and the line it came from. What the code doesn't show goes into the gap report
+- It never makes up a skill, and a robot that looks like a known one doesn't get its skills
+- A person approves the result before the robot goes live
+- The robot's code is untrusted. Read it, never run it outside the sandbox, and remove secrets before you store anything

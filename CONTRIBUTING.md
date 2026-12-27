@@ -1,45 +1,37 @@
 # How we work
 
-I'm Bhavya. I lead Project Hive and assign the tasks.
+Your task is on [the website](https://bhavya007-17.github.io/project-hive/#tasks): what to build, the links, the sizes, and when it's done. Check off your steps there. Done or stuck? Message me on Discord.
 
-Your whole task is on [your page of the website](https://bhavya007-17.github.io/project-hive/#tasks): what to build, the links, the sizes, and when you're done. Check off your steps there. All done or stuck? Message me on Discord.
-
-**You only need GitHub if you write code.** Drawings stay in the Fusion project HIVE, and part lists go to me on Discord.
+You only need GitHub for code. Drawings stay in the Fusion project HIVE, and part lists go to me on Discord.
 
 ## Writing code
 
-1. Set up your laptop: [Setup page](https://bhavya007-17.github.io/project-hive/#setup).
-2. Make a branch: `task/<task id>-<short name>`, for example `task/s1-ground-bridge`.
-3. Stick to the folder of your task, so nobody gets in anyone's way.
-4. Push early and open a draft pull request, so everyone can see where you are.
-5. Done? Mark the pull request as ready and tell me on Discord. Adam E. looks at it first, then I merge it.
+1. Send me your GitHub name on Discord, I'll invite you
+2. [Set up your laptop](https://bhavya007-17.github.io/project-hive/#setup). Your task page says which tools you need
+3. Make your own branch. Its name is on your task page, for example `task/s4-world`
+4. Stick to [your folder](README.md#find-your-folder)
+5. Push early and open a draft pull request, so everyone sees where you are
+6. Done? Mark it as ready and tell me on Discord. Adam E. looks at it first, then I merge it
 
-A few rules for the code:
+## A few rules
 
-- The shared pages in [`contracts/`](contracts/) are the interface between the parts. If a page is wrong or something is missing, tell me. Don't work around it.
-- Units are SI: meters, radians, seconds. Names carry the unit, for example `speed_mps`.
-- Tests live next to the code. Every pull request runs them, and we don't merge while a check is red. For Python, run `uv run ruff check .` too, the pull request checks that as well.
-- Python 3.12 with `uv`, ROS 2 Jazzy, TypeScript or JavaScript with Node 24, PlatformIO for firmware.
-- See how the folder next to yours does it before you come up with something new.
-- Only use code that's free to use. Put its name, link, version and license in the README of your folder. Copied code in here also goes into [`NOTICE`](NOTICE).
-- Commit messages are `type: description`, for example `feat: stop the wheels when commands stop`. The types are feat, fix, refactor, docs, test, chore, perf and ci.
-
-## Who to ask
-
-| Your group | Ask |
-|---|---|
-| Mechanical | John and Clark |
-| Electrical | Adam W. and Anna |
-| Software | Adam E. |
-
-Stuck for more than an hour? Ask on Discord: what you tried, what you expected, what happened. If that doesn't help, ask me.
-
-## AI helpers
-
-Go for it. It's still your work though: read every line, run the tests yourself, and know how it works. Let the helper read [`AGENTS.md`](AGENTS.md) first.
+- Programs talk to each other in the [shared formats](contracts). One is wrong or missing? Tell me, don't work around it
+- Meters, radians, seconds. The unit is part of the name: `speed_mps`
+- Tests sit next to the code. We don't merge while a check is red
+- Python 3.12 with `uv`, and Node 24 for the app. ROS 2 Jazzy only where your task says so. Run `uv run ruff check .` before you push Python
+- Only use code that's free to use, and name it in your pull request with link, version and license. Copied code also goes into [NOTICE](NOTICE)
+- Commits look like `feat: stop the wheels when commands stop`. The types are feat, fix, refactor, docs, test, chore, perf and ci
+- AI helpers are fine, but it's still your work: read every line and run the tests yourself. Let the helper read [AGENTS.md](AGENTS.md) first
 
 ## Safety
 
-- Nobody moves a real robot or flashes a real board without someone next to it who knows that robot.
-- Never put keys, passwords, network names or private data in the repository.
-- The repository and the website only show a first name and an initial. No last names and no email addresses.
+- Nobody moves a real robot or flashes a real board without someone next to it who knows that robot
+- No keys, passwords, network names, last names or email addresses in here. Everyone can read this
+
+## Who to ask
+
+- Mechanical: John and Clark
+- Electrical: Adam W. and Anna
+- Software: Adam E.
+
+Stuck for more than an hour? Ask on Discord: what you tried, what you expected, what happened.

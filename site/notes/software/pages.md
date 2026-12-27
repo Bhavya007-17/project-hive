@@ -6,7 +6,7 @@ How sure a number is: **checked** (read in a data sheet or in the CAD), **worked
 
 ## Formats
 
-### Shared pages
+### Message formats
 
 Before anybody writes a program, the pages say what it receives and what it sends: 77 message formats, 103 closed word lists, 66 web addresses and 115 ROS topics. A program that gets a wrong message refuses it, says why and writes it down.
 
@@ -30,7 +30,7 @@ The file lets you build one program without the others: feed it the messages it 
 
 **Where it runs:** In the repository under contracts/mission.
 
-**It is done when:** All messages of the mission and of the 13 cases pass the checks of the shared pages.
+**It is done when:** All messages of the mission and of the 13 cases pass the checks of the message formats.
 
 ## Robot messages
 

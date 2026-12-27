@@ -1546,7 +1546,7 @@
         "Fork linorobot2 jazzy, build it for the Pico 2",
         "Remove steering math, take only four wheel speeds",
         "Publish wheel and motion data over micro-ROS",
-        "Pin the commits, list the licenses in the README"
+        "Pin the commits, name licenses in the pull request"
       ],
       "pending": [
         "Pico 2 marked A3 or A4"
