@@ -13,7 +13,7 @@ from launch_ros.actions import Node
 from launch_ros.utilities import evaluate_parameters
 
 PACKAGE = Path(__file__).parents[1]
-YAW, YAW_RATE = 5, 11  # places in the filter's lists of 15 values
+YAW, FORWARD_SPEED, SIDEWAYS_SPEED, YAW_RATE = 5, 6, 7, 11  # places in the filter's lists of 15 values
 
 
 def nodes(**arguments):
@@ -42,21 +42,50 @@ def filter_settings(sim):
     return settings
 
 
-@pytest.mark.parametrize("sim, heading", [("true", False), ("false", True)])
-def test_only_the_real_motion_sensor_gives_a_heading(sim, heading):
+def controller_settings(name):
+    settings = yaml.safe_load((PACKAGE / "config" / "controllers.yaml").read_text())
+    return settings[f"/mule_01/{name}"]["ros__parameters"]
+
+
+@pytest.mark.parametrize("sim, motion_sensor", [("true", {YAW_RATE}), ("false", {YAW, YAW_RATE})])
+def test_filter_takes_speed_from_the_wheels_and_turning_from_the_motion_sensor(sim, motion_sensor):
+    """docs/notes/software/mule.md: "the wheels' own turn rate is not in the filter". Gazebo's heading has no error."""
     settings = filter_settings(sim)
-    used = settings["imu0_config"]
-    assert used[YAW] is heading
-    assert used[YAW_RATE] is True
-    assert len(used) == 15 and sum(used) == 1 + heading
+    used = {name: {n for n, on in enumerate(settings[name]) if on} for name in settings if name.endswith("_config")}
+    assert used == {"odom0_config": {FORWARD_SPEED, SIDEWAYS_SPEED}, "imu0_config": motion_sensor}
+    assert len(settings["odom0_config"]) == len(settings["imu0_config"]) == 15
+    assert settings["odom0"] == "diff_drive_controller/odom"
     assert settings["imu0"] == "imu/data"
+
+
+def test_wheel_controller_and_filter_use_the_same_frames():
+    """Left out, the controller puts its namespace in front of both names, and the filter ignores the wheels."""
+    wheels, position_filter = controller_settings("diff_drive_controller"), filter_settings("false")
+    assert wheels.get("tf_frame_prefix_enable", True) is False
+    assert wheels["odom_frame_id"] == position_filter["odom_frame"] == "mule_01/odom"
+    assert wheels["base_frame_id"] == position_filter["base_link_frame"] == "mule_01/base_link"
+
+
+def test_speed_is_the_one_the_wheels_report():
+    """Left out, it is worked out from positions and the time between two updates, which jumps on a busy computer."""
+    assert controller_settings("diff_drive_controller").get("position_feedback", True) is False
+
+
+def test_reverses_only_at_creep_speed():
+    """docs/notes/mule.md: "Reverse and turning on the spot: at most 0.1 m/s"."""
+    assert controller_settings("diff_drive_controller")["linear"]["x"]["min_velocity"] == -0.1
+
+
+@pytest.mark.parametrize("name", ["static_covariance_orientation", "static_covariance_angular_velocity"])
+def test_real_motion_sensor_is_not_called_perfect(name):
+    """Left out, the variance is 0. The last of the nine numbers is the one of the turn around z."""
+    assert controller_settings("imu_sensor_broadcaster").get(name, [0.0] * 9)[8] > 0
 
 
 def test_description_and_controller_have_the_same_wheels():
     urdf = Path(get_package_share_directory("mule_description")) / "urdf" / "mule.urdf.xacro"
     robot = xacro.process_file(str(urdf)).documentElement
-    settings = yaml.safe_load((PACKAGE / "config" / "controllers.yaml").read_text())
-    controller = settings["/mule_01/diff_drive_controller"]["ros__parameters"]
+    controller = controller_settings("diff_drive_controller")
 
     def side_m(name):
         (joint,) = [

@@ -71,7 +71,8 @@
     autostart: true
     node_names: [collision_monitor]
 
-# Wheels: forward speed, sideways speed (always zero) and turning rate. Motion sensor: heading and turning rate.
+# Wheels: forward speed, and sideways speed, which is always zero. Motion sensor: heading and turning rate.
+# The wheels skid in a turn, so their turning rate is wrong and stays out.
 /mule_01/position_filter:
   ros__parameters:
     frequency: 50.0
@@ -82,7 +83,7 @@
     publish_tf: true
     print_diagnostics: false  # true sends every report twice. The report on the filter's own rate comes either way
     odom0: diff_drive_controller/odom
-    odom0_config: [false, false, false, false, false, false, true, true, false, false, false, true, false, false, false]
+    odom0_config: [false, false, false, false, false, false, true, true, false, false, false, false, false, false, false]
     imu0: imu/data
     imu0_config: [false, false, false, false, false, true, false, false, false, false, false, true, false, false, false]
     imu0_relative: true
