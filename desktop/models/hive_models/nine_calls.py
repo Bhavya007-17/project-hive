@@ -350,6 +350,8 @@ def main(endpoint: str = CAMPUS) -> int:
     parser = argparse.ArgumentParser(description="Nine small calls to the campus service, one after the other.")
     parser.add_argument("--out", type=Path, help="write everything that was measured into this JSON file")
     given = parser.parse_args()
+    if given.out:
+        given.out.parent.mkdir(parents=True, exist_ok=True)  # now, because afterwards the calls would be lost
     started = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     keys, why = keys_for(endpoint)
     results = (_not_run(why, range(1, 10), show) if keys is None

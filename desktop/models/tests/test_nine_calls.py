@@ -133,7 +133,7 @@ def test_without_a_key_nothing_runs(monkeypatch, capsys, tmp_path):
 
 
 def test_the_script_writes_its_results_without_the_key(monkeypatch, capsys, tmp_path):
-    out = tmp_path / "results.json"
+    out = tmp_path / "new/results.json"  # the folder is not there yet
     (tmp_path / "arc").write_text(PRETEND_KEY + "\n", "utf-8")
     monkeypatch.setenv("CREDENTIALS_DIRECTORY", str(tmp_path))
     script(monkeypatch, "--out", str(out))

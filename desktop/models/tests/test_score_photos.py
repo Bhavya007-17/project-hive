@@ -76,7 +76,7 @@ def start(folder, tmp_path, monkeypatch, endpoint, key=True):
         monkeypatch.setenv("CREDENTIALS_DIRECTORY", str(tmp_path / "keys"))
     else:
         monkeypatch.delenv("CREDENTIALS_DIRECTORY", raising=False)
-    monkeypatch.setattr(sys, "argv", ["score_photos", str(folder), "--out", str(tmp_path / "scores.json")])
+    monkeypatch.setattr(sys, "argv", ["score_photos", str(folder), "--out", str(tmp_path / "new/scores.json")])
     return score_photos.main(endpoint)
 
 
@@ -84,7 +84,7 @@ def test_the_script_scores_every_photo(folder, tmp_path, monkeypatch, capsys):
     scores = iter([0.95, 0.05, 0.4, 0.8])
     with PretendCampus(lambda body: Reply(score=next(scores))) as campus:
         assert start(folder, tmp_path, monkeypatch, campus.endpoint) == 0
-    result = json.loads((tmp_path / "scores.json").read_text("utf-8"))
+    result = json.loads((tmp_path / "new/scores.json").read_text("utf-8"))
     assert [row["band"] for row in result["photos"]] == ["no_objection", "no", "unsure", "no_objection"]
     said = capsys.readouterr().out
     assert "a.png (grasp, worked): 0.95 no_objection" in said and "apart" in said and "Too few photos" in said
@@ -94,11 +94,11 @@ def test_without_a_key_nothing_runs(folder, tmp_path, monkeypatch, capsys):
     with PretendCampus() as campus:
         assert start(folder, tmp_path, monkeypatch, campus.endpoint, key=False) == 1
     assert campus.calls == [] and capsys.readouterr().out.startswith("not run: $CREDENTIALS_DIRECTORY is not set")
-    assert not (tmp_path / "scores.json").exists()
+    assert not (tmp_path / "new/scores.json").exists()
 
 
 def test_without_the_vpn_nothing_runs(folder, tmp_path, monkeypatch, capsys):
     with PretendCampus(refuse="vpn") as campus:
         assert start(folder, tmp_path, monkeypatch, campus.endpoint) == 1
     assert capsys.readouterr().out.startswith("not run: The VT Campus VPN is off")
-    assert not (tmp_path / "scores.json").exists()
+    assert not (tmp_path / "new/scores.json").exists()
