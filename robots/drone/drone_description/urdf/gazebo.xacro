@@ -1,0 +1,115 @@
+<?xml version="1.0"?>
+<!--
+  What only Gazebo needs: propellers, motion sensor and air pressure sensor for PX4, both cameras, and the plug-ins.
+  There is no GPS and no compass in here, because our drone flies without them.
+
+  Motor model, propellers and sensor noise are those of PX4's example drone x500, the odometry plug-in is that of x500_vision
+  (BSD-3-Clause, PX4-gazebo-models as in PX4 v1.18.0). Places and thrust are ours.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- worked out: 22.55 N per motor at 1000 rad/s, so that 2.8 kg hovers at 47 % throttle -->
+  <xacro:property name="motor_constant" value="2.255e-05"/>
+
+  <xacro:macro name="rotor" params="i x y turns">
+    <link name="rotor_${i}">
+      <inertial>
+        <mass value="${rotor_mass}"/>
+        <inertia ixx="3.8464910483993325e-07" iyy="2.6115851691700804e-05" izz="2.649858234714004e-05" ixy="0" ixz="0" iyz="0"/>
+      </inertial>
+      <visual name="propeller">
+        <geometry><box size="${prop_diameter} 0.018 0.002"/></geometry>
+        <material name="${'orange' if x > 0 else 'dark'}"/>
+      </visual>
+    </link>
+    <joint name="rotor_${i}_joint" type="continuous">
+      <origin xyz="${x * motor_xy} ${y * motor_xy} ${prop_z}"/>
+      <parent link="base_link"/><child link="rotor_${i}"/>
+      <axis xyz="0 0 1"/>
+    </joint>
+    <gazebo>
+      <plugin filename="gz-sim-multicopter-motor-model-system" name="gz::sim::systems::MulticopterMotorModel">
+        <jointName>rotor_${i}_joint</jointName>
+        <linkName>rotor_${i}</linkName>
+        <turningDirection>${turns}</turningDirection>
+        <timeConstantUp>0.0125</timeConstantUp>
+        <timeConstantDown>0.025</timeConstantDown>
+        <maxRotVelocity>1000.0</maxRotVelocity>
+        <motorConstant>${motor_constant}</motorConstant>
+        <momentConstant>0.016</momentConstant>
+        <commandSubTopic>command/motor_speed</commandSubTopic>
+        <motorNumber>${i}</motorNumber>
+        <rotorDragCoefficient>8.06428e-05</rotorDragCoefficient>
+        <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
+        <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+        <motorType>velocity</motorType>
+      </plugin>
+    </gazebo>
+  </xacro:macro>
+  <xacro:rotor i="0" x="1" y="-1" turns="ccw"/>
+  <xacro:rotor i="1" x="-1" y="1" turns="ccw"/>
+  <xacro:rotor i="2" x="1" y="1" turns="cw"/>
+  <xacro:rotor i="3" x="-1" y="-1" turns="cw"/>
+
+  <!-- The simulator's true position, in place of the drone's own tracking with the front camera. TASK.md allows it only here -->
+  <gazebo>
+    <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
+      <dimensions>3</dimensions>
+      <odom_frame>${name}/odom</odom_frame>
+      <robot_base_frame>${name}/base_link</robot_base_frame>
+    </plugin>
+  </gazebo>
+
+  <!-- PX4 finds both sensors by their names. The real flight controller has the same two -->
+  <gazebo reference="base_link">
+    <sensor name="air_pressure_sensor" type="air_pressure">
+      <always_on>1</always_on>
+      <update_rate>50</update_rate>
+      <air_pressure><pressure><noise type="gaussian"><mean>0</mean><stddev>3</stddev></noise></pressure></air_pressure>
+    </sensor>
+    <sensor name="imu_sensor" type="imu">
+      <always_on>1</always_on>
+      <update_rate>250</update_rate>
+      <imu>
+        <angular_velocity>
+          <x><noise type="gaussian"><mean>0</mean><stddev>0.0008726646</stddev></noise></x>
+          <y><noise type="gaussian"><mean>0</mean><stddev>0.0008726646</stddev></noise></y>
+          <z><noise type="gaussian"><mean>0</mean><stddev>0.0008726646</stddev></noise></z>
+        </angular_velocity>
+        <linear_acceleration>
+          <x><noise type="gaussian"><mean>0</mean><stddev>0.00637</stddev></noise></x>
+          <y><noise type="gaussian"><mean>0</mean><stddev>0.00637</stddev></noise></y>
+          <z><noise type="gaussian"><mean>0</mean><stddev>0.00686</stddev></noise></z>
+        </linear_acceleration>
+      </imu>
+    </sensor>
+  </gazebo>
+
+  <!-- Gazebo puts the lens values next to the picture: .../image_raw and .../camera_info -->
+  <xacro:macro name="camera" params="sensor link kind format topic frame x y width height across_deg rate near far">
+    <gazebo reference="${link}">
+      <sensor name="${sensor}" type="${kind}">
+        <pose>${x} ${y} 0 0 0 0</pose>
+        <topic>${name}/${topic}</topic>
+        <gz_frame_id>${name}/${frame}</gz_frame_id>
+        <always_on>1</always_on>
+        <update_rate>${rate}</update_rate>
+        <camera>
+          <optical_frame_id>${name}/${frame}</optical_frame_id>
+          <horizontal_fov>${radians(across_deg)}</horizontal_fov>
+          <image><width>${width}</width><height>${height}</height><format>${format}</format></image>
+          <clip><near>${near}</near><far>${far}</far></clip>
+        </camera>
+      </sensor>
+    </gazebo>
+  </xacro:macro>
+  <!-- Sizes and rates from TASK.md. Widths of view: data sheet of the D455, lens of the down camera -->
+  <xacro:camera sensor="front_color" link="front_camera_link" kind="camera" format="R8G8B8" topic="front/color/image_raw"
+                frame="front_color_optical_frame" x="${front_lens_x}" y="${front_color_y}"
+                width="848" height="480" across_deg="90" rate="5" near="0.05" far="30"/>
+  <xacro:camera sensor="front_depth" link="front_camera_link" kind="depth_camera" format="R_FLOAT32" topic="front/depth/image_rect_raw"
+                frame="front_depth_optical_frame" x="${front_lens_x}" y="${front_depth_y}"
+                width="424" height="240" across_deg="87" rate="1" near="0.4" far="10"/>
+  <xacro:camera sensor="down" link="down_camera_link" kind="camera" format="R8G8B8" topic="down/image_raw"
+                frame="down_optical_frame" x="0" y="0"
+                width="728" height="544" across_deg="83.8" rate="5" near="0.02" far="30"/>
+</robot>

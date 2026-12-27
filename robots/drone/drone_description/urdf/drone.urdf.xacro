@@ -1,0 +1,174 @@
+<?xml version="1.0"?>
+<!--
+  The drone. One file for the real drone and for the simulation. The switch "sim" adds what only Gazebo needs.
+
+  base_link sits in the center of the four motors, halfway up the body. x forward, y left, z up.
+  Meters, radians, kilograms. A height called cad_z counts from the bottom of the body, as in the CAD.
+
+  checked     read in a data sheet, in the CAD or in TASK.md
+  worked out  follows from checked numbers
+  guess       replace it with the CAD value in January, then with the measured one
+-->
+<robot name="drone" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="sim" default="false"/>
+  <xacro:arg name="name" default="drone_01"/>
+  <xacro:property name="sim" value="$(arg sim)"/>
+  <xacro:property name="name" value="$(arg name)"/>
+
+  <!-- Body -->
+  <xacro:property name="total_mass" value="2.8"/>          <!-- checked, TASK.md: with the gimbal -->
+  <xacro:property name="motor_xy" value="0.219"/>          <!-- checked, CAD: motors 438 mm apart side by side -->
+  <xacro:property name="motor_mass" value="0.125"/>        <!-- checked, data sheet -->
+  <xacro:property name="prop_diameter" value="0.2286"/>    <!-- checked, 9 inch -->
+  <xacro:property name="body_length" value="0.173"/>       <!-- worked out: battery pocket 163 mm and two walls -->
+  <xacro:property name="body_width" value="0.065"/>        <!-- worked out: battery pocket 55 mm and two walls -->
+  <xacro:property name="body_height" value="0.064"/>       <!-- worked out: battery pocket 54 mm and two walls -->
+  <xacro:property name="deck_height" value="0.045"/>       <!-- guess: boards on the top deck -->
+  <xacro:property name="prop_cad_z" value="0.095"/>        <!-- guess: plane of the propellers -->
+  <xacro:property name="feet_cad_z" value="-0.102"/>       <!-- worked out: 20 mm of air under the gimbal of today -->
+  <xacro:property name="foot_xy" value="0.110"/>           <!-- guess: legs at the roots of the arms, leaning outward -->
+  <xacro:property name="foot_diameter" value="0.020"/>     <!-- guess -->
+  <!-- Block that stands for all masses except motors and propellers. Only for the inertia, guess -->
+  <xacro:property name="block_length" value="0.30"/>
+  <xacro:property name="block_width" value="0.20"/>
+  <xacro:property name="block_height" value="0.12"/>
+
+  <!-- Front camera, RealSense D455 on a stiff wedge -->
+  <xacro:property name="front_x" value="0.125"/>             <!-- guess: front wall, wedge and half a camera -->
+  <xacro:property name="front_cad_z" value="0.030"/>         <!-- guess -->
+  <xacro:property name="front_tilt" value="${radians(30)}"/> <!-- checked: 30 degrees down -->
+  <!-- Both lenses from the middle of the case: nominal values of realsense2_description 4.59.2 -->
+  <xacro:property name="front_depth_y" value="0.0475"/>
+  <xacro:property name="front_color_y" value="${0.0475 - 0.059}"/>
+  <xacro:property name="front_lens_x" value="0.014"/>        <!-- just in front of the case, so that the case is not in the picture -->
+
+  <!-- Down camera on the gimbal, Arducam B0445 -->
+  <xacro:property name="gimbal_cad_z" value="-0.045"/>         <!-- guess: height of both gimbal axes -->
+  <xacro:property name="down_cad_z" value="-0.075"/>           <!-- guess: lens, just above the lowest point of the CAD, -81.8 mm -->
+  <xacro:property name="gimbal_limit" value="${radians(30)}"/> <!-- guess: 20 degrees and a margin -->
+
+  <!-- Worked out from the values above -->
+  <xacro:property name="bottom_z" value="${-body_height / 2}"/>
+  <xacro:property name="prop_z" value="${bottom_z + prop_cad_z}"/>
+  <xacro:property name="feet_z" value="${bottom_z + feet_cad_z}"/>
+  <xacro:property name="arm_length" value="${motor_xy * sqrt(2)}"/>
+  <xacro:property name="rotor_mass" value="0.016076923"/>      <!-- one propeller of PX4's example drone x500 -->
+  <xacro:property name="base_mass" value="${total_mass - 4 * rotor_mass}"/>
+  <xacro:property name="block_mass" value="${base_mass - 4 * motor_mass}"/>
+
+  <material name="dark"><color rgba="0.12 0.12 0.13 1"/></material>
+  <material name="light"><color rgba="0.55 0.57 0.60 1"/></material>
+  <material name="orange"><color rgba="0.90 0.40 0.05 1"/></material>
+
+  <xacro:macro name="arm" params="i x y">
+    <xacro:property name="turn" value="${atan2(y, x)}"/>
+    <xacro:property name="leg_top_xy" value="0.06"/>
+    <xacro:property name="leg_out" value="${(foot_xy - leg_top_xy) * sqrt(2)}"/>
+    <visual name="arm_${i}">
+      <origin xyz="${x * motor_xy / 2} ${y * motor_xy / 2} 0" rpy="0 ${pi / 2} ${turn}"/>
+      <geometry><cylinder radius="0.011" length="${arm_length}"/></geometry>
+      <material name="dark"/>
+    </visual>
+    <visual name="motor_${i}">
+      <origin xyz="${x * motor_xy} ${y * motor_xy} ${prop_z / 2}"/>
+      <geometry><cylinder radius="0.019" length="${prop_z}"/></geometry>
+      <material name="light"/>
+    </visual>
+    <visual name="leg_${i}">
+      <origin xyz="${x * (foot_xy + leg_top_xy) / 2} ${y * (foot_xy + leg_top_xy) / 2} ${feet_z / 2}" rpy="0 ${pi - atan2(leg_out, -feet_z)} ${turn}"/>
+      <geometry><cylinder radius="0.006" length="${sqrt(leg_out**2 + feet_z**2)}"/></geometry>
+      <material name="orange"/>
+    </visual>
+    <collision name="arm_${i}">
+      <origin xyz="${x * motor_xy / 2} ${y * motor_xy / 2} 0" rpy="0 0 ${turn}"/>
+      <geometry><box size="${arm_length + 0.04} 0.04 0.03"/></geometry>
+    </collision>
+    <collision name="foot_${i}">
+      <origin xyz="${x * foot_xy} ${y * foot_xy} ${feet_z + foot_diameter / 2}"/>
+      <geometry><sphere radius="${foot_diameter / 2}"/></geometry>
+    </collision>
+  </xacro:macro>
+
+  <!-- All masses, the cameras too, are in base_link. The center of mass lies in the center of the motors, as the CAD must reach -->
+  <link name="base_link">
+    <inertial>
+      <mass value="${base_mass}"/>
+      <inertia ixx="${4 * motor_mass * motor_xy**2 + block_mass / 12 * (block_width**2 + block_height**2)}"
+               iyy="${4 * motor_mass * motor_xy**2 + block_mass / 12 * (block_length**2 + block_height**2)}"
+               izz="${8 * motor_mass * motor_xy**2 + block_mass / 12 * (block_length**2 + block_width**2)}"
+               ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+    <visual name="body">
+      <geometry><box size="${body_length} ${body_width} ${body_height}"/></geometry>
+      <material name="dark"/>
+    </visual>
+    <visual name="deck">
+      <origin xyz="0 0 ${(body_height + deck_height) / 2}"/>
+      <geometry><box size="${body_length * 0.9} ${body_width * 0.9} ${deck_height}"/></geometry>
+      <material name="light"/>
+    </visual>
+    <collision name="body">
+      <geometry><box size="${body_length} ${body_width} ${body_height}"/></geometry>
+    </collision>
+    <!-- PX4's order of the motors: front right, rear left, front left, rear right -->
+    <xacro:arm i="0" x="1" y="-1"/>
+    <xacro:arm i="1" x="-1" y="1"/>
+    <xacro:arm i="2" x="1" y="1"/>
+    <xacro:arm i="3" x="-1" y="-1"/>
+  </link>
+
+  <!-- A frame as ROS wants it for pictures: z out of the lens, x right, y down -->
+  <xacro:macro name="optical_frame" params="frame parent x y">
+    <link name="${frame}"/>
+    <joint name="${frame}_joint" type="fixed">
+      <origin xyz="${x} ${y} 0" rpy="${-pi / 2} 0 ${-pi / 2}"/>
+      <parent link="${parent}"/><child link="${frame}"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- Front camera. This link looks along its own x axis -->
+  <link name="front_camera_link">
+    <visual name="front_camera">
+      <geometry><box size="0.026 0.124 0.029"/></geometry>
+      <material name="light"/>
+    </visual>
+  </link>
+  <joint name="front_camera_joint" type="fixed">
+    <origin xyz="${front_x} 0 ${bottom_z + front_cad_z}" rpy="0 ${front_tilt} 0"/>
+    <parent link="base_link"/><child link="front_camera_link"/>
+  </joint>
+  <xacro:optical_frame frame="front_color_optical_frame" parent="front_camera_link" x="${front_lens_x}" y="${front_color_y}"/>
+  <xacro:optical_frame frame="front_depth_optical_frame" parent="front_camera_link" x="${front_lens_x}" y="${front_depth_y}"/>
+
+  <!-- Gimbal. The real one moves and reports its angles. In the simulation the camera is fixed and looks straight down -->
+  <xacro:macro name="gimbal_joint" params="joint parent child axis z">
+    <joint name="${joint}" type="${'fixed' if sim else 'revolute'}">
+      <origin xyz="0 0 ${z}"/>
+      <parent link="${parent}"/><child link="${child}"/>
+      <axis xyz="${axis}"/>
+      <limit lower="${-gimbal_limit}" upper="${gimbal_limit}" effort="0.1" velocity="10"/>
+    </joint>
+  </xacro:macro>
+  <link name="gimbal_roll_link"/>
+  <link name="gimbal_pitch_link">
+    <visual name="gimbal">
+      <origin xyz="0 0 ${(down_cad_z - gimbal_cad_z) / 2 + 0.004}"/>
+      <geometry><box size="0.038 0.038 ${gimbal_cad_z - down_cad_z}"/></geometry>
+      <material name="light"/>
+    </visual>
+  </link>
+  <xacro:gimbal_joint joint="gimbal_roll_joint" parent="base_link" child="gimbal_roll_link" axis="1 0 0" z="${bottom_z + gimbal_cad_z}"/>
+  <xacro:gimbal_joint joint="gimbal_pitch_joint" parent="gimbal_roll_link" child="gimbal_pitch_link" axis="0 1 0" z="0"/>
+
+  <!-- Down camera. This link looks along its own x axis, to the floor. The top of the picture is the front of the drone -->
+  <link name="down_camera_link"/>
+  <joint name="down_camera_joint" type="fixed">
+    <origin xyz="0 0 ${down_cad_z - gimbal_cad_z}" rpy="0 ${pi / 2} 0"/>
+    <parent link="gimbal_pitch_link"/><child link="down_camera_link"/>
+  </joint>
+  <xacro:optical_frame frame="down_optical_frame" parent="down_camera_link" x="0" y="0"/>
+
+  <xacro:if value="${sim}">
+    <xacro:include filename="gazebo.xacro"/>
+  </xacro:if>
+</robot>
