@@ -12,7 +12,7 @@ from hive_sim_arena.true_places import TruePlaces
 from nav2_msgs.msg import CollisionMonitorState
 
 DOMAIN = 88
-SEED = 2  # the red box stands far away and to the side
+SEED = 3  # the red box stands turned by 0.5 rad to the arm, so its corner would touch the forearm
 X_M, Y_M, YAW_RAD = ROVER_START
 # 50 mm between the rover's side (0.275 m) and the front edge of the deck, which is 0.254 m ahead of the mule's middle
 MULE = ROVER_HANDOFF[0] - 0.275 - 0.05 - 0.254, ROVER_HANDOFF[1]

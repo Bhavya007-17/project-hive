@@ -132,7 +132,9 @@ class Picker(PlannedArm):
         self.move_arm(self.geometry.joints_at(*FREE_POSE_M, joint_1, joint_4))
 
     def fold_arm(self):
-        """For driving. A held box ends over the rover's own body."""
+        """For driving. A held box ends over the rover's own body. It first turns straight to the arm, because a corner of
+        a turned box would touch the forearm when the arm goes up."""
+        self.move_arm({joint: self.position[joint] for joint in FOLDED} | {"joint_4": FOLDED["joint_4"]})
         self.swing(FOLDED["joint_1"], FOLDED["joint_4"])
         self.move_arm(FOLDED)
 
