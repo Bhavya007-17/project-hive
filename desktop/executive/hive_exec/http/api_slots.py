@@ -21,7 +21,7 @@ def router(engine: "Engine", slots: "SlotStore") -> APIRouter:
     routes = APIRouter(prefix="/api/exec/llm/slots")
 
     def mission_runs() -> bool:
-        """A suspended mission does not run. Before a robot gets a goal again, dispatch compares the models with the plan."""
+        """A suspended mission does not run. Before a robot gets a goal again, dispatch compares the agents' models with the plan."""
         return engine.ctx.state.state not in (None, "ended", "suspended")
 
     @routes.get("")

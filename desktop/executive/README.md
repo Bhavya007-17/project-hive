@@ -53,7 +53,7 @@ The repository lies in `~/hive` on Ubuntu 24.04 with ROS 2 Jazzy.
 1. `sudo mkdir -p /var/hive/missions && sudo chown -R "$USER" /var/hive`
 2. `cd ~/hive && source /opt/ros/jazzy/setup.bash && colcon build --base-paths contracts/ros`
 3. `uv sync --all-packages --no-dev --python /usr/bin/python3`
-4. Put the key of each model service into `~/.config/hive/arc.env` and `~/.config/hive/hokieai.env`, one line each, and run `chmod 600` on both. For a service without a key, remove its `LoadCredential` line from the unit.
+4. Put the key of each model service into `~/.config/hive/arc.env` and `~/.config/hive/hokieai.env`, one line each, and run `chmod 600` on both. Write the HokieAI address into `~/.config/hive/hokieai.json`. For a service without a key, remove its `LoadCredential` line from the unit.
 5. `source install/setup.bash && .venv/bin/python -m hive_exec.main --write-margins "<your name>"` writes the first margins file.
 6. `systemctl --user link ~/hive/desktop/executive/systemd/hive-executive.service`, then `systemctl --user enable --now hive-executive`. With `sudo loginctl enable-linger "$USER"` it also starts when nobody is logged in.
 

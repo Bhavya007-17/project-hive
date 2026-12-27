@@ -1,0 +1,94 @@
+{
+ "robot": "AgileX Bunker",
+ "repository": "https://github.com/agilexrobotics/bunker_ros2",
+ "commit": "f24f722b245eb1d2572c47d091fc847d9fd68cf4",
+ "made_by": "Written by hand on December 27, 2026, until the program in desktop/composer makes this list.",
+ "known": [
+  {"id": "cmd_vel.topic", "value": "/cmd_vel"},
+  {"id": "status.topic", "value": "/bunker_status"}
+ ],
+ "spots": [
+  {
+   "id": "odom.topic",
+   "package": "bunker_base",
+   "type": "text",
+   "files": [
+    "bunker_base/include/bunker_base/bunker_messenger.hpp",
+    "bunker_base/src/bunker_base_ros.cpp",
+    "bunker_base/launch/bunker_base.launch.py"
+   ],
+   "question": "On which topic does the node publish the odometry when nobody changes a setting? Give the name exactly as the code writes it, without quotation marks."
+  },
+  {
+   "id": "odom.stream_rate",
+   "package": "bunker_base",
+   "type": "number",
+   "files": [
+    "bunker_base/include/bunker_base/bunker_messenger.hpp",
+    "bunker_base/src/bunker_base_ros.cpp"
+   ],
+   "question": "How many times per second does the node publish the odometry of the real robot?"
+  },
+  {
+   "id": "base.frame",
+   "package": "bunker_base",
+   "type": "text",
+   "files": [
+    "bunker_base/include/bunker_base/bunker_messenger.hpp",
+    "bunker_base/src/bunker_base_ros.cpp",
+    "bunker_base/launch/bunker_base.launch.py"
+   ],
+   "question": "Which child frame does the odometry have when nobody changes a setting? Give the name exactly as the code writes it, without quotation marks."
+  },
+  {
+   "id": "port_name.parameter",
+   "package": "bunker_base",
+   "type": "text",
+   "files": [
+    "bunker_base/src/bunker_base_ros.cpp",
+    "bunker_base/launch/bunker_base.launch.py"
+   ],
+   "question": "Which value does the setting port_name have when nobody changes it? Give it without quotation marks."
+  },
+  {
+   "id": "cmd_vel.command_timeout",
+   "package": "bunker_base",
+   "type": "number",
+   "files": [
+    "bunker_base/include/bunker_base/bunker_messenger.hpp",
+    "bunker_base/src/bunker_base_ros.cpp"
+   ],
+   "question": "After how many seconds without a new speed command does this code stop the robot by itself?"
+  },
+  {
+   "id": "base.speed_limit",
+   "package": "bunker_base",
+   "type": "number",
+   "files": [
+    "bunker_base/include/bunker_base/bunker_messenger.hpp",
+    "bunker_base/src/bunker_base_ros.cpp"
+   ],
+   "question": "To which highest forward speed does this code cut a speed command?"
+  },
+  {
+   "id": "motor_states.actuator",
+   "package": "bunker_msgs",
+   "type": "number",
+   "files": [
+    "bunker_msgs/msg/BunkerStatus.msg",
+    "bunker_msgs/msg/BunkerActuatorState.msg"
+   ],
+   "question": "For how many motors does one BunkerStatus message have room?"
+  },
+  {
+   "id": "motor_current.encoding",
+   "package": "bunker_msgs",
+   "type": "text",
+   "files": [
+    "bunker_msgs/msg/BunkerStatus.msg",
+    "bunker_msgs/msg/BunkerActuatorState.msg"
+   ],
+   "question": "In which unit does the message give the current of a motor, such as A or mA?"
+  }
+ ]
+}

@@ -59,6 +59,7 @@ class Reply:
     thinking_tokens: int = 0  # written before the first word of the answer; they count against max_tokens
     delay_s: float = 0.0  # before the first word
     breaks_off: bool = False  # the stream closes in the middle
+    sources: bool = False  # the stream begins with a list of sources and no choices, as Open WebUI can do
     status: int = 200
     error: str = ""
     retry_after_s: float | None = None
@@ -87,6 +88,8 @@ def fitting(schema: dict, root: dict | None = None) -> Any:
     if "const" in schema or "enum" in schema:
         return schema["const"] if "const" in schema else schema["enum"][0]
     kind = schema.get("type", "object")
+    if isinstance(kind, list):
+        kind = "null" if "null" in kind else kind[0]
     if kind == "object":
         fields = schema.get("properties", {})
         return {name: fitting(fields.get(name, {}), root) for name in schema.get("required", [])}
@@ -242,7 +245,9 @@ class _Handler(BaseHTTPRequestHandler):
     def _decide(self, body: dict, reply: Reply, cached: bool) -> None:
         if len(body.get("images", [])) > MAX_PICTURES:
             return self._error(500, "Too many images")
-        self._json({"model": body["model"], "answers": {name: {"type": "noul", "noul": reply.score}
+        # The campus page shows a shortened answer without "usage". The form of the counts is the one Pydantic AI asks for.
+        counts = {"input_tokens": _tokens_in(body), "output_tokens": 0}
+        self._json({"model": body["model"], "usage": counts, "answers": {name: {"type": "noul", "noul": reply.score}
                                                         for name in body["questions"]}})
 
     def _chat(self, body: dict, reply: Reply, cached: bool) -> None:
@@ -267,7 +272,8 @@ class _Handler(BaseHTTPRequestHandler):
             choice = {"index": 0, "delta": delta, "finish_reason": finish}
             return _event(head | {"object": "chat.completion.chunk", "choices": [choice]} | more)
 
-        pieces = [chunk({"role": "assistant", "content": ""})]
+        pieces = [_event({"sources": []})] if reply.sources else []
+        pieces.append(chunk({"role": "assistant", "content": ""}))
         if reply.thinking:
             pieces.append(chunk({"reasoning_content": reply.thinking}))
         pieces += [chunk({"content": part}) for part in _parts(text)]
@@ -361,8 +367,8 @@ def _tokens_in(body: dict) -> int:
             for part in value.values() if isinstance(value, dict) else value:
                 yield from texts(part)
 
-    letters = sum(texts([body.get("system"), body.get("messages"), body.get("tools")]))
-    return letters // CHARS_PER_TOKEN + pictures * PICTURE_TOKENS
+    letters = sum(texts([body.get(name) for name in ("system", "messages", "tools", "state", "questions")]))
+    return letters // CHARS_PER_TOKEN + (pictures + len(body.get("images", []))) * PICTURE_TOKENS
 
 
 def _parts(text: str, size: int = 12) -> list[str]:
