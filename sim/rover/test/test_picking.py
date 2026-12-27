@@ -54,6 +54,15 @@ def pause(rover, time_s):
     rover.wait(lambda: rover.now_s() > end_s, time_s + 5)
 
 
+@pytest.fixture(autouse=True)
+def empty_jaws(rover, truth):
+    """After a pick that failed the jaws may still hold the box, and the next test would drag it along."""
+    rover.open_jaws()
+    rover.show_box_in_jaws()  # MoveIt refuses to forget a box that it does not know
+    rover.forget_box()
+    pause(rover, 0.5)
+
+
 @pytest.mark.parametrize("box", random_places(5), ids=lambda b: f"x{b.x_m:.3f}_y{b.y_m:.3f}_yaw{math.degrees(b.yaw_rad):.0f}")
 def test_box_ends_on_the_deck(rover, truth, box):
     set_box(box)
