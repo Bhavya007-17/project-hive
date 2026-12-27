@@ -20,5 +20,10 @@ setup(
     maintainer_email="noreply@github.com",
     description="Practice for the rover in Gazebo",
     license="Apache-2.0",
-    entry_points={"console_scripts": []},
+    entry_points={
+        "console_scripts": [
+            "grip_helper = hive_sim_rover.grip_helper:main",
+            "pick_box = hive_sim_rover.pick_box:main",
+        ]
+    },
 )

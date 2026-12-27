@@ -5,3 +5,7 @@
 - {ros_topic_name: /rover_01/unilidar/cloud, gz_topic_name: /rover_01/unilidar/points, ros_type_name: sensor_msgs/msg/PointCloud2, gz_type_name: gz.msgs.PointCloudPacked, direction: GZ_TO_ROS}
 - {ros_topic_name: /rover_01/wrist/color, gz_topic_name: /rover_01/wrist/color, ros_type_name: sensor_msgs/msg/Image, gz_type_name: gz.msgs.Image, direction: GZ_TO_ROS}
 - {ros_topic_name: /rover_01/wrist/camera_info, gz_topic_name: /rover_01/wrist/camera_info, ros_type_name: sensor_msgs/msg/CameraInfo, gz_type_name: gz.msgs.CameraInfo, direction: GZ_TO_ROS}
+# the grip helper's orders to the joint that holds the box, and what became of them
+- {ros_topic_name: /rover_01/grip/attach, gz_topic_name: /rover_01/grip/attach, ros_type_name: std_msgs/msg/Empty, gz_type_name: gz.msgs.Empty, direction: ROS_TO_GZ}
+- {ros_topic_name: /rover_01/grip/detach, gz_topic_name: /rover_01/grip/detach, ros_type_name: std_msgs/msg/Empty, gz_type_name: gz.msgs.Empty, direction: ROS_TO_GZ}
+- {ros_topic_name: /rover_01/grip/state, gz_topic_name: /rover_01/grip/state, ros_type_name: std_msgs/msg/String, gz_type_name: gz.msgs.StringMsg, direction: GZ_TO_ROS}
