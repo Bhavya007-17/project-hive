@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>rover_description</name>
+  <version>0.1.0</version>
+  <description>One model of the rover (base, arm, gripper, sensors) for the real robot and the simulation.</description>
+  <maintainer email="noreply@github.com">CRO Labs</maintainer>
+  <license>Apache-2.0</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <exec_depend>xacro</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>gz_ros2_control</exec_depend>
+  <test_depend>ament_cmake_pytest</test_depend>
+  <test_depend>liburdfdom-tools</test_depend>
+  <test_depend>python3-numpy</test_depend>
+  <test_depend>urdfdom_py</test_depend>
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>
