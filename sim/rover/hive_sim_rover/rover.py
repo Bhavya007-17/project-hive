@@ -26,6 +26,7 @@ class Rover(Node):
     def __init__(self, node_name="rover_script", *, sim):
         """sim: True for the simulator's clock from /clock, False on the real rover."""
         super().__init__(node_name, namespace=NAME, parameter_overrides=[Parameter("use_sim_time", value=sim)])
+        self.sim = sim
         self.clock_stood_s = 0.0
         self.position, self.velocity, self.effort = {}, {}, {}
         self.joints_at_s = None
@@ -43,7 +44,12 @@ class Rover(Node):
         self.joints_at_s = Time.from_msg(message.header.stamp).nanoseconds / 1e9
 
     def now_s(self):
+        """The time of stamps in messages. On the real rover it jumps when the computer corrects its wall clock."""
         return self.get_clock().now().nanoseconds / 1e9
+
+    def timer_s(self):
+        """Only for lengths of time. It never jumps on the real rover, and in the simulator it follows /clock."""
+        return self.now_s() if self.sim else time.monotonic()
 
     def let_messages_in(self, longest_s):
         """Raises when the clock stands still, because then no limit on that clock would ever be over."""
@@ -54,11 +60,11 @@ class Rover(Node):
             raise RuntimeError(f"/clock did not move for {CLOCK_STANDS_S:.0f} s. Does the simulator run?")
 
     def wait(self, done, limit_s):
-        """Lets messages in until done() is true. False when the limit on the robot's clock is over."""
+        """Lets messages in until done() is true. False when the limit is over."""
         self.wait_for_clock()
-        end_s = self.now_s() + limit_s
+        end_s = self.timer_s() + limit_s
         while not done():
-            if self.now_s() > end_s:
+            if self.timer_s() > end_s:
                 return False
             self.let_messages_in(0.1)
         return True
@@ -75,21 +81,21 @@ class Rover(Node):
         """The same until done() is true or the time is over."""
         self.wait_for_clock()
         sent = self.get_clock().now()
-        end_s = self.now_s() + limit_s
-        while self.now_s() < end_s and not done():
+        end_s = self.timer_s() + limit_s
+        while self.timer_s() < end_s and not done():
             sent = self.send(forward_mps, turn_radps)
         return sent.nanoseconds / 1e9
 
     def send(self, forward_mps, turn_radps):
         """One command, and then messages until the next one is due. Returns the time of the command."""
-        sent = self.get_clock().now()
+        sent, next_s = self.get_clock().now(), self.timer_s() + COMMAND_PERIOD_S
         command = TwistStamped()
         command.header.stamp = sent.to_msg()
         command.header.frame_id = f"{NAME}/base_link"
         command.twist.linear.x = float(forward_mps)
         command.twist.angular.z = float(turn_radps)
         self.commands.publish(command)
-        while self.get_clock().now() < sent + Duration(seconds=COMMAND_PERIOD_S):
+        while self.timer_s() < next_s:
             self.let_messages_in(0.01)
         return sent
 

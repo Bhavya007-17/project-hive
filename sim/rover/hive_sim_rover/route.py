@@ -106,14 +106,14 @@ class Driver(Rover):
         if not self.wait(lambda: self.pose, 10):
             raise RuntimeError("odometry/filtered is silent")
         for step in way:
-            moved, moved_at_s = self.pose, self.now_s()
+            moved, moved_at_s = self.pose, self.timer_s()
             while command := step(self.pose):
                 if self.now_s() - self.pose_at_s > OLD_POSE_S:
                     self.stop()
                     raise RuntimeError(f"odometry/filtered is silent for more than {OLD_POSE_S} s")
                 if math.dist(self.pose[:2], moved[:2]) > 0.01 or abs(difference(self.pose[2], moved[2])) > 0.01:
-                    moved, moved_at_s = self.pose, self.now_s()
-                elif self.now_s() - moved_at_s > HELD_S:
+                    moved, moved_at_s = self.pose, self.timer_s()
+                elif self.timer_s() - moved_at_s > HELD_S:
                     self.stop()
                     x, y, _ = self.pose
                     raise RuntimeError(f"the rover does not move at ({x:.2f}, {y:.2f}). Does the obstacle stop hold it?")

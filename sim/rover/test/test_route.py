@@ -7,7 +7,7 @@ import pytest
 import yaml
 from ament_index_python.packages import get_package_share_directory
 from hive_sim_arena.rooms import BOX_SIZE_M, ROVER_HANDOFF, ROVER_START, make_room
-from hive_sim_rover.route import BEFORE_BOX_M, HELD_S, OLD_POSE_S, Driver, difference, in_room, line, way_to_box, way_to_handoff
+from hive_sim_rover.route import BEFORE_BOX_M, HELD_S, OLD_POSE_S, Driver, difference, in_room, line, turn_to, way_to_box, way_to_handoff
 
 STEP_S = 0.05
 
@@ -85,13 +85,17 @@ def test_odometry_begins_at_the_start_place():
 
 
 class Pretend:
-    """Takes the place of the ROS part of Driver. It moves as told until it is held or its filter goes silent."""
+    """Takes the place of the ROS part of Driver. It moves as told until it is held or its filter goes silent.
+    Its wall clock can jump once by 5 s."""
 
-    def __init__(self, held_at_s=math.inf, silent_at_s=math.inf):
-        self.held_at_s, self.silent_at_s = held_at_s, silent_at_s
+    def __init__(self, held_at_s=math.inf, silent_at_s=math.inf, jump_at_s=math.inf):
+        self.held_at_s, self.silent_at_s, self.jump_at_s = held_at_s, silent_at_s, jump_at_s
         self.pose, self.pose_at_s, self.time_s, self.stops = (0.0, 0.0, 0.0), 0.0, 0.0, 0
 
     def now_s(self):
+        return self.time_s + (5 if self.time_s >= self.jump_at_s else 0)
+
+    def timer_s(self):
         return self.time_s
 
     def wait(self, ready, seconds):
@@ -102,7 +106,7 @@ class Pretend:
         assert self.time_s < 60, "follow does not end"
         if self.time_s >= self.silent_at_s:
             return
-        self.pose_at_s = self.time_s
+        self.pose_at_s = self.now_s()
         if self.time_s < self.held_at_s:
             x, y, yaw = self.pose
             self.pose = x + forward * STEP_S * math.cos(yaw), y + forward * STEP_S * math.sin(yaw), yaw + turn * STEP_S
@@ -132,6 +136,13 @@ def test_follow_stops_and_says_so_when_the_filter_goes_silent():
         Driver.follow(rover, line((0, 0), (3, 0)))
     assert rover.stops == 2
     assert rover.time_s == pytest.approx(2.0 + OLD_POSE_S, abs=0.1)
+
+
+def test_follow_does_not_take_a_corrected_wall_clock_for_a_held_rover():
+    rover = Pretend(jump_at_s=0.1)
+    Driver.follow(rover, [turn_to(0.1)])
+    assert rover.time_s > 0.1
+    assert rover.pose[2] == pytest.approx(0.1, abs=0.02)
 
 
 def test_follow_does_not_start_without_a_pose():
