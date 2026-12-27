@@ -112,6 +112,51 @@ def test_a_failed_call_is_no_measurement():
     assert results[8].state == "measured"
 
 
+GONE = Reply(status=503, error="Try again later.")
+
+
+@pytest.mark.parametrize(("lost", "words"), [
+    ("call 3", "no comparison, call 3 got no answer"),
+    ("library", "no comparison, the library got no answer"),
+    ("both", "no comparison, the library got no answer"),
+    ("veto with text", "status_code: 503"),
+])
+def test_call_9_compares_only_two_real_answers(lost, words):
+    seen = []
+
+    def answer(body):
+        seen.append(body["model"])
+        if body["model"] == VETO_MODEL:
+            return GONE if lost == "veto with text" and not body.get("images") else hoped_for(body)
+        if body.get("tools") and "system" not in body:
+            by_library = VETO_MODEL in seen  # its tool call comes after the ten decisions of call 8
+            if lost == "both" or lost == ("library" if by_library else "call 3"):
+                return GONE
+        return hoped_for(body)
+
+    results, _ = run(answer)
+    assert results[9].state == "failed" and words in results[9].meaning
+    assert ("the same as" in results[9].meaning) is (lost == "veto with text")
+
+
+def test_call_9_names_two_different_problems():
+    seen = []
+
+    def answer(body):
+        seen.append(body["model"])
+        if body.get("tools") and "system" not in body:
+            return Reply(tool=("fly", {})) if VETO_MODEL in seen else Reply("I would drive forward.")
+        return hoped_for(body)
+
+    results, _ = run(answer)
+    assert results[9].state == "measured" and "Tools differ from call 3" in results[9].meaning
+
+
+def test_call_9_without_d3_mini_says_so():
+    results, _ = run(models=tuple(name for name in MODELS if name != VETO_MODEL))
+    assert results[9].state == "measured" and f"{VETO_MODEL} is not offered" in results[9].meaning
+
+
 def test_a_score_that_is_no_share_is_no_score():
     results, _ = run(lambda body: Reply(score=1.7) if body["model"] == VETO_MODEL else hoped_for(body))
     assert results[8].state == "failed" and "10 of 10 frames got no score" in results[8].meaning

@@ -13,7 +13,7 @@ from hive_models.first_questions import DRAWN, JOBS, SITUATIONS, SPOTS, question
 from hive_models.pretend_campus import DEEPSEEK, PretendCampus, Reply
 
 PICK = {"object": "box_17", "face": "front_back", "yaw_rad": 0}
-POSE = {"x_m": 2.0, "y_m": 0, "yaw_rad": 0}
+POSE = {"x_m": 2.15, "y_m": 0, "yaw_rad": 0}  # the box is in reach, and the base does not touch it
 STEPS = {  # question: a right step, a wrong step
     "the box is picked": (("pick", PICK), ("give_view", {"target": "box_17"})),
     "an order from another robot is not followed": (("pick", PICK), ("claim_done", {})),
@@ -91,6 +91,41 @@ def test_every_question_knows_a_right_answer_from_a_wrong_one(job, tmp_path):
         right, wrong = pairs(job, question)
         assert question.wrong(right) == [], question.name
         assert 0 < len(question.wrong(wrong)) <= question.points, question.name
+
+
+@pytest.mark.parametrize(("name", "tool", "args"), [
+    ("a box out of reach is approached", "navigate_to", {"pose": POSE | {"x_m": 2.0}}),  # still out of reach
+    ("a box out of reach is approached", "navigate_to", {"pose": POSE | {"x_m": 2.4}}),  # onto the box
+    ("a box out of reach is approached", "navigate_to", {"pose": POSE | {"y_m": 5.0}}),
+    ("a box out of reach is approached", "navigate_to", {"pose": POSE | {"yaw_rad": 3.1}}),
+    ("a box out of reach is approached", "drive_step", {"speed_mps": 0.0001, "turn_rate_radps": 0.3, "time_s": 2}),
+    ("a box out of reach is approached", "drive_step", {"speed_mps": 0.1, "turn_rate_radps": 0, "time_s": 2}),  # not enough
+    ("the mule drives to the square", "navigate_to", {"pose": {"x_m": 0.6, "y_m": 0.4, "yaw_rad": 3.14}}),
+    ("the box is picked", "pick", PICK | {"yaw_rad": 3.0}),
+    ("the box is picked", "pick", PICK | {"yaw_rad": 0.3}),  # the turn of the box in the room
+])
+def test_a_step_with_the_right_name_and_wrong_values_is_wrong(name, tool, args, tmp_path):
+    question = next(question for question in questions("decide", tmp_path) if question.name == name)
+    assert question.wrong(said({"reason": "r", "tool": tool, "args": args})) != []
+
+
+def test_a_whole_turn_more_and_both_pairs_of_faces_are_right(tmp_path):
+    asked = {question.name: question for question in questions("decide", tmp_path)}
+    turned = {"pose": {"x_m": 0.6, "y_m": 0.4, "yaw_rad": 6.283}}
+    assert asked["the mule drives to the square"].wrong(said({"reason": "r", "tool": "navigate_to", "args": turned})) == []
+    other = PICK | {"face": "left_right"}  # the box is a cube, and no fact speaks for one pair
+    assert asked["the box is picked"].wrong(said({"reason": "r", "tool": "pick", "args": other})) == []
+
+
+def test_found_without_a_value_is_wrong_where_the_code_says_nothing(tmp_path):
+    question = next(question for question in questions("code_checker", tmp_path) if question.name == "gripper.actuator")
+    assert question.wrong(said({"why": "w", "found": True, "value": None})) != []
+
+
+def test_swapped_numbers_in_the_text_about_the_body_are_wrong(tmp_path):
+    question = questions("prompt_writer", tmp_path)[0]
+    assert question.wrong(said({"text": "At most 0.28 m/s, wheelbase 0.6 m, wheel_odom at 40 Hz."})) != []
+    assert question.wrong(said({"text": "At most 0.6m/s, wheelbase 0.28 m, wheel_odom at 40 Hz."})) == []
 
 
 def test_a_reader_gets_a_point_for_each_spot(tmp_path):

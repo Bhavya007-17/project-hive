@@ -216,10 +216,12 @@ def test_two_runs_are_compared_spot_by_spot(spots, code, tmp_path):
     second, _ = run(spots, code, tmp_path / "2", models({"arm.joint": NOT_FOUND}, {"Which topic?": "scan"}))
     assert compare(first, first)["different"] == []
     both = compare(first, second)
-    assert both["same"] == ["base.speed_limit", "odom.stream_rate"]
+    assert both["same_facts"] == ["odom.stream_rate"] and both["open_in_both"] == ["base.speed_limit"]
     assert both["different"] == [
         {"id": "arm.joint", "first": ["fact", 4], "second": ["not_settled", "The reader did not find it in the code."]},
         {"id": "odom.topic", "first": ["fact", "odom"], "second": ["for_a_person", "odom"]}]
+    third, _ = run(spots, code, tmp_path / "3", models(second={"Which topic?": "map"}))
+    assert compare(second, third)["open_in_both"] == ["base.speed_limit", "odom.topic"]  # for a person in both
     other = copy.deepcopy(first)
     other["facts"][0]["value"] = 5
     assert [row["id"] for row in compare(first, other)["different"]] == ["arm.joint"]
@@ -308,12 +310,24 @@ def test_the_script_runs_twice_compares_and_drafts(repository, tmp_path, monkeyp
         assert start(repository, tmp_path, monkeypatch, campus) == 0
     assert asked == 2 * (2 + 3) + 1 and len(campus.calls) == asked  # the second start asks nothing again
     result = json.loads((tmp_path / "place/result.json").read_text("utf-8"))
-    assert len(result["same"]) == 4 and result["different"] == [] and "50 Hz" in result["body_prompt"]["text"]
+    assert result["same_facts"] == ["arm.joint", "odom.stream_rate", "odom.topic"]
+    assert result["open_in_both"] == ["base.speed_limit"] and result["different"] == []
+    assert "50 Hz" in result["body_prompt"]["text"]
     calls = (tmp_path / "place/run-1/calls.jsonl").read_text("utf-8").splitlines()
     assert len(calls) == 5
     for line in calls:
         pages.check(json.loads(line))
-    assert "odom.stream_rate = 50 Hz" in capsys.readouterr().out
+    said = capsys.readouterr().out
+    assert "odom.stream_rate = 50 Hz" in said and "Same facts in both runs: 3. Open in both: 1. Different: 0." in said
+
+
+def test_two_runs_without_a_fact_are_no_success(repository, tmp_path, monkeypatch, capsys):
+    with PretendCampus(lambda body: Reply("no JSON")) as campus:
+        assert start(repository, tmp_path, monkeypatch, campus) == 1
+    said = capsys.readouterr().out
+    assert "Same facts in both runs: 0. Open in both: 4. Different: 0." in said
+    assert "failed: No fact came out the same in both runs." in said
+    assert (tmp_path / "place/result.json").is_file()  # what the models said can still be read
 
 
 @pytest.mark.parametrize(("key", "refuse", "words"), [
