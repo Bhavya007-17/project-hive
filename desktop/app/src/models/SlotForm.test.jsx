@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { checkPage } from "../../dev/pages.mjs";
 import { setName } from "../api/session.js";
 import { example } from "../testing/fixtures.js";
+import { CAMPUS_URL } from "./modelsModel.js";
 import { SlotForm } from "./SlotForm.jsx";
 
 const decide = example("executive", "model_slot--decide");
@@ -59,7 +60,7 @@ it("names the robot when the setting is for one robot", async () => {
 });
 
 it("cannot be sent before the needed fields are filled, and says which one is missing", () => {
-  open({ slot: undefined });
+  open({ job: "done_judge", slot: undefined });
   expect(save().disabled).toBe(true);
   expect(screen.getByText("Type the exact name of the model.")).toBeTruthy();
   type("Model", "m1");
@@ -118,4 +119,20 @@ it.each([
   expect(alert.textContent).toContain(refusal);
   expect(field("Model").value).toBe("d3-mini");
   expect(onSaved).not.toHaveBeenCalled();
+});
+
+it("starts a new choice at the campus service, and fills in a candidate with one click", () => {
+  open({ slot: undefined });
+  expect(field("Address of the service").value).toBe(CAMPUS_URL);
+  expect(field("Where it runs").value).toBe("campus");
+  fireEvent.click(screen.getByRole("button", { name: "DeepSeek-V4.1-Flash" }));
+  expect(field("Model").value).toBe("DeepSeek-V4.1-Flash");
+  expect(save().disabled).toBe(false);
+});
+
+it("leaves the address open for a candidate that has none", () => {
+  open({ job: "done_judge", slot: undefined });
+  fireEvent.click(screen.getByRole("button", { name: "GPT-6 Sol" }));
+  expect(field("Address of the service").value).toBe("");
+  expect(field("Where it runs").value).toBe("cloud");
 });

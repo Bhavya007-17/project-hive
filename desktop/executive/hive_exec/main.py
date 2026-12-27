@@ -42,7 +42,6 @@ WATCHDOG_S = 3.0  # the unit's WatchdogSec is 10 s, so two calls may be late
 STEP_LATE_S = 5.0  # a tick comes every rules.TICK_S, and a call to a silent program ends after 1 s; chosen, a guess
 READY_LOOK_S = 0.2  # how often the start looks whether the engine is ready; chosen
 CLOSE_S = 2  # how long a stop waits for open event streams, which never end by themselves; chosen
-ARC_URL = "https://llm-api.arc.vt.edu/api/v1"  # contracts/executive/examples/model_slot--decide.json
 WRITE_MARGINS = 'python -m hive_exec.main --write-margins "<name>"'
 NOT_SET = "not set"  # contracts/executive/lists.json, list margin: a start value is a number, a range or these words
 
@@ -142,6 +141,7 @@ def server_config(app: FastAPI, port: int) -> uvicorn.Config:
 
 def build(settings: Settings) -> FastAPI:
     """Puts the real parts together. The imports stand here so that the checks and --write-margins work without ROS 2."""
+    from hive_common.model_services import CAMPUS_URL
     from hive_common.model_slots import Keys, SlotReader
     from hive_common.models import ModelClient
 
@@ -155,7 +155,7 @@ def build(settings: Settings) -> FastAPI:
 
     try:
         # The name of a file in the credentials folder is the name in LoadCredential= of the unit.
-        keys = Keys.load(settings.credentials_dir, {"arc": ARC_URL, "hokieai": settings.hokieai_url})
+        keys = Keys.load(settings.credentials_dir, {"arc": CAMPUS_URL, "hokieai": settings.hokieai_url})
     except (OSError, ValueError) as error:
         raise NotStarted(f"A key file cannot be used: {error}") from error
     clock = RealClock()

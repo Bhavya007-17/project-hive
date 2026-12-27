@@ -1,4 +1,5 @@
 // Tests the rules of the Models page against the lists and the page hive.model_slot/v1.
+import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 import { checkPage } from "../../dev/pages.mjs";
 import { values } from "../api/words.js";
@@ -117,4 +118,26 @@ it("writes days and start values as text", () => {
   expect(model.startText([2, 3])).toBe("2 to 3");
   expect(model.startText(0)).toBe("0");
   expect(model.startText(undefined)).toBe("not reported");
+});
+
+describe("candidates", () => {
+  it("uses the campus address that the Python programs use", () => {
+    const python = fs.readFileSync(new URL("../../../common/hive_common/model_services.py", import.meta.url), "utf8");
+    expect(python).toContain(`CAMPUS_URL = "${model.CAMPUS_URL}"`);
+  });
+
+  it("names only jobs of the list, and lists campus models first", () => {
+    for (const job of JOBS) {
+      const found = model.candidatesFor(job);
+      const campus = found.map((c) => c.address === model.CAMPUS_URL);
+      expect(campus).toEqual([...campus].sort((a, b) => b - a));
+      for (const candidate of found) expect(candidate.job).toBe(job);
+    }
+    expect(JOBS.flatMap(model.candidatesFor).length).toBeGreaterThan(0);
+  });
+
+  it("leaves a new choice without candidates empty", () => {
+    expect(formFrom("cloud_perception")).toMatchObject({ endpoint: "", runs_on: "" });
+    expect(formFrom("done_judge")).toMatchObject({ endpoint: "", runs_on: "" });
+  });
 });
