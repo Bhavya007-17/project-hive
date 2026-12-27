@@ -629,6 +629,7 @@ source = { editable = "desktop/models" }
 dependencies = [
     { name = "hive-common" },
     { name = "httpx" },
+    { name = "jsonschema" },
     { name = "pydantic-ai-slim", extra = ["openai"] },
 ]
 
@@ -636,6 +637,7 @@ dependencies = [
 requires-dist = [
     { name = "hive-common", editable = "desktop/common" },
     { name = "httpx", specifier = "==0.29.0" },
+    { name = "jsonschema", specifier = "==4.26.0" },
     { name = "pydantic-ai-slim", extras = ["openai"], specifier = "==2.84.0" },
 ]
 
