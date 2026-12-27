@@ -78,7 +78,7 @@ Bhavya is doing this one. The same page with check boxes is on the website: http
 | Room | walls within about 4 m of the search area, home square 2.0 m on each side |
 | Landing pad | 1.0 × 1.0 m, strong blue, white ring and H with 80 mm strokes, center at least 1.5 m from the home square |
 | Package names | `hive_sim_arena` with the mule in it, `hive_sim_rover`, `hive_sim_drone` |
-| Wheel controller | 100 Hz, stops 0.5 s after the last command |
+| Wheel controller | 100 Hz, starts braking 0.5 s after the last command, 0.6 s at most |
 | Mule sizes | wheel radius 96.5 mm, wheels 571.5 mm apart left to right and 355.6 mm front to rear, deck at 217.9 mm |
 | Mule speed | 0.4 m/s and 1.0 rad/s. Speeds up with 0.5 m/s² and 1.5 rad/s², brakes with 1.0 m/s² and 1.5 rad/s² (our guess) |
 | Mule turning factor | start with 1.34 like the ROSbot, we measure the real one later |
@@ -108,7 +108,7 @@ Bhavya is doing this one. The same page with check boxes is on the website: http
 - One command starts the arena and all three robots, also on a second laptop, with a window and without one
 - `tools/test-ros.sh` ends with `0 errors, 0 failures`, and 200 rooms keep all distances with no boxes in a line
 - Red and gray boxes look equally bright to a gray camera, and all topics match the list in name, type and rate
-- Wheels stand still 0.5 s after the last command, the arm holds, and 5 picks out of 5 end on the deck
+- Wheels stand still 1.0 s after the last command (1.3 s in a turn), the arm holds, 5 of 5 picks end on the deck
 - The drone hovers 20 s within 0.2 m of 2.25 m, sees the pad in its down camera and lands on it 5 times out of 5
 
 ## Working with the others
