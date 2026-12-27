@@ -1,6 +1,6 @@
 // The software in three steps: all areas on one screen, then the flowchart of one area, then one block.
 import { h, s, rich, link, mark, legend, day, listed } from '../dom.js'
-import { load, count } from '../data.js'
+import { load, count, namesOf } from '../data.js'
 import { note } from '../notes.js'
 import { route } from '../route.js'
 
@@ -14,6 +14,9 @@ export function nowText(hive, today = new Date()) {
 /** One small square for each block, so that a whole area is seen at a glance. */
 const squares = (blocks) => h('span', { class: 'squares', 'aria-hidden': 'true' }, blocks.map((b) => h('i', { class: b.state, title: b.title })))
 
+/** Who works on it. A name never breaks inside. */
+const people = (blocks) => { const names = namesOf(blocks); return names.length > 0 && h('strong', null, names.map((name) => name.replaceAll(' ', '\u00a0')).join(', ')) }
+
 const states = (blocks) => count(blocks.map((b) => b.state))
 const BODIES = ['drone', 'rover', 'mule', 'twin']                    // the bottom row of the overview
 const FLOW = ['main', 'yes', 'no', 'loop', 'stop']                   // arrows of the flow; the others only carry data
@@ -21,7 +24,7 @@ const FLOW = ['main', 'yes', 'no', 'loop', 'stop']                   // arrows o
 /** All areas with the arrows between them. The arrows follow the boxes when the window changes. */
 function whole(hive, own) {
   const cells = new Map([['you', h('p', { class: 'you' }, 'You type one goal')], ...hive.chart.areas.map((a) => [a.id,
-    h('a', { class: 'area', style: BODIES.includes(a.id) ? null : `grid-area:${a.id}`, href: `#software/${a.id}` }, h('h2', null, a.title), h('p', null, a.what), own.get(a.id).some((b) => b.now) && h('strong', null, 'Working on it now'), squares(own.get(a.id)))])])
+    h('a', { class: 'area', style: BODIES.includes(a.id) ? null : `grid-area:${a.id}`, href: `#software/${a.id}` }, h('h2', null, a.title), h('p', null, a.what), own.get(a.id).some((b) => b.now) && h('strong', null, 'Working on it now'), squares(own.get(a.id)), people(own.get(a.id)))])])
   const lines = s('svg', { class: 'roads', 'aria-hidden': 'true' })
   const grid = h('div', { class: 'system' }, lines, [...cells].filter(([id]) => !BODIES.includes(id)).map(([, cell]) => cell), h('div', { class: 'bodies' }, BODIES.map((id) => cells.get(id))))
   const draw = () => {
@@ -81,7 +84,7 @@ async function oneArea(hive, area) {
   const data = await load(`software/${area.id}.json`), all = hive.chart.areas, next = all[(all.indexOf(area) + 1) % all.length]
   const flows = new Set(data.arrows.filter((a) => FLOW.includes(a.kind)).map((a) => `${a.from} ${a.to}`)), boxes = new Map()
   const stage = ([title, names]) => h('section', null, h('h2', null, title), h('ul', null, names.map((name, i) => {
-    const b = hive.blocks.get(`${area.id}.${name}`), a = h('a', { class: `box ${b.state} ${b.kind}`, href: `#software/${b.id}` }, b.title)
+    const b = hive.blocks.get(`${area.id}.${name}`), a = h('a', { class: `box ${b.state} ${b.kind}`, href: `#software/${b.id}` }, b.title, people([b]))
     boxes.set(b.id, a)
     return h('li', { class: flows.has(`${b.id} ${area.id}.${names[i + 1]}`) && 'next' }, a)
   })))

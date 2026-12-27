@@ -90,6 +90,9 @@ export async function loadAll() {
   return connect({ project, tasks, robots, buy, chart, done, status })
 }
 
+/** Who works on some blocks, each name once. */
+export const namesOf = (blocks) => [...new Set(blocks.flatMap((b) => b.owners.map((t) => t.who)).filter(Boolean))]
+
 /** Where a link leads: a page of this site ("#drone"), another site, or a file or folder in the repository. A file can have a heading after "#". */
 export const address = (to, repository) => (/^(#|https?:)/.test(to) ? to : `${repository}/${/\.[a-z0-9]+(#|$)/i.test(to) ? 'blob' : 'tree'}/main/${to}`)
 

@@ -2,7 +2,7 @@
 // The website job runs it at every publish, so names and colors are always the newest.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { connect, count } from '../js/data.js'
+import { connect, count, namesOf } from '../js/data.js'
 import { route } from '../js/route.js'
 
 const SITE = new URL('../', import.meta.url)
@@ -32,14 +32,8 @@ function lines(text, size, room) {
 /** The folder a task writes its code in: "desktop/perception/map" counts as "desktop/perception". */
 const folderOf = (task) => task.facts.find(([name]) => name === 'Code')?.[1].match(/\]\(([\w-]+(\/[\w-]+)?)/)?.[1]
 
-/** The folders and the people of an area. A task that touches two areas brings its folder only to the first. */
-export function placeOf(area, tasks) {
-  const areaOf = (block) => block.split('.')[0], own = tasks.filter((t) => t.blocks.some((b) => areaOf(b) === area.id))
-  return {
-    folders: [...new Set([area.folder, ...own.filter((t) => areaOf(t.blocks[0]) === area.id).map(folderOf)].filter(Boolean))],
-    names: [...new Set(own.map((t) => t.who).filter(Boolean))]
-  }
-}
+/** The folders of an area. A task that touches two areas brings its folder only to the first. */
+export const foldersOf = (area, tasks) => [...new Set([area.folder, ...tasks.filter((t) => t.blocks[0]?.split('.')[0] === area.id).map(folderOf)].filter(Boolean))]
 
 /** What stands in one box, from top to bottom: [kind, text or state, x, y]. */
 function fill(area, blocks, tasks, wide) {
@@ -49,8 +43,7 @@ function fill(area, blocks, tasks, wide) {
   y += 10
   blocks.forEach((b, i) => out.push([b.state, '', (i % across) * STEP, y + Math.floor(i / across) * STEP]))
   y += Math.ceil(blocks.length / across) * STEP
-  const { folders, names } = placeOf(area, tasks)
-  for (const [kind, list] of [['folder', folders], ['who', names]]) if (list.length) for (const line of lines(list.map((x) => x.replaceAll(' ', '\u00a0')).join(', '), 13, room)) out.push([kind, line, 0, y += LINE])
+  for (const [kind, list] of [['folder', foldersOf(area, tasks)], ['who', namesOf(blocks)]]) if (list.length) for (const line of lines(list.map((x) => x.replaceAll(' ', '\u00a0')).join(', '), 13, room)) out.push([kind, line, 0, y += LINE])
   return { out, high: y + 5 + 2 * PAD }
 }
 

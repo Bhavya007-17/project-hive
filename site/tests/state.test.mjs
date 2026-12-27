@@ -1,7 +1,7 @@
 // The colors of the site: green is done, orange is assigned, red is left.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { address, anchor, connect, count, pieces, sectionOf, stateOf, taskState, voice } from '../js/data.js'
+import { address, anchor, connect, count, namesOf, pieces, sectionOf, stateOf, taskState, voice } from '../js/data.js'
 import { statusOf, updatesOf } from '../tools/read-issues.mjs'
 
 const task = (id, more = {}) => ({ id, who: 'Anna', jobs: [], blocks: [], ...more })
@@ -39,6 +39,12 @@ test('jobs and blocks take their state from their tasks, and finished blocks are
   assert.deepEqual(states(hive.jobs), ['done', 'left', 'left'])
   assert.deepEqual(states(hive.blocks), ['done', 'assigned', 'done', 'left', 'assigned'])
   assert.deepEqual(count(states(hive.blocks)), { done: 2, assigned: 2, left: 1 })
+})
+
+test('a person stands once on the flowchart, and nobody stands where nobody works', () => {
+  const hive = small()
+  assert.deepEqual(namesOf([...hive.blocks.values()]), [...new Set(hive.tasks.map((t) => t.who))])
+  assert.deepEqual(namesOf([hive.blocks.get('pages.schemas')]), [])
 })
 
 test('a block of an area in work says so until it is done, and a block with a task never does', () => {

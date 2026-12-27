@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { connect, count } from '../js/data.js'
-import { picture, placeOf } from '../tools/flowchart.mjs'
+import { foldersOf, picture } from '../tools/flowchart.mjs'
 
 const read = (name) => JSON.parse(readFileSync(new URL(`../data/${name}`, import.meta.url), 'utf8'))
 const hive = (issues = {}, tasks = read('tasks.json')) => connect({ project: read('project.json'), tasks, robots: [], chart: read('software/chart.json'), done: read('software/done.json'), status: { issues } })
@@ -17,11 +17,10 @@ test('the picture has a box for every area and the same squares as the website',
   assert.equal(times(picture(before), 'class="area" '), before.chart.areas.length)
 })
 
-test('a task brings its person to every area it touches, and its folder only to the first', () => {
-  const task = { who: 'Adam E.', blocks: ['network.gateway', 'safety.caps'], facts: [['Code', '[desktop/gateway/ground](desktop/gateway/ground)']] }
-  assert.deepEqual(placeOf({ id: 'network', folder: 'desktop/network' }, [task]), { folders: ['desktop/network', 'desktop/gateway'], names: ['Adam E.'] })
-  assert.deepEqual(placeOf({ id: 'safety', folder: 'robots' }, [task]), { folders: ['robots'], names: ['Adam E.'] })
-  assert.deepEqual(placeOf({ id: 'mule', folder: 'robots/mule' }, [task]), { folders: ['robots/mule'], names: [] })
+test('a task that touches two areas brings its folder only to the first', () => {
+  const task = { blocks: ['network.gateway', 'safety.caps'], facts: [['Code', '[desktop/gateway/ground](desktop/gateway/ground)']] }
+  assert.deepEqual(foldersOf({ id: 'network', folder: 'desktop/network' }, [task]), ['desktop/network', 'desktop/gateway'])
+  assert.deepEqual(foldersOf({ id: 'safety', folder: 'robots' }, [task]), ['robots'])
 })
 
 test('a name with a special character does not break the picture', () => {
