@@ -33,7 +33,7 @@ In a gray picture made from a color picture (0.299 red + 0.587 green + 0.114 blu
 
 ## Test
 
-`tools/test-ros.sh hive_sim_arena` measures 200 rooms in the written files and compares simulated pictures of a red and a gray box. It also tries the topic check on a pretend robot, and with a stand-in for Gazebo whether the launch file removes its temporary folder and what the reader of the true places understands. `test_driving.py` starts Gazebo with the simulated mule and measures it with the true places: it stands, drives a square, stands still within 1.0 s after the last command (1.3 s in a turn) and stops before a wall. It must end with `0 errors, 0 failures`.
+`tools/test-ros.sh hive_sim_arena` measures 200 rooms in the written files and compares simulated pictures of a red and a gray box. It also tries the topic check on a pretend robot, and with a stand-in for Gazebo whether the launch file removes its temporary folder and what the reader of the true places understands. `test_driving.py` starts Gazebo with the simulated mule and measures it with the true places: it stands, drives a square, stands still within 1.0 s after the last command (1.3 s in a turn) and stops before a wall. `test_mule_topics.py` holds the topics of the standing mule against `contracts/gateway/topics.json`. It must end with `0 errors, 0 failures`.
 
 | Test | ROS domain |
 |---|---|
@@ -41,6 +41,7 @@ In a gray picture made from a color picture (0.299 red + 0.587 green + 0.114 blu
 | `test_topic_check.py` | 83 |
 | `test_room_launch.py` | 84 |
 | `test_driving.py` | 97 |
+| `test_mule_topics.py` | 97 for Gazebo and the controllers, 98 for the mule |
 
 ## True places
 
@@ -55,7 +56,7 @@ A box may lie on any of its six sides: its tilt counts from the nearest side, an
 
 ## Topic check
 
-`hive_sim_arena.topic_check` compares one running robot with `contracts/gateway/topics.json`: name, type and rate. The drone's tests use the same one, and the rover's tests will:
+`hive_sim_arena.topic_check` compares one running robot with `contracts/gateway/topics.json`: name, type and rate. The tests of all three robots use it:
 
 ```python
 frames = ["mule_01/base_link", "mule_01/fl_wheel"]
