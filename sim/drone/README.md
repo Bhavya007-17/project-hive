@@ -30,7 +30,7 @@ Not run yet: `gui:=true`.
 ## How it flies
 
 - PX4 has no GPS and no compass. It gets its position from Gazebo's odometry plug-in, which stands in for the tracking camera. `config/px4_flight.yaml` holds the settings of the real drone from `docs/notes/drone.md`, `config/px4_simulation.yaml` those for the simulation only.
-- PX4 calls its position valid too early: after some starts its height sags by 0.1 m for about 3 s. The script waits until the position has stood still for 3 s, then takes its start height.
+- PX4 calls its position valid too early: after some starts its height sags by up to 0.2 m for 3 to 4 s. The script waits until the position has stood still for 3 s, then takes its start height.
 - Offboard mode comes before arming. Hold and Return are never used, the way out is always Land.
 - The pad is found in the picture of the down camera by its blue color. The colors fit the simulated light, not the real room.
 
@@ -41,15 +41,12 @@ Not run yet: `gui:=true`.
 The checks in `px4_tests` need PX4 and MAVSDK, so GitHub does not run them. They use ROS domain 95:
 
 ```
-python -m pytest -s -p no:launch_testing_ros_pytest_entrypoint sim/drone/px4_tests/test_hover.py
+python -m pytest -s -p no:launch_testing_ros_pytest_entrypoint sim/drone/px4_tests/test_no_gps.py
 ```
 
 | File | What it measures |
 |---|---|
-| `test_hover.py` | True height for 20 s, true step to the side, true landing place |
-| `test_landings.py` | 5 landings, each from 0.4 m beside the pad |
-| `test_search.py` | Every box was in the down camera's view, speed, distance to the walls, landing |
 | `test_no_gps.py` | Our settings are in PX4, and nothing comes from GPS or compass |
 | `test_mavlink.py` | The MAVLink rows of the list, both ways |
 
-Gazebo's true places are used only in these checks, never in a flight.
+No check here compares a flight with the drone's true place in Gazebo. What a flight reports about its height and its landing is the drone's own estimate.
