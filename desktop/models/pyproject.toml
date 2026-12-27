@@ -7,7 +7,7 @@ requires-python = ">=3.12"
 dependencies = [
     "hive-common",
     "httpx==0.29.0",
-    "pydantic-ai-slim==2.84.0",
+    "pydantic-ai-slim[openai]==2.84.0",
 ]
 
 [tool.uv.sources]
