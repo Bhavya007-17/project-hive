@@ -52,6 +52,7 @@ async def test_resume_writes_who_pressed_it():
     assert [(row["event"], row["words"], row["operator_name"]) for row in ctx.rows] == [("resume_requested", "Sam pressed Resume.", "Sam")]
     assert ctx.state.state == "fresh_look"
     assert ctx.mem.tried == {}
+    assert ctx.mem.planner_test_due  # the mission goes on, so the planner gets its test steps again
 
 
 @pytest.mark.parametrize("state", [None, "executing", "fresh_look", "ending", "ended"])

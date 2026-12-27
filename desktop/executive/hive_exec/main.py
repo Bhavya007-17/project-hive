@@ -169,7 +169,7 @@ def build(settings: Settings) -> FastAPI:
                     agents=HttpAgents(local_urls(robots, rules.AGENT_PORTS)),
                     gateways=HttpGateways(local_urls(robots, rules.GATEWAY_PORTS)),
                     composer=HttpComposer(rules.COMPOSER_URL), world=RosWorld(), models=models, slots=reader,
-                    planner_ok=slots.planner_ok)
+                    planner_ok=slots.planner_ok, planner_check=slots.check_planner)
     app = create_app(engine, slots, Presence(engine.put))
     app.router.lifespan_context = lambda _: running(engine, slots, clock)
     return app
@@ -184,11 +184,7 @@ def possible_robots() -> list[str]:
 async def running(engine: "Engine", slots: "SlotStore", clock: Clock) -> AsyncIterator[None]:
     """From the start of the engine to its stop. uvicorn runs the end of it before it hands a SIGTERM on."""
     await engine.start()
-    async def check_models() -> None:
-        await slots.check_keys()
-        await slots.canary()
-
-    jobs = [asyncio.create_task(tell_systemd(engine, clock)), asyncio.create_task(check_models())]
+    jobs = [asyncio.create_task(tell_systemd(engine, clock)), asyncio.create_task(slots.check_keys())]
     for job in jobs:
         job.add_done_callback(_log_failure)
     try:

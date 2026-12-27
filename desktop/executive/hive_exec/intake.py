@@ -55,6 +55,7 @@ async def on_start(ctx: Ctx, request: dict) -> None:
     if opened["answer"]["code"] != "ok":
         raise Refused("robot_not_ready", opened["answer"]["sentence"] or "Shared perception could not open the mission.")
     _drop_planner(ctx)
+    ctx.mem.planner_test_due = True
     ctx.mem.map_session = opened["answer"]["map_session"]
     ctx.open_log(mission_id, opened["folder"])
     words = request["words"]
@@ -194,7 +195,11 @@ async def ask_planner(ctx: Ctx, recovery: tuple[str, str, str] | None = None) ->
     def compile_(made: dict) -> tuple[dict | None, list[str]]:
         return compile_plan(made, replace(frame, made_at=ctx.clock.now()), live, known)
 
+    check = ctx.planner_check if ctx.mem.planner_test_due else None
+
     async def job(gen: int) -> PlannerDone:
+        if check and (why_not := await check()):
+            return PlannerDone(gen, PlannerResult("check_failed", findings=(why_not,)))
         calls = ctx.settings.missions_dir / frame.mission_id / "calls" / "executive.jsonl"
         return PlannerDone(gen, await planner.plan(ctx.models, ctx.slots, facts, compile_, calls_file=calls))
 
@@ -304,6 +309,10 @@ async def on_planner_done(ctx: Ctx, gen: int, result: PlannerResult) -> None:
         return
     rec = state.tasks[task_id] if repairs else None
     ctx.mem.findings = list(result.findings)
+    if result.kind == "check_failed":
+        await _suspend(ctx, "model_outage", words=" ".join(["The planner's model did not pass its test. The mission is suspended.", *result.findings]))
+        return
+    ctx.mem.planner_test_due = False
     if result.kind == "quiet":
         await _suspend(ctx, "model_outage", words=" ".join(["The planner model does not answer. The mission is suspended.", *result.findings]))
     elif result.kind == "too_big":

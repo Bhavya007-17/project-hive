@@ -102,15 +102,6 @@ class SlotStore:
         slot = self._own(job, robot_id)
         self._save([s for s in self._reader.all() if _owner(s) != _owner(slot)])
 
-    async def canary(self) -> list[dict]:
-        """Tests every filled slot and gives the slots with their checks. The planner goes first: a mission waits for it."""
-        slots = sorted(self._reader.all(), key=lambda slot: slot["job"] != "planner")
-
-        async def one(slot: dict) -> dict:
-            return self._checked(slot, await self.test(slot))
-
-        return list(await asyncio.gather(*(one(slot) for slot in slots)))
-
     async def check_keys(self, http: httpx.AsyncClient | None = None) -> None:
         """The free check of each key at the start. A refused key fails every job of its address, without a model call."""
         async with http or httpx.AsyncClient(trust_env=False) as client:
@@ -125,17 +116,22 @@ class SlotStore:
                 self._checked(slot, {"job": slot["job"], "model_id": slot["model_id"], "at": self._clock.now(),
                                      "passed": False, "words": words[:300]})
 
+    async def check_planner(self) -> str | None:
+        """The 3 test steps of the planner's model, when a mission starts or goes on. None when it passed."""
+        slot = self._reader.slot("planner")
+        if slot and self._keys.has(slot["endpoint"]):
+            self._checked(slot, await self.test(slot))
+        return self.planner_ok()
+
     def planner_ok(self) -> str | None:
-        """None, or one sentence why no mission can start."""
+        """None, or one sentence why no mission can start. A failed check stays until a test passes."""
         slot = self._reader.slot("planner")
         if slot is None:
             return self._reader.problem or "No model is chosen for the planner."
         if not self._keys.has(slot["endpoint"]):
             return f"The desktop has no key for {slot['endpoint']}."
         check = self._checks.get(_choice(slot))
-        if check is None:
-            return "The planner's model has not been tested yet."
-        return None if check["passed"] else check["words"]
+        return None if check is None or check["passed"] else check["words"]  # untested: the test runs when a mission starts
 
     def _own(self, job: str, robot_id: str | None) -> dict:
         for slot in self._reader.all():

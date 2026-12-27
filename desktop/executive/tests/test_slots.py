@@ -260,17 +260,17 @@ async def test_retest_and_delete(store, tmp_path):
     assert saved(tmp_path) == [] and store.planner_ok() == "No model is chosen for the planner."
 
 
-async def test_the_canary_reports_a_new_version(store, service, told, tmp_path):
+async def test_a_new_version_is_told(store, service, told, tmp_path):
     (tmp_path / "model-slots.json").write_text(json.dumps([slot("decide"), slot()]), "utf-8")
-    assert store.planner_ok() == "The planner's model has not been tested yet."
-    first = await store.canary()
-    assert [s["job"] for s in first] == ["planner", "decide"]
-    assert all("words" not in s["last_check"] for s in first)
+    assert store.planner_ok() is None  # not tested yet: a mission may start, and its start runs the test
+    await store.check_planner()
+    await store.retest("decide", None)
     service.version = "example-model-1214"
     told.clear()
-    second = await store.canary()
+    await store.check_planner()
+    await store.retest("decide", None)
     assert len(told) == 2
-    for answer in second:
+    for answer in told:
         check = pages.check(answer)["last_check"]
         assert check["passed"] and check["version_seen"] == "example-model-1214"
         assert "now runs example-model-1214" in check["words"] and "example-model-1017" in check["words"]
@@ -280,29 +280,35 @@ async def test_the_canary_reports_a_new_version(store, service, told, tmp_path):
 async def test_a_new_version_is_told_after_a_check_without_an_answer(store, service):
     await store.put(slot(), closed)
     service.down = True
-    answer, = await store.canary()
+    answer = await store.retest("planner", None)
     assert answer["last_check"]["passed"] is False and "version_seen" not in answer["last_check"]
     service.down, service.version = False, "example-model-1214"
-    answer, = await store.canary()
-    check = pages.check(answer)["last_check"]
+    check = pages.check(await store.retest("planner", None))["last_check"]
     assert check["passed"] and "now runs example-model-1214" in check["words"] and "example-model-1017" in check["words"]
-    answer, = await store.canary()
-    assert "words" not in answer["last_check"]  # told once
+    assert "words" not in (await store.retest("planner", None))["last_check"]  # told once
 
 
-async def test_a_failed_canary_closes_the_planner(store, service, tmp_path):
+async def test_the_check_of_a_mission_start_tests_only_the_planner(store, service, told, tmp_path):
+    (tmp_path / "model-slots.json").write_text(json.dumps([slot("decide"), slot()]), "utf-8")
+    assert await store.check_planner() is None
+    assert len(service.requests) == 3 and [answer["job"] for answer in told] == ["planner"]
+
+
+async def test_a_failed_planner_check_closes_the_planner(store, service, tmp_path):
     await store.put(slot(), closed)
     service.wrong.add("example-model")
-    answer, = await store.canary()
-    assert pages.check(answer)["last_check"]["passed"] is False
-    assert store.planner_ok() == answer["last_check"]["words"]
+    why = await store.check_planner()
+    assert why and store.planner_ok() == why
+    assert store.answers()[0]["last_check"]["passed"] is False
     assert saved(tmp_path) == [slot()]  # Hive never changes a choice by itself
+    service.wrong.clear()
+    assert await store.check_planner() is None and store.planner_ok() is None
 
 
 async def test_a_file_edited_by_hand_needs_a_test(store, tmp_path):
     await store.put(slot(), closed)
     (tmp_path / "model-slots.json").write_text(json.dumps([slot(model_id="another-model")]), "utf-8")
-    assert store.planner_ok() == "The planner's model has not been tested yet."
+    assert store.planner_ok() is None
     assert "last_check" not in store.answers()[0]
 
 
@@ -312,8 +318,7 @@ async def test_a_missing_key_closes_the_planner(tmp_path):
     store = SlotStore(path, Keys(), lambda reader: ModelClient("executive", reader, Keys()), FakeClock())
     assert store.planner_ok() == f"The desktop has no key for {ARC}."
     assert store.answers()[0]["key_present"] is False
-    answer, = await store.canary()
-    assert "no key" in pages.check(answer)["last_check"]["words"]
+    assert await store.check_planner() == f"The desktop has no key for {ARC}."  # nothing is sent without a key
 
 
 async def test_a_refused_key_fails_the_jobs_of_its_address(store, service, told, tmp_path):

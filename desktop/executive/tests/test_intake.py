@@ -1061,6 +1061,42 @@ def test_after_a_resume_every_plan_goes_to_the_lead(ctx):
     assert (ctx.rows[-1]["event"], ctx.state.state, ctx.state.agents_suspended) == ("replan_approved", "executing", False)
 
 
+def checking(ctx, *results):
+    """Makes the test steps of the planner give these results, one per run; keeps a mark for each run."""
+    ran, left = [], list(results)
+
+    async def check() -> str | None:
+        ran.append(True)
+        return left.pop(0)
+
+    ctx.planner_check = check
+    return ran
+
+
+def test_the_planner_gets_its_test_steps_before_the_first_question_of_a_mission(ctx):
+    ran = checking(ctx, None)
+    do(intake.on_start(ctx, REQUEST))
+    do(intake.ask_planner(ctx))
+    assert not ran and not ctx.models.calls
+    let_planner_answer(ctx, build.derive_draft(plan_1()))
+    assert ran and ctx.state.state == "awaiting_approval"
+    do(intake.ask_planner(ctx))  # a later question of the same mission needs no new test
+    let_planner_answer(ctx, build.derive_draft(plan_1()))
+    assert len(ran) == 1
+
+
+def test_a_planner_that_fails_its_test_suspends_the_mission_without_a_question(ctx):
+    checking(ctx, "Test step 2 of 3: a wrong answer")
+    do(intake.on_start(ctx, REQUEST))
+    do(intake.ask_planner(ctx))
+    event = do(ctx.jobs.pop("planner"))
+    do(intake.on_planner_done(ctx, event.gen, event.result))
+    assert not ctx.models.calls
+    assert (ctx.state.state, ctx.state.suspend_cause) == ("suspended", "model_outage")
+    assert "did not pass its test" in ctx.rows[-1]["words"] and "step 2 of 3" in ctx.rows[-1]["words"]
+    assert ctx.mem.planner_test_due
+
+
 @pytest.mark.parametrize("relations, place", [
     ((), "floor"),
     ((belief("held_by", "rover-01/gripper"),), "gripper"),
