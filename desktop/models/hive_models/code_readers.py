@@ -225,7 +225,7 @@ async def read_code(asker: Asker, spots: Spots, copy: CleanCopy) -> dict:
             report["orders_in_the_code"].append(order | {"stands_there": not quote_problem(place, copy.folder)})
         for spot in here:
             said = answer.data["answers"][spot.id]
-            if wrong := _refused(said, copy.folder):
+            if wrong := refused(said, copy.folder):
                 report["not_settled"].append(_open(spot, wrong))
             else:
                 proposals.append((spot, said))
@@ -265,7 +265,7 @@ def _open(spot: Spot, why: str) -> dict:
     return {"id": spot.id, "question": spot.words, "why": why}
 
 
-def _refused(said: dict, folder: Path) -> str:
+def refused(said: dict, folder: Path) -> str:
     """Why the reader's answer is not even a proposal. Empty when it is one."""
     if not said["found"]:
         return "The reader did not find it in the code."

@@ -23,7 +23,7 @@ from pathlib import Path
 from hive_common.models import ModelClient
 
 from .judges import CHECKS, NO, NO_OBJECTION, UNSURE, band, veto_question
-from .live import campus_ready
+from .live import ready
 from .pictures import Picture, file_url
 from .pretend_campus import VETO_MODEL
 from .slots import CALLER, CAMPUS, FixedSlots, slot
@@ -156,7 +156,7 @@ def main(endpoint: str = CAMPUS) -> int:
     except BadLabels as wrong:
         print(f"not run: {wrong}")
         return 1
-    keys, reason = campus_ready(endpoint)
+    keys, reason = ready(endpoint)
     if keys is None:
         print(f"not run: {reason}")
         return 1

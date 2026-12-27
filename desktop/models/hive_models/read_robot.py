@@ -22,7 +22,7 @@ from hive_common.models import ModelClient
 from .body_prompt import WRITER, draft
 from .clean_copy import NotClean, make
 from .code_readers import CHECKER, READER, Asker, BadSpots, Spots, Stopped, compare, read_code, read_spots
-from .live import campus_ready
+from .live import ready
 from .pretend_campus import DEEPSEEK, GLM
 from .slots import CALLER, CAMPUS, FixedSlots, slot
 
@@ -94,7 +94,7 @@ def main(endpoint: str = CAMPUS) -> int:
     asked.add_argument("--place", type=Path, required=True, help="a folder outside every repository")
     asked.add_argument("--spots", type=Path, default=BUNKER, help="the list of spots; without it the AgileX Bunker")
     asked = asked.parse_args()
-    keys, reason = campus_ready(endpoint)
+    keys, reason = ready(endpoint)
     if keys is None:
         print(f"not run: {reason}")
         return 1

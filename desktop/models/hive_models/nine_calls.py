@@ -22,7 +22,7 @@ from hive_common.model_slots import Keys
 from jsonschema import Draft202012Validator
 
 from . import library_calls
-from .live import campus_keys
+from .live import keys_for
 from .pictures import part
 from .raw_client import Call, RawClient
 from .scenes import lidar_top, mule_view
@@ -351,7 +351,7 @@ def main(endpoint: str = CAMPUS) -> int:
     parser.add_argument("--out", type=Path, help="write everything that was measured into this JSON file")
     given = parser.parse_args()
     started = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-    keys, why = campus_keys(endpoint)
+    keys, why = keys_for(endpoint)
     results = (_not_run(why, range(1, 10), show) if keys is None
                else NineCalls(endpoint, keys, drawn_frames(), show).run())
     if given.out:

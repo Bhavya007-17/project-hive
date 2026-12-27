@@ -39,10 +39,10 @@ def writer_question(facts: list[dict], wrong: str = "") -> ModelAsk:
 def without_a_fact(text: str, facts: list[dict]) -> list[str]:
     """The numbers in a text that stand in no fact. A name with a digit, such as can0, has to stand there as a whole."""
     known = {word for fact in facts for word in _words(f"{fact['id']} {fact['value']} {fact.get('unit', '')}")}
-    numbers = [float(word) for word in known if _is_number(word)]
+    numbers = [number for word in known if (number := _number(word)) is not None]
     wrong = []
     for word in _words(text):
-        number = NUMBER_WORDS.get(word.lower(), float(word) if _is_number(word) else None)
+        number = _number(word)
         if number is None:
             fits = word in known or not re.search(r"\d", word)
         else:
@@ -52,12 +52,22 @@ def without_a_fact(text: str, facts: list[dict]) -> list[str]:
     return wrong
 
 
+def names(text: str, fact: dict) -> bool:
+    """Whether a text has the value of a fact."""
+    if isinstance(fact["value"], str):
+        return fact["value"] in text
+    return any(math.isclose(fact["value"], number, rel_tol=1e-9) for word in _words(text)
+               if (number := _number(word)) is not None)
+
+
 def _words(text: str) -> list[str]:
     return [word.rstrip(".,:;") for word in re.findall(r"-?[\w./:]*\w[\w./:^]*", text)]
 
 
-def _is_number(word: str) -> bool:
-    return bool(re.fullmatch(r"-?(\d+\.?\d*|\.\d+)", word))
+def _number(word: str) -> float | None:
+    if re.fullmatch(r"-?(\d+\.?\d*|\.\d+)", word):
+        return float(word)
+    return NUMBER_WORDS.get(word.lower())
 
 
 async def draft(asker: Asker, facts: list[dict]) -> dict:
