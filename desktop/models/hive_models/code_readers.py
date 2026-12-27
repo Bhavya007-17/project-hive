@@ -314,13 +314,14 @@ def _fact(spot: Spot, said: dict) -> dict:
 
 
 def compare(first: dict, second: dict) -> dict:
-    """Two runs over the same code. A spot is the same when both runs end alike and with the same value."""
+    """Two runs over the same code: the facts that both found, the spots that both left open, and what differs."""
     one, other = _ends(first), _ends(second)
     if one.keys() != other.keys():
         raise ValueError("The two runs had different lists of spots.")
     alike = [name for name in one if one[name][0] == other[name][0] and (
         one[name][0] == "not_settled" or same_value(one[name][1], other[name][1]))]
-    return {"same": sorted(alike), "different": [
+    facts = [name for name in alike if one[name][0] == "fact"]
+    return {"same_facts": sorted(facts), "open_in_both": sorted(set(alike) - set(facts)), "different": [
         {"id": name, "first": list(one[name]), "second": list(other[name])} for name in sorted(one) if name not in alike]}
 
 

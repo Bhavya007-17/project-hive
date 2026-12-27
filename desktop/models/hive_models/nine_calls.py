@@ -307,20 +307,31 @@ class NineCalls:
         key = self._keys.header(self._endpoint)["Authorization"].removeprefix("Bearer ")
         tools = library_calls.with_tools(self._endpoint, key, DEEPSEEK, self._start, SNAPSHOT, self._pictures, TOOLS,
                                          self._third.thinking_field or "reasoning_content", MAX_OUTPUT)
-        problem = tools.error and self._keys.clean(tools.error) or tool_problem(tools)
+        error = self._keys.clean(tools.error) if tools.error else None
+        problem = error or tool_problem(tools)
         measured = {"tools": {"problem": problem, "calls": tools.tools, "prompt_tokens": tools.usage.get("prompt_tokens"),
                               "thinking_seen": bool(tools.thinking)}}
-        raw = tool_problem(self._third) if self._third.good else "failed"
-        same = (problem is None) == (raw is None)
-        words = "Tools: the same as without the library." if same else f"Tools differ from call 3: library {problem or 'fine'}, raw {raw or 'fine'}."
-        if VETO_MODEL in self._offered:
-            veto = library_calls.yes_no(self._endpoint, key, VETO_MODEL, VETO_QUESTION, self._frames[0].url)
-            measured["d3-mini"] = {name: self._keys.clean(value) if isinstance(value, str) else value for name, value in veto.items()}
-            words += (" d3-mini: the library sent the picture." if veto["with_picture"] is None else
-                      f" d3-mini with a picture: {measured['d3-mini']['with_picture']}")
-            words += (" With text only it works." if veto["text_only"] is None else
-                      f" With text only: {measured['d3-mini']['text_only']}")
-        return "measured", words, measured
+        answered = not error and self._third.good  # only two real answers can be compared
+        raw = tool_problem(self._third)
+        if error:
+            words = f"Tools: no comparison, the library got no answer: {error}."
+        elif not answered:
+            words = f"Tools: no comparison, call 3 got no answer. The library: {problem or 'fine'}."
+        elif problem == raw:
+            words = "Tools: the same as without the library" + (f", {raw}." if raw else ".")
+        else:
+            words = f"Tools differ from call 3: library {problem or 'fine'}, raw {raw or 'fine'}."
+        if VETO_MODEL not in self._offered:
+            return "measured" if answered else "failed", f"{words} {VETO_MODEL} is not offered.", measured
+        veto = library_calls.yes_no(self._endpoint, key, VETO_MODEL, VETO_QUESTION, self._frames[0].url)
+        measured["d3-mini"] = {name: self._keys.clean(value) if isinstance(value, str) else value for name, value in veto.items()}
+        words += (" d3-mini: the library sent the picture." if veto["with_picture"] is None else
+                  f" d3-mini with a picture: {measured['d3-mini']['with_picture']}")
+        words += (" With text only it works." if veto["text_only"] is None else
+                  f" With text only: {measured['d3-mini']['text_only']}")
+        # A UserError is a result: the library itself does not send this. Every other error means no answer.
+        answered &= all(veto[name] is None or veto[name].startswith("UserError") for name in ("with_picture", "text_only"))
+        return "measured" if answered else "failed", words, measured
 
 
 def _score(call: Call) -> tuple[float | None, str | None]:

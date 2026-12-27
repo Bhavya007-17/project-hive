@@ -71,12 +71,13 @@ async def run(spots: Spots, place: Path, program: Path, keys: Keys, endpoint: st
                 say(f"Run {number}: " + ", ".join(f"{len(reports[-1][part])} {name}" for part, name in (
                     ("facts", "facts"), ("for_a_person", "for a person"), ("not_settled", "not settled"))))
         both = compare(*reports)
-        facts = [fact for fact in reports[0]["facts"] if fact["id"] in both["same"]]
+        facts = [fact for fact in reports[0]["facts"] if fact["id"] in both["same_facts"]]
         both["body_prompt"] = await draft(asker, facts)
     finally:
         await client.aclose()
     _write(place / "result.json", both)
-    say(f"{len(both['same'])} spots end the same in both runs, {len(both['different'])} do not.")
+    say(f"Same facts in both runs: {len(facts)}. Open in both: {len(both['open_in_both'])}. "
+        f"Different: {len(both['different'])}.")
     for fact in facts:
         say(f"  {fact['id']} = {fact['value']} {fact.get('unit', '')}".rstrip())
     say(f"Text about the body: {both['body_prompt']['text'] or 'none'} ({both['body_prompt']['why']})")
@@ -99,9 +100,12 @@ def main(endpoint: str = CAMPUS) -> int:
         print(f"not run: {reason}")
         return 1
     try:
-        asyncio.run(run(read_spots(asked.spots), asked.place, asked.betterleaks, keys, endpoint))
+        both = asyncio.run(run(read_spots(asked.spots), asked.place, asked.betterleaks, keys, endpoint))
     except (BadSpots, NoCode, NotClean, Stopped) as wrong:
         print(f"stopped: {wrong}")
+        return 1
+    if not both["same_facts"]:
+        print("failed: No fact came out the same in both runs. The reasons are in the report.json of each run.")
         return 1
     return 0
 
