@@ -3,7 +3,7 @@ import random
 
 import pytest
 
-from hive_sim_drone.drone import SPEED_ACROSS_MPS, SPEED_UP_DOWN_MPS
+from hive_sim_drone.drone import SPEED_ACROSS_MPS, SPEED_UP_DOWN_MPS, WORK_HEIGHT_M
 from hive_sim_drone.route import (
     Arrival,
     Settled,
@@ -13,6 +13,14 @@ from hive_sim_drone.route import (
     search_lanes,
     travel_time_s,
 )
+
+
+def test_numbers_of_the_task():
+    """sim/TASK.md: 0.8 m/s to the side, 0.4 m/s up and down, and work at 2.25 m."""
+    assert WORK_HEIGHT_M == 2.25
+    assert travel_time_s((0, 0, 2.25), (0, 0.8, 2.25)) == pytest.approx(1.0)
+    assert travel_time_s((0, 0, 1.0), (0, 0, 1.4)) == pytest.approx(1.0)
+    assert travel_time_s((0, 0, 1.4), (0, 0, 1.0)) == pytest.approx(1.0)
 
 
 def test_route_keeps_both_speed_limits():
@@ -70,6 +78,14 @@ def test_start_that_is_turned_in_the_room():
     assert frame.to_ned((1.0, 0.0, 0.0)) == pytest.approx((0.0, 1.0, 0.0))
 
 
+@pytest.mark.parametrize("room_yaw, ned_yaw", [(0.0, math.pi / 2), (math.pi / 2, 0.0), (0.3, 2.0)])
+def test_drone_flies_with_its_front_along_the_rooms_x_axis(room_yaw, ned_yaw):
+    """The pad finder takes front and left of the drone for the room's x and y, however the drone stood at the start."""
+    frame = StartFrame((0, 0, 0), room_yaw, (0, 0, 0), ned_yaw)
+    north, east, _ = frame.to_ned((1.0, 0.0, 0.0))
+    assert (math.cos(frame.heading), math.sin(frame.heading)) == pytest.approx((north, east))
+
+
 def test_there_and_back():
     frame = StartFrame((1, 2, 0.1), 0.3, (5, -4, -1), 2.0)
     assert frame.to_room(frame.to_ned((3.0, -1.0, 2.0))) == pytest.approx((3.0, -1.0, 2.0))
@@ -96,6 +112,22 @@ def test_arrival_needs_a_whole_second_at_the_goal():
     assert not arrival.reached(11.1, (0.3, 0, 2.25), 0.0)
     assert not arrival.reached(11.2, (0, 0, 2.25), 0.0)
     assert arrival.reached(12.2, (0, 0, 2.25), 0.0)
+
+
+@pytest.mark.parametrize(
+    "off_m, speed_mps, there", [(0.04, 0.09, True), (0.06, 0.0, False), (0.0, 0.11, False)], ids=["yes", "far", "fast"]
+)
+def test_arrival_is_within_5_cm_and_slower_than_10_cm_a_second(off_m, speed_mps, there):
+    """Our guess, in the list of open points."""
+    arrival = Arrival((0, 0, 2.25))
+    assert there == any(arrival.reached(10 + step / 30, (0, off_m, 2.25), speed_mps) for step in range(100))
+
+
+@pytest.mark.parametrize("change_m, still", [(0.008, True), (0.012, False)])
+def test_settled_allows_less_than_1_cm(change_m, still):
+    """Our guess, in the list of open points."""
+    settled = Settled()
+    assert still == any(settled.hear(10 + step / 30, (0, 0, -0.134 - change_m * (step % 2))) for step in range(200))
 
 
 def test_an_old_report_is_no_arrival():

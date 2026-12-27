@@ -14,7 +14,7 @@ from launch.substitutions import LaunchConfiguration
 
 def world(context):
     seed = int(LaunchConfiguration("seed").perform(context))
-    window = LaunchConfiguration("gui").perform(context).lower() == "true"
+    window = LaunchConfiguration("gui").perform(context) == "true"
     world_file, _ = write_room(seed, tempfile.mkdtemp(prefix="hive_room_"))
     no_window = [] if window else ["-s", "--headless-rendering"]
     return [
@@ -33,7 +33,9 @@ def generate_launch_description():
     return LaunchDescription(
         [
             DeclareLaunchArgument("seed", default_value="1", description="number of the room"),
-            DeclareLaunchArgument("gui", default_value="true", description="true: with a window"),
+            DeclareLaunchArgument(
+                "gui", default_value="true", choices=["true", "false"], description="true: with a window"
+            ),
             DeclareLaunchArgument("domain", default_value="13", description="ROS domain of the drone"),
             DeclareLaunchArgument("px4", default_value=px4.default_folder(), description="folder of the built PX4"),
             OpaqueFunction(function=world),
