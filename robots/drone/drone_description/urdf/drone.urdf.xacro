@@ -37,7 +37,7 @@
   <xacro:property name="front_x" value="0.125"/>             <!-- guess: front wall, wedge and half a camera -->
   <xacro:property name="front_cad_z" value="0.030"/>         <!-- guess -->
   <xacro:property name="front_tilt" value="${radians(30)}"/> <!-- checked: 30 degrees down -->
-  <!-- Both lenses from the middle of the case: nominal values of realsense2_description 4.59.2 -->
+  <!-- Both lenses from the middle of the case: nominal values of realsense2_description 4.58.1 -->
   <xacro:property name="front_depth_y" value="0.0475"/>
   <xacro:property name="front_color_y" value="${0.0475 - 0.059}"/>
   <xacro:property name="front_lens_x" value="0.014"/>        <!-- just in front of the case, so that the case is not in the picture -->
