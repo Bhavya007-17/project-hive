@@ -629,14 +629,14 @@ source = { editable = "desktop/models" }
 dependencies = [
     { name = "hive-common" },
     { name = "httpx" },
-    { name = "pydantic-ai-slim" },
+    { name = "pydantic-ai-slim", extra = ["openai"] },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "hive-common", editable = "desktop/common" },
     { name = "httpx", specifier = "==0.29.0" },
-    { name = "pydantic-ai-slim", specifier = "==2.84.0" },
+    { name = "pydantic-ai-slim", extras = ["openai"], specifier = "==2.84.0" },
 ]
 
 [[package]]
@@ -1588,6 +1588,12 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/0f/dc/609ab0c41a2c33dd4698484410897d9412d82c063afb4a56b7c0f335da32/pydantic_ai_slim-2.84.0.tar.gz", hash = "sha256:4207244c0dd502b7119f932ce43035ce1b2dffbdf613f1332385fe74410ae8a7", size = 3796503, upload-time = "2026-12-23T00:24:05.567Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/af/26/03c0e56cf06dc240b068f3acc3c03e047fb4a7cf7c6966b65454b678f02c/pydantic_ai_slim-2.84.0-py3-none-any.whl", hash = "sha256:5e5b06f30effe07c188737d3b11086a74d6a5b4c2c180a8392d0d6ba78c5cc93", size = 4342938, upload-time = "2026-12-23T00:23:54.051Z" },
+]
+
+[package.optional-dependencies]
+openai = [
+    { name = "openai" },
+    { name = "tiktoken" },
 ]
 
 [[package]]
