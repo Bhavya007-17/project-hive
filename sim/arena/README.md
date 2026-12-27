@@ -54,6 +54,19 @@ with TruePlaces(env={"GZ_PARTITION": "..."}) as truth:
 
 A box may lie on any of its six sides: its tilt counts from the nearest side, and its yaw is the direction of a side that points sideways.
 
+## The mule's two trips
+
+Two programs, in the mule's ROS domain, while the simulated mule runs. Each drives only by the mule's own sensors and ends with exit code 0 only when these confirm the place.
+
+```
+ROS_DOMAIN_ID=12 ros2 run hive_sim_arena mule_to_rover
+ROS_DOMAIN_ID=12 ros2 run hive_sim_arena mule_home
+```
+
+- `mule_to_rover`: from the start place straight to the rover at the handoff place. The mule stops 0.30 m before it, measures the gap with its LiDAR, goes on at 0.04 m/s and measures again, until the gap between deck and rover is 0.05 m (0.01 m more or less).
+- `mule_home`: backward at 0.1 m/s to the place where the mule started.
+- The mule's LiDAR looks under the wide top of the rover: it sees the side at 0.23 m from the rover's middle, but the rover is 0.275 m wide there. The program adds the difference. The obstacle stop does not know it.
+
 ## Topic check
 
 `hive_sim_arena.topic_check` compares one running robot with `contracts/gateway/topics.json`: name, type and rate. The tests of all three robots use it:
