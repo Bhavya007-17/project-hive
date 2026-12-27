@@ -1,0 +1,65 @@
+"""What happens without Gazebo: a client that hears no clock ends with an error, the bench ends too, and a client on the
+real rover works without /clock. No simulator runs here."""
+
+import os
+import time
+
+import pytest
+import rclpy
+from hive_sim_arena.simulation import Simulation
+from hive_sim_rover import rover as client
+from rosgraph_msgs.msg import Clock
+
+DOMAIN = 93
+
+
+@pytest.fixture
+def ros(monkeypatch):
+    monkeypatch.setattr(client, "CLOCK_STANDS_S", 1.0, raising=False)
+    rclpy.init(domain_id=DOMAIN)
+    yield
+    rclpy.shutdown()
+
+
+@pytest.mark.parametrize("what", ["wait", "drive"])
+@pytest.mark.parametrize("ticked_before", [False, True])
+def test_a_clock_that_stands_ends_with_an_error(ros, what, ticked_before):
+    node = client.Rover("no_clock", sim=True)
+    clock = node.create_publisher(Clock, "/clock", 1)
+    end_s = time.monotonic() + 10
+    while ticked_before and node.now_s() == 0.0 and time.monotonic() < end_s:
+        tick = Clock()
+        tick.clock.sec = 7
+        clock.publish(tick)
+        rclpy.spin_once(node, timeout_sec=0.1)
+    assert node.now_s() == (7.0 if ticked_before else 0.0)
+    began_s = time.monotonic()
+    with pytest.raises(RuntimeError, match="/clock"):
+        node.wait(lambda: False, 5) if what == "wait" else node.drive(0.1, 0, 5)
+    assert time.monotonic() - began_s < 3
+    node.destroy_node()
+
+
+def test_the_real_rover_needs_no_clock_topic(ros):
+    node = client.Rover("real", sim=False)
+    began_s = time.monotonic()
+    assert not node.wait(lambda: False, 1.5)
+    sent_s = node.drive(0, 0, 0.5)
+    assert time.time() - sent_s < 0.5
+    assert 2.0 <= time.monotonic() - began_s < 3
+    node.destroy_node()
+
+
+def test_the_bench_ends_with_gazebo(tmp_path):
+    pretend_gz = tmp_path / "bin" / "gz"
+    pretend_gz.parent.mkdir()
+    pretend_gz.write_text("#!/bin/sh\nsleep 2\nexit 1\n")
+    pretend_gz.chmod(0o755)
+    path = {"PATH": f"{pretend_gz.parent}:{os.environ['PATH']}"}
+    with Simulation(DOMAIN, tmp_path) as simulation:
+        bench = simulation.start("ros2", "launch", "hive_sim_rover", "bench.launch.py", f"domain:={DOMAIN}", env=path)
+        end_s = time.monotonic() + 40
+        while bench.poll() is None and time.monotonic() < end_s:
+            time.sleep(0.2)
+        assert bench.poll() is not None, "Gazebo has ended, the bench has not"
+        assert "process[gz-1] was required" in (tmp_path / "0_ros2.log").read_text()

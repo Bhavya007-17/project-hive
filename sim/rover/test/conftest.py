@@ -36,7 +36,7 @@ def rover(request, tmp_path_factory, monkeypatch_module):
         place = f"x:={x_m}", f"y:={y_m}"
         simulation.start("ros2", "launch", "hive_sim_rover", "bench.launch.py", f"domain:={domain}", "gui:=false", *place)
         rclpy.init()
-        node = getattr(request.module, "NODE", Rover)("rover_test")
+        node = getattr(request.module, "NODE", Rover)("rover_test", sim=True)
         try:
             assert controllers_run(node), simulation.logs()
             assert node.wait(lambda: node.position and node.odom, 10), f"/{NAME} sends no joint states or odometry"

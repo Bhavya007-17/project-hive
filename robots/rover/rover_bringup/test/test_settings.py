@@ -14,6 +14,7 @@ from urdf_parser_py.urdf import URDF, Box
 
 CONFIG = Path(__file__).parents[1] / "config"
 BASE_PARTS = ["body", "unilidar_lidar", "fl_wheel", "fr_wheel", "rl_wheel", "rr_wheel"]  # the folded arm stays inside
+ARM = ["joint_1", "joint_2", "joint_3", "joint_4"]
 FORWARD_SPEED, SIDEWAYS_SPEED, TURNING_RATE = 6, 7, 11  # places in the lists of robot_localization
 
 
@@ -107,3 +108,29 @@ def test_the_filter_cuts_out_the_rover_and_nothing_of_the_stop_zones(outline):
     assert (outline.max(axis=0) + 0.009 <= (cut["max_x"], cut["max_y"])).all()
     assert (outline.min(axis=0) - 0.021 <= (cut["min_x"], cut["min_y"])).all()
     assert ((cut["max_x"], cut["max_y"]) <= outline.max(axis=0) + 0.021).all()
+
+
+def test_numbers_of_the_wheel_controller():
+    """sim/TASK.md and docs/notes/rover.md: 100 rounds a second, brakes 0.5 s after the last command, speed limits."""
+    drive, mux = settings("controllers.yaml", "diff_drive_controller"), settings("driving.yaml", "twist_mux")
+    assert settings("controllers.yaml", "controller_manager")["update_rate"] == 100
+    assert drive["cmd_vel_timeout"] == 0.5
+    assert [one["timeout"] for one in mux["topics"].values()] == [0.5]
+    ahead, turn = drive["linear"]["x"], drive["angular"]["z"]
+    assert (ahead["max_velocity"], turn["min_velocity"], turn["max_velocity"]) == (0.3, -0.75, 0.75)
+    assert (ahead["max_acceleration"], ahead["max_deceleration"]) == (0.5, -1.0)
+
+
+def test_an_arm_that_leaves_its_path_stops():
+    """docs/notes/rover.md: path tolerance 0.1 rad."""
+    allowed = settings("controllers.yaml", "arm_controller")["constraints"]
+    assert {joint: allowed[joint]["trajectory"] for joint in ARM} == dict.fromkeys(ARM, 0.1)
+
+
+def test_the_planner_plans_no_faster_than_the_joints_may_move(robot):
+    limits = settings("arm_planner.yaml", "move_group")["robot_description_planning"]["joint_limits"]
+    assert limits.keys() == {*ARM, "gripper_joint"}
+    for joint in robot.joints:
+        if joint.name in limits:
+            assert limits[joint.name]["has_velocity_limits"] is True
+            assert limits[joint.name]["max_velocity"] <= joint.limit.velocity, joint.name

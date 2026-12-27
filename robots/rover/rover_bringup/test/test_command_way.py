@@ -20,7 +20,7 @@ from rosgraph_msgs.msg import Clock
 from sensor_msgs.msg import PointCloud2
 from sensor_msgs_py.point_cloud2 import create_cloud_xyz32
 from std_msgs.msg import Header
-from test_launch import LAUNCH_FILE, programs
+from test_launch import LAUNCH, programs
 from tf2_msgs.msg import TFMessage
 
 DOMAIN = 94
@@ -142,7 +142,7 @@ def test_nothing_moves_the_rover_after_the_last_command(pretend):
     drives(pretend, SPEED_MPS)
     sent = pretend.run(2.0, None, FAR_M)
     print(f"commands end: last moving command after {last_moving_s(sent):.2f} s")
-    settings = yaml.safe_load((LAUNCH_FILE.parents[1] / "config" / "controllers.yaml").read_text())
+    settings = yaml.safe_load((LAUNCH.parent / "config" / "controllers.yaml").read_text())
     timeout_s = settings["/rover_01/diff_drive_controller"]["ros__parameters"]["cmd_vel_timeout"]
     assert last_moving_s(sent) + timeout_s <= 0.6
 
