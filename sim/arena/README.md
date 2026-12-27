@@ -28,3 +28,16 @@ In a gray picture made from a color picture (0.299 red + 0.587 green + 0.114 blu
 | Test | ROS domain |
 |---|---|
 | `test_colors.py` | 81 |
+
+## Topic check
+
+`hive_sim_arena.topic_check` compares one running robot with `contracts/gateway/topics.json`: name, type and rate. Rover and drone use the same one in their tests:
+
+```python
+results = check_topics(topics_file, "mule_01", domain, skip={"battery/battery_status": "no wheel board in the simulation"})
+assert not [row for row in results if row[1] == "wrong"]
+```
+
+- It prints every row, the skipped ones with the reason. A name in `skip` that is not in the list is an error.
+- Rates are measured in simulation time from the time stamps and may be 10 % off (our guess). In `tf` each frame counts alone, in diagnostics each driver.
+- For rows that the desktop sends, it checks that the robot listens, not the rate.
