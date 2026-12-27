@@ -28,7 +28,7 @@ def start(context):
     # Gazebo runs all controllers in its own domain, and that is the rover's.
     return [
         part("hive_sim_arena", "room.launch.py", seed=seed, gui=gui, domain=rover),
-        part("rover_bringup", "rover.launch.py", sim="true", domain=rover, controller_domain=rover, **at(ROVER_START)),
+        part("rover_bringup", "rover.launch.py", sim="true", domain=rover, **at(ROVER_START)),
         part("mule_bringup", "mule.launch.py", sim="true", domain=mule, controller_domain=rover, **at(MULE_START)),
     ]
 

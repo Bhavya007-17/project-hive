@@ -28,7 +28,7 @@ ROWS = [
     row("/mule_01/tf", type_="tf2_msgs/msg/TFMessage", rate_hz=50),
     row("/mule_01/hardware/e_stop", type_="std_msgs/msg/Bool", rate_hz=50),
     row("/mule_01/falls_silent", rate_hz=50),
-    row("/mule_01/battery", type_="sensor_msgs/msg/BatteryState", rate_hz=1),
+    row("/mule_01/pressure", type_="sensor_msgs/msg/FluidPressure", rate_hz=1),
     row("/mule_01/scan", type_="sensor_msgs/msg/LaserScan", rate_hz=10),
     row("/mule_01/autonomous/cmd_vel", type_="geometry_msgs/msg/TwistStamped", rate_hz=20)
     | {"bus": "12", "direction": "desktop to robot"},
@@ -41,7 +41,7 @@ ROWS = [
 
 def pretend_robot(node):
     """Its clock ticks every 10 ms. imu/data comes at 25 Hz instead of 50, falls_silent stops
-    after 1.5 s, scan has the wrong type, battery is missing."""
+    after 1.5 s, scan has the wrong type, pressure is missing."""
     clock = node.create_publisher(Clock, "/clock", 10)
     joints = node.create_publisher(JointState, "joint_states", 10)
     imu = node.create_publisher(Imu, "imu/data", 10)
@@ -118,7 +118,7 @@ def test_finds_what_is_wrong(robot, topics_file, capsys):
         "tf": "ok",
         "hardware/e_stop": "skipped",
         "falls_silent": "wrong",
-        "battery": "wrong",
+        "pressure": "wrong",
         "scan": "wrong",
         "autonomous/cmd_vel": "ok",
         "reset": "ok",
@@ -127,7 +127,7 @@ def test_finds_what_is_wrong(robot, topics_file, capsys):
     }
     assert "25.0 Hz" in found["imu/data"][1]
     assert "silent" in found["falls_silent"][1]
-    assert found["battery"][1] == "not there"
+    assert found["pressure"][1] == "not there"
     assert "JointState instead of sensor_msgs/msg/LaserScan" in found["scan"][1]
     printed = capsys.readouterr().out
     assert "skipped /mule_01/hardware/e_stop: no wheel board" in printed
@@ -145,8 +145,8 @@ def test_misses_a_frame_that_nobody_sends(robot, topics_file):
 
 
 def test_refuses_names_that_are_not_in_the_list(topics_file):
-    with pytest.raises(ValueError, match="battry"):
-        check_topics(topics_file, "mule_01", DOMAIN, FRAMES, skip={"battry": "typing error"})
+    with pytest.raises(ValueError, match="presure"):
+        check_topics(topics_file, "mule_01", DOMAIN, FRAMES, skip={"presure": "typing error"})
     with pytest.raises(ValueError, match="no row for truck_01"):
         check_topics(topics_file, "truck_01", DOMAIN, FRAMES)
 
