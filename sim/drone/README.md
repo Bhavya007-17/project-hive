@@ -23,9 +23,7 @@ This builds the room, puts the drone on the pad and starts PX4. It is ready when
 
 A flight ends with exit code 0 only when the drone's own sensors confirmed the result. On any error the drone lands where it is.
 
-`drone.launch.py` puts the drone into a room that is already running. Both take `domain` (default `13`) and `px4` (folder of the built PX4).
-
-Not run yet: `gui:=true`.
+`drone.launch.py` puts the drone into a room that is already running. Both take `domain` (default `13`) and `px4` (folder of the built PX4). With `gui:=true`, the default, Gazebo opens a window.
 
 ## How it flies
 
@@ -48,5 +46,7 @@ python -m pytest -s -p no:launch_testing_ros_pytest_entrypoint sim/drone/px4_tes
 |---|---|
 | `test_no_gps.py` | Our settings are in PX4, and nothing comes from GPS or compass |
 | `test_mavlink.py` | The MAVLink rows of the list, both ways |
+| `test_topics_in_flight.py` | The ROS rows of the list while the drone flies |
+| `test_other_rooms.py` | The search flight in the rooms 2 and 3 stays inside and ends on the pad, by the drone's own estimate |
 
 No check here compares a flight with the drone's true place in Gazebo. What a flight reports about its height and its landing is the drone's own estimate.
