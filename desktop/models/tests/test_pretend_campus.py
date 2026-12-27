@@ -62,10 +62,11 @@ async def test_the_client_is_refused_with_a_wrong_key():
     assert campus.calls == []
 
 
-@pytest.mark.parametrize("model, path, limit", [
-    (DEEPSEEK, "chat/completions", 10), (VETO_MODEL, "systemone", 4),
+@pytest.mark.parametrize("model, path, limit, wait, error", [
+    (DEEPSEEK, "chat/completions", 10, None, {"code": "user_concurrent_backend"}),
+    (VETO_MODEL, "systemone", 4, "1", {"reason": "user_concurrent", "retry_after_s": 1}),
 ])
-async def test_one_call_too_many_gets_a_429_with_a_time(model, path, limit):
+async def test_one_call_too_many_gets_a_429(model, path, limit, wait, error):
     body = {"model": model, "messages": HELLO, "questions": {"check": {"type": "noul", "instructions": "Is it?"}}}
     with PretendCampus(lambda body: Reply("OK", delay_s=0.5)) as campus:
         async with httpx.AsyncClient(trust_env=False, headers=HEADERS, timeout=10) as http:
@@ -73,7 +74,8 @@ async def test_one_call_too_many_gets_a_429_with_a_time(model, path, limit):
             answers = await asyncio.gather(*calls)
     refused = [answer for answer in answers if answer.status_code == 429]
     assert len(refused) == campus.too_many == 1 and campus.most[model] == limit
-    assert refused[0].headers["Retry-After"] == "1" and refused[0].json()["error"]["retry_after_s"] == 1
+    assert refused[0].headers.get("Retry-After") == wait
+    assert refused[0].json()["error"] == {"message": "Too many requests in progress."} | error
 
 
 async def test_twenty_calls_at_once_in_all_and_thinking_levels_share_a_model():
@@ -102,6 +104,8 @@ async def test_four_programs_with_the_built_shares_never_see_a_429(monkeypatch):
 
 async def test_a_429_is_waited_out(monkeypatch):
     monkeypatch.setattr(models, "TICK_S", 0.01)
+    monkeypatch.setattr(models, "BUSY_WAITS_S", (0.1,))
+    monkeypatch.setattr(models, "SHORTEST_WAIT_S", 0.1)
     with PretendCampus(lambda body: Reply('{"tool": "wait"}', delay_s=0.3), limits=Limits(per_model=1)) as campus:
         client = client_for(campus, shares=Shares(total=2, per_model=2))
         answers = await asyncio.gather(client.ask(ask()), client.ask(ask()))
