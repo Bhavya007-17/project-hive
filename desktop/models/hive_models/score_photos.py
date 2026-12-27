@@ -160,6 +160,8 @@ def main(endpoint: str = CAMPUS) -> int:
     if keys is None:
         print(f"not run: {reason}")
         return 1
+    if asked.out:
+        asked.out.parent.mkdir(parents=True, exist_ok=True)  # now, because afterwards the calls would be lost
     result = asyncio.run(run(photos, keys, endpoint))
     if asked.out:
         asked.out.write_text(json.dumps(result, indent=1) + "\n", "utf-8")
