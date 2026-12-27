@@ -11,12 +11,20 @@
 
 - `config/controllers.yaml`: the four wheels. `max_deceleration_reverse` must stay, see the comment there.
 - `config/driving.yaml`: the way of a command (`twist_mux`, then `collision_monitor`), the position filter and the filter that takes the mule itself out of the LiDAR scan.
+- In the simulation the position filter takes only the turning rate from the motion sensor, not the heading. Gazebo's heading has no error, and our programs never get the simulator's perfect positions.
 - `config/to_mule.yaml`, `config/from_mule.yaml`: what `domain_bridge` copies when `controller_domain` is not `domain`.
 
-Run so far: the simulated mule standing still in the room, all programs in one domain.
+## What was run
+
+| Check | What it shows | State |
+|---|---|---|
+| `test/test_bringup.py` | which side of `sim` uses the sensor's heading, and that description and controller have the same wheels. Starts no program | run |
+| `test/test_command_way.py` | `twist_mux` and `collision_monitor` alone, with a pretend clock and pretend scans in ROS domain 82: a near wall and a silent scan stop the mule, and nothing moves it after the last command | run. It reads what goes to the wheel controller, there are no wheels in it |
+
+`tools/test-ros.sh mule_bringup` runs the first two and starts no simulation.
 
 Not run yet:
 
-- driving, the stop at an obstacle, the stop after the last command, also backward
-- `controller_domain` different from `domain`
+- the comparison of its topics with `contracts/gateway/topics.json` in the simulation, in its present form
+- driving in the simulation: the stop at an obstacle and the stop after the last command, also backward
 - `sim:=false`. It needs the wheel board, the LiDAR, and the packages `rosbot_hardware_interfaces` and `rplidar_ros`

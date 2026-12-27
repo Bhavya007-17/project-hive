@@ -16,7 +16,7 @@ World frame: x forward, y left, z up, zero in the middle of the home square. All
 ros2 launch hive_sim_arena room.launch.py seed:=7 gui:=false
 ```
 
-This builds the room, starts Gazebo with it and passes on Gazebo's clock. The robots come from their own start files, in a second terminal: `ros2 launch mule_bringup mule.launch.py sim:=true domain:=11`. `domain` is the ROS domain of the Gazebo server (default `11`), `folder` is where the two files go (default: a new temporary folder).
+This builds the room, starts Gazebo with it and passes on Gazebo's clock. The robots come from their own start files, in a second terminal: `ros2 launch mule_bringup mule.launch.py sim:=true controller_domain:=11`. `domain` is the ROS domain of the Gazebo server (default `11`), `folder` is where the two files go (default: a new temporary folder).
 
 Not run yet: `gui:=true`.
 
@@ -33,7 +33,7 @@ In a gray picture made from a color picture (0.299 red + 0.587 green + 0.114 blu
 
 ## Test
 
-`tools/test-ros.sh hive_sim_arena` measures 200 rooms in the written files and compares simulated pictures of a red and a gray box. It must end with `0 errors, 0 failures`.
+`tools/test-ros.sh hive_sim_arena` measures 200 rooms in the written files and compares simulated pictures of a red and a gray box. It also tries the topic check on a pretend robot. It starts no robot. It must end with `0 errors, 0 failures`.
 
 | Test | ROS domain |
 |---|---|
@@ -45,10 +45,13 @@ In a gray picture made from a color picture (0.299 red + 0.587 green + 0.114 blu
 `hive_sim_arena.topic_check` compares one running robot with `contracts/gateway/topics.json`: name, type and rate. Rover and drone use the same one in their tests:
 
 ```python
-results = check_topics(topics_file, "mule_01", domain, skip={"battery/battery_status": "no wheel board in the simulation"})
+frames = ["mule_01/base_link", "mule_01/fl_wheel"]
+results = check_topics(topics_file, "mule_01", domain, frames, skip={"base/state": "no wheel board"})
 assert not [row for row in results if row[1] == "wrong"]
 ```
 
 - It prints every row, the skipped ones with the reason. A name in `skip` that is not in the list is an error.
 - Rates are measured in simulation time from the time stamps and may be 10 % off (our guess). In `tf` each frame counts alone, in diagnostics each driver.
+- `frames` are the child frames that have to come in `tf`. A missing one makes the row wrong.
+- A topic that is silent at the start or the end of the measurement is wrong, whatever its rate was before.
 - For rows that the desktop sends, it checks that the robot listens, not the rate.

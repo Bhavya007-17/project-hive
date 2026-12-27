@@ -1,0 +1,48 @@
+"""ros2 launch hive_sim_bringup everything.launch.py seed:=7 gui:=false: the room with the mule and the rover in it."""
+
+from pathlib import Path
+
+from ament_index_python.packages import get_package_share_directory
+from hive_sim_arena.rooms import MULE_START, ROVER_START
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription, OpaqueFunction
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration
+
+
+def part(package, file, **arguments):
+    """In a group of its own. Otherwise the arguments of one launch file would also reach the next one."""
+    path = Path(get_package_share_directory(package)) / "launch" / file
+    source = PythonLaunchDescriptionSource(str(path))
+    return GroupAction([IncludeLaunchDescription(source, launch_arguments=arguments.items())])
+
+
+def at(place):
+    return dict(zip(("x", "y", "yaw"), map(str, place)))
+
+
+def start(context):
+    seed, gui, rover, mule = (
+        LaunchConfiguration(name).perform(context) for name in ("seed", "gui", "rover_domain", "mule_domain")
+    )
+    # Gazebo runs all controllers in its own domain, and that is the rover's.
+    return [
+        part("hive_sim_arena", "room.launch.py", seed=seed, gui=gui, domain=rover),
+        part("rover_bringup", "rover.launch.py", sim="true", domain=rover, **at(ROVER_START)),
+        part("mule_bringup", "mule.launch.py", sim="true", domain=mule, controller_domain=rover, **at(MULE_START)),
+    ]
+
+
+def generate_launch_description():
+    arguments = {
+        "seed": ("1", "number of the room. The same number gives the same room"),
+        "gui": ("true", "false: without a window"),
+        "rover_domain": ("11", "ROS domain of the rover, of the Gazebo server and of all controllers"),
+        "mule_domain": ("12", "ROS domain of the mule"),
+    }
+    return LaunchDescription(
+        [
+            *(DeclareLaunchArgument(name, default_value=v, description=d) for name, (v, d) in arguments.items()),
+            OpaqueFunction(function=start),
+        ]
+    )
