@@ -45,7 +45,8 @@ python -m pytest -s -p no:launch_testing_ros_pytest_entrypoint sim/drone/px4_tes
 | File | What it measures |
 |---|---|
 | `test_no_gps.py` | Our settings are in PX4, and nothing comes from GPS or compass |
-| `test_mavlink.py` | The MAVLink rows of the list, both ways |
+| `test_mavlink.py` | The MAVLink rows of the list, both ways, without the battery |
+| `test_silent_px4.py` | A flight in which PX4 stops reporting its place ends in an error and a landing, never in a good result |
 | `test_topics_in_flight.py` | The ROS rows of the list while the drone flies |
 | `test_other_rooms.py` | The search flight in the rooms 2 and 3 stays inside and ends on the pad, by the drone's own estimate |
 

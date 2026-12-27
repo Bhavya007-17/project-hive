@@ -12,7 +12,7 @@ async def plan(flight):
         await flight.fly_to((x, y, WORK_HEIGHT_M))
         print(f"searched up to x {x:.2f} y {y:.2f}", flush=True)
     await flight.fly_to(home)
-    print(f"LANDED {await flight.land_on_pad():.3f} m from the middle of the pad", flush=True)
+    await flight.land_on_pad()
 
 
 def main():
