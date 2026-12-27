@@ -2,6 +2,7 @@
 Builds the room, starts Gazebo with it and passes Gazebo's clock on. The robots come from their own launch files."""
 
 import os
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -18,7 +19,10 @@ def start(context):
         return LaunchConfiguration(name).perform(context)
 
     domain = {"ROS_DOMAIN_ID": value("domain")}
-    folder = value("folder") or tempfile.mkdtemp(prefix="hive_room_")
+    folder, at_the_end = value("folder"), [Shutdown()]
+    if not folder:
+        folder = tempfile.mkdtemp(prefix="hive_room_")
+        at_the_end.insert(0, OpaqueFunction(function=lambda _: shutil.rmtree(folder)))
     world, _ = write_room(int(value("seed")), Path(folder))
     window = {"true": [], "false": ["-s", "--headless-rendering"]}[value("gui")]
     # Gazebo finds the plug-in for the simulated motors only with this.
@@ -28,7 +32,7 @@ def start(context):
             cmd=["gz", "sim", "-r", *window, str(world)],
             additional_env=domain | {"GZ_SIM_SYSTEM_PLUGIN_PATH": ":".join(filter(None, plugins))},
             output="screen",
-            on_exit=Shutdown(),
+            on_exit=at_the_end,
         ),
         Node(
             package="ros_gz_bridge",
@@ -45,7 +49,7 @@ def generate_launch_description():
         "seed": ("1", "number of the room. The same number gives the same room"),
         "gui": ("true", "false: without a window"),
         "domain": ("11", "ROS domain of the Gazebo server and of all controllers in it"),
-        "folder": ("", "where hive_arena.sdf and room.json go. Empty: a new temporary folder"),
+        "folder": ("", "where hive_arena.sdf and room.json go. Empty: a temporary folder, gone when Gazebo ends"),
     }
     return LaunchDescription(
         [

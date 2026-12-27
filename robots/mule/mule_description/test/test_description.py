@@ -1,5 +1,6 @@
 """The mule's description: sizes of the task, and what the switch between real robot and simulation may change."""
 
+import math
 import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -78,6 +79,12 @@ def test_switch_changes_the_motor_plugin(real, simulated):
     assert simulated_plugin == "gz_ros2_control/GazeboSimSystem"
     assert wheels == simulated_wheels and len(wheels) == 4
     assert not real.findall("gazebo")
+
+
+def test_simulated_gyro_drifts_like_the_real_one(simulated):
+    """About 0.5 degrees a minute, docs/notes/software/mule.md."""
+    offset = simulated.findtext("gazebo/sensor[@name='imu']/imu/angular_velocity/z/noise/bias_mean")
+    assert math.degrees(float(offset)) * 60 == pytest.approx(0.5)
 
 
 def test_simulated_wheels_are_a_little_wrong(simulated):

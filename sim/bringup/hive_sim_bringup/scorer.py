@@ -1,8 +1,7 @@
 """Did the red box reach the home square, and did the drone hover and land? Plain functions on true positions.
 
 The rules are the checks in_zone, on and still of contracts/executive/lists.json, with the start values of their
-margins, and the drone's numbers of sim/TASK.md. The floor is flat, so the deck is taken as level and the box as
-standing on one of its sides.
+margins, and the drone's numbers of sim/TASK.md. The lists have no limit for a tilt, so that one is ours.
 """
 
 import cmath
@@ -25,19 +24,26 @@ ON_OVERLAP = 0.9  # M-on-overlap
 STILL_MPS = 0.005  # M-still
 STILL_RADPS = 0.017  # M-still-yaw
 STILL_TIME_S = 1.0  # M-still-time
+STILL_GAP_S = 0.1  # guess: places further apart could hide a box that rocks
+FLAT_RAD = 0.1  # guess: about 6 degrees. A box that leans on the edge of the deck or on the gripper is tilted more
 
 HOVER_TIME_S = 20.0  # TASK.md
 HOVER_ERROR_M = 0.2  # TASK.md
-LONGEST_GAP_S = 0.5  # guess: at 0.4 m/s the drone gets at most 0.1 m away and back in this time
+HOVER_GAP_S = 0.5  # guess: at 0.4 m/s the drone gets at most 0.1 m away and back in this time
 
 
 class Place(NamedTuple):
-    """The middle of a box, the point on the floor under the middle of the mule, or the drone's base_link, in the world."""
+    """The middle of a box, the point on the floor under the middle of the mule, or the drone's base_link, in the world.
+
+    The tilt is the angle between straight up and the thing's own up, 0 to pi. A box may lie on any of its sides, so
+    there it is the angle to the nearest of its six sides.
+    """
 
     x_m: float
     y_m: float
     z_m: float
     yaw_rad: float
+    tilt_rad: float
 
 
 class Check(NamedTuple):
@@ -79,7 +85,8 @@ def _up_to(outline, limit_m):
 
 
 def on_deck(box, mule):
-    return abs(gap_to_deck_m(box, mule)) <= ON_GAP_M and share_over_deck(box, mule) >= ON_OVERLAP
+    flat = all(place.tilt_rad <= FLAT_RAD for place in (box, mule))
+    return flat and abs(gap_to_deck_m(box, mule)) <= ON_GAP_M and share_over_deck(box, mule) >= ON_OVERLAP
 
 
 def feet_on_pad(drone):
@@ -102,19 +109,28 @@ def _track_of(name, track):
     return alone
 
 
-def highest_speeds(track):
-    """Highest speed (m/s) and turning speed (rad/s) in the last second of a track.
+def _refuse_gaps(times, longest_s):
+    gap = max(round(b - a, 3) for a, b in zip(times, times[1:]))  # Gazebo's clock ticks in milliseconds
+    if gap > longest_s:
+        raise ValueError(f"no position for {gap:.2f} s, at most {longest_s} s are allowed")
 
-    A track is a list of (time in seconds, Place), oldest first. Too short a track is an error, not a "still".
+
+def highest_speeds(track):
+    """Highest speed (m/s) and turning or tilting speed (rad/s) in the last second of a track.
+
+    A track is a list of (time in seconds, Place), oldest first. Too short a track or a gap in it is an error, not a
+    "still".
     """
     start_s = track[-1][0] - STILL_TIME_S if track else 0.0
     if not track or track[0][0] > start_s:
         raise ValueError(f"the track must be at least {STILL_TIME_S} s long")
+    steps = [(a, b) for a, b in zip(track, track[1:]) if b[0] > start_s]
+    _refuse_gaps([steps[0][0][0], *(b[0] for _, b in steps)], STILL_GAP_S)
     speeds, turns = [], []
-    for (t0, a), (t1, b) in zip(track, track[1:]):
-        if t1 > start_s:
-            speeds.append(math.dist(a[:3], b[:3]) / (t1 - t0))
-            turns.append(abs(math.remainder(b.yaw_rad - a.yaw_rad, math.tau)) / (t1 - t0))
+    for (t0, a), (t1, b) in steps:
+        speeds.append(math.dist(a[:3], b[:3]) / (t1 - t0))
+        turned = abs(math.remainder(b.yaw_rad - a.yaw_rad, math.tau))
+        turns.append(max(turned, abs(b.tilt_rad - a.tilt_rad)) / (t1 - t0))
     return max(speeds), max(turns)
 
 
@@ -132,7 +148,8 @@ def score(track):
     still = [_stands_still(name, track) for name in (RED_BOX, MULE)]
     box, mule = track[-1][1][RED_BOX], track[-1][1][MULE]
     where = f"middle at x {box.x_m:.3f} m, y {box.y_m:.3f} m"
-    deck = f"gap {gap_to_deck_m(box, mule):.4f} m, {share_over_deck(box, mule):.0%} over the deck"
+    deck = f"gap {gap_to_deck_m(box, mule):.4f} m, {share_over_deck(box, mule):.0%} over the deck, "
+    deck += f"box tilted by {box.tilt_rad:.3f} rad, mule by {mule.tilt_rad:.3f} rad"
     return [
         Check(f"{RED_BOX} is in the home square", in_home(box), where),
         Check(f"{RED_BOX} is on the mule's deck", on_deck(box, mule), deck),
@@ -150,7 +167,11 @@ def score_landing(track):
         Check(
             f"{DRONE} has all feet on the pad", feet_on_pad(drone), f"x {ahead:+.3f} m, y {left:+.3f} m from its middle"
         ),
-        Check(f"{DRONE} stands on the ground", abs(gap) <= ON_GAP_M, f"gap {gap:.4f} m"),
+        Check(
+            f"{DRONE} stands on the ground",
+            abs(gap) <= ON_GAP_M and drone.tilt_rad <= FLAT_RAD,
+            f"gap {gap:.4f} m, tilted by {drone.tilt_rad:.3f} rad",
+        ),
         still,
     ]
 
@@ -164,10 +185,8 @@ def score_hover(track, begin_s, end_s):
     if not track or track[0][0] > begin_s or track[-1][0] < end_s:
         raise ValueError(f"the positions do not cover {begin_s} s to {end_s} s")
     hover = [(time_s, place) for time_s, place in track if begin_s <= time_s <= end_s]
-    times = [begin_s, *(time_s for time_s, _ in hover), end_s]
-    if (gap := max(b - a for a, b in zip(times, times[1:]))) > LONGEST_GAP_S:
-        raise ValueError(f"no position of {DRONE} for {gap:.2f} s")
-    length = round(end_s - begin_s, 3)  # Gazebo's clock ticks in milliseconds
+    _refuse_gaps([begin_s, *(time_s for time_s, _ in hover), end_s], HOVER_GAP_S)
+    length = round(end_s - begin_s, 3)
     error = max(abs(place.z_m - WORK_HEIGHT_M) for _, place in hover)
     side = max(math.dist(place[:2], hover[0][1][:2]) for _, place in hover)
     text = f"{length:.3f} s, at most {error:.3f} m from {WORK_HEIGHT_M} m and {side:.2f} m to the side"
