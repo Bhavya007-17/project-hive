@@ -42,7 +42,7 @@ In a gray picture made from a color picture (0.299 red + 0.587 green + 0.114 blu
 
 ## Topic check
 
-`hive_sim_arena.topic_check` compares one running robot with `contracts/gateway/topics.json`: name, type and rate. Rover and drone use the same one in their tests:
+`hive_sim_arena.topic_check` compares one running robot with `contracts/gateway/topics.json`: name, type and rate. The drone's tests use the same one, and the rover's tests will:
 
 ```python
 frames = ["mule_01/base_link", "mule_01/fl_wheel"]
@@ -54,4 +54,5 @@ assert not [row for row in results if row[1] == "wrong"]
 - Rates are measured in simulation time from the time stamps and may be 10 % off (our guess). In `tf` each frame counts alone, in diagnostics each driver.
 - `frames` are the child frames that have to come in `tf`. A missing one makes the row wrong.
 - A topic that is silent at the start or the end of the measurement is wrong, whatever its rate was before.
+- Rows without a rate: a topic whose last message is kept for late listeners (`tf_static`, `robot_description`) must give one, otherwise it is wrong. A topic that speaks only on a change (`collision_monitor_state`) is `silent` when nothing came: a sender with the right type is there, but nobody has seen a message. That is not a failure and not an `ok`.
 - For rows that the desktop sends, it checks that the robot listens, not the rate.

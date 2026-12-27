@@ -1,7 +1,6 @@
 """Compares the running topics of one robot with contracts/gateway/topics.json: name, type and rate."""
 
 import json
-import math
 import time
 from collections import defaultdict
 from pathlib import Path
@@ -11,13 +10,18 @@ from diagnostic_msgs.msg import DiagnosticArray
 from rclpy.action import get_action_names_and_types
 from rclpy.executors import SingleThreadedExecutor
 from rclpy.parameter import Parameter
-from rclpy.qos import qos_profile_sensor_data
+from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from rosidl_runtime_py.utilities import get_message
 from tf2_msgs.msg import TFMessage
 
-RATE_TOLERANCE = 0.1  # share of the rate in the list
+RATE_TOLERANCE = 0.1  # share of the rate in the list. Guess from docs/notes/software/onboard.md
 SILENCE_S = 0.5  # guess: so much longer than one message apart a topic may be silent at the start and the end
 DESKTOP_BUS = "42"
+
+ANY_SENDER = QoSProfile(
+    depth=1000, reliability=ReliabilityPolicy.BEST_EFFORT
+)  # deep, so that a hiccup here loses nothing
+KEPT = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 
 
 def rows_of(topics_file, robot):
@@ -40,6 +44,15 @@ def rate_hz(times_s):
     return (len(times_s) - 1) / (times_s[-1] - times_s[0])
 
 
+def rate_is_right(measured_hz, listed_hz):
+    return abs(measured_hz - listed_hz) <= RATE_TOLERANCE * listed_hz
+
+
+def is_kept(row):
+    """A program that comes late still gets the last message of such a topic."""
+    return "transient local" in row.get("qos", "")
+
+
 def seconds(stamp):
     return stamp.sec + stamp.nanosec * 1e-9
 
@@ -54,7 +67,12 @@ def stamps(message, arrival_s):
 
 
 def check_topics(topics_file, robot, domain, frames, skip=None, renamed=None, measure_s=5.0, limit_s=120.0):
-    """Returns one (row name, "ok" / "wrong" / "skipped", text) per row of the robot and prints them.
+    """Returns one (row name, state, text) per row of the robot and prints them. The states:
+
+    "ok"
+    "wrong"
+    "silent": a sender with the right type is there, but nothing came. Only for topics that speak on a change.
+    "skipped"
 
     frames: the child frames that have to come in the robot's tf. skip: {name without the robot: reason}, for rows the
     simulation cannot have. renamed: {name without the robot: name on the robot}. Rates are measured over measure_s of
@@ -115,30 +133,33 @@ def _compare(node, executor, to_check, frames, measure_s, end):
 
     heard = {name: defaultdict(list) for name in to_check}
 
-    def listen(name):
+    def listen(name, how):
         def hear(message):
             for what, at_s in stamps(message, now()):
                 heard[name][what].append(at_s)
 
-        node.create_subscription(get_message(types[name][0]), name, hear, qos_profile_sensor_data)
+        node.create_subscription(get_message(types[name][0]), name, hear, how)
 
     listening = [
         name
         for name, row in to_check.items()
-        if types[name] == [row["type"]] and "rate_hz" in row and row["direction"] == "robot to desktop"
+        if types[name] == [row["type"]] and row["kind"] == "topic" and row["direction"] == "robot to desktop"
     ]
     for name in listening:
-        listen(name)
+        listen(name, KEPT if is_kept(to_check[name]) else ANY_SENDER)
+    with_rate = [name for name in listening if "rate_hz" in to_check[name]]
     if not spin_until(lambda: now() > 0):
         raise TimeoutError("no /clock, so no rate can be measured")
     connected_until = min(end, time.monotonic() + 2)  # a new subscription needs a moment before it hears anything
-    spin_until(lambda: all(heard[name] for name in listening) or time.monotonic() > connected_until)
-    for name in listening:
+    spin_until(lambda: all(heard[name] for name in with_rate) or time.monotonic() > connected_until)
+    for name in with_rate:
         heard[name].clear()
     start = now()
     if not spin_until(lambda: now() - start >= measure_s):
         raise TimeoutError(f"the simulation ran only {now() - start:.1f} of {measure_s} s")
     window = start, now()
+    # A second sender may have shown up later than the first one.
+    types = {name: sorted({*types[name], *_found(node, name, row)}) for name, row in to_check.items()}
     return [(row["name"], *_judge(row, types[name], heard[name], frames, window)) for name, row in to_check.items()]
 
 
@@ -147,10 +168,16 @@ def _judge(row, types, heard, frames, window):
         return "wrong", "not there"
     if types != [row["type"]]:
         return "wrong", f"type {', '.join(types)} instead of {row['type']}"
-    if "rate_hz" not in row:
-        return "ok", f"{row['type']}, no rate in the list"
+    if row["kind"] != "topic":
+        return "ok", row["type"]
     if row["direction"] != "robot to desktop":
         return "ok", f"{row['type']}, the rate is up to the sender"
+    if "rate_hz" not in row:
+        if heard:
+            return "ok", f"{row['type']}, a message came, no rate in the list"
+        if is_kept(row):
+            return "wrong", "no message was kept for a late listener"
+        return "silent", f"{row['type']}, it speaks on a change and nothing came, so only its name and type are checked"
     if not heard:
         return "wrong", "no message came"
     if row["type"] == "tf2_msgs/msg/TFMessage" and (missing := frames - heard.keys()):
@@ -161,8 +188,6 @@ def _judge(row, types, heard, frames, window):
         if silent_s > allowed_s:
             return "wrong", f"{what} silent for {silent_s:.1f} s at the start or the end".strip()
     rates = {what: rate_hz(times) for what, times in heard.items()}
-    wrong = {
-        what: rate for what, rate in rates.items() if not math.isclose(rate, row["rate_hz"], rel_tol=RATE_TOLERANCE)
-    }
+    wrong = {what: rate for what, rate in rates.items() if not rate_is_right(rate, row["rate_hz"])}
     shown = ", ".join(f"{what} {rate:.1f} Hz".strip() for what, rate in sorted((wrong or rates).items()))
     return ("wrong" if wrong else "ok"), f"{shown}, the list says {row['rate_hz']} Hz"

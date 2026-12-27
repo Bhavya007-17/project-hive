@@ -6,16 +6,18 @@ import threading
 import pytest
 import rclpy
 from geometry_msgs.msg import TransformStamped, TwistStamped
-from hive_sim_arena.topic_check import check_topics, rate_hz
+from hive_sim_arena.topic_check import check_topics, rate_hz, rate_is_right
 from rclpy.executors import ExternalShutdownException, SingleThreadedExecutor
+from rclpy.qos import DurabilityPolicy, QoSProfile
 from rosgraph_msgs.msg import Clock
 from sensor_msgs.msg import Imu, JointState
-from std_msgs.msg import Bool
+from std_msgs.msg import Bool, String
 from std_srvs.srv import Trigger
 from tf2_msgs.msg import TFMessage
 
 DOMAIN = 83
 FRAMES = ["base_link", "wheel"]
+LAST_ONE = "reliable, transient local, keep last 1"  # as in the list: a late listener still gets the last message
 
 
 def row(name, kind="topic", type_="sensor_msgs/msg/JointState", **more):
@@ -28,6 +30,14 @@ ROWS = [
     row("/mule_01/tf", type_="tf2_msgs/msg/TFMessage", rate_hz=50),
     row("/mule_01/hardware/e_stop", type_="std_msgs/msg/Bool", rate_hz=50),
     row("/mule_01/falls_silent", rate_hz=50),
+    row("/mule_01/in_bursts", rate_hz=50),
+    row("/mule_01/never_speaks", rate_hz=50),
+    row("/mule_01/tf_static", type_="tf2_msgs/msg/TFMessage", qos=LAST_ONE),
+    row("/mule_01/robot_description", type_="std_msgs/msg/String", qos=LAST_ONE),
+    row("/mule_01/not_kept", type_="std_msgs/msg/String", qos=LAST_ONE),
+    row("/mule_01/changes", type_="std_msgs/msg/String", qos="reliable, keep last 10"),
+    row("/mule_01/never_changes", type_="std_msgs/msg/String", qos="reliable, keep last 10"),
+    row("/mule_01/two_types", rate_hz=50),
     row("/mule_01/pressure", type_="sensor_msgs/msg/FluidPressure", rate_hz=1),
     row("/mule_01/scan", type_="sensor_msgs/msg/LaserScan", rate_hz=10),
     row("/mule_01/autonomous/cmd_vel", type_="geometry_msgs/msg/TwistStamped", rate_hz=20)
@@ -39,18 +49,33 @@ ROWS = [
 ]
 
 
-def pretend_robot(node):
-    """Its clock ticks every 10 ms. imu/data comes at 25 Hz instead of 50, falls_silent stops
-    after 1.5 s, scan has the wrong type, pressure is missing."""
+def pretend_robot(node, other_node):
+    """Its clock ticks every 10 ms. What is odd about its topics:
+
+    imu/data comes at 25 Hz instead of 50. falls_silent stops after 3 s. scan has the wrong type. pressure is missing.
+    in_bursts comes 25 messages at a time, as after a hiccup of the computer.
+    never_speaks, robot_description and never_changes have a sender that says nothing.
+    not_kept is sent all the time, but not kept for late listeners.
+    two_types gets a second sender with the wrong type 2 s after somebody listens."""
     clock = node.create_publisher(Clock, "/clock", 10)
     joints = node.create_publisher(JointState, "joint_states", 10)
     imu = node.create_publisher(Imu, "imu/data", 10)
     tf = node.create_publisher(TFMessage, "tf", 10)
     stop = node.create_publisher(Bool, "hardware/e_stop", 10)
     node.create_publisher(JointState, "scan", 10)
+    kept = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+    node.create_publisher(TFMessage, "tf_static", kept).publish(
+        TFMessage(transforms=[TransformStamped(child_frame_id="laser")])
+    )
+    node.create_publisher(String, "robot_description", kept)
+    node.create_publisher(JointState, "never_speaks", 10)
+    node.create_publisher(String, "never_changes", 10)
+    not_kept, changes = (node.create_publisher(String, name, 10) for name in ("not_kept", "changes"))
+    two_types = node.create_publisher(JointState, "two_types", 10)
     node.create_subscription(TwistStamped, "autonomous/cmd_vel", lambda _: None, 10)
     node.create_service(Trigger, "reset", lambda _, answer: answer)
     silent = node.create_publisher(JointState, "falls_silent", 10)
+    bursts, waiting = node.create_publisher(JointState, "in_bursts", 100), []
     ticks = sent = 0
 
     def tick():
@@ -63,9 +88,18 @@ def pretend_robot(node):
             message = JointState()
             message.header.stamp = now.clock
             joints.publish(message)
-            if sent < 75 and silent.get_subscription_count():
+            two_types.publish(message)
+            waiting.append(message)
+            if len(waiting) == 25:
+                for late in waiting:
+                    bursts.publish(late)
+                waiting.clear()
+            not_kept.publish(String())
+            if sent < 150 and silent.get_subscription_count():
                 silent.publish(message)
                 sent += 1
+                if sent == 100:
+                    other_node.create_publisher(Imu, "two_types", 10)
             stop.publish(Bool())
             for frame in ("base_link", "wheel"):  # two programs, one message each
                 transform = TransformStamped(child_frame_id=frame)
@@ -75,6 +109,8 @@ def pretend_robot(node):
             message = Imu()
             message.header.stamp = now.clock
             imu.publish(message)
+        if ticks % 100 == 0:
+            changes.publish(String())
 
     node.create_timer(0.01, tick)
 
@@ -84,7 +120,9 @@ def robot():
     context = rclpy.Context()
     rclpy.init(context=context, domain_id=DOMAIN)
     node = rclpy.create_node("pretend_robot", namespace="mule_01", context=context)
-    pretend_robot(node)
+    other = rclpy.Context()  # one program cannot send two types on one topic
+    rclpy.init(context=other, domain_id=DOMAIN)
+    pretend_robot(node, rclpy.create_node("other_program", namespace="mule_01", context=other))
     executor = SingleThreadedExecutor(context=context)
     executor.add_node(node)
 
@@ -99,6 +137,7 @@ def robot():
     yield
     rclpy.shutdown(context=context)
     thread.join()
+    rclpy.shutdown(context=other)
 
 
 @pytest.fixture
@@ -118,6 +157,14 @@ def test_finds_what_is_wrong(robot, topics_file, capsys):
         "tf": "ok",
         "hardware/e_stop": "skipped",
         "falls_silent": "wrong",
+        "in_bursts": "ok",
+        "never_speaks": "wrong",
+        "tf_static": "ok",
+        "robot_description": "wrong",
+        "not_kept": "wrong",
+        "changes": "ok",
+        "never_changes": "silent",
+        "two_types": "wrong",
         "pressure": "wrong",
         "scan": "wrong",
         "autonomous/cmd_vel": "ok",
@@ -129,6 +176,11 @@ def test_finds_what_is_wrong(robot, topics_file, capsys):
     assert "silent" in found["falls_silent"][1]
     assert found["pressure"][1] == "not there"
     assert "JointState instead of sensor_msgs/msg/LaserScan" in found["scan"][1]
+    assert "Imu, sensor_msgs/msg/JointState instead of sensor_msgs/msg/JointState" in found["two_types"][1]
+    assert found["never_speaks"][1] == "no message came"
+    for name in ("robot_description", "not_kept"):
+        assert "no message was kept for a late listener" in found[name][1]
+    assert "nothing came, so only its name and type are checked" in found["never_changes"][1]
     printed = capsys.readouterr().out
     assert "skipped /mule_01/hardware/e_stop: no wheel board" in printed
 
@@ -149,6 +201,17 @@ def test_refuses_names_that_are_not_in_the_list(topics_file):
         check_topics(topics_file, "mule_01", DOMAIN, FRAMES, skip={"presure": "typing error"})
     with pytest.raises(ValueError, match="no row for truck_01"):
         check_topics(topics_file, "truck_01", DOMAIN, FRAMES)
+
+
+def test_a_rate_may_be_a_tenth_off():
+    # docs/notes/software/onboard.md: "Stream rate may differ from its card by 10 %"
+    assert [rate_is_right(measured, 50) for measured in (44.9, 45.1, 50, 54.9, 55.1)] == [
+        False,
+        True,
+        True,
+        True,
+        False,
+    ]
 
 
 def test_rate():

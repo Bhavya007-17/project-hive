@@ -15,6 +15,7 @@ import rclpy
 import yaml
 from geometry_msgs.msg import TransformStamped, TwistStamped
 from launch import LaunchDescription, LaunchService
+from nav2_msgs.msg import CollisionMonitorState
 from rclpy.executors import SingleThreadedExecutor
 from rosgraph_msgs.msg import Clock
 from sensor_msgs.msg import LaserScan
@@ -38,6 +39,8 @@ class Pretend:
         self.scan = node.create_publisher(LaserScan, "scan", 10)
         self.command = node.create_publisher(TwistStamped, "autonomous/cmd_vel", 10)
         node.create_subscription(TwistStamped, "diff_drive_controller/cmd_vel", self.hear, 10)
+        self.said = []  # what the collision monitor says about itself
+        node.create_subscription(CollisionMonitorState, "collision_monitor_state", self.said.append, 10)
 
     def hear(self, message):
         self.to_wheels.append((self.now_s, message.twist.linear.x))
@@ -125,6 +128,19 @@ def test_a_near_wall_stops_the_mule(pretend):
     print("wall near: last moving command after", last_moving_s(sent))
     assert last_moving_s(sent) <= 0.2  # the LiDAR sends 10 times a second
     assert sent[-1][1] == 0
+
+
+def test_the_collision_monitor_says_when_it_stops_and_lets_go(pretend):
+    """The topic check cannot see this topic at work, because it speaks only on a change."""
+    pretend.said.clear()
+    pretend.run(1.0, SPEED_MPS, FREE_M)
+    assert pretend.said == []
+    pretend.run(1.0, SPEED_MPS, NEAR_M)
+    pretend.run(1.0, SPEED_MPS, FREE_M)
+    said = [(message.action_type, message.polygon_name) for message in pretend.said]
+    print("collision monitor says:", said)
+    assert (CollisionMonitorState.STOP, "stop_zone") in said
+    assert said[-1][0] == CollisionMonitorState.DO_NOTHING
 
 
 def test_a_silent_scan_stops_the_mule(pretend):
