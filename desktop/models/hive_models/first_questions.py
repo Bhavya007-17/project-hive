@@ -84,7 +84,6 @@ LAST RESULT: none.""", {"unsure": lambda args: True}),
 DONE WHEN: located(target, red box), seen in the hover.
 STEP 2. Retries used: 0.
 HOVER: still, 0.50 m above landing_pad, 6 s of at most 120 s used. [flight controller, 0.1 s old]
-BATTERY: enough for the whole search. [flight controller, 0.5 s old]
 search_area: inside the flight box, not searched yet. [zone list]
 LAST RESULT: take_off ended, the drone hovers.""",
      {"search_area": lambda args: args["zone"] == "search_area" and args["color"] == "red"}),
