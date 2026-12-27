@@ -122,7 +122,7 @@ describe("groups", () => {
   it("sorts the rover, the mule and the drone by the start of the id, and drops no button", () => {
     const rover = ids("rover-01");
     expect(rover.drive.sort()).toEqual(["drive_back", "drive_forward", "turn_left", "turn_right"]);
-    expect(rover.arm).toHaveLength(8);
+    expect(rover.arm).toHaveLength(10);
     expect(rover.gripper.sort()).toEqual(["gripper_close", "gripper_open"]);
     expect(rover.height).toEqual([]);
 

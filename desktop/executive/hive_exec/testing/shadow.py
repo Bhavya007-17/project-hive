@@ -34,7 +34,7 @@ ZONES = {  # name -> type, source, robot, corners. The script names its zones an
     PAD: ("parking", "stated_margin", "drone-01", [(-0.4, 2.1), (0.4, 2.1), (0.4, 2.9), (-0.4, 2.9)]),
     AREA: ("search", "observed", "", [(-1.5, -2.5), (6.5, -2.5), (6.5, 3.5), (-1.5, 3.5)]),
 }
-LATER = (PAD, AREA)  # shared perception makes the pad when the drone has seen it, and the area during the mapping lap
+LATER = (AREA,)  # shared perception makes the area during the mapping lap
 
 
 def _quiet(kind_: str, key: str, body: Any, robot_id: str = "") -> None:
@@ -294,8 +294,6 @@ class ScriptWorld(FakeWorld):
         match service(line):
             case "observations" | "observe":
                 self.observations[body["observation_id"]] = body
-                if body.get("value") == PAD:
-                    self._make(PAD)
                 found: list[ev.Event] = [ev.WorldObservation(copy.deepcopy(body))]
                 if body["kind"] == "pose" and body.get("subject") == body.get("observer") and "pose" in body:
                     self.poses[body["subject"]] = pose = _robot_pose(body)

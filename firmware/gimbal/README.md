@@ -15,7 +15,7 @@ PX4 can only report the angle it asked a servo for, not the angle the camera has
 
 ## What is here already
 
-First we figure out what to write, see [`TASK.md`](TASK.md). That goes into `plan.md` in this folder.
+First we plan what to write: https://bhavya007-17.github.io/project-hive/#tasks/e6
 
 A frame that builds: the pin table in `include/pins.h`, one rule in `lib/rules` with its test in `test/test_rules`, and a `src/main.cpp` that sends no pulse. Everything that decides something goes into `lib/`, without a board call. Everything that touches a pin stays in `src/`.
 

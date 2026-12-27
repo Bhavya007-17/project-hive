@@ -41,7 +41,7 @@
    },
    {
     "value": "pick",
-    "means": "Measure the box, grasp it from above and lift it.",
+    "means": "Measure the box, grasp it from the front and lift it.",
     "label": "draft",
     "src": "04-composer/report.md:946-966",
     "robots": [
@@ -395,13 +395,6 @@
     "means": "Longest hover in one step.",
     "label": "draft",
     "src": "../plan/flow/_text/agent.md:167-221",
-    "unit": "s"
-   },
-   {
-    "value": "flight_time",
-    "means": "Longest flight on one battery.",
-    "label": "draft",
-    "src": "07-executive/tracks/X4-predicates-goal-contract.md:259-265",
     "unit": "s"
    },
    {

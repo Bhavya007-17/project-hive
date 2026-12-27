@@ -421,7 +421,7 @@
     "zones_hash": {
      "type": "string",
      "pattern": "^sha256:[0-9a-f]{64}$",
-     "description": "Fingerprint of the zones with the source declared, such as home_base. If one of them is redrawn after the approval, the approval is void. No other zone counts, because the others change with the work: the search area comes with the mapping lap, the landing pad with the search flight, and the area around a parked robot goes when it drives off.",
+     "description": "Fingerprint of the zones with the source declared, such as home_base. If one of them is redrawn after the approval, the approval is void. No other zone counts, because the others change with the work: the search area comes with the mapping lap, and the areas around a parked robot and around the drone's landing spot go with the robots.",
      "x-label": "draft",
      "x-src": "07-executive/tracks/X4-predicates-goal-contract.md:283"
     },

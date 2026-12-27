@@ -490,7 +490,7 @@ def test_the_unit_file_takes_the_keys_from_systemd_and_holds_none():
     assert loaded == ["arc", "hokieai"]
     assert "Type=notify" in lines and "WatchdogSec=10" in lines
     assert "RestartPreventExitStatus=78" in lines and "Restart=on-failure" in lines
-    # The three values of the Hive bus (docs/notes/software/network.md) and nothing else, so no key either.
+    # The three values of the Hive bus (site/notes/software/network.md) and nothing else, so no key either.
     assert [line for line in lines if re.match("Set|Environment", line)] == [
         "Environment=RMW_IMPLEMENTATION=rmw_fastrtps_cpp ROS_DOMAIN_ID=42 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST"]
     assert not re.search(r"key\s*=|sk-", unit, re.I)

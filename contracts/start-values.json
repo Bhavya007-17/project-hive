@@ -361,7 +361,7 @@
   {
    "id": "pad-home",
    "block": "drone.pad",
-   "what": "Pad centre to the edge of the home square",
+   "what": "Center of the drone's taped spot to the edge of the home square",
    "value": "at least 1.5",
    "unit": "m",
    "label": "guessed",
@@ -418,7 +418,7 @@
   {
    "id": "M-pad",
    "block": "executive.predicates",
-   "what": "M-pad: margin around the 1.0 m pad",
+   "what": "M-pad: margin around the drone's taped spot",
    "value": "0.10",
    "unit": "m",
    "label": "guessed",

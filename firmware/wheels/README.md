@@ -8,12 +8,12 @@ Runs on a Raspberry Pi Pico 2 in the rover and in the mule. It holds the speed o
 
 ## What it must do
 
-- Brake and latch when no command has come for 0.2 s, when a wheel stalls, turns the wrong way or runs too fast, or when the stop circuit opens. Keep the cause and send it.
-- Leave the latch only on an arm command, and only when the wheels stand still and the last command is zero.
+- Brake and latch when no command has come for 0.2 s, when a wheel stalls, turns the wrong way or runs too fast, or when the red button is pressed. Keep the cause and send it.
+- Leave the latch only on an arm command, and only when the red button is out, the wheels stand still and the last command is zero.
 
 ## What is here already
 
-First we figure out what to write, see [`TASK.md`](TASK.md). That goes into `plan.md` in this folder.
+First we plan what to write: https://bhavya007-17.github.io/project-hive/#tasks/e1
 
 A frame that builds: the pin table in `include/pins.h`, one rule in `lib/rules` with its test in `test/test_rules`, and a `src/main.cpp` that keeps every motor off. Everything that decides something goes into `lib/`, without a board call. Everything that touches a pin stays in `src/`.
 

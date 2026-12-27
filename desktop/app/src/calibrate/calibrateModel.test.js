@@ -43,7 +43,7 @@ describe("stepWords", () => {
     [{ motion: "turn", angle_rad: Math.PI / 4, speed_radps: 0.3 }, "Turn 45.0° to the left at 17.2°/s"],
     [{ motion: "turn", angle_rad: -Math.PI / 2 }, "Turn 90.0° to the right"],
     [{ motion: "joint", part: "shoulder", angle_rad: -Math.PI / 36 }, "Turn shoulder by -5.0°"],
-    [{ motion: "gripper", gap_m: 0.107 }, "Move the gripper to a gap of 0.107 m"],
+    [{ motion: "gripper", gap_m: 0.056 }, "Move the gripper to a gap of 0.056 m"],
     [{ motion: "gripper", gap_m: 0 }, "Move the gripper to a gap of 0 m"],
     [{ motion: "take_off", height_m: 0.5, speed_mps: 0.2 }, "Take off to 0.5 m at 0.2 m/s"],
     [{ motion: "hover", hold_s: 10 }, "Hover for 10 s"],
@@ -173,7 +173,7 @@ describe("values", () => {
     [true, undefined, "Yes"],
     [false, undefined, "No"],
     ["Unitree L2", undefined, "Unitree L2"],
-    [[0.107, 0.147], "m", "0.107, 0.147 (m)"],
+    [[0.056, 0.141], "m", "0.056, 0.141 (m)"],
     [[[0, 1], [2, 3]], "m", "(0, 1), (2, 3) (m)"],
     [undefined, "m", "not reported"],
     [[0.1, 0, 0.2, 0, 0, Math.PI], "m, rad", "0.1, 0, 0.2 m; 0.0°, 0.0°, 180.0°"],
@@ -199,13 +199,13 @@ describe("the calibrated version", () => {
   });
 
   it("finds the value before: a fact, a limit, or none", () => {
-    expect(valueBefore(pkg, "arm.reach_limit")).toBe("0.411 m");
+    expect(valueBefore(pkg, "arm.reach_limit")).toBe("0.42 m");
     expect(valueBefore(pkg, "base.speed")).toBe("at most 0.3 m/s");
     expect(valueBefore(pkg, "base.stop_distance")).toBeNull();
   });
 
   it("writes a limit with the bounds it has", () => {
-    expect(limitText({ min: 0.107, max: 0.147, unit: "m" })).toBe("0.107 m to 0.147 m");
+    expect(limitText({ min: 0.056, max: 0.141, unit: "m" })).toBe("0.056 m to 0.141 m");
     expect(limitText({ min: 0.05, unit: "m" })).toBe("at least 0.05 m");
     expect(limitText({ unit: "m" })).toBe("not reported");
   });

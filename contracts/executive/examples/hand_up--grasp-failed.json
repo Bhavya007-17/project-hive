@@ -3,7 +3,7 @@
  "words": "I could not grip box_17 from two sides. The gripper closed empty each time.",
  "tried": [
   {
-   "approach": "Grip from above",
+   "approach": "Grip from the front",
    "reason": "GRASP_FAILED",
    "observation_ids": [
     "o8848"

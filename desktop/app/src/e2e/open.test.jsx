@@ -87,10 +87,10 @@ test("a gateway that does not answer is asked again and again, and its line says
   await connected();
   app.play.setDown("mule-01", true);
   app.user.click(button("STOP ALL"));
-  await waitFor(() => expect(line("mule-01")).toContain("no answer, still sending. Use the physical stop."), { timeout: 3000 });
+  await waitFor(() => expect(line("mule-01")).toContain("no answer, still sending. Use the physical stop."));
   expect(stopsSent().filter(({ path }) => path.includes("mule-01")).length).toBeGreaterThan(3);
   app.play.setDown("mule-01", false);
-  await waitFor(() => expect(line("mule-01")).toContain("stopped (confirmed)"), { timeout: 3000 });
+  await waitFor(() => expect(line("mule-01")).toContain("stopped (confirmed)"));
   expect(app.play.fleet().robots.find((robot) => robot.robot_id === "mule-01").stop.value).not.toBe("none");
 });
 

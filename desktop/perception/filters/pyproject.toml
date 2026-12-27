@@ -1,7 +1,7 @@
 [project]
 name = "hive-filters"
 version = "0.1.0"
-description = "Plain filters without AI: red box, landing pad, box shapes"
+description = "Plain filters without AI: red box, box shapes"
 license = "Apache-2.0"
 requires-python = ">=3.12"
 dependencies = [

@@ -37,7 +37,7 @@ describe("LimitsPane", () => {
     expect(row("base.speed").getByText("at most 0.3 m/s")).toBeTruthy();
     expect(row("base.speed").getByText(label("package:fact_status", "unconfirmed"))).toBeTruthy();
     expect(row("base.clearance").getByText("at least 0.05 m")).toBeTruthy();
-    expect(row("gripper.width").getByText("0.107 m to 0.147 m")).toBeTruthy();
+    expect(row("gripper.width").getByText("0.056 m to 0.141 m")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /State a margin/ })).toBeNull();
   });
 

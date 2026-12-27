@@ -4,7 +4,7 @@ The arena and the three robots in Gazebo Harmonic with ROS 2 Jazzy. The twin run
 
 | Folder | What is in it |
 |---|---|
-| `arena/` | The room with home base, the landing pad, one red and five gray boxes in a random scatter. The mule with four wheels and its 2D LiDAR |
+| `arena/` | The room with home base, one red and five gray boxes in a random scatter. The mule with four wheels and its 2D LiDAR |
 | `drone/` | PX4 in simulation with the depth camera and the down camera |
 | `rover/` | The rover with arm, gripper, LiDAR and wrist camera |
 
