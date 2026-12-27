@@ -12,3 +12,15 @@ site/fonts
   B612 (regular and bold), version 1.008
   https://github.com/polarsys/b612
   SIL Open Font License 1.1, its text is in site/fonts/OFL.txt
+
+robots/drone/drone_description/urdf/gazebo.xacro
+  Motor model, propeller mass and inertia, sensor noise and odometry plug-in
+  settings of the x500 models, from PX4-gazebo-models,
+  commit bb0b9cf974acf4f1bcb5f5fcf80b88841562dea9 (as in PX4 v1.18.0)
+  https://github.com/PX4/PX4-gazebo-models
+  BSD 3-Clause License, Copyright (c) 2022 PX4 Autopilot for Drones
+
+robots/drone/drone_description/urdf/drone.urdf.xacro
+  Places of the two D455 lenses from realsense2_description, version 4.58.1
+  https://github.com/realsenseai/realsense-ros
+  Apache License 2.0
