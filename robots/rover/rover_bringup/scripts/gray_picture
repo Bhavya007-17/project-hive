@@ -7,6 +7,7 @@ Gazebo's own gray format takes only the red channel, so a red box would look muc
 import cv2
 import numpy as np
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from sensor_msgs.msg import CompressedImage, Image
 
@@ -35,7 +36,7 @@ def main():
     rclpy.init()
     try:
         rclpy.spin(GrayPicture())
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
 
 

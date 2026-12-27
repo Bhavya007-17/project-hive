@@ -6,10 +6,17 @@
     diff_drive_controller: {type: diff_drive_controller/DiffDriveController}
     arm_controller: {type: joint_trajectory_controller/JointTrajectoryController}
     gripper_controller: {type: parallel_gripper_action_controller/GripperActionController}
+    imu_sensor_broadcaster: {type: imu_sensor_broadcaster/IMUSensorBroadcaster}  # real rover only
 
 /rover_01/joint_state_broadcaster:
   ros__parameters:
     update_rate: 50
+
+/rover_01/imu_sensor_broadcaster:
+  ros__parameters:
+    update_rate: 50
+    sensor_name: imu
+    frame_id: rover_01/imu_link
 
 /rover_01/diff_drive_controller:
   ros__parameters:
@@ -26,7 +33,7 @@
     linear:
       # without the last value the wheels brake at only 0.5 m/s2 when driving backward, whatever the parameter's text says
       x: {max_velocity: 0.3, min_velocity: -0.3, max_acceleration: 0.5, max_deceleration: -1.0, max_deceleration_reverse: 1.0}
-    angular:
+    angular:  # both accelerations are guesses
       z: {max_velocity: 0.75, min_velocity: -0.75, max_acceleration: 1.5, max_deceleration: -1.5}
 
 /rover_01/arm_controller:
@@ -34,7 +41,7 @@
     joints: [joint_1, joint_2, joint_3, joint_4]
     command_interfaces: [position]
     state_interfaces: [position, velocity]
-    constraints:
+    constraints:  # guesses
       goal_time: 1.0
       stopped_velocity_tolerance: 0.02
       joint_1: {trajectory: 0.1, goal: 0.01}
@@ -45,7 +52,7 @@
 /rover_01/gripper_controller:
   ros__parameters:
     joint: gripper_joint
-    goal_tolerance: 0.001
+    goal_tolerance: 0.001  # guess, like the two stall values
     allow_stalling: true  # a box between the jaws stops them, that is the normal end of a grip
     stall_velocity_threshold: 0.001
     stall_timeout: 1.0

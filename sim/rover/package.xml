@@ -5,21 +5,27 @@
   <description>Practice for the rover in Gazebo: a small bench world, the pick script and the grip helper.</description>
   <maintainer email="noreply@github.com">CRO Labs</maintainer>
   <license>Apache-2.0</license>
+  <exec_depend>ament_index_python</exec_depend>
   <exec_depend>control_msgs</exec_depend>
   <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>gz_ros2_control</exec_depend>
   <exec_depend>hive_sim_arena</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>moveit_msgs</exec_depend>
   <exec_depend>nav_msgs</exec_depend>
   <exec_depend>rclpy</exec_depend>
+  <exec_depend>ros_gz_bridge</exec_depend>
   <exec_depend>ros_gz_sim</exec_depend>
   <exec_depend>rover_bringup</exec_depend>
   <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
   <exec_depend>trajectory_msgs</exec_depend>
   <test_depend>controller_manager_msgs</test_depend>
   <test_depend>python3-numpy</test_depend>
   <test_depend>python3-opencv</test_depend>
   <test_depend>python3-pytest</test_depend>
   <test_depend>sensor_msgs_py</test_depend>
+  <test_depend>xacro</test_depend>
   <test_depend>tf2_msgs</test_depend>
   <export>
     <build_type>ament_python</build_type>

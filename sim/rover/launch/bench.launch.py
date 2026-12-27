@@ -9,6 +9,7 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription, OpaqueFunction
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
 
 
 def start(context):
@@ -17,13 +18,25 @@ def start(context):
     world = Path(tempfile.mkdtemp(prefix="rover_bench_")) / "rover_bench.sdf"
     world.write_text(bench_sdf())
     env = {"ROS_DOMAIN_ID": domain, "GZ_SIM_SYSTEM_PLUGIN_PATH": str(Path(get_package_prefix("gz_ros2_control")) / "lib")}
-    rover = Path(get_package_share_directory("rover_bringup")) / "launch" / "rover.launch.py"
+    launch_files = Path(get_package_share_directory("rover_bringup")) / "launch"
+
+    def include(name, **arguments):
+        return IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(str(launch_files / name)),
+            launch_arguments={"sim": "true", "domain": domain, **arguments}.items(),
+        )
+
     return [
         ExecuteProcess(cmd=["gz", "sim", "-r", *window, str(world)], additional_env=env, output="screen"),
-        IncludeLaunchDescription(
-            PythonLaunchDescriptionSource(str(rover)),
-            launch_arguments={"sim": "true", "domain": domain, "x": "0.0", "y": "0.0", "yaw": "0.0"}.items(),
+        Node(
+            package="ros_gz_bridge",
+            executable="parameter_bridge",
+            name="clock_bridge",
+            arguments=["/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock"],
+            additional_env={"ROS_DOMAIN_ID": domain},
         ),
+        include("rover.launch.py", x="0.0", y="0.0", yaw="0.0"),
+        include("arm_planner.launch.py"),
     ]
 
 

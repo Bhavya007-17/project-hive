@@ -13,7 +13,7 @@
   <gazebo>
     <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
       <parameters>$(arg controllers_file)</parameters>
-      <position_proportional_gain>0.3</position_proportional_gain>
+      <position_proportional_gain>0.3</position_proportional_gain>  <!-- GUESS: a joint moves at 0.3 of its error per control step -->
       <ros><namespace>/${ns}</namespace></ros>
     </plugin>
   </gazebo>

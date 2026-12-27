@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!-- For MoveIt: which joints belong together, and which parts may touch because they are joined or cannot meet. -->
+<robot name="rover">
+  <group name="arm"><chain base_link="arm_base" tip_link="gripper_body"/></group>
+  <group name="gripper"><joint name="gripper_joint"/></group>
+  <!-- the wheels are under the deck, which is part of the body and is checked -->
+  <disable_default_collisions link="fl_wheel"/>
+  <disable_default_collisions link="fr_wheel"/>
+  <disable_default_collisions link="rl_wheel"/>
+  <disable_default_collisions link="rr_wheel"/>
+  <disable_collisions link1="body" link2="turret" reason="Adjacent"/>
+  <disable_collisions link1="body" link2="unilidar_lidar" reason="Adjacent"/>
+  <disable_collisions link1="turret" link2="upper_arm" reason="Adjacent"/>
+  <disable_collisions link1="upper_arm" link2="forearm" reason="Adjacent"/>
+  <disable_collisions link1="forearm" link2="wrist_flange" reason="Adjacent"/>
+  <disable_collisions link1="forearm" link2="gripper_body" reason="Adjacent"/>
+  <disable_collisions link1="wrist_flange" link2="gripper_body" reason="Adjacent"/>
+  <disable_collisions link1="gripper_body" link2="left_jaw" reason="Adjacent"/>
+  <disable_collisions link1="gripper_body" link2="right_jaw" reason="Adjacent"/>
+  <disable_collisions link1="left_jaw" link2="right_jaw" reason="Never"/>
+</robot>
