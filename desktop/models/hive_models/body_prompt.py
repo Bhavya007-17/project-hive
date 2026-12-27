@@ -11,7 +11,8 @@ from functools import lru_cache
 from hive_common import pages
 from hive_common.model_types import ModelAsk
 
-from .code_readers import Asker, first_error
+from .code_readers import Asker
+from .decide import form_error
 from .decide import MAX_OUTPUT
 
 WRITER = "prompt_writer"
@@ -40,9 +41,11 @@ WORD = re.compile(r"-?[\w./:]*\w[\w./:^*·%°]*")
 UNIT = re.compile(r"[ \t\u00a0]*-?([^\s,;()!?\d][^\s,;()!?]*)")  # what follows a number
 
 
-def writer_question(facts: list[dict], wrong: str = "") -> ModelAsk:
+def writer_question(facts: list[dict], number: int = 1, wrong: str = "") -> ModelAsk:
+    """The number of the draft stands in the question, so that a kept answer is never taken for a new draft."""
     rows = "\n".join(f"{fact['id']} = {fact['value']} {fact.get('unit', '')}".rstrip() for fact in facts)
-    text = f"FACTS:\n{rows}" + (f"\n\nYour last draft was refused: {wrong} Write it again." if wrong else "")
+    text = f"FACTS:\n{rows}" + (
+        f"\n\nYour last draft was refused: {wrong} Write draft {number} of {DRAFTS}." if wrong else "")
     return ModelAsk(job=WRITER, schema=FORM, max_output=MAX_OUTPUT, prompt_version=VERSION,
                     messages=[{"role": "system", "content": RULES}, {"role": "user", "content": text}])
 
@@ -129,10 +132,10 @@ async def draft(asker: Asker, facts: list[dict]) -> dict:
     if not facts:
         return {"text": None, "why": "There is no checked fact to write about."}
     wrong = ""
-    for _ in range(DRAFTS):
-        answer = await asker.ask(writer_question(facts, wrong))
-        if answer.data is None or first_error(answer.data, FORM):
-            wrong = answer.reason or first_error(answer.data, FORM)
+    for number in range(1, DRAFTS + 1):
+        answer = await asker.ask(writer_question(facts, number, wrong))
+        if problem := answer.reason or form_error(answer, FORM):
+            wrong = problem
         elif numbers := without_a_fact(answer.data["text"], facts):
             wrong = f"No fact has {', '.join(numbers)}."
         else:

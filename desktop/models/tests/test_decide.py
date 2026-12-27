@@ -7,6 +7,7 @@ import math
 import pytest
 from hive_common import pages
 from hive_common.model_types import ModelAnswer
+from hive_common.model_wire import read_json
 from hive_common.models import ModelClient
 
 from hive_models.decide import NoStep, Situation, allowed, answer_form, decide, fixed_part, question, read_step
@@ -23,13 +24,13 @@ def said(tool, args, reason="Because.", **more):
     return json.dumps({"reason": reason, "tool": tool, "args": args} | more)
 
 
-def read(text, robot=ROVER, facts=AT_THE_BOX.text):
-    return read_step(ModelAnswer("answered", text, json.loads(text)), robot, facts)
+def read(text, robot=ROVER, names=AT_THE_BOX.names):
+    return read_step(ModelAnswer("answered", text, read_json(text)), robot, names)
 
 
-def refused(text, words, robot=ROVER, facts=AT_THE_BOX.text):
+def refused(text, words, robot=ROVER, names=AT_THE_BOX.names):
     with pytest.raises(NoStep) as wrong:
-        read(text, robot, facts)
+        read(text, robot, names)
     assert words in str(wrong.value)
 
 
@@ -46,7 +47,7 @@ def test_every_example_on_every_skill_card_is_allowed():
     for robot in (ROVER, package("mule-01"), DRONE):
         for card in robot["skills"]:
             for args in card.get("param_examples", []):
-                step = read(said(card["skill"], args), robot, json.dumps(args))
+                step = read(said(card["skill"], args), robot, tuple(value for value in args.values() if isinstance(value, str)))
                 assert step.args == args and step.caps == (), card["skill"]
                 count += 1
     assert count > 10
@@ -58,8 +59,8 @@ def test_every_example_on_every_skill_card_is_allowed():
     (said("pick", PICK | {"force_n": 3}), "'force_n' was unexpected"),
     (said("pick", PICK | {"face": "top"}), "'top' is not one of"),
     (said("pick", PICK | {"yaw_rad": "0"}), "'0' is not of type 'number'"),
-    (said("pick", PICK | {"object": "box_18"}), "'box_18' stands nowhere in the facts"),
-    (said("pick", PICK | {"object": "box_1"}), "'box_1' stands nowhere in the facts"),
+    (said("pick", PICK | {"object": "box_18"}), "'box_18' is not in the list of names"),
+    (said("pick", PICK | {"object": "box_1"}), "'box_1' is not in the list of names"),
     (said("pick", PICK, next="place"), "'next' was unexpected"),
     (said("drive_step", {"speed_mps": True, "turn_rate_radps": 0, "time_s": 1}), "True is not of type 'number'"),
     (said("drive_step", {"speed_mps": 0.05, "turn_rate_radps": 0, "time_s": 0}), "time_s"),
@@ -70,15 +71,37 @@ def test_what_is_wrong_in_kind_is_refused(text, words):
     refused(text, words)
 
 
-def test_two_steps_in_one_answer_are_refused():
-    two = said("hold", {}) + "\n" + said("pick", PICK)
-    with pytest.raises(NoStep, match="exactly one JSON object"):
-        read_step(ModelAnswer("answered", two, json.loads(said("hold", {}))), ROVER, AT_THE_BOX.text)
+@pytest.mark.parametrize("name", ["", " ", "box", "the", "TASK", "gripper", "17", "BOX_17", "held_by"])
+def test_a_word_of_the_facts_is_not_a_name(name):
+    refused(said("pick", PICK | {"object": name}), f"{name!r} is not in the list of names")
+
+
+def test_a_situation_without_names_allows_no_step_that_needs_one():
+    refused(said("pick", PICK), "'box_17' is not in the list of names", names=())
+    assert read(said("look_again", {}), names=()).tool == "look_again"
+    refused(said("pick", PICK), "is not in the list of names", names=AT_THE_BOX.text)  # the text is no list
+
+
+@pytest.mark.parametrize("text", [
+    said("look_again", {}) + "\n" + said("pick", PICK),
+    said("look_again", {}) + '\n{"reason": "And then", "tool": "pick", "args"',  # the second one is cut off
+    said("look_again", {}) + "}",
+    "[" + said("look_again", {}),
+    "Steps: [" + said("look_again", {}) + "]",
+    '{"reason": "r", "tool": "pick", "tool": "look_again", "args": {}}',
+    '{"reason": "r", "tool": "drive_step", "args": {"speed_mps": 0.1, "speed_mps": -0.1, "turn_rate_radps": 0, "time_s": 1}}',
+    "<think>" + said("look_again", {}),  # cut off while it still thought
+    "<think>one</think><think>" + said("look_again", {}),
+    "<think>one</think>" + said("pick", PICK) + "</think>" + said("look_again", {}),
+    "<THINK>" + said("pick", PICK) + "</THINK>" + said("look_again", {}),
+])
+def test_an_answer_that_is_not_exactly_one_object_is_refused(text):
+    refused(text, "The answer is not exactly one JSON object.")
 
 
 def test_words_before_the_step_and_a_code_fence_do_no_harm():
-    text = f"<think>{{no}} {said('hold', {})}</think>```json\n{said('pick', PICK)}\n```"
-    assert read_step(ModelAnswer("answered", text, json.loads(said("pick", PICK))), ROVER, AT_THE_BOX.text).tool == "pick"
+    text = f"{{no}} {said('hold', {})}</think>\nMy step:\n```json\n{said('pick', PICK)}\n```\nThat is all."
+    assert read(text).tool == read("<think>" + text).tool == "pick"
 
 
 def test_a_skill_that_is_not_tested_is_not_offered():

@@ -67,6 +67,12 @@ def test_after_three_refused_drafts_there_is_none(tmp_path):
     assert result["text"] is None and "No fact has 13 kg." in result["why"] and len(asked) == 3
 
 
+def test_the_same_refused_draft_is_really_asked_for_three_times(tmp_path):
+    result, asked = run(tmp_path, *[Reply(json.dumps({"text": "You weigh 12 kg."}))] * 3)
+    assert len(asked) == len(set(asked)) == 3
+    assert result == {"text": None, "why": "3 drafts were refused. The last one: No fact has 12 kg."}
+
+
 def test_without_facts_no_model_is_asked(tmp_path):
     result, asked = run(tmp_path, facts=[])
     assert result["text"] is None and asked == []

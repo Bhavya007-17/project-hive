@@ -7,7 +7,6 @@ of the robot's own program.
 
 import json
 import math
-import re
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -54,6 +53,7 @@ FREE_TEXT = {("unsure", "missing")}  # every other text is a name
 @dataclass(frozen=True)
 class Situation:
     text: str
+    names: tuple[str, ...] = ()  # the ids of the objects, parts and zones in the text; a step can name no other
     pictures: tuple[Picture, ...] = ()
     attempt_id: str | None = None
     step: int | None = None
@@ -125,39 +125,56 @@ async def decide(client: ModelClient, package: dict, now: Situation, calls_file:
     if answer.result != "answered":
         return Decided(None, answer.reason, answer)
     try:
-        return Decided(read_step(answer, package, now.text), "", answer)
+        return Decided(read_step(answer, package, now.names), "", answer)
     except NoStep as wrong:
         return Decided(None, str(wrong), answer)
 
 
-def read_step(answer: ModelAnswer, package: dict, situation: str) -> Step:
+def read_step(answer: ModelAnswer, package: dict, names: tuple[str, ...]) -> Step:
     """The one step in the answer, inside the robot's limits. NoStep with the first reason otherwise."""
-    if answer.data is None or _objects(answer.text) != 1:
-        raise NoStep("The answer is not exactly one JSON object.")
-    if wrong := first_error(answer.data, answer_form(package)):
+    if wrong := form_error(answer, answer_form(package)):
         raise NoStep(wrong)
     card, args = allowed(package)[answer.data["tool"]], answer.data["args"]
     if wrong := first_error(args, card["params"], besides=("minimum", "maximum")):
         raise NoStep(f"{card['skill']}: {wrong}")
     for name in _names(card, args):
-        if not re.search(rf"(?<![\w/-]){re.escape(name)}(?![\w-])", situation):
-            raise NoStep(f"{card['skill']}: {name!r} stands nowhere in the facts.")
+        if name not in set(names):  # a text in place of the list would let every piece of it pass
+            raise NoStep(f"{card['skill']}: {name!r} is not in the list of names.")
     step = _inside_limits(Step(card["skill"], args, answer.data["reason"]), card, package["limits"])
     if wrong := first_error(step.args, card["params"]):
         raise NoStep(f"{card['skill']}: {wrong}")
     return step
 
 
-def _objects(text: str) -> int:
-    """How many JSON objects stand in a text, one inside another not counted."""
-    text, count, at = text.rpartition("</think>")[2], 0, 0
-    while (at := text.find("{", at)) >= 0:
-        try:
-            _, at = json.JSONDecoder().raw_decode(text, at)
-            count += 1
-        except ValueError:
-            at += 1
-    return count
+def form_error(answer: ModelAnswer, form: dict) -> str:
+    """Why an answer does not have the asked form. Empty when it is exactly one JSON object that fits."""
+    if answer.data is None or not _is_one_object(answer.text):
+        return "The answer is not exactly one JSON object."
+    return first_error(answer.data, form)
+
+
+def _is_one_object(text: str) -> bool:
+    """Whether one whole JSON object stands behind the thinking, no second one began, and no key stands there twice.
+
+    The JSON reader alone would take the first object, and the last value of a repeated key.
+    """
+    if text.count("</think>") > 1:
+        return False
+    text = text.rpartition("</think>")[2]
+    start = text.find("{")
+    if start < 0 or "<think>" in text or text[:start].rstrip().endswith("["):
+        return False
+    try:
+        _, end = json.JSONDecoder(object_pairs_hook=_no_key_twice).raw_decode(text, start)
+    except (ValueError, RecursionError):
+        return False
+    return "{" not in text[end:] and "}" not in text[end:]
+
+
+def _no_key_twice(pairs: list[tuple[str, object]]) -> dict:
+    if len(dict(pairs)) < len(pairs):
+        raise ValueError("A key stands there twice.")
+    return dict(pairs)
 
 
 def first_error(value: dict, form: dict, besides: tuple[str, ...] = ()) -> str:
