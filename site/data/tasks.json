@@ -1078,7 +1078,8 @@
     "Install KiCad and fly the example drone in the simulator.",
     [
      "[KiCad 10](#setup/kicad)",
-     "[Python](#setup/python), then [Ubuntu and ROS 2](#setup/ros), then [PX4](#setup/px4)"
+     "[Python](#setup/python), then [Ubuntu and ROS 2](#setup/ros), then [PX4](#setup/px4)",
+     "To get the code you only need the `git clone` line. No branch, your files come to me on Discord"
     ]
    ],
    [
@@ -4453,6 +4454,7 @@
     "Set up",
     "Start two ready-made robots to see that everything works.",
     [
+     "Get the ROSbot first: `sudo apt install ros-jazzy-rosbot-gazebo`",
      "ROSbot: `ros2 launch rosbot_gazebo simulation.yaml robot_model:=rosbot_xl configuration:=manipulation`",
      "Drone: `make px4_sitl gz_x500_depth`"
     ]
@@ -4920,7 +4922,8 @@
     "Get one box from Python onto the 3D map.",
     [
      "Follow the first example of the [Foxglove SDK](https://github.com/foxglove/foxglove-sdk)",
-     "Open it in [Lichtblick](https://github.com/lichtblick-suite/lichtblick), the free viewer we use"
+     "Open it in [Lichtblick](https://github.com/lichtblick-suite/lichtblick), the free viewer we use",
+     "Start from [our layout file](desktop/app/public/lichtblick-layout.json)"
     ]
    ],
    [

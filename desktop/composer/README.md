@@ -4,7 +4,7 @@ Takes a robot's code and turns it into a description of the robot: sensors, actu
 
 - **Address:** 127.0.0.1:8789.
 - **Pages:** [`../../contracts/onboarding/`](../../contracts/onboarding/) and [`../../contracts/package/`](../../contracts/package/).
-- **Starts from:** [tree-sitter](https://github.com/tree-sitter/tree-sitter) 0.27 (MIT) with its grammars for C++ and Python.
+- **Starts from:** [tree-sitter](https://github.com/tree-sitter/tree-sitter) 0.27 (MIT) with its grammars for C++ and Python, [lxml](https://github.com/lxml/lxml) 6.2.1 (BSD-3-Clause), [PyYAML](https://github.com/yaml/pyyaml) 6.0.5 (MIT).
 
 ## Rules
 

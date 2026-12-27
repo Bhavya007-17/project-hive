@@ -12,14 +12,14 @@ What runs on Hive's Linux desktop. This is Hive itself.
 | [`perception/`](perception/) | One picture of the world, and the filters that feed it | Python |
 | [`composer/`](composer/) | Turns a robot's code into its description | Python |
 | [`fleet/`](fleet/) | One line of state per robot for the app | Python |
-| [`network/`](network/) | Front door, services, clock and access point settings | settings files |
+| [`network/`](network/) | Clock, Fast DDS and access point settings | settings files |
 | [`evals/`](evals/) | Test sets that score the AI models | Python |
 
 ## Rules
 
-- Every program listens on 127.0.0.1 only. The one front door is `network/`.
+- Every program listens on 127.0.0.1 only. The one front door is Caddy, its settings are in [`app/deploy/`](app/deploy/).
 - Messages, topics and web addresses are in [`../contracts/`](../contracts/). Check each message you receive with `hive_common.pages`.
-- Python parts are members of the uv workspace. The folders of the first tasks are in it already, with their libraries. A new library goes into the `pyproject.toml` of your folder with its exact version, and its license into the README.
+- Python parts are members of the uv workspace. The folders of the first tasks are in it already, with their libraries. A new library goes into the `pyproject.toml` of your folder with its exact version, and its license into the README. Commit the changed `uv.lock` with it. If that file has a conflict, take the one from `main` and run `uv lock`.
 - State that must survive a restart goes into a log or SQLite. Log first, then act.
 
 ## Test

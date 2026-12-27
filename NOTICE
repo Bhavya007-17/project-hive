@@ -16,4 +16,5 @@ site/fonts
 site/js/vendor
   marked, version 18.4.4
   https://github.com/markedjs/marked
-  MIT License, its text is in site/js/vendor/marked-LICENSE
+  MIT License, with the BSD-3-Clause notice of the original Markdown.
+  Both texts are in site/js/vendor/marked-LICENSE

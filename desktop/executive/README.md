@@ -4,7 +4,7 @@ The one place that plans and assigns fleet work. It turns a goal into a plan, ch
 
 It runs on the team's Linux desktop, on 127.0.0.1:8788. Its messages and web addresses are fixed in [`../../contracts/executive/`](../../contracts/executive/), with good and bad examples.
 
-**Status.** Built and tested without robots, on 26 December 2026. It has never talked to a real robot. It grew out of the team's earlier version and is made public only after everyone who wrote part of that version has agreed to the Apache-2.0 license.
+**Status.** Built and tested without robots, on 26 December 2026. It has never talked to a real robot. It grew out of the team's earlier version.
 
 ## How it is built
 
@@ -13,6 +13,7 @@ It runs on the team's Linux desktop, on 127.0.0.1:8788. Its messages and web add
 - Agents, robot cards, the gateways, shared perception and the models each sit behind one small interface in `hive_exec/ports.py`. Each has one real class and one fake in `hive_exec/testing/`.
 - Messages are plain dicts, checked with `hive_common.pages.check`. No number is written into the code without a name and a source: the limits of the robots are margins (`hive.margins/v1`), the rest is in `hive_exec/rules.py`.
 - No fallbacks. When something is missing, the mission suspends and says why.
+- **Starts from:** [FastAPI](https://github.com/fastapi/fastapi) 0.168.4 (MIT), [Starlette](https://github.com/Kludex/starlette) 1.11.2 (BSD-3-Clause), [Uvicorn](https://github.com/Kludex/uvicorn) 0.58.0 (BSD-3-Clause), [HTTPX](https://github.com/encode/httpx) 0.29.0 (BSD-3-Clause), [jsonschema](https://github.com/python-jsonschema/jsonschema) 4.26.0 (MIT), [NumPy](https://github.com/numpy/numpy) 1.26.4 (BSD-3-Clause), [PyYAML](https://github.com/yaml/pyyaml) 6.0.5 (MIT), SQLite.
 
 ## Where things are
 

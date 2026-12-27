@@ -1,6 +1,6 @@
 # Fleet status
 
-A small web service that tells the app how each robot is: driving mode, latch, age of the link, and which sensor went silent. It reads the gateways. It has no address that commands a robot.
+A small web service that tells the app how each robot is: driving mode, latch and age of the link. It reads the gateways. It has no address that commands a robot.
 
 - **Address:** 127.0.0.1:8787, `GET /api/fleet` and the event stream `GET /api/fleet/events`.
 - **Pages:** `fleet_status` and `gateway_state` in [`../../contracts/gateway/`](../../contracts/gateway/).

@@ -18,7 +18,7 @@ A few rules for the code:
 
 - The shared pages in [`contracts/`](contracts/) are the interface between the parts. If a page is wrong or something is missing, tell me. Don't work around it.
 - Units are SI: meters, radians, seconds. Names carry the unit, for example `speed_mps`.
-- Tests live next to the code. Every pull request runs them, and we don't merge while a check is red.
+- Tests live next to the code. Every pull request runs them, and we don't merge while a check is red. For Python, run `uv run ruff check .` too, the pull request checks that as well.
 - Python 3.12 with `uv`, ROS 2 Jazzy, TypeScript or JavaScript with Node 24, PlatformIO for firmware.
 - See how the folder next to yours does it before you come up with something new.
 - Only use code that's free to use. Put its name, link, version and license in the README of your folder. Copied code in here also goes into [`NOTICE`](NOTICE).

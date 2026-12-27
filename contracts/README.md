@@ -14,6 +14,9 @@ One folder per part. Only that part's author writes in it.
 | `executive/` | Goal, status, hand-up, proof, plan, grants, heartbeat, mission log, checks, margins, reason codes |
 | `gateway/` | Each gateway's routes and state feed, stop and latch, calibration steps, the topics of each robot, the fleet service |
 | `mission/` | The red-box mission played through as messages |
+| `ros/` | The ROS 2 package `hive_interfaces`, built from the messages and services of the other folders |
+
+`start-values.json` holds first values for numbers we chose ourselves, each with its reason.
 
 In each folder:
 
@@ -109,7 +112,7 @@ A field without a reader goes away. The description of a field says what it is a
 - `"$id": "https://hive.local/hive.goal/v1"`: the fixed prefix `https://hive.local/` and the message's name. It is only a name, nothing is fetched from there. `"$schema": "https://json-schema.org/draft/2020-12/schema"`.
 - `"$ref": "/hive.pose/v1"`: a shape from another file, always with the slash in front. `"$ref": "#/$defs/step"`: a shape in the same file.
 - Inside a message, and in `routes.json`, `topics.json` and the mission, the name stands alone: `hive.goal/v1`.
-- The first field of a message is `schema`, with `"const"` set to its name. A shape that only stands inside other messages (pose, check, evidence, source, model_check) has no `schema` field.
+- The first field of a message is `schema`, with `"const"` set to its name. A shape that only stands inside other messages (for example pose, check, evidence, source, hand_up, gap) has no `schema` field.
 
 ## Extra keys in a schema file
 

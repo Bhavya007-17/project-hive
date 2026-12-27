@@ -4,7 +4,7 @@ The website shows the flowchart, what to do and what is pending: https://bhavya0
 
 How sure a number is: **checked** (read in a data sheet or in the CAD), **worked out** (it follows from checked numbers), **guess** (replace it as soon as somebody knows better), **measure it** (nobody knows it yet).
 
-**Built and tested** on 26 December 2026. The code is not in this repository yet: it is added as soon as everyone who wrote part of it has agreed to the Apache-2.0 license. Its tests pass on Windows and in Ubuntu 24.04. It has not met a real robot, a real agent or a real gateway yet.
+**Built and tested** on 26 December 2026. The code is in `desktop/executive/`. Its tests pass on Windows and in Ubuntu 24.04. It has not met a real robot, a real agent or a real gateway yet.
 
 ## Read the goal
 
