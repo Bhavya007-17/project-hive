@@ -1,6 +1,5 @@
 """A key goes only to its own address: no proxy of the environment and no redirect gets in between."""
 
-import socket
 import threading
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -46,16 +45,6 @@ ASKS = {
 each_ask = pytest.mark.parametrize("ask", ASKS.values(), ids=ASKS)
 
 
-@pytest.fixture
-def dead_proxy(monkeypatch):
-    with socket.socket() as taken:
-        taken.bind(("127.0.0.1", 0))  # bound but not listening, so a call through it fails
-        for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"):
-            monkeypatch.setenv(name, f"http://127.0.0.1:{taken.getsockname()[1]}")
-        monkeypatch.delenv("NO_PROXY", raising=False)
-        yield
-
-
 @contextmanager
 def server(location=None):
     """Notes every request and sends it on to `location` with 302. Without a location it answers 200."""
@@ -85,10 +74,21 @@ def server(location=None):
         running.server_close()
 
 
+@pytest.fixture
+def proxy_saw(monkeypatch):
+    """What reached the proxy that the environment names."""
+    with server() as (address, seen):
+        for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"):
+            monkeypatch.setenv(name, address)
+        monkeypatch.delenv("NO_PROXY", raising=False)
+        yield seen
+
+
 @each_ask
-def test_a_proxy_of_the_environment_is_not_used(ask, dead_proxy):
+def test_a_proxy_of_the_environment_sees_nothing(ask, proxy_saw):
     with PretendCampus() as campus:
         assert not ask(campus.endpoint)
+    assert proxy_saw == []
 
 
 @each_ask
@@ -98,11 +98,11 @@ def test_a_redirect_is_an_error_and_is_not_followed(ask):
     assert seen_here and seen_there == []
 
 
-def test_the_check_before_a_live_script_keeps_to_the_address_too(tmp_path, monkeypatch, dead_proxy):
+def test_the_check_before_a_live_script_keeps_to_the_address_too(tmp_path, monkeypatch, proxy_saw):
     (tmp_path / "arc").write_text(PRETEND_KEY, "utf-8")
     monkeypatch.setenv("CREDENTIALS_DIRECTORY", str(tmp_path))
     with PretendCampus() as campus:
         assert ready(campus.endpoint)[1] == ""
     with server() as (other, seen_there), server(other) as (first, seen_here):
         ready(f"{first}/api/v1")
-    assert seen_here and seen_there == []
+    assert seen_here and seen_there == [] and proxy_saw == []
