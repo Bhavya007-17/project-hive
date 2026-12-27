@@ -30,6 +30,8 @@
     publish_rate: 50.0
     cmd_vel_timeout: 0.5
     twist_covariance_diagonal: [0.001, 0.001, 0.001, 0.001, 0.001, 0.01]  # guess
-    # Braking is a negative number: Jazzy rejects a positive one.
-    linear: {x: {max_velocity: 0.4, min_velocity: -0.4, max_acceleration: 0.5, max_deceleration: -1.0}}
+    # Braking is a negative number: Jazzy rejects a positive one. Without the last value of linear the wheels brake at
+    # only 0.5 m/s2 when driving backward (measured on the simulated rover).
+    linear:
+      x: {max_velocity: 0.4, min_velocity: -0.4, max_acceleration: 0.5, max_deceleration: -1.0, max_deceleration_reverse: 1.0}
     angular: {z: {max_velocity: 1.0, min_velocity: -1.0, max_acceleration: 1.5, max_deceleration: -1.5}}
