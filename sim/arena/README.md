@@ -10,6 +10,16 @@ This writes `hive_arena.sdf` (the world) and `room.json` (the places of the six 
 
 World frame: x forward, y left, z up, zero in the middle of the home square. All places and sizes are named values at the top of `hive_sim_arena/rooms.py` and `hive_sim_arena/world.py`. The ones marked "guess" wait for the real room.
 
+## Start
+
+```
+ros2 launch hive_sim_arena room.launch.py seed:=7 gui:=false
+```
+
+This builds the room, starts Gazebo with it and passes on Gazebo's clock. The robots come from their own start files, in a second terminal: `ros2 launch mule_bringup mule.launch.py sim:=true domain:=11`. `domain` is the ROS domain of the Gazebo server (default `11`), `folder` is where the two files go (default: a new temporary folder).
+
+Not run yet: `gui:=true`.
+
 ## Rules for the boxes
 
 - Centers are at least 0.65 m apart, and a box is at least 0.5 m from the walls, the home square, the pad, and the rover at its parking spot and at the handoff place.
@@ -28,3 +38,17 @@ In a gray picture made from a color picture (0.299 red + 0.587 green + 0.114 blu
 | Test | ROS domain |
 |---|---|
 | `test_colors.py` | 81 |
+| `test_topic_check.py` | 83 |
+
+## Topic check
+
+`hive_sim_arena.topic_check` compares one running robot with `contracts/gateway/topics.json`: name, type and rate. Rover and drone use the same one in their tests:
+
+```python
+results = check_topics(topics_file, "mule_01", domain, skip={"battery/battery_status": "no wheel board in the simulation"})
+assert not [row for row in results if row[1] == "wrong"]
+```
+
+- It prints every row, the skipped ones with the reason. A name in `skip` that is not in the list is an error.
+- Rates are measured in simulation time from the time stamps and may be 10 % off (our guess). In `tf` each frame counts alone, in diagnostics each driver.
+- For rows that the desktop sends, it checks that the robot listens, not the rate.

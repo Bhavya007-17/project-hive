@@ -1,0 +1,84 @@
+"""All programs of the rover. sim:=true swaps the motor plug-ins for simulated ones and the sensor drivers for bridges."""
+
+from pathlib import Path
+
+import xacro
+from ament_index_python.packages import get_package_share_directory
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, OpaqueFunction
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
+
+NAME = "rover_01"
+CONTROLLERS = ["joint_state_broadcaster", "diff_drive_controller", "arm_controller", "gripper_controller"]
+TF = [("/tf", "tf"), ("/tf_static", "tf_static")]
+WAIT = ["--controller-manager-timeout", "90", "--switch-timeout", "90", "--service-call-timeout", "100"]
+
+
+def start(context):
+    def value(name):
+        return LaunchConfiguration(name).perform(context)
+
+    sim = {"true": True, "false": False}[value("sim").lower()]
+    config = Path(get_package_share_directory("rover_bringup")) / "config"
+    controllers = str(config / "controllers.yaml")
+    model = Path(get_package_share_directory("rover_description")) / "urdf" / "rover.urdf.xacro"
+    urdf = xacro.process_file(
+        str(model), mappings={"sim": str(sim).lower(), "namespace": NAME, "controllers_file": controllers}
+    ).toxml()
+
+    def node(package, executable, *, domain=value("domain"), parameters=(), **options):
+        return Node(
+            package=package,
+            executable=executable,
+            namespace=NAME,
+            additional_env={"ROS_DOMAIN_ID": domain},
+            parameters=[*parameters, {"use_sim_time": sim}],
+            **options,
+        )
+
+    programs = [
+        node(
+            "robot_state_publisher",
+            "robot_state_publisher",
+            parameters=[{"robot_description": urdf, "publish_frequency": 60.0, "frame_prefix": f"{NAME}/"}],
+            remappings=TF,
+        ),
+        node(
+            "twist_mux",
+            "twist_mux",
+            parameters=[str(config / "twist_mux.yaml")],
+            remappings=[("cmd_vel_out", "diff_drive_controller/cmd_vel")],
+        ),
+        node(
+            "controller_manager",
+            "spawner",
+            domain=value("controller_domain") or value("domain"),
+            arguments=[*CONTROLLERS, "-c", f"/{NAME}/controller_manager", *WAIT],
+        ),
+    ]
+    if sim:
+        place = [part for axis, key in (("-x", "x"), ("-y", "y"), ("-Y", "yaw")) for part in (axis, value(key))]
+        programs += [
+            node("ros_gz_sim", "create", arguments=["-topic", f"/{NAME}/robot_description", "-name", NAME, *place]),
+            node("ros_gz_bridge", "parameter_bridge", name="bridge", parameters=[{"config_file": str(config / "bridge.yaml")}]),
+            node("rover_bringup", "gray_picture"),
+        ]
+    else:
+        programs.append(node("controller_manager", "ros2_control_node", parameters=[controllers]))
+    return programs
+
+
+def generate_launch_description():
+    arguments = {
+        "sim": ("false", "true: simulated motors and bridges. false: the real rover"),
+        "domain": ("11", "ROS domain of the rover's programs"),
+        "controller_domain": ("", "ROS domain of the controllers in the simulation. Empty: the same as domain"),
+        "x": ("0.0", "start place in the simulation, meters"),
+        "y": ("0.5", "start place in the simulation, meters"),
+        "yaw": ("0.0", "start direction in the simulation, radians"),
+    }
+    return LaunchDescription(
+        [DeclareLaunchArgument(name, default_value=default, description=text) for name, (default, text) in arguments.items()]
+        + [OpaqueFunction(function=start)]
+    )

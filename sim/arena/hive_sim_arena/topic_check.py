@@ -1,0 +1,150 @@
+"""Compares the running topics of one robot with contracts/gateway/topics.json: name, type and rate."""
+
+import json
+import math
+import time
+from collections import defaultdict
+from pathlib import Path
+
+import rclpy
+from diagnostic_msgs.msg import DiagnosticArray
+from rclpy.action import get_action_names_and_types
+from rclpy.executors import SingleThreadedExecutor
+from rclpy.parameter import Parameter
+from rclpy.qos import qos_profile_sensor_data
+from rosidl_runtime_py.utilities import get_message
+from tf2_msgs.msg import TFMessage
+
+RATE_TOLERANCE = 0.1  # share of the rate in the list
+DESKTOP_BUS = "42"
+
+
+def rows_of(topics_file, robot):
+    rows = json.loads(Path(topics_file).read_text(encoding="utf-8"))
+    return [row for row in rows if row["name"].startswith(f"/{robot}/")]
+
+
+def reason_to_skip(row, robot, skip):
+    if row["bus"] == DESKTOP_BUS:
+        return "made on the desktop, not by the robot"
+    if "<node>" in row["name"]:
+        return "every ROS program has it, there is no single name to look for"
+    return skip.get(row["name"].removeprefix(f"/{robot}/"))
+
+
+def rate_hz(times_s):
+    """0 when there are too few messages to tell."""
+    if len(times_s) < 3 or times_s[-1] <= times_s[0]:
+        return 0.0
+    return (len(times_s) - 1) / (times_s[-1] - times_s[0])
+
+
+def seconds(stamp):
+    return stamp.sec + stamp.nanosec * 1e-9
+
+
+def stamps(message, arrival_s):
+    """(what, time) pairs. Several programs share tf and diagnostics, so there each frame and each driver counts alone."""
+    if isinstance(message, TFMessage):
+        return [(one.child_frame_id, seconds(one.header.stamp)) for one in message.transforms]
+    if isinstance(message, DiagnosticArray):
+        return [(status.name, seconds(message.header.stamp)) for status in message.status]
+    return [("", seconds(message.header.stamp) if hasattr(message, "header") else arrival_s)]
+
+
+def check_topics(topics_file, robot, domain, skip=None, renamed=None, measure_s=5.0, limit_s=120.0):
+    """Returns one (row name, "ok" / "wrong" / "skipped", text) per row of the robot and prints them.
+
+    skip: {name without the robot: reason}, for rows the simulation cannot have. renamed: {name without the robot: name
+    on the robot}. Rates are measured over measure_s of simulation time, limit_s is real time."""
+    rows, skip, renamed = rows_of(topics_file, robot), skip or {}, renamed or {}
+    if not rows:
+        raise ValueError(f"no row for {robot} in {topics_file}")
+    known = {row["name"].removeprefix(f"/{robot}/") for row in rows}
+    if unknown := (set(skip) | set(renamed)) - known:
+        raise ValueError(f"not in the list of topics: {sorted(unknown)}")
+
+    results, to_check = [], {}
+    for row in rows:
+        if reason := reason_to_skip(row, robot, skip):
+            results.append((row["name"], "skipped", reason))
+        else:
+            to_check[renamed.get(row["name"].removeprefix(f"/{robot}/"), row["name"])] = row
+
+    context = rclpy.Context()
+    rclpy.init(context=context, domain_id=domain)
+    try:
+        node = rclpy.create_node(
+            "topic_check", context=context, parameter_overrides=[Parameter("use_sim_time", value=True)]
+        )
+        executor = SingleThreadedExecutor(context=context)
+        executor.add_node(node)
+        results += _compare(node, executor, to_check, measure_s, time.monotonic() + limit_s)
+    finally:
+        rclpy.shutdown(context=context)
+    for name, state, text in results:
+        print(f"{state:8}{name}: {text}")
+    return results
+
+
+def _found(node, name, row):
+    """Types under which the row runs now. A topic counts only with a program on the robot's side."""
+    if row["kind"] == "action":
+        return dict(get_action_names_and_types(node)).get(name, [])
+    if row["kind"] == "service":
+        return dict(node.get_service_names_and_types()).get(name, [])
+    from_robot = row["direction"] == "robot to desktop"
+    ends = node.get_publishers_info_by_topic(name) if from_robot else node.get_subscriptions_info_by_topic(name)
+    return sorted({end.topic_type for end in ends})
+
+
+def _compare(node, executor, to_check, measure_s, end):
+    def spin_until(condition):
+        while not condition() and time.monotonic() < end:
+            executor.spin_once(timeout_sec=0.05)
+        return condition()
+
+    looking_until = min(end, time.monotonic() + 20)
+    spin_until(lambda: all(_found(node, *item) for item in to_check.items()) or time.monotonic() > looking_until)
+    types = {name: _found(node, name, row) for name, row in to_check.items()}
+
+    def now():
+        return node.get_clock().now().nanoseconds * 1e-9
+
+    heard = {name: defaultdict(list) for name in to_check}
+
+    def listen(name):
+        def hear(message):
+            for what, at_s in stamps(message, now()):
+                heard[name][what].append(at_s)
+
+        node.create_subscription(get_message(types[name][0]), name, hear, qos_profile_sensor_data)
+
+    for name, row in to_check.items():
+        if types[name] == [row["type"]] and "rate_hz" in row and row["direction"] == "robot to desktop":
+            listen(name)
+    if not spin_until(lambda: now() > 0):
+        raise TimeoutError("no /clock, so no rate can be measured")
+    start = now()
+    if not spin_until(lambda: now() - start >= measure_s):
+        raise TimeoutError(f"the simulation ran only {now() - start:.1f} of {measure_s} s")
+    return [(row["name"], *_judge(row, types[name], heard[name])) for name, row in to_check.items()]
+
+
+def _judge(row, types, heard):
+    if not types:
+        return "wrong", "not there"
+    if types != [row["type"]]:
+        return "wrong", f"type {', '.join(types)} instead of {row['type']}"
+    if "rate_hz" not in row:
+        return "ok", f"{row['type']}, no rate in the list"
+    if row["direction"] != "robot to desktop":
+        return "ok", f"{row['type']}, the rate is up to the sender"
+    if not heard:
+        return "wrong", "no message came"
+    rates = {what: rate_hz(times) for what, times in heard.items()}
+    wrong = {
+        what: rate for what, rate in rates.items() if not math.isclose(rate, row["rate_hz"], rel_tol=RATE_TOLERANCE)
+    }
+    shown = ", ".join(f"{what} {rate:.1f} Hz".strip() for what, rate in sorted((wrong or rates).items()))
+    return ("wrong" if wrong else "ok"), f"{shown}, the list says {row['rate_hz']} Hz"

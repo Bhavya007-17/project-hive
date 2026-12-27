@@ -1,0 +1,5 @@
+# Simulation only: from the mule's domain to the one of the Gazebo server. See to_mule.yaml.
+name: from_mule
+topics:
+  /mule_01/robot_description: {type: std_msgs/msg/String, from_domain: 12, to_domain: 11}
+  /mule_01/diff_drive_controller/cmd_vel: {type: geometry_msgs/msg/TwistStamped, from_domain: 12, to_domain: 11}
