@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 from ament_index_python.packages import get_package_share_directory
 from hive_sim_rover.arm_geometry import ELBOW_MAX_RAD, ELBOW_MIN_RAD, Arm, OutOfReach, check_elbow, elbow_rad
+from hive_sim_rover.picker import FOLDED
 
 
 FLANGE_TO_GRIP_M = 0.120  # sim/TASK.md
@@ -96,7 +97,7 @@ def test_the_folded_arm_is_inside_its_limits(arm, model):
     for joint in ElementTree.fromstring(model).findall("ros2_control/joint"):
         if joint.get("name") in arm.limits_rad:
             folded[joint.get("name")] = float(joint.find("state_interface[@name='position']/param").text)
-    assert folded.keys() == arm.limits_rad.keys()
+    assert folded == pytest.approx(FOLDED, abs=1e-6)
     check_elbow([folded])
     assert all(arm.limits_rad[name][0] <= value <= arm.limits_rad[name][1] for name, value in folded.items())
 
