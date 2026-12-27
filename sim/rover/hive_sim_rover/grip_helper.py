@@ -1,6 +1,8 @@
-"""Simulation only: holds the red box in the gripper, because Gazebo cannot judge a grip.
+"""Simulation only: holds the red box in the gripper, because Gazebo cannot judge a grip, and stands in for seeing.
 
-It reads Gazebo's true places. The rover's scripts never see them: for them the box is held when the jaws say so.
+It reads Gazebo's true places. In place of the wrist camera it tells the rover's scripts where the red box and the front
+edge of the mule's deck are, only as seen from the rover and only near it, never a place in the room. Whether the box is
+held the scripts learn from the jaws alone.
 """
 
 import math
@@ -8,7 +10,9 @@ import re
 import subprocess
 
 import rclpy
-from hive_sim_arena.true_places import TruePlaces
+from geometry_msgs.msg import PoseStamped
+from hive_sim_arena.true_places import Place, TruePlaces
+from hive_sim_rover.bench import DECK_HEIGHT_M
 from hive_sim_rover.rover import NAME
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
@@ -16,6 +20,9 @@ from sensor_msgs.msg import JointState
 from std_msgs.msg import Empty, String
 
 BOX = "red_box"  # the only one that the model of the rover can hold
+MULE = "mule_01"
+DECK_FRONT_M = 0.254  # from the middle of the mule to the front edge of its deck, as in mule_description
+SEEN_WITHIN_M = 1.0  # guess
 BOX_IN_GRIPPER_M = (0.0, 0.0, -0.1335)  # middle of a well gripped box below the wrist flange
 OFF_M = (0.020, 0.005, 0.015)  # guess: how far off it may be along the jaws, across them and in height
 GRIPPED_GAP_M = (0.124, 0.128)  # the box is 0.127 m wide
@@ -40,6 +47,20 @@ def seen_from(place, x_m, y_m, z_m):
     ahead, left = x_m - place.x_m, y_m - place.y_m
     cos, sin = math.cos(place.yaw_rad), math.sin(place.yaw_rad)
     return ahead * cos + left * sin, left * cos - ahead * sin, z_m - place.z_m
+
+
+def deck_edge(mule):
+    """The middle of the deck's front edge. Its yaw points from the edge over the deck."""
+    x_m, y_m = mule.x_m + DECK_FRONT_M * math.cos(mule.yaw_rad), mule.y_m + DECK_FRONT_M * math.sin(mule.yaw_rad)
+    return Place(x_m, y_m, mule.z_m + DECK_HEIGHT_M, mule.yaw_rad + math.pi, mule.tilt_rad)
+
+
+def sight(rover, place):
+    """x, y, z and yaw of a place as seen from the rover, or None when it is too far away."""
+    x_m, y_m, z_m = seen_from(rover, place.x_m, place.y_m, place.z_m)
+    if math.hypot(x_m, y_m) > SEEN_WITHIN_M:
+        return None
+    return x_m, y_m, z_m, math.remainder(place.yaw_rad - rover.yaw_rad, math.tau)
 
 
 def gazebo(*command):
@@ -73,6 +94,7 @@ class GripHelper(Node):
         self.joint_added = False
         self.held = False
         self.orders = {name: self.create_publisher(Empty, f"grip/{name}", 1) for name in ("attach", "detach")}
+        self.seen = {name: self.create_publisher(PoseStamped, f"seen/{name}", 1) for name in ("box", "deck")}
         self.create_subscription(String, "grip/state", self.on_state, 10)
         self.create_subscription(JointState, "joint_states", self.on_joints, 10)
         self.create_timer(0.05, self.look)
@@ -85,8 +107,23 @@ class GripHelper(Node):
         if "gripper_joint" in message.name:
             self.gap_m = message.position[message.name.index("gripper_joint")]
 
+    def show(self, name, seen):
+        if not seen:
+            return
+        message = PoseStamped()
+        message.header.stamp = self.get_clock().now().to_msg()
+        message.header.frame_id = f"{NAME}/base_link"
+        at, turn = message.pose.position, message.pose.orientation
+        at.x, at.y, at.z, yaw_rad = seen
+        turn.z, turn.w = math.sin(yaw_rad / 2), math.cos(yaw_rad / 2)
+        self.seen[name].publish(message)
+
     def look(self):
-        rover, gripper, box = (self.truth.of(name) for name in (NAME, "gripper_body", BOX))
+        rover, gripper, box, mule = (self.truth.of(name) for name in (NAME, "gripper_body", BOX, MULE))
+        if rover and box:
+            self.show("box", sight(rover, box))
+        if rover and mule:
+            self.show("deck", sight(rover, deck_edge(mule)))
         if None in (rover, gripper, box, self.gap_m):
             return
         # a link's place is given as seen from its model
