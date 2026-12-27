@@ -22,21 +22,20 @@ from hive_sim_bringup.scorer import (
 )
 
 LISTS = Path(__file__).resolve().parents[3] / "contracts" / "executive" / "lists.json"
-MULE = Place(0.2, -0.3, 0.0, 0.4)
+MULE = Place(0.2, -0.3, 0.0, 0.4, 0.0)
 ON_DECK_Z_M = 0.2179 + 0.127 / 2
+ON_THE_FLOOR = Place(3.0, 1.0, 0.0635, 0.0, 0.0)
 
 
 def on_mule(ahead_m, left_m, mule=MULE, z_m=ON_DECK_Z_M, turned=0.0):
     """A box at a place seen from the middle of the mule."""
     c, s = math.cos(mule.yaw_rad), math.sin(mule.yaw_rad)
     x, y = mule.x_m + c * ahead_m - s * left_m, mule.y_m + s * ahead_m + c * left_m
-    return Place(x, y, z_m, mule.yaw_rad + turned)
+    return Place(x, y, z_m, mule.yaw_rad + turned, 0.0)
 
 
 def standing(box, mule=MULE):
-    return [
-        (10 + 0.02 * i, {"red_box": box, "mule_01": mule, "gray_box_1": Place(3, 1, 0.0635, 0)}) for i in range(101)
-    ]
+    return [(10 + 0.02 * i, {"red_box": box, "mule_01": mule, "gray_box_1": ON_THE_FLOOR}) for i in range(101)]
 
 
 def failed(track):
@@ -46,7 +45,7 @@ def failed(track):
 def moving(speed_mps=0.0, turn_radps=0.0, stops_at_s=9.0, yaw=0.0):
     """Two seconds of a thing that moves until it stops."""
     times = [0.02 * i for i in range(101)]
-    return [(t, Place(speed_mps * min(t, stops_at_s), 0, 0, yaw + turn_radps * min(t, stops_at_s))) for t in times]
+    return [(t, Place(speed_mps * min(t, stops_at_s), 0, 0, yaw + turn_radps * min(t, stops_at_s), 0)) for t in times]
 
 
 def test_box_on_the_mule_in_the_home_square_is_delivered():
@@ -74,7 +73,6 @@ def drive_home(red_box, gray_box):
     return track
 
 
-ON_THE_FLOOR = Place(3.0, 1.0, 0.0635, 0)
 NOT_DELIVERED = ["red_box is in the home square", "red_box is on the mule's deck"]
 
 
@@ -97,13 +95,13 @@ def test_a_box_that_never_moved_is_not_delivered():
 
 def test_a_box_dropped_on_the_way_is_not_delivered():
     def dropped(mule):
-        return carried(mule) if mule.x_m > 1.5 else Place(1.6, -0.3, 0.0635, 0)
+        return carried(mule) if mule.x_m > 1.5 else ON_THE_FLOOR._replace(x_m=1.6, y_m=-0.3)
 
     assert failed(drive_home(red_box=dropped, gray_box=left_behind)) == NOT_DELIVERED
 
 
 def test_each_rule_fails_alone():
-    assert failed(standing(Place(0.5, 0.5, 0.0635, 0))) == ["red_box is on the mule's deck"]
+    assert failed(standing(ON_THE_FLOOR._replace(x_m=0.5, y_m=0.5))) == ["red_box is on the mule's deck"]
     far = MULE._replace(x_m=2.2)
     assert failed(standing(on_mule(0.12, 0.0, far), far)) == ["red_box is in the home square"]
     track = standing(on_mule(0.12, 0.0))
@@ -122,7 +120,7 @@ def test_the_middle_of_the_box_decides_about_the_home_square():
         (0, 1.01, False),
         (0, -1.01, False),
     ):
-        assert in_home(Place(x, y, 0.3, 0)) is inside, (x, y)
+        assert in_home(Place(x, y, 0.3, 0, 0)) is inside, (x, y)
 
 
 @pytest.mark.parametrize("turned", [0.0, 0.3, math.pi / 4, 2.0])
@@ -145,6 +143,53 @@ def test_box_may_hang_over_the_edge_by_a_tenth():
 def test_gap_between_deck_and_box():
     for gap, ok in ((0.0, True), (0.029, True), (0.031, False), (-0.031, False)):
         assert on_deck(on_mule(0, 0, z_m=ON_DECK_Z_M + gap), MULE) is ok, gap
+
+
+def test_a_tilted_box_is_not_on_the_deck():
+    # A box that leans on the edge of the deck or on the gripper can have the right height and the right place.
+    for tilt, ok in ((0.0, True), (0.09, True), (0.11, False), (math.pi / 4, False)):
+        assert on_deck(on_mule(0, 0)._replace(tilt_rad=tilt), MULE) is ok, tilt
+        assert on_deck(on_mule(0, 0), MULE._replace(tilt_rad=tilt)) is ok, tilt
+    leaning = on_mule(0.12, 0.0)._replace(tilt_rad=0.3)
+    assert failed(standing(leaning)) == ["red_box is on the mule's deck"]
+    assert "box tilted by 0.300 rad, mule by 0.000 rad" in score(standing(leaning))[1].text
+
+
+def shaking(**swings):
+    """Two seconds of a box on the deck that swings three times a second. swings: {value of Place: how far each way}."""
+    box = on_mule(0.12, 0.0)
+    track = standing(box)
+    return [
+        (
+            t,
+            places
+            | {
+                "red_box": box._replace(
+                    **{k: getattr(box, k) + a * math.sin(6 * math.pi * t) for k, a in swings.items()}
+                )
+            },
+        )
+        for t, places in track
+    ]
+
+
+@pytest.mark.parametrize("value", ["x_m", "y_m", "z_m", "yaw_rad", "tilt_rad"])
+def test_a_box_that_moves_in_one_way_only_is_not_still(value):
+    assert failed(shaking(**{value: 0.002})) == ["red_box stands still"]
+
+
+def test_places_too_far_apart_do_not_show_that_a_thing_stands_still():
+    ends = [
+        (10.0, {"red_box": on_mule(0.12, 0.0), "mule_01": MULE}),
+        (11.0, {"red_box": on_mule(0.12, 0.0), "mule_01": MULE}),
+    ]
+    with pytest.raises(ValueError, match="no position for 1.00 s"):
+        score(ends)
+    track = standing(on_mule(0.12, 0.0))
+    assert failed(track[::5]) == []  # every 0.1 s
+    with pytest.raises(ValueError, match="no position for 0.12 s"):
+        score(track[::6])
+    assert failed(track[:1] + track[40:]) == []  # a gap before the last second does not matter
 
 
 def test_still_looks_at_the_whole_last_second():
@@ -176,8 +221,8 @@ PAD_Y_M = 2.75
 FEET_DOWN_M = 0.134
 
 
-def on_pad(ahead_m=0.0, left_m=0.0, yaw=0.0, z_m=FEET_DOWN_M):
-    return Place(ahead_m, PAD_Y_M + left_m, z_m, yaw)
+def on_pad(ahead_m=0.0, left_m=0.0, yaw=0.0, z_m=FEET_DOWN_M, tilt=0.0):
+    return Place(ahead_m, PAD_Y_M + left_m, z_m, yaw, tilt)
 
 
 def drone(place, seconds=2.0):
@@ -199,9 +244,11 @@ def test_drone_that_comes_down_on_the_pad_has_landed():
 def test_each_rule_of_the_landing_fails_alone():
     assert failed_landing(lambda t: on_pad(left_m=-0.6)) == ["drone_01 has all feet on the pad"]
     assert failed_landing(lambda t: on_pad(z_m=0.3)) == ["drone_01 stands on the ground"]
-    assert failed_landing(lambda t: on_pad(z_m=0.077)) == ["drone_01 stands on the ground"]  # on its back
+    assert failed_landing(lambda t: on_pad(z_m=0.077, tilt=math.pi)) == ["drone_01 stands on the ground"]  # on its back
+    assert failed_landing(lambda t: on_pad(tilt=0.2)) == ["drone_01 stands on the ground"]
     assert failed_landing(lambda t: on_pad(0.006 * t)) == ["drone_01 stands still"]
     assert failed_landing(lambda t: on_pad(yaw=0.02 * t)) == ["drone_01 stands still"]
+    assert failed_landing(lambda t: on_pad(tilt=0.02 * t)) == ["drone_01 stands still"]
 
 
 @pytest.mark.parametrize(("ahead", "left"), [(1, 0), (-1, 0), (0, 1), (0, -1)])
@@ -251,7 +298,7 @@ def test_missing_places_of_the_drone_are_an_error():
         score_hover(track, begin_s=15, end_s=35)
     with pytest.raises(ValueError, match="do not cover"):
         score_hover([], begin_s=15, end_s=35)
-    with pytest.raises(ValueError, match="no position of drone_01 for 0.60 s"):
+    with pytest.raises(ValueError, match="no position for 0.60 s"):
         score_hover(track[:400] + track[429:], begin_s=10, end_s=32)
     with pytest.raises(ValueError, match="no position of drone_01 at 10.0 s"):
         score_landing(standing(on_mule(0.12, 0.0)))

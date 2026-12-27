@@ -39,7 +39,7 @@ Not here yet: the grip helper.
 | Check | Rule |
 |---|---|
 | Box in the home square | the middle of the box is inside |
-| Box on the mule's deck | gap at most 0.03 m, at least 90 % of the box over the deck |
+| Box on the mule's deck | gap at most 0.03 m, at least 90 % of the box over the deck, box and mule tilted by at most 0.1 rad (our guess) |
 | Box stands still, mule stands still | below 0.005 m/s and 0.017 rad/s for the last 1.0 s |
 
 `score_landing(track)` looks at the drone after a flight. It has landed on the pad when all three are ok:
@@ -47,7 +47,7 @@ Not here yet: the grip helper.
 | Check | Rule |
 |---|---|
 | Feet on the pad | all four feet are over the pad |
-| Drone stands on the ground | at most 0.03 m higher or lower than on its feet |
+| Drone stands on the ground | at most 0.03 m higher or lower than on its feet, tilted by at most 0.1 rad (our guess) |
 | Drone stands still | as above |
 
 `score_hover(track, begin_s, end_s)` says whether the drone kept its height: at least 20 s, never more than 0.2 m from 2.25 m. `hover_flight` prints both times (`HOVER BEGIN`, `HOVER END`). The task has no limit for the way to the side, so the text only tells it.
@@ -55,7 +55,8 @@ Not here yet: the grip helper.
 - The rules are the checks `in_zone`, `on` and `still` of `contracts/executive/lists.json` with the start values of their margins. A test compares the numbers. The numbers of the hover are those of [the task](../TASK.md).
 - The feet are stricter than the check `landed` in the shared list, which asks only for the middle of the drone inside the pad and an edge around it. The task says that the drone lands on the pad.
 - Whether the drone saw the pad is not decided here. Its flight finds the pad in the camera picture.
-- A missing position, a track that is too short or a gap of more than 0.5 s in the hover is an error.
+- A missing position or a track that is too short is an error. So is a gap between two positions of more than 0.1 s in the second that shows that a thing stands still, or of more than 0.5 s in the hover (both our guess).
+- A box may lie on any of its sides. Its tilt is the angle to the nearest side.
 - The scorer uses the simulator's true positions. No robot program may read its output.
 
 Not here yet: the program that reads the positions from Gazebo. The rules were tested on made-up positions only.

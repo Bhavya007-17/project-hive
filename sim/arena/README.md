@@ -33,12 +33,13 @@ In a gray picture made from a color picture (0.299 red + 0.587 green + 0.114 blu
 
 ## Test
 
-`tools/test-ros.sh hive_sim_arena` measures 200 rooms in the written files and compares simulated pictures of a red and a gray box. It also tries the topic check on a pretend robot. It starts no robot. It must end with `0 errors, 0 failures`.
+`tools/test-ros.sh hive_sim_arena` measures 200 rooms in the written files and compares simulated pictures of a red and a gray box. It also tries the topic check on a pretend robot, and with a stand-in for Gazebo whether the launch file removes its temporary folder. It starts no robot. It must end with `0 errors, 0 failures`.
 
 | Test | ROS domain |
 |---|---|
 | `test_colors.py` | 81 |
 | `test_topic_check.py` | 83 |
+| `test_room_launch.py` | 84 |
 
 ## Topic check
 
