@@ -134,6 +134,13 @@ def test_a_flight_under_the_lowest_height_is_refused():
     refused(said("fly_to", {"pose": pose}), "altitude 0.3 is under the limit of 0.5 m", DRONE)
 
 
+def test_a_take_off_under_the_lowest_height_is_refused():
+    # No limit row measures the height of a take-off. Only the form of the skill card has it, checked last.
+    refused(said("take_off", {"pad": "landing_pad", "height_m": 0.3}), "take_off: height_m: 0.3 is less than the minimum of 0.5",
+            DRONE)
+    assert read(said("take_off", {"pad": "landing_pad", "height_m": 0.5}), DRONE).args["height_m"] == 0.5
+
+
 def test_the_fixed_part_is_the_same_for_every_question_and_the_facts_go_last():
     first = question(ROVER, AT_THE_BOX)
     second = question(ROVER, Situation("TASK: hold still.", step=5))

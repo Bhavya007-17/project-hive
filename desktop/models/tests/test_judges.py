@@ -84,6 +84,22 @@ def test_no_answer_is_unproven_and_not_a_yes():
     assert after_ruling(PROVED, ruling)["verdict"] == "unproven"
 
 
+def test_a_no_and_then_silence_is_unproven():
+    replies = [Reply(score=0.1), Reply(score=0.9, delay_s=5)]
+
+    async def work(client):
+        veto = Veto(client, "grasp", attempt_id=PROVED["attempt_id"])
+        first, second = await veto.look((VIEWS[0],)), await veto.look((VIEWS[1],))
+        with pytest.raises(ValueError, match="already has its ruling"):
+            await veto.look((VIEWS[2],))
+        return first, second
+
+    (first, second), campus = ask(work, lambda body: replies.pop(0), quiet_s=0.3)
+    assert (first.outcome, second.outcome) == ("look_again", "unproven") and len(campus.calls) == 2
+    assert "no answer" in second.words and second.objection is None
+    assert after_ruling(PROVED, second)["verdict"] == "unproven"
+
+
 def test_what_d3_mini_is_sent():
     async def work(client):
         return await Veto(client, "done", "The box is on the deck.").look(tuple(VIEWS[:2]))

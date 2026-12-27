@@ -48,7 +48,11 @@ Off campus, turn on the VT Campus VPN first. `$CREDENTIALS_DIRECTORY` holds the 
 - an HTML table with the word in its top line and the value in a later row
 - a value that is hidden in one file and stands without a hint in another one, when it is shorter than 8 characters, has no digit, or looks like the name of a robot (`rover-01`), a file or a topic
 
-Nothing warns about such a password. Files that are not plain text, UTF-16 too, and links are left out of the copy.
+Nothing warns about such a password.
+
+`read_robot` is for public code only until it is decided whether a person looks through the clean copy first.
+
+Files that are not plain text, UTF-16 too, and links are left out of the copy.
 
 ## Vision models, for after the demo
 
