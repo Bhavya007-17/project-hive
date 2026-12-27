@@ -1,5 +1,7 @@
 """One rover on its bench for all tests of a file. ROS domains of these tests: 88 to 94."""
 
+import time
+
 import pytest
 import rclpy
 from controller_manager_msgs.srv import ListControllers
@@ -13,11 +15,13 @@ def controllers_run(rover):
     ask = rover.create_client(ListControllers, "controller_manager/list_controllers")
     if not ask.wait_for_service(timeout_sec=90):
         return False
-    for _ in range(90):
+    end_s = time.monotonic() + 90
+    while time.monotonic() < end_s:
         answer = ask.call_async(ListControllers.Request())
         rclpy.spin_until_future_complete(rover, answer, timeout_sec=1.0)
         if answer.done() and {c.name for c in answer.result().controller if c.state == "active"} >= CONTROLLERS:
             return True
+        time.sleep(0.5)
     return False
 
 
