@@ -1,4 +1,4 @@
-"""Starts the room with the drone and PX4 once for all checks in a file, without a window."""
+"""Starts the room with the drone and PX4 once for all checks in a file, without a window. A check may name the seed."""
 
 import os
 import signal
@@ -29,11 +29,13 @@ def stop(process):
 
 
 @pytest.fixture(scope="module")
-def simulation(tmp_path_factory):
+def simulation(tmp_path_factory, request):
     folder = tmp_path_factory.mktemp("simulation")
     os.environ["ROS_HOME"] = str(folder)
     log = folder / "launch.log"
-    command = ["ros2", "launch", "hive_sim_drone", "flight.launch.py", "gui:=false", f"domain:={DOMAIN}"]
+    seed = getattr(request, "param", 1)
+    command = ["ros2", "launch", "hive_sim_drone", "flight.launch.py", "gui:=false"]
+    command += [f"domain:={DOMAIN}", f"seed:={seed}"]
     with log.open("w") as out:
         process = subprocess.Popen(command, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
     try:
