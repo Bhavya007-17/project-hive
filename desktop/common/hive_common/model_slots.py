@@ -8,10 +8,30 @@ import logging
 import re
 from pathlib import Path
 
+import httpx
+
 from . import model_wire, pages
 
 log = logging.getLogger(__name__)
 _LINE = re.compile(r"(?:export\s+)?[A-Za-z_][A-Za-z0-9_]*=(.*)")
+
+
+GOOGLE_LOCK = "Google's address is allowed only for cloud perception, which needs somebody's consent."
+
+
+def google_refusal(slot: dict) -> str | None:
+    """GOOGLE_LOCK when this slot would send lab pictures to Google without the consent of cloud perception.
+
+    The form asks for consent only for that job (contracts/executive/model_slot.schema.json), so the program closes
+    every other one. The host is read the way the client that sends reads it.
+    """
+    if slot["job"] == "cloud_perception":
+        return None
+    try:
+        host = httpx.URL(slot["endpoint"]).host.rstrip(".")
+    except httpx.InvalidURL:
+        return None  # nothing can be sent to an address that the client cannot read
+    return GOOGLE_LOCK if host == "googleapis.com" or host.endswith(".googleapis.com") else None
 
 
 def _address(endpoint: str) -> str:
@@ -117,6 +137,8 @@ def _checked(slots: object) -> list[dict]:
     if not isinstance(slots, list):
         raise ValueError("it is not a list")
     owners = [(pages.check(slot, "hive.model_slot/v1")["job"], slot.get("robot_id")) for slot in slots]
+    if why := next(filter(None, map(google_refusal, slots)), None):
+        raise ValueError(why)
     if len(set(owners)) < len(owners):
         raise ValueError("one job has two slots")
     return slots

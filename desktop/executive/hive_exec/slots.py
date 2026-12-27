@@ -15,7 +15,7 @@ from pathlib import Path
 import httpx
 
 from hive_common import model_services, pages
-from hive_common.model_slots import Keys, SlotReader
+from hive_common.model_slots import Keys, SlotReader, google_refusal
 from hive_common.model_types import ModelAnswer, ModelAsk
 from hive_common.models import ModelClient
 from jsonschema import Draft202012Validator
@@ -84,6 +84,8 @@ class SlotStore:
         self._check_free(mission_runs())
         slot = {name: value for name, value in slot.items() if name not in ONLY_IN_ANSWERS}
         pages.check(slot, "hive.model_slot/v1")
+        if why_not := google_refusal(slot):
+            raise Refused("model_not_allowed", why_not)
         if not self._keys.has(slot["endpoint"]):
             raise Refused("model_not_allowed", f"The desktop has no key for {slot['endpoint']}, so nothing is sent there.")
         check = await self.test(slot)
