@@ -5,6 +5,7 @@
   <description>Practice for the rover in Gazebo: a small bench world, the pick script and the grip helper.</description>
   <maintainer email="noreply@github.com">CRO Labs</maintainer>
   <license>Apache-2.0</license>
+  <exec_depend>action_msgs</exec_depend>
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>control_msgs</exec_depend>
   <exec_depend>geometry_msgs</exec_depend>
@@ -22,6 +23,8 @@
   <exec_depend>std_msgs</exec_depend>
   <exec_depend>trajectory_msgs</exec_depend>
   <test_depend>controller_manager_msgs</test_depend>
+  <test_depend>mule_bringup</test_depend>
+  <test_depend>mule_description</test_depend>
   <test_depend>nav2_msgs</test_depend>
   <test_depend>python3-numpy</test_depend>
   <test_depend>python3-opencv</test_depend>

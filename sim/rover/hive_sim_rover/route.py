@@ -1,12 +1,13 @@
-"""Drives the rover from its start to the red box and from there to the handoff place, by odometry/filtered alone.
+"""Drives the rover from its start to the red box and from there beside the mule.
 
-The goals come from the written room and the agreed places in hive_sim_arena.rooms. The rover turns on the spot and drives
-straight lines. It ends BEFORE_BOX_M before the box and at the handoff place, as far as its odometry knows them. The last
-part, up to the box and up to the mule, needs their places as seen from the rover. It is not built yet."""
+The rough way goes by odometry/filtered alone. Its goals come from the written room and the agreed places in
+hive_sim_arena.rooms. The rover turns on the spot and drives straight lines. The odometry is off by 5 to 8 cm after the
+turns, so the last part, up to the box and beside the deck, goes by the places of box and deck as seen from the rover."""
 
 import math
 
 from hive_sim_arena.rooms import ROVER_HANDOFF, ROVER_PARKED, ROVER_START
+from hive_sim_rover.bench import HANDOFF_GAP_M, ROVER_LEFT_SIDE_M
 from hive_sim_rover.rover import WHEELS, Rover
 from nav_msgs.msg import Odometry
 from rclpy.time import Time
@@ -18,6 +19,11 @@ SLOW_DOWN_S = 1.0  # guess: this long before the end the rover starts to slow do
 TURN_GAIN_PER_S = 2.0  # guess
 BESIDE_GAIN_RADPM = 1.5  # guess: how much the rover aims back at its line for each meter beside it
 BEFORE_BOX_M = 0.55  # guess, base_link to the middle of the box: its corner stays 0.17 m ahead of the stop zone
+# Where the box is seen when the rover stands ready to pick. The arm reaches 0.411 m from its axis, and in any turn of
+# the box its corner stays outside the stop zone, which ends 0.288 m ahead. The rover stops up to NEAR_M early.
+BOX_AHEAD_M, BOX_LEFT_M = 0.38, 0.06  # guess
+# Beside the mule the rover has no room to turn. Here it has, and from here it backs straight to the handoff place.
+BEFORE_HANDOFF = (ROVER_HANDOFF[0], ROVER_HANDOFF[1] + 0.75, ROVER_HANDOFF[2])  # guess
 NEAR_M, NEAR_RAD = 0.02, 0.02  # guess
 HELD_S = 3.0  # guess: so long without moving 0.01 m or 0.01 rad, and something holds the rover
 OLD_POSE_S = 0.5  # guess
@@ -82,10 +88,29 @@ def way_to_box(box):
     return [*line(ROVER_START, ROVER_PARKED), *line(ROVER_PARKED, before_box(box))]
 
 
-def way_to_handoff(box):
+def way_before_handoff(box):
     """Backward to the parking spot first, because only the lane is free of other boxes."""
     back = line(before_box(box), ROVER_PARKED, backward=True)
-    return [*back, *line(ROVER_PARKED, ROVER_HANDOFF), turn_to(ROVER_HANDOFF[2])]
+    return [*back, *line(ROVER_PARKED, BEFORE_HANDOFF), turn_to(BEFORE_HANDOFF[2])]
+
+
+def up_to_box(pose, box):
+    """The goal of the straight line that ends ready to pick, for a box seen from this pose."""
+    far = math.hypot(box.x_m, box.y_m)
+    run = math.sqrt(far**2 - BOX_LEFT_M**2) - BOX_AHEAD_M
+    if run < 0:
+        raise RuntimeError(f"the box is too near: {box.x_m:.2f} m ahead and {box.y_m:.2f} m to the left")
+    toward = math.atan2(box.y_m, box.x_m) - math.asin(BOX_LEFT_M / far)
+    return in_room(pose, (run * math.cos(toward), run * math.sin(toward), toward))
+
+
+def beside_deck(pose, deck):
+    """Two places for a deck seen from this pose: the one with room to turn, and the one beside the deck."""
+    x, y, over = in_room(pose, (deck.x_m, deck.y_m, deck.yaw_rad))
+    out, heading = ROVER_LEFT_SIDE_M + HANDOFF_GAP_M, over - math.pi / 2
+    beside = x - out * math.cos(over), y - out * math.sin(over), heading
+    run = math.dist(BEFORE_HANDOFF[:2], ROVER_HANDOFF[:2])
+    return (beside[0] + run * math.cos(heading), beside[1] + run * math.sin(heading), heading), beside
 
 
 class Driver(Rover):

@@ -8,7 +8,7 @@ import math
 import numpy as np
 import pytest
 from hive_sim_arena.rooms import ROVER_HANDOFF, ROVER_START, WALL_X_M, WALL_Y_M, make_room
-from hive_sim_rover.route import BEFORE_BOX_M, Driver, difference, way_to_box, way_to_handoff
+from hive_sim_rover.route import BEFORE_BOX_M, BEFORE_HANDOFF, Driver, difference, line, way_before_handoff, way_to_box
 from nav2_msgs.msg import CollisionMonitorState
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import PointCloud2
@@ -86,7 +86,7 @@ def test_drives_to_the_box_and_to_the_handoff_place(rover):
     walls_off(points, rover.pose)
 
     began_s = rover.now_s()
-    rover.follow(way_to_handoff(box))
+    rover.follow([*way_before_handoff(box), *line(BEFORE_HANDOFF, ROVER_HANDOFF, backward=True)])
     print(f"{rover.now_s() - began_s:.0f} s to the handoff place, believes to be at {np.round(rover.pose, 3)}")
     assert rover.pose[:2] == pytest.approx(ROVER_HANDOFF[:2], abs=0.03)
     assert difference(rover.pose[2], ROVER_HANDOFF[2]) == pytest.approx(0, abs=0.03)

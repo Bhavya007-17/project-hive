@@ -1,6 +1,6 @@
 """One rover on its bench for all tests of a file. ROS domains of these tests: 88 to 94.
 A test file names its DOMAIN, the class of its rover in NODE when Rover is not enough, its START when it drives, and its
-LAUNCH files with their arguments when it does not use the bench."""
+LAUNCH files with their arguments when it does not use the bench, and what else to RUN."""
 
 import time
 
@@ -37,6 +37,8 @@ def rover(request, tmp_path_factory, monkeypatch_module):
         bench = "hive_sim_rover", "bench.launch.py", "gui:=false", f"x:={x_m}", f"y:={y_m}"
         for launch in getattr(request.module, "LAUNCH", [bench]):
             simulation.start("ros2", "launch", *launch, f"domain:={domain}")
+        for program in getattr(request.module, "RUN", []):
+            simulation.start("ros2", "run", *program)
         rclpy.init()
         node = getattr(request.module, "NODE", Rover)("rover_test", sim=True)
         try:
