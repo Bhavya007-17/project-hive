@@ -5,6 +5,7 @@
   <description>Practice for the rover in Gazebo: a small bench world, the pick script and the grip helper.</description>
   <maintainer email="noreply@github.com">CRO Labs</maintainer>
   <license>Apache-2.0</license>
+  <exec_depend>action_msgs</exec_depend>
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>control_msgs</exec_depend>
   <exec_depend>geometry_msgs</exec_depend>

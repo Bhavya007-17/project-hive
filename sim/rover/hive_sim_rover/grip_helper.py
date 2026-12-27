@@ -10,12 +10,14 @@ import re
 import subprocess
 
 import rclpy
+from action_msgs.msg import GoalStatus, GoalStatusArray
 from geometry_msgs.msg import PoseStamped
 from hive_sim_arena.true_places import Place, TruePlaces
 from hive_sim_rover.bench import DECK_HEIGHT_M
 from hive_sim_rover.rover import NAME
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
+from rclpy.qos import qos_profile_action_status_default
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Empty, String
 
@@ -34,12 +36,21 @@ JOINT = (
 )
 
 
-def decide(held, gap_m, box_in_gripper):
-    """"attach", "detach" or None for a gap between the jaws and the place of the box seen from the gripper."""
+def has_ended(goals):
+    """Whether the jaws have done the newest of their goals."""
+    newest = max(goals, key=lambda goal: (goal.goal_info.stamp.sec, goal.goal_info.stamp.nanosec), default=None)
+    return newest is not None and newest.status == GoalStatus.STATUS_SUCCEEDED
+
+
+def decide(held, ended, gap_m, box_in_gripper):
+    """"attach", "detach" or None for a gap between the jaws and the place of the box seen from the gripper.
+
+    The controller ends a grip when the jaws stand still at the box. Only then the box may be attached: jaws that press on
+    a box that is already fixed to the gripper can tremble without end in Gazebo, and the grip counts as failed."""
     if held:
         return "detach" if gap_m > OPEN_GAP_M else None
     between = all(abs(is_m - should_m) <= off_m for is_m, should_m, off_m in zip(box_in_gripper, BOX_IN_GRIPPER_M, OFF_M))
-    return "attach" if between and GRIPPED_GAP_M[0] <= gap_m <= GRIPPED_GAP_M[1] else None
+    return "attach" if ended and between and GRIPPED_GAP_M[0] <= gap_m <= GRIPPED_GAP_M[1] else None
 
 
 def seen_from(place, x_m, y_m, z_m):
@@ -68,18 +79,22 @@ def gazebo(*command):
     return done.stdout + done.stderr
 
 
-def add_joint(world):
-    """Gazebo's detachable joint holds the box from the moment it is added. In the model of the rover it would
-    already do that at the start, and drag the box through the room while the arm goes to its first pose."""
+def rover_number():
     said = gazebo("model", "-m", NAME, "-p")
     number = re.search(r"Model: \[(\d+)\]", said)
     if not number:
         raise RuntimeError(f"Gazebo does not know {NAME}: {said}")
+    return number[1]
+
+
+def add_joint(world, number):
+    """Gazebo's detachable joint holds the box from the moment it is added. In the model of the rover it would
+    already do that at the start, and drag the box through the room while the arm goes to its first pose."""
     plugin = f'name: "gz::sim::systems::DetachableJoint", filename: "gz-sim-detachable-joint-system", innerxml: "{JOINT}"'
     said = gazebo(
         *("service", "-s", f"/world/{world}/entity/system/add", "--timeout", "10000"),
         *("--reqtype", "gz.msgs.EntityPlugin_V", "--reptype", "gz.msgs.Boolean"),
-        *("--req", f"entity {{id: {number[1]}}}, plugins {{{plugin}}}"),
+        *("--req", f"entity {{id: {number}}}, plugins {{{plugin}}}"),
     )
     if "data: true" not in said:
         raise RuntimeError(f"Gazebo did not add the joint that holds the box: {said}")
@@ -90,18 +105,25 @@ class GripHelper(Node):
         super().__init__("grip_helper", namespace=NAME)
         self.world = self.declare_parameter("world", "hive_arena").value
         self.truth = TruePlaces(self.world)
+        self.number = None  # of the rover in Gazebo, asked for before the first grip, because it takes a while
         self.gap_m = None
+        self.ended = False
         self.joint_added = False
         self.held = False
         self.orders = {name: self.create_publisher(Empty, f"grip/{name}", 1) for name in ("attach", "detach")}
         self.seen = {name: self.create_publisher(PoseStamped, f"seen/{name}", 1) for name in ("box", "deck")}
         self.create_subscription(String, "grip/state", self.on_state, 10)
         self.create_subscription(JointState, "joint_states", self.on_joints, 10)
+        goals = "gripper_controller/gripper_cmd/_action/status"
+        self.create_subscription(GoalStatusArray, goals, self.on_goals, qos_profile_action_status_default)
         self.create_timer(0.05, self.look)
 
     def on_state(self, message):
         self.held = message.data == "attached"
         self.get_logger().info(f"{BOX}: {message.data}")
+
+    def on_goals(self, message):
+        self.ended = has_ended(message.status_list)
 
     def on_joints(self, message):
         if "gripper_joint" in message.name:
@@ -120,6 +142,8 @@ class GripHelper(Node):
 
     def look(self):
         rover, gripper, box, mule = (self.truth.of(name) for name in (NAME, "gripper_body", BOX, MULE))
+        if rover and not self.number:
+            self.number = rover_number()
         if rover and box:
             self.show("box", sight(rover, box))
         if rover and mule:
@@ -128,9 +152,9 @@ class GripHelper(Node):
             return
         # a link's place is given as seen from its model
         box_in_gripper = seen_from(gripper, *seen_from(rover, box.x_m, box.y_m, box.z_m))
-        order = decide(self.held, self.gap_m, box_in_gripper)
+        order = decide(self.held, self.ended, self.gap_m, box_in_gripper)
         if order == "attach" and not self.joint_added:
-            add_joint(self.world)
+            add_joint(self.world, self.number)
             self.joint_added = self.held = True
             self.get_logger().info(f"{BOX}: held for the first time")
         elif order:

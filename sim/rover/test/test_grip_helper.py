@@ -6,28 +6,50 @@ from pathlib import Path
 
 import pytest
 import xacro
+from action_msgs.msg import GoalStatus
 from ament_index_python.packages import get_package_share_directory
 from hive_sim_arena.true_places import Place
-from hive_sim_rover.grip_helper import BOX_IN_GRIPPER_M, DECK_FRONT_M, DECK_HEIGHT_M, deck_edge, decide, seen_from, sight
+from hive_sim_rover.grip_helper import BOX_IN_GRIPPER_M, DECK_FRONT_M, DECK_HEIGHT_M, deck_edge, decide, has_ended, seen_from, sight
 
 GOOD = BOX_IN_GRIPPER_M
 
 
 @pytest.mark.parametrize(
-    "held, gap_m, box, order",
+    "held, ended, gap_m, box, order",
     [
-        (False, 0.127, GOOD, "attach"),
-        (False, 0.146, GOOD, None),  # jaws still open around the box
-        (False, 0.117, GOOD, None),  # jaws closed further than a box allows
-        (False, 0.127, (0.05, 0.0, GOOD[2]), None),  # box is somewhere else
-        (False, 0.127, (0.0, 0.0, GOOD[2] - 0.05), None),  # box is too low
-        (True, 0.127, GOOD, None),
-        (True, 0.1295, GOOD, None),
-        (True, 0.131, GOOD, "detach"),
+        (False, True, 0.127, GOOD, "attach"),
+        (False, False, 0.127, GOOD, None),  # held now, the pressing jaws would tremble and the grip might never end
+        (False, True, 0.146, GOOD, None),  # jaws still open around the box
+        (False, True, 0.117, GOOD, None),  # jaws closed further than a box allows
+        (False, True, 0.127, (0.05, 0.0, GOOD[2]), None),  # box is somewhere else
+        (False, True, 0.127, (0.0, 0.0, GOOD[2] - 0.05), None),  # box is too low
+        (True, True, 0.127, GOOD, None),
+        (True, False, 0.1295, GOOD, None),
+        (True, False, 0.131, GOOD, "detach"),
     ],
 )
-def test_decide(held, gap_m, box, order):
-    assert decide(held, gap_m, box) == order
+def test_decide(held, ended, gap_m, box, order):
+    assert decide(held, ended, gap_m, box) == order
+
+
+def goal(at_s, status):
+    message = GoalStatus(status=status)
+    message.goal_info.stamp.sec = at_s
+    return message
+
+
+@pytest.mark.parametrize(
+    "goals, ended",
+    [
+        ([], False),
+        ([goal(5, GoalStatus.STATUS_SUCCEEDED)], True),
+        ([goal(5, GoalStatus.STATUS_SUCCEEDED), goal(9, GoalStatus.STATUS_EXECUTING)], False),
+        ([goal(9, GoalStatus.STATUS_SUCCEEDED), goal(5, GoalStatus.STATUS_CANCELED)], True),  # in any order
+        ([goal(9, GoalStatus.STATUS_CANCELED)], False),
+    ],
+)
+def test_only_the_newest_goal_of_the_jaws_counts(goals, ended):
+    assert has_ended(goals) == ended
 
 
 def test_seen_from():
