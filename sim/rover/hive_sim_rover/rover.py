@@ -1,0 +1,101 @@
+"""Talks to the rover the same way on the real robot and in the simulation: over its ROS topics and actions."""
+
+import rclpy
+from control_msgs.action import FollowJointTrajectory, ParallelGripperCommand
+from geometry_msgs.msg import TwistStamped
+from nav_msgs.msg import Odometry
+from rclpy.action import ActionClient
+from rclpy.duration import Duration
+from rclpy.node import Node
+from rclpy.parameter import Parameter
+from rclpy.time import Time
+from sensor_msgs.msg import JointState
+from trajectory_msgs.msg import JointTrajectoryPoint
+
+NAME = "rover_01"
+WHEELS = ["fl_wheel_joint", "fr_wheel_joint", "rl_wheel_joint", "rr_wheel_joint"]
+ARM = ["joint_1", "joint_2", "joint_3", "joint_4"]
+COMMAND_PERIOD_S = 0.05
+
+
+class Rover(Node):
+    def __init__(self, node_name="rover_script"):
+        super().__init__(node_name, namespace=NAME, parameter_overrides=[Parameter("use_sim_time", value=True)])
+        self.position, self.velocity, self.effort = {}, {}, {}
+        self.joints_at_s = None
+        self.odom = None
+        self.create_subscription(JointState, "joint_states", self.on_joints, 50)
+        self.create_subscription(Odometry, "diff_drive_controller/odom", lambda message: setattr(self, "odom", message), 50)
+        self.commands = self.create_publisher(TwistStamped, "autonomous/cmd_vel", 10)
+        self.arm = ActionClient(self, FollowJointTrajectory, "arm_controller/follow_joint_trajectory")
+        self.gripper = ActionClient(self, ParallelGripperCommand, "gripper_controller/gripper_cmd")
+
+    def on_joints(self, message):
+        self.position.update(zip(message.name, message.position))
+        self.velocity.update(zip(message.name, message.velocity))
+        self.effort.update(zip(message.name, message.effort))
+        self.joints_at_s = Time.from_msg(message.header.stamp).nanoseconds / 1e9
+
+    def now_s(self):
+        return self.get_clock().now().nanoseconds / 1e9
+
+    def wait(self, done, limit_s):
+        """Lets messages in until done() is true. False when the limit on the robot's clock is over."""
+        self.wait_for_clock()
+        end_s = self.now_s() + limit_s
+        while not done():
+            if self.now_s() > end_s:
+                return False
+            rclpy.spin_once(self, timeout_sec=0.1)
+        return True
+
+    def wait_for_clock(self):
+        while self.now_s() == 0.0:
+            rclpy.spin_once(self, timeout_sec=0.1)
+
+    def drive(self, forward_mps, turn_radps, time_s):
+        """Sends one speed 20 times a second. Returns the time of the last command."""
+        self.wait_for_clock()
+        end_s = self.now_s() + time_s
+        while self.now_s() < end_s:
+            sent = self.get_clock().now()
+            command = TwistStamped()
+            command.header.stamp = sent.to_msg()
+            command.header.frame_id = f"{NAME}/base_link"
+            command.twist.linear.x = float(forward_mps)
+            command.twist.angular.z = float(turn_radps)
+            self.commands.publish(command)
+            while self.get_clock().now() < sent + Duration(seconds=COMMAND_PERIOD_S):
+                rclpy.spin_once(self, timeout_sec=0.01)
+        return sent.nanoseconds / 1e9
+
+    def ask(self, action, goal, limit_s):
+        """Sends a goal to an action and returns its result, or raises when it is refused or takes too long."""
+        if not action.wait_for_server(timeout_sec=30):
+            raise RuntimeError(f"nobody offers {action._action_name}")
+        sent = action.send_goal_async(goal)
+        if not self.wait(sent.done, 10) or not sent.result().accepted:
+            raise RuntimeError(f"{action._action_name} refused the goal")
+        result = sent.result().get_result_async()
+        if not self.wait(result.done, limit_s):
+            sent.result().cancel_goal_async()
+            raise RuntimeError(f"{action._action_name} did not end within {limit_s} s")
+        return result.result().result
+
+    def move_arm_directly(self, goal, time_s):
+        """One straight joint motion without MoveIt, so without a check for collisions. For tests on a free bench."""
+        order = FollowJointTrajectory.Goal()
+        order.trajectory.joint_names = ARM
+        point = JointTrajectoryPoint(positions=[float(goal[j]) for j in ARM], velocities=[0.0] * len(ARM))
+        point.time_from_start = Duration(seconds=time_s).to_msg()
+        order.trajectory.points = [point]
+        result = self.ask(self.arm, order, time_s + 5)
+        if result.error_code != FollowJointTrajectory.Result.SUCCESSFUL:
+            raise RuntimeError(f"arm error {result.error_code}: {result.error_string}")
+
+    def move_gripper(self, gap_m):
+        """Returns the result with the gap and the stall flag."""
+        order = ParallelGripperCommand.Goal()
+        order.command.name = ["gripper_joint"]
+        order.command.position = [float(gap_m)]
+        return self.ask(self.gripper, order, 10)

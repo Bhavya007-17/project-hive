@@ -1,0 +1,44 @@
+"""One rover on its bench for all tests of a file. ROS domains of these tests: 88 to 94."""
+
+import pytest
+import rclpy
+from controller_manager_msgs.srv import ListControllers
+from hive_sim_arena.simulation import Simulation
+from hive_sim_rover.rover import NAME, Rover
+
+CONTROLLERS = {"joint_state_broadcaster", "diff_drive_controller", "arm_controller", "gripper_controller"}
+
+
+def controllers_run(rover):
+    ask = rover.create_client(ListControllers, "controller_manager/list_controllers")
+    if not ask.wait_for_service(timeout_sec=90):
+        return False
+    for _ in range(90):
+        answer = ask.call_async(ListControllers.Request())
+        rclpy.spin_until_future_complete(rover, answer, timeout_sec=1.0)
+        if answer.done() and {c.name for c in answer.result().controller if c.state == "active"} >= CONTROLLERS:
+            return True
+    return False
+
+
+@pytest.fixture(scope="module")
+def rover(request, tmp_path_factory, monkeypatch_module):
+    domain = request.module.DOMAIN
+    monkeypatch_module.setenv("ROS_DOMAIN_ID", str(domain))
+    with Simulation(domain, tmp_path_factory.mktemp("bench")) as simulation:
+        simulation.start("ros2", "launch", "hive_sim_rover", "bench.launch.py", f"domain:={domain}", "gui:=false")
+        rclpy.init()
+        node = Rover("rover_test")
+        try:
+            assert controllers_run(node), simulation.logs()
+            assert node.wait(lambda: node.position and node.odom, 10), f"/{NAME} sends no joint states or odometry"
+            yield node
+        finally:
+            node.destroy_node()
+            rclpy.shutdown()
+
+
+@pytest.fixture(scope="module")
+def monkeypatch_module():
+    with pytest.MonkeyPatch.context() as patch:
+        yield patch
