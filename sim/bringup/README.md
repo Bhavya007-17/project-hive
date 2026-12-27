@@ -6,7 +6,11 @@
 ros2 launch hive_sim_bringup everything.launch.py
 ```
 
-One command for the room, the mule and the rover, with a window. In WSL run these two lines first in the same terminal, otherwise the robots appear and never move ([setup guide](../../docs/setup.md)):
+One command for the room, the mule, the rover with MoveIt for its arm, and the drone with PX4, with a window.
+
+PX4 is not part of this repository. Build v1.18.0 once ([part 7 of the setup guide](../../docs/setup.md)) and set `PX4_DIR` to its folder. Without `PX4_DIR` the launch file looks in `~/PX4-Autopilot`. When PX4 is missing or has another version, the command says so and starts nothing.
+
+In WSL run these two lines first in the same terminal, otherwise the robots appear and never move ([setup guide](../../docs/setup.md)):
 
 ```
 export ROS_AUTOMATIC_DISCOVERY_RANGE=SYSTEM_DEFAULT
@@ -19,12 +23,14 @@ export FASTDDS_BUILTIN_TRANSPORTS=SHM
 | `gui` | `false`: without a window | `true` |
 | `rover_domain` | ROS domain of the rover, of the Gazebo server and of all controllers | `11` |
 | `mule_domain` | ROS domain of the mule | `12` |
+| `drone_domain` | ROS domain of the drone | `13` |
+| `px4` | folder of the built PX4 | `PX4_DIR` |
 
 Written, not run: this launch file has not started a simulation in its present form. Its test only reads which programs it would start.
 
-What should happen: mule and rover stand side by side in the home square, the mule at the right, and don't move until a command comes. Each robot has its topics in its own domain, for example `ROS_DOMAIN_ID=12 ros2 topic list`.
+What should happen: mule and rover stand side by side in the home square, the mule at the right, and the drone on its blue pad. Nothing moves until a command comes. Each robot has its topics in its own domain, for example `ROS_DOMAIN_ID=12 ros2 topic list`.
 
-Not here yet: the drone and the grip helper.
+Not here yet: the grip helper.
 
 ## Scorer
 
@@ -36,8 +42,20 @@ Not here yet: the drone and the grip helper.
 | Box on the mule's deck | gap at most 0.03 m, at least 90 % of the box over the deck |
 | Box stands still, mule stands still | below 0.005 m/s and 0.017 rad/s for the last 1.0 s |
 
-- The rules are the checks `in_zone`, `on` and `still` of `contracts/executive/lists.json` with the start values of their margins. A test compares the numbers.
-- A missing position or a track that is too short is an error.
+`score_landing(track)` looks at the drone after a flight. It has landed on the pad when all three are ok:
+
+| Check | Rule |
+|---|---|
+| Feet on the pad | all four feet are over the pad |
+| Drone stands on the ground | at most 0.03 m higher or lower than on its feet |
+| Drone stands still | as above |
+
+`score_hover(track, begin_s, end_s)` says whether the drone kept its height: at least 20 s, never more than 0.2 m from 2.25 m. `hover_flight` prints both times (`HOVER BEGIN`, `HOVER END`). The task has no limit for the way to the side, so the text only tells it.
+
+- The rules are the checks `in_zone`, `on` and `still` of `contracts/executive/lists.json` with the start values of their margins. A test compares the numbers. The numbers of the hover are those of [the task](../TASK.md).
+- The feet are stricter than the check `landed` in the shared list, which asks only for the middle of the drone inside the pad and an edge around it. The task says that the drone lands on the pad.
+- Whether the drone saw the pad is not decided here. Its flight finds the pad in the camera picture.
+- A missing position, a track that is too short or a gap of more than 0.5 s in the hover is an error.
 - The scorer uses the simulator's true positions. No robot program may read its output.
 
 Not here yet: the program that reads the positions from Gazebo. The rules were tested on made-up positions only.
@@ -47,6 +65,6 @@ Not here yet: the program that reads the positions from Gazebo. The rules were t
 | Check | What it shows | State |
 |---|---|---|
 | `test/test_scorer.py` | the rules of the scorer on made-up positions | run |
-| `test/test_launch_everything.py` | one Gazebo server, one clock per ROS domain, every robot in its own domain and at its own start place. Starts no program | run |
+| `test/test_launch_everything.py` | one Gazebo server, one clock per ROS domain, every robot in its own domain and at its own start place, with and without a window, and a clear error when PX4 is missing. Starts no program | run |
 
-`tools/test-ros.sh hive_sim_bringup` runs them, and also the tests of the packages it builds on. Some of those start Gazebo, none of them the mule. It must end with `0 errors, 0 failures`.
+`tools/test-ros.sh hive_sim_bringup` runs them, and also the tests of the packages it builds on. Some of those start Gazebo, none of them the mule. PX4 is not needed. It must end with `0 errors, 0 failures`.
