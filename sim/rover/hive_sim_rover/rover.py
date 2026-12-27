@@ -56,9 +56,14 @@ class Rover(Node):
 
     def drive(self, forward_mps, turn_radps, time_s):
         """Sends one speed 20 times a second. Returns the time of the last command."""
+        return self.drive_until(lambda: False, forward_mps, turn_radps, time_s)
+
+    def drive_until(self, done, forward_mps, turn_radps, limit_s):
+        """The same until done() is true or the time is over."""
         self.wait_for_clock()
-        end_s = self.now_s() + time_s
-        while self.now_s() < end_s:
+        sent = self.get_clock().now()
+        end_s = self.now_s() + limit_s
+        while self.now_s() < end_s and not done():
             sent = self.get_clock().now()
             command = TwistStamped()
             command.header.stamp = sent.to_msg()

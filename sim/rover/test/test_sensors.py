@@ -94,9 +94,13 @@ def in_base_link(points, frame, fixed_frames):
     return points
 
 
-def test_lidar_sees_floor_box_and_block_where_they_are(rover):
+def fixed_frames_of(rover):
     latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
-    fixed_frames = {t.child_frame_id: t for m in collect(rover, TFMessage, "tf_static", 1.0, latched) for t in m.transforms}
+    return {t.child_frame_id: t for m in collect(rover, TFMessage, "tf_static", 1.0, latched) for t in m.transforms}
+
+
+def test_lidar_sees_floor_box_and_block_where_they_are(rover):
+    fixed_frames = fixed_frames_of(rover)
     cloud = collect(rover, PointCloud2, "unilidar/cloud", 1.0)[-1]
     points = read_points_numpy(cloud, ("x", "y", "z"), skip_nans=True)
     points = points[np.isfinite(points).all(axis=1)]

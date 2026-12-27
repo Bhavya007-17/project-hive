@@ -105,13 +105,15 @@
     <parent link="base_link"/><child link="body"/><origin xyz="0 0 ${(body_top_z + body_bottom_z)/2}"/>
   </joint>
 
+  <!-- Simulated wheels are not exactly as big as the controller thinks, so the wheel odometry drifts like a real one. -->
+  <xacro:property name="wheel_error" value="${0.005 if sim else 0.0}"/>  <!-- GUESS, plus on the left, minus on the right -->
   <xacro:macro name="wheel" params="name x y">
     <link name="${name}_wheel">
       <inertial><mass value="${wheel_mass}"/>
         <inertia ixx="${wheel_mass*(3*wheel_radius**2 + wheel_width**2)/12}" iyy="${wheel_mass*wheel_radius**2/2}"
                  izz="${wheel_mass*(3*wheel_radius**2 + wheel_width**2)/12}" ixy="0" ixz="0" iyz="0"/></inertial>
       <visual><origin rpy="${pi/2} 0 0"/><geometry><cylinder radius="${wheel_radius}" length="${wheel_width}"/></geometry><material name="rubber"/></visual>
-      <collision><origin rpy="${pi/2} 0 0"/><geometry><cylinder radius="${wheel_radius}" length="${wheel_width}"/></geometry></collision>
+      <collision><origin rpy="${pi/2} 0 0"/><geometry><cylinder radius="${wheel_radius*(1 + (wheel_error if y > 0 else -wheel_error))}" length="${wheel_width}"/></geometry></collision>
     </link>
     <joint name="${name}_wheel_joint" type="continuous">
       <parent link="base_link"/><child link="${name}_wheel"/><origin xyz="${x} ${y} ${wheel_radius}"/><axis xyz="0 1 0"/>

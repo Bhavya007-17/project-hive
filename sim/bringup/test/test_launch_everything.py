@@ -125,7 +125,7 @@ def test_every_robot_has_its_programs_in_its_own_domain(run):
 
     assert sorted(domains("robot_state_publisher/robot_state_publisher")) == [run.server, run.mule, run.drone]
     assert domains("moveit_ros_move_group/move_group") == [run.server]
-    assert domains("nav2_collision_monitor/collision_monitor") == [run.mule]
+    assert sorted(domains("nav2_collision_monitor/collision_monitor")) == [run.server, run.mule]
     assert domains("ros_gz_image/image_bridge") == [run.drone]
 
 
