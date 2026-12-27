@@ -6,7 +6,7 @@ import random
 from .pictures import Drawing
 
 RED, GRAY = (185, 40, 35), (110, 110, 110)
-WIDTH, HEIGHT = 640, 480  # the wrist camera's size
+WIDTH, HEIGHT = 640, 400  # the gray wrist camera, contracts/gateway/topics.json, /rover_01/wrist/image_raw/compressed
 WHERE = ("on_deck", "beside", "held", "gone")
 
 
@@ -17,14 +17,14 @@ def mule_view(where: str, seed: int = 0, color: bool = True, box: tuple[int, int
     rng = random.Random(seed)
     dx, dy = rng.randint(-50, 50), rng.randint(-20, 20)
     ink = (lambda c: c) if color else _tone
-    view = Drawing(WIDTH, HEIGHT, ink((165, 165, 160))).box(0, 190, WIDTH, HEIGHT, ink((125, 122, 118)))
+    view = Drawing(WIDTH, HEIGHT, ink((165, 165, 160))).box(0, 130, WIDTH, HEIGHT, ink((125, 122, 118)))
     for wheel in (180, 400):
-        view.box(wheel + dx, 375 + dy, wheel + 60 + dx, 425 + dy, ink((25, 25, 25)))
-    view.shape([(p + dx, q + dy) for p, q in ((200, 265), (440, 265), (480, 325), (160, 325))], ink((85, 90, 95)))
-    view.box(160 + dx, 325 + dy, 480 + dx, 390 + dy, ink((50, 55, 60)))
+        view.box(wheel + dx, 315 + dy, wheel + 60 + dx, 365 + dy, ink((25, 25, 25)))
+    view.shape([(p + dx, q + dy) for p, q in ((200, 205), (440, 205), (480, 265), (160, 265))], ink((85, 90, 95)))
+    view.box(160 + dx, 265 + dy, 480 + dx, 330 + dy, ink((50, 55, 60)))
     if where == "gone":
         return view.noise(seed)
-    left, floor = {"on_deck": (285, 310), "beside": (540 - 2 * dx, 440 - dy), "held": (285, 195)}[where]
+    left, floor = {"on_deck": (285, 250), "beside": (540 - 2 * dx, 380 - dy), "held": (285, 135)}[where]
     left, floor = left + dx, floor + dy
     _box(view, left, floor, box, ink)
     if where == "held":
@@ -49,9 +49,9 @@ def wrist_view(seed: int = 0, turn_rad: float = 0.1) -> Drawing:
     view = Drawing(WIDTH, HEIGHT, 118)
     for tile in range(80, WIDTH, 220):
         view.box(tile, 0, tile + 3, HEIGHT, 96)
-    view.shape(_turned(330, 235, 200, 200, turn_rad), 160).shape(_turned(330, 235, 150, 6, turn_rad), 130)
+    view.shape(_turned(330, 195, 200, 200, turn_rad), 160).shape(_turned(330, 195, 150, 6, turn_rad), 130)
     for jaw in (30, 575):
-        view.box(jaw, 150, jaw + 35, 330, 30)
+        view.box(jaw, 110, jaw + 35, 290, 30)
     return view.noise(seed)
 
 

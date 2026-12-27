@@ -52,5 +52,6 @@ Off campus, turn on the VT Campus VPN first. `$CREDENTIALS_DIRECTORY` holds the 
 | [jsonschema](https://github.com/python-jsonschema/jsonschema) | 4.26.0 | MIT |
 | [Pydantic AI](https://github.com/pydantic/pydantic-ai), the slim package with OpenAI | 2.84.0 | MIT |
 | [OpenAI Python](https://github.com/openai/openai-python), comes with it | 3.76.1 | Apache-2.0 |
+| [HTTPX2](https://pypi.org/project/httpx2/), comes with OpenAI Python and Pydantic AI | 2.18.2 | BSD-3-Clause |
 | [Betterleaks](https://github.com/betterleaks/betterleaks), a program of its own | 2.0.3 | MIT |
 | [PyYAML](https://github.com/yaml/pyyaml), only in the tests | 6.0.5 | MIT |

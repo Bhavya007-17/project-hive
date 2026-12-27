@@ -5,6 +5,7 @@ import base64
 import json
 import os
 
+import httpx2
 from openai import AsyncOpenAI
 from pydantic import BaseModel, Field, create_model
 from pydantic_ai import Agent, BinaryContent
@@ -27,6 +28,12 @@ os.environ["PYDANTIC_AI_NO_VERSION_CHECK"] = "1"
 os.environ["PYDANTIC_AI_NO_BANNER"] = "1"
 
 
+def _http() -> httpx2.AsyncClient:
+    """The key goes only to its own address: no proxy or .netrc of the environment, and no redirect. The libraries' own
+    clients allow both."""
+    return httpx2.AsyncClient(timeout=WAIT_S, trust_env=False, follow_redirects=False)
+
+
 def with_tools(endpoint: str, key: str, model: str, system: str, text: str, pictures: list[str],
                tools: dict[str, tuple[str, dict]], thinking_field: str, max_output: int) -> Call:
     """One streamed call with pictures and tools. No times: the raw calls measure them."""
@@ -39,7 +46,8 @@ def with_tools(endpoint: str, key: str, model: str, system: str, text: str, pict
         ToolDefinition(name=name, description=words, parameters_json_schema=schema) for name, (words, schema) in tools.items()])
 
     async def ask() -> Call:
-        async with AsyncOpenAI(base_url=endpoint, api_key=key, max_retries=0, timeout=WAIT_S) as client:
+        async with _http() as http, AsyncOpenAI(base_url=endpoint, api_key=key, max_retries=0, timeout=WAIT_S,
+                                                http_client=http) as client:
             chat = OpenAIChatModel(model, provider=OpenAICompatibleProvider("campus", openai_client=client), profile=profile)
             settings = ModelSettings(max_tokens=max_output, temperature=0.0)
             async with model_request_stream(chat, asked, model_settings=settings, model_request_parameters=form) as stream:
@@ -71,10 +79,11 @@ def yes_no(endpoint: str, key: str, model: str, question: str, picture: str) -> 
     form: type[BaseModel] = create_model("Check", check=(bool, Field(description=question)))
 
     async def ask(prompt: str | list) -> tuple[str | None, dict]:
-        provider = SystemOneProvider(base_url=endpoint, api_key=key)
         try:
-            async with Agent(SystemOneModel(model, provider=provider), output_type=form, retries=0) as agent:
-                answer = await agent.run(prompt)
+            async with _http() as http:
+                provider = SystemOneProvider(base_url=endpoint, api_key=key, http_client=http)
+                async with Agent(SystemOneModel(model, provider=provider), output_type=form, retries=0) as agent:
+                    answer = await agent.run(prompt)
         except (AgentRunError, UserError) as wrong:
             return f"{type(wrong).__name__}: {wrong}", {}
         return None, answer.response.provider_details or {}

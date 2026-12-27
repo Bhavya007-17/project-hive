@@ -40,7 +40,8 @@ class Call:
 class RawClient:
     def __init__(self, endpoint: str, keys: Keys) -> None:
         self.endpoint, self._keys = endpoint.removesuffix("/"), keys
-        self._http = httpx.Client(timeout=httpx.Timeout(WAIT_S, connect=CONNECT_S))
+        # The key goes only to its own address: no proxy or .netrc of the environment, and no redirect.
+        self._http = httpx.Client(timeout=httpx.Timeout(WAIT_S, connect=CONNECT_S), trust_env=False, follow_redirects=False)
 
     def close(self) -> None:
         self._http.close()
@@ -68,7 +69,8 @@ class RawClient:
             with self._http.stream(method, self.endpoint + path, json=body, headers=headers) as response:
                 call.status = response.status_code
                 if response.status_code != 200:
-                    call.error = self._keys.clean(response.read().decode("utf-8", "replace"))
+                    words = response.read().decode("utf-8", "replace")
+                    call.error = self._keys.clean(words or f"HTTP {response.status_code} {response.reason_phrase}")
                 else:
                     read(call, response, lambda: time.perf_counter() - start)
         except httpx.HTTPError as wrong:
