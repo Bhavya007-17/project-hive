@@ -13,10 +13,9 @@
 - `config/driving.yaml`: the way of a command (`twist_mux`, then `collision_monitor`), the position filter and the filter that takes the mule itself out of the LiDAR scan.
 - `config/to_mule.yaml`, `config/from_mule.yaml`: what `domain_bridge` copies when `controller_domain` is not `domain`.
 
-Run so far: the simulated mule standing still in the room, all programs in one domain.
+Run so far: the simulated mule standing still in the room, with all programs in one domain and with the controllers in a domain of their own. Its topics match `contracts/gateway/topics.json` (`sim/arena/test/test_mule_topics.py`).
 
 Not run yet:
 
 - driving, the stop at an obstacle, the stop after the last command, also backward
-- `controller_domain` different from `domain`
 - `sim:=false`. It needs the wheel board, the LiDAR, and the packages `rosbot_hardware_interfaces` and `rplidar_ros`
