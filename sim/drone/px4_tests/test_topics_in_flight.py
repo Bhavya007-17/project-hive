@@ -24,7 +24,7 @@ def test_ros_rows_keep_their_rates_in_the_air(simulation):
                 await flight.fly_to((x, y, z))
             end = flight.eyes.now_s()
             await flight.land_on_pad()
-            return await checking, [place[2] for when, place in flight.track if begin <= when <= end], end - begin
+            return await checking, [height for _, _, height in flight.places_between(begin, end)], end - begin
 
     results, heights, lasted_s = asyncio.run(fly())
     print(f"IN THE AIR: {lasted_s:.1f} s, at least {min(heights):.2f} m high by the drone's own estimate")

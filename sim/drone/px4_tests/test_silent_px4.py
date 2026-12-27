@@ -1,0 +1,158 @@
+"""What a flight says when PX4 stops reporting its place, or when the drone does not arrive.
+
+Only the last check needs PX4 and Gazebo. For the others the reports are made here.
+"""
+
+import asyncio
+import re
+import subprocess
+import time
+from types import SimpleNamespace
+
+import pytest
+
+from hive_sim_drone import hover_flight, px4
+from hive_sim_drone.flight import Flight, FlightError
+from hive_sim_drone.route import StartFrame
+
+TICK_S = 0.03  # PX4 reports its place 30 times a second
+PORT_OF_PX4 = "14580"  # PX4's own end of the link to UDP 14540
+
+
+class Clock:
+    """In place of the simulator's clock."""
+
+    def __init__(self):
+        self.seconds = 100.0
+
+    def now_s(self):
+        return self.seconds
+
+
+@pytest.fixture
+def flight():
+    """A drone in the air at 2.25 m."""
+    flight = Flight()
+    flight.eyes = Clock()
+
+    async def set_position_ned(_):
+        pass
+
+    flight.offboard = SimpleNamespace(set_position_ned=set_position_ned)
+    flight.frame, flight.target = StartFrame((0, 0, 0), 0.0, (0, 0, 0), 0.0), (0, 0, 2.25)
+    return flight
+
+
+def report(flight, height_m, speed_mps=0.0):
+    flight._moved(
+        SimpleNamespace(
+            position=SimpleNamespace(north_m=0.0, east_m=0.0, down_m=-height_m),
+            velocity=SimpleNamespace(north_m_s=speed_mps, east_m_s=0.0, down_m_s=0.0),
+        )
+    )
+
+
+def fly(flight, part, height_m=2.25, silent=lambda second: False, tick_real_s=0.0005, speed_mps=0.0):
+    """Runs a part of a flight. silent tells for each second since the beginning whether PX4 says nothing."""
+
+    async def px4():
+        begin = flight.eyes.now_s()
+        while True:
+            if not silent(flight.eyes.now_s() - begin):
+                report(flight, height_m, speed_mps)
+            await asyncio.sleep(tick_real_s)
+            flight.eyes.seconds += TICK_S
+
+    async def both():
+        reports = asyncio.create_task(px4())
+        await asyncio.sleep(0)
+        try:
+            await part
+        finally:
+            reports.cancel()
+
+    asyncio.run(both())
+
+
+def test_hover_with_all_reports(flight, capsys):
+    fly(flight, hover_flight.hover(flight), height_m=2.28)
+    assert "at most 0.030 m from 2.25 m by PX4's own estimate" in capsys.readouterr().out
+
+
+def test_hover_too_far_off(flight):
+    with pytest.raises(FlightError, match="0.25 m off"):
+        fly(flight, hover_flight.hover(flight), height_m=2.0)
+
+
+def test_hover_after_which_px4_was_silent_for_most_of_the_time(flight, capsys):
+    with pytest.raises(FlightError, match="PX4 has not reported its place"):
+        fly(flight, hover_flight.hover(flight), silent=lambda second: second > 5)
+    assert "hovered" not in capsys.readouterr().out
+
+
+def test_hover_with_a_gap_that_nobody_waited_for(flight, capsys):
+    """The reports are back before the script looks again. The place in between is still unknown."""
+
+    async def wait(seconds):
+        begin = flight.eyes.now_s()
+        for second in range(int(seconds) + 1):
+            flight.eyes.seconds = begin + second
+            report(flight, 2.25)
+
+    flight.wait = wait
+    with pytest.raises(FlightError, match="PX4 has not reported its place for 1.0 s"):
+        asyncio.run(hover_flight.hover(flight))
+    assert "hovered" not in capsys.readouterr().out
+
+
+def test_silent_px4_never_arrives(flight):
+    """An arrival needs one second of reports. Here only 0.7 s of them come."""
+    report(flight, 2.25)
+    with pytest.raises(FlightError, match="PX4 has not reported its place"):
+        fly(flight, flight.fly_to((0, 0, 2.25)), silent=lambda second: second > 0.7, tick_real_s=0.005)
+
+
+def test_error_of_a_drone_that_does_not_arrive(flight):
+    """The log alone must tell why: too far off, too fast, or a simulation that hardly ran."""
+    report(flight, 2.13, 0.17)
+    began_s, began_real_s = flight.eyes.now_s(), time.monotonic()
+    with pytest.raises(FlightError, match=r"waited 20 s for arriving at \(0, 0, 2.25\)") as stopped:
+        fly(flight, flight.fly_to((0, 0, 2.25)), height_m=2.13, speed_mps=0.17)
+    share = (flight.eyes.now_s() - began_s) / (time.monotonic() - began_real_s)
+    said = str(stopped.value)
+    assert "last place (0.00, 0.00, 2.13) by PX4's own estimate, last speed 0.17 m/s" in said
+    assert float(re.search(r"ran at ([\d.]+) of real time", said)[1]) == pytest.approx(share, rel=0.2)
+
+
+def test_no_start_without_a_heading(flight):
+    """An attitude that never comes must not hold the script up forever, and must not count as a heading."""
+    flight.frame, flight.found = None, True
+    flight.health = SimpleNamespace(is_local_position_ok=True)
+    flight.telemetry = SimpleNamespace(attitude_euler=lambda: asyncio.sleep(3600))
+    with pytest.raises(FlightError, match="waited 60 s for PX4's position and heading"):
+        fly(flight, asyncio.wait_for(flight.take_off(), 20))
+
+
+def ask_px4(program, *words):
+    program = px4.build_folder(px4.default_folder()) / "bin" / f"px4-{program}"
+    return subprocess.run([str(program), *words], capture_output=True, text=True, timeout=20, check=True).stdout
+
+
+def test_px4_itself_goes_silent_in_the_air(simulation):
+    """PX4 flies on and still knows its place, it only stops reporting it. The script must stop the flight and land."""
+
+    async def hover():
+        async with Flight() as flight:
+            await flight.take_off()
+            hovering = asyncio.create_task(hover_flight.hover(flight))
+            await flight.wait(5)
+            ask_px4("mavlink", "stream", "-u", PORT_OF_PX4, "-s", "LOCAL_POSITION_NED", "-r", "0")
+            await hovering
+
+    with pytest.raises(FlightError, match="PX4 has not reported its place") as stopped:
+        asyncio.run(hover())
+    print("STOPPED:", stopped.value)
+    end = time.monotonic() + 40
+    while "landed: True" not in ask_px4("listener", "vehicle_land_detected", "-n", "1"):
+        assert time.monotonic() < end, "the drone does not land"
+        time.sleep(1)

@@ -5,6 +5,7 @@ way out of it is Land. Hold and Return are never used.
 """
 
 import asyncio
+import math
 import threading
 import time
 
@@ -30,6 +31,7 @@ STEP_S = 0.05
 CENTERED_M = 0.05
 ON_THE_PAD_M = 0.35  # the feet stand 0.12 m from the middle, the pad ends at 0.5 m
 CLOCK_STANDS_S = 20  # real seconds without a tick of the simulator's clock
+SILENT_S = 0.5  # guess: PX4 reports its place 30 times a second. After so long without a report nobody knows the place
 
 
 class FlightError(RuntimeError):
@@ -74,6 +76,14 @@ class Eyes:
 class Flight:
     """Use it with "async with". When anything goes wrong in the air, the drone lands where it is."""
 
+    def __init__(self):
+        self.ned = self.speed = self.heading = self.landed = self.armed = self.health = None
+        self.reported_s = -math.inf  # when PX4 reported its place the last time
+        self.track = []  # (time, place in the room), all that PX4 reported since the start
+        self.frame = self.target = None
+        self.search, self.found = route.Settled(), False  # PX4 looks for its position after the start
+        self.followers = []
+
     async def __aenter__(self):
         self.eyes = Eyes()
         self.mavsdk = Mavsdk(Configuration.create_with_component_type(ComponentType.GROUND_STATION))
@@ -82,12 +92,12 @@ class Flight:
         if system is None:
             raise FlightError(f"no PX4 heard on {ADDRESS}")
         self.action, self.offboard, self.telemetry = ActionAsync(system), OffboardAsync(system), TelemetryAsync(system)
-        self.ned = self.speed = self.landed = self.armed = self.health = None
-        self.track = []  # (time, place in the room), all that PX4 reported since the start
-        self.frame = self.target = None
-        self.search, self.found = route.Settled(), False  # PX4 looks for its position after the start
         followed = [
             (self.telemetry.subscribe_position_velocity_ned(), self._moved),
+            (
+                self.telemetry.subscribe_attitude_euler(),
+                lambda turn: setattr(self, "heading", math.radians(turn.yaw_deg)),
+            ),
             (self.telemetry.subscribe_landed_state(), lambda state: setattr(self, "landed", state)),
             (self.telemetry.subscribe_armed(), lambda armed: setattr(self, "armed", armed)),
             (self.telemetry.subscribe_health(), lambda health: setattr(self, "health", health)),
@@ -117,17 +127,32 @@ class Flight:
         position, speed = message.position, message.velocity
         self.ned = (position.north_m, position.east_m, position.down_m)
         self.speed = (speed.north_m_s**2 + speed.east_m_s**2 + speed.down_m_s**2) ** 0.5
-        now = self.eyes.now_s()
+        self.reported_s = now = self.eyes.now_s()
         if now > 0 and not self.found:  # 0 means that the clock has not come yet
             self.found = self.search.hear(now, self.ned)
         if self.frame:
             self.track.append((now, self.frame.to_room(self.ned)))
 
+    def _silent_s(self):
+        return self.eyes.now_s() - self.reported_s
+
+    def places_between(self, begin_s, end_s):
+        """All places in the room that PX4 reported in this time. An error when it was silent in between."""
+        reports = [(when, place) for when, place in self.track if begin_s <= when <= end_s]
+        silent_s = route.longest_silence_s([when for when, _ in reports], begin_s, end_s)
+        if silent_s > SILENT_S:
+            raise FlightError(f"PX4 has not reported its place for {silent_s:.1f} s")
+        return [place for _, place in reports]
+
     async def _until(self, done, limit_s, what):
-        """Waits on the simulator's clock."""
+        """Waits on the simulator's clock. From the start on, PX4 must go on reporting its place."""
         start = self.eyes.now_s()
         last_tick, last_real = start, time.monotonic()
-        while not done():
+        while True:
+            if self.frame and self._silent_s() > SILENT_S:
+                raise FlightError(f"PX4 has not reported its place for {self._silent_s():.1f} s, waiting for {what}")
+            if done():
+                return
             now = self.eyes.now_s()
             if now != last_tick:
                 last_tick, last_real = now, time.monotonic()
@@ -153,12 +178,15 @@ class Flight:
         north, east, down = self.frame.to_ned(place)
         await self.offboard.set_position_ned(PositionNedYaw(north, east, down, np.degrees(self.frame.heading)))
 
+    def _knows_its_place(self):
+        valid = self.health and self.health.is_local_position_ok and self.heading is not None
+        return valid and self.found and self._silent_s() <= SILENT_S
+
     async def take_off(self, height_m=WORK_HEIGHT_M):
-        await self._until(lambda: self.health and self.health.is_local_position_ok and self.found, 60, "PX4's position")
+        await self._until(self._knows_its_place, 60, "PX4's position and heading")
         if self.frame is None:
             x, y, yaw = DRONE_START
-            heading = np.radians((await self.telemetry.attitude_euler()).yaw_deg)
-            self.frame = route.StartFrame((x, y, HEIGHT_ON_GROUND_M), yaw, self.ned, heading)
+            self.frame = route.StartFrame((x, y, HEIGHT_ON_GROUND_M), yaw, self.ned, self.heading)
         start = self.place
         # Offboard comes first. PX4 starts in Hold, and with no GPS it does not arm in Hold
         await self._aim(start)
@@ -178,14 +206,26 @@ class Flight:
 
     async def fly_to(self, goal):
         """Flies a straight line and waits until PX4 reports that the drone stands still there."""
-        start, began = self.target, self.eyes.now_s()
+        began, began_real = self.eyes.now_s(), time.monotonic()
+        try:
+            await self._fly_line(goal, began)
+        except FlightError as error:
+            share = (self.eyes.now_s() - began) / (time.monotonic() - began_real)
+            place = ", ".join(f"{one:.2f}" for one in self.place)
+            raise FlightError(
+                f"{error}; last place ({place}) by PX4's own estimate, last speed {self.speed:.2f} m/s, "
+                f"since the start of this line the simulation ran at {share:.2f} of real time"
+            ) from error
+
+    async def _fly_line(self, goal, began):
+        start = self.target
         total = route.travel_time_s(start, goal)
         while (elapsed := self.eyes.now_s() - began) < total:
             await self._aim(route.place_at(start, goal, elapsed))
             await self.wait(STEP_S)
         await self._aim(goal)
         arrival = route.Arrival(goal)
-        await self._until(lambda: arrival.reached(self.eyes.now_s(), self.place, self.speed), 20, f"arriving at {goal}")
+        await self._until(lambda: arrival.reached(self.reported_s, self.place, self.speed), 20, f"arriving at {goal}")
 
     async def find_pad(self):
         """Middle of the pad in the room, from one new picture, or None."""
@@ -214,7 +254,7 @@ class Flight:
         raise FlightError("the drone does not get over the middle of the pad")
 
     async def land_on_pad(self):
-        """Lands on the middle of the pad that the down camera sees. Returns the distance to it as the drone knows it."""
+        """Lands on the middle of the pad that the down camera sees. Returns the distance to it by PX4's own estimate."""
         middle = await self.center_over_pad()
         await self.action.land()
         await self._until(lambda: self.landed == LandedState.ON_GROUND and self.armed is False, 40, "the landing")
@@ -222,6 +262,7 @@ class Flight:
         off = float(np.hypot(x - middle[0], y - middle[1]))
         if off > ON_THE_PAD_M or abs(z - HEIGHT_ON_GROUND_M) > 0.1:
             raise FlightError(f"stands {off:.2f} m from the middle of the pad, at height {z:.2f} m")
+        print(f"LANDED {off:.3f} m from the middle of the pad by PX4's own estimate", flush=True)
         return off
 
     def simulator_speed(self):
@@ -230,7 +271,7 @@ class Flight:
 
 
 def run(flight_plan):
-    """Runs a flight plan. Exit code 0 means that the drone's own sensors confirmed the result."""
+    """Runs a flight plan. Exit code 0 means that PX4's own estimate and the down camera agree with the plan."""
 
     async def fly():
         async with Flight() as flight:

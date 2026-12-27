@@ -18,6 +18,12 @@ def place_at(start, goal, elapsed_s):
     return tuple(a + (b - a) * part for a, b in zip(start, goal, strict=True))
 
 
+def longest_silence_s(times_s, begin_s, end_s):
+    """Longest time without a report between two moments. The time before the first and after the last one counts too."""
+    moments = [begin_s, *(time_s for time_s in times_s if begin_s < time_s < end_s), end_s]
+    return max(b - a for a, b in zip(moments, moments[1:], strict=False))
+
+
 class Settled:
     """Tells when PX4 has found its position: over 3 s it changed by less than 1 cm while the drone stood still.
 
@@ -49,13 +55,14 @@ class Arrival:
     def __init__(self, goal):
         self.goal, self.since_s = goal, None
 
-    def reached(self, now_s, place, speed_mps):
+    def reached(self, reported_s, place, speed_mps):
+        """Give the time at which PX4 reported the place, not the time of asking. An old report proves no standing."""
         if math.dist(place, self.goal) > self.NEAR_M or speed_mps > self.SLOW_MPS:
             self.since_s = None
             return False
         if self.since_s is None:
-            self.since_s = now_s
-        return now_s - self.since_s >= self.HOLD_S - 1e-9
+            self.since_s = reported_s
+        return reported_s - self.since_s >= self.HOLD_S - 1e-9
 
 
 def search_lanes(area_x, area_y, view_across_m, overlap=0.2):

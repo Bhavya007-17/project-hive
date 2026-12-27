@@ -4,7 +4,15 @@ import random
 import pytest
 
 from hive_sim_drone.drone import SPEED_ACROSS_MPS, SPEED_UP_DOWN_MPS
-from hive_sim_drone.route import Arrival, Settled, StartFrame, place_at, search_lanes, travel_time_s
+from hive_sim_drone.route import (
+    Arrival,
+    Settled,
+    StartFrame,
+    longest_silence_s,
+    place_at,
+    search_lanes,
+    travel_time_s,
+)
 
 
 def test_route_keeps_both_speed_limits():
@@ -88,6 +96,27 @@ def test_arrival_needs_a_whole_second_at_the_goal():
     assert not arrival.reached(11.1, (0.3, 0, 2.25), 0.0)
     assert not arrival.reached(11.2, (0, 0, 2.25), 0.0)
     assert arrival.reached(12.2, (0, 0, 2.25), 0.0)
+
+
+def test_an_old_report_is_no_arrival():
+    """PX4 went silent at the goal. The script asks on and on, but the last report stays the same one."""
+    arrival = Arrival((0, 0, 2.25))
+    assert not any(arrival.reached(10.0, (0, 0, 2.25), 0.0) for _ in range(500))
+
+
+@pytest.mark.parametrize(
+    "times, silence",
+    [
+        ([], 20.0),
+        ([10.0, 10.5, 11.0], 19.0),  # silent at the end
+        ([29.0, 29.5, 30.0], 19.0),  # silent at the beginning
+        ([12.0, 18.0, 25.0], 7.0),
+        ([5.0, 20.0, 45.0], 10.0),  # reports from before and after do not count
+        ([10.0 + step / 30 for step in range(601)], 1 / 30),
+    ],
+)
+def test_longest_silence_between_two_moments(times, silence):
+    assert longest_silence_s(times, 10.0, 30.0) == pytest.approx(silence)
 
 
 def test_start_height_is_not_taken_while_px4_is_still_finding_it():
