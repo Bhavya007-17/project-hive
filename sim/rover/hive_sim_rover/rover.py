@@ -1,5 +1,7 @@
 """Talks to the rover the same way on the real robot and in the simulation: over its ROS topics and actions."""
 
+import time
+
 import rclpy
 from control_msgs.action import FollowJointTrajectory, ParallelGripperCommand
 from geometry_msgs.msg import TwistStamped
@@ -17,11 +19,14 @@ NAME = "rover_01"
 WHEELS = ["fl_wheel_joint", "fr_wheel_joint", "rl_wheel_joint", "rr_wheel_joint"]
 ARM = ["joint_1", "joint_2", "joint_3", "joint_4"]
 COMMAND_PERIOD_S = 0.05
+CLOCK_STANDS_S = 20.0  # guess, real seconds without a tick of the simulator's clock
 
 
 class Rover(Node):
-    def __init__(self, node_name="rover_script"):
-        super().__init__(node_name, namespace=NAME, parameter_overrides=[Parameter("use_sim_time", value=True)])
+    def __init__(self, node_name="rover_script", *, sim):
+        """sim: True for the simulator's clock from /clock, False on the real rover."""
+        super().__init__(node_name, namespace=NAME, parameter_overrides=[Parameter("use_sim_time", value=sim)])
+        self.clock_stood_s = 0.0
         self.position, self.velocity, self.effort = {}, {}, {}
         self.joints_at_s = None
         self.odom = None
@@ -40,6 +45,14 @@ class Rover(Node):
     def now_s(self):
         return self.get_clock().now().nanoseconds / 1e9
 
+    def let_messages_in(self, longest_s):
+        """Raises when the clock stands still, because then no limit on that clock would ever be over."""
+        before_s, began_s = self.now_s(), time.monotonic()
+        rclpy.spin_once(self, timeout_sec=longest_s)
+        self.clock_stood_s = 0.0 if self.now_s() != before_s else self.clock_stood_s + time.monotonic() - began_s
+        if self.clock_stood_s > CLOCK_STANDS_S:
+            raise RuntimeError(f"/clock did not move for {CLOCK_STANDS_S:.0f} s. Does the simulator run?")
+
     def wait(self, done, limit_s):
         """Lets messages in until done() is true. False when the limit on the robot's clock is over."""
         self.wait_for_clock()
@@ -47,12 +60,12 @@ class Rover(Node):
         while not done():
             if self.now_s() > end_s:
                 return False
-            rclpy.spin_once(self, timeout_sec=0.1)
+            self.let_messages_in(0.1)
         return True
 
     def wait_for_clock(self):
         while self.now_s() == 0.0:
-            rclpy.spin_once(self, timeout_sec=0.1)
+            self.let_messages_in(0.1)
 
     def drive(self, forward_mps, turn_radps, time_s):
         """Sends one speed 20 times a second. Returns the time of the last command."""
@@ -72,7 +85,7 @@ class Rover(Node):
             command.twist.angular.z = float(turn_radps)
             self.commands.publish(command)
             while self.get_clock().now() < sent + Duration(seconds=COMMAND_PERIOD_S):
-                rclpy.spin_once(self, timeout_sec=0.01)
+                self.let_messages_in(0.01)
         return sent.nanoseconds / 1e9
 
     def ask(self, action, goal, limit_s):

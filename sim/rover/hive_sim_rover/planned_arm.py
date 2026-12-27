@@ -20,8 +20,8 @@ def rounded(joints):
 
 
 class PlannedArm(Rover):
-    def __init__(self, node_name="planned_arm"):
-        super().__init__(node_name)
+    def __init__(self, node_name="planned_arm", *, sim):
+        super().__init__(node_name, sim=sim)
         self.planner = ActionClient(self, MoveGroup, "move_action")
         self.driver = ActionClient(self, ExecuteTrajectory, "execute_trajectory")
         self.geometry = None
