@@ -207,7 +207,9 @@ class ModelClient:
             elif with_schema and status in (400, 422) and re.search(r"response_format|schema", text):
                 self._plain_json.add(name)  # the request was turned down before any model ran
             elif status in (401, 403):
-                return ModelAnswer("refused", reason=f"The key for {slot['endpoint']} was not accepted.")
+                said_text = model_wire.error_text(said) or text
+                return ModelAnswer("refused", reason=self._keys.clean(
+                    model_wire.key_refusal(slot["endpoint"], status, said_text)))
             else:
                 return ModelAnswer("quiet" if status >= 500 else "refused", reason=words)
 

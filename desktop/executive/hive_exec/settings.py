@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from importlib import import_module
 from pathlib import Path
 
-from hive_common import pages
+from hive_common import model_services, pages
 
 from . import margins, rules
 from .errors import NotStarted
@@ -22,7 +22,7 @@ class Settings:
     margins_file: Path = Path("/var/hive/margins.json")  # HIVE_MARGINS
     slots_file: Path = Path("/var/hive/model-slots.json")  # HIVE_SLOTS
     port: int = rules.PORT  # HIVE_EXEC_PORT
-    hokieai_url: str = ""  # HIVE_HOKIEAI_URL
+    hokieai_url: str = ""  # the file ~/.config/hive/hokieai.json
     credentials_dir: Path | None = None  # CREDENTIALS_DIRECTORY, set by systemd
 
     @classmethod
@@ -35,12 +35,16 @@ class Settings:
         if not 1 <= port <= 65535:
             raise NotStarted(f"HIVE_EXEC_PORT must be from 1 to 65535, not {port}.")
         credentials = env.get("CREDENTIALS_DIRECTORY")
+        try:
+            hokieai_url = model_services.hokieai_url(Path(env.get("HOME") or Path.home()))
+        except ValueError as error:
+            raise NotStarted(str(error)) from error
         return cls(
             missions_dir=Path(env.get("HIVE_MISSIONS") or default.missions_dir),
             margins_file=Path(env.get("HIVE_MARGINS") or default.margins_file),
             slots_file=Path(env.get("HIVE_SLOTS") or default.slots_file),
             port=port,
-            hokieai_url=env.get("HIVE_HOKIEAI_URL", ""),
+            hokieai_url=hokieai_url,
             credentials_dir=Path(credentials) if credentials else None,
         )
 

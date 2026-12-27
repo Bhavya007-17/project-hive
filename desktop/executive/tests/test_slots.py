@@ -314,3 +314,25 @@ async def test_a_missing_key_closes_the_planner(tmp_path):
     assert store.answers()[0]["key_present"] is False
     answer, = await store.canary()
     assert "no key" in pages.check(answer)["last_check"]["words"]
+
+
+async def test_a_refused_key_fails_the_jobs_of_its_address(store, service, told, tmp_path):
+    asked = []
+
+    def refuses(request):
+        asked.append(str(request.url))
+        return httpx.Response(403, json={"detail": "API access is restricted to the VT Campus VPN."})
+
+    await store.put(slot(), closed)
+    service.requests.clear()
+    await store.check_keys(httpx.AsyncClient(transport=httpx.MockTransport(refuses)))
+    assert asked == [f"{ARC}/models"] and service.requests == []
+    assert store.answers()[0]["last_check"]["passed"] is False
+    assert "VPN is off" in store.planner_ok()
+    pages.check(store.answers()[0], "hive.model_slot/v1")
+
+
+async def test_a_good_key_changes_nothing(store):
+    await store.put(slot(), closed)
+    await store.check_keys(httpx.AsyncClient(transport=httpx.MockTransport(lambda request: httpx.Response(200, json={}))))
+    assert store.planner_ok() is None

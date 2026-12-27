@@ -82,18 +82,29 @@ def test_make_ctx_gives_a_working_context(ctx):
 # settings
 
 
-def test_settings_defaults():
-    s = Settings.from_env({})
+def test_settings_defaults(tmp_path):
+    s = Settings.from_env({"HOME": str(tmp_path)})
     assert s.port == 8788 and s.hokieai_url == "" and s.credentials_dir is None
     assert s.missions_dir.parts[-2:] == ("hive", "missions")
     assert s.margins_file.name == "margins.json" and s.slots_file.name == "model-slots.json"
 
 
-def test_settings_from_environment():
+def test_settings_from_environment(tmp_path):
+    file = tmp_path / ".config" / "hive" / "hokieai.json"
+    file.parent.mkdir(parents=True)
+    file.write_text('{"endpoint": "https://h.example/v1"}', "utf-8")
     s = Settings.from_env({"HIVE_MISSIONS": "/m", "HIVE_MARGINS": "/g.json", "HIVE_SLOTS": "/s.json", "HIVE_EXEC_PORT": "9000",
-                           "HIVE_HOKIEAI_URL": "https://h.example/v1", "CREDENTIALS_DIRECTORY": "/cred"})
+                           "HOME": str(tmp_path), "CREDENTIALS_DIRECTORY": "/cred"})
     assert (s.port, s.hokieai_url) == (9000, "https://h.example/v1")
     assert (s.missions_dir.name, s.margins_file.name, s.slots_file.name, s.credentials_dir.name) == ("m", "g.json", "s.json", "cred")
+
+
+def test_settings_refuse_a_hokieai_file_that_cannot_be_used(tmp_path):
+    file = tmp_path / ".config" / "hive" / "hokieai.json"
+    file.parent.mkdir(parents=True)
+    file.write_text("{}", "utf-8")
+    with pytest.raises(NotStarted, match="hokieai.json"):
+        Settings.from_env({"HOME": str(tmp_path)})
 
 
 @pytest.mark.parametrize("port", ["abc", "-1", "0", "70000"])

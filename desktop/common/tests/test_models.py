@@ -267,8 +267,9 @@ async def test_busy_for_too_long_is_quiet(tmp_path):
 
 
 @pytest.mark.parametrize("answer, result, words", [
-    (httpx.Response(401), "refused", f"The key for {ARC} was not accepted."),
-    (httpx.Response(403, text=f"key {SECRET} is off"), "refused", f"The key for {ARC} was not accepted."),
+    (httpx.Response(401), "refused", f"The key for {ARC} is wrong or switched off."),
+    (httpx.Response(403, text=f"key {SECRET} is off"), "refused", f"The key for {ARC} is wrong or switched off."),
+    (httpx.Response(403, json={"detail": "restricted to the VT Campus VPN"}), "refused", "The VT Campus VPN is off"),
     (httpx.Response(404, json={"error": {"message": f"No such model; key {SECRET}"}}), "refused", "HTTP 404: No such model; key [key]"),
     (httpx.Response(307, headers={"Location": "https://evil.example/"}), "refused", "HTTP 307: Temporary Redirect"),
     (httpx.Response(503, text="down " * 200), "quiet", "HTTP 503: down down"),
