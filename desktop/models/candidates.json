@@ -1,0 +1,12 @@
+[
+  {"job": "decide", "model": "DeepSeek-V4.1-Flash-thinking-max", "address": "https://llm-api.arc.vt.edu/api/v1", "score": null, "cost": "free on the campus service", "license": "MIT (open weights)", "date": null, "picked": false},
+  {"job": "decide", "model": "DeepSeek-V4.1-Flash", "address": "https://llm-api.arc.vt.edu/api/v1", "score": null, "cost": "free on the campus service", "license": "MIT (open weights)", "date": null, "picked": false},
+  {"job": "look", "model": "DeepSeek-V4.1-Flash-thinking-max", "address": "https://llm-api.arc.vt.edu/api/v1", "score": null, "cost": "free on the campus service", "license": "MIT (open weights)", "date": null, "picked": false},
+  {"job": "look", "model": "DeepSeek-V4.1-Flash", "address": "https://llm-api.arc.vt.edu/api/v1", "score": null, "cost": "free on the campus service", "license": "MIT (open weights)", "date": null, "picked": false},
+  {"job": "veto", "model": "decision.vllm-sr/d3-mini", "address": "https://llm-api.arc.vt.edu/api/v1", "score": null, "cost": "free on the campus service", "license": "Apache-2.0", "date": null, "picked": false},
+  {"job": "done_judge", "model": "GPT-6 Sol", "address": null, "score": null, "cost": "price not known; draws on the monthly HokieAI allowance", "license": "closed model, used through HokieAI", "date": null, "picked": false},
+  {"job": "planner", "model": "DeepSeek-V4.1-Flash", "address": "https://llm-api.arc.vt.edu/api/v1", "score": null, "cost": "free on the campus service", "license": "MIT (open weights)", "date": null, "picked": false},
+  {"job": "code_reader", "model": "DeepSeek-V4.1-Flash", "address": "https://llm-api.arc.vt.edu/api/v1", "score": null, "cost": "free on the campus service", "license": "MIT (open weights)", "date": null, "picked": false},
+  {"job": "code_checker", "model": "GLM-5.3", "address": "https://llm-api.arc.vt.edu/api/v1", "score": null, "cost": "free on the campus service", "license": "custom GLM-5.3 license, close to MIT (flagged)", "date": null, "picked": false},
+  {"job": "prompt_writer", "model": "DeepSeek-V4.1-Flash", "address": "https://llm-api.arc.vt.edu/api/v1", "score": null, "cost": "free on the campus service", "license": "MIT (open weights)", "date": null, "picked": false}
+]

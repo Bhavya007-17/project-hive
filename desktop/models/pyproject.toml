@@ -1,0 +1,21 @@
+[project]
+name = "hive-models"
+version = "0.1.0"
+description = "Tests, judges and code readers for the AI models that Hive uses, and the table of candidates"
+license = "Apache-2.0"
+requires-python = ">=3.12"
+dependencies = [
+    "hive-common",
+    "httpx==0.29.0",
+    "pydantic-ai-slim==2.84.0",
+]
+
+[tool.uv.sources]
+hive-common = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["hive_models"]

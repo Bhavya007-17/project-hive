@@ -17,6 +17,7 @@ members = [
     "desktop/evals/planner",
     "desktop/fleet",
     "desktop/gateway/drone",
+    "desktop/models",
     "desktop/perception/filters",
     "desktop/perception/world",
 ]
@@ -24,10 +25,11 @@ members = [
 [tool.uv.sources]
 hive-common = { workspace = true }
 hive-executive = { workspace = true }
+hive-models = { workspace = true }
 
 [dependency-groups]
 # The workspace members are in the dev group so that a plain "uv run pytest" can import them.
-dev = ["pytest==9.2.0", "pytest-asyncio==1.4.1.post1", "ruff==0.14.10", "hive-common", "hive-executive"]
+dev = ["pytest==9.2.0", "pytest-asyncio==1.4.1.post1", "ruff==0.14.10", "hive-common", "hive-executive", "hive-models"]
 
 [tool.pytest.ini_options]
 testpaths = ["desktop"]
