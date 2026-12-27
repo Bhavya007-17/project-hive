@@ -8,10 +8,12 @@
 
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>hive_sim_arena</exec_depend>
+  <exec_depend>hive_sim_drone</exec_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>mule_bringup</exec_depend>
   <exec_depend>rover_bringup</exec_depend>
 
+  <test_depend>drone_description</test_depend>
   <test_depend>mule_description</test_depend>
   <test_depend>launch_ros</test_depend>
   <test_depend>python3-pytest</test_depend>
