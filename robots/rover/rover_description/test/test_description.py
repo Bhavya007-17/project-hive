@@ -2,6 +2,7 @@
 
 import math
 import subprocess
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import numpy as np
@@ -76,6 +77,30 @@ def test_the_switch_changes_only_plugins_and_simulated_parts():
     first, second = (URDF.from_xml_string(text.encode()) for text in (real, simulated))
     assert [j.name for j in first.joints] == [j.name for j in second.joints]
     assert [link.name for link in first.links] == [link.name for link in second.links]
+    some_pose = {"joint_1": 0.4, "joint_2": 0.5, "joint_3": 0.2, "joint_4": -0.3, "gripper_joint": 0.127, "fl_wheel_joint": 1.0}
+    for one, other in zip(first.links, second.links):
+        for here, there in zip(place(first, one.name, some_pose), place(second, other.name, some_pose)):
+            assert here == pytest.approx(there, abs=1e-9), one.name
+        assert (one.inertial is None) == (other.inertial is None), one.name
+        if one.inertial:
+            assert one.inertial.mass == other.inertial.mass, one.name
+            assert vars(one.inertial.inertia) == vars(other.inertial.inertia), one.name
+    for one, other in zip(first.joints, second.joints):
+        assert (one.type, one.axis) == (other.type, other.axis), one.name
+        assert (one.limit is None) == (other.limit is None) and (not one.limit or vars(one.limit) == vars(other.limit)), one.name
+
+
+def test_only_the_real_rover_reads_the_wheel_board():
+    real, simulated = (ET.fromstring(expand(sim).encode()) for sim in ("false", "true"))
+    wheels = real.find("ros2_control[@name='rover_wheels']/hardware")
+    settings = {param.get("name"): param.text for param in wheels.findall("param")}
+    assert settings.keys() == {"connection_timeout_ms", "connection_check_period_ms", "velocity_command_joint_order"}
+    assert settings["velocity_command_joint_order"].split(", ") == [f"{name}_wheel_joint" for name in ("fl", "fr", "rl", "rr")]
+    sensor = real.find("ros2_control[@type='sensor']")
+    assert sensor.findtext("hardware/plugin") == "rosbot_hardware_interfaces/RosbotImuSensor"
+    assert len(sensor.findall("sensor[@name='imu']/state_interface")) == 10
+    assert simulated.find("ros2_control[@type='sensor']") is None  # there the motion sensor is one of Gazebo's
+    assert not simulated.findall("ros2_control[@name='rover_wheels']/hardware/param")
 
 
 def test_wheels(robot):
@@ -113,6 +138,18 @@ def test_gripper_joint_is_the_gap(robot, gap_m):
     assert left[1] - right[1] == pytest.approx(gap_m)
     middle = place(robot, "gripper", {})[0]
     assert (left[1] + right[1]) / 2 == pytest.approx(middle[1])
+
+
+def test_limits_written_in_the_notes(robot):
+    """docs/notes/rover.md: gripper 107 to 147 mm, wrist 120 degrees both ways, wheels 9 N*m and 7.1 rad/s."""
+    joints = {joint.name: joint for joint in robot.joints}
+    gripper, left_jaw, wrist = (joints[name].limit for name in ("gripper_joint", "left_jaw_joint", "joint_4"))
+    assert (gripper.lower, gripper.upper) == pytest.approx((0.107, 0.147))
+    assert (left_jaw.lower, left_jaw.upper) == pytest.approx((0.107 / 2, 0.147 / 2))
+    assert (wrist.lower, wrist.upper) == pytest.approx((-math.radians(120), math.radians(120)), abs=1e-4)
+    for name in ("fl", "fr", "rl", "rr"):
+        wheel = joints[f"{name}_wheel_joint"].limit
+        assert (wheel.effort, wheel.velocity) == pytest.approx((9.0, 7.1)), name
 
 
 def test_sensors(robot):

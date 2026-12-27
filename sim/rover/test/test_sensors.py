@@ -18,17 +18,41 @@ BOX_M = 0.127
 
 def collect(rover, kind, topic, time_s, qos=qos_profile_sensor_data):
     """All messages of a topic during this time."""
+    return listen(rover, kind, topic, time_s, qos)[0]
+
+
+def listen(rover, kind, topic, time_s, qos):
+    """All messages from the first one on, and the start and the end of this time."""
     seen = []
     listener = rover.create_subscription(kind, topic, seen.append, qos)
-    end_s = rover.now_s() + time_s
-    rover.wait(lambda: rover.now_s() > end_s, time_s + 5)
+    assert rover.wait(lambda: seen, 5), f"nothing on {topic}"
+    start_s = rover.now_s()
+    rover.wait(lambda: rover.now_s() > start_s + time_s, time_s + 5)
+    end_s = rover.now_s()
     rover.destroy_subscription(listener)
-    assert seen, f"nothing on {topic}"
-    return seen
+    return seen, start_s, end_s
 
 
 def stamp_s(message):
     return Time.from_msg(message.header.stamp).nanoseconds / 1e9
+
+
+def rate_between(times_s, start_s, end_s, rate_hz):
+    """Messages a second. Fails when the topic was silent for a part of the time, at the ends too."""
+    inside = [at for at in times_s if start_s <= at <= end_s]
+    marks = [start_s, *inside, end_s]
+    pause_s = max(after - before for before, after in zip(marks, marks[1:]))
+    assert pause_s <= 3 / rate_hz + 0.1, f"silent for {pause_s:.2f} of {end_s - start_s:.1f} s"
+    return (len(inside) - 1) / (inside[-1] - inside[0])
+
+
+def test_rate_counts_the_whole_time():
+    steady = [n / 10 for n in range(51)]
+    assert rate_between(steady, 0.0, 5.0, 10) == pytest.approx(10)
+    assert rate_between(steady[3:9], 0.25, 0.85, 10) == pytest.approx(10)  # exact also with few messages
+    for part in (steady[:3], steady[40:], steady[:20] + steady[35:], []):
+        with pytest.raises(AssertionError, match="silent"):
+            rate_between(part, 0.0, 5.0, 10)
 
 
 @pytest.mark.parametrize(
@@ -42,8 +66,9 @@ def stamp_s(message):
     ],
 )
 def test_rates_and_frames(rover, kind, topic, frame, rate_hz):
-    seen = collect(rover, kind, topic, 5.0, QoSProfile(depth=1000, reliability=qos_profile_sensor_data.reliability))
-    measured_hz = (len(seen) - 1) / (stamp_s(seen[-1]) - stamp_s(seen[0]))
+    qos = QoSProfile(depth=1000, reliability=qos_profile_sensor_data.reliability)
+    seen, start_s, end_s = listen(rover, kind, topic, 5.0, qos)
+    measured_hz = rate_between([stamp_s(message) for message in seen], start_s, end_s, rate_hz)
     print(f"{topic}: {measured_hz:.1f} a second")
     assert measured_hz == pytest.approx(rate_hz, rel=0.05)
     assert seen[-1].header.frame_id == f"{NAME}/{frame}"

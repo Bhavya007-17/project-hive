@@ -3,6 +3,7 @@
 import rclpy
 from control_msgs.action import FollowJointTrajectory, ParallelGripperCommand
 from geometry_msgs.msg import TwistStamped
+from hive_sim_rover.arm_geometry import check_elbow
 from nav_msgs.msg import Odometry
 from rclpy.action import ActionClient
 from rclpy.duration import Duration
@@ -84,6 +85,7 @@ class Rover(Node):
 
     def move_arm_directly(self, goal, time_s):
         """One straight joint motion without MoveIt, so without a check for collisions. For tests on a free bench."""
+        check_elbow([self.position, goal])
         order = FollowJointTrajectory.Goal()
         order.trajectory.joint_names = ARM
         point = JointTrajectoryPoint(positions=[float(goal[j]) for j in ARM], velocities=[0.0] * len(ARM))
