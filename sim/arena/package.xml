@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>hive_sim_arena</name>
+  <version>0.1.0</version>
+  <description>The demo room of Project Hive in Gazebo Harmonic, with one red and five gray boxes placed by a seed number.</description>
+  <maintainer email="noreply@github.com">CRO Labs</maintainer>
+  <license>Apache-2.0</license>
+
+  <exec_depend>ros_gz_sim</exec_depend>
+
+  <test_depend>python3-numpy</test_depend>
+  <test_depend>python3-pytest</test_depend>
+  <test_depend>rclpy</test_depend>
+  <test_depend>ros_gz_bridge</test_depend>
+  <test_depend>sensor_msgs</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>
