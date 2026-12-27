@@ -23,7 +23,7 @@ from jsonschema import Draft202012Validator
 
 from . import library_calls
 from .live import campus_keys
-from .pictures import data_url, part
+from .pictures import part
 from .raw_client import Call, RawClient
 from .scenes import lidar_top, mule_view
 from .slots import CAMPUS
