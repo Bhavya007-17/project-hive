@@ -11,9 +11,10 @@
 
 - `config/controllers.yaml`: the four wheels. `max_deceleration_reverse` must stay, see the comment there.
 - `config/driving.yaml`: the way of a command (`twist_mux`, then `collision_monitor`), the position filter and the filter that takes the mule itself out of the LiDAR scan.
+- In the simulation the position filter takes only the turning rate from the motion sensor, not the heading. Gazebo's heading has no error, and our programs never get the simulator's perfect positions.
 - `config/to_mule.yaml`, `config/from_mule.yaml`: what `domain_bridge` copies when `controller_domain` is not `domain`.
 
-Run so far: the simulated mule standing still in the room, with all programs in one domain and with the controllers in a domain of their own. Its topics match `contracts/gateway/topics.json` (`sim/arena/test/test_mule_topics.py`).
+Run so far: the simulated mule standing still in the room, with all programs in one domain and with the controllers in a domain of their own. Its topics matched `contracts/gateway/topics.json` (`sim/arena/test/test_mule_topics.py`). That test was not run again since it also checks frames and silence.
 
 Not run yet:
 

@@ -14,7 +14,7 @@ BOX = 0.127
 ROVER_LENGTH, ROVER_WIDTH = 0.50, 0.55
 VIEW_POINT = (1.0, 0.0, 2.25)
 PICTURE = (848, 480)
-FOCAL_PX = PICTURE[0] / 2  # 90 degrees across
+FOCAL_PX = PICTURE[0] / 2  # assumption: 90 degrees across. The team has not read yet which camera it has
 CAMERA_DOWN = math.radians(30)
 
 

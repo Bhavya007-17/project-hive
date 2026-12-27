@@ -1,6 +1,7 @@
 """The mule stands in the room. Its topics have to match contracts/gateway/topics.json in name, type and rate.
 
 As in the launch file for everything, its controllers run in the ROS domain of the Gazebo server, the rest in its own.
+Not run since the check looks at frames and silence, too.
 """
 
 import time
@@ -22,6 +23,7 @@ SKIP = {
         "battery/battery_status",
     )
 }
+FRAMES = ["mule_01/base_link", *(f"mule_01/{wheel}_wheel" for wheel in ("fl", "fr", "rl", "rr"))]
 
 
 def test_topics_of_the_standing_mule(tmp_path):
@@ -35,6 +37,7 @@ def test_topics_of_the_standing_mule(tmp_path):
         while not any(ready in log.read_text() for log in tmp_path.glob("*.log")):
             assert time.monotonic() < end, sim.logs()
             time.sleep(0.5)
-        results = check_topics(TOPICS, "mule_01", MULE_DOMAIN, skip=SKIP, renamed={"diagnostics": "/diagnostics"})
+        renamed = {"diagnostics": "/diagnostics"}
+        results = check_topics(TOPICS, "mule_01", MULE_DOMAIN, FRAMES, skip=SKIP, renamed=renamed)
         assert not [row for row in results if row[1] == "wrong"], sim.logs()
         assert len([row for row in results if row[1] == "ok"]) == 11
