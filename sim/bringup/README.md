@@ -49,4 +49,4 @@ Not here yet: the program that reads the positions from Gazebo. The rules were t
 | `test/test_scorer.py` | the rules of the scorer on made-up positions | run |
 | `test/test_launch_everything.py` | one Gazebo server, one clock per ROS domain, every robot in its own domain and at its own start place. Starts no program | run |
 
-`tools/test-ros.sh hive_sim_bringup` runs them, and also the tests of the room and the robots, which start simulations. It must end with `0 errors, 0 failures`.
+`tools/test-ros.sh hive_sim_bringup` runs them, and also the tests of the packages it builds on. Some of those start Gazebo, none of them the mule. It must end with `0 errors, 0 failures`.

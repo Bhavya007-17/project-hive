@@ -20,11 +20,11 @@
 |---|---|---|
 | `test/test_bringup.py` | which side of `sim` uses the sensor's heading, and that description and controller have the same wheels. Starts no program | run |
 | `test/test_command_way.py` | `twist_mux` and `collision_monitor` alone, with a pretend clock and pretend scans in ROS domain 82: a near wall and a silent scan stop the mule, and nothing moves it after the last command | run. It reads what goes to the wheel controller, there are no wheels in it |
-| `sim/arena/test/test_mule_topics.py` | the standing simulated mule has the topics of `contracts/gateway/topics.json` | passed before, not run since it also checks frames and silence |
 
 `tools/test-ros.sh mule_bringup` runs the first two and starts no simulation.
 
 Not run yet:
 
+- the comparison of its topics with `contracts/gateway/topics.json` in the simulation, in its present form
 - driving in the simulation: the stop at an obstacle and the stop after the last command, also backward
 - `sim:=false`. It needs the wheel board, the LiDAR, and the packages `rosbot_hardware_interfaces` and `rplidar_ros`

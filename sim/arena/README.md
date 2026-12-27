@@ -33,13 +33,12 @@ In a gray picture made from a color picture (0.299 red + 0.587 green + 0.114 blu
 
 ## Test
 
-`tools/test-ros.sh hive_sim_arena` measures 200 rooms in the written files and compares simulated pictures of a red and a gray box. It also starts the mule in the room and compares its topics with the shared list. It must end with `0 errors, 0 failures`.
+`tools/test-ros.sh hive_sim_arena` measures 200 rooms in the written files and compares simulated pictures of a red and a gray box. It also tries the topic check on a pretend robot. It starts no robot. It must end with `0 errors, 0 failures`.
 
 | Test | ROS domain |
 |---|---|
 | `test_colors.py` | 81 |
 | `test_topic_check.py` | 83 |
-| `test_mule_topics.py` | 84 and 85 |
 
 ## Topic check
 
@@ -47,7 +46,7 @@ In a gray picture made from a color picture (0.299 red + 0.587 green + 0.114 blu
 
 ```python
 frames = ["mule_01/base_link", "mule_01/fl_wheel"]
-results = check_topics(topics_file, "mule_01", domain, frames, skip={"battery/battery_status": "no wheel board"})
+results = check_topics(topics_file, "mule_01", domain, frames, skip={"base/state": "no wheel board"})
 assert not [row for row in results if row[1] == "wrong"]
 ```
 
