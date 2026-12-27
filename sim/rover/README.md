@@ -12,4 +12,4 @@ The rover in Gazebo, alone in a small world with one red box and a block as high
 
 `tools/test-ros.sh hive_sim_rover`
 
-They start Gazebo without a window, one simulation at a time. They use the ROS domains 88 to 94: 88 driving and gripper, then the drive through the demo room, 89 sensors, 91 planned arm, 92 obstacle stop and position filter, 93 what happens without Gazebo. The way of a command without Gazebo is tested in `robots/rover/rover_bringup/test/test_command_way.py`, domain 94.
+They start Gazebo without a window, one simulation at a time. They use the ROS domains 88 to 94: 88 driving and gripper, then the drive through the demo room, 89 sensors, 91 planned arm, 92 obstacle stop and position filter, 93 what happens without Gazebo, then the topics against `contracts/gateway/topics.json`. The way of a command without Gazebo is tested in `robots/rover/rover_bringup/test/test_command_way.py`, domain 94.
