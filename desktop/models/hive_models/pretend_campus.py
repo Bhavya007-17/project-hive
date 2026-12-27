@@ -1,8 +1,9 @@
 """A pretend campus model service, so that tests need no key, no VPN and no model.
 
 It speaks what Hive uses of the campus service: the model list, chat answers (streamed or not), the `/messages` address
-and the decision address `/systemone`. It refuses what the real one refuses: too many calls, a wrong key, no VPN. Every
-answer is made up. A test that passes here says nothing about the real service or about any model.
+and the decision address `/systemone`. It refuses what the real one refuses: too many calls, a wrong key, no VPN. The
+forms and limits are from https://docs.arc.vt.edu/ai/011_llm_api_arc_vt_edu.html, read on December 27, 2026. Every answer
+is made up. A test that passes here says nothing about the real service or about any model.
 
 In a test:   with PretendCampus(answer=my_answers) as campus: ... campus.endpoint, campus.keys()
 By hand:     uv run python -m hive_models.pretend_campus --port 8791
@@ -23,7 +24,8 @@ from hive_common.model_slots import Keys
 PRETEND_KEY = "pretend-key"  # the only key it takes, so nobody has a reason to give it a real one
 VETO_MODEL = "decision.vllm-sr/d3-mini"
 DEEPSEEK, GLM = "DeepSeek-V4.1-Flash", "GLM-5.3"
-MODELS = (DEEPSEEK, f"{DEEPSEEK}-thinking-low", f"{DEEPSEEK}-thinking-max", GLM, "gpt-oss-120b", VETO_MODEL)
+MODELS = (DEEPSEEK, f"{DEEPSEEK}-thinking-low", f"{DEEPSEEK}-thinking-max", GLM, f"{GLM}-thinking-high",
+          "gpt-oss-120b", "gpt-oss-120b-thinking-low", "gpt-oss-120b-thinking-high", VETO_MODEL)
 UNSTREAMED_TOKENS = 8000  # ARC's limit for an answer that is not streamed
 BODY_BYTES = 8 * 1024 * 1024  # ARC's limit for one request to the decision address
 MAX_PICTURES = 8
@@ -131,19 +133,19 @@ class PretendCampus:
         self._server.shutdown()
         self._server.server_close()
 
-    def enter(self, model: str) -> bool:
-        """Takes a place for one call, or says that there is none."""
-        # The campus page does not say whether the thinking levels of one model share a limit. Here they do: the
+    def enter(self, model: str) -> str | None:
+        """Takes a place for one call. When there is none, it gives the service's word for the limit that was hit."""
+        # The campus page leaves the limit of the thinking levels empty. Here they share the limit of their model: the
         # stricter reading.
         shared = model.partition("-thinking-")[0]
         most = self.limits.veto if model == VETO_MODEL else self.limits.per_model
         with self._lock:
-            if self._open["total"] >= self.limits.total or self._open[shared] >= most:
+            if (full := self._open["total"] >= self.limits.total) or self._open[shared] >= most:
                 self.too_many += 1
-                return False
+                return "user_concurrent" if full or model == VETO_MODEL else "user_concurrent_backend"
             self._open.update(("total", shared))
             self.most |= self._open
-            return True
+            return None
 
     def leave(self, model: str) -> None:
         with self._lock:
@@ -203,15 +205,17 @@ class _Handler(BaseHTTPRequestHandler):
             return self._error(400, "The body is not a JSON object with a model.")
         if model not in self.campus.models:
             return self._error(404, "Model not found")
-        if not self.campus.enter(model):
-            return self._error(429, "Too many requests in progress.", retry_after_s=1)
+        if limit := self.campus.enter(model):
+            # Only the decision address says how long to wait, and it calls its word "reason" and not "code".
+            decides = {"reason": limit, "retry_after_s": 1} if model == VETO_MODEL else {"code": limit}
+            return self._error(429, "Too many requests in progress.", **decides)
         self._model, self._inside = model, True
         try:
             cached = self.campus.note(self.path, body)
             reply = self.campus.answer(body)
             self.campus.wait(reply.delay_s)
             if reply.status != 200:
-                self._error(reply.status, reply.error, reply.retry_after_s)
+                self._error(reply.status, reply.error, retry_after_s=reply.retry_after_s)
             else:
                 route(body, reply, cached)
         finally:
@@ -313,10 +317,10 @@ class _Handler(BaseHTTPRequestHandler):
     def _json(self, data: dict) -> None:
         self._send(200, data)
 
-    def _error(self, status: int, words: str, retry_after_s: float | None = None, code: str | None = None) -> None:
-        error = {"message": words, "code": code, "retry_after_s": retry_after_s}
-        self._send(status, {"error": {name: value for name, value in error.items() if value is not None}},
-                   {} if retry_after_s is None else {"Retry-After": f"{retry_after_s:g}"})
+    def _error(self, status: int, words: str, retry_after_s: float | None = None, **more: str) -> None:
+        waits = {} if retry_after_s is None else {"retry_after_s": retry_after_s}
+        self._send(status, {"error": {"message": words} | more | waits},
+                   {"Retry-After": f"{retry_after_s:g}"} if waits else {})
 
     def _send(self, status: int, data: dict, headers: dict[str, str] | None = None) -> None:
         raw = json.dumps(data).encode()
