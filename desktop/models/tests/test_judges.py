@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from dataclasses import replace
 
 import pytest
 from hive_common import pages
@@ -38,7 +39,7 @@ def looks(*scores, check="grasp"):
     left = iter(scores)
 
     async def work(client):
-        veto = Veto(client, check, "The box is on the deck." if check == "done" else "", "rover-01")
+        veto = Veto(client, check, "The box is on the deck." if check == "done" else "", "rover-01", PROVED["attempt_id"])
         return [await veto.look((VIEWS[number],)) for number in range(len(scores))]
 
     return ask(work, lambda body: Reply(score=next(left)))[0]
@@ -76,7 +77,7 @@ def test_the_same_picture_is_no_fresh_look():
 
 def test_no_answer_is_unproven_and_not_a_yes():
     async def work(client):
-        return await Veto(client, "grasp").look((VIEWS[0],))
+        return await Veto(client, "grasp", attempt_id=PROVED["attempt_id"]).look((VIEWS[0],))
 
     ruling, campus = ask(work, lambda body: Reply(score=0.9, delay_s=5), quiet_s=0.3)
     assert ruling.outcome == "unproven" and ruling.objection is None and "no answer" in ruling.words
@@ -104,7 +105,8 @@ def test_only_done_has_a_goal():
 @pytest.mark.parametrize("proof", [PROVED, UNPROVEN, PROVED | {"verdict": "failed"}])
 def test_no_ruling_ever_makes_a_proof(proof, outcome):
     objection = {"model": "m", "words": "The jaws are empty.", "observation_ids": ["o1"]} if outcome == "unproven" else None
-    after = pages.check(after_ruling(proof, Ruling(outcome, objection=objection)), "hive.proof/v1")
+    ruling = Ruling("grasp", proof["attempt_id"], outcome, objection=objection)
+    after = pages.check(after_ruling(proof, ruling), "hive.proof/v1")
     if proof["verdict"] == "proved":
         assert after["verdict"] == ("proved" if outcome == "no_objection" else "unproven")
         assert after.get("objection") == objection
@@ -113,7 +115,7 @@ def test_no_ruling_ever_makes_a_proof(proof, outcome):
 
 
 GOAL = "The rover holds box_17."
-PASSED = Ruling("no_objection")
+PASSED = Ruling("done", PROVED["attempt_id"], "no_objection")
 
 
 def done(reply, proof=PROVED, veto=PASSED, in_the_air=False):
@@ -141,7 +143,10 @@ def test_the_judge_at_done_sees_the_goal_the_facts_and_both_pictures():
 
 @pytest.mark.parametrize(("early", "words"), [
     ({"proof": UNPROVEN}, "sensors have not proved"),
-    ({"veto": Ruling("look_again")}, "first judge"),
+    ({"veto": replace(PASSED, outcome="look_again")}, "first judge"),
+    ({"veto": replace(PASSED, check="grasp")}, "question grasp of the attempt"),
+    ({"veto": replace(PASSED, attempt_id="another")}, "question done of the attempt another"),
+    ({"veto": replace(PASSED, attempt_id=None)}, "question done of the attempt None"),
     ({"in_the_air": True}, "land first"),
 ])
 def test_the_judge_at_done_is_never_asked_too_early(early, words):
@@ -162,3 +167,33 @@ def test_facts_say_not_for_a_turned_check():
 def test_done_needs_a_picture_from_before():
     with pytest.raises(ValueError, match="before"):
         done_question(GOAL, PROVED, (), (VIEWS[0],))
+
+
+def test_the_picture_from_after_is_another_one():
+    renamed = replace(VIEWS[0], observation_id="o9")
+    for after in ((VIEWS[0],), (VIEWS[1], VIEWS[0]), (renamed,), (replace(VIEWS[1], observation_id="o0"),)):
+        with pytest.raises(ValueError, match="same picture"):
+            done_question(GOAL, PROVED, (VIEWS[0],), after)
+
+
+def test_a_ruling_says_which_claim_it_is_about():
+    ruling, _ = done(Reply(json.dumps({"verdict": "no_objection", "words": "It is held."})))
+    assert (ruling.check, ruling.attempt_id) == ("done", PROVED["attempt_id"])
+    [first, _] = looks(0.1, 0.9)
+    assert (first.check, first.attempt_id) == ("grasp", PROVED["attempt_id"])
+
+
+@pytest.mark.parametrize("outcome", ["no_objection", "unproven"])
+def test_a_ruling_about_another_attempt_says_nothing_about_this_proof(outcome):
+    with pytest.raises(ValueError, match="another attempt"):
+        after_ruling(PROVED, Ruling("done", "another", outcome))
+
+
+@pytest.mark.parametrize("said", [
+    '{"verdict": "contradicted", "verdict": "no_objection", "words": "Fine."}',
+    '{"verdict": "no_objection", "words": "Fine."}\n{"verdict": "contradicted", "words"',
+    '{"verdict": "no_objection"}',
+])
+def test_a_yes_in_another_form_is_no_yes(said):
+    ruling, _ = done(Reply(said))
+    assert ruling.outcome == "unproven" and "asked form" in ruling.words

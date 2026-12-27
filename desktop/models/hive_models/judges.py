@@ -5,12 +5,13 @@ done, after the sensors and d3-mini. No answer never counts as a yes.
 """
 
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 
 from hive_common.model_types import ModelAnswer, ModelAsk
 from hive_common.models import ModelClient
 
-from .decide import MAX_OUTPUT
+from .decide import MAX_OUTPUT, form_error
 from .pictures import Picture, last_message, part
 
 NO, UNSURE, NO_OBJECTION = "no", "unsure", "no_objection"
@@ -48,6 +49,8 @@ DONE_FORM = {"type": "object", "additionalProperties": False, "required": ["verd
 
 @dataclass(frozen=True)
 class Ruling:
+    check: str  # which question of CHECKS, and in which attempt: a ruling says nothing about another claim
+    attempt_id: str | None
     outcome: str  # no_objection | look_again | unproven. There is no word for "proved": a judge cannot say it.
     words: str = ""
     objection: dict | None = None  # for hive.proof/v1, when the judge said no
@@ -94,25 +97,26 @@ class Veto:
         if self._ended:
             raise ValueError("This claim already has its ruling. A new claim starts anew.")
         ask = veto_question(self.check, pictures, self.goal, self.robot_id, self.attempt_id, step, self.calls_file)
-        if self._seen & {picture.url for picture in pictures}:
+        if self._seen & _marks(pictures):
             raise ValueError("The second look needs fresh pictures, not the ones from before.")
-        self._seen |= {picture.url for picture in pictures}
+        self._seen |= _marks(pictures)
         answer = await self.client.ask(ask)
         ruling = self._rule(answer, pictures)
         self._ended = ruling.outcome != LOOK_AGAIN
         return ruling
 
     def _rule(self, answer: ModelAnswer, pictures: tuple[Picture, ...]) -> Ruling:
+        ruling = partial(Ruling, self.check, self.attempt_id, answer=answer)
         if answer.result != "answered":
-            return Ruling(UNPROVEN, f"The judge gave no answer: {answer.reason}", answer=answer)
+            return ruling(UNPROVEN, f"The judge gave no answer: {answer.reason}")
         self._bands.append(band(answer.data))
         words = f"{CHECKS[self.check].question} Number for yes: {answer.data['yes_score']:.2f}."
         if self._bands[-1] == NO_OBJECTION:
-            return Ruling(NO_OBJECTION, words, answer=answer)
+            return ruling(NO_OBJECTION, words)
         if len(self._bands) < MOST_LOOKS:
-            return Ruling(LOOK_AGAIN, words, answer=answer)
+            return ruling(LOOK_AGAIN, words)
         said_no = set(self._bands) == {NO}
-        return Ruling(UNPROVEN, words, _objection(answer, words, pictures) if said_no else None, answer)
+        return ruling(UNPROVEN, words, _objection(answer, words, pictures) if said_no else None)
 
 
 def facts_of(proof: dict) -> str:
@@ -132,6 +136,8 @@ def done_question(goal: str, proof: dict, before: tuple[Picture, ...], after: tu
                   calls_file: Path | None = None) -> ModelAsk:
     if not before or not after:
         raise ValueError("The judge at done needs a picture from before and one from after.")
+    if _marks(before) & _marks(after):
+        raise ValueError("The same picture cannot be from before and from after.")
     pictures = tuple(Picture(picture.url, f"{when}. {picture.words}", picture.observation_id)
                      for when, group in (("BEFORE", before), ("AFTER", after)) for picture in group)
     text = f"GOAL: {goal}\n\nWHAT THE SENSORS MEASURED\n{facts_of(proof)}"
@@ -146,28 +152,36 @@ async def judge_done(client: ModelClient, goal: str, proof: dict, veto: Ruling, 
     """GPT-6 Sol comes last. ValueError when it is asked too early, because then its answer could not count."""
     if proof["verdict"] != "proved":
         raise ValueError("The sensors have not proved the task, so there is nothing to object to.")
+    if (veto.check, veto.attempt_id) != ("done", proof["attempt_id"]):
+        raise ValueError(f"The ruling of the first judge is about the question {veto.check} of the attempt {veto.attempt_id}.")
     if veto.outcome != NO_OBJECTION:
         raise ValueError("The first judge has not let the claim pass.")
     if in_the_air:
         raise ValueError("The drone has to land first. The whole check takes longer than it may hover.")
     answer = await client.ask(done_question(goal, proof, before, after, calls_file))
+    ruling = partial(Ruling, "done", proof["attempt_id"], answer=answer)
     if answer.result != "answered":
-        return Ruling(UNPROVEN, f"The judge gave no answer: {answer.reason}", answer=answer)
-    verdict, words = answer.data.get("verdict"), str(answer.data.get("words") or "It gave no reason.")
+        return ruling(UNPROVEN, f"The judge gave no answer: {answer.reason}")
+    if wrong := form_error(answer, DONE_FORM):
+        return ruling(UNPROVEN, f"The judge's answer does not have the asked form: {wrong}"[:300])
+    verdict, words = answer.data["verdict"], answer.data["words"] or "It gave no reason."
     if verdict == NO_OBJECTION:
-        return Ruling(NO_OBJECTION, words, answer=answer)
-    if verdict == "contradicted":
-        return Ruling(UNPROVEN, words, _objection(answer, words, (*before, *after)), answer)
-    if verdict == UNSURE:
-        return Ruling(UNPROVEN, words, answer=answer)
-    return Ruling(UNPROVEN, f"The judge's answer does not have the asked form: {verdict!r}"[:300], answer=answer)
+        return ruling(NO_OBJECTION, words)
+    return ruling(UNPROVEN, words, _objection(answer, words, (*before, *after)) if verdict == "contradicted" else None)
 
 
 def after_ruling(proof: dict, ruling: Ruling) -> dict:
     """The proof after a judge spoke. Only `proved` can change, and only to `unproven`."""
+    if ruling.attempt_id != proof["attempt_id"]:
+        raise ValueError(f"The ruling is about another attempt: {ruling.attempt_id}.")
     if proof["verdict"] != "proved" or ruling.outcome == NO_OBJECTION:
         return proof
     return proof | {"verdict": "unproven"} | ({"objection": ruling.objection} if ruling.objection else {})
+
+
+def _marks(pictures: tuple[Picture, ...]) -> set[str]:
+    """What tells a picture from others: its content, and its stored observation when it has one."""
+    return {mark for picture in pictures for mark in (picture.url, picture.observation_id) if mark}
 
 
 def _objection(answer: ModelAnswer, words: str, pictures: tuple[Picture, ...]) -> dict | None:

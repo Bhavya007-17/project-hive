@@ -346,3 +346,40 @@ def test_a_service_that_goes_away_stops_the_script(repository, tmp_path, monkeyp
         assert start(repository, tmp_path, monkeypatch, campus) == 1
     assert "stopped: DeepSeek-V4.1-Flash did not answer: HTTP 404" in capsys.readouterr().out
     assert not (tmp_path / "place/run-1/report.json").exists()
+
+
+@pytest.mark.parametrize(("line", "quote", "whole"), [
+    ("rclcpp::Rate rate(40);", "4", False),
+    ("rclcpp::Rate rate(40);", "rate(4", False),
+    ("rclcpp::Rate rate(40);", "0);", False),
+    ("rclcpp::Rate rate(40);", "40", True),
+    ("rclcpp::Rate rate(40);", " rate(40);", True),
+    ("limit = 0.65", "65", False),
+    ("limit = 0.65", ".65", False),
+    ("limit = 0.65", "0", False),
+    ("limit = 0.65", "0.65", True),
+    ("offset = -3", "3", False),
+    ("offset = -3", "-3", True),
+    ("small = 2e-3", "2e", False),
+    ('port = "wheel_odom_raw"', "wheel_odom", False),
+    ('port = "wheel_odom_raw"', "wheel_odom_raw", True),
+    ("rate(40); old_rate(4);", "4", True),  # it stands there as a whole, too
+])
+def test_a_quote_does_not_cut_a_word_or_a_number_in_two(line, quote, whole, tmp_path):
+    (tmp_path / "a.cpp").write_text(f"// top\n{line}\n", "utf-8")
+    wrong = quote_problem({"file": "a.cpp", "lines": [2, 2], "quote": quote}, tmp_path)
+    assert wrong == ("" if whole else "The quote does not stand in a.cpp lines 2 to 2.")
+
+
+@pytest.mark.parametrize(("quote", "value", "stands"), [
+    ("joint4 = 3", 4, False), ("joint4 = 3", 3, True), ("0x28", 0, False), ("0x28", 28, False), ("n-4", 4, True),
+    ("x = -4", 4, False), ("x = -4", -4, True), ("0.6f", 0.6, True), ("50Hz", 50, True), ("2e-3", 0.002, True), ("2e-3", 2, False),
+])
+def test_a_number_inside_a_name_is_no_value(quote, value, stands):
+    assert value_stands(value, [quote]) is stands
+
+
+def test_every_line_the_model_sees_has_a_number(tmp_path):
+    (tmp_path / "a.cpp").write_bytes(b"one\r\ntwo\rthree\n\nfive\n")
+    assert numbered(tmp_path, ("a.cpp",)) == "FILE a.cpp\n    1| one\n    2| two\n    3| three\n    4| \n    5| five"
+    assert quote_problem({"file": "a.cpp", "lines": [3, 3], "quote": "three"}, tmp_path) == ""

@@ -19,13 +19,14 @@ from hive_common.model_types import ModelAnswer, ModelAsk
 from hive_common.models import ModelClient
 
 from .clean_copy import HIDDEN, CleanCopy
-from .decide import MAX_OUTPUT, first_error
+from .decide import MAX_OUTPUT, form_error
 
 READER, CHECKER = "code_reader", "code_checker"
 READER_VERSION, CHECKER_VERSION = "code reader@1", "code checker@1"
 TYPES = {"text": "string", "number": "number", "yes_no": "boolean"}
 INPUT = "code1"  # the id of the code among the inputs of a package
 QUOTE_CHARS = 400  # hive.source/v1
+NUMBER = re.compile(r"(?<![\w.])-?(?!0[xX])(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")  # not the 4 in joint4
 CODE_CHARS = 300_000  # guess: about 100,000 tokens, so that it fits into GLM-5.3 with its 128,000
 TRIES, WAIT_S = 3, 30.0  # docs/notes/software/composer.md, for a campus queue that is full
 ABOUT_CODE = f"""\
@@ -132,8 +133,8 @@ def _lines(folder: Path, name: str) -> list[str] | None:
     file = (folder / name).resolve()
     if not file.is_relative_to(folder.resolve()) or not file.is_file():
         return None
-    text = file.read_bytes().decode("utf-8", errors="replace").removesuffix("\n")
-    return [line.removesuffix("\r") for line in text.split("\n")]
+    lines = re.split(r"\r\n|\r|\n", file.read_bytes().decode("utf-8", errors="replace"))
+    return lines if lines[-1] or len(lines) == 1 else lines[:-1]
 
 
 def reader_question(spots: list[Spot], known: tuple[dict, ...], folder: Path, calls_file: Path | None = None) -> ModelAsk:
@@ -258,7 +259,7 @@ async def _second(asker: Asker, spot: Spot, said: dict, folder: Path) -> tuple[d
 
 
 def _unusable(answer: ModelAnswer, ask: ModelAsk) -> str:
-    return answer.reason if answer.data is None else first_error(answer.data, ask.schema)
+    return answer.reason or form_error(answer, ask.schema)
 
 
 def _open(spot: Spot, why: str) -> dict:
@@ -280,11 +281,22 @@ def quote_problem(source: dict, folder: Path) -> str:
     lines, (first, last) = _lines(folder, source["file"]), source["lines"]
     if lines is None or not 1 <= first <= last <= len(lines):
         return f"There is no {where}."
-    if source["quote"] not in "\n".join(lines[first - 1:last]) or not source["quote"].strip():
+    if not _stands_whole(source["quote"], "\n".join(lines[first - 1:last])):
         return f"The quote does not stand in {where}."
     if HIDDEN in source["quote"]:
         return f"The value in {where} is hidden."
     return ""
+
+
+def _stands_whole(quote: str, text: str) -> bool:
+    """Whether a quote stands in a text without cutting a word or a number in two: "4" is no quote from rate(40)."""
+    if not quote.strip():
+        return False
+    before = r"(?<![\w.-])" if re.match(r"\.?\d", quote) else r"(?<!\w)" if re.match(r"\w", quote) else ""
+    after = r"(?!\w|\.\d)" if re.search(r"\w$", quote) else r"(?!\d)" if quote.endswith(".") else ""
+    if re.search(r"\d[eE]$", quote):
+        after += r"(?![-+]\d)"
+    return re.search(before + re.escape(quote) + after, text) is not None
 
 
 def same_value(one: str | float | bool, other: str | float | bool | None) -> bool:
@@ -299,7 +311,7 @@ def value_stands(value: str | float | bool, quotes: list[str]) -> bool:
         return True
     if isinstance(value, str):
         return any(value.strip() in quote for quote in quotes)
-    numbers = [float(number) for quote in quotes for number in re.findall(r"-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?", quote)]
+    numbers = [float(number) for quote in quotes for number in NUMBER.findall(quote)]
     return any(math.isclose(value, number, rel_tol=1e-9) for number in numbers)
 
 
