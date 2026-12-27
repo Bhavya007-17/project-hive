@@ -129,6 +129,12 @@ def test_every_robot_has_its_programs_in_its_own_domain(run):
     assert domains("ros_gz_image/image_bridge") == [run.drone]
 
 
+def test_the_grip_helper_runs_in_the_rovers_domain(run):
+    (helper,) = (p for p in run.programs if p.what == "hive_sim_rover/grip_helper")
+    assert helper.domain == run.server
+    assert helper.parameters == {"world": "hive_arena", "use_sim_time": True}
+
+
 def test_only_px4_and_the_copies_between_domains_have_no_domain(run):
     without = [p for p in run.programs if p.domain is None]
     assert Counter(p.what for p in without) == {"px4": 1, "domain_bridge/domain_bridge": 2}  # PX4 does not use ROS
