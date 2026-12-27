@@ -77,16 +77,21 @@ class Rover(Node):
         sent = self.get_clock().now()
         end_s = self.now_s() + limit_s
         while self.now_s() < end_s and not done():
-            sent = self.get_clock().now()
-            command = TwistStamped()
-            command.header.stamp = sent.to_msg()
-            command.header.frame_id = f"{NAME}/base_link"
-            command.twist.linear.x = float(forward_mps)
-            command.twist.angular.z = float(turn_radps)
-            self.commands.publish(command)
-            while self.get_clock().now() < sent + Duration(seconds=COMMAND_PERIOD_S):
-                self.let_messages_in(0.01)
+            sent = self.send(forward_mps, turn_radps)
         return sent.nanoseconds / 1e9
+
+    def send(self, forward_mps, turn_radps):
+        """One command, and then messages until the next one is due. Returns the time of the command."""
+        sent = self.get_clock().now()
+        command = TwistStamped()
+        command.header.stamp = sent.to_msg()
+        command.header.frame_id = f"{NAME}/base_link"
+        command.twist.linear.x = float(forward_mps)
+        command.twist.angular.z = float(turn_radps)
+        self.commands.publish(command)
+        while self.get_clock().now() < sent + Duration(seconds=COMMAND_PERIOD_S):
+            self.let_messages_in(0.01)
+        return sent
 
     def ask(self, action, goal, limit_s):
         """Sends a goal to an action and returns its result, or raises when it is refused or takes too long."""
