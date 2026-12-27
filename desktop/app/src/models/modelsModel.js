@@ -1,5 +1,20 @@
 // Pure rules of the Models page: the groups of jobs, when a model may change, and the page a form becomes.
+import candidates from "../../../models/candidates.json";
 import { values } from "../api/words.js";
+
+/* The same as CAMPUS_URL in desktop/common/hive_common/model_services.py. */
+export const CAMPUS_URL = "https://llm-api.arc.vt.edu/api/v1";
+
+const campusLast = (candidate) => (candidate.address === CAMPUS_URL ? 0 : 1);
+
+/** The candidates of one job from the table of the model tests, campus models first. */
+export const candidatesFor = (job) => candidates.filter((c) => c.job === job).sort((a, b) => campusLast(a) - campusLast(b));
+
+/** The form after a candidate was picked. A campus model has its thinking level in its name. */
+export function withCandidate(form, { model, address }) {
+  const runs_on = address === CAMPUS_URL ? "campus" : "cloud";
+  return { ...form, model_id: model, endpoint: address ?? "", runs_on, thinking: "" };
+}
 
 export const GROUPS = [
   ["Robot brain", ["decide"]],
@@ -45,7 +60,10 @@ export const placesFor = (job) =>
 export function formFrom(job, slot, robotId) {
   const { endpoint = "", model_id = "", thinking = "", runs_on = "", vendor = "", data_terms = "", ends_on = "", consent } = slot ?? {};
   const place = placesFor(job).includes(runs_on) ? runs_on : "";
-  return { job, robotId, endpoint, model_id, thinking, runs_on: place, vendor, data_terms, ends_on, consent };
+  const form = { job, robotId, endpoint, model_id, thinking, runs_on: place, vendor, data_terms, ends_on, consent };
+  // A new choice of a job with campus candidates starts at the campus service, so that nobody has to look it up.
+  if (!model_id && candidatesFor(job)[0]?.address === CAMPUS_URL) return { ...form, endpoint: CAMPUS_URL, runs_on: "campus" };
+  return form;
 }
 
 /** null, or what is still missing before the form can be sent. */
