@@ -1,5 +1,7 @@
 """Did the red box reach the home square, and did the drone hover and land? Plain functions on true positions.
 
+A position is a Place of hive_sim_arena.true_places.
+
 The rules are the checks in_zone, on and still of contracts/executive/lists.json, with the start values of their
 margins, and the drone's numbers of sim/TASK.md. The lists have no limit for a tilt, so that one is ours.
 """
@@ -30,20 +32,6 @@ FLAT_RAD = 0.1  # guess: about 6 degrees. A box that leans on the edge of the de
 HOVER_TIME_S = 20.0  # TASK.md
 HOVER_ERROR_M = 0.2  # TASK.md
 HOVER_GAP_S = 0.5  # guess: at 0.4 m/s the drone gets at most 0.1 m away and back in this time
-
-
-class Place(NamedTuple):
-    """The middle of a box, the point on the floor under the middle of the mule, or the drone's base_link, in the world.
-
-    The tilt is the angle between straight up and the thing's own up, 0 to pi. A box may lie on any of its sides, so
-    there it is the angle to the nearest of its six sides.
-    """
-
-    x_m: float
-    y_m: float
-    z_m: float
-    yaw_rad: float
-    tilt_rad: float
 
 
 class Check(NamedTuple):
