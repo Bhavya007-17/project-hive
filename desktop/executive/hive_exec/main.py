@@ -184,7 +184,11 @@ def possible_robots() -> list[str]:
 async def running(engine: "Engine", slots: "SlotStore", clock: Clock) -> AsyncIterator[None]:
     """From the start of the engine to its stop. uvicorn runs the end of it before it hands a SIGTERM on."""
     await engine.start()
-    jobs = [asyncio.create_task(tell_systemd(engine, clock)), asyncio.create_task(slots.canary())]
+    async def check_models() -> None:
+        await slots.check_keys()
+        await slots.canary()
+
+    jobs = [asyncio.create_task(tell_systemd(engine, clock)), asyncio.create_task(check_models())]
     for job in jobs:
         job.add_done_callback(_log_failure)
     try:

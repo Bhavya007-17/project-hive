@@ -4,6 +4,7 @@ import asyncio
 import base64
 import contextlib
 import json
+import logging
 import os
 import struct
 import zlib
@@ -11,7 +12,9 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from hive_common import pages
+import httpx
+
+from hive_common import model_services, pages
 from hive_common.model_slots import Keys, SlotReader
 from hive_common.model_types import ModelAnswer, ModelAsk
 from hive_common.models import ModelClient
@@ -19,6 +22,8 @@ from jsonschema import Draft202012Validator
 
 from .clock import Clock
 from .errors import NotFound, Refused
+
+log = logging.getLogger(__name__)
 
 ONLY_IN_ANSWERS = ("key_present", "last_check")
 TEST_VERSION = "canary@1"
@@ -105,6 +110,20 @@ class SlotStore:
             return self._checked(slot, await self.test(slot))
 
         return list(await asyncio.gather(*(one(slot) for slot in slots)))
+
+    async def check_keys(self, http: httpx.AsyncClient | None = None) -> None:
+        """The free check of each key at the start. A refused key fails every job of its address, without a model call."""
+        async with http or httpx.AsyncClient(trust_env=False) as client:
+            slots = self._reader.all()
+            refused = {}
+            for endpoint in dict.fromkeys([model_services.CAMPUS_URL, *(slot["endpoint"] for slot in slots)]):
+                if words := await model_services.key_problem(client, self._keys, endpoint):
+                    log.error(words)
+                    refused[endpoint] = words
+        for slot in slots:
+            if words := refused.get(slot["endpoint"]):
+                self._checked(slot, {"job": slot["job"], "model_id": slot["model_id"], "at": self._clock.now(),
+                                     "passed": False, "words": words[:300]})
 
     def planner_ok(self) -> str | None:
         """None, or one sentence why no mission can start."""

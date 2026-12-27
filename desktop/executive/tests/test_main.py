@@ -38,7 +38,8 @@ def home(tmp_path, monkeypatch):
     monkeypatch.setenv("HIVE_SLOTS", str(tmp_path / "slots.json"))
     with socket.create_server(("127.0.0.1", 0)) as free:  # an Executive may run on this computer while the tests run
         monkeypatch.setenv("HIVE_EXEC_PORT", str(free.getsockname()[1]))
-    for name in ("HIVE_HOKIEAI_URL", "CREDENTIALS_DIRECTORY", "NOTIFY_SOCKET"):
+    monkeypatch.setenv("HOME", str(tmp_path))  # no settings file of this computer counts
+    for name in ("CREDENTIALS_DIRECTORY", "NOTIFY_SOCKET"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr("hive_exec.settings.import_module", lambda name: object())
     return tmp_path
@@ -206,7 +207,11 @@ class Slots:
     def planner_ok(self) -> str | None:
         return None
 
+    async def check_keys(self) -> None:
+        self.keys_checked = True
+
     async def canary(self) -> list[dict]:
+        assert self.keys_checked
         self.tested += 1
         return []
 
