@@ -33,13 +33,24 @@ In a gray picture made from a color picture (0.299 red + 0.587 green + 0.114 blu
 
 ## Test
 
-`tools/test-ros.sh hive_sim_arena` measures 200 rooms in the written files and compares simulated pictures of a red and a gray box. It also tries the topic check on a pretend robot, and with a stand-in for Gazebo whether the launch file removes its temporary folder. It starts no robot. It must end with `0 errors, 0 failures`.
+`tools/test-ros.sh hive_sim_arena` measures 200 rooms in the written files and compares simulated pictures of a red and a gray box. It also tries the topic check on a pretend robot, and with a stand-in for Gazebo whether the launch file removes its temporary folder and what the reader of the true places understands. It starts no robot. It must end with `0 errors, 0 failures`.
 
 | Test | ROS domain |
 |---|---|
 | `test_colors.py` | 81 |
 | `test_topic_check.py` | 83 |
 | `test_room_launch.py` | 84 |
+
+## True places
+
+`hive_sim_arena.true_places` reads where Gazebo really has the boxes and robots. Only the tests, the scorer and the rover's grip helper may use it, never a program of a robot.
+
+```python
+with TruePlaces(env={"GZ_PARTITION": "..."}) as truth:
+    place = truth.of("red_box")  # x_m, y_m, z_m, yaw_rad, tilt_rad in the world. None: not there yet
+```
+
+A box may lie on any of its six sides: its tilt counts from the nearest side, and its yaw is the direction of a side that points sideways.
 
 ## Topic check
 

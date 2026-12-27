@@ -8,9 +8,9 @@ from pathlib import Path
 import pytest
 import xacro
 from ament_index_python.packages import get_package_share_directory
+from hive_sim_arena.true_places import Place
 from hive_sim_bringup import scorer
 from hive_sim_bringup.scorer import (
-    Place,
     feet_on_pad,
     highest_speeds,
     in_home,
