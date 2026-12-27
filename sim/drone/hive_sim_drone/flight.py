@@ -28,8 +28,9 @@ from hive_sim_drone.drone import DOWN_CAMERA_BELOW_BASE_M, HEIGHT_ON_GROUND_M, N
 
 ADDRESS = "udpin://0.0.0.0:14540"
 STEP_S = 0.05
-CENTERED_M = 0.05
+CENTERED_M = 0.05  # guess
 ON_THE_PAD_M = 0.35  # the feet stand 0.12 m from the middle, the pad ends at 0.5 m
+ON_THE_FLOOR_M = 0.1  # guess: how far the height may be off on the ground
 CLOCK_STANDS_S = 20  # real seconds without a tick of the simulator's clock
 SILENT_S = 0.5  # guess: PX4 reports its place 30 times a second. After so long without a report nobody knows the place
 
@@ -260,7 +261,7 @@ class Flight:
         await self._until(lambda: self.landed == LandedState.ON_GROUND and self.armed is False, 40, "the landing")
         x, y, z = self.place
         off = float(np.hypot(x - middle[0], y - middle[1]))
-        if off > ON_THE_PAD_M or abs(z - HEIGHT_ON_GROUND_M) > 0.1:
+        if off > ON_THE_PAD_M or abs(z - HEIGHT_ON_GROUND_M) > ON_THE_FLOOR_M:
             raise FlightError(f"stands {off:.2f} m from the middle of the pad, at height {z:.2f} m")
         print(f"LANDED {off:.3f} m from the middle of the pad by PX4's own estimate", flush=True)
         return off

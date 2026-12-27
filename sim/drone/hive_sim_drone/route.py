@@ -92,7 +92,7 @@ class StartFrame:
         self.room_place, self.ned = room_place, ned
         turn = ned_yaw + room_yaw  # heading of the room's x axis in PX4's frame, clockwise
         self.cos, self.sin = math.cos(turn), math.sin(turn)
-        self.heading = ned_yaw
+        self.heading = turn  # the drone flies with its front along the room's x axis
 
     def to_ned(self, place):
         x, y, z = (a - b for a, b in zip(place, self.room_place, strict=True))

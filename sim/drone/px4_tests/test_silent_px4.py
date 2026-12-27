@@ -74,14 +74,20 @@ def fly(flight, part, height_m=2.25, silent=lambda second: False, tick_real_s=0.
     asyncio.run(both())
 
 
-def test_hover_with_all_reports(flight, capsys):
-    fly(flight, hover_flight.hover(flight), height_m=2.28)
-    assert "at most 0.030 m from 2.25 m by PX4's own estimate" in capsys.readouterr().out
+@pytest.mark.parametrize("height_m", [2.06, 2.44])
+def test_hover_with_all_reports(flight, capsys, height_m):
+    """sim/TASK.md: 20 s within 0.2 m of 2.25 m."""
+    fly(flight, hover_flight.hover(flight), height_m=height_m)
+    said = capsys.readouterr().out
+    begin, end = (float(said.split(f"HOVER {word} ")[1].split()[0]) for word in ("BEGIN", "END"))
+    assert end - begin >= 20
+    assert "at most 0.190 m from 2.25 m by PX4's own estimate" in said
 
 
-def test_hover_too_far_off(flight):
-    with pytest.raises(FlightError, match="0.25 m off"):
-        fly(flight, hover_flight.hover(flight), height_m=2.0)
+@pytest.mark.parametrize("height_m", [2.04, 2.46])
+def test_hover_too_far_off(flight, height_m):
+    with pytest.raises(FlightError, match="0.21 m off"):
+        fly(flight, hover_flight.hover(flight), height_m=height_m)
 
 
 def test_hover_after_which_px4_was_silent_for_most_of_the_time(flight, capsys):
