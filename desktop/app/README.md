@@ -24,6 +24,7 @@ npm run play -- --help                            all options and all cases
 npm run play -- --case grip-fails                 play one of the cases that go wrong
 npm run play -- --at 1000 --speed 1               begin at second 1000, in real time
 npm run play -- --onboarding calibrating          open the Composer in the middle of a run
+npm run play -- --models vpn-off                  the Models page with the VPN off (also wrong-key, no-key, planner-fails)
 ```
 
 ## Test and build
