@@ -754,6 +754,16 @@ async def test_a_checked_model_is_logged_only_while_a_mission_is_open(bench):
     assert bench.world.rows[-1]["event"] == "model_checked" and bench.world.rows[-1]["message"] == slot
 
 
+async def test_the_engine_hands_the_test_of_the_planner_to_its_steps(bench):
+    async def check() -> str | None:
+        return None
+
+    made = Engine(bench.ctx.settings, bench.ctx.margins, bench.world.clock, build.FakeIds(), agents=bench.agents,
+                  gateways=FakeGateways(), composer=bench.composer, world=bench.world, models=FakeModels(), slots=FakeSlots(),
+                  planner_check=check)
+    assert made.ctx.planner_check is check
+
+
 # The stream of rows
 
 

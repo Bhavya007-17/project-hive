@@ -28,6 +28,8 @@ log = logging.getLogger(__name__)
 
 SLOW_S = 90.0  # start value of the margin M-slow
 QUIET_S = 180.0  # start value of the margin M-quiet
+# GLM-5.3 can wait 9 minutes in the campus queue (desktop/executive/TASK.md), then answers within the usual 3. Chosen.
+CHECKER_QUIET_S = 720.0
 BUSY_WAITS_S = (2.0, 4.0, 8.0)  # chosen; used when the service does not say how long to wait
 SHORTEST_WAIT_S = 1.0  # chosen; also when the service asks for less, so that a full service does not get a flood of repeats
 TICK_S = 0.25  # chosen; how often a running call looks at the clock
@@ -159,12 +161,13 @@ class ModelClient:
         return ModelAnswer(answer.result, answer.text, answer.data, answer.reason, record)
 
     async def _watch(self, call: _Call, talk: asyncio.Task[ModelAnswer]) -> ModelAnswer:
+        quiet_s = max(self._quiet_s, CHECKER_QUIET_S) if call.ask.job == "code_checker" else self._quiet_s
         told = False
         while not talk.done():
             age = self._clock.monotonic() - call.started
-            if age >= self._quiet_s:
+            if age >= quiet_s:
                 return ModelAnswer("quiet", reason=self._keys.clean(
-                    f"No complete answer after {self._quiet_s:.0f} s. {call.busy}"))
+                    f"No complete answer after {quiet_s:.0f} s. {call.busy}"))
             if age >= self._slow_s and not told:
                 told = True
                 if self._on_slow:
@@ -207,7 +210,9 @@ class ModelClient:
             elif with_schema and status in (400, 422) and re.search(r"response_format|schema", text):
                 self._plain_json.add(name)  # the request was turned down before any model ran
             elif status in (401, 403):
-                return ModelAnswer("refused", reason=f"The key for {slot['endpoint']} was not accepted.")
+                said_text = model_wire.error_text(said) or text
+                return ModelAnswer("refused", reason=self._keys.clean(
+                    model_wire.key_refusal(slot["endpoint"], status, said_text)))
             else:
                 return ModelAnswer("quiet" if status >= 500 else "refused", reason=words)
 

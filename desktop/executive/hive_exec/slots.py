@@ -4,6 +4,7 @@ import asyncio
 import base64
 import contextlib
 import json
+import logging
 import os
 import struct
 import zlib
@@ -11,7 +12,9 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from hive_common import pages
+import httpx
+
+from hive_common import model_services, pages
 from hive_common.model_slots import Keys, SlotReader
 from hive_common.model_types import ModelAnswer, ModelAsk
 from hive_common.models import ModelClient
@@ -19,6 +22,8 @@ from jsonschema import Draft202012Validator
 
 from .clock import Clock
 from .errors import NotFound, Refused
+
+log = logging.getLogger(__name__)
 
 ONLY_IN_ANSWERS = ("key_present", "last_check")
 TEST_VERSION = "canary@1"
@@ -61,20 +66,20 @@ class SlotStore:
             check["version_seen"] = ran[-1][:80]
         return check if passed else check | {"words": words[:300]}
 
-    def _check_free(self, mission_open: bool) -> None:
-        """Refuses a change while a mission is open, or when saving would lose the other choices in the file."""
-        if mission_open:
-            raise Refused("wrong_state", "A mission is open. Change models after it has ended.")
+    def _check_free(self, mission_runs: bool) -> None:
+        """Refuses a change while a mission runs, or when saving would lose the other choices in the file."""
+        if mission_runs:
+            raise Refused("wrong_state", "A mission runs. Change models after it has ended or while it is suspended.")
         self._reader.all()
         if self._reader.problem:
             raise Refused("check_failed", f"{self._reader.problem[:250]} Repair or remove the file first.")
 
-    async def put(self, slot: dict, mission_open: Callable[[], bool]) -> dict:
+    async def put(self, slot: dict, mission_runs: Callable[[], bool]) -> dict:
         """Tests the choice and saves it only when it passed. The job keeps the model it had otherwise.
 
-        The test can take minutes, so `mission_open` is asked again after it.
+        The test can take minutes, so `mission_runs` is asked again after it.
         """
-        self._check_free(mission_open())
+        self._check_free(mission_runs())
         slot = {name: value for name, value in slot.items() if name not in ONLY_IN_ANSWERS}
         pages.check(slot, "hive.model_slot/v1")
         if not self._keys.has(slot["endpoint"]):
@@ -82,7 +87,7 @@ class SlotStore:
         check = await self.test(slot)
         if not check["passed"]:
             raise Refused("check_failed", check["words"])
-        self._check_free(mission_open())
+        self._check_free(mission_runs())
         kept = [s for s in self._reader.all() if _owner(s) != _owner(slot)]
         self._save([*kept, slot])
         return self._checked(slot, check)
@@ -91,32 +96,42 @@ class SlotStore:
         slot = self._own(job, robot_id)
         return self._checked(slot, await self.test(slot))
 
-    def delete(self, job: str, robot_id: str | None, mission_open: bool) -> None:
-        if mission_open:
-            raise Refused("wrong_state", "A mission is open. Change models after it has ended.")
+    def delete(self, job: str, robot_id: str | None, mission_runs: bool) -> None:
+        if mission_runs:
+            raise Refused("wrong_state", "A mission runs. Change models after it has ended or while it is suspended.")
         slot = self._own(job, robot_id)
         self._save([s for s in self._reader.all() if _owner(s) != _owner(slot)])
 
-    async def canary(self) -> list[dict]:
-        """Tests every filled slot and gives the slots with their checks. The planner goes first: a mission waits for it."""
-        slots = sorted(self._reader.all(), key=lambda slot: slot["job"] != "planner")
+    async def check_keys(self, http: httpx.AsyncClient | None = None) -> None:
+        """The free check of each key at the start. A refused key fails every job of its address, without a model call."""
+        async with http or httpx.AsyncClient(trust_env=False) as client:
+            slots = self._reader.all()
+            refused = {}
+            for endpoint in dict.fromkeys([model_services.CAMPUS_URL, *(slot["endpoint"] for slot in slots)]):
+                if words := await model_services.key_problem(client, self._keys, endpoint):
+                    log.error(words)
+                    refused[endpoint] = words
+        for slot in slots:
+            if words := refused.get(slot["endpoint"]):
+                self._checked(slot, {"job": slot["job"], "model_id": slot["model_id"], "at": self._clock.now(),
+                                     "passed": False, "words": words[:300]})
 
-        async def one(slot: dict) -> dict:
-            return self._checked(slot, await self.test(slot))
-
-        return list(await asyncio.gather(*(one(slot) for slot in slots)))
+    async def check_planner(self) -> str | None:
+        """The 3 test steps of the planner's model, when a mission starts or goes on. None when it passed."""
+        slot = self._reader.slot("planner")
+        if slot and self._keys.has(slot["endpoint"]):
+            self._checked(slot, await self.test(slot))
+        return self.planner_ok()
 
     def planner_ok(self) -> str | None:
-        """None, or one sentence why no mission can start."""
+        """None, or one sentence why no mission can start. A failed check stays until a test passes."""
         slot = self._reader.slot("planner")
         if slot is None:
             return self._reader.problem or "No model is chosen for the planner."
         if not self._keys.has(slot["endpoint"]):
             return f"The desktop has no key for {slot['endpoint']}."
         check = self._checks.get(_choice(slot))
-        if check is None:
-            return "The planner's model has not been tested yet."
-        return None if check["passed"] else check["words"]
+        return None if check is None or check["passed"] else check["words"]  # untested: the test runs when a mission starts
 
     def _own(self, job: str, robot_id: str | None) -> dict:
         for slot in self._reader.all():

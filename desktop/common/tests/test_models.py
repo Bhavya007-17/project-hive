@@ -88,7 +88,7 @@ class Service:
 def make(tmp_path, *answers, slots=None, **over):
     """A client on a scripted service, with its clock."""
     path = tmp_path / "slots.json"
-    path.write_text(json.dumps(slots or [slot(job) for job in ("decide", "look", "planner", "done_judge", "veto")]), "utf-8")
+    path.write_text(json.dumps(slots or [slot(job) for job in ("decide", "look", "planner", "done_judge", "veto", "code_checker")]), "utf-8")
     service, clock = Service(*answers), Clock()
     client = ModelClient("executive", SlotReader(path), Keys({ARC: SECRET}), clock=clock,
                          http=httpx.AsyncClient(transport=httpx.MockTransport(service)), **over)
@@ -267,8 +267,9 @@ async def test_busy_for_too_long_is_quiet(tmp_path):
 
 
 @pytest.mark.parametrize("answer, result, words", [
-    (httpx.Response(401), "refused", f"The key for {ARC} was not accepted."),
-    (httpx.Response(403, text=f"key {SECRET} is off"), "refused", f"The key for {ARC} was not accepted."),
+    (httpx.Response(401), "refused", f"The key for {ARC} is wrong or switched off."),
+    (httpx.Response(403, text=f"key {SECRET} is off"), "refused", f"The key for {ARC} is wrong or switched off."),
+    (httpx.Response(403, json={"detail": "restricted to the VT Campus VPN"}), "refused", "The VT Campus VPN is off"),
     (httpx.Response(404, json={"error": {"message": f"No such model; key {SECRET}"}}), "refused", "HTTP 404: No such model; key [key]"),
     (httpx.Response(307, headers={"Location": "https://evil.example/"}), "refused", "HTTP 307: Temporary Redirect"),
     (httpx.Response(503, text="down " * 200), "quiet", "HTTP 503: down down"),
@@ -475,3 +476,21 @@ async def test_a_long_question_keeps_its_end(tmp_path):
     client, _, _ = make(tmp_path, good)
     answer = await client.ask(ask(messages=[{"role": "user", "content": "x" * 90_000 + "GOAL"}]))
     assert pages.check(answer.record)["saw"]["text"].endswith("xGOAL")
+
+
+@pytest.mark.parametrize("job, age_s, result", [
+    ("code_checker", 600.0, "answered"), ("code_checker", 721.0, "quiet"), ("planner", 181.0, "quiet"),
+])
+async def test_only_the_code_checker_may_wait_in_the_campus_queue(tmp_path, job, age_s, result):
+    waited = asyncio.Event()
+
+    async def queued():
+        await waited.wait()
+
+    client, _, clock = make(tmp_path, lambda: httpx.Response(200, stream=Pieces(queued, chunk('{"tool": "a"}', "stop"))))
+    waiting = asyncio.create_task(client.ask(ask(job)))
+    await asyncio.sleep(0.01)
+    clock.t = age_s
+    await asyncio.sleep(0.01)
+    waited.set()
+    assert (await waiting).result == result

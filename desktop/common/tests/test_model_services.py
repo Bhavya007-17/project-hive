@@ -1,0 +1,87 @@
+"""The two addresses, the free key check and what a refused key means."""
+
+import httpx
+import pytest
+
+from hive_common import model_services, model_wire
+from hive_common.model_slots import Keys
+
+ARC, SECRET = model_services.CAMPUS_URL, "test-key-91ab"
+VPN_WORDS = "API access is restricted to the VT Campus VPN. Please connect to the VPN and retry."
+
+
+@pytest.mark.parametrize("status, text, sentence", [
+    (403, VPN_WORDS, "The VT Campus VPN is off"),
+    (401, "Your session has expired", "is wrong or switched off"),
+    (403, "Use of API keys is not enabled for this account.", "is wrong or switched off"),
+    (401, VPN_WORDS, "is wrong or switched off"),  # only a 403 means the VPN
+])
+def test_what_a_refused_key_means(status, text, sentence):
+    said = model_wire.key_refusal(ARC, status, text)
+    assert sentence in said and text in said
+
+
+def check(handler, keys=None):
+    http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    return model_services.key_problem(http, keys or Keys({ARC: SECRET}), ARC)
+
+
+async def test_the_check_asks_the_model_list_with_the_key():
+    asked = []
+
+    def handler(request):
+        asked.append((request.method, str(request.url), request.headers["authorization"]))
+        return httpx.Response(200, json={"data": []})
+
+    assert await check(handler) is None
+    assert asked == [("GET", f"{ARC}/models", f"Bearer {SECRET}")]
+
+
+async def test_a_refused_key_is_said_without_the_key():
+    said = await check(lambda request: httpx.Response(403, json={"detail": f"{VPN_WORDS} {SECRET}"}))
+    assert said.startswith("The VT Campus VPN is off") and SECRET not in said and len(said) <= 300
+
+
+@pytest.mark.parametrize("answer", [httpx.Response(503, text="closed"), httpx.Response(404), httpx.ConnectError("no route")])
+async def test_an_answer_that_says_nothing_about_the_key_is_only_logged(answer, caplog):
+    def handler(request):
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    assert await check(handler) is None
+    assert "was not checked" in caplog.text
+
+
+async def test_no_key_no_call():
+    def handler(request):
+        raise AssertionError("nothing is sent without a key")
+
+    assert await check(handler, Keys()) is None
+
+
+def test_the_hokieai_address_comes_from_the_settings_file(tmp_path):
+    assert model_services.hokieai_url(tmp_path) == ""
+    file = tmp_path / ".config" / "hive" / "hokieai.json"
+    file.parent.mkdir(parents=True)
+    file.write_text('{"endpoint": "https://h.example/v1"}', "utf-8")
+    assert model_services.hokieai_url(tmp_path) == "https://h.example/v1"
+
+
+@pytest.mark.parametrize("content", [
+    "not json", "[]", '{"endpoint": 5}', '{"endpoint": "ftp://h"}', '{"endpoint": "http://h.example/v1"}',
+    '{"endpoint": "https://a b"}', "{}",
+])
+def test_a_settings_file_that_cannot_be_used_is_refused(tmp_path, content):
+    file = tmp_path / ".config" / "hive" / "hokieai.json"
+    file.parent.mkdir(parents=True)
+    file.write_text(content, "utf-8")
+    with pytest.raises(ValueError, match="hokieai.json"):
+        model_services.hokieai_url(tmp_path)
+
+
+def test_a_service_on_this_computer_may_be_plain_http(tmp_path):
+    file = tmp_path / ".config" / "hive" / "hokieai.json"
+    file.parent.mkdir(parents=True)
+    file.write_text('{"endpoint": "http://127.0.0.1:8791/v1"}', "utf-8")
+    assert model_services.hokieai_url(tmp_path) == "http://127.0.0.1:8791/v1"

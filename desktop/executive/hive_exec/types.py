@@ -200,6 +200,7 @@ class Memory:
     executive_epoch: str = ""
     planner_gen: int = 0
     planner_busy: bool = False
+    planner_test_due: bool = False  # the mission started or goes on: the planner gets the test steps before its next question
     planning_for: str | None = None  # task whose failure the running planning job repairs; None: a normal plan
     draft: dict | None = None  # newest accepted plan_draft, for the preview comparison
     findings: list[str] = field(default_factory=list)  # what the last failed plan check said
@@ -282,7 +283,7 @@ class PlanFrame:
 
 @dataclass(frozen=True)
 class PlannerResult:
-    kind: str  # draft | quiet | findings | too_big
+    kind: str  # draft | quiet | findings | too_big | check_failed
     draft: dict | None = None
     plan: dict | None = None
     findings: tuple[str, ...] = ()

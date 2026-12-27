@@ -39,9 +39,10 @@ All in `hive_exec/`.
 | `HIVE_MARGINS` | The signed margins file | `/var/hive/margins.json` |
 | `HIVE_SLOTS` | The file of model slots | `/var/hive/model-slots.json` |
 | `HIVE_EXEC_PORT` | Port on 127.0.0.1 | `8788` |
-| `HIVE_HOKIEAI_URL` | Address of the HokieAI service | none |
 | `HIVE_CONTRACTS` | The contracts folder | `contracts/` of the repository |
 | `CREDENTIALS_DIRECTORY` | Set by systemd; holds the key files | none |
+
+The HokieAI address stands in `~/.config/hive/hokieai.json` as `{"endpoint": "https://..."}`, never in the repository. At the start the Executive asks each service for its model list, which costs nothing: a 403 that names the VT Campus VPN means the VPN is off, any other 401 or 403 that the key is wrong or switched off.
 
 The service refuses to start (exit code 78) without the contracts folder, a valid margins file with every margin of `hive_exec/margins.py`, a missions folder it can write, and the ROS 2 libraries `rclpy`, `hive_interfaces` and `rosbag2_interfaces`, which it loads to see that they work. It also refuses when another Executive already works in the same missions folder. When its port is taken, it ends with exit code 1, and systemd tries again.
 

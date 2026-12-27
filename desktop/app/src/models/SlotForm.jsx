@@ -6,7 +6,7 @@ import { useAction } from "../api/useAction.js";
 import { label } from "../api/words.js";
 import { ActionError } from "../ui/ActionError.jsx";
 import { Button } from "../ui/Button.jsx";
-import { formFrom, formProblem, mayRunOnDesktop, placesFor, slotBody } from "./modelsModel.js";
+import { candidatesFor, formFrom, formProblem, mayRunOnDesktop, placesFor, slotBody, withCandidate } from "./modelsModel.js";
 
 function Field({ name, hint, children }) {
   const id = useId();
@@ -58,6 +58,16 @@ export function SlotForm({ job, slot, robotId, onSaved, onClose }) {
       noValidate
       onSubmit={save}
     >
+      {candidatesFor(job).length > 0 && (
+        <div aria-label="Candidates" className="flex flex-wrap items-center gap-2" role="group">
+          <span className="text-[13px] text-muted">Fill in a candidate:</span>
+          {candidatesFor(job).map((candidate) => (
+            <Button disabled={busy} key={candidate.model} onClick={() => setForm((old) => withCandidate(old, candidate))}>
+              {candidate.model}
+            </Button>
+          ))}
+        </div>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field hint="Exactly as the service lists it." name="Model">
           {(aria) => <input {...aria} {...PLAIN} {...text("model_id", 120, { className: "field font-mono" })} />}

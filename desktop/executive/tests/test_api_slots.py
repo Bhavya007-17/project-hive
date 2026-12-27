@@ -82,7 +82,7 @@ async def test_put_hands_over_the_page_and_whether_a_mission_is_open(http, slots
     page = build.slot("decide")
     answer = await http.put(f"{SLOTS}/decide", json=page)
     assert (answer.status_code, answer.json()) == (200, slots.shown)
-    for state, is_open in (("executing", True), ("suspended", True), ("ending", True), ("ended", False)):
+    for state, is_open in (("executing", True), ("ending", True), ("ended", False)):
         engine.ctx.state.state = state
         await http.put(f"{SLOTS}/decide", json=page)
         assert slots.calls[-1] == ("put", page, is_open)
@@ -127,6 +127,14 @@ async def test_delete(http, slots):
     assert (await http.delete(f"{SLOTS}/look")).status_code == 404
     slots.refusal = Refused("wrong_state", "A mission is open.")
     assert (await http.delete(f"{SLOTS}/look")).status_code == 409
+
+
+async def test_a_suspended_mission_does_not_run_so_models_can_change(http, slots, engine):
+    engine.ctx.state.state = "suspended"
+    page = build.slot("decide")
+    assert (await http.put(f"{SLOTS}/decide", json=page)).status_code == 200
+    assert (await http.delete(f"{SLOTS}/decide")).status_code == 204
+    assert slots.calls == [("put", page, False), ("delete", "decide", None, False)]
 
 
 async def test_the_test_button(http, slots):

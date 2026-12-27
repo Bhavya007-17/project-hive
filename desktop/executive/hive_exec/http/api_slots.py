@@ -20,8 +20,9 @@ RobotId = Annotated[str | None, Query(pattern=ROBOT_ID)]
 def router(engine: "Engine", slots: "SlotStore") -> APIRouter:
     routes = APIRouter(prefix="/api/exec/llm/slots")
 
-    def mission_open() -> bool:
-        return engine.ctx.state.state not in (None, "ended")
+    def mission_runs() -> bool:
+        """A suspended mission does not run. Before a robot gets a goal again, dispatch compares the models with the plan."""
+        return engine.ctx.state.state not in (None, "ended", "suspended")
 
     @routes.get("")
     async def all_slots() -> Response:
@@ -33,11 +34,11 @@ def router(engine: "Engine", slots: "SlotStore") -> APIRouter:
         page = await read_page(request, "hive.model_slot/v1")
         if page["job"] != job:
             raise BadBody(["$.job: it differs from the one in the address"])
-        return JSONResponse(await slots.put(page, mission_open))
+        return JSONResponse(await slots.put(page, mission_runs))
 
     @routes.delete("/{job}")
     async def delete(job: str, robot_id: RobotId = None) -> Response:
-        slots.delete(_known(job), robot_id, mission_open())
+        slots.delete(_known(job), robot_id, mission_runs())
         return Response(status_code=204)
 
     @routes.post("/{job}/test")
