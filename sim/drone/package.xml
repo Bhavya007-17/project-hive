@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>hive_sim_drone</name>
+  <version>0.1.0</version>
+  <description>The drone in Gazebo Harmonic with the real PX4 code, and the practice flights of Project Hive.</description>
+  <maintainer email="noreply@github.com">CRO Labs</maintainer>
+  <license>Apache-2.0</license>
+
+  <exec_depend>depth_image_proc</exec_depend>
+  <exec_depend>drone_description</exec_depend>
+  <exec_depend>hive_sim_arena</exec_depend>
+  <exec_depend>image_transport_plugins</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-opencv</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>ros_gz_bridge</exec_depend>
+  <exec_depend>ros_gz_image</exec_depend>
+  <exec_depend>ros_gz_sim</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+
+  <test_depend>python3-pytest</test_depend>
+  <test_depend>tf2_msgs</test_depend>
+  <test_depend>xacro</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>
