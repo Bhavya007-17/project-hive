@@ -11,5 +11,6 @@
 
 - `config/controllers.yaml`: wheels, arm and gripper. `max_deceleration_reverse` must stay: without it the wheels stood still only 1.09 s after the last command when driving backward.
 - `config/twist_mux.yaml`: the one input `autonomous/cmd_vel`.
+- `config/bridge.yaml` and `scripts/gray_picture`, simulation only: Gazebo's sensors on the topics of the real drivers. The gray picture is made from a color one, because Gazebo's own gray format takes only the red channel.
 
 Not run yet: `sim:=false`. The three motor drivers and the sensor drivers belong to other tasks.

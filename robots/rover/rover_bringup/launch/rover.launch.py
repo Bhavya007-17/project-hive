@@ -61,7 +61,8 @@ def start(context):
         place = [part for axis, key in (("-x", "x"), ("-y", "y"), ("-Y", "yaw")) for part in (axis, value(key))]
         programs += [
             node("ros_gz_sim", "create", arguments=["-topic", f"/{NAME}/robot_description", "-name", NAME, *place]),
-            node("ros_gz_bridge", "parameter_bridge", name="bridge", arguments=["/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock"]),
+            node("ros_gz_bridge", "parameter_bridge", name="bridge", parameters=[{"config_file": str(config / "bridge.yaml")}]),
+            node("rover_bringup", "gray_picture"),
         ]
     else:
         programs.append(node("controller_manager", "ros2_control_node", parameters=[controllers]))
