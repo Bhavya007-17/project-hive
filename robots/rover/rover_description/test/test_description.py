@@ -112,6 +112,15 @@ def test_wheels(robot):
     assert places["fl"][1] == pytest.approx(-places["fr"][1])
 
 
+def test_only_simulated_wheels_are_a_little_off():
+    """Left and right differ by one percent, so the wheel odometry drifts like a real one."""
+    for sim, share in (("false", 0.0), ("true", 0.005)):
+        links = {link.name: link for link in URDF.from_xml_string(expand(sim).encode()).links}
+        for name in ("fl", "fr", "rl", "rr"):
+            side = 1 if name[1] == "l" else -1
+            assert links[f"{name}_wheel"].collision.geometry.radius == pytest.approx(0.0508 * (1 + side * share)), (sim, name)
+
+
 def test_mass_without_the_arm(robot):
     names = {"body", "unilidar_lidar", "fl_wheel", "fr_wheel", "rl_wheel", "rr_wheel"}
     assert sum(link.inertial.mass for link in robot.links if link.name in names) == pytest.approx(10.3)

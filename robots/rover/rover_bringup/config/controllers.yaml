@@ -17,6 +17,7 @@
     update_rate: 50
     sensor_name: imu
     frame_id: rover_01/imu_link
+    static_covariance_angular_velocity: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0e-3]  # start value from the ROSbot
 
 /rover_01/diff_drive_controller:
   ros__parameters:
@@ -27,12 +28,16 @@
     wheel_separation_multiplier: 1.34  # start value from the ROSbot, measured later
     odom_frame_id: rover_01/odom
     base_frame_id: rover_01/base_link
+    tf_frame_prefix_enable: false  # else it says rover_01/rover_01/odom, and the position filter ignores the wheels without a word
     enable_odom_tf: false  # the position filter sends it
+    twist_covariance_diagonal: [3.3e-5, 3.3e-5, 0.0, 0.0, 0.0, 2.8e-3]  # start values from the ROSbot, measured there
+    # speed as the wheels report it, like the ROSbot. From positions, a busy processor makes 0.3 m/s look like 0.5
+    position_feedback: false
     publish_rate: 50.0
     cmd_vel_timeout: 0.5
-    linear:
+    linear:  # backward only at creep speed: behind the rover the LiDAR sees nothing near the floor
       # without the last value the wheels brake at only 0.5 m/s2 when driving backward, whatever the parameter's text says
-      x: {max_velocity: 0.3, min_velocity: -0.3, max_acceleration: 0.5, max_deceleration: -1.0, max_deceleration_reverse: 1.0}
+      x: {max_velocity: 0.3, min_velocity: -0.1, max_acceleration: 0.5, max_deceleration: -1.0, max_deceleration_reverse: 1.0}
     angular:  # both accelerations are guesses
       z: {max_velocity: 0.75, min_velocity: -0.75, max_acceleration: 1.5, max_deceleration: -1.5}
 

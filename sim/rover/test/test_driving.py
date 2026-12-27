@@ -8,6 +8,7 @@ from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Imu
 
 DOMAIN = 88
+START = (-3.0, -3.0)  # free on all sides
 STANDS_STILL_RADPS = 0.02  # 1 mm/s at the edge of a wheel
 BRAKES_BELOW = 0.95  # share of the speed before
 BRAKING_STARTS_S = (0.4, 0.6)  # after the last command, sim/TASK.md: 0.5, at most 0.6
@@ -61,7 +62,7 @@ def drive_and_stop(rover, forward_mps, turn_radps):
 
 
 @pytest.mark.parametrize(
-    "forward_mps, turn_radps, limit_s", [(0.3, 0, 1.0), (-0.3, 0, 1.0), (0, 0.75, 1.3), (0, -0.75, 1.3)]
+    "forward_mps, turn_radps, limit_s", [(0.3, 0, 1.0), (-0.1, 0, 1.0), (0, 0.75, 1.3), (0, -0.75, 1.3)]
 )
 def test_drives_as_told_and_stops_after_the_last_command(rover, forward_mps, turn_radps, limit_s):
     speeds, brakes_after_s, stopped_after_s, slip = drive_and_stop(rover, forward_mps, turn_radps)

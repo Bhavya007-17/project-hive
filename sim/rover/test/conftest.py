@@ -1,5 +1,5 @@
 """One rover on its bench for all tests of a file. ROS domains of these tests: 88 to 94.
-A test file names its DOMAIN, and the class of its rover in NODE when Rover is not enough."""
+A test file names its DOMAIN, the class of its rover in NODE when Rover is not enough, and its START when it drives."""
 
 import time
 
@@ -32,7 +32,9 @@ def rover(request, tmp_path_factory, monkeypatch_module):
     with Simulation(domain, tmp_path_factory.mktemp("bench")) as simulation:
         for name in ("ROS_DOMAIN_ID", "GZ_PARTITION"):
             monkeypatch_module.setenv(name, simulation.env[name])
-        simulation.start("ros2", "launch", "hive_sim_rover", "bench.launch.py", f"domain:={domain}", "gui:=false")
+        x_m, y_m = getattr(request.module, "START", (0.0, 0.0))
+        place = f"x:={x_m}", f"y:={y_m}"
+        simulation.start("ros2", "launch", "hive_sim_rover", "bench.launch.py", f"domain:={domain}", "gui:=false", *place)
         rclpy.init()
         node = getattr(request.module, "NODE", Rover)("rover_test")
         try:

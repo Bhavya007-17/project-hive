@@ -14,6 +14,7 @@ from launch_ros.actions import Node
 
 def start(context):
     domain = LaunchConfiguration("domain").perform(context)
+    place = {axis: LaunchConfiguration(axis).perform(context) for axis in ("x", "y")}
     window = {"true": [], "false": ["-s", "--headless-rendering"]}[LaunchConfiguration("gui").perform(context).lower()]
     world = Path(tempfile.mkdtemp(prefix="rover_bench_")) / "rover_bench.sdf"
     world.write_text(bench_sdf())
@@ -35,7 +36,7 @@ def start(context):
             arguments=["/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock"],
             additional_env={"ROS_DOMAIN_ID": domain},
         ),
-        include("rover.launch.py", x="0.0", y="0.0", yaw="0.0"),
+        include("rover.launch.py", yaw="0.0", **place),
         include("arm_planner.launch.py"),
     ]
 
@@ -44,6 +45,8 @@ def generate_launch_description():
     return LaunchDescription(
         [
             DeclareLaunchArgument("domain", default_value="11", description="ROS domain of all programs"),
+            DeclareLaunchArgument("x", default_value="0.0", description="start place, meters. 0: in reach of box and block"),
+            DeclareLaunchArgument("y", default_value="0.0", description="start place, meters"),
             DeclareLaunchArgument("gui", default_value="true", description="true: with a window"),
             OpaqueFunction(function=start),
         ]

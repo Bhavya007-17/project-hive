@@ -21,7 +21,7 @@ def start(context):
 
     sim = {"true": True, "false": False}[value("sim").lower()]
     config = Path(get_package_share_directory("rover_bringup")) / "config"
-    controllers = str(config / "controllers.yaml")
+    controllers, driving = str(config / "controllers.yaml"), str(config / "driving.yaml")
     model = Path(get_package_share_directory("rover_description")) / "urdf" / "rover.urdf.xacro"
     urdf = xacro.process_file(
         str(model), mappings={"sim": str(sim).lower(), "namespace": NAME, "controllers_file": controllers}
@@ -47,9 +47,20 @@ def start(context):
         node(
             "twist_mux",
             "twist_mux",
-            parameters=[str(config / "twist_mux.yaml")],
-            remappings=[("cmd_vel_out", "diff_drive_controller/cmd_vel")],
+            name="twist_mux",
+            parameters=[driving],
+            remappings=[("cmd_vel_out", "cmd_vel_mux")],
         ),
+        node(
+            "pcl_ros",
+            "filter_crop_box_node",
+            name="cloud_filter",
+            parameters=[driving],
+            remappings=[*TF, ("input", "unilidar/cloud"), ("output", "unilidar/cloud_filtered")],
+        ),
+        node("nav2_collision_monitor", "collision_monitor", name="collision_monitor", parameters=[driving], remappings=TF),
+        node("nav2_lifecycle_manager", "lifecycle_manager", name="collision_monitor_starter", parameters=[driving]),
+        node("robot_localization", "ekf_node", name="position_filter", parameters=[driving], remappings=TF),
         node(
             "controller_manager",
             "spawner",
