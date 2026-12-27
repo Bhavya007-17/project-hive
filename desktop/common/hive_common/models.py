@@ -64,7 +64,9 @@ class _Gates:
     @asynccontextmanager
     async def share(self, slot: dict, job: str) -> AsyncIterator[None]:
         """Waits for the model first and for the total last, so a busy model holds up no other."""
-        key = (slot["endpoint"].removesuffix("/"), slot["model_id"])
+        # The campus service has the thinking level in the model's name, and nothing says that the levels have limits of
+        # their own. So they share the share of their model.
+        key = (slot["endpoint"].removesuffix("/"), slot["model_id"].partition("-thinking-")[0])
         model = self._models.setdefault(key, asyncio.Semaphore(self._shares.per_model))
         async with self._veto if job == "veto" else nullcontext(), model, self._total:
             yield
