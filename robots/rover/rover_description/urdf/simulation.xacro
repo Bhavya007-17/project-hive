@@ -18,12 +18,20 @@
     </plugin>
   </gazebo>
 
-  <xacro:macro name="grip" params="link mu">
-    <gazebo reference="${link}"><mu1>${mu}</mu1><mu2>${mu}</mu2></gazebo>
+  <!-- A held box counts as a part of the rover, and Gazebo then only lets the jaws touch it with self_collide.
+       Every moving part has its own bit, so these parts never touch each other, but they touch the base and the world.
+       Only bits 0 to 7 work: a box without a mask of its own has just these. The wheels share one, they are far apart. -->
+  <gazebo><self_collide>true</self_collide></gazebo>
+  <xacro:macro name="touch" params="link bit mu:=1.0">
+    <gazebo reference="${link}"><mu1>${mu}</mu1><mu2>${mu}</mu2>
+      <collision><surface><contact><collide_bitmask>${2**bit}</collide_bitmask></contact></surface></collision>
+    </gazebo>
   </xacro:macro>
-  <xacro:grip link="fl_wheel" mu="${tire_grip}"/><xacro:grip link="fr_wheel" mu="${tire_grip}"/>
-  <xacro:grip link="rl_wheel" mu="${tire_grip}"/><xacro:grip link="rr_wheel" mu="${tire_grip}"/>
-  <xacro:grip link="left_jaw" mu="${jaw_grip}"/><xacro:grip link="right_jaw" mu="${jaw_grip}"/>
+  <xacro:touch link="fl_wheel" bit="0" mu="${tire_grip}"/><xacro:touch link="fr_wheel" bit="0" mu="${tire_grip}"/>
+  <xacro:touch link="rl_wheel" bit="0" mu="${tire_grip}"/><xacro:touch link="rr_wheel" bit="0" mu="${tire_grip}"/>
+  <xacro:touch link="turret" bit="1"/><xacro:touch link="upper_arm" bit="2"/><xacro:touch link="forearm" bit="3"/>
+  <xacro:touch link="wrist_flange" bit="4"/><xacro:touch link="gripper_body" bit="5"/>
+  <xacro:touch link="left_jaw" bit="6" mu="${jaw_grip}"/><xacro:touch link="right_jaw" bit="7" mu="${jaw_grip}"/>
 
   <xacro:macro name="motion_sensor" params="link topic rate">
     <gazebo reference="${link}">

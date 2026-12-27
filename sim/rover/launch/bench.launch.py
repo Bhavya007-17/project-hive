@@ -4,7 +4,7 @@ import tempfile
 from pathlib import Path
 
 from ament_index_python.packages import get_package_prefix, get_package_share_directory
-from hive_sim_rover.bench import bench_sdf
+from hive_sim_rover.bench import NAME, bench_sdf
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription, OpaqueFunction, Shutdown
 from launch.launch_description_sources import PythonLaunchDescriptionSource
@@ -43,6 +43,13 @@ def start(context):
         ),
         include("rover.launch.py", yaw="0.0", **place),
         include("arm_planner.launch.py"),
+        Node(
+            package="hive_sim_rover",
+            executable="grip_helper",
+            parameters=[{"world": NAME, "use_sim_time": True}],
+            additional_env={"ROS_DOMAIN_ID": domain},
+            output="screen",
+        ),
     ]
 
 

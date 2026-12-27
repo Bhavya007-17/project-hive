@@ -1,0 +1,94 @@
+"""Five boxes at random places in reach have to end on the deck. The judge is Gazebo's true place of the box."""
+
+import math
+import random
+import subprocess
+
+import pytest
+from hive_sim_arena.true_places import TruePlaces
+from hive_sim_rover.bench import DECK, DECK_HEIGHT_M, NAME
+from hive_sim_rover.picker import BOX_M, Box, Deck, Picker
+
+DOMAIN = 90
+NODE = Picker
+ARM_AXIS_Y_M = 0.1125
+
+
+def random_places(count, seed=1):
+    """In reach of the arm, ahead of the rover, beside the deck block and turned any way."""
+    dice = random.Random(seed)
+    places = []
+    for _ in range(count):
+        reach, angle = dice.uniform(0.35, 0.41), math.radians(dice.uniform(-25, 10))
+        yaw = math.radians(dice.uniform(-45, 45))
+        places.append(Box(reach * math.cos(angle), ARM_AXIS_Y_M + reach * math.sin(angle), yaw))
+    return places
+
+
+def set_box(box):
+    half = box.yaw_rad / 2
+    request = (
+        f'name: "red_box", position: {{x: {box.x_m}, y: {box.y_m}, z: {BOX_M / 2}}}, '
+        f"orientation: {{z: {math.sin(half)}, w: {math.cos(half)}}}"
+    )
+    done = subprocess.run(
+        ["gz", "service", "-s", f"/world/{NAME}/set_pose", "--reqtype", "gz.msgs.Pose", "--reptype", "gz.msgs.Boolean"]
+        + ["--timeout", "5000", "--req", request],
+        capture_output=True,
+        text=True,
+    )
+    assert "true" in done.stdout, done.stdout + done.stderr
+
+
+@pytest.fixture(scope="module")
+def truth(rover):
+    rover.wait_until_ready()
+    with TruePlaces(NAME) as places:
+        assert rover.wait(lambda: places.of("red_box"), 20)
+        yield places
+
+
+def pause(rover, time_s):
+    end_s = rover.now_s() + time_s
+    rover.wait(lambda: rover.now_s() > end_s, time_s + 5)
+
+
+@pytest.mark.parametrize("box", random_places(5), ids=lambda b: f"x{b.x_m:.3f}_y{b.y_m:.3f}_yaw{math.degrees(b.yaw_rad):.0f}")
+def test_box_ends_on_the_deck(rover, truth, box):
+    set_box(box)
+    pause(rover, 0.5)
+    began_s = rover.now_s()
+    rover.pick(box)
+    pause(rover, 0.2)
+    assert truth.of("red_box").z_m == pytest.approx(BOX_M / 2 + 0.138, abs=0.01)
+    rover.place(Deck(*DECK))
+    took_s = rover.now_s() - began_s
+    pause(rover, 1.0)
+    on_deck, stands = truth.of("red_box"), truth.of("rover_01")
+    want_x, want_y = Deck(*DECK).box_place()
+    off_x, off_y = on_deck.x_m - want_x, on_deck.y_m - want_y
+    print(f"rover stands at {1000 * stands.x_m:+.1f} {1000 * stands.y_m:+.1f} mm, yaw {stands.yaw_rad:+.4f} rad")
+    print(f"box on the deck {1000 * off_x:+.1f} {1000 * off_y:+.1f} mm off, height {on_deck.z_m:.4f} m, tilt {on_deck.tilt_rad:.4f}, {took_s:.0f} s")
+    assert on_deck.z_m == pytest.approx(DECK_HEIGHT_M + BOX_M / 2, abs=0.002)
+    assert on_deck.tilt_rad < 0.01
+    assert math.hypot(off_x, off_y) < 0.010
+
+
+def test_says_so_when_there_is_no_box(rover, truth):
+    set_box(Box(1.5, -1.0))
+    pause(rover, 0.5)
+    before = truth.of("red_box")
+    with pytest.raises(RuntimeError, match="no box between the jaws"):
+        rover.pick(Box(0.38, ARM_AXIS_Y_M))
+    pause(rover, 0.5)
+    assert truth.of("red_box") == pytest.approx(before, abs=0.001)  # nobody pulled it in
+    rover.open_jaws()
+
+
+def test_refuses_to_move_into_the_deck(rover, truth):
+    rover.show_deck(Deck(*DECK))
+    x, y = Deck(*DECK).box_place()
+    before = dict(rover.position)
+    with pytest.raises(RuntimeError, match="MoveIt error"):
+        rover.move_arm(rover.geometry.joints_over(x, y, 0.30, DECK[3]))
+    assert all(abs(rover.position[j] - before[j]) < 0.001 for j in ("joint_1", "joint_2", "joint_3", "joint_4"))
