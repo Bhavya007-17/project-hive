@@ -38,6 +38,18 @@ Off campus, turn on the VT Campus VPN first. `$CREDENTIALS_DIRECTORY` holds the 
 | `hive_models.score_photos PHOTOS --out photos.json` | d3-mini, one call for each labeled photo |
 | `hive_models.read_robot --betterleaks PROGRAM --place FOLDER` | Reads the AgileX Bunker code twice and compares the facts |
 
+## What the clean copy cannot find
+
+`clean_copy.py` hides what Betterleaks finds, every value beside a word such as password, pass, key or login, and the usual forms of a login. It hides too much rather than too little. A password stays readable when nothing around it says that it is one:
+
+- a list or a call with neither a known name nor a word for a password, such as `{"lab", "x"}` or `Network("lab", "x")`
+- words for a password in other languages than English, German (`Passwort`) and Chinese
+- the text of a Wi-Fi QR code (`WIFI:S:lab;T:WPA;P:x;;`), a PIN, and what somebody types into `telnet`
+- an HTML table with the word in its top line and the value in a later row
+- a value that is hidden in one file and stands without a hint in another one, when it is shorter than 8 characters, has no digit, or looks like the name of a robot (`rover-01`), a file or a topic
+
+Nothing warns about such a password. Files that are not plain text, UTF-16 too, and links are left out of the copy.
+
 ## Vision models, for after the demo
 
 - **OmDet-Turbo and SAM 2.1-small:** what each can and cannot say stands in its card. Neither may say a color, that nothing is there, or that a step worked. The hash in a card is the one of `model.safetensors`; other weights need new measurements.

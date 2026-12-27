@@ -46,6 +46,129 @@ def test_the_value_of_a_secret_field_is_hidden_and_no_line_moves(text):
     assert re.search("password|psk|token|secret|api_key", clean, re.IGNORECASE)  # that the field exists may be known
 
 
+V = "Rover7box"  # made up
+
+
+@pytest.mark.parametrize("text", [
+    # C and C++
+    f'const char password[] = "{V}";',
+    f'char password[32] = "{V}";',
+    f'if ("{V}" == password) {{',
+    f'char passwords[2][32] = {{"abc", "{V}"}};',
+    f'#define WIFI_PASS "{V}"',
+    f"#define SECRET_PASS {V}",
+    f'#  define WIFI_PW "{V}"',
+    f'String wifiPass = String("{V}");',
+    f'var password = new String("{V}");',
+    f'strcpy(password, "{V}");',
+    f'strcpy(\n    password,\n    "{V}");',
+    f'const char* password = "abc"\n    "{V}";',
+    f'WiFi.begin("net", "{V}");',
+    f'WiFi.begin(\n    "net",\n    "{V}");',
+    f'WiFi.softAP(name, F("{V}"), 1);',
+    f'wifiMulti.addAP("net", "{V}");',
+    f'client.connect("rover", "robot", "{V}")',
+    # Python
+    f'client.username_pw_set("robot", "{V}")',
+    f'client.username_pw_set(user, "{V}")',
+    f'requests.get(url, auth=("robot", "{V}"))',
+    f'requests.get(url, auth=HTTPBasicAuth("robot", "{V}"))',
+    f'PASSWORDS = ["{V}"]',
+    f'PASSWORDS = ["abc",\n             "{V}"]\nspeed = 3',
+    f'PASSWORDS = {{"lab": "{V}"}}',
+    f'password = "abc" + "{V}"',
+    f'password = "abc" if lab else "{V}"',
+    f'password = os.getenv("WIFI_PASS", "{V}")',
+    f'password = os.getenv(\n    "WIFI",\n    "{V}")',
+    f'password = os.environ.get("WIFI_PASS") or "{V}"',
+    f'WIFI_PASSWORD_LAB = "{V}"',
+    f'passwordLab = "{V}"',
+    f'subprocess.run(["sudo", "-S", "ls"], input="{V}\\n")',
+    f'child.sendline("{V}")',
+    f'stdin.write("{V}\\n")',
+    # settings
+    f"wifi:\n  ssid: net\n  pass: {V}",
+    f"password2: {V}",
+    f"export ROBOT_PW={V}",
+    f"ENV WIFI_PASS {V}",
+    f'set(WIFI_PASS "{V}")',
+    f"machine 10.0.0.5 login robot password {V}",
+    f"wpa-psk {V}",
+    f"user,password\nrobot,{V}\nother,{V}",
+    f'key: "{V}"  # the wifi password',
+    f"# the password of the lab\nkey: {V}",
+    f"- value: {V}\n  name: password",
+    f'{{"value": "{V}", "name": "password"}}',
+    f"wifi_key: {V}",
+    # addresses
+    f"rtsp://admin:{V}@192.168.1.64/stream",
+    f'url = "mqtt://:{V}@broker"',
+    f"git clone https://{V}@example.com/robot.git",
+    "http://admin:Rover7/a@b@10.0.0.5/api",
+    f"rsync robot:{V}@10.0.0.5",
+    # commands
+    f"nmcli dev wifi connect net password {V}",
+    f"nmcli dev wifi connect net password '{V}' ifname wlan0",
+    f"nmcli dev wifi connect net \\\n  password \\\n  {V}",
+    f"nmcli connection modify net wifi-sec.psk {V}",
+    f"sshpass -p {V} ssh robot@10.0.0.5",
+    f"sshpass -p{V} ssh robot@10.0.0.5",
+    f'echo "{V}" | sudo -S ip link set can0 up',
+    f"echo {V} \\\n  | sudo -S ip link set can0 up",
+    f"echo {V} |\n  sudo --stdin ip link set can0 up",
+    f'sudo -S ls <<< "{V}"',
+    f"echo 'robot:{V}' | sudo chpasswd",
+    f"mosquitto_pub -u robot -P {V} -t a -m b",
+    " ".join(["curl", "-u", f"robot:{V}", "http://10.0.0.5/api"]),  # in parts, or Betterleaks reports this file
+    f"wpa_passphrase net {V}",
+    f'expect "assword:"\nsend "{V}\\r"',
+    # words for people
+    f"The password is {V}.",
+    f"Log in with {V} as the password",
+    f"Wi-Fi key: {V}",
+    f"The API key is {V}",
+    f"The password of the net on the robot is\n`{V}`.",
+    f"password `{V}`",
+    f"**Password:** {V}",
+    f"Password:\n\n```\n{V}\n```",
+    f"Login: robot / {V}",
+    f"user/password: robot/{V}",
+    f"WiFi 密码：{V}".encode().decode("latin-1"),  # the texts are read with one character per byte
+    f"| robot | password |\n|---|---|\n| rover | {V} |\n| mule | {V} |",
+    f"robot | password\n:--- | ---:\nrover | {V}",
+    f"+---+---+\n| a | password |\n+===+===+\n| b | {V} |\n+---+---+\n| c | {V} |",
+    f"| password | {V} |",
+    f"<tr><td>Password</td><td>{V}</td></tr>",
+    f"<td>Password</td>\n<td>{V}</td>",
+])
+def test_the_usual_ways_to_write_a_password_are_hidden(text):
+    clean = cleaned(text)
+    assert "Rover7" not in clean and HIDDEN in clean
+    assert clean.count("\n") == text.count("\n")
+
+
+@pytest.mark.parametrize("text", [
+    "compass: 3\nbypass = 4\nlow_pass_hz: 30.0\nhigh-pass: 2",
+    "passenger_seats: 2\npassed = 3\nauthor: 4",
+    "if ready:\n    pass\nspeed = 3",
+    "Serial.begin(115200, SERIAL_8N1);",
+    'pub = node.advertise("odom", 50)  # see http://wiki.ros.org/odom',
+    "robot | speed\n--- | ---\nrover | 0.6",
+    "sudo ip link set can0 up type can bitrate 500000",
+    "@decorator\ndef f(x): return a@b",
+])
+def test_ordinary_robot_code_stays(text):
+    assert cleaned(text) == text
+
+
+def test_the_lines_around_a_password_stay():
+    before, after = "rate: 50\n", "\nport: can0\n"
+    for text in (f"pass: {V}", f'PASSWORDS = ["abc",\n  "{V}"]', f"echo {V} | sudo -S ls", f'WiFi.begin("net",\n "{V}");',
+                 f"rtsp://a:{V}@b", f"| password |\n|---|\n| {V} |\n", f"The password is {V}"):
+        clean = cleaned(before + text + after)
+        assert clean.startswith(before) and clean.endswith(after) and V not in clean, text
+
+
 @pytest.mark.parametrize("text", [
     "class Token:\n    speed = 3",
     "auto kind = token::number;",
@@ -102,6 +225,22 @@ def test_a_password_from_a_field_is_hidden_in_the_readme_too(tmp_path, monkeypat
     code = folder(tmp_path, **{"net.yaml": "psk: robot2026  # the lab\n", "README.md": "Join with robot2026.\n"})
     copy = make(code, tmp_path / "clean", tmp_path)
     assert (copy.folder / "README.md").read_text("utf-8") == f"Join with {HIDDEN}.\n"
+
+
+@pytest.mark.parametrize("known", [
+    f"The password is {V}.", f'WiFi.begin("net", "{V}");', f"sshpass -p {V} ssh robot@10.0.0.5", f"rtsp://admin:{V}@10.0.0.5"])
+def test_a_password_that_was_found_in_any_form_is_hidden_in_the_other_files(tmp_path, monkeypatch, known):
+    monkeypatch.setattr(clean_copy, "scan", finds())
+    copy = make(folder(tmp_path, **{"a.txt": known, "b.txt": f"net, {V}, 3\n"}), tmp_path / "clean", tmp_path)
+    assert (copy.folder / "b.txt").read_text("utf-8") == f"net, {HIDDEN}, 3\n"
+
+
+def test_names_of_robots_files_and_topics_beside_a_password_stay_in_the_other_files(tmp_path, monkeypatch):
+    monkeypatch.setattr(clean_copy, "scan", finds())
+    beside = f"The password of rover-01 for /front_lidar2 in can2usb.bash is {V}"
+    other = "ros2 run rover-01 can2usb.bash /front_lidar2\n"
+    copy = make(folder(tmp_path, **{"a.txt": beside, "b.txt": other}), tmp_path / "clean", tmp_path)
+    assert (copy.folder / "b.txt").read_text("utf-8") == other
 
 
 @pytest.mark.parametrize(("places", "words"), [
