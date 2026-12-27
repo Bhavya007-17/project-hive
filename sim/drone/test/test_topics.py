@@ -19,6 +19,7 @@ from tf2_msgs.msg import TFMessage
 
 DOMAIN = 96
 LENS_HEIGHT_M = 0.125  # of the depth camera when the drone stands on its feet, from the model
+STILL_S, STILL_MM = 2.0, 2  # guess: the drone stands when the depth changed no more than this for so long
 HERE = Path(__file__).resolve().parent
 TOPICS_FILE = HERE.parents[2] / "contracts" / "gateway" / "topics.json"
 
@@ -53,23 +54,59 @@ def test_names_types_and_rates():
     ]
 
 
-def newest(wanted, limit_s=30):
-    """One message of each topic. wanted: {topic: (type, how to listen)}"""
+def newest(wanted, ready=lambda heard: True, limit_s=30):
+    """One message of each topic, the newest when all came and ready(heard) says yes.
+
+    wanted: {topic: (type, how to listen)}. ready sees each new message once. limit_s is real time.
+    """
     context = rclpy.Context()
     rclpy.init(context=context, domain_id=DOMAIN)
     try:
-        node, heard = rclpy.create_node("topic_reader", context=context), {}
+        node, heard, done = rclpy.create_node("topic_reader", context=context), {}, []
+
+        def hear(topic, message):
+            heard[topic] = message
+            if ready(heard) and len(heard) == len(wanted):
+                done.append(True)
+
         for topic, (kind, how) in wanted.items():
-            node.create_subscription(kind, topic, lambda message, topic=topic: heard.update({topic: message}), how)
+            node.create_subscription(kind, topic, lambda message, topic=topic: hear(topic, message), how)
         executor = SingleThreadedExecutor(context=context)
         executor.add_node(node)
         end = time.monotonic() + limit_s
-        while len(heard) < len(wanted) and time.monotonic() < end:
+        while not done and time.monotonic() < end:
             executor.spin_once(timeout_sec=0.1)
     finally:
         rclpy.shutdown(context=context)
     assert set(heard) == set(wanted)
+    assert done, f"all topics came, but they were not ready within {limit_s} s"
     return heard
+
+
+def millimeters_in(message):
+    packed = bytes(message.data)
+    return cv2.imdecode(np.frombuffer(packed[packed.index(b"\x89PNG") :], np.uint8), cv2.IMREAD_UNCHANGED)
+
+
+class Standing:
+    """The drone starts 1 cm above the floor. It stands when the depth in the middle of row 40 has not changed for a while.
+
+    The time is that of the pictures, so it is the simulator's.
+    """
+
+    def __init__(self, depth):
+        self.depth, self.seen = depth, []  # (time of the picture, millimeters)
+
+    def __call__(self, heard):
+        if self.depth not in heard:
+            return False
+        stamp = heard[self.depth].header.stamp
+        now = stamp.sec + stamp.nanosec / 1e9
+        if not self.seen or now > self.seen[-1][0]:
+            self.seen.append((now, int(millimeters_in(heard[self.depth])[40, 212])))
+        since = [then for then, value in self.seen if then <= now - STILL_S]
+        last = [value for then, value in self.seen if since and then >= since[-1]]
+        return bool(last) and max(last) - min(last) <= STILL_MM
 
 
 def test_pictures_have_the_size_of_the_list():
@@ -83,7 +120,9 @@ def test_pictures_have_the_size_of_the_list():
     )
     front_lens, down_lens = "/drone_01/front/color/camera_info", "/drone_01/down/camera_info"
     pictures = dict.fromkeys((color, depth, down), (CompressedImage, qos_profile_sensor_data))
-    heard = newest(pictures | dict.fromkeys((front_lens, down_lens), (CameraInfo, qos_profile_sensor_data)))
+    lenses = dict.fromkeys((front_lens, down_lens), (CameraInfo, qos_profile_sensor_data))
+    standing = Standing(depth)
+    heard = newest(pictures | lenses, standing)
 
     for topic, lens, size in ((color, front_lens, (848, 480)), (down, down_lens, (728, 544))):
         assert "jpeg" in heard[topic].format
@@ -93,14 +132,15 @@ def test_pictures_have_the_size_of_the_list():
         assert heard[topic].header.frame_id == heard[lens].header.frame_id
 
     assert heard[depth].format.startswith("16UC1; compressedDepth")
-    packed = bytes(heard[depth].data)
-    millimeters = cv2.imdecode(np.frombuffer(packed[packed.index(b"\x89PNG") :], np.uint8), cv2.IMREAD_UNCHANGED)
+    millimeters = millimeters_in(heard[depth])
     assert millimeters.shape == (240, 424) and millimeters.dtype == np.uint16
     # On the ground the lens is LENS_HEIGHT_M over the floor and looks 30 degrees down. In row 40 it looks at the floor
     # beyond its shortest distance of 0.4 m, and before the wall
     down_per_forward = (40 + 0.5 - 120) / (212 / math.tan(math.radians(87) / 2))
     floor_m = LENS_HEIGHT_M / (math.sin(math.radians(30)) + down_per_forward * math.cos(math.radians(30)))
-    print(f"DEPTH: {millimeters[40, 212]} mm, the floor is {1000 * floor_m:.0f} mm away")
+    print(
+        f"DEPTH: {[(round(when, 1), value) for when, value in standing.seen]}, the floor is {1000 * floor_m:.0f} mm away"
+    )
     assert millimeters[40, 212] == pytest.approx(1000 * floor_m, rel=0.05)
 
 
