@@ -44,8 +44,28 @@ def _tone(color: tuple[int, int, int]) -> int:
     return round(0.299 * color[0] + 0.587 * color[1] + 0.114 * color[2])
 
 
-def lidar_top(seed: int = 0, size: int = 512, side_m: float = 6.0) -> Drawing:
-    """LiDAR points from above: the walls of a room, a box and the mule. The rover is the triangle in the middle."""
+def wrist_view(seed: int = 0, turn_rad: float = 0.1) -> Drawing:
+    """The gray wrist camera, looking straight down on the box between the two open jaws."""
+    view = Drawing(WIDTH, HEIGHT, 118)
+    for tile in range(80, WIDTH, 220):
+        view.box(tile, 0, tile + 3, HEIGHT, 96)
+    view.shape(_turned(330, 235, 200, 200, turn_rad), 160).shape(_turned(330, 235, 150, 6, turn_rad), 130)
+    for jaw in (30, 575):
+        view.box(jaw, 150, jaw + 35, 330, 30)
+    return view.noise(seed)
+
+
+def _turned(x: float, y: float, wide: float, high: float, turn_rad: float) -> list[tuple[float, float]]:
+    c, s = math.cos(turn_rad), math.sin(turn_rad)
+    return [(x + c * p - s * q, y + s * p + c * q)
+            for p, q in ((-wide / 2, -high / 2), (wide / 2, -high / 2), (wide / 2, high / 2), (-wide / 2, high / 2))]
+
+
+def lidar_top(seed: int = 0, size: int = 512, side_m: float = 6.0, box_m: tuple[float, float] = (1.5, 0.2)) -> Drawing:
+    """LiDAR points from above: the walls of a room, a box and the mule. The rover is the triangle in the middle.
+
+    `box_m` is the way to the box: to the front (right in the picture) and to the rover's right (down).
+    """
     rng, view = random.Random(seed), Drawing(size, size, 0)
     px = size / side_m
 
@@ -53,7 +73,7 @@ def lidar_top(seed: int = 0, size: int = 512, side_m: float = 6.0) -> Drawing:
         at, down = (size / 2 + v * px + rng.uniform(-1, 1) for v in (x_m, y_m))
         view.box(at, down, at + 2, down + 2, 255)
 
-    for (x_m, y_m), (wide_m, deep_m) in (((0, 0), (5.4, 5.4)), ((1.5, 0.2), (0.16, 0.16)), ((-1.2, -0.9), (0.6, 0.4))):
+    for (x_m, y_m), (wide_m, deep_m) in (((0, 0), (5.4, 5.4)), (box_m, (0.16, 0.16)), ((-1.2, -0.9), (0.6, 0.4))):
         for step in range(240):
             turn = math.tau * step / 240
             reach = 0.5 / max(abs(math.cos(turn)), abs(math.sin(turn)))

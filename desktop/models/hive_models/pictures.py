@@ -4,6 +4,7 @@ import base64
 import random
 import struct
 import zlib
+from dataclasses import dataclass
 from pathlib import Path
 
 Color = int | tuple[int, int, int]
@@ -79,3 +80,20 @@ def file_url(path: Path) -> str:
 def part(url: str) -> dict:
     """The picture as one part of a chat message."""
     return {"type": "image_url", "image_url": {"url": url}}
+
+
+@dataclass(frozen=True)
+class Picture:
+    """A picture for a model, with the words that stand in front of it: which camera, gray or color, how old."""
+
+    url: str
+    words: str
+    observation_id: str = ""  # of the stored observation, for the record of the call
+
+
+def last_message(text: str, pictures: tuple[Picture, ...]) -> dict:
+    """The newest facts and pictures. They always go last, so that the service can reuse the fixed part before them."""
+    parts = [{"type": "text", "text": text}]
+    for number, picture in enumerate(pictures, 1):
+        parts += [{"type": "text", "text": f"PICTURE {number}: {picture.words}"}, part(picture.url)]
+    return {"role": "user", "content": parts}
