@@ -4,7 +4,7 @@ import random
 import pytest
 
 from hive_sim_drone.drone import SPEED_ACROSS_MPS, SPEED_UP_DOWN_MPS
-from hive_sim_drone.route import StartFrame, place_at, search_lanes, travel_time_s
+from hive_sim_drone.route import Arrival, StartFrame, place_at, search_lanes, travel_time_s
 
 
 def test_route_keeps_both_speed_limits():
@@ -65,3 +65,26 @@ def test_start_that_is_turned_in_the_room():
 def test_there_and_back():
     frame = StartFrame((1, 2, 0.1), 0.3, (5, -4, -1), 2.0)
     assert frame.to_room(frame.to_ned((3.0, -1.0, 2.0))) == pytest.approx((3.0, -1.0, 2.0))
+
+
+def test_turning_point_of_a_swing_is_not_an_arrival():
+    """Seen in the first landings: the drone swung 0.1 m past the goal, stood still for a moment and counted as there."""
+    arrival, arrived_s = Arrival((0, 0, 2.25)), None
+    for step in range(600):
+        now = step * 0.02
+        swing = 0.14 * math.exp(-now / 2)
+        place, speed = (swing * math.cos(3 * now), 0, 2.25), abs(3 * swing * math.sin(3 * now))
+        if arrival.reached(now, place, speed):
+            arrived_s = now
+            break
+    assert arrived_s is not None
+    assert 0.14 * math.exp(-(arrived_s - 1) / 2) < 0.07  # the swing had died down before the last second began
+
+
+def test_arrival_needs_a_whole_second_at_the_goal():
+    arrival = Arrival((0, 0, 2.25))
+    assert not arrival.reached(10.0, (0, 0, 2.25), 0.0)
+    assert not arrival.reached(10.9, (0, 0, 2.25), 0.0)
+    assert not arrival.reached(11.1, (0.3, 0, 2.25), 0.0)
+    assert not arrival.reached(11.2, (0, 0, 2.25), 0.0)
+    assert arrival.reached(12.2, (0, 0, 2.25), 0.0)

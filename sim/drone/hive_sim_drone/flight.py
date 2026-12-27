@@ -27,7 +27,6 @@ from hive_sim_drone.drone import DOWN_CAMERA_BELOW_BASE_M, HEIGHT_ON_GROUND_M, N
 
 ADDRESS = "udpin://0.0.0.0:14540"
 STEP_S = 0.05
-ARRIVED_M = 0.10
 CENTERED_M = 0.05
 ON_THE_PAD_M = 0.35  # the feet stand 0.12 m from the middle, the pad ends at 0.5 m
 CLOCK_STANDS_S = 20  # real seconds without a tick of the simulator's clock
@@ -181,11 +180,8 @@ class Flight:
             await self._aim(route.place_at(start, goal, elapsed))
             await self.wait(STEP_S)
         await self._aim(goal)
-
-        def there():
-            return np.linalg.norm(np.subtract(self.place, goal)) < ARRIVED_M and self.speed < 0.1
-
-        await self._until(there, 15, f"arriving at {goal}")
+        arrival = route.Arrival(goal)
+        await self._until(lambda: arrival.reached(self.eyes.now_s(), self.place, self.speed), 20, f"arriving at {goal}")
 
     async def find_pad(self):
         """Middle of the pad in the room, from one new picture, or None."""

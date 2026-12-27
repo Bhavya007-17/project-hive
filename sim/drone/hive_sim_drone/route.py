@@ -18,6 +18,26 @@ def place_at(start, goal, elapsed_s):
     return tuple(a + (b - a) * part for a, b in zip(start, goal, strict=True))
 
 
+class Arrival:
+    """Tells when the drone stands at a goal: near it and slow for a whole second.
+
+    One moment is not enough, because the drone swings past a goal and stands still where it turns around.
+    """
+
+    NEAR_M, SLOW_MPS, HOLD_S = 0.05, 0.1, 1.0
+
+    def __init__(self, goal):
+        self.goal, self.since_s = goal, None
+
+    def reached(self, now_s, place, speed_mps):
+        if math.dist(place, self.goal) > self.NEAR_M or speed_mps > self.SLOW_MPS:
+            self.since_s = None
+            return False
+        if self.since_s is None:
+            self.since_s = now_s
+        return now_s - self.since_s >= self.HOLD_S - 1e-9
+
+
 def search_lanes(area_x, area_y, view_across_m, overlap=0.2):
     """Corner points of a flight back and forth along x, so that every place of the area is seen by the down camera.
 
