@@ -2,6 +2,8 @@
 
 import json
 import threading
+import time
+from types import SimpleNamespace
 
 import pytest
 import rclpy
@@ -49,14 +51,15 @@ ROWS = [
 ]
 
 
-def pretend_robot(node, other_node):
+def pretend_robot(node, after_2_s):
     """Its clock ticks every 10 ms. What is odd about its topics:
 
     imu/data comes at 25 Hz instead of 50. falls_silent stops after 3 s. scan has the wrong type. pressure is missing.
     in_bursts comes 25 messages at a time, as after a hiccup of the computer.
     never_speaks, robot_description and never_changes have a sender that says nothing.
     not_kept is sent all the time, but not kept for late listeners.
-    two_types gets a second sender with the wrong type 2 s after somebody listens."""
+
+    after_2_s: functions that are called 2 s after somebody listens, so while the check measures."""
     clock = node.create_publisher(Clock, "/clock", 10)
     joints = node.create_publisher(JointState, "joint_states", 10)
     imu = node.create_publisher(Imu, "imu/data", 10)
@@ -99,7 +102,8 @@ def pretend_robot(node, other_node):
                 silent.publish(message)
                 sent += 1
                 if sent == 100:
-                    other_node.create_publisher(Imu, "two_types", 10)
+                    for change in after_2_s:
+                        change()
             stop.publish(Bool())
             for frame in ("base_link", "wheel"):  # two programs, one message each
                 transform = TransformStamped(child_frame_id=frame)
@@ -122,7 +126,9 @@ def robot():
     node = rclpy.create_node("pretend_robot", namespace="mule_01", context=context)
     other = rclpy.Context()  # one program cannot send two types on one topic
     rclpy.init(context=other, domain_id=DOMAIN)
-    pretend_robot(node, rclpy.create_node("other_program", namespace="mule_01", context=other))
+    other_node = rclpy.create_node("other_program", namespace="mule_01", context=other)
+    after_2_s = [lambda: other_node.create_publisher(Imu, "two_types", 10)]
+    pretend_robot(node, after_2_s)
     executor = SingleThreadedExecutor(context=context)
     executor.add_node(node)
 
@@ -134,9 +140,11 @@ def robot():
 
     thread = threading.Thread(target=run)
     thread.start()
-    yield
+    yield SimpleNamespace(other_node=other_node, after_2_s=after_2_s)
     rclpy.shutdown(context=context)
     thread.join()
+    node.destroy_node()  # else its clock is still counted in the next test
+    other_node.destroy_node()
     rclpy.shutdown(context=other)
 
 
@@ -144,6 +152,14 @@ def robot():
 def topics_file(tmp_path):
     file = tmp_path / "topics.json"
     file.write_text(json.dumps(ROWS))
+    return file
+
+
+@pytest.fixture
+def quick_file(tmp_path):
+    """Without the topic that never comes, because the check looks 20 s for it."""
+    file = tmp_path / "quick.json"
+    file.write_text(json.dumps([row for row in ROWS if row["name"] != "/mule_01/pressure"]))
     return file
 
 
@@ -185,14 +201,14 @@ def test_finds_what_is_wrong(robot, topics_file, capsys):
     assert "skipped /mule_01/hardware/e_stop: no wheel board" in printed
 
 
-def test_measures_messages_without_a_time_stamp(robot, topics_file):
-    results = {name: state for name, state, _ in check_topics(topics_file, "mule_01", DOMAIN, FRAMES, measure_s=3)}
+def test_measures_messages_without_a_time_stamp(robot, quick_file):
+    results = {name: state for name, state, _ in check_topics(quick_file, "mule_01", DOMAIN, FRAMES, measure_s=3)}
     assert results["/mule_01/hardware/e_stop"] == "ok"
 
 
-def test_misses_a_frame_that_nobody_sends(robot, topics_file):
+def test_misses_a_frame_that_nobody_sends(robot, quick_file):
     frames = [*FRAMES, "laser"]
-    results = {name: rest for name, *rest in check_topics(topics_file, "mule_01", DOMAIN, frames, measure_s=1)}
+    results = {name: rest for name, *rest in check_topics(quick_file, "mule_01", DOMAIN, frames, measure_s=1)}
     assert results["/mule_01/tf"] == ["wrong", "missing: laser"]
 
 
@@ -201,6 +217,34 @@ def test_refuses_names_that_are_not_in_the_list(topics_file):
         check_topics(topics_file, "mule_01", DOMAIN, FRAMES, skip={"presure": "typing error"})
     with pytest.raises(ValueError, match="no row for truck_01"):
         check_topics(topics_file, "truck_01", DOMAIN, FRAMES)
+
+
+def second_clock(robot):
+    robot.other_node.create_publisher(Clock, "/clock", 10)
+
+
+# With two clocks the time jumps. Then a healthy robot looks wrong, or the measurement never ends (1000 s here).
+TWO_CLOCKS = f"2 programs send /clock in ROS domain {DOMAIN}: /mule_01/other_program, /mule_01/pretend_robot"
+
+
+def test_two_clocks_are_an_error_before_the_measurement(robot, quick_file):
+    second_clock(robot)
+    begin = time.monotonic()
+    with pytest.raises(RuntimeError, match=TWO_CLOCKS):
+        check_topics(quick_file, "mule_01", DOMAIN, FRAMES, measure_s=1000, limit_s=30)
+    assert time.monotonic() - begin < 15
+
+
+@pytest.mark.parametrize("measure_s", [3, 1000])
+def test_a_second_clock_during_the_measurement_is_an_error(robot, quick_file, measure_s):
+    robot.after_2_s.append(lambda: second_clock(robot))
+    with pytest.raises(RuntimeError, match=TWO_CLOCKS):
+        check_topics(quick_file, "mule_01", DOMAIN, FRAMES, measure_s=measure_s, limit_s=10)
+
+
+def test_no_clock_is_an_error(quick_file):
+    with pytest.raises(RuntimeError, match=f"no program sends /clock in ROS domain {DOMAIN}"):
+        check_topics(quick_file, "mule_01", DOMAIN, FRAMES, measure_s=1, limit_s=3)
 
 
 def test_a_rate_may_be_a_tenth_off():

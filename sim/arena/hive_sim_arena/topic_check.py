@@ -76,7 +76,7 @@ def check_topics(topics_file, robot, domain, frames, skip=None, renamed=None, me
 
     frames: the child frames that have to come in the robot's tf. skip: {name without the robot: reason}, for rows the
     simulation cannot have. renamed: {name without the robot: name on the robot}. Rates are measured over measure_s of
-    simulation time, limit_s is real time."""
+    simulation time, limit_s is real time. RuntimeError when not exactly one program sends /clock in the domain."""
     rows, skip, renamed = rows_of(topics_file, robot), skip or {}, renamed or {}
     if not rows:
         raise ValueError(f"no row for {robot} in {topics_file}")
@@ -118,6 +118,17 @@ def _found(node, name, row):
     return sorted({end.topic_type for end in ends})
 
 
+def _refuse_other_than_one_clock(node):
+    senders = sorted(
+        f"{sender.node_namespace.rstrip('/')}/{sender.node_name}"
+        for sender in node.get_publishers_info_by_topic("/clock")
+    )
+    if len(senders) != 1:
+        count = f"{len(senders)} programs send" if senders else "no program sends"
+        where = f"ROS domain {node.context.get_domain_id()}"
+        raise RuntimeError(f"{count} /clock in {where}: {', '.join(senders)}. It must be exactly one.")
+
+
 def _compare(node, executor, to_check, frames, measure_s, end):
     def spin_until(condition):
         while not condition() and time.monotonic() < end:
@@ -149,13 +160,17 @@ def _compare(node, executor, to_check, frames, measure_s, end):
         listen(name, KEPT if is_kept(to_check[name]) else ANY_SENDER)
     with_rate = [name for name in listening if "rate_hz" in to_check[name]]
     if not spin_until(lambda: now() > 0):
-        raise TimeoutError("no /clock, so no rate can be measured")
+        _refuse_other_than_one_clock(node)
+        raise TimeoutError("/clock does not tick, so no rate can be measured")
     connected_until = min(end, time.monotonic() + 2)  # a new subscription needs a moment before it hears anything
     spin_until(lambda: all(heard[name] for name in with_rate) or time.monotonic() > connected_until)
     for name in with_rate:
         heard[name].clear()
+    _refuse_other_than_one_clock(node)
     start = now()
-    if not spin_until(lambda: now() - start >= measure_s):
+    measured = spin_until(lambda: now() - start >= measure_s)
+    _refuse_other_than_one_clock(node)  # before the time-out, because two clocks can also cause that
+    if not measured:
         raise TimeoutError(f"the simulation ran only {now() - start:.1f} of {measure_s} s")
     window = start, now()
     # A second sender may have shown up later than the first one.

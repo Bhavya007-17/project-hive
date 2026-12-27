@@ -57,3 +57,4 @@ assert not [row for row in results if row[1] == "wrong"]
 - A topic that is silent at the start or the end of the measurement is wrong, whatever its rate was before.
 - Rows without a rate: a topic whose last message is kept for late listeners (`tf_static`, `robot_description`) must give one, otherwise it is wrong. A topic that speaks only on a change (`collision_monitor_state`) is `silent` when nothing came: a sender with the right type is there, but nobody has seen a message. That is not a failure and not an `ok`.
 - For rows that the desktop sends, it checks that the robot listens, not the rate.
+- Exactly one program may send `/clock` in the domain. With none or two the check stops with an error that names them, because two clocks make a healthy robot look wrong.
