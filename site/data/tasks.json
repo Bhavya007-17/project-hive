@@ -1125,7 +1125,7 @@
      "PX4 only takes off while a ground station is connected, so your test sends a heartbeat every second",
      "Ask for 3 m/s and check that it never flies faster than your limit",
      "The simulated battery stops at 50 %. Set `SIM_BAT_MIN_PCT` to 10 in the test, not in `hive.params`",
-     "The simulator has no radio. Your test plays one with `RC_CHANNELS_OVERRIDE`, 20 times a second"
+     "PX4's own simulator has no radio. Your test plays one with `RC_CHANNELS_OVERRIDE`, 20 times a second"
     ]
    ]
   ],
@@ -1178,7 +1178,7 @@
    ],
    [
     "Data link lost",
-    "lands after 5 s: `COM_DL_LOSS_T` 5, `NAV_DLL_ACT` 3"
+    "lands after at most 7.5 s: `COM_DL_LOSS_T` 5, `NAV_DLL_ACT` 3"
    ],
    [
     "Pilot's radio lost",
@@ -4114,7 +4114,8 @@
     [
      "Compare with the settings under Numbers and name each one that's off. Never write a setting",
      "Also refuse when a fence is loaded, the pilot's radio is bad or the kill switch is on",
-     "The simulator has no radio. Load the radio channels under Numbers, then play it with `RC_CHANNELS_OVERRIDE` at 20 Hz",
+     "PX4 also flies without any radio and then doesn't land for it. Only your check stops that",
+     "PX4's own simulator has no radio. Load the channels under Numbers, play it with `RC_CHANNELS_OVERRIDE` at 20 Hz",
      "Set them at the start: `PX4_PARAM_NAV_DLL_ACT=3 make px4_sitl gz_x500_vision`. The setup test left that one at 0"
     ]
    ],
@@ -4132,7 +4133,8 @@
     "Keep the limits",
     "Slow down every move and refuse targets too near a wall.",
     [
-     "20 times a second, at most 4 cm across and 2 cm up or down. That's the speed cap",
+     "20 times a second, at most 4 cm across and 2 cm up or down",
+     "In my simulation the drone flew 15 % faster than its target moved. Take smaller steps until it stays under the cap",
      "Walls are the ones the robots have seen, nobody types them. Refuse with `outside_flight_box` and one plain sentence",
      "Refuse a move if the drone's position has jumped since the sender read it (`reset_counter`)"
     ]

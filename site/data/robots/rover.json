@@ -2204,11 +2204,10 @@
     },
     {
       "id": "rover-bench-held-threshold",
-      "title": "Set the \"held\" threshold with the real box",
+      "title": "Check the \"held\" rule with the real box",
       "todo": [
         "Close the jaws ten times on the box, ten on nothing",
-        "Record gap and effort each time",
-        "Set the effort threshold between the two groups",
+        "Record gap and stall each time",
         "Check held is right in every trial"
       ],
       "pending": [
@@ -2217,7 +2216,7 @@
       "key": [
         [
           "Held means",
-          "Stalled, −3/+1 mm, effort over limit",
+          "Stalled, gap within −3/+1 mm",
           "inferred"
         ]
       ]

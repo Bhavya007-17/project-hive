@@ -242,7 +242,7 @@ The Jetson runs the maker's ROS 2 driver of the SO-ARM-102. It sends one target 
 
 ### Do the jaws hold the box?
 
-Sending a close command does not prove that a box is held. The rover's own readings must show it. Three signs must agree, all from a fresh reading: the jaws stopped moving, the gap matches the box size, and the servo is pushing. This proves only that something of the box's size is in the jaws. Before the pick counts as proved, the agent also checks a wrist picture taken after the lift. That the box is red, or that it stands on the mule, is proved elsewhere.
+Sending a close command does not prove that a box is held. The rover's own readings must show it. Two signs must agree, both from a fresh reading: something stopped the jaws while they closed, and the gap matches the box size. The arm's driver sends no effort, so how hard the servo pushes is no sign. This proves only that something of the box's size is in the jaws. Before the pick counts as proved, the agent also checks a wrist picture taken after the lift. That the box is red, or that it stands on the mule, is proved elsewhere.
 
 **Where it runs:** The readings come from the Jetson. The comparison runs in the rover's agent on the Hive desktop.
 
@@ -250,14 +250,13 @@ Sending a close command does not prove that a box is held. The rover's own readi
 
 1. Close the jaws with the gripper action. It is allowed to end in a stall.
 2. Read the stall flag from the action's result.
-3. Read the jaw gap and the effort from a new joint reading taken after the close.
+3. Read the jaw gap from a new joint reading taken after the close.
 4. Compare the gap with 127 mm: at most 3 mm less or 1 mm more.
-5. Compare the effort with the threshold found on the bench.
-6. All three pass: held. Any one fails: not held.
+5. Both pass: held. Any one fails: not held.
 
 **Rules**
 
-- All three signs must pass.
+- Both signs must pass.
 - An old reading never counts.
 - Only one "held" proof is built: the one this gripper supports.
 
@@ -267,7 +266,6 @@ Sending a close command does not prove that a box is held. The rover's own readi
 | --- | --- | --- |
 | Gap window | 127 mm, minus 3 to plus 1 mm | worked out |
 | Stall | slower than 0.001 for 1 s (default) | checked |
-| Effort threshold | set on the bench | worked out |
 
 **When something fails**
 
@@ -275,14 +273,12 @@ Sending a close command does not prove that a box is held. The rover's own readi
 | --- | --- |
 | The jaws close on nothing | The gap reads about 56 mm, so the answer is no. |
 | Another object of the same size is held | This check cannot tell. The camera look and the world store (shared perception's record of objects and facts) must. |
-| The driver gives no effort | True today: the driver publishes only position and speed (read in its code on 2026-12-27). The check cannot pass until it gives an effort reading. |
 
 **It is done when:** With the real box the check says yes, and with empty jaws it says no, on every bench trial.
 
 **Still open**
 
-- The effort threshold with the real box.
-- How the check gets an effort reading for the gripper.
+- Whether two signs are enough. The bench trials with the real box and with empty jaws show it.
 
 **Code and tools**
 
@@ -354,7 +350,7 @@ These are the streams that everything else in Hive reads. They are the rover's o
 2. LiDAR motion data on unilidar/imu, 500 per second (200 if the mapping accepts it).
 3. Wrist pictures as JPEG, 640x400, 10 per second.
 4. Wheel odometry from the wheel controller, 50 per second, and the filtered odometry.
-5. Joint states for wheels, arm and gripper, with position and speed. The arm's driver gives no effort yet.
+5. Joint states for wheels, arm and gripper, with position and speed. The arm's driver gives no effort.
 6. The robot model on /robot_description, and part positions on /tf and /tf_static.
 7. The stop state on hardware/e_stop (true or false), 50 per second. The cause goes out in the base state (a status message of the wheel base, planned as base/state), because this message has no room for it.
 

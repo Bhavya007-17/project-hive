@@ -282,7 +282,7 @@ The drone protects itself without help from Hive. PX4 watches its links and land
 **How it works**
 
 1. No targets for 1.0 s: land (COM_OF_LOSS_T 1.0, COM_OBL_RC_ACT 4).
-2. No heartbeat from the desktop for 5 s: land, in every mode except Land (NAV_DLL_ACT 3, COM_DL_LOSS_T 5).
+2. No heartbeat from the desktop: land, in every mode except Land (NAV_DLL_ACT 3, COM_DL_LOSS_T 5). PX4 v1.18.0 first waits 2.5 s and counts the 5 s from there, so it lands at most about 7.5 s after the last heartbeat. Four simulated flights: 6.4 to 6.8 s.
 3. No pilot radio for 0.5 s: land (NAV_RCL_ACT 3, COM_RC_LOSS_T 0.5).
 4. Battery critical: land (COM_LOW_BAT_ACT 2).
 5. Position lost: after 5 s descend with drift. The pilot takes over in Altitude mode.

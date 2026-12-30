@@ -932,16 +932,16 @@ Record three things with a scope or a tape measure: the current when the relay c
 | Closing current allowed | 1,250 A for half a cycle (relay rating) | checked |
 | Stopping distance | no limit set yet | measure it |
 
-### Set the "held" threshold with the real box
+### Check the "held" rule with the real box
 
-Close the jaws on the real 127 mm box ten times and on nothing ten times. Record the gap and the effort each time. Set the effort threshold between the two groups. It is done when the check says yes in all ten trials with the box and no in all ten without it.
+Close the jaws on the real 127 mm box ten times and on nothing ten times. Record the gap and whether the gripper action ended in a stall each time. It is done when the check says yes in all ten trials with the box and no in all ten without it.
 
 - **Waits for:** The gripper built.
 - **At home:** no, it needs the lab or the parts
 
 | Size | Value | How sure |
 | --- | --- | --- |
-| Held means | stalled, gap within −3/+1 mm of 127 mm, effort above the threshold | worked out |
+| Held means | stalled, gap within −3/+1 mm of 127 mm | worked out |
 | Trials | 10 with the box, 10 without (our proposal) | guess |
 
 ### Weigh the parts

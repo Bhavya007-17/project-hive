@@ -706,7 +706,7 @@ Models often say done when it is not true. So code decides, with data captured a
 
 **Still open**
 
-- The proof that a box is held is chosen: a stall, the jaw gap and the effort. Its numbers wait for the bench.
+- The proof that a box is held is chosen: a stall and the jaw gap. Its numbers wait for the bench.
 - Thresholds wait for lab data.
 
 **Code and tools**
