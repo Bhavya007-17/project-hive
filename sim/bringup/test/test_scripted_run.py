@@ -112,6 +112,17 @@ def test_no_more_true_places_are_a_failure_too(stage, tmp_path):
         main()
 
 
+def test_true_places_that_end_during_a_step_are_told_at_once(stage, tmp_path):
+    started = stage()
+    with (tmp_path / "gz").open("a") as gazebo:  # goes on until the first program runs
+        gazebo.write(f"    if open({str(started)!r}).read():\n        break\n")
+    (tmp_path / "search_flight").write_text(f"#!/bin/sh\necho search_flight >> {started}\nsleep 0.5\n")
+    began = time.monotonic()
+    with pytest.raises(SystemExit, match="FAILED: gz topic has ended"):
+        main()
+    assert time.monotonic() - began < 10
+
+
 def test_the_scorer_has_the_last_word(stage, capfd):
     stage(box_x_m=3.0)
     with pytest.raises(SystemExit, match="FAILED: the scorer says no"):

@@ -26,6 +26,7 @@ With its window (`gui:=true`) it has been run only as a part of `everything.laun
 - No three boxes stand in one line within 0.10 m with gaps that are equal within 0.10 m.
 - The drone sees all boxes and the parking spot in one picture from (1.0, 0, 2.25), and each box is at least 12 pixels wide.
 - The straight way from the rover's parking spot to the red box is free, with 0.16 m on each side of the rover. Its obstacle stop reaches 0.05 m beyond its side and 0.006 m more when the rover is turned a little, and 0.10 m is for driving beside its lane. The simulated rover drove at most 0.076 m beside it (measured in 8 drives in 6 rooms). Worked out for 200 rooms, not measured, it is at most 0.094 m.
+- The lane does not keep the rover's wider stop zone for turning free, which reaches 0.104 m beyond its side. Where the rover turns on the spot, 0.55 m before the red box, the nearest gray box is 0.455 m from its middle (room 11, of rooms 1 to 200). It lies in that zone when the rover stands about 0.05 m or more beside its lane. By calculation this does not stop the rover, because its LiDAR leans forward and does not see that place.
 
 ## Colors
 

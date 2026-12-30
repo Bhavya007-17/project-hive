@@ -97,7 +97,12 @@ def scripted_run(domains, seed):
 
         def settled():
             began = truth.at_s
-            wait(lambda: truth.at_s - began > SETTLE_S, 60, "Gazebo's clock stands still")
+
+            def long_enough():
+                truth.of(RED_BOX)  # raises when no more places come, then the clock is not to blame
+                return truth.at_s - began > SETTLE_S
+
+            wait(long_enough, 60, "Gazebo's clock stands still")
             return [moment for moment in track[:] if moment[0] >= began]
 
         landed = False
