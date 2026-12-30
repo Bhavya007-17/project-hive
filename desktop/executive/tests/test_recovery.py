@@ -70,6 +70,27 @@ def test_with_budget_code_goes_on_and_without_it_asks(task_id, reason, action, k
     assert out.words.endswith(ENDS)
 
 
+EMPTY = "mule-01/deck is empty in the newest look of drone-01 (color)."
+
+
+@pytest.mark.parametrize(("on", "in_zone", "color", "action"), [
+    (("unproven", EMPTY), "unproven", "proved", "replan"),
+    (("failed", "box_17 is on box_3, not on mule-01/deck."), "unproven", "proved", "replan"),
+    (("proved", ""), "unproven", "proved", "replan"),  # the mule stands outside the square
+    (("proved", ""), "failed", "proved", "replan"),
+    (("proved", ""), "proved", "unproven", "ask"),
+    (("unproven", "No robot has seen box_17 on mule-01/deck since then."), "unproven", "unproven", "ask"),
+    (("unproven", "The look is too old."), "proved", "proved", "ask")])
+def test_the_last_look_goes_to_the_planner_when_it_shows_something_else_and_to_the_lead_when_it_shows_nothing(on, in_zone, color, action):
+    state = failed_state("t18", "PROOF_FAILED")
+    verdicts = {"on": on, "in_zone": (in_zone, "Not seen."), "color": (color, "Not seen.")}
+    checks = [{"check": {"pred": pred}, "verdict": verdict, "words": words, "anchor_at": 5.0} for pred, (verdict, words) in verdicts.items()]
+    state.tasks["t18"].proof = {"attempt_id": state.tasks["t18"].attempt_id, "verdict": "unproven", "checks": checks}
+    assert decide(state, "t18").action == "look"  # one more look comes first
+    state.budgets["M-budget-look-again"] = 0
+    assert (decide(state, "t18").action, decide(state, "t18").klass) == (action, "unknown_outcome")
+
+
 def test_the_words_of_the_script():
     for name, task_id in (("grip-fails", "t14"), ("battery-low", "t3"), ("box-not-on-deck", "t15")):
         state, _ = at_plan(name)

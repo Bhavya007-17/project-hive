@@ -604,12 +604,15 @@ def test_rule_s_an_unknown_attempt_that_its_agent_forgot_does_not_count():
 
 def test_rule_l_a_flying_drone_lands_before_the_lead_is_asked(monkeypatch):
     recovery = pytest.importorskip("hive_exec.recovery")
-    monkeypatch.setattr(recovery, "decide", lambda state, task, attempt, other_robot: SimpleNamespace(action="ask"))
+    monkeypatch.setattr(recovery, "decide", lambda state, task, attempt, other_robot: SimpleNamespace(action="ask", klass="world_changed"))
     state = done_up_to("t4")
     failed(state, "t4", "CAMERA_BLOCKED")
     assert every_step(state, flying(fleet())) == [flow.SendTask("t8")]  # t8 lands, although t5 to t7 before it never ran
     assert step(state) == flow.Recover("t4")  # on the ground the question comes at once
-    monkeypatch.setattr(recovery, "decide", lambda state, task, attempt, other_robot: SimpleNamespace(action="replan"))
+    monkeypatch.setattr(recovery, "decide",
+                        lambda state, task, attempt, other_robot: SimpleNamespace(action="replan", klass="unknown_outcome"))
+    assert step(state, flying(fleet())) == flow.SendTask("t8")  # after the last look the planner works while the drone stands
+    monkeypatch.setattr(recovery, "decide", lambda state, task, attempt, other_robot: SimpleNamespace(action="replan", klass="world_changed"))
     assert step(state, flying(fleet())) == flow.Recover("t4")  # a repair that asks nobody does not wait for the landing
 
 

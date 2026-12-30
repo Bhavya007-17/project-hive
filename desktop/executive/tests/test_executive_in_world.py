@@ -131,19 +131,31 @@ async def test_one_good_picture_from_the_air_is_enough(mission):
 
 
 async def test_no_success_without_the_proof_from_the_air(mission):
-    """The box falls off the deck on the way home. The mule arrives and says so, and the drone sees an empty deck."""
-    run = off_the_deck(mission(draft(*MULE_FIRST)))
+    """The box falls off the deck on the way home. The mule arrives and says so, and the drone sees an empty deck. The planner
+    knows no other plan."""
+    run = off_the_deck(mission(draft(*MULE_FIRST), says("reject", "I know no other way.")))
     await run.go()
     assert run.state.state == "recovering"
     assert run.state.ask["reason"] == "PROOF_FAILED"
     assert not run.world.bodies[DRONE].flying
 
 
-@fails_today("When the last look shows no box on the mule, the Executive asks the lead after one more look and nobody fetches the box.")
 async def test_a_box_that_fell_off_the_mule_is_fetched_again(mission):
     run = off_the_deck(mission(draft(*MULE_FIRST), draft(*AGAIN, *LOAD, first=31)))
     await run.go()
     assert len(run.planner.asked) == 2
+    assert delivered(run)
+
+
+async def test_a_mule_that_stands_outside_the_square_is_a_question_for_the_planner(mission):
+    run = mission(draft(*MULE_FIRST), draft("carry", *HOME, first=31))
+
+    def roll_away():
+        run.world.bodies[MULE].x_m += 2.0
+
+    run.when(lambda: any(row["words"].startswith("t12: mule-01 is at its place") for row in run.rows("proof")), roll_away)
+    await run.go()
+    assert f"The check says: No robot has seen {RED} in home_base since then." in run.planner.questions()[1]
     assert delivered(run)
 
 

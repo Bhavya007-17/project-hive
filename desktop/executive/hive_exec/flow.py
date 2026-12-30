@@ -389,7 +389,8 @@ def _landing(state: MissionView, fleet: Fleet) -> str | None:
 
 
 def _lands_first(state: MissionView, fleet: Fleet, rec: TaskRec) -> bool:
-    """Rule L: the question to the lead waits for the landing. An empty search is written at once."""
+    """Rule L: the question to the lead waits for the landing, and so does the planner's work after the last look: nothing is left
+    to see from up there. An empty search is written at once."""
     if rec.reason == "OBJECT_NOT_FOUND" and _proves(rec.task, "located"):
         return False
     if _landing(state, fleet) is None:
@@ -397,7 +398,8 @@ def _lands_first(state: MissionView, fleet: Fleet, rec: TaskRec) -> bool:
     from . import recovery  # package `recovery`; needed only when a failure meets a flying drone
 
     attempt = state.attempts.get(rec.attempt_id or "")
-    return recovery.decide(state, rec, attempt, False).action == "ask"
+    outcome = recovery.decide(state, rec, attempt, False)
+    return outcome.action == "ask" or (outcome.action, outcome.klass) == ("replan", "unknown_outcome")
 
 
 def _arena_due(state: MissionView) -> bool:

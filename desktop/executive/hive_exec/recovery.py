@@ -2,6 +2,7 @@
 
 from hive_common import pages
 
+from .predicates import gone_from_deck
 from .rules import PRE_WAIT_S
 from .shapes import shape_of
 from .types import AttemptRec, MissionView, Outcome, TaskRec
@@ -82,6 +83,8 @@ def decide(state: MissionView, task: TaskRec, attempt: AttemptRec | None, other_
         if left and kind in _LOOKS_AGAIN:
             seen = "The box is not on the deck." if kind == "place" and reason == "PROOF_FAILED" else _UNCLEAR[kind]
             return out("look", f"{seen.format(thing=thing_of(state))} The drone takes one more look.", envelope_class)
+        if kind == "look_home" and _seen_elsewhere(task):
+            return out("replan", f"{_UNCLEAR[kind].format(thing=thing_of(state))} The rest of the mission is planned again.")
         known = _UNCLEAR.get(kind, "{means}").format(thing=thing_of(state), box=state.target or "the box", means=entry["means"])
         return ask(known, _SPENT[klass]) if kind in _LOOKS_AGAIN else ask(known)
     nowhere = no_place(task.task) if reason == "PATH_BLOCKED" and attempt is None else None
@@ -121,6 +124,13 @@ def floor_unfit(state: MissionView, task: dict, reason: str) -> bool:
     """True when the task may not start because the newest check of the floor is not proved."""
     asks = any(check["pred"] == "arena_ok" for check in task.get("pre", []))
     return reason == "PRECONDITION_MISSING" and asks and state.arena is not None and state.arena["verdict"] != "proved"
+
+
+def _seen_elsewhere(task: TaskRec) -> bool:
+    """The look at home base did not only miss the proof, it showed something else: the box is off the deck, or it is on the mule
+    outside the square."""
+    verdicts = {entry["check"]["pred"]: entry["verdict"] for entry in task.proof["checks"]} if task.proof else {}
+    return gone_from_deck(task) is not None or verdicts.get("on") == "proved" and verdicts.get("in_zone", "proved") != "proved"
 
 
 def _two_fit(task: TaskRec) -> str | None:

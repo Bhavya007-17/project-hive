@@ -862,6 +862,26 @@ def test_a_box_that_a_robot_had_and_lost_is_a_question_for_the_planner(ctx, task
     assert f"reason {reason}" in question_to_planner(ctx)
 
 
+@pytest.mark.parametrize(("words", "place"), [
+    ("mule-01/deck is empty in the newest look of drone-01 (color).", "floor"), ("The look is too old.", "deck")])
+def test_an_empty_deck_in_the_look_at_home_takes_away_what_was_seen_on_it_before(ctx, words, place):
+    """The world keeps the old relation, because nobody saw the box fall."""
+    running(ctx)
+    fail(ctx, "t18", "PROOF_FAILED")
+    ctx.state.budgets["M-budget-look-again"] = 0
+    ctx.world = world((seen(captured_at=3.0),), relations=(belief("on", "mule-01/deck", state="stale", captured_at=2.1),))
+    proof = no_proof("m12.r1.t18.a1", "o761")
+    proof["checks"][0] |= {"words": words, "anchor_at": 2.5}
+    ctx.state.tasks["t18"].proof = proof
+    assert do(intake.known_now(ctx))[1].box_place == place
+    do(intake.recover(ctx, "t18"))
+    assert ctx.state.state == ("executing" if place == "floor" else "recovering")
+    assert ctx.mem.planning_for == ("t18" if place == "floor" else None)
+    if place == "floor":
+        asked = question_to_planner(ctx)
+        assert f"The check says: {words}" in asked and "The box was on" not in asked
+
+
 def seen(name: str = "box_17", **over) -> dict:
     return box(name, (belief("", "box", property="class") | over,))
 

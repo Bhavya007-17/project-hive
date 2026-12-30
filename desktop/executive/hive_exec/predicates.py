@@ -17,7 +17,7 @@ from . import arena, rules, shapes, worldq
 from .ctx import CheckCtx
 from .ids import parse_attempt_id
 from .margins import Margins
-from .types import LIVE_ATTEMPT_STATES, AttemptRec, Fleet, Memory, MissionView, RobotNow
+from .types import LIVE_ATTEMPT_STATES, AttemptRec, Fleet, Memory, MissionView, RobotNow, TaskRec
 
 NO_CAPTURE_TIME = ("arrival_at_desktop", "unknown")  # contracts/package/stream_card.schema.json, stamp_means
 WORDS_MAX = 200  # contracts/executive/proof.schema.json
@@ -156,11 +156,23 @@ def _moves_object(attempt: AttemptRec, name: str) -> bool:
                for part in ("pre", "hold") for check in goal.get(part, ()))
 
 
+EMPTY = "is empty in the newest look of"  # also read back from the log: only the words tell an empty deck from a look that proves nothing
+
+
 def lost_at(state: MissionView, name: str, but: str | None = None) -> float:
     """When a robot last lost the object, 0.0 when none did. What was seen of its place before that says nothing any more.
     `but`: an attempt whose loss does not count, to ask how things stood right before it."""
     ended = (a for a in state.attempts.values() if a.state not in LIVE_ATTEMPT_STATES and a.attempt_id != but)
-    return max((a.state_at for a in ended if _lost(a, name)), default=0.0)
+    return max([a.state_at for a in ended if _lost(a, name)] + [at for rec in state.tasks.values() if (at := gone_from_deck(rec))], default=0.0)
+
+
+def gone_from_deck(rec: TaskRec) -> float | None:
+    """The look at home base showed that the box is not on the deck: the time after which the proof counted looks, else None."""
+    shape = shapes.shape_of(rec.task)
+    if shape is None or shape.name != "look_home" or rec.proof is None:
+        return None
+    return next((entry["anchor_at"] for entry in rec.proof["checks"] if entry["check"]["pred"] == "on"
+                 and (entry["verdict"] == "failed" or entry["verdict"] == "unproven" and EMPTY in entry["words"])), None)
 
 
 def _lost(attempt: AttemptRec, name: str) -> bool:
@@ -561,7 +573,7 @@ async def related(c: CheckCtx, check: dict, anchor: float, job: Job = Job()) -> 
     proofs = [evidence(c.mem, o["observation_id"], o["observer"], o["captured_at"])
               for o in sorted(same, key=lambda o: int(o["observation_id"][1:]))]
     sensors = " and ".join(dict.fromkeys(p["sensor"].replace("_", " ") for p in proofs))
-    return entry(check, "unproven", anchor, proofs, f"{other} is empty in the newest look of {proofs[0]['robot_id']} ({sensors}).")
+    return entry(check, "unproven", anchor, proofs, f"{other} {EMPTY} {proofs[0]['robot_id']} ({sensors}).")
 
 
 async def _apart(c: CheckCtx, a: str, b: str) -> bool:

@@ -466,7 +466,7 @@ async def recover(ctx: Ctx, task_id: str) -> None:
             _ask_lead(ctx, outcome.reason, why_not, _what_failed(state, rec)[2], rec=rec)  # why comes first: a long text is cut
         elif plan:
             await _offer(ctx, rec, outcome, plan)
-        elif outcome.klass in ("world_changed", "cannot_here"):
+        elif outcome.action == "replan":
             await ask_planner(ctx, _failure(state, rec))
             ctx.mem.planning_for = task_id
         else:
