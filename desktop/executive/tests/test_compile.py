@@ -159,6 +159,70 @@ def test_the_second_box_has_its_own_handoff():
     assert (carry["pre"][0]["args"], carry["pre"][0]["fresh"]["after_task"]) == (["box_23", "mule-01/deck"], "t35")
 
 
+def _draft_of(*task_ids, extra=()):
+    """The tasks of the script in this order, each waiting for the one before, as the planner would write them."""
+    draft = build.derive_draft(plan_1())
+    tasks = {task["task_id"]: task for task in (*draft["tasks"], *extra)}
+    draft["tasks"] = [{**{k: v for k, v in tasks[t].items() if k != "after"}, **({"after": [task_ids[i - 1]]} if i else {})}
+                      for i, t in enumerate(task_ids)]
+    return draft
+
+
+def _bring(zone="home_base"):
+    moved = {"after": "move_end", "max_age": "M-age-relation"}
+    return {"task_id": "t50", "kind": "task", "words": "Drive home with the box.", "success": [
+        {"pred": "at", "args": ["rover-01", zone, "M-at-tol"], "fresh": {"after": "move_end", "max_age": "M-age-telemetry"}, "prover": "self"},
+        {"pred": "held_by", "args": ["target", "rover-01/gripper"], "fresh": moved, "prover": "self"}]}
+
+
+def test_a_rover_that_grips_before_the_mule_comes_gets_the_right_conditions():
+    plan, findings = compile_plan(_draft_of("t12", "t14", "t13", "t15", "t16"), frame_of(plan_1()), fleet(), facts(target_known=True))
+    assert findings == []
+    tasks = {task["task_id"]: task for task in plan["tasks"]}
+    assert {t: tasks[t].get("handoff_id") for t in tasks} == {"t12": None, "t14": "h1", "t13": "h1", "t15": "h1", "t16": None}
+    assert "hold" not in tasks["t14"]  # no mule is there that could move
+    assert tasks["t13"]["hold"][0]["args"] == ["rover-01"]  # the rover holds the box and stands still
+    assert (tasks["t15"]["pre"][0]["args"], tasks["t15"]["pre"][0]["fresh"]["after_task"]) == (["mule-01/deck"], "t13")
+    assert tasks["t15"]["hold"][0]["args"] == ["mule-01"]
+
+
+def test_the_grip_of_a_second_box_does_not_wait_for_a_mule_that_has_left():
+    done = {t: TASKS[t] for t in ("t1", "t12", "t13", "t14", "t15", "t16")}
+    draft = _draft_of("t12", "t14")
+    for task in draft["tasks"]:
+        task["task_id"] = f"t{int(task['task_id'][1:]) + 20}"
+    draft["tasks"][1]["after"] = ["t32"]
+    plan, findings = compile_plan(draft, frame_of(plan_1()), fleet(), facts(done=done, target_known=True))
+    assert findings == []
+    assert "hold" not in plan["tasks"][1]
+
+
+def test_a_robot_that_brings_the_box_in_its_jaws():
+    draft = _draft_of("t50", extra=[_bring()])
+    known = facts(done={t: TASKS[t] for t in ("t12", "t14")}, target_known=True, box_place="gripper")
+    plan, findings = compile_plan(draft, frame_of(plan_1()), fleet(), known)
+    assert findings == []
+    bring = plan["tasks"][0]
+    assert (bring["robot_id"], bring["stage"]) == ("rover-01", 3)
+    assert [(c["pred"], c["args"]) for c in bring["pre"]] == [("held_by", ["target", "rover-01/gripper"])]
+    draft["tasks"][0]["success"][0]["args"][0] = "mule-01"
+    _, findings = compile_plan(draft, frame_of(plan_1()), fleet(), known)
+    assert "mule-01: It has no gripper." in " ".join(findings)
+
+
+@pytest.mark.parametrize(("task_ids", "words"), [
+    (("t12", "t13", "t14", "t15", "t16"), "Load it on the mule and bring it home."),
+    (("t12", "t14", "t13", "t15"), "Load it on the mule."),
+    (("t12", "t14", "t50"), "Drive with it in the gripper."),
+    (("t12", "t14"), "Grip it and hold it."),
+    (("t12",), "Move the robots into place."),
+])
+def test_the_stage_words_say_only_what_the_tasks_do(task_ids, words):
+    plan, findings = compile_plan(_draft_of(*task_ids, extra=[_bring()]), frame_of(plan_1()), fleet(), facts(target_known=True))
+    assert findings == []
+    assert [stage["words"] for stage in plan["stages"]] == [words]
+
+
 def test_a_goal_check_that_no_task_proves_is_said_in_the_plan():
     draft = build.derive_draft(plan_1())
     extra = {"pred": "empty", "args": ["search_area"], "fresh": {"after": "move_end", "max_age": "M-age-relation"}, "prover": "executive"}
@@ -200,7 +264,7 @@ def test_the_drone_of_the_safety_pilot_flies_and_an_unused_robot_comes_first():
 def test_one_handoff_is_done_by_one_arm():
     draft = build.derive_draft(plan_1())
     for task in draft["tasks"]:
-        if task["task_id"] in ("t12", "t14"):
+        if task["task_id"] in ("t12", "t13", "t14"):
             for check in task["success"]:
                 check["args"] = [a.replace("rover-01", "rover-02") for a in check["args"]]
         if task["task_id"] == "t15":

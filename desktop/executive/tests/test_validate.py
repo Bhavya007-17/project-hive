@@ -131,7 +131,8 @@ def test_the_projection_is_part_of_the_check():
     draft = _draft()
     draft["tasks"] = [t for t in draft["tasks"] if t["task_id"] != "t13"]
     _task(draft, "t14")["after"] = ["t12"]
-    assert "t14 grips the box before the mule has docked." in check_draft(draft, fleet(), facts())
+    found = check_draft(draft, fleet(), facts())
+    assert "t15 sets the box on mule-01/deck, but that deck does not stand beside rover-01." in found
 
 
 def test_an_id_of_a_finished_task_is_not_used_again():

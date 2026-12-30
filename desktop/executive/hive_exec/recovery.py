@@ -24,7 +24,7 @@ WAY = {"drive": ("the drive", "drive to it"), "dock": ("the docking", "dock"), "
        "place": ("the placing", "place it"), "carry": ("the way home", "carry it home")}
 _DOES = {"map": "map the floor", "search": "search the floor", "look_bound": "look at the boxes", "look_point": "point at a box",
          "look_confirm": "look at the boxes", "land": "land", "look_robot": "look at the mule", "drive": "drive to the box", "dock": "dock",
-         "pick": "grip the box", "place": "set the box down", "carry": "carry the box", "look_home": "look at home base",
+         "pick": "grip the box", "place": "set the box down", "carry": "carry the box", "bring": "drive with the box", "look_home": "look at home base",
          "look_deck": "look at the deck"}
 
 

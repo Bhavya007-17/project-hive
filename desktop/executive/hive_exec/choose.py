@@ -5,7 +5,7 @@ from .shapes import FLYING, arg
 from .types import Card, Shape
 
 # Parts that the skill list does not show: the mule drives too, but it has no arm that reaches a box.
-PARTS = {"drive": "arm", "look_point": "arm", "pick": "gripper", "place": "gripper", "dock": "deck", "carry": "deck"}
+PARTS = {"drive": "arm", "look_point": "arm", "pick": "gripper", "place": "gripper", "dock": "deck", "carry": "deck", "bring": "gripper"}
 COLOR = frozenset(("search", "look_bound", "look_confirm", "look_home"))
 FLIGHT = "flight"  # key of `used` for the robot whose safety pilot is ready
 
@@ -36,6 +36,7 @@ def named(shape: Shape, task: dict) -> str | None:
         "drive": arg(task, "at", 0),
         "look_point": arg(task, "at", 0),
         "carry": arg(task, "at", 0),
+        "bring": arg(task, "at", 0),
         "dock": arg(task, "docked", 0),
         "pick": arg(task, "held_by", 1),
         "place": arg(task, "held_by", 1),

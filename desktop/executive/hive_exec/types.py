@@ -264,6 +264,7 @@ class ValidateFacts:
     pilot_used: bool = False  # a flight has begun since the safety pilot last said ready
     begun: frozenset[str] = frozenset()  # tasks that have an attempt: a check may count from one of them, also when it failed
     running: frozenset[str] = frozenset()  # tasks under way: whether they may begin is no question any more
+    outdated: frozenset[str] = frozenset()  # finished tasks that no longer say where the robots stand: one of them drove off, or the box is lost
 
 
 @dataclass(frozen=True)

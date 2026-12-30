@@ -12,10 +12,10 @@ class Links:
 
     robot_id: str
     map_task: str | None = None
-    dock_task: str | None = None
+    dock_task: str | None = None  # the docking that still holds: neither of the two robots has driven off since
     place_task: str | None = None
     deck: str | None = None  # for example "mule-01/deck"
-    partner: str | None = None  # the robot it docks at
+    partner: str | None = None  # the robot that the deck stands beside
     thing: str = "target"
 
 
@@ -57,12 +57,21 @@ def _on_deck(links: Links) -> list[dict]:
     return [check("on", links.thing, links.deck, max_age="M-age-relation", **_event("release_end", links.place_task))]
 
 
+def _held(links: Links) -> list[dict]:
+    return [check("held_by", links.thing, f"{links.robot_id}/gripper", after="goal_sent", max_age="M-age-relation", prover="self")]
+
+
 def _still(robot_id: str) -> list[dict]:
     return [check("still", robot_id, after="goal_sent", max_age="M-age-telemetry")]
 
 
 def _mule_still(links: Links) -> list[dict]:
     return _still(links.deck.split("/")[0]) if links.deck else []
+
+
+def _mule_beside_still(links: Links) -> list[dict]:
+    """A grip needs no mule. One that has docked must not move while the arm works beside it."""
+    return _mule_still(links) if links.dock_task else []
 
 
 def _partner_still(links: Links) -> list[dict]:
@@ -93,10 +102,11 @@ SHAPES: dict[str, Shape] = {
         Shape("drive", "navigate_to", _DRIVE, 180, _pose_known, _none, stage=3, pose="reach", why=_ARM),
         Shape("dock", "dock_to", ("navigate_to", "dock_to", "hold"), 240, _pose_known, _partner_still, stage=3, pose="beside",
               why=_DECK, handoff=True),
-        Shape("pick", "pick", ("move_arm", "pick", *_ARM_WORK), 240, _refound, _mule_still, stage=3, why=_ARM, handoff=True),
+        Shape("pick", "pick", ("move_arm", "pick", *_ARM_WORK), 240, _refound, _mule_beside_still, stage=3, why=_ARM, handoff=True),
         Shape("place", "place", ("move_arm", "place", *_ARM_WORK), 240, _deck_empty, _mule_still, ("motion", "mule_deck"),
               stage=3, handoff=True),
         Shape("carry", "navigate_to", ("navigate_to", "hold"), 240, _on_deck, _none, stage=3, why=_DECK),
+        Shape("bring", "navigate_to", ("navigate_to", "hold"), 240, _held, _none, stage=3, why=_ARM),
         Shape("look_home", "give_view", _LOOK, 120, _none, _none, stage=4, pose="hover_view", why=_COLOR),
         Shape("look_deck", "give_view", _LOOK, 60, _none, _none, stage=3, pose="hover_view",
               why="It can look at the deck from another side."),
@@ -104,7 +114,8 @@ SHAPES: dict[str, Shape] = {
 }
 
 FLYING = frozenset(("search", "look_bound", "look_confirm", "look_home", "look_deck"))
-ON_FLOOR = frozenset(("map", "look_robot", "drive", "dock", "pick", "place", "carry"))  # look_point may drive under the hovering drone
+ON_FLOOR = frozenset(("map", "look_robot", "drive", "dock", "pick", "place", "carry", "bring"))  # look_point may drive under the hovering drone
+DRIVING = frozenset(("map", "look_point", "look_robot", "drive", "dock", "carry", "bring"))  # the wheels of the robot turn
 BINDING = frozenset(("search", "look_bound", "look_confirm"))
 
 
@@ -129,7 +140,7 @@ def shape_of(task: dict) -> Shape | None:
         elif "on" in found:
             name = "place"
         elif "held_by" in found:
-            name = "pick"
+            name = "bring" if "at" in found else "pick"
         elif "at" in found:
             name = "drive" if "refound" in found else "carry"
     elif task["kind"] == "observe":
@@ -193,13 +204,15 @@ def targets_of(shape: Shape, task: dict, state: MissionView) -> dict:
     if name == "drive":
         return _box(arg(task, "refound", 0), task, state)
     if name == "pick":
-        return _box(arg(task, "held_by", 0), task, state) | {"parts": [arg(task, "held_by", 1), *_deck_of(task, state)]}
+        return _box(arg(task, "held_by", 0), task, state) | {"parts": [arg(task, "held_by", 1), *_deck_of(task)]}
     if name == "place":
         gripper = arg(task, "held_by", 1) or f"{task['robot_id']}/gripper"
         return _box(arg(task, "on", 0), task, state) | {"parts": [gripper, arg(task, "on", 1)]}
     if name == "carry":
         carried = next((c["args"][0] for c in task.get("pre", []) if c["pred"] == "on"), None)
         return _box(carried, task, state) | {"zones": [arg(task, "at", 1)]}
+    if name == "bring":
+        return _box(arg(task, "held_by", 0), task, state) | {"parts": [arg(task, "held_by", 1)], "zones": [arg(task, "at", 1)]}
     if name == "look_home":
         found = _box(arg(task, "in_zone", 0), task, state)
         return found | ({"parts": [arg(task, "on", 1)]} if arg(task, "on", 1) else {}) | {"zones": [arg(task, "in_zone", 1)]}
@@ -233,9 +246,6 @@ def _pointed_at(pointing: dict, state: MissionView) -> dict:
     return {"objects": list(objects)} if objects else {}
 
 
-def _deck_of(task: dict, state: MissionView) -> list[str]:
-    """The deck that the mule holds beside the rover: from the docking of the same handoff, else from the robot that must stand still."""
-    for rec in reversed(state.tasks.values()):
-        if rec.task.get("handoff_id") == task.get("handoff_id") and (deck := arg(rec.task, "docked", 0)):
-            return [deck]
+def _deck_of(task: dict) -> list[str]:
+    """The deck that stands beside the robot: that of the robot that must stand still meanwhile. None while no mule is there."""
     return [f"{c['args'][0]}/deck" for c in task.get("hold", []) if c["pred"] == "still"]

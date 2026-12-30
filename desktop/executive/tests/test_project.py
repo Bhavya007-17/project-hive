@@ -10,6 +10,7 @@ sys.path.append(str(Path(__file__).parent))  # pytest's import mode "importlib" 
 from test_cards import case_plan, facts, plan_1
 
 TASKS = {task["task_id"]: task for task in plan_1()["tasks"]}
+NOT_BESIDE = "sets the box on mule-01/deck, but that deck does not stand beside rover-01."
 
 
 def _some(*task_ids):
@@ -42,9 +43,10 @@ def test_the_plans_of_the_cases_fit_together(case_id, over):
 @pytest.mark.parametrize(("tasks", "known", "finding"), [
     (_some("t2", "t3", "t8"), {}, "t3 searches before the floor is mapped."),
     (_some("t12"), {}, "t12 drives to the box before the box is tied to one LiDAR box."),
-    (_some("t13"), {"target_known": True}, "t13 docks the mule before the rover stands at the box."),
-    (_some("t12", "t14"), {"target_known": True}, "t14 grips the box before the mule has docked."),
-    (_some("t14"), {"target_known": True}, "t14 grips the box before the mule has docked."),
+    (_some("t14"), {"target_known": True}, "t14 grips the box before rover-01 stands at it."),
+    (_some("t13", "t14"), {"target_known": True}, "t14 grips the box before rover-01 stands at it."),
+    (_some("t12", "t14", "t15"), {"target_known": True}, f"t15 {NOT_BESIDE}"),
+    (_some("t15"), {"box_place": "gripper"}, f"t15 {NOT_BESIDE}"),
     (_some("t14"), {"done": _done("t12", "t13"), "box_place": "deck"}, "t14 grips the box, but the box is on the deck."),
     (_some("t15"), {"done": _done("t12", "t13")}, "t15 sets the box on the deck, but the box is still on the floor."),
     (_some("t16", "t15"), {"box_place": "gripper"}, "t16 carries the box, but the box is in the gripper."),
@@ -87,14 +89,64 @@ def test_only_the_look_that_points_may_drive_under_the_drone():
     assert project(_some("t11", "t8"), facts(**flying)) == ["t11 moves a robot on the floor while the drone is in the air."]
 
 
-def test_a_second_box_needs_its_own_drive():
+def _bring(task_id="t50", zone="home_base", **over):
+    """The rover drives with the box in its jaws."""
+    at, held = TASKS["t12"]["success"][0], TASKS["t14"]["success"][0]
+    return {"task_id": task_id, "kind": "task", "words": "Drive home with the box.", "robot_id": "rover-01",
+            "success": [{**at, "args": ["rover-01", zone, "M-at-tol"]}, {**held, "fresh": at["fresh"]}]} | over
+
+
+@pytest.mark.parametrize("order", [
+    ("t12", "t13", "t14", "t15", "t16"),  # the mule comes, then the rover grips
+    ("t12", "t14", "t13", "t15", "t16"),  # the rover grips and stands still, then the mule comes
+])
+def test_every_order_that_can_work_passes(order):
+    assert project(_some(*order), facts(target_known=True)) == []
+
+
+def test_the_mule_may_come_to_a_rover_that_holds_the_box_already():
+    assert project(_some("t13", "t15", "t16"), facts(target_known=True, box_place="gripper")) == []
+    assert project(_some("t13", "t15"), facts(done=_done("t12", "t14"), target_known=True, box_place="gripper")) == []
+
+
+def test_a_docking_is_over_when_one_of_the_two_robots_drives_off():
+    now = facts(done=_done("t12", "t13", "t14"), target_known=True, box_place="gripper")
+    assert project(_some("t15"), now) == []
+    home = [_bring(), {**TASKS["t15"], "after": ["t50"]}]
+    assert project(home, now) == [f"t15 {NOT_BESIDE}"]
+    second = {**TASKS["t13"], "task_id": "t51", "after": ["t50"]}
+    assert project([_bring(), second, {**TASKS["t15"], "after": ["t51"]}], now) == []
+    early = _some("t13", "t12", "t14", "t15")  # the rover drives to the box after the mule has come to it
+    assert project(early, facts(target_known=True)) == [f"t15 {NOT_BESIDE}"]
+
+
+def test_a_robot_can_only_bring_what_it_holds():
+    empty = "t50 drives with the box in the gripper, but the box is still on the floor."
+    assert project([_bring()], facts(target_known=True)) == [empty]
+    assert project([_bring()], facts(target_known=True, box_place="gripper")) == []
+    assert project([_bring()], facts(target_known=True, box_place="gripper", drone_flying=True))[0] == (
+        "t50 moves a robot on the floor while the drone is in the air.")
+
+
+def test_nobody_drives_to_a_box_that_is_in_the_jaws():
+    assert project(_some("t12"), facts(target_known=True, box_place="gripper")) == [
+        "t12 drives to the box, but the box is in the gripper."]
+
+
+def test_a_finished_drive_counts_until_the_robot_moved_or_the_box_was_lost():
+    now = facts(done=_done("t12", "t13"), target_known=True)
+    assert project(_some("t14", "t15"), now) == []
+    assert project(_some("t14", "t15"), replace(now, outdated=frozenset(("t12", "t13")))) == [
+        "t14 grips the box before rover-01 stands at it.", f"t15 {NOT_BESIDE}"]
+    assert project(_some("t12", "t14"), replace(now, outdated=frozenset(("t12", "t13")))) == []
+
+
+def test_a_second_box_needs_its_own_drive_and_its_own_docking():
     again = [{**task, "task_id": f"t{i + 30}"} for i, task in enumerate(_some("t14", "t15"))]
     again[0]["after"], again[1]["after"] = ["t16"], ["t30"]
     found = project([*_some("t12", "t13", "t14", "t15", "t16"), *again], facts(target_known=True))
-    assert found == ["t30 grips the box before the mule has docked.", "t30 grips the box, but the box is at home base already."]
-    dock = {**TASKS["t13"], "task_id": "t40", "after": ["t16"]}
-    found = project([*_some("t12", "t13", "t14", "t15", "t16"), dock], facts(target_known=True))
-    assert found == ["t40 docks the mule before the rover stands at the box."]
+    assert found == ["t30 grips the box before rover-01 stands at it.", "t30 grips the box, but the box is at home base already.",
+                     f"t31 {NOT_BESIDE}"]
 
 
 def test_a_search_for_the_next_box_starts_with_a_box_on_the_floor():
