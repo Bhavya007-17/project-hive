@@ -127,7 +127,6 @@ async def test_the_planner_hears_that_a_robot_found_no_free_place(mission):
     assert "no free place" in run.planner.questions()[1]
 
 
-@fails_today("The proof takes only the newest look behind a fact, so a later look of the rover's LiDAR hides the picture of the drone.")
 async def test_one_good_picture_from_the_air_is_enough(mission):
     run = await mission(draft(*MULE_FIRST)).go()
     assert sent(run).count("look_home") == 1

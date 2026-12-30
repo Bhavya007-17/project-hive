@@ -3,7 +3,6 @@
 import json
 import sys
 
-import pytest
 from hive_exec.testing.pretend_plans import HOME, MULE_FIRST, draft
 
 from hive_models import plan_world

@@ -51,6 +51,7 @@ class Fact:
     unit: str | None = None
 
 
+Frame = tuple[str, str, float]  # robot, stream and capture time of one picture
 Predicate = Callable[..., Awaitable[dict]]  # (CheckCtx, check, anchor, Job) -> one entry of hive.proof/v1 `checks`
 
 
@@ -486,8 +487,48 @@ async def _beliefs(c: CheckCtx, check: dict, job: Job, name: str, relation: str 
     return job.answers[name]
 
 
-def _belief_fact(c: CheckCtx, belief: dict, holds: bool, words: str, prop: str, **numbers: object) -> Fact | None:
-    if (observation_id := newest(belief["observation_ids"])) is None:
+async def _picture(c: CheckCtx, check: dict, job: Job, beliefs: list[dict]) -> Frame | None:
+    """The newest color picture that shows place, surface and color of the delivered object at once.
+
+    A belief names every look that it rests on, so a later look of another sensor that says the same does not hide the
+    picture. A later look that says something else does: then None, and the newest look counts as everywhere.
+    """
+    name = check["args"][0]
+    asked = {k["pred"]: k["args"][1] for k in job.checks
+             if k["pred"] in DELIVERY and k["args"][0] == name and k["prover"] != "self" and not k.get("negate")}
+    if set(asked) != DELIVERY:
+        return None
+    wanted = {("on", asked["on"]), ("in", asked["in_zone"]), ("color", asked["color"])}
+    frames = {said: {_frame(o) for b in beliefs if _said(b) == said for i in b["observation_ids"] if (o := c.mem.observations.get(i))}
+              for said in wanted}
+    shared = [frame for frame in set.intersection(*frames.values())
+              if (card := _stream(c.fleet, *frame[:2])) and card["kind"] == "color_camera"]
+    if not shared:
+        return None
+    best = max(shared, key=lambda frame: frame[2])
+    later = [o for o in c.mem.observations.values() if o["captured_at"] > best[2]]
+    if any(o["kind"] == "absence" and o.get("subject") in (name, asked["on"]) for o in later):
+        return None
+    for kind, value in [_said(b) for b in beliefs if b["captured_at"] > best[2]] + [_said(o) for o in later if o.get("subject") == name]:
+        if kind == "color" and value != asked["color"] or kind in ("on", "held_by") and value != asked["on"] \
+                or kind == "in" and await _apart(c, asked["in_zone"], value):
+            return None
+    return best
+
+
+def _frame(seen: dict) -> Frame:
+    return seen["observer"], seen["stream"], seen["captured_at"]
+
+
+def _said(fact: dict) -> tuple[str, str]:
+    """What a belief or an observation says: (color, red) or (on, mule-01/deck)."""
+    return fact.get("property") or fact.get("relation", ""), fact.get("value") or fact.get("other", "")
+
+
+def _belief_fact(c: CheckCtx, belief: dict, holds: bool, words: str, prop: str, picture: Frame | None = None, **numbers: object) -> Fact | None:
+    """`picture`: the look to take when the belief rests on it, instead of the newest one."""
+    ids = belief["observation_ids"]
+    if (observation_id := newest([o for o in ids if o in c.mem.observations and _frame(c.mem.observations[o]) == picture] or ids)) is None:
         return None
     if observation_id not in c.mem.observations and not belief["seen_by"]:
         return None  # nobody is named who saw it, and evidence needs a robot
@@ -502,10 +543,12 @@ async def related(c: CheckCtx, check: dict, anchor: float, job: Job = Job()) -> 
     """on and in_zone. Gap and overlap were measured by the filter of shared perception; its verdict is passed on."""
     name, other = check["args"]
     relation = "on" if check["pred"] == "on" else "in"
-    beliefs = [b for b in await _beliefs(c, check, job, name, relation, other) if b["relation"] == relation]
+    known = await _beliefs(c, check, job, name, relation, other)
+    beliefs = [b for b in known if b["relation"] == relation]
     beliefs.sort(key=lambda b: b["captured_at"], reverse=True)
     if found := next((b for b in beliefs if b["value"] == other), None):
-        return judge(c, check, anchor, job, _belief_fact(c, found, True, "", "pose"), f"No look stands behind {name} {relation} {other}.")
+        fact = _belief_fact(c, found, True, "", "pose", await _picture(c, check, job, known))
+        return judge(c, check, anchor, job, fact, f"No look stands behind {name} {relation} {other}.")
     for belief in beliefs:
         if relation == "on" or await _apart(c, other, belief["value"]):
             words = f"{name} is {relation} {belief['value']}, not {relation} {other}."
@@ -544,7 +587,7 @@ async def color(c: CheckCtx, check: dict, anchor: float, job: Job = Job()) -> di
     if belief is None:
         return judge(c, check, anchor, job, None, f"No robot has seen the color of {name} since then.")
     fact = _belief_fact(c, belief, belief["value"] == word, f"{name} is {belief['value']}, not {word}.", "color",
-                        value=belief["confidence"], limit=rules.RELATION_CONFIDENCE, unit="score")
+                        await _picture(c, check, job, beliefs), value=belief["confidence"], limit=rules.RELATION_CONFIDENCE, unit="score")
     if fact is None:
         return judge(c, check, anchor, job, None, f"No look stands behind the color of {name}.")
     if not rules.RELATION_CONFIDENCE <= belief["confidence"] <= 1.0:  # also what is no number
