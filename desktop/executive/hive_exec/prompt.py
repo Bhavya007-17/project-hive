@@ -144,7 +144,7 @@ def _at(robot: str, place: str, prover: str = "self") -> dict:
 
 # One task of each sort, by the alphabet: how it is written, what it does, and what must be true for it. The conditions are
 # those of the plan check (project.py). The ids stand for any tasks: t1 is the example, t8 and t9 are others that it names.
-GOAL_EXAMPLE = [_seen("color", "target", "gray", after="move_end")]
+GOAL_EXAMPLE = [_seen("color", "target", "blue", after="move_end")]
 FORMS: dict[str, tuple[str, str, dict]] = {
     "bring": ("Drive to a zone with the box in the jaws.", "The box is in the jaws of this robot.",
               _task("t1", "task", "Drive to the zone with the box in the jaws.",
@@ -176,7 +176,7 @@ FORMS: dict[str, tuple[str, str, dict]] = {
                   "task that moved the box last.", "The safety pilot is ready, or the drone is in the air.",
                   _task("t1", "observe", "Take one picture of the zone.", [
                       _seen("in_zone", "target", "home_base", after="move_end", after_task="t9"),
-                      _seen("color", "target", "gray", after="move_end", after_task="t9")])),
+                      _seen("color", "target", "blue", after="move_end", after_task="t9")])),
     "look_point": ("Drive to the likelier box and point at it, so that the drone can say whether it is the target. The drone may hover meanwhile.",
                    "The box stands on the floor.",
                    _task("t1", "observe", "Drive to the likelier box and stop in front of it.", [
@@ -189,7 +189,8 @@ FORMS: dict[str, tuple[str, str, dict]] = {
     "map": ("Drive a lap and map the floor.", "Nothing. One map is enough for a mission.",
             _task("t1", "task", "Drive a lap and map the floor.", [
                 check("mapped", "search_area", "M-coverage", after="move_end", max_age="M-age-box", prover="self"), _still("rover-01")])),
-    "person": ("A person does one of the steps for people. place_robot is for a robot whose place nobody knows.", "Nothing.",
+    "person": ("A person does one of the steps for people. The check names the robot that the step is about: for pilot_ready and "
+               "swap_battery the one that flies. place_robot is for a robot whose place nobody knows.", "Nothing.",
                _task("t1", "person", "Put the mule on its square, twist its red button out and re-arm it.",
                      [_place("mule-01", "person_done")], person="place_robot")),
     "pick": ("Grip the box that this robot stands at, lift it and hold it.",
@@ -204,8 +205,8 @@ FORMS: dict[str, tuple[str, str, dict]] = {
                   _seen("held_by", "target", "rover-01/gripper", after="release_end", prover="self") | {"negate": True}])),
     "search": ("Search the floor from the air for the target and bind it to one box that the rover sees too.",
                "The floor is mapped, and the safety pilot is ready. It can end with the target found but not bound.",
-               _task("t1", "task", "Search for the gray box and hover where the rover and all boxes are in one picture.", [
-                   _seen("located", "target", "M-sigma-object", prover="self"), _seen("color", "target", "gray", prover="self"),
+               _task("t1", "task", "Search for the blue box and hover where the rover and all boxes are in one picture.", [
+                   _seen("located", "target", "M-sigma-object", prover="self"), _seen("color", "target", "blue", prover="self"),
                    _seen("class", "target", "box", prover="self"), _seen("bound", "target")])),
 }
 

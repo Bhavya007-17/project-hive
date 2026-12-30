@@ -68,6 +68,12 @@ def test_a_form_is_a_task_that_hive_recognizes(name):
     assert (shape.name if shape else "person") == name
 
 
+def test_the_forms_describe_a_box_only_with_the_words_of_the_lists():
+    said = {check["pred"]: check["args"][1] for _, _, task in prompt.FORMS.values() for check in [*prompt.GOAL_EXAMPLE, *task["success"]]
+            if check["pred"] in ("color", "class")}
+    assert said["color"] in pages.values("perception:color_name") and said["class"] in pages.values("perception:object_class")
+
+
 def test_the_forms_in_their_order_are_no_plan():
     assert list(prompt.FORMS) == sorted(prompt.FORMS)
     tasks = []
@@ -76,6 +82,45 @@ def test_the_forms_in_their_order_are_no_plan():
         tasks.append(chained | {"task_id": f"t{number}"} | ({"after": [f"t{number - 1}"]} if number > 1 else {}))
     made = {"schema": draft.PAGE, "disposition": "plan", "goal_checks": prompt.GOAL_EXAMPLE, "tasks": tasks}
     assert compile_plan(made, frame_of(plan_1()), fleet(), known_facts())[1]
+
+
+def _step(step: str, robot_id: str = "drone-01") -> dict:
+    task = json.dumps(prompt.FORMS["person"][2] | {"person": step})
+    return json.loads(task.replace("mule-01", robot_id))
+
+
+def _written(*names: str | dict) -> dict:
+    """A draft from the forms in an order that this test gives, each task after the one before."""
+    tasks, moved = [], "t0"
+    for number, name in enumerate(names, 1):
+        task = name if isinstance(name, dict) else prompt.FORMS[name][2]
+        real = {"t9": moved if name == "look_home" else f"t{number - 1}", "t8": f"t{number - 2}"}
+        task = json.loads(re.sub(r'"(t[89])"', lambda found: f'"{real[found[1]]}"', json.dumps(task)))
+        tasks.append(task | {"task_id": f"t{number}"} | ({"after": [f"t{number - 1}"]} if number > 1 else {}))
+        moved = f"t{number}" if name in ("carry", "bring") else moved
+    return {"schema": draft.PAGE, "disposition": "plan", "goal_checks": prompt.GOAL_EXAMPLE, "tasks": tasks}
+
+
+FIND = ("map", _step("pilot_ready"), "search", "look_bound", "look_point", "look_confirm", "land", _step("swap_battery"))
+MULE = (_step("place_robot", "mule-01"), "look_robot")
+LOOK = ("carry", _step("pilot_ready"), "look_home", "land")
+
+
+@pytest.mark.parametrize("order", [
+    (*FIND, *MULE, "drive", "dock", "pick", "place", *LOOK), (*FIND, *MULE, "drive", "pick", "dock", "place", *LOOK),
+    (*FIND, "drive", "pick", *MULE[:1], "dock", "place", *LOOK)])
+def test_the_forms_are_enough_to_write_a_delivery_in_every_order_that_works(order):
+    made = _written(*order)
+    assert draft.parse(json.dumps(made)) == (made, [])
+    plan, findings = compile_plan(made, frame_of(plan_1()), fleet(), known_facts())
+    assert findings == [] and len(plan["tasks"]) == len(order)
+
+
+@pytest.mark.parametrize("last", [("bring",), ("dock", "place", _step("pilot_ready"), "look_deck", "land")])
+def test_the_other_forms_pass_the_plan_check_too(last):
+    made = _written(*FIND, *MULE, "drive", "pick", *last, *(LOOK[1:] if last == ("bring",) else LOOK))
+    _, findings = compile_plan(made, frame_of(plan_1()), fleet(), known_facts())
+    assert findings == []
 
 
 def test_the_prompt_shows_no_two_tasks_of_one_plan():
