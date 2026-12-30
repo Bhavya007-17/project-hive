@@ -111,6 +111,16 @@ async def test_a_mule_without_a_free_place_brings_the_planner_another_order(miss
     assert delivered(run)
 
 
+@fails_today("After a robot found no free place, the question to the planner says that nothing went wrong.")
+async def test_the_planner_hears_that_a_robot_found_no_free_place(mission):
+    run = mission(draft(*MULE_FIRST), draft("pick", "dock", "place", "carry", *HOME, first=31), side_reach=False)
+    run.world.sides = ("front",)
+    run.lead = lambda ask: ev.Message(build.example("executive", "operator_message--hint") | {"words": "Nothing is wrong with the mule."})
+    await run.go()
+    assert len(run.planner.asked) == 2
+    assert "no free place" in run.planner.questions()[1]
+
+
 @fails_today("The proof takes only the newest look behind a fact, so a later look of the rover's LiDAR hides the picture of the drone.")
 async def test_one_good_picture_from_the_air_is_enough(mission):
     run = await mission(draft(*MULE_FIRST)).go()
