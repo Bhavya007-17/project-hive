@@ -14691,12 +14691,13 @@
   "id": "grip-fails",
   "title": "Two grips close empty because the box moved",
   "what": "The box slips out of the closing jaws, twice. The jaws stop only at 56 mm, their width when they are empty, so the rover's agent knows that it holds nothing. After the second try a fresh look shows that the box is no longer in its place, and the agent reports OBJECT_LOST.",
-  "ends": "The mission is not suspended. The operator had allowed such a repeat, so code makes plan version 2. The drone finds the red box half a metre further on, where it has the new name box_23. The drone lands, the rover drives there, and the mission runs on normally from the drive to the box.",
+  "ends": "The mission is not suspended. The planner model reads what went wrong and writes plan version 2, and the operator had allowed such a repeat, so nobody is asked. The drone finds the red box half a metre further on, where it has the new name box_23. The drone lands, the rover drives there, and the mission runs on normally from the drive to the box.",
   "after": 236,
   "blocks": [
    "agent.retry",
    "executive.hand-up",
    "executive.recover",
+   "executive.plan",
    "executive.envelope",
    "mission.grip",
    "perception.same-object"
@@ -15113,7 +15114,7 @@
     "note": "The Executive saw the heartbeat without motion-8 and writes that the right is back."
    },
    {
-    "t": 1045.3,
+    "t": 1066.8,
     "step": "mission.grip",
     "from": "executive.log",
     "to": "app.live",
@@ -15123,9 +15124,9 @@
      "schema": "hive.log_event/v1",
      "mission_id": "m12",
      "seq": 78,
-     "at": 1798114645.3,
+     "at": 1798114666.8,
      "event": "recovery",
-     "words": "The box moved. The drone looks for the red box, then the drive, the docking and the grip are done again.",
+     "words": "The rover could not grip the box. The rest of the mission is planned again.",
      "reason": "OBJECT_LOST",
      "class": "world_changed",
      "decided_by": "envelope",
@@ -15137,10 +15138,10 @@
       "o741"
      ]
     },
-    "note": "The Executive puts the reason into its class: the world has changed. The answer to that is a fresh look and then the same steps again. Sam had allowed this kind of repeat at the approval, so nobody is asked."
+    "note": "The Executive puts the reason into its class: the world has changed. What to do about it is not written in code: the planner model got the failure and the state of the mission, and here its answer has come. The new plan fits what Sam had allowed at the approval, so nobody is asked."
    },
    {
-    "t": 1045.3,
+    "t": 1066.8,
     "step": "mission.grip",
     "from": "executive.log",
     "to": "app.live",
@@ -15150,14 +15151,14 @@
      "schema": "hive.log_event/v1",
      "mission_id": "m12",
      "seq": 79,
-     "at": 1798114645.3,
+     "at": 1798114666.8,
      "event": "plan_proposed",
-     "words": "Plan version 2: Find the red box again from the air, then drive to it, dock and grip again.",
+     "words": "Plan version 2: The rover could not grip the box. The rest of the mission is planned again.",
      "message": {
       "schema": "hive.plan/v1",
       "mission_id": "m12",
       "plan_version": 2,
-      "made_at": 1798114645.3,
+      "made_at": 1798114666.8,
       "words": "Bring the red box to home base.",
       "goal_checks": [
        {
@@ -15219,7 +15220,7 @@
         "task_id": "t20",
         "stage": 2,
         "kind": "person",
-        "words": "Safety pilot: take the remote and say that you are ready for one more search flight.",
+        "words": "Safety pilot: take the remote and say that you are ready for a flight to look for the box.",
         "person": {
          "step": "pilot_ready",
          "about": [
@@ -15246,7 +15247,7 @@
         "task_id": "t21",
         "stage": 2,
         "kind": "observe",
-        "words": "Fly to where the rover and all boxes are in one picture, and take it.",
+        "words": "Look for the red box again and take one picture of the rover, the likely box and the boxes around it.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -15297,10 +15298,10 @@
         ]
        },
        {
-        "task_id": "t12",
+        "task_id": "t23",
         "stage": 3,
         "kind": "task",
-        "words": "Drive to the red box and stop where the arm reaches it.",
+        "words": "Drive to the red box at its new place and stop where the arm reaches it.",
         "robot_id": "rover-01",
         "why_robot": "The only one with an arm.",
         "after": [
@@ -15364,14 +15365,14 @@
         ]
        },
        {
-        "task_id": "t13",
+        "task_id": "t24",
         "stage": 3,
         "kind": "task",
-        "words": "Park beside the rover, then close the gap to its left side.",
+        "words": "Come to the rover again and close the gap to its left side.",
         "robot_id": "mule-01",
         "why_robot": "The only one with a deck.",
         "after": [
-         "t12"
+         "t23"
         ],
         "handoff_id": "h1",
         "needs": [
@@ -15440,7 +15441,7 @@
         "robot_id": "rover-01",
         "why_robot": "The only one with an arm.",
         "after": [
-         "t13"
+         "t24"
         ],
         "handoff_id": "h1",
         "needs": [
@@ -15521,8 +15522,8 @@
           ],
           "fresh": {
            "after": "move_end",
-           "after_task": "t13",
-           "max_age": "M-age-relation"
+           "max_age": "M-age-relation",
+           "after_task": "t24"
           },
           "prover": "executive"
          }
@@ -15590,8 +15591,8 @@
           ],
           "fresh": {
            "after": "release_end",
-           "after_task": "t15",
-           "max_age": "M-age-relation"
+           "max_age": "M-age-relation",
+           "after_task": "t15"
           },
           "prover": "executive"
          }
@@ -15764,17 +15765,17 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "5d783ff21178e435272c24b33f1c2e0a4d57015c39f40295dfc46ad6c9adfafa",
       "change": {
        "class": "repeat_after_look",
-       "words": "Find the red box again from the air, then drive to it, dock and grip again."
-      }
+       "words": "The rover could not grip the box. The rest of the mission is planned again."
+      },
+      "digest": "7d2400ee4bbcf3204c9ad65d722035d56835886c7d2b75f8ec8e29ec9d3f8b7d"
      }
     },
-    "note": "Code makes plan version 2 without the planner model. The goal, the robots, the skills and the area stay the same. The steps that must be done again keep their ids, t12 to t14. Three steps are new: pilot ready, one look, one landing."
+    "note": "The planner model wrote plan version 2, and code checked it like the first one. The goal, the robots, the skills and the area stay the same. Five tasks are new: pilot ready, one look, one landing, and the drive and the docking at the new place. The tasks that are still open keep their ids, t14 to t19."
    },
    {
-    "t": 1045.3,
+    "t": 1066.8,
     "step": "mission.grip",
     "from": "executive.log",
     "to": "app.live",
@@ -15784,13 +15785,13 @@
      "schema": "hive.log_event/v1",
      "mission_id": "m12",
      "seq": 80,
-     "at": 1798114645.3,
+     "at": 1798114666.8,
      "event": "plan_approved",
      "words": "The change fits what Sam allowed at the approval (repeat_after_look).",
      "message": {
       "schema": "hive.approval/v1",
       "plan_version": 2,
-      "digest": "5d783ff21178e435272c24b33f1c2e0a4d57015c39f40295dfc46ad6c9adfafa",
+      "digest": "7d2400ee4bbcf3204c9ad65d722035d56835886c7d2b75f8ec8e29ec9d3f8b7d",
       "decision": "approve",
       "operator_name": "envelope",
       "allow": [
@@ -15804,7 +15805,7 @@
     "note": "The change fits what the operator allowed, so the approval is written with the name \"envelope\" and not with a person's name. The mission was never suspended, so its epoch stays 1."
    },
    {
-    "t": 1045.3,
+    "t": 1066.8,
     "step": "mission.grip",
     "from": "executive.log",
     "to": "app.live",
@@ -15871,6 +15872,18 @@
        "attempt_state": "completed"
       },
       {
+       "task_id": "t12",
+       "state": "done",
+       "attempt_id": "m12.r1.t12.a1",
+       "attempt_state": "completed"
+      },
+      {
+       "task_id": "t13",
+       "state": "done",
+       "attempt_id": "m12.r1.t13.a1",
+       "attempt_state": "completed"
+      },
+      {
        "task_id": "t20",
        "state": "waiting"
       },
@@ -15883,11 +15896,11 @@
        "state": "waiting"
       },
       {
-       "task_id": "t12",
+       "task_id": "t23",
        "state": "waiting"
       },
       {
-       "task_id": "t13",
+       "task_id": "t24",
        "state": "waiting"
       },
       {
@@ -15931,7 +15944,7 @@
       "schema": "hive.plan/v1",
       "mission_id": "m12",
       "plan_version": 2,
-      "made_at": 1798114645.3,
+      "made_at": 1798114666.8,
       "words": "Bring the red box to home base.",
       "goal_checks": [
        {
@@ -15993,7 +16006,7 @@
         "task_id": "t20",
         "stage": 2,
         "kind": "person",
-        "words": "Safety pilot: take the remote and say that you are ready for one more search flight.",
+        "words": "Safety pilot: take the remote and say that you are ready for a flight to look for the box.",
         "person": {
          "step": "pilot_ready",
          "about": [
@@ -16020,7 +16033,7 @@
         "task_id": "t21",
         "stage": 2,
         "kind": "observe",
-        "words": "Fly to where the rover and all boxes are in one picture, and take it.",
+        "words": "Look for the red box again and take one picture of the rover, the likely box and the boxes around it.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -16071,10 +16084,10 @@
         ]
        },
        {
-        "task_id": "t12",
+        "task_id": "t23",
         "stage": 3,
         "kind": "task",
-        "words": "Drive to the red box and stop where the arm reaches it.",
+        "words": "Drive to the red box at its new place and stop where the arm reaches it.",
         "robot_id": "rover-01",
         "why_robot": "The only one with an arm.",
         "after": [
@@ -16138,14 +16151,14 @@
         ]
        },
        {
-        "task_id": "t13",
+        "task_id": "t24",
         "stage": 3,
         "kind": "task",
-        "words": "Park beside the rover, then close the gap to its left side.",
+        "words": "Come to the rover again and close the gap to its left side.",
         "robot_id": "mule-01",
         "why_robot": "The only one with a deck.",
         "after": [
-         "t12"
+         "t23"
         ],
         "handoff_id": "h1",
         "needs": [
@@ -16214,7 +16227,7 @@
         "robot_id": "rover-01",
         "why_robot": "The only one with an arm.",
         "after": [
-         "t13"
+         "t24"
         ],
         "handoff_id": "h1",
         "needs": [
@@ -16295,8 +16308,8 @@
           ],
           "fresh": {
            "after": "move_end",
-           "after_task": "t13",
-           "max_age": "M-age-relation"
+           "max_age": "M-age-relation",
+           "after_task": "t24"
           },
           "prover": "executive"
          }
@@ -16364,8 +16377,8 @@
           ],
           "fresh": {
            "after": "release_end",
-           "after_task": "t15",
-           "max_age": "M-age-relation"
+           "max_age": "M-age-relation",
+           "after_task": "t15"
           },
           "prover": "executive"
          }
@@ -16538,17 +16551,17 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "5d783ff21178e435272c24b33f1c2e0a4d57015c39f40295dfc46ad6c9adfafa",
       "change": {
        "class": "repeat_after_look",
-       "words": "Find the red box again from the air, then drive to it, dock and grip again."
-      }
+       "words": "The rover could not grip the box. The rest of the mission is planned again."
+      },
+      "digest": "7d2400ee4bbcf3204c9ad65d722035d56835886c7d2b75f8ec8e29ec9d3f8b7d"
      }
     },
     "note": "The app shows the new plan and that only 1 of the 2 repeats is left."
    },
    {
-    "t": 1046.3,
+    "t": 1067.8,
     "step": "mission.take-off",
     "from": "executive.log",
     "to": "app.live",
@@ -16558,15 +16571,15 @@
      "schema": "hive.log_event/v1",
      "mission_id": "m12",
      "seq": 81,
-     "at": 1798114646.3,
+     "at": 1798114667.8,
      "event": "person_step",
      "words": "Safety pilot: press Done when you are ready for the flight.",
      "task_id": "t20"
     },
-    "note": "Every flight needs the pilot's word first, also one that a repair adds. The app shows the step to Kim."
+    "note": "Every flight needs the pilot's word first, also one in a later plan. The app shows the step to Kim."
    },
    {
-    "t": 1046.3,
+    "t": 1067.8,
     "step": "mission.take-off",
     "from": "network.drone-link",
     "to": "executive.track",
@@ -16576,7 +16589,7 @@
      "schema": "hive.gateway_state/v1",
      "robot_id": "drone-01",
      "gateway_epoch": 2,
-     "sent_at": 1798114646.3,
+     "sent_at": 1798114667.8,
      "link": {
       "state": "ok",
       "age_s": 0.02
@@ -16604,7 +16617,7 @@
       "armed": false,
       "flight_mode": "other",
       "position": {
-       "captured_at": 1798114646.2,
+       "captured_at": 1798114667.7,
        "x_m": 0,
        "y_m": 0,
        "z_m": 0,
@@ -16624,7 +16637,7 @@
     "note": "The Executive reads the drone's feed: on the ground, and the check before a flight passes. The plan holds no battery change here: a person put in a fresh battery after the search flight, and the drone has not flown since."
    },
    {
-    "t": 1061.3,
+    "t": 1082.8,
     "step": "mission.take-off",
     "from": "app.live",
     "to": "executive.track",
@@ -16638,7 +16651,7 @@
     "note": "Kim, the safety pilot, holds the remote and presses Done."
    },
    {
-    "t": 1061.6,
+    "t": 1083.1,
     "step": "mission.take-off",
     "from": "executive.track",
     "to": "app.live",
@@ -16705,6 +16718,18 @@
        "attempt_state": "completed"
       },
       {
+       "task_id": "t12",
+       "state": "done",
+       "attempt_id": "m12.r1.t12.a1",
+       "attempt_state": "completed"
+      },
+      {
+       "task_id": "t13",
+       "state": "done",
+       "attempt_id": "m12.r1.t13.a1",
+       "attempt_state": "completed"
+      },
+      {
        "task_id": "t20",
        "state": "running"
       },
@@ -16717,11 +16742,11 @@
        "state": "waiting"
       },
       {
-       "task_id": "t12",
+       "task_id": "t23",
        "state": "waiting"
       },
       {
-       "task_id": "t13",
+       "task_id": "t24",
        "state": "waiting"
       },
       {
@@ -16765,7 +16790,7 @@
     "note": "The answer to the click: the step waits for its check."
    },
    {
-    "t": 1062.6,
+    "t": 1084.1,
     "step": "mission.take-off",
     "from": "perception.world",
     "to": "perception.live-map",
@@ -16793,13 +16818,13 @@
       "version": "1.0"
      },
      "trigger": "continuous",
-     "captured_at": 1798114662.3,
-     "stored_at": 1798114662.6
+     "captured_at": 1798114683.8,
+     "stored_at": 1798114684.1
     },
     "note": "The drone's place on the pad, from after the click."
    },
    {
-    "t": 1062.6,
+    "t": 1084.1,
     "step": "mission.take-off",
     "from": "executive.log",
     "to": "app.live",
@@ -16809,7 +16834,7 @@
      "schema": "hive.log_event/v1",
      "mission_id": "m12",
      "seq": 83,
-     "at": 1798114662.6,
+     "at": 1798114684.1,
      "event": "proof",
      "words": "The pilot is ready and the drone's place is known.",
      "attempt_id": "m12.r2.t20.a1",
@@ -16836,13 +16861,13 @@
          "prover": "executive"
         },
         "verdict": "proved",
-        "anchor_at": 1798114661.3,
+        "anchor_at": 1798114682.8,
         "evidence": [
          {
           "observation_id": "o745",
           "robot_id": "drone-01",
           "sensor": "depth",
-          "captured_at": 1798114662.3
+          "captured_at": 1798114683.8
          }
         ],
         "value": 0.06,
@@ -16855,7 +16880,7 @@
     "note": "The Executive tests the check of the step. Only now may the drone get a goal for a flight."
    },
    {
-    "t": 1062.6,
+    "t": 1084.1,
     "step": "mission.take-off",
     "from": "executive.send",
     "to": "agent.accept",
@@ -16866,7 +16891,7 @@
      "attempt_id": "m12.r2.t21.a1",
      "robot_id": "drone-01",
      "kind": "observe",
-     "words": "Fly to where the rover and all boxes are in one picture, and take it.",
+     "words": "Look for the red box again and take one picture of the rover, the likely box and the boxes around it.",
      "mission_epoch": 1,
      "targets": {
       "find": {
@@ -16905,13 +16930,13 @@
      "versions": {
       "package_hash": "sha256:5930fe42e8806e5124c19d1d42c50d98075298e93a5d89d1aae2b23ff194cc5c",
       "margins_version": "margins@4",
-      "digest": "5d783ff21178e435272c24b33f1c2e0a4d57015c39f40295dfc46ad6c9adfafa"
+      "digest": "7d2400ee4bbcf3204c9ad65d722035d56835886c7d2b75f8ec8e29ec9d3f8b7d"
      }
     },
     "note": "The drone gets the look. It has a color camera; the rover, which stands next to the box, has none."
    },
    {
-    "t": 1062.9,
+    "t": 1084.4,
     "step": "mission.take-off",
     "from": "agent.accept",
     "to": "executive.send",
@@ -16922,12 +16947,12 @@
      "attempt_id": "m12.r2.t21.a1",
      "robot_id": "drone-01",
      "state": "submitted",
-     "at": 1798114662.9
+     "at": 1798114684.4
     },
     "note": "The agent has stored the goal: 201 with this status. It holds until the right to move comes."
    },
    {
-    "t": 1062.9,
+    "t": 1084.4,
     "step": "mission.take-off",
     "from": "executive.lease",
     "to": "agent.gate",
@@ -16939,12 +16964,12 @@
      "resource": "motion",
      "robot_id": "drone-01",
      "holder": "m12.r2.t21.a1",
-     "expires_mono_s": 19065.9
+     "expires_mono_s": 19087.4
     },
     "note": "The rover and the mule stand still and hold no right, so the drone gets it."
    },
    {
-    "t": 1063.1,
+    "t": 1084.6,
     "step": "mission.take-off",
     "from": "agent.report",
     "to": "executive.track",
@@ -16955,12 +16980,12 @@
      "attempt_id": "m12.r2.t21.a1",
      "robot_id": "drone-01",
      "state": "working",
-     "at": 1798114663.1
+     "at": 1798114684.6
     },
     "note": "The drone's agent has the right to move and begins the flight."
    },
    {
-    "t": 1063.1,
+    "t": 1084.6,
     "step": "mission.take-off",
     "from": "agent.reflex",
     "to": "network.drone-link",
@@ -16978,7 +17003,7 @@
     "note": "The agent asks the drone's gateway for a take-off. The command names the right it flies under."
    },
    {
-    "t": 1063.2,
+    "t": 1084.7,
     "step": "mission.take-off",
     "from": "network.drone-link",
     "to": "agent.reflex",
@@ -16994,7 +17019,7 @@
     "note": "The drone's gateway takes the command. Its latch is open, and the right to move is valid."
    },
    {
-    "t": 1072.2,
+    "t": 1093.7,
     "step": "mission.take-off",
     "from": "agent.reflex",
     "to": "network.drone-link",
@@ -17016,7 +17041,7 @@
     "note": "The agent sends the drone to the hover point."
    },
    {
-    "t": 1072.3,
+    "t": 1093.8,
     "step": "mission.take-off",
     "from": "network.drone-link",
     "to": "agent.reflex",
@@ -17032,7 +17057,7 @@
     "note": "The drone's gateway takes the command."
    },
    {
-    "t": 1084.8,
+    "t": 1106.3,
     "step": "mission.match",
     "from": "perception.observation",
     "to": "perception.world",
@@ -17083,13 +17108,13 @@
        22
       ]
      },
-     "captured_at": 1798114684.5,
-     "stored_at": 1798114684.8
+     "captured_at": 1798114706.0,
+     "stored_at": 1798114706.3
     },
     "note": "The red test finds the red patch at the new place."
    },
    {
-    "t": 1084.8,
+    "t": 1106.3,
     "step": "mission.match",
     "from": "perception.observation",
     "to": "perception.world",
@@ -17144,13 +17169,13 @@
        26
       ]
      },
-     "captured_at": 1798114684.5,
-     "stored_at": 1798114684.8
+     "captured_at": 1798114706.0,
+     "stored_at": 1798114706.3
     },
     "note": "In the same picture the red patch lies on a piece with the size of a box."
    },
    {
-    "t": 1085.4,
+    "t": 1106.9,
     "step": "mission.match",
     "from": "agent.report",
     "to": "executive.track",
@@ -17161,12 +17186,12 @@
      "attempt_id": "m12.r2.t21.a1",
      "robot_id": "drone-01",
      "state": "completed",
-     "at": 1798114685.4
+     "at": 1798114706.9
     },
     "note": "The drone's agent reports that the look is taken, so the attempt is completed."
    },
    {
-    "t": 1086.4,
+    "t": 1107.9,
     "step": "mission.match",
     "from": "agent.accept",
     "to": "executive.track",
@@ -17176,7 +17201,7 @@
      "schema": "hive.heartbeat/v1",
      "robot_id": "drone-01",
      "runtime_epoch": "rt-9b3d",
-     "at": 1798114686.4,
+     "at": 1798114707.9,
      "mode": "agent",
      "step": "Hovering where all boxes are in view",
      "holding_still": true,
@@ -17189,7 +17214,7 @@
     "note": "The drone hovers, which does not count as moving, and gives the right to move back."
    },
    {
-    "t": 1086.4,
+    "t": 1107.9,
     "step": "mission.match",
     "from": "executive.log",
     "to": "app.live",
@@ -17199,7 +17224,7 @@
      "schema": "hive.log_event/v1",
      "mission_id": "m12",
      "seq": 89,
-     "at": 1798114686.4,
+     "at": 1798114707.9,
      "event": "released",
      "words": "motion-9 is back from drone-01",
      "grant_id": "motion-9",
@@ -17208,7 +17233,7 @@
     "note": "The Executive saw the heartbeat without motion-9 and writes that the right is back."
    },
    {
-    "t": 1086.4,
+    "t": 1107.9,
     "step": "mission.match",
     "from": "executive.verify",
     "to": "perception.bind",
@@ -17227,7 +17252,7 @@
        "mission_id": "m12",
        "map_session": "m12.s1",
        "store_version": 763,
-       "answered_at": 1798114686.4
+       "answered_at": 1798114707.9
       },
       "match": {
        "schema": "hive.match/v1",
@@ -17241,7 +17266,7 @@
        "shape_seen_by": "rover-01",
        "red_observation_id": "o761",
        "picture_id": "p9",
-       "captured_at": 1798114684.5,
+       "captured_at": 1798114706.0,
        "nearest": {
         "object": "box_23",
         "distance_m": 0.03,
@@ -17264,7 +17289,7 @@
     "note": "The Executive reads the match. Both checks name box_23: it is the nearest LiDAR box, and the pattern of all six boxes fits."
    },
    {
-    "t": 1086.4,
+    "t": 1107.9,
     "step": "mission.match",
     "from": "executive.log",
     "to": "app.live",
@@ -17274,7 +17299,7 @@
      "schema": "hive.log_event/v1",
      "mission_id": "m12",
      "seq": 90,
-     "at": 1798114686.4,
+     "at": 1798114707.9,
      "event": "arena_checked",
      "words": "The floor fits the rules in the drone's picture too.",
      "observation_ids": [
@@ -17284,7 +17309,7 @@
      "message": {
       "schema": "hive.arena_report/v1",
       "mission_id": "m12",
-      "made_at": 1798114686.4,
+      "made_at": 1798114707.9,
       "tested_in": "picture",
       "rules_id": "arena-rules@2",
       "verdict": "proved",
@@ -17327,7 +17352,7 @@
     "note": "Because a box has moved, the Executive checks the floor layout again in this one picture: six boxes, and the smallest gap between two of them is 0.71 m. The rule asks for at least 0.65 m."
    },
    {
-    "t": 1086.7,
+    "t": 1108.2,
     "step": "mission.match",
     "from": "executive.verify",
     "to": "perception.bind",
@@ -17346,7 +17371,7 @@
        "mission_id": "m12",
        "map_session": "m12.s1",
        "store_version": 764,
-       "answered_at": 1798114686.7
+       "answered_at": 1798114708.2
       },
       "match": {
        "schema": "hive.match/v1",
@@ -17360,7 +17385,7 @@
        "shape_seen_by": "rover-01",
        "red_observation_id": "o761",
        "picture_id": "p9",
-       "captured_at": 1798114684.5,
+       "captured_at": 1798114706.0,
        "nearest": {
         "object": "box_23",
         "distance_m": 0.03,
@@ -17383,7 +17408,7 @@
     "note": "The Executive has checked the floor layout in this picture and accepts the match."
    },
    {
-    "t": 1086.7,
+    "t": 1108.2,
     "step": "mission.match",
     "from": "perception.world",
     "to": "perception.live-map",
@@ -17435,13 +17460,13 @@
        22
       ]
      },
-     "captured_at": 1798114684.5,
-     "stored_at": 1798114686.7
+     "captured_at": 1798114706.0,
+     "stored_at": 1798114708.2
     },
     "note": "Now the store writes \"box_23 is red\", with the drone as its source. box_17 is not deleted; it stays in the store as an object that has moved away."
    },
    {
-    "t": 1086.7,
+    "t": 1108.2,
     "step": "mission.match",
     "from": "executive.log",
     "to": "app.live",
@@ -17451,7 +17476,7 @@
      "schema": "hive.log_event/v1",
      "mission_id": "m12",
      "seq": 91,
-     "at": 1798114686.7,
+     "at": 1798114708.2,
      "event": "proof",
      "words": "Red is tied to box_23.",
      "attempt_id": "m12.r2.t21.a1",
@@ -17477,13 +17502,13 @@
          "prover": "executive"
         },
         "verdict": "proved",
-        "anchor_at": 1798114683.3,
+        "anchor_at": 1798114704.8,
         "evidence": [
          {
           "observation_id": "o764",
           "robot_id": "drone-01",
           "sensor": "color",
-          "captured_at": 1798114684.5,
+          "captured_at": 1798114706.0,
           "has_picture": true
          }
         ],
@@ -17497,7 +17522,7 @@
     "note": "The Executive proves the tie. From now on the goals name box_23."
    },
    {
-    "t": 1087.7,
+    "t": 1109.2,
     "step": "mission.land-first",
     "from": "executive.send",
     "to": "agent.accept",
@@ -17541,13 +17566,13 @@
      "versions": {
       "package_hash": "sha256:5930fe42e8806e5124c19d1d42c50d98075298e93a5d89d1aae2b23ff194cc5c",
       "margins_version": "margins@4",
-      "digest": "5d783ff21178e435272c24b33f1c2e0a4d57015c39f40295dfc46ad6c9adfafa"
+      "digest": "7d2400ee4bbcf3204c9ad65d722035d56835886c7d2b75f8ec8e29ec9d3f8b7d"
      }
     },
     "note": "The drone has to land before anybody drives under it."
    },
    {
-    "t": 1088,
+    "t": 1109.5,
     "step": "mission.land-first",
     "from": "agent.accept",
     "to": "executive.send",
@@ -17558,12 +17583,12 @@
      "attempt_id": "m12.r2.t22.a1",
      "robot_id": "drone-01",
      "state": "submitted",
-     "at": 1798114688
+     "at": 1798114709.5
     },
     "note": "The agent has stored the goal: 201 with this status. It holds until the right to move comes."
    },
    {
-    "t": 1088,
+    "t": 1109.5,
     "step": "mission.land-first",
     "from": "executive.lease",
     "to": "agent.gate",
@@ -17575,12 +17600,12 @@
      "resource": "motion",
      "robot_id": "drone-01",
      "holder": "m12.r2.t22.a1",
-     "expires_mono_s": 19091
+     "expires_mono_s": 19112.5
     },
     "note": "The drone gets the right to move for the flight back."
    },
    {
-    "t": 1088.2,
+    "t": 1109.7,
     "step": "mission.land-first",
     "from": "agent.report",
     "to": "executive.track",
@@ -17591,12 +17616,12 @@
      "attempt_id": "m12.r2.t22.a1",
      "robot_id": "drone-01",
      "state": "working",
-     "at": 1798114688.2
+     "at": 1798114709.7
     },
     "note": "The drone flies back to its pad."
    },
    {
-    "t": 1088.2,
+    "t": 1109.7,
     "step": "mission.land-first",
     "from": "agent.reflex",
     "to": "network.drone-link",
@@ -17618,7 +17643,7 @@
     "note": "The agent sends the drone to the point above its pad."
    },
    {
-    "t": 1088.3,
+    "t": 1109.8,
     "step": "mission.land-first",
     "from": "network.drone-link",
     "to": "agent.reflex",
@@ -17634,7 +17659,7 @@
     "note": "The drone's gateway takes the command."
    },
    {
-    "t": 1102.3,
+    "t": 1123.8,
     "step": "mission.land-first",
     "from": "agent.skill",
     "to": "perception.questions",
@@ -17655,7 +17680,7 @@
        "mission_id": "m12",
        "map_session": "m12.s1",
        "store_version": 764,
-       "answered_at": 1798114702.3
+       "answered_at": 1798114723.8
       },
       "seen_share": 1,
       "seen_in_color_share": 1,
@@ -17663,13 +17688,13 @@
       "is_clear": true,
       "inside": [],
       "nearest_m": 1.6,
-      "oldest_look_at": 1798114699.3
+      "oldest_look_at": 1798114720.8
      }
     },
     "note": "Before it comes down, the agent asks whether the pad zone is clear. It is."
    },
    {
-    "t": 1102.3,
+    "t": 1123.8,
     "step": "mission.land-first",
     "from": "agent.reflex",
     "to": "network.drone-link",
@@ -17685,7 +17710,7 @@
     "note": "The agent orders the landing. A landing needs no right to move, so the command names none."
    },
    {
-    "t": 1102.4,
+    "t": 1123.9,
     "step": "mission.land-first",
     "from": "network.drone-link",
     "to": "agent.reflex",
@@ -17701,7 +17726,7 @@
     "note": "The gateway takes the landing and asks the flight controller for its own landing mode."
    },
    {
-    "t": 1116.2,
+    "t": 1137.7,
     "step": "mission.land-first",
     "from": "network.drone-link",
     "to": "agent.snapshot",
@@ -17711,7 +17736,7 @@
      "schema": "hive.gateway_state/v1",
      "robot_id": "drone-01",
      "gateway_epoch": 2,
-     "sent_at": 1798114716.2,
+     "sent_at": 1798114737.7,
      "link": {
       "state": "ok",
       "age_s": 0.02
@@ -17743,7 +17768,7 @@
       "armed": false,
       "flight_mode": "land",
       "position": {
-       "captured_at": 1798114716.1,
+       "captured_at": 1798114737.6,
        "x_m": -0.02,
        "y_m": 0.03,
        "z_m": 0.02,
@@ -17763,7 +17788,7 @@
     "note": "The drone is on the ground and its motors are off."
    },
    {
-    "t": 1116.2,
+    "t": 1137.7,
     "step": "mission.land-first",
     "from": "perception.world",
     "to": "perception.live-map",
@@ -17791,13 +17816,13 @@
       "version": "1.0"
      },
      "trigger": "continuous",
-     "captured_at": 1798114715.9,
-     "stored_at": 1798114716.2
+     "captured_at": 1798114737.4,
+     "stored_at": 1798114737.7
     },
     "note": "The drone's place after the landing: on the pad."
    },
    {
-    "t": 1116.6,
+    "t": 1138.1,
     "step": "mission.land-first",
     "from": "agent.report",
     "to": "executive.verify",
@@ -17823,19 +17848,19 @@
         "prover": "self"
        },
        "verdict": "proved",
-       "anchor_at": 1798114715,
+       "anchor_at": 1798114736.5,
        "evidence": [
         {
          "state_read": "drone.landed_state",
          "robot_id": "drone-01",
          "sensor": "landed_state",
-         "captured_at": 1798114715.6
+         "captured_at": 1798114737.1
         },
         {
          "observation_id": "o775",
          "robot_id": "drone-01",
          "sensor": "depth",
-         "captured_at": 1798114715.9
+         "captured_at": 1798114737.4
         }
        ],
        "value": 0.02,
@@ -17847,7 +17872,7 @@
     "note": "The agent proves \"landed on the pad\" with the landed state of the flight controller and the place, both from after the touch-down."
    },
    {
-    "t": 1116.6,
+    "t": 1138.1,
     "step": "mission.land-first",
     "from": "agent.report",
     "to": "executive.track",
@@ -17858,12 +17883,12 @@
      "attempt_id": "m12.r2.t22.a1",
      "robot_id": "drone-01",
      "state": "completed",
-     "at": 1798114716.6
+     "at": 1798114738.1
     },
     "note": "The drone's agent reports the landing as completed."
    },
    {
-    "t": 1117.6,
+    "t": 1139.1,
     "step": "mission.land-first",
     "from": "agent.accept",
     "to": "executive.track",
@@ -17873,7 +17898,7 @@
      "schema": "hive.heartbeat/v1",
      "robot_id": "drone-01",
      "runtime_epoch": "rt-9b3d",
-     "at": 1798114717.6,
+     "at": 1798114739.1,
      "mode": "agent",
      "step": "Landed and disarmed",
      "holding_still": true,
@@ -17885,7 +17910,7 @@
     "note": "The drone is down and gives the right to move back."
    },
    {
-    "t": 1117.6,
+    "t": 1139.1,
     "step": "mission.land-first",
     "from": "executive.log",
     "to": "app.live",
@@ -17895,7 +17920,7 @@
      "schema": "hive.log_event/v1",
      "mission_id": "m12",
      "seq": 98,
-     "at": 1798114717.6,
+     "at": 1798114739.1,
      "event": "released",
      "words": "motion-10 is back from drone-01",
      "grant_id": "motion-10",
@@ -17904,7 +17929,7 @@
     "note": "The Executive saw the heartbeat without motion-10 and writes that the right is back."
    },
    {
-    "t": 1118.6,
+    "t": 1140.1,
     "step": "mission.drive-to-box",
     "from": "executive.poses",
     "to": "perception.world",
@@ -17918,7 +17943,7 @@
         "kind": "path",
         "state": "active",
         "robot_id": "rover-01",
-        "task_id": "t12",
+        "task_id": "t23",
         "poses": [
          {
           "map_session": "m12.s1",
@@ -17944,7 +17969,7 @@
         "half_width_m": 0.35,
         "z_min_m": 0,
         "z_max_m": 0.6,
-        "valid_until_mono_s": 19299,
+        "valid_until_mono_s": 19320.5,
         "replaces": ""
        }
       ],
@@ -17957,7 +17982,7 @@
        "mission_id": "m12",
        "map_session": "m12.s1",
        "store_version": 776,
-       "answered_at": 1798114718.6
+       "answered_at": 1798114740.1
       },
       "taken_by": ""
      }
@@ -17965,18 +17990,18 @@
     "note": "The Executive writes the rover's path into the shared picture before the rover moves. A plan is never a fact."
    },
    {
-    "t": 1118.6,
+    "t": 1140.1,
     "step": "mission.drive-to-box",
     "from": "executive.send",
     "to": "agent.accept",
-    "carrier": "PUT /v1/attempts/m12.r2.t12.a1",
+    "carrier": "PUT /v1/attempts/m12.r2.t23.a1",
     "schema": "hive.goal/v1",
     "body": {
      "schema": "hive.goal/v1",
-     "attempt_id": "m12.r2.t12.a1",
+     "attempt_id": "m12.r2.t23.a1",
      "robot_id": "rover-01",
      "kind": "task",
-     "words": "Drive to the red box and stop where the arm reaches it.",
+     "words": "Drive to the red box at its new place and stop where the arm reaches it.",
      "mission_epoch": 1,
      "targets": {
       "objects": [
@@ -18063,29 +18088,29 @@
      "versions": {
       "package_hash": "sha256:93d7c75348cd0ec7426bfb038fe5bc9e2c8c93dd3e5f216191ab06016053e558",
       "margins_version": "margins@4",
-      "digest": "5d783ff21178e435272c24b33f1c2e0a4d57015c39f40295dfc46ad6c9adfafa"
+      "digest": "7d2400ee4bbcf3204c9ad65d722035d56835886c7d2b75f8ec8e29ec9d3f8b7d"
      }
     },
-    "note": "The rover gets the drive again, now to box_23. The place lies straight ahead, so the rover rolls out of the dock without touching the mule."
+    "note": "The rover gets the new drive, now to box_23. The place lies straight ahead, so the rover rolls out of the dock without touching the mule."
    },
    {
-    "t": 1118.9,
+    "t": 1140.4,
     "step": "mission.drive-to-box",
     "from": "agent.accept",
     "to": "executive.send",
-    "carrier": "PUT /v1/attempts/m12.r2.t12.a1",
+    "carrier": "PUT /v1/attempts/m12.r2.t23.a1",
     "schema": "hive.status/v1",
     "body": {
      "schema": "hive.status/v1",
-     "attempt_id": "m12.r2.t12.a1",
+     "attempt_id": "m12.r2.t23.a1",
      "robot_id": "rover-01",
      "state": "submitted",
-     "at": 1798114718.9
+     "at": 1798114740.4
     },
     "note": "The agent has stored the goal: 201 with this status. It holds until the right to move comes."
    },
    {
-    "t": 1120.1,
+    "t": 1141.6,
     "step": "mission.drive-to-box",
     "from": "perception.world",
     "to": "perception.live-map",
@@ -18113,13 +18138,13 @@
       "version": "1.0"
      },
      "trigger": "continuous",
-     "captured_at": 1798114719.8,
-     "stored_at": 1798114720.1
+     "captured_at": 1798114741.3,
+     "stored_at": 1798114741.6
     },
     "note": "The rover's place from after the goal was sent."
    },
    {
-    "t": 1120.1,
+    "t": 1141.6,
     "step": "mission.drive-to-box",
     "from": "executive.log",
     "to": "app.live",
@@ -18129,15 +18154,15 @@
      "schema": "hive.log_event/v1",
      "mission_id": "m12",
      "seq": 101,
-     "at": 1798114720.1,
+     "at": 1798114741.6,
      "event": "proof",
      "words": "The rover's place is known before it drives.",
-     "attempt_id": "m12.r2.t12.a1",
-     "task_id": "t12",
+     "attempt_id": "m12.r2.t23.a1",
+     "task_id": "t23",
      "robot_id": "rover-01",
      "message": {
       "schema": "hive.proof/v1",
-      "attempt_id": "m12.r2.t12.a1",
+      "attempt_id": "m12.r2.t23.a1",
       "robot_id": "rover-01",
       "verdict": "proved",
       "checks": [
@@ -18156,13 +18181,13 @@
          "prover": "executive"
         },
         "verdict": "proved",
-        "anchor_at": 1798114718.6,
+        "anchor_at": 1798114740.1,
         "evidence": [
          {
           "observation_id": "o777",
           "robot_id": "rover-01",
           "sensor": "lidar",
-          "captured_at": 1798114719.8
+          "captured_at": 1798114741.3
          }
         ],
         "value": 0.03,
@@ -18175,7 +18200,7 @@
     "note": "The Executive proves the precondition, then gives the right to move."
    },
    {
-    "t": 1120.1,
+    "t": 1141.6,
     "step": "mission.drive-to-box",
     "from": "executive.lease",
     "to": "agent.gate",
@@ -18186,13 +18211,13 @@
      "grant_id": "motion-11",
      "resource": "motion",
      "robot_id": "rover-01",
-     "holder": "m12.r2.t12.a1",
-     "expires_mono_s": 19123.1
+     "holder": "m12.r2.t23.a1",
+     "expires_mono_s": 19144.6
     },
     "note": "The drone has landed and nobody else moves, so the rover gets the right."
    },
    {
-    "t": 1120.3,
+    "t": 1141.8,
     "step": "mission.drive-to-box",
     "from": "agent.report",
     "to": "executive.track",
@@ -18200,10 +18225,10 @@
     "schema": "hive.status/v1",
     "body": {
      "schema": "hive.status/v1",
-     "attempt_id": "m12.r2.t12.a1",
+     "attempt_id": "m12.r2.t23.a1",
      "robot_id": "rover-01",
      "state": "working",
-     "at": 1798114720.3
+     "at": 1798114741.8
     },
     "note": "The rover drives to box_23. From here the mission runs on as in the good mission. If this grip fails too, one repeat is left; after that the operator is asked."
    }
