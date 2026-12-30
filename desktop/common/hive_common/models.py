@@ -28,7 +28,7 @@ log = logging.getLogger(__name__)
 
 SLOW_S = 90.0  # start value of the margin M-slow
 QUIET_S = 180.0  # start value of the margin M-quiet
-# GLM-5.3 can wait 9 minutes in the campus queue (desktop/executive/TASK.md), then answers within the usual 3. Chosen.
+# GLM-5.3 can wait 9 minutes in the campus queue (site/notes/software/models.md), then answers within the usual 3. Chosen.
 CHECKER_QUIET_S = 720.0
 BUSY_WAITS_S = (2.0, 4.0, 8.0)  # chosen; used when the service does not say how long to wait
 SHORTEST_WAIT_S = 1.0  # chosen; also when the service asks for less, so that a full service does not get a flood of repeats
