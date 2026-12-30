@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+from hive_sim_rover.arm_geometry import FARTHEST_M
 from hive_sim_rover.picker import FREE_POSE_M
 from hive_sim_rover.planned_arm import PlannedArm
 from hive_sim_rover.rover import ARM, WHEELS
@@ -90,7 +91,7 @@ def test_one_clock_only(rover):
 def test_arm_holds_after_its_last_command(rover):
     """The arm goes to a stretched pose, where gravity pulls most, and must stay there."""
     rover.wait_until_ready()
-    goal = rover.geometry.joints_at(0.45, 0.25, 0.0)
+    goal = rover.geometry.joints_at(FARTHEST_M, 0.25, 0.0)
     for place in (rover.geometry.joints_at(*FREE_POSE_M, joint_1) for joint_1 in (rover.position["joint_1"], 0.0)):
         rover.move_arm(place)
     rover.move_arm(goal)

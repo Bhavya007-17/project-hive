@@ -99,7 +99,7 @@ def test_reaches_all_heights_of_a_pick(arm, reach_m):
     arm.joints_at(*FREE_POSE_M, math.pi - 0.09)
 
 
-@pytest.mark.parametrize("reach_m, z_m, why", [(0.34, 0.0635, "joint_4"), (0.45, 0.0635, "too long"), (0.60, 0.25, "too long")])
+@pytest.mark.parametrize("reach_m, z_m, why", [(0.34, 0.0635, "joint_4"), (0.421, 0.0635, "arm.reach"), (0.60, 0.25, "arm.reach"), (0.42, 0.45, "too long")])
 def test_refuses_what_the_arm_cannot_reach(arm, reach_m, z_m, why):
     with pytest.raises(OutOfReach, match=why):
         arm.joints_at(reach_m, z_m, 0.0)

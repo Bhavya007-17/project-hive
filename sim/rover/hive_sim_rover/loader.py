@@ -8,6 +8,7 @@ import math
 
 from geometry_msgs.msg import PoseStamped
 from hive_sim_arena.rooms import ROVER_START
+from hive_sim_arena.trips import ROVER_FRONT_M
 from hive_sim_rover.picker import BOX_M, Box, Deck, Picker
 from hive_sim_rover.route import (
     LINED_UP_RAD,
@@ -24,7 +25,14 @@ from rclpy.time import Time
 
 LOOK_S = 1.0  # guess: so long the rover looks before it says that nothing is there
 LINE_UPS = 3  # guess: so often the rover may drive to the place before the box until it stands square to it
+GAP_M = (0.050, 0.095)  # site/notes/rover.md, between the rover and the front edge of the deck
 BOX_OFF_M, BOX_HEIGHT_OFF_M = 0.015, 0.005  # guess: the box has to stand on the deck like this
+
+
+def check_gap(deck):
+    gap_m = deck.x_m - ROVER_FRONT_M
+    if not GAP_M[0] <= gap_m <= GAP_M[1]:
+        raise RuntimeError(f"the mule's deck is {gap_m * 1000:.0f} mm before the rover, allowed are 50 to 95 mm")
 
 
 class Loader(Driver, Picker):
@@ -98,6 +106,7 @@ class Loader(Driver, Picker):
         if not seen:
             raise RuntimeError("no mule in sight")
         deck = Deck(*seen)
+        check_gap(deck)
         self.check_held("before loading")
         self.place(deck)
         self.fold_arm()

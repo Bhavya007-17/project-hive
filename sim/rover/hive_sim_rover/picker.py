@@ -21,11 +21,13 @@ FREE_POSE_M = (0.28, 0.38)  # guess: reach and height where the arm can turn, ov
 # From above the box down to its middle. The jaws come down around it, because the arm cannot come level from behind: the
 # rover's own body is in the way. In these steps they sway less than 2 mm, in one straight joint motion it would be 15 mm.
 DOWN_TO_BOX_M = (0.18, 0.15, 0.12, 0.09, BOX_M / 2)  # guess: over the first height the jaws are free of the box
-SQUARE_RAD = 0.07  # guess: so far a side of the box may be turned away from the arm. The open jaws leave 6.5 mm on each side
+SQUARE_RAD = 0.07  # guess: so far a side of the box may be turned away from the arm. Behind the box 1 mm is left then, 6 mm when square
 CARRY_OVER_DECK_M = 0.030  # guess: free space between box and deck on the way
 RELEASE_OVER_DECK_M = 0.003  # guess: the box falls the last bit instead of being pressed on the deck
 OFF_BOX_M = 0.0985  # guess: so far the open jaws go back from a box that stands, 15 mm more than they need
-BOX_BEHIND_EDGE_M = 0.254  # the middle of the mule's cargo zone, site/notes/mule.md
+# The middle of the mule's cargo zone. The notes of rover and mule want the box 15 mm inside the zone, 0.129 m behind the edge.
+# With this arm that would be a reach of 0.25 m, and the open jaws could not go back from the box afterwards.
+BOX_BEHIND_EDGE_M = 0.254
 DECK_SIZE_M = (0.60, 0.40)  # along the front edge and behind it, for the collision check
 # Jaws
 OPEN_GAP_M = 0.140  # guess: 1 mm less than fully open, which is 141 mm in contracts/package/examples/package--rover-01.json
@@ -175,6 +177,9 @@ class Picker(PlannedArm):
         if abs(askew_rad) > SQUARE_RAD:
             raise RuntimeError(f"no side of the box looks toward the arm, the best one is turned by {askew_rad:+.2f} rad")
         down = [arm.joints_over(box.x_m, box.y_m, z_m) for z_m in DOWN_TO_BOX_M]
+        self.new_joints()
+        if self.holds():
+            raise RuntimeError("the jaws already hold a box")
         self.empty_scene(jaws_too=True)
         self.open_jaws()
         self.swing(-bearing_rad)

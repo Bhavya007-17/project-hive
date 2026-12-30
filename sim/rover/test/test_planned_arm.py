@@ -49,7 +49,7 @@ def test_the_jaws_come_straight_down_around_a_box_and_slowly(rover):
     assert len(seen) > 100
     assert abs(reach - REACH_M).max() < 0.005 and abs(tilt).max() < 0.02
     assert height.min() == pytest.approx(DOWN_TO_BOX_M[-1], abs=0.002)
-    assert all(np.max(speeds, axis=0) < 1.15 * np.array([FASTEST_RADPS[joint] for joint in ARM]))
+    assert all(np.max(speeds, axis=0) <= np.array([FASTEST_RADPS[joint] for joint in ARM]))
 
 
 def test_a_goal_outside_the_limits_does_not_move_the_arm(rover):

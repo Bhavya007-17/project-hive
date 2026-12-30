@@ -5,6 +5,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
 ARM = ("joint_1", "joint_2", "joint_3", "joint_4", "joint_5")
+FARTHEST_M = 0.42  # arm.reach in contracts/package/examples/package--rover-01.json, here from the joint_1 axis
 
 
 class OutOfReach(ValueError):
@@ -54,6 +55,8 @@ class Arm:
     def joints_at(self, reach_m, z_m, joint_1_rad):
         """All five joints for level jaws with the grip point at this distance from the joint_1 axis and this height over
         the floor. The elbow points up."""
+        if reach_m > FARTHEST_M:
+            raise OutOfReach(f"reach {reach_m:.3f} m is more than the {FARTHEST_M} m that arm.reach allows")
         ahead = reach_m - self.hand_m - self.shoulder_ahead_m
         up = z_m - self.shoulder_z_m
         far = math.hypot(ahead, up)

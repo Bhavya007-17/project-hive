@@ -143,8 +143,9 @@ def test_the_filter_and_the_zones_reach_over_the_whole_rover(edges):
     assert settings("driving.yaml", "cloud_filter")["max_z"] >= cloud["max_height"]
 
 
-def test_the_folded_arm_stays_over_the_rover(robot, edges):
-    """It hangs over the deck, touches nothing, and starts there in the simulation."""
+def test_the_folded_arm_stays_near_the_rover_and_starts_there(robot, outline):
+    """Behind the deck, which ends at -0.181, the held box is the farthest part. The simulation starts with the arm folded."""
+    assert outline[:, 0].min() == pytest.approx(-0.196, abs=0.001)
     model = Path(get_package_share_directory("rover_description")) / "urdf" / "rover.urdf.xacro"
     simulated = subprocess.run(["xacro", str(model), "sim:=true", "controllers_file:=/none.yaml"], capture_output=True, text=True)
     arm = ET.fromstring(simulated.stdout.encode()).find("ros2_control[@name='rover_arm']")

@@ -8,8 +8,8 @@ import pytest
 import yaml
 from ament_index_python.packages import get_package_share_directory
 from hive_sim_arena.rooms import BOX_SIZE_M, ROVER_HANDOFF, ROVER_LINES_UP_AT_M, ROVER_LOOKS_FROM_M, ROVER_START, make_room
-from hive_sim_rover.loader import Loader
-from hive_sim_rover.picker import Box
+from hive_sim_rover.loader import Loader, check_gap
+from hive_sim_rover.picker import Box, Deck
 from hive_sim_rover.route import (
     HELD_S,
     LINED_UP_RAD,
@@ -328,3 +328,12 @@ def test_fetch_does_not_begin_when_the_wheels_are_silent():
     with pytest.raises(RuntimeError, match="wheel odometry is silent"):
         rover.fetch(rover.red)
     assert rover.sent == 0
+
+
+def test_loads_only_when_the_mule_is_near_enough_and_not_too_near():
+    """site/notes/rover.md: a gap of 50 to 95 mm. The front of the rover is 0.181 m ahead of base_link."""
+    for gap_m in (0.051, 0.070, 0.094):
+        check_gap(Deck(0.181 + gap_m, 0.0, 0.2179, 0.0))
+    for gap_m, told in ((0.047, "47 mm"), (0.100, "100 mm")):
+        with pytest.raises(RuntimeError, match=told):
+            check_gap(Deck(0.181 + gap_m, 0.0, 0.2179, 0.0))

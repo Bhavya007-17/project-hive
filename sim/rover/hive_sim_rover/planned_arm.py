@@ -43,7 +43,7 @@ class PlannedArm(Rover):
         order.request.pipeline_id, order.request.planner_id = PLANNER[group]
         order.request.num_planning_attempts = 1
         order.request.allowed_planning_time = 5.0
-        order.request.max_velocity_scaling_factor = 1.0  # of the speeds in arm_planner.yaml, a tenth of the maker's
+        order.request.max_velocity_scaling_factor = 0.8  # guess: arm.speed_share is a maximum, and the joints run up to 4 % over their path
         order.request.max_acceleration_scaling_factor = 1.0
         order.request.start_state.is_diff = True
         order.request.goal_constraints = [

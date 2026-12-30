@@ -9,7 +9,7 @@ from hive_sim_arena.true_places import TruePlaces
 from hive_sim_rover.bench import BLOCK_START_M, BOX_START, DECK, DECK_HEIGHT_M, NAME
 from hive_sim_rover.grip_helper import seen_from
 from hive_sim_rover.loader import Loader
-from hive_sim_rover.picker import BOX_M, FREE_POSE_M, Box, Deck
+from hive_sim_rover.picker import BOX_M, FREE_POSE_M, SQUARE_RAD, Box, Deck
 from hive_sim_rover.rover import ARM
 from moveit_msgs.msg import PlanningSceneComponents
 from moveit_msgs.srv import GetPlanningScene
@@ -26,7 +26,7 @@ def random_places(count, seed=1):
     places = []
     for _ in range(count):
         reach, bearing = dice.uniform(0.365, 0.42), math.radians(dice.uniform(-50, 25))
-        yaw = bearing + dice.randrange(4) * math.pi / 2 + dice.uniform(-0.05, 0.05)
+        yaw = bearing + dice.randrange(4) * math.pi / 2 + dice.uniform(-0.98, 0.98) * SQUARE_RAD
         places.append(Box(ARM_AXIS_X_M + reach * math.cos(bearing), reach * math.sin(bearing), yaw))
     return places
 
@@ -82,6 +82,8 @@ def test_box_ends_on_the_deck(rover, truth, box):
     rover.pick(box)
     pause(rover, 0.2)
     assert truth.of("red_box").z_m == pytest.approx(FREE_POSE_M[1], abs=0.01)
+    with pytest.raises(RuntimeError, match="already hold a box"):
+        rover.pick(box)
     set_place("block", *BLOCK_START_M)
     pause(rover, 0.5)
     rover.place(Deck(*DECK))
@@ -169,4 +171,4 @@ def test_the_box_stays_level_when_the_jaws_hold_it_square(rover, truth):
     rover.pick(Box(x, y, box.yaw_rad - stands.yaw_rad))
     rover.place(Deck(*DECK))
     print(f"largest tilt of the box {max(tilts_rad):.4f} rad")
-    assert max(tilts_rad) < 0.03  # guess
+    assert max(tilts_rad) < 0.02  # guess

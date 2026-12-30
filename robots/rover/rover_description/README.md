@@ -20,7 +20,7 @@ All sizes are named values at the top of the file. Each one is marked:
 ## What the guesses mean
 
 - The arm starts folded, over the rover's own deck behind its base. There is no rest for it in the model, the motors hold it. On the real rover it needs one, or it falls when the power goes.
-- The LiDAR stands 0.25 m high and 0.15 m left of the arm. Lower or nearer it would see the folded arm. Folded with a box, the box stands 15 mm over the rear end of the deck.
+- The LiDAR stands 0.25 m high and 0.15 m left of the arm. Lower or nearer it would see the folded arm. Folded, the wrist camera sticks out 11 mm behind the deck, and a held box 15 mm (worked out from the model). `site/notes/rover.md` wants the folded arm inside the outline of the base.
 - The shapes for collisions are plain boxes around the parts. The printed parts and the cables are not in them.
 
 ## Test
