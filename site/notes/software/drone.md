@@ -360,7 +360,7 @@ The drone flies in PX4's Offboard mode, in which it follows targets from outside
 2. Arm, then take off in Offboard mode with rising position targets. PX4's own Takeoff is not used, because it ends in Hold.
 3. Follow position targets at 20 Hz: a place and a heading in the drone's own frame.
 4. The gateway caps speed at 0.8 m/s across and 0.4 m/s up or down. PX4 has its own, slightly higher caps.
-5. The gateway refuses a target outside the flight box.
+5. The gateway refuses a target that is too near a wall, the ceiling or a thing that the robots have seen, or that lies where nobody has looked yet. Nobody types a flight area.
 6. Land: PX4 comes straight down where it is, then disarms.
 7. Holding still means sending the present place as the target, for at most 120 s.
 8. STOP ALL in the air: hold the present place, and Land after 120 s. Below 0.5 m: Land at once. On the ground and armed: disarm. If the pilot is flying, nothing changes.
@@ -379,7 +379,7 @@ The drone flies in PX4's Offboard mode, in which it follows targets from outside
 | Target rate | 20 Hz |  |
 | Speed across | 0.8 m/s | guess |
 | Speed up or down | 0.4 m/s | guess |
-| Flight box | 0.5 m inside the arena, 0.75 m under the ceiling, at least 0.5 m up | guess |
+| Distance to seen walls and ceiling | 0.5 m from a wall, 0.75 m under the ceiling, at least 0.5 m up | guess |
 | Longest hover on hold | 120 s |  |
 | Clear circle under the drone | 1.0 m radius | guess |
 | Speed when driven by hand in the app | 0.25 m/s across, 0.2 m/s up or down | guess |
@@ -393,14 +393,14 @@ The drone flies in PX4's Offboard mode, in which it follows targets from outside
 | --- | --- |
 | The drone does not answer the gateway for 0.7 s | The gateway stops sending targets. After 1.0 s more without targets, PX4 lands. |
 | Targets stop for 1.0 s | PX4 lands by itself. |
-| A target is outside the flight box | The gateway refuses it and says why. |
+| A target is too near a wall, or lies where nobody has looked | The gateway refuses it and says why. |
 | The pilot has taken over | The gateway stops sending targets. Nothing Hive sends moves the drone. |
 
-**It is done when:** In the simulator, a request for 3 m/s flies at 0.8 m/s or less, and a target outside the box is refused.
+**It is done when:** In the simulator, a request for 3 m/s flies at 0.8 m/s or less, and a target too near a wall is refused.
 
 **Still open**
 
-- Size of the arena and height of the ceiling, for the flight box.
+- How the gateway gets the walls and the ceiling. The front camera sees the walls ahead, and the rover's LiDAR maps the room. Which of them the gateway asks before the first flight is not decided.
 - How far the drone overshoots when stopped at 0.8 m/s. Worked out as 0.24 to 0.40 m. The simulator has to confirm it.
 
 **Code and tools**
@@ -410,7 +410,7 @@ The drone flies in PX4's Offboard mode, in which it follows targets from outside
 | [mavlink-router](https://github.com/mavlink-router/mavlink-router) | Brings commands from Wi-Fi to the flight controller | v4 (2024-02-13), last commit 2026-10-23 | Apache-2.0 | Raspberry Pi 5, one serial port | Only its settings file: the serial port at 921600 baud, a UDP server on 0.0.0.0:14550, and TcpServerPort=0. |
 | [PX4 Autopilot](https://github.com/PX4/PX4-Autopilot) | Follows the targets in Offboard mode | v1.18.0 (2026-11-24) | BSD-3-Clause | Holybro Kakute H7 v1.5 and a microSD card | Speed, tilt and landing caps in the parameter file. No code changes. |
 | [MAVSDK](https://github.com/mavlink/MAVSDK) | Sends the targets; it runs on the desktop, not on the drone | 4.7.0 | BSD-3-Clause | Ubuntu 24.04 desktop | We write the gateway program around it. |
-| [Setpoint clamp and flight-box check](https://github.com/mavlink/MAVSDK) | Shrinks or refuses a target before it is sent | Our own code in the gateway, on MAVSDK 4.7.0 | BSD-3-Clause (MAVSDK) | Desktop CPU | All of it is ours: speed caps, flight box and the 120 s limit. |
+| [Setpoint clamp and wall check](https://github.com/mavlink/MAVSDK) | Shrinks or refuses a target before it is sent | Our own code in the gateway, on MAVSDK 4.7.0 | BSD-3-Clause (MAVSDK) | Desktop CPU | All of it is ours: speed caps, distance to walls and the 120 s limit. |
 
 ### What the drone publishes
 

@@ -233,7 +233,7 @@ The model gets the fixed package prompt and the fresh snapshot. It answers with 
 
 ### Is the action inside the limits?
 
-The gate stands between the model and the robot. It is ordinary code with no model in it. It shrinks a number that is too large and tells the model which cap acted. It refuses anything that is wrong in kind, such as a place outside the allowed area. If something is unknown, old or missing, it refuses.
+The gate stands between the model and the robot. It is ordinary code with no model in it. It shrinks a number that is too large and tells the model which cap acted. It refuses anything that is wrong in kind, such as a place inside a wall or in a keep-out zone. If something is unknown, old or missing, it refuses.
 
 **Where it runs:** Hive desktop, in the robot's body server. The lease and the latch are checked again in the gateway, a separate process.
 
@@ -243,9 +243,9 @@ The gate stands between the model and the robot. It is ordinary code with no mod
 2. Does this robot hold the motion lease, the single permit to move? Is it in automatic mode, with no stop latched?
 3. Is the snapshot newer than the end of the last movement, and is every needed value fresh?
 4. Shrink to the cap: speed, turn rate, acceleration, joint speed, time, distance and step size.
-5. Predict the end pose and the area swept on the way. Refuse if it leaves the allowed area, enters a keep-out zone or crosses another robot's planned path.
+5. Predict the end pose and the area swept on the way. Refuse if it comes too near a wall or a thing that the robots have seen, goes where nobody has looked yet, enters a keep-out zone or crosses another robot's planned path.
 6. Check the nearest obstacle in the direction of travel against the stopping distance plus margin.
-7. Drone: still in Offboard mode, position valid, target inside the flight box and altitude band.
+7. Drone: still in Offboard mode, position valid, target far enough from the walls, the ceiling and the things that the robots have seen, and inside the altitude band.
 8. Arm: joints inside their range minus margin, tip inside the work box, and the rover base not driving.
 9. Mule: no camera and a partly blind rear. Refuse reversing or turning in place unless the map shows that area clear. The same check applies when the rover reverses.
 10. Return sent, clamped with the cap, refused with the reason, or stopped. Write one log line for each check.
@@ -270,7 +270,7 @@ The gate stands between the model and the robot. It is ordinary code with no mod
 | Drone creep | 0.25 m/s across, 0.2 m/s up or down | guess |
 | Arm step | 2 cm and 10 degrees | guess |
 | Arm creep | 10 % of arm speed | guess |
-| Drone flight box | arena less 0.5 m; ceiling less 0.75 m | guess |
+| Drone's distance to seen walls and ceiling | 0.5 m from a wall, 0.75 m under the ceiling | guess |
 | Clean runs before a cap goes up | 10 |  |
 | Gate time | well under 10 ms | worked out |
 | Direct moves in a row without progress before "unsure" | 3 moves | guess |
@@ -411,7 +411,7 @@ A skill is a tested piece of code that does one whole job. The model chooses the
 6. Rover pick: compare the short side plus twice the clearance with the gripper opening. Then line the rover up with one side of the box (within about 6 degrees and 7 mm), reach in from the front with level jaws, look with the wrist camera, correct, and close.
 7. Rover place: plan to the mule's deck, open the gripper, move back, and leave the arm still for the look.
 8. Drone take-off: check the pilot and failsafe settings, stream the current position, switch to Offboard mode, arm, then climb in capped steps. PX4's own Takeoff mode is not used, because it ends in Hold.
-9. Drone search: the drone gets a marked area, never the place of a box. The model looks around with both cameras, flies over what looks red and checks it from above. Code only keeps the record of what was seen. When the whole area was seen without a find, report no box.
+9. Drone search: the drone is told "look for it in this room". It can be any room. The drone gets no corners, no size and never the place of a box. It sees the walls with the front camera and the floor with the down camera, and works out from them and from its own tracking where it is. The model looks around with both cameras, flies over what looks red and checks it from above. Code only keeps the record of what was seen. When the whole room was seen without a find, report no box.
 10. Drone landing: fly to its start spot and command Land.
 11. Watch the action in code all the time. Stop it on a timeout, a tripped monitor, a lost lease or a cancel.
 12. Report how it ended. This is only a claim; the look that follows decides.
@@ -552,7 +552,7 @@ Every wheel command for the rover and the mule goes through the same chain, whet
 5. The command crosses Wi-Fi to the robot's own autonomy input as a time-stamped speed message. The robot's own command picker (mux) chooses between it and the robot's other inputs.
 6. On the robot, collision_monitor compares the LiDAR with zones around the body, and slows or stops the wheels.
 7. The wheel controller has its own timeout. No fresh command means zero speed.
-8. Drone: no such chain. The gateway keeps each setpoint inside the flight box. There is no obstacle stop in the air.
+8. Drone: no such chain. The gateway keeps each setpoint away from the walls that the robots have seen. There is no obstacle stop in the air.
 9. Arm: no such chain. It has joint limits, step limits, a work box and its own timeout.
 
 **Rules**

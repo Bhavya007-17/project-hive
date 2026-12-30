@@ -402,7 +402,7 @@ The key moment of the mission is tying the red box the drone sees to one box the
 1. Boxes: at least one box cluster, each with at least 30 LiDAR points. The demo has six, but no program counts on six.
 2. Gaps: every pair of box centers is at least 0.65 m apart. Fail if the distance is below 0.65 m minus twice its error (sigma). Between that and 0.65 m, ask the operator.
 3. Clearance: every box is at least 0.5 m from walls and other objects.
-4. Walls: some wall or fixed object is within about 4 m of the search area.
+4. Walls: the robots see some wall or fixed object within about 4 m.
 5. Robots differ: the outlines of rover and mule differ by more than about 15 cm.
 
 **Rules**
@@ -420,7 +420,7 @@ The key moment of the mission is tying the red box the drone sees to one box the
 | Boxes in the demo | 6: one red, five gray |  |
 | Distance between box centers | at least 0.65 m |  |
 | Distance to walls and objects | at least 0.5 m |  |
-| Walls within | about 4 m of the search area |  |
+| Walls within | about 4 m |  |
 | Difference between robot outlines | about 15 cm | guess |
 | Unclear band for the gap | twice the error (sigma) of the distance | guess |
 | LiDAR points on a box | at least 30 | worked out |
@@ -696,7 +696,7 @@ Loading the box needs two robots at the same place at the right time. If each ac
 - Who frees motion: the robot that holds it gives it back when it stands still: its heartbeat no longer lists it. After a revoke it counts as held until then.
 - Who frees mule_deck: the rover, after the proof. A stuck one is freed only by the project lead, with the Release button. POST /api/exec/leases/mule_deck/release.
 - The deck lease never runs out by itself, and a lost link does not touch it.
-- The mule never moves while the arm may be over its deck. Not decided yet: whether it may come in slowly under a box that the rover holds still and clear above the deck.
+- The mule never moves while the arm may be over its deck, with one exception: the slow docking approach. The mule may creep in under a box while the rover stands still and holds the box still and clear above the deck. How much air there must be under the box is not decided yet.
 - A command to release the gripper never proves that the box is on the deck.
 
 **Numbers**
@@ -1114,7 +1114,7 @@ A mission can also end without success: the project lead presses End, or the rov
 **How it works**
 
 1. Every robot is stopped, by its heartbeat.
-2. Drone in the air: hold, then land at the 120 s hover cap, or the pilot takes over.
+2. Drone in the air: it flies back to its start spot and lands. The mission closes only after the drone reports the ground or the pilot has taken over. If the landing fails or the drone no longer reports, the point says "needs a person", and the safety pilot lands it.
 3. Arm with a load: hold. Nothing opens the gripper to clean up.
 4. Box caught in a handoff: record one of three states: still held; released but contested; on the deck with the arm still over it.
 5. Leases: motion is taken back and confirmed. The deck stays held until the rover confirms the release and the arm is seen clear.

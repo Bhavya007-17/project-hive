@@ -802,7 +802,7 @@ The world store is one Python program on the desktop. It keeps every observation
 **How it works**
 
 1. Open a new SQLite file for the mission. Enter the robots from their approved cards and home base at the origin.
-2. Keep the zones with their source: home base with one slot per robot, a keep-out area around each parked robot, and the drone's flight volume.
+2. Keep the zones with their source: home base with one slot per robot, a keep-out area around each parked robot, and the room to search.
 3. Append each record with the next sequence number. Records are never edited or deleted.
 4. Update the belief: entity, property (or subject, relation, object), value, confidence, status, support \[observation ids\], captured_at, derived_by (rule name and version).
 5. Color, class, size, shape: add up calibrated evidence. They do not fade with time. If two able sensors strongly disagree, set contested and ask for a look.
@@ -827,7 +827,7 @@ The world store is one Python program on the desktop. It keeps every observation
 - Nobody types in a fact or a zone in version 1.
 - A robot is never part of the fixed map. Robots have their own layer.
 - Every margin is stored with an id and who set it.
-- The zone "search_area" is the floor inside the walls of the rover's map. The store makes it during the mapping lap, with the source "observed"; nobody types it.
+- The zone "search_area" means "this room": the floor inside the walls of the rover's map. The drone gets only the name, no corners. The store makes it during the mapping lap, with the source "observed"; nobody types it.
 - Home base and its slots have the source "declared" and stay the same for the whole mission, because the approval of a plan counts them. No other zone gets that source: the search area, the drone's start spot (id landing_pad) and the area around a parked robot change with the work.
 
 **Numbers**
@@ -918,7 +918,6 @@ Boxes can stand anywhere in the room. One picture need not show the rover, and i
 **Still open**
 
 - Nobody has measured how far off the red spot is. Both numbers above are guesses, and the 20 cm hang on them.
-- The [format of a match](../../../contracts/perception/match.schema.json) still wants the pattern check with three shared boxes. It has to change before this step is built.
 - Older numbers for ties with the pattern check came from a model with a camera looking straight down and a box of about 0.3 m. They do not count for this way.
 
 **Code and tools**

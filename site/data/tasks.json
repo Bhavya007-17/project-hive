@@ -4130,10 +4130,10 @@
    ],
    [
     "Keep the limits",
-    "Slow down every move and refuse targets outside the flight box.",
+    "Slow down every move and refuse targets too near a wall.",
     [
      "20 times a second, at most 4 cm across and 2 cm up or down. That's the speed cap",
-     "Refuse a point outside the box with `outside_flight_box` and one plain sentence",
+     "Walls are the ones the robots have seen, nobody types them. Refuse with `outside_flight_box` and one plain sentence",
      "Refuse a move if the drone's position has jumped since the sender read it (`reset_counter`)"
     ]
    ],
@@ -4250,7 +4250,7 @@
     "0.8 m/s across, 0.4 m/s up or down (our guess)"
    ],
    [
-    "Flight box",
+    "Distance to walls",
     "0.5 m from the walls, 0.75 m under the ceiling, at least 0.5 m up (our guess)"
    ],
    [
@@ -4590,12 +4590,8 @@
     "centers at least 0.65 m apart, boxes at least 0.5 m from walls and other things"
    ],
    [
-    "Never in a line",
-    "no three boxes in one line within 0.10 m with gaps that are equal within 0.10 m"
-   ],
-   [
     "Room",
-    "walls within about 4 m of the search area, home square 2.0 m on each side"
+    "any room, some wall within about 4 m, home square 2.0 m on each side"
    ],
    [
     "Package names",
@@ -5144,8 +5140,7 @@
   ],
   "wait": [
    "[Adam E.](#tasks/s1) brings the rover's and the mule's scans to the desktop. The drone's pictures have no task yet",
-   "[Allison](#tasks/s4) keeps the boxes, [Shaashwat](#tasks/s11) shows the map",
-   "The [format of a match](contracts/perception/match.schema.json) still asks for three boxes in one picture. That has to change first"
+   "[Allison](#tasks/s4) keeps the boxes, [Shaashwat](#tasks/s11) shows the map"
   ],
   "skip": [
    "Finding red in a picture. [Aryan](#tasks/s8) does that",
