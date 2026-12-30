@@ -1814,22 +1814,6 @@
    "closed_by": "person"
   },
   {
-   "id": "arena",
-   "kind": "missing_role",
-   "about": "size of the arena and height of the ceiling",
-   "text": "Without them the gateway cannot work out the flight box.",
-   "blocks": "skills",
-   "skills": [
-    "take_off",
-    "fly_to",
-    "search_area",
-    "give_view",
-    "move_aside",
-    "fly_step"
-   ],
-   "closed_by": "person"
-  },
-  {
    "id": "mass",
    "kind": "calibration_required",
    "about": "base.mass",
@@ -1881,7 +1865,7 @@
  ],
  "cannot": [
   "Carry, push or touch anything.",
-  "Avoid an obstacle by itself. It flies only inside the checked flight box.",
+  "Avoid an obstacle by itself. Before each move the gateway checks the way against the walls and things that the robots have seen.",
   "Hover longer than two minutes in one step."
  ],
  "body_prompt": "You are drone-01, a small drone with four rotors. You are the only robot that sees colour. You have a colour and depth camera that looks forward and down, and a colour camera that looks straight down. You fly in small position steps and stop to look. One hover lasts at most 120 s; then you land. You never touch or carry anything. A safety pilot can take over at any moment; then you stop commanding.",

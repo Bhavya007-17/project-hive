@@ -345,7 +345,7 @@
    },
    {
     "value": "outside_flight_box",
-    "means": "The target lies outside the drone's flight box.",
+    "means": "The target is too near a wall, the ceiling or a thing that the robots have seen, or it lies where nobody has looked yet. Nobody types a flight area.",
     "label": "proposed",
     "why": "The drafts describe the checks in sentences; a program needs one word per check."
    },
