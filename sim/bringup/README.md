@@ -26,7 +26,7 @@ export FASTDDS_BUILTIN_TRANSPORTS=SHM
 | `drone_domain` | ROS domain of the drone | `13` |
 | `px4` | folder of the built PX4 | `PX4_DIR` |
 
-Run with `gui:=false`: all three robots stand at their start places, and each ROS domain has one clock. Run once with the window, nothing moving: it shows the room with the three robots, the red box and the five gray boxes, at a real-time factor of 0.83 on one laptop with software rendering (`LIBGL_ALWAYS_SOFTWARE=1`). Not run: with the graphics card.
+Run on one laptop with software rendering (`LIBGL_ALWAYS_SOFTWARE=1`), once without and once with a window: after 16 s and 11 s all three robots send their topics, they stand at their start places and do not move, and each ROS domain has one clock. The simulation runs at 0.84 of real time without a window and at 0.79 with one, nothing moving. Not run: with the graphics card.
 
 What should happen: mule and rover stand side by side in the home square, the mule at the right, and the drone on its blue pad. Nothing moves until a command comes. Each robot has its topics in its own domain, for example `ROS_DOMAIN_ID=12 ros2 topic list`. The rover's domain also shows the topics of the mule's controllers, because Gazebo runs the controllers of both robots in one program.
 
