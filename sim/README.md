@@ -1,17 +1,39 @@
 # Simulation
 
-Plays the robots in Gazebo until they are built. Hive's code and the robots' settings are the same as on the real ones.
+A test bench for the robots in Gazebo until the real ones are built. It is only the room, the robots and physics: nothing here knows a mission. Plug in your program and it finds the same topics as on the real robots, with the same robot settings.
 
 - Who: Bhavya D., [Simulations](https://bhavya007-17.github.io/project-hive/#tasks/s9)
 - Flowchart: [Simulation](https://bhavya007-17.github.io/project-hive/#software/twin)
-- Start it: [`bringup`](bringup)
+- Start it: `ros2 launch hive_sim_bringup everything.launch.py seed:=1`. What it needs first is in [`bringup`](bringup)
 - Test: `tools/test-ros.sh`, one run at a time on a computer that does nothing else
-- It tests logic and stops. It proves nothing about seeing, gripping or Wi-Fi
 
-Rules:
+## What you can plug in
 
-- Topic names and ROS domains are those of the real robots: rover 11, mule 12, drone 13
-- So never run it on the Hive computer together with the real robots
-- Boxes never stand in a grid: 0.65 m between their centers, 0.5 m to the walls
+Names, types and rates are in [topics.json](../contracts/gateway/topics.json), and tests hold every robot against it. All names begin with the robot's name, for example `/rover_01/autonomous/cmd_vel`.
+
+| Robot | ROS domain | It sends | It takes |
+|---|---|---|---|
+| Rover | 11 | `odometry/filtered`, `diff_drive_controller/odom`, `joint_states`, `tf`, `unilidar/cloud`, `unilidar/imu`, `wrist/image_raw/compressed`, `collision_monitor_state` | `autonomous/cmd_vel`, the actions `arm_controller/follow_joint_trajectory` and `gripper_controller/gripper_cmd` |
+| Mule | 12 | `odometry/filtered`, `diff_drive_controller/odom`, `joint_states`, `tf`, `scan`, `imu/data`, `collision_monitor_state` | `autonomous/cmd_vel` |
+| Drone | 13 | `front/color/image_raw/compressed`, `front/depth/image_rect_raw/compressedDepth`, `down/image_raw/compressed`, each camera's `camera_info` | flies by MAVLink, see [`drone`](drone) |
+
+- Send `autonomous/cmd_vel` 20 times a second. When it stops, the wheels stop. An obstacle in front stops them too
+- Not there: the topics of the wheel boards (`hardware/...`, `base/state`)
+- To test one ability alone, put a box, a robot or an obstacle where you need it with `set_pose` in `hive_sim_arena/simulation.py`. [`rover/test`](rover/test) has examples
+
+## Where the boxes may be
+
+Anywhere on the floor, another place for each seed number. No program of a robot gets their places. A person may give the drone the area to search: the floor inside the walls has the corners (-1.5, -3.5), (6.5, -3.5), (6.5, 4.25) and (-1.5, 4.25), in meters from the middle of the home square, x forward and y left.
+
+## What it cannot show
+
+- How well a camera sees, a gripper grips or Wi-Fi works. Test these on the real robots
+- Box, deck and floor are plain faces without a pattern. The gray wrist camera shows edges at most, and nothing to measure a distance by
 - Red and gray have the same brightness, so a gray camera can't tell them apart
+- A box in the rover's jaws falls when the rover drives. That is a rule Bhavya set, not a measurement of a grip, see [`rover`](rover)
+
+## Rules
+
+- Topic names and ROS domains are those of the real robots, so never run it on the Hive computer together with them
 - Only the grip helper, the scorer and the tests may read the simulator's true positions
+- No program here may run a mission, or know the place of a box or where robots meet. The agents work that out
