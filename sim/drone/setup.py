@@ -24,7 +24,6 @@ setup(
     entry_points={
         "console_scripts": [
             "hover_flight = hive_sim_drone.hover_flight:main",
-            "search_flight = hive_sim_drone.search_flight:main",
         ]
     },
 )

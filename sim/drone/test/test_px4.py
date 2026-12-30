@@ -7,8 +7,7 @@ import pytest
 from ament_index_python.packages import get_package_share_directory
 
 from hive_sim_drone import px4
-from hive_sim_drone.drone import DOWN_CAMERA_BELOW_BASE_M, HEIGHT_ON_GROUND_M
-from hive_sim_drone.search_points import VIEW_ACROSS_RAD, search_points
+from hive_sim_drone.drone import HEIGHT_ON_GROUND_M
 
 CONFIG = Path(__file__).parents[1] / "config"
 FILES = [CONFIG / "px4_simulation.yaml", CONFIG / "px4_flight.yaml"]
@@ -37,16 +36,12 @@ def test_px4_knows_the_motor_places_of_the_model(model):
         assert (settings[f"CA_ROTOR{i}_PX"], settings[f"CA_ROTOR{i}_PY"]) == pytest.approx((x, -y))
 
 
-def test_flight_numbers_agree_with_the_model(model):
+def test_height_on_the_ground_agrees_with_the_model(model):
     feet = [c for c in model.iter("collision") if c.get("name").startswith("foot")]
     lowest = min(
         float(c.find("origin").get("xyz").split()[2]) - float(c.find("geometry/sphere").get("radius")) for c in feet
     )
     assert -lowest == pytest.approx(HEIGHT_ON_GROUND_M)
-    camera = sum(origin(model, joint)[2] for joint in ("gimbal_roll_joint", "gimbal_pitch_joint", "down_camera_joint"))
-    assert -camera == pytest.approx(DOWN_CAMERA_BELOW_BASE_M)
-    down = next(sensor for sensor in model.iter("sensor") if sensor.get("name") == "down")
-    assert float(down.findtext("camera/horizontal_fov")) == pytest.approx(VIEW_ACROSS_RAD)
 
 
 NOTES = {
@@ -131,9 +126,3 @@ def test_px4_must_be_there_and_have_the_right_version(tmp_path):
     built_px4(tmp_path / "old", "v1.17.0")
     with pytest.raises(RuntimeError, match=r"is v1\.17\.0, but we fly v1\.18\.0"):
         px4.build_folder(tmp_path / "old")
-
-
-def test_search_pattern_stays_in_the_room():
-    points = search_points()
-    assert len(points) == 4
-    assert all(2.6 <= x <= 4.8 and math.fabs(y) < 1.9 for x, y in points)

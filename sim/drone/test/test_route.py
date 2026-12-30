@@ -3,15 +3,16 @@ import random
 
 import pytest
 
-from hive_sim_drone.drone import SPEED_ACROSS_MPS, SPEED_UP_DOWN_MPS, WORK_HEIGHT_M
+from hive_sim_drone.drone import SPEED_ACROSS_MPS, SPEED_UP_DOWN_MPS, TURN_SPEED_RADPS, WORK_HEIGHT_M
 from hive_sim_drone.route import (
     Arrival,
     Settled,
     StartFrame,
     longest_silence_s,
     place_at,
-    search_lanes,
     travel_time_s,
+    turn_time_s,
+    yaw_at,
 )
 
 
@@ -40,23 +41,22 @@ def test_route_stands_still_after_the_end_and_with_no_way_to_go():
     assert place_at((1, 2, 3), (1, 2, 3), 0) == pytest.approx((1, 2, 3))
 
 
-@pytest.mark.parametrize("view", [0.7, 2.0, 3.6, 9.0])
-def test_search_sees_every_place(view):
-    area_x, area_y = (2.6, 4.8), (-2.0, 2.0)
-    points = search_lanes(area_x, area_y, view)
-    lanes = [points[i][1] for i in range(0, len(points), 2)]
-    for i in range(0, len(points), 2):
-        assert points[i][1] == points[i + 1][1]
-        assert sorted((points[i][0], points[i + 1][0])) == list(area_x)
-    for step in range(401):
-        y = area_y[0] + step * 0.01
-        assert min(abs(y - lane) for lane in lanes) <= view / 2
-    assert all(abs(a - b) <= view * 0.8 + 1e-9 for a, b in zip(lanes, lanes[1:], strict=False))
+def test_turns_the_short_way_around_at_the_turning_speed():
+    chance = random.Random(2)
+    for _ in range(200):
+        start, goal = chance.uniform(-4, 4), chance.uniform(-4, 4)
+        total = turn_time_s(start, goal)
+        assert total <= math.pi / TURN_SPEED_RADPS
+        yaws = [yaw_at(start, goal, i * total / 50) for i in range(51)]
+        assert yaws[0] == pytest.approx(start)
+        assert math.remainder(yaws[-1] - goal, math.tau) == pytest.approx(0, abs=1e-9)
+        assert all(abs(b - a) <= TURN_SPEED_RADPS * total / 50 * 1.0001 for a, b in zip(yaws, yaws[1:], strict=False))
+    assert yaw_at(3.0, -3.0, 0.2) == pytest.approx(3.1)  # on over half a turn, not all the way back
 
 
-def test_search_refuses_nonsense():
-    with pytest.raises(ValueError):
-        search_lanes((0, 1), (0, 1), 0)
+def test_yaw_stays_after_the_end_and_with_no_turn_to_make():
+    assert yaw_at(0.0, 1.0, 99) == pytest.approx(1.0)
+    assert turn_time_s(1.0, 1.0) == 0 and yaw_at(1.0, 1.0, 0) == pytest.approx(1.0)
 
 
 def test_drone_that_faces_east():
@@ -79,11 +79,15 @@ def test_start_that_is_turned_in_the_room():
 
 
 @pytest.mark.parametrize("room_yaw, ned_yaw", [(0.0, math.pi / 2), (math.pi / 2, 0.0), (0.3, 2.0)])
-def test_drone_flies_with_its_front_along_the_rooms_x_axis(room_yaw, ned_yaw):
-    """The rows of search_points.py count on it, however the drone stood at the start."""
+@pytest.mark.parametrize("yaw", [0.0, 1.0, math.pi / 2, -3.0])
+def test_a_yaw_in_the_room_points_the_same_way_for_px4(room_yaw, ned_yaw, yaw):
+    """However the drone stood at the start."""
     frame = StartFrame((0, 0, 0), room_yaw, (0, 0, 0), ned_yaw)
-    north, east, _ = frame.to_ned((1.0, 0.0, 0.0))
-    assert (math.cos(frame.heading), math.sin(frame.heading)) == pytest.approx((north, east))
+    north, east, _ = frame.to_ned((math.cos(yaw), math.sin(yaw), 0.0))
+    heading = frame.to_ned_yaw(yaw)
+    assert (math.cos(heading), math.sin(heading)) == pytest.approx((north, east))
+    assert frame.to_room_yaw(heading) == pytest.approx(yaw)
+    assert frame.to_room_yaw(ned_yaw) == pytest.approx(room_yaw)
 
 
 def test_there_and_back():
@@ -93,12 +97,12 @@ def test_there_and_back():
 
 def test_turning_point_of_a_swing_is_not_an_arrival():
     """Seen in the first landings: the drone swung 0.1 m past the goal, stood still for a moment and counted as there."""
-    arrival, arrived_s = Arrival((0, 0, 2.25)), None
+    arrival, arrived_s = Arrival((0, 0, 2.25), 0.0), None
     for step in range(600):
         now = step * 0.02
         swing = 0.14 * math.exp(-now / 2)
         place, speed = (swing * math.cos(3 * now), 0, 2.25), abs(3 * swing * math.sin(3 * now))
-        if arrival.reached(now, place, speed):
+        if arrival.reached(now, place, 0.0, speed):
             arrived_s = now
             break
     assert arrived_s is not None
@@ -106,12 +110,12 @@ def test_turning_point_of_a_swing_is_not_an_arrival():
 
 
 def test_arrival_needs_a_whole_second_at_the_goal():
-    arrival = Arrival((0, 0, 2.25))
-    assert not arrival.reached(10.0, (0, 0, 2.25), 0.0)
-    assert not arrival.reached(10.9, (0, 0, 2.25), 0.0)
-    assert not arrival.reached(11.1, (0.3, 0, 2.25), 0.0)
-    assert not arrival.reached(11.2, (0, 0, 2.25), 0.0)
-    assert arrival.reached(12.2, (0, 0, 2.25), 0.0)
+    arrival = Arrival((0, 0, 2.25), 0.0)
+    assert not arrival.reached(10.0, (0, 0, 2.25), 0.0, 0.0)
+    assert not arrival.reached(10.9, (0, 0, 2.25), 0.0, 0.0)
+    assert not arrival.reached(11.1, (0.3, 0, 2.25), 0.0, 0.0)
+    assert not arrival.reached(11.2, (0, 0, 2.25), 0.0, 0.0)
+    assert arrival.reached(12.2, (0, 0, 2.25), 0.0, 0.0)
 
 
 @pytest.mark.parametrize(
@@ -119,8 +123,18 @@ def test_arrival_needs_a_whole_second_at_the_goal():
 )
 def test_arrival_is_within_5_cm_and_slower_than_10_cm_a_second(off_m, speed_mps, there):
     """Our guess, in the list of open points."""
-    arrival = Arrival((0, 0, 2.25))
-    assert there == any(arrival.reached(10 + step / 30, (0, off_m, 2.25), speed_mps) for step in range(100))
+    arrival = Arrival((0, 0, 2.25), 0.0)
+    assert there == any(arrival.reached(10 + step / 30, (0, off_m, 2.25), 0.0, speed_mps) for step in range(100))
+
+
+@pytest.mark.parametrize(
+    "goal_rad, yaw_rad, there",
+    [(1.0, 1.17, True), (1.0, 1.18, False), (1.0, 0.82, False), (3.1, -3.1, True), (0.0, math.pi, False)],
+)
+def test_arrival_needs_the_yaw(goal_rad, yaw_rad, there):
+    """Within 0.175 rad, as M-at-tol-drone-yaw says. 3.1 and -3.1 rad are nearly the same direction."""
+    arrival = Arrival((0, 0, 2.25), goal_rad)
+    assert there == any(arrival.reached(10 + step / 30, (0, 0, 2.25), yaw_rad, 0.0) for step in range(100))
 
 
 @pytest.mark.parametrize("change_m, still", [(0.008, True), (0.012, False)])
@@ -132,8 +146,8 @@ def test_settled_allows_less_than_1_cm(change_m, still):
 
 def test_an_old_report_is_no_arrival():
     """PX4 went silent at the goal. The script asks on and on, but the last report stays the same one."""
-    arrival = Arrival((0, 0, 2.25))
-    assert not any(arrival.reached(10.0, (0, 0, 2.25), 0.0) for _ in range(500))
+    arrival = Arrival((0, 0, 2.25), 0.0)
+    assert not any(arrival.reached(10.0, (0, 0, 2.25), 0.0, 0.0) for _ in range(500))
 
 
 @pytest.mark.parametrize(

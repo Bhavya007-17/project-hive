@@ -1,8 +1,11 @@
-"""Where the drone should be at which time. Room frame: x forward, y left, z up. Meters and seconds."""
+"""Where the drone should be at which time. Room frame: x forward, y left, z up. Meters, radians and seconds.
+
+A yaw in the room is 0 along x and grows to the left.
+"""
 
 import math
 
-from hive_sim_drone.drone import SPEED_ACROSS_MPS, SPEED_UP_DOWN_MPS
+from hive_sim_drone.drone import SPEED_ACROSS_MPS, SPEED_UP_DOWN_MPS, TURN_SPEED_RADPS
 
 
 def travel_time_s(start, goal):
@@ -16,6 +19,18 @@ def place_at(start, goal, elapsed_s):
     total = travel_time_s(start, goal)
     part = 1.0 if total == 0 else min(max(elapsed_s / total, 0.0), 1.0)
     return tuple(a + (b - a) * part for a, b in zip(start, goal, strict=True))
+
+
+def turn_time_s(start_rad, goal_rad):
+    """Time for a turn the short way around."""
+    return abs(math.remainder(goal_rad - start_rad, math.tau)) / TURN_SPEED_RADPS
+
+
+def yaw_at(start_rad, goal_rad, elapsed_s):
+    """The yaw after some seconds of turning the short way around. After the end it stays at the goal."""
+    turn = math.remainder(goal_rad - start_rad, math.tau)
+    turned = min(abs(turn), TURN_SPEED_RADPS * max(elapsed_s, 0.0))
+    return start_rad + math.copysign(turned, turn)
 
 
 def longest_silence_s(times_s, begin_s, end_s):
@@ -45,41 +60,26 @@ class Settled:
 
 
 class Arrival:
-    """Tells when the drone stands at a goal: near it and slow for a whole second.
+    """Tells when the drone stands at a goal: near it, turned the right way and slow for a whole second.
 
     One moment is not enough, because the drone swings past a goal and stands still where it turns around.
     """
 
     NEAR_M, SLOW_MPS, HOLD_S = 0.05, 0.1, 1.0
+    NEAR_RAD = 0.175  # M-at-tol-drone-yaw of contracts/executive/lists.json
 
-    def __init__(self, goal):
-        self.goal, self.since_s = goal, None
+    def __init__(self, goal, goal_yaw_rad):
+        self.goal, self.goal_yaw_rad, self.since_s = goal, goal_yaw_rad, None
 
-    def reached(self, reported_s, place, speed_mps):
+    def reached(self, reported_s, place, yaw_rad, speed_mps):
         """Give the time at which PX4 reported the place, not the time of asking. An old report proves no standing."""
-        if math.dist(place, self.goal) > self.NEAR_M or speed_mps > self.SLOW_MPS:
+        turned = abs(math.remainder(yaw_rad - self.goal_yaw_rad, math.tau)) <= self.NEAR_RAD
+        if math.dist(place, self.goal) > self.NEAR_M or not turned or speed_mps > self.SLOW_MPS:
             self.since_s = None
             return False
         if self.since_s is None:
             self.since_s = reported_s
         return reported_s - self.since_s >= self.HOLD_S - 1e-9
-
-
-def search_lanes(area_x, area_y, view_across_m, overlap=0.2):
-    """Corner points of a flight back and forth along x, so that every place of the area is seen by the down camera.
-
-    The view is as wide as given, and neighboring lanes share the given part of it.
-    """
-    if not (view_across_m > 0 and 0 <= overlap < 1):
-        raise ValueError("the view must be wider than zero and the overlap between 0 and 1")
-    width = area_y[1] - area_y[0]
-    lanes = max(1, math.ceil(width / (view_across_m * (1 - overlap))))
-    points = []
-    for lane in range(lanes):
-        y = area_y[1] - width * (lane + 0.5) / lanes
-        ends = area_x if lane % 2 == 0 else area_x[::-1]
-        points += [(x, y) for x in ends]
-    return points
 
 
 class StartFrame:
@@ -90,9 +90,8 @@ class StartFrame:
 
     def __init__(self, room_place, room_yaw, ned, ned_yaw):
         self.room_place, self.ned = room_place, ned
-        turn = ned_yaw + room_yaw  # heading of the room's x axis in PX4's frame, clockwise
-        self.cos, self.sin = math.cos(turn), math.sin(turn)
-        self.heading = turn  # the drone flies with its front along the room's x axis
+        self.turn = ned_yaw + room_yaw  # heading of the room's x axis in PX4's frame, clockwise
+        self.cos, self.sin = math.cos(self.turn), math.sin(self.turn)
 
     def to_ned(self, place):
         x, y, z = (a - b for a, b in zip(place, self.room_place, strict=True))
@@ -102,3 +101,10 @@ class StartFrame:
         north, east, down = (a - b for a, b in zip(ned, self.ned, strict=True))
         x, y = north * self.cos + east * self.sin, north * self.sin - east * self.cos
         return self.room_place[0] + x, self.room_place[1] + y, self.room_place[2] - down
+
+    def to_ned_yaw(self, room_yaw):
+        """PX4's heading grows to the right, the yaw in the room to the left."""
+        return math.remainder(self.turn - room_yaw, math.tau)
+
+    def to_room_yaw(self, ned_yaw):
+        return math.remainder(self.turn - ned_yaw, math.tau)

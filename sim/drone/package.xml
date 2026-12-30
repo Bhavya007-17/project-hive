@@ -2,7 +2,7 @@
 <package format="3">
   <name>hive_sim_drone</name>
   <version>0.1.0</version>
-  <description>The drone in Gazebo Harmonic with the real PX4 code, and the practice flights of Project Hive.</description>
+  <description>The drone in Gazebo Harmonic with the real PX4 code, and one practice flight.</description>
   <maintainer email="noreply@github.com">CRO Labs</maintainer>
   <license>Apache-2.0</license>
 

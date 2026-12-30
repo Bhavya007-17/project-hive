@@ -140,7 +140,8 @@
   <xacro:optical_frame frame="front_color_optical_frame" parent="front_camera_link" x="${front_lens_x}" y="${front_color_y}"/>
   <xacro:optical_frame frame="front_depth_optical_frame" parent="front_camera_link" x="${front_lens_x}" y="${front_depth_y}"/>
 
-  <!-- Gimbal. The real one moves and reports its angles. In the simulation the camera is fixed and looks straight down -->
+  <!-- Gimbal. The real one keeps the camera level and reports its angles. In the simulation the camera is fixed to the
+       body, so it tilts with the drone -->
   <xacro:macro name="gimbal_joint" params="joint parent child axis z">
     <joint name="${joint}" type="${'fixed' if sim else 'revolute'}">
       <origin xyz="0 0 ${z}"/>
