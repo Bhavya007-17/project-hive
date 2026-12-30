@@ -185,3 +185,4 @@ def test_the_arm_is_planned_at_the_speed_share_of_its_package(robot):
         assert planned[joint]["has_velocity_limits"] is True
         assert planned[joint]["max_velocity"] == pytest.approx(limits["arm.speed_share"]["max"] * full[joint], abs=1e-4), joint
     assert planned["gripper_joint"]["max_velocity"] <= full["gripper_joint"]
+    assert planned["gripper_joint"]["min_position"] == next(j.limit.lower for j in robot.joints if j.name == "gripper_joint")

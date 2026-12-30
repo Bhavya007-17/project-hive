@@ -21,7 +21,9 @@ FREE_POSE_M = (0.28, 0.38)  # guess: reach and height where the arm can turn, ov
 # From above the box down to its middle. The jaws come down around it, because the arm cannot come level from behind: the
 # rover's own body is in the way. In these steps they sway less than 2 mm, in one straight joint motion it would be 15 mm.
 DOWN_TO_BOX_M = (0.18, 0.15, 0.12, 0.09, BOX_M / 2)  # guess: over the first height the jaws are free of the box
-SQUARE_RAD = 0.07  # guess: so far a side of the box may be turned away from the arm. Behind the box 1 mm is left then, 6 mm when square
+# So far a side of the box may be turned away from the arm. Measured in the simulation: the jaws turn the box only a little and
+# stop at a gap of 127.6 mm when it was turned by 0.03 rad, and of 128.1 mm at 0.04 rad, which is wider than HELD_GAP_M.
+SQUARE_RAD = 0.035
 CARRY_OVER_DECK_M = 0.030  # guess: free space between box and deck on the way
 RELEASE_OVER_DECK_M = 0.003  # guess: the box falls the last bit instead of being pressed on the deck
 OFF_BOX_M = 0.0985  # guess: so far the open jaws go back from a box that stands, 15 mm more than they need

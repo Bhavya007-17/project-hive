@@ -80,7 +80,7 @@ def nothing_in_the_zone(driven, points, stop_zones, where):
 
 
 ARM_AXIS_X_M = 0.131  # joint_1, a test of the arm compares it with the model
-# What odometry was off by in four rooms, seen by the LiDAR: up to 0.08 m and 0.014 rad
+# What the odometry was off by in 8 rooms before the box: up to 0.075 m and 0.009 rad
 OFF_M, OFF_RAD = 0.08, 0.03
 
 

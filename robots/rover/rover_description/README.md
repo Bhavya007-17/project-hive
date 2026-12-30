@@ -1,6 +1,6 @@
 # Rover model
 
-One model for the real rover and the simulation: `urdf/rover.urdf.xacro`. The switch `sim:=true` swaps the motor plug-ins and adds `urdf/simulation.xacro` with the simulated sensors. Nothing else changes.
+One model for the real rover and the simulation: `urdf/rover.urdf.xacro`. The switch `sim:=true` swaps the motor plug-ins and adds `urdf/simulation.xacro` with the simulated sensors. The simulated jaws also have no lower limit, because Gazebo places the rover with all joints at 0 and would throw them out of a forbidden place. The planner keeps the limit. Nothing else changes.
 
 All sizes are named values at the top of the file. Each one is marked:
 

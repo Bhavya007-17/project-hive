@@ -15,6 +15,9 @@ SPEED_MPS = 0.3
 TURN_RADPS = 0.7
 BRAKING_MPS2 = 0.5  # half of what the wheel controller may do, so the end of a drive is smooth
 BRAKING_RADPS2 = 0.75
+# When a program joins, the filter's positions skip for a while. Measured in the simulation in 75 starts: by up to 0.54 s, and
+# the last skip ended 1.6 s after the first position. A drive that begins in that time ends with "no fresh position".
+SETTLE_S = 2.0
 
 
 def seconds(stamp):
@@ -72,6 +75,7 @@ class Mule(Node):
 
     def wait_until_ready(self, limit_s=120):
         self.wait(lambda: self.place and self.commands.get_subscription_count() and self.now() > 0, limit_s)
+        self.pause(SETTLE_S, limit_s)
 
     def command(self, speed_mps, turn_radps):
         message = TwistStamped()

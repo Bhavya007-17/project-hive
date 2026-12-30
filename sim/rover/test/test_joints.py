@@ -101,3 +101,12 @@ def test_an_arm_moved_since_the_last_look_is_not_folded():
     for folded in ({"position": FOLDED}, {"position": FOLDED_WITH_BOX}):
         assert not Pretend(folded, lambda _: up).is_folded()
         assert Pretend(up, lambda _, folded=folded: folded).is_folded()
+
+
+def test_the_rover_does_not_drive_with_an_arm_that_is_not_folded():
+    """The reason names the joints."""
+    turned = {"position": FOLDED | {"joint_1": 2.8845}}
+    rover = Pretend(turned, lambda _: turned)
+    with pytest.raises(RuntimeError, match=r"the arm is not folded.*'joint_1': 2.8845"):
+        rover.follow([])
+    assert not rover.sent

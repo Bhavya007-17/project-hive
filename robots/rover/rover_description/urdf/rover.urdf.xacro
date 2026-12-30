@@ -210,17 +210,20 @@
       </xacro:if>
     </link>
   </xacro:macro>
+  <!-- Gazebo places the rover with all joints at 0 and sets the start values in its first step. With 0 forbidden it throws
+       the jaws out of the limit in that step, and the kick turns the folded arm by 0.17 rad. -->
+  <xacro:property name="gap_least" value="${0 if sim else gap_closed}"/>
   <!-- One motor moves both jaws. The right jaw hangs on the left one, so gripper_joint reads the gap itself. -->
   <xacro:jaw name="left_jaw" side="1"/>
   <joint name="left_jaw_joint" type="prismatic">
     <parent link="gripper_body"/><child link="left_jaw"/><axis xyz="0 1 0"/>
-    <limit lower="${gap_closed/2}" upper="${gap_open/2}" effort="${4*gripper_force}" velocity="${gripper_speed}"/>
+    <limit lower="${gap_least/2}" upper="${gap_open/2}" effort="${4*gripper_force}" velocity="${gripper_speed}"/>
     <mimic joint="gripper_joint" multiplier="0.5"/>
   </joint>
   <xacro:jaw name="right_jaw" side="-1"/>
   <joint name="gripper_joint" type="prismatic">
     <parent link="left_jaw"/><child link="right_jaw"/><axis xyz="0 -1 0"/>
-    <limit lower="${gap_closed}" upper="${gap_open}" effort="${gripper_force}" velocity="${gripper_speed}"/>
+    <limit lower="${gap_least}" upper="${gap_open}" effort="${gripper_force}" velocity="${gripper_speed}"/>
   </joint>
 
   <!-- ===== Sensors ===== -->

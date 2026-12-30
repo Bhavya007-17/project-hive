@@ -90,7 +90,10 @@ def test_the_switch_changes_only_plugins_and_simulated_parts():
             assert vars(one.inertial.inertia) == vars(other.inertial.inertia), one.name
     for one, other in zip(first.joints, second.joints):
         assert (one.type, one.axis) == (other.type, other.axis), one.name
-        assert (one.limit is None) == (other.limit is None) and (not one.limit or vars(one.limit) == vars(other.limit)), one.name
+        assert (one.limit is None) == (other.limit is None), one.name
+        if one.limit:
+            jaw = one.name in ("gripper_joint", "left_jaw_joint")  # Gazebo places the rover with its jaws at 0
+            assert vars(other.limit) == vars(one.limit) | ({"lower": 0.0} if jaw else {}), one.name
 
 
 def test_only_the_real_rover_reads_the_wheel_board():

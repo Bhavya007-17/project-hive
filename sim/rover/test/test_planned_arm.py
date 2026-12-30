@@ -52,6 +52,13 @@ def test_the_jaws_come_straight_down_around_a_box_and_slowly(rover):
     assert all(np.max(speeds, axis=0) <= np.array([FASTEST_RADPS[joint] for joint in ARM]))
 
 
+def test_the_jaws_close_no_further_than_they_can(rover):
+    """The simulated model does not have this limit. MoveIt then takes the limit as the goal."""
+    rover.wait_until_ready()
+    path = rover.plan("gripper", {"gripper_joint": 0.03}).joint_trajectory
+    assert path.points[-1].positions[path.joint_names.index("gripper_joint")] == pytest.approx(0.056, abs=2e-4)
+
+
 def test_a_goal_outside_the_limits_does_not_move_the_arm(rover):
     rover.wait_until_ready()
     before = {joint: rover.position[joint] for joint in ARM}

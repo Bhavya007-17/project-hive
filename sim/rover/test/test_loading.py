@@ -63,7 +63,7 @@ def test_the_box_ends_on_the_mule(rover):
         rover.wait(lambda: False, 1)
         stands, before = truth.of("rover_01"), truth.of("mule_01")
         gap_m = stands.x_m - ROVER_FRONT_M - before.x_m - DECK_FRONT_M
-        print(f"gap to the deck {1000 * gap_m:.0f} mm, turned {stands.yaw_rad - ROVER_HANDOFF[2]:+.3f} rad to the mule's edge")
+        print(f"gap to the deck {1000 * gap_m:.0f} mm, turned {math.remainder(stands.yaw_rad - ROVER_HANDOFF[2], math.tau):+.3f} rad to the mule's edge")
         assert gap_m == pytest.approx(HANDOFF_GAP_M, abs=0.02)  # site/notes/mule.md
         assert script(rover, *LOAD_BOX, limit_s=200) == 0
         rover.wait(lambda: False, 1)

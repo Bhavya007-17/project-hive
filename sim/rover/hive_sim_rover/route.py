@@ -1,7 +1,7 @@
 """Drives the rover from its start to the red box and from there to the handoff place.
 
 The rough way goes by odometry/filtered alone. Its goals come from the written room and the agreed places in
-hive_sim_arena.rooms. The rover turns on the spot and drives straight lines. The odometry is off by 5 to 8 cm after the
+hive_sim_arena.rooms. The rover turns on the spot and drives straight lines. The odometry is off by 2 to 8 cm after the
 turns, so the last part goes by the place of the box as seen from the rover: first to a place straight before one side of
 it, because the arm cannot turn its hand, and then straight up to it. At the handoff place the rover is the first: the
 mule comes afterwards and measures the gap to the rover itself."""
@@ -27,10 +27,10 @@ SLOW_DOWN_S = 1.0  # guess: this long before the end the rover starts to slow do
 TURN_GAIN_PER_S = 2.0  # guess
 BESIDE_GAIN_RADPM = 1.5  # guess: how much the rover aims back at its line for each meter beside it
 # How far ahead of base_link the middle of the box is when the rover stands ready to pick. The rover stops up to NEAR_M
-# early, so the arm reaches 0.375 to 0.395 m from its axis, of the 0.360 to 0.420 m that it can.
+# early, so the arm reaches 0.375 to 0.385 m from its axis, of the 0.360 to 0.420 m that it can.
 BOX_AHEAD_M = 0.506  # guess
-LINED_UP_RAD = 0.04  # guess: so well a side of the box has to look toward the rover before it drives up to it
-NEAR_M, NEAR_RAD = 0.02, 0.02  # guess
+LINED_UP_RAD = 0.02  # guess: so well a side of the box has to look toward the rover before it drives up to it. That adds up to 0.005 rad
+NEAR_M, NEAR_RAD = 0.01, 0.02  # guess. Before the box 0.02 m beside the place would be 0.027 rad
 HELD_S = 3.0  # guess: so long without moving 0.01 m or 0.01 rad, and something holds the rover
 OLD_POSE_S = 0.5  # guess
 STOP_LIMIT_S = 2.0  # guess

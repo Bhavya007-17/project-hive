@@ -10,6 +10,7 @@ from geometry_msgs.msg import PoseStamped
 from hive_sim_arena.rooms import ROVER_START
 from hive_sim_arena.trips import ROVER_FRONT_M
 from hive_sim_rover.picker import BOX_M, Box, Deck, Picker
+from hive_sim_rover.planned_arm import rounded
 from hive_sim_rover.route import (
     LINED_UP_RAD,
     Driver,
@@ -72,7 +73,8 @@ class Loader(Driver, Picker):
 
     def follow(self, way):
         if not self.is_folded():
-            raise RuntimeError("the arm is not folded, so the rover does not drive")
+            stands = rounded({joint: self.position[joint] for joint in self.for_driving["folded"]})
+            raise RuntimeError(f"the arm is not folded, so the rover does not drive. It stands at {stands}")
         super().follow(way)
 
     def line_up(self):
