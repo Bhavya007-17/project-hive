@@ -1047,7 +1047,7 @@ This is the door through which agents and the Executive read the world. They do 
 6. watch(target, rate, until): repeat a view, once a second at most, until an end time. The pictures come on the topic /hive/world/views.
 7. can_see(robot, stream, poses, targets): how many points or pixels would land on each target? One call takes many poses. coverage(area): how much was seen, is it free, and what stands in it?
 8. free_spot(robot, plans to avoid): a free place to park, with clearance, path length and reasons.
-9. propose_pose(robot, purpose, targets, limits): ranked places. The purpose is view, reach, beside, hover_view or face. The Executive's code picks one.
+9. propose_pose(robot, purpose, targets, limits): ranked places. The purpose is view, reach, beside, hover_view or face. For beside, the place in front of a robot that holds a box lies in front of the box. The Executive's code picks one.
 10. since(N): every change after number N. Kinds: created, updated, retracted.
 11. Put on every answer: mission, map session, store version and time. Each fact in it has its age, observer, status and capture time.
 12. For the Executive only: open_mission, close_mission, write_plan (paths, claimed places, expected results) and match (accept the red-to-box match). Plans are stored apart from the facts.

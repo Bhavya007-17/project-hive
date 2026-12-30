@@ -382,7 +382,7 @@ The agent depends on a model on the campus network, which can be slow or gone. H
 
 | If | Then |
 | --- | --- |
-| The campus network is down | Same rule for every robot. The mission is suspended when the repeat stays quiet too, or when the planner is silent for 3 minutes. |
+| The campus network is down | Same rule for every robot. The mission is suspended when the repeat stays quiet too, for a robot's model and for the planner. |
 | An answer arrives after the cancel | Throw it away. |
 
 **It is done when:** The robot is stopped or landed, and the app shows degraded or the loop runs again.

@@ -245,7 +245,7 @@ The Mission tab is a chat. The operator types a goal in plain words, such as "de
 | If | Then |
 | --- | --- |
 | The plan changed while the operator was reading | The approval is refused and the new plan is shown. |
-| The planner gives no answer for 3 minutes | The mission suspends and the tab says so. There is no backup model. |
+| The planner gives no answer for 3 minutes, and none after one repeat | The mission suspends and the tab says so. There is no backup model. |
 
 **It is done when:** The operator approved one exact plan, and the approval shows the name and the envelope.
 
