@@ -48,8 +48,6 @@ def test_the_limit_of_calls_holds(tmp_path, monkeypatch, capsys):
     assert "red box at home: NO" in capsys.readouterr().out
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason="The plan check refuses every plan in which the rover grips before the mule has docked, also that of the script.")
 def test_the_model_gets_its_first_question_when_the_box_is_in_the_jaws(tmp_path, monkeypatch, capsys):
     code, [result], calls = start(tmp_path, monkeypatch, [draft("dock", "place", "carry", *HOME, first=31)], "--goal", "box-in-the-jaws")
     assert result["started"]

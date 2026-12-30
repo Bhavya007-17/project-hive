@@ -35,9 +35,6 @@ def fails_today(reason):
     return pytest.mark.xfail(strict=True, raises=AssertionError, reason=reason)
 
 
-GRIP_NEEDS_DOCK = "The plan check refuses every plan in which the rover grips before the mule has docked."
-
-
 @pytest.fixture
 async def mission(tmp_path):
     runs = []
@@ -95,8 +92,7 @@ def fall(run):
 
 # ---- plans that work, in several orders
 
-@pytest.mark.parametrize("order", [
-    pytest.param(names, id=name, marks=[fails_today(GRIP_NEEDS_DOCK)] if names is GRIP_FIRST else []) for name, names in ORDERS.items()])
+@pytest.mark.parametrize("order", ORDERS.values(), ids=ORDERS)
 async def test_the_red_box_comes_home_in_the_order_that_the_planner_chose(mission, order):
     run = await mission(draft(*order)).go()
     assert delivered(run)
@@ -104,7 +100,6 @@ async def test_the_red_box_comes_home_in_the_order_that_the_planner_chose(missio
     assert len(run.planner.asked) == 1
 
 
-@fails_today(GRIP_NEEDS_DOCK)
 async def test_the_mule_can_come_to_the_place_in_front_of_the_rover_after_the_grip(mission):
     """The arm does not reach sideways here, and the place in front of the rover is free only when the box is in the jaws."""
     run = mission(draft(*GRIP_FIRST), side_reach=False)
@@ -178,7 +173,6 @@ async def test_the_drone_searches_an_area_and_hears_no_place(mission):
 
 # ---- the box falls
 
-@fails_today("The Executive has no form for a drive with the box in the jaws, so it refuses the plan before anything can fall.")
 async def test_a_box_that_falls_on_the_way_brings_a_new_plan_from_the_planner(mission):
     run = mission(draft(*FIND, "drive", "pick", "bring", "dock", "place", "carry", *HOME),
                   draft(*AGAIN, "drive", "pick", "dock", "place", "carry", *HOME, first=31))
@@ -207,7 +201,6 @@ async def test_a_lost_box_stops_the_plan_and_is_looked_for_before_the_next_grip(
     assert delivered(run)
 
 
-@fails_today("After a lost box code repeats look, drive, dock, grip and load by itself and never asks the planner.")
 async def test_a_lost_box_brings_the_planner_the_facts(mission):
     run = mission(draft(*MULE_FIRST), draft(*AGAIN, *LOAD, first=31))
     run.when(lambda: run.world.held() and run.works_on("on"), lambda: fall(run))
@@ -220,7 +213,7 @@ async def test_a_lost_box_brings_the_planner_the_facts(mission):
 # ---- the box is not where it was, or cannot be gripped
 
 async def test_a_box_that_was_moved_is_looked_for_again(mission):
-    run = mission(draft(*MULE_FIRST))
+    run = mission(draft(*MULE_FIRST), draft(*AGAIN, *LOAD, first=31))
 
     def move():
         run.world.boxes[RED].x_m, run.world.boxes[RED].y_m = 1.9, 1.9
@@ -228,6 +221,7 @@ async def test_a_box_that_was_moved_is_looked_for_again(mission):
     run.when(lambda: run.works_on("refound"), move)
     await run.go()
     assert [row["reason"] for row in run.rows("recovery")][0] == "OBJECT_NOT_FOUND"
+    assert len(run.planner.asked) == 2, "the planner decides what to do about it"
     assert delivered(run)
 
 
@@ -401,7 +395,6 @@ async def test_two_red_boxes_bring_a_question(mission):
     assert "Grip" not in " ".join(goal["words"] for goal in run.goals())
 
 
-@fails_today("The floor rule wants exactly six boxes, so the lead is asked before the drone flies. Boxes may stand anywhere since December 30.")
 async def test_of_two_boxes_the_red_one_comes_home(mission):
     run = await mission(draft(*MULE_FIRST), boxes=[Box("box_1", 2.9, 1.1), Box(RED, 2.41, -0.63, "red")]).go()
     assert delivered(run)
