@@ -27,8 +27,9 @@ sys.path.append(str(Path(__file__).parent))  # pytest's import mode "importlib" 
 from test_slots import RIGHT
 
 TABLE = json.loads((Path(__file__).parents[2] / "models" / "candidates.json").read_text("utf-8"))
-CAMPUS_MODELS = {row["job"]: row["model"] for row in TABLE if row["picked"] and row["address"] == model_services.CAMPUS_URL}
-HOKIEAI_MODELS = {"done_judge": "gpt-6-sol-2"}
+PICKED = {row["job"]: row["model"] for row in TABLE if row["picked"]}
+HOKIEAI_MODELS = {"done_judge": PICKED.pop("done_judge")}
+CAMPUS_MODELS = PICKED
 JOBS = [*CAMPUS_MODELS, *HOKIEAI_MODELS]
 
 
