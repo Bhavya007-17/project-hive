@@ -280,7 +280,7 @@ class Robot:
     # Moving
 
     def _go(self, x: float, y: float, z: float, yaw: float, speed: float | None = None) -> Work:
-        """Turns, goes in a straight line, turns: the floor of this world has no corners."""
+        """Turns, goes in a straight line, turns: the floor of this world has no corners, except around a held box."""
         body, skill = self.body, "fly_to" if self.body.flying else "navigate_to"
         speed = speed or limit(self.package, "flight.speed" if body.flying else "base.speed")
         self.step = f"Going to {x:.2f}, {y:.2f}"
@@ -290,14 +290,25 @@ class Robot:
             self.blocked -= 1
             ends = [body.pose()[:3] if self.stuck else tuple((a + b) / 2 for a, b in zip(body.pose()[:3], (x, y, z), strict=True))]
         self.stuck = ends != [(x, y, z)]
-        if not body.flying and far > 0.01:
-            yield from self._turn(math.atan2(y - body.y_m, x - body.x_m))
-        yield from self._straight(*ends[0], speed)
+        for to_x, to_y, to_z in ends if self.stuck else [*self._around_the_box(x, y), *ends]:
+            if not body.flying and far > 0.01:
+                yield from self._turn(math.atan2(to_y - body.y_m, to_x - body.x_m))
+            yield from self._straight(to_x, to_y, to_z, speed)
         if self.stuck:
             raise Miss(skill, "PATH_BLOCKED", f"Something stands on my way to {x:.2f}, {y:.2f}.",
                        f"I stand at {body.x_m:.2f}, {body.y_m:.2f}.", "The way in front of me is not free.")
         yield from self._turn(yaw)
         self.anchor = self.world.clock.now()
+
+    def _around_the_box(self, x: float, y: float) -> list[tuple[float, float, float]]:
+        """The corner on the way of the mule from behind a rover to the place in front of the box that it holds."""
+        rover = self.world.bodies[ROVER]
+        ahead, left = rover.local(self.body.x_m, self.body.y_m)
+        front, side = rover.local(x, y)
+        if self.robot_id != MULE or not self.world.held() or front <= abs(side) or ahead >= front:
+            return []
+        side, to = math.copysign(front, left), rover.yaw_rad
+        return [(rover.x_m + front * math.cos(to) - side * math.sin(to), rover.y_m + front * math.sin(to) + side * math.cos(to), 0.0)]
 
     def _turn(self, yaw: float) -> Work:
         rate = 1.0 if self.body.flying else limit(self.package, "base.turn_rate")  # guess for the drone: its package has no turn rate

@@ -105,6 +105,25 @@ async def test_the_mule_can_come_to_the_place_in_front_of_the_rover_after_the_gr
     assert delivered(run)
 
 
+@pytest.mark.parametrize("side", ["left", "right", "front"])
+async def test_only_the_slow_approach_brings_the_mule_under_a_box_that_the_rover_holds(mission, side):
+    """Its normal drive ends in front of the rover and of the box. The world watches the speed under the box in every run."""
+    run = mission(draft(*GRIP_FIRST))
+    run.world.sides = (side,)
+    drive, creep = [], []  # for each second: whether a part of the mule is under the box
+
+    def look():
+        if run.world.held() and run.works_on("docked"):
+            slow = creep or run.robots[MULE].step == "Closing the gap"
+            (creep if slow else drive).append(run.world.under_the_box())
+
+    run.when(look, lambda: None)
+    await run.go()
+    assert delivered(run)
+    assert drive and not any(drive)
+    assert creep[-1] == (side == "front")
+
+
 async def test_a_mule_without_a_free_place_brings_the_planner_another_order(mission):
     """The same world, and a plan that sends the mule while the box still lies where it has to stand."""
     run = mission(draft(*MULE_FIRST), draft("pick", "dock", "place", "carry", *HOME, first=31), side_reach=False)

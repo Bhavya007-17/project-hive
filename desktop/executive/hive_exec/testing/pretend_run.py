@@ -28,7 +28,7 @@ from . import build, script
 from .fakes import FakeComposer, FakeGateways, FakeSlots
 from .player import _Played
 from .pretend_robots import PretendAgents, Robot
-from .pretend_world import DRONE, HALF, MULE, ROVER, ZONES, Box, PretendWorld
+from .pretend_world import DRONE, HALF, MULE, ROVER, ZONES, Box, PretendWorld, limit
 
 ALLOW = ("next_stage", "extra_look", "repeat_after_look", "reorder")  # contracts/executive/examples/approval--approve.json
 LEAD_WAIT_S = 30  # guess: a mission that waits this long for a person who says nothing goes no further
@@ -314,11 +314,15 @@ class Run:
     # The watch: safety rules, looked at in the world and not in what the Executive says
 
     def _watch(self) -> None:
-        """Rules: docs and packages. One robot moves at a time; nobody drives under a flying drone; a flight needs a pilot who said ready."""
+        """Rules: docs and packages. One robot moves at a time; nobody drives under a flying drone; a flight needs a pilot who said
+        ready; the mule only creeps under a box that the rover holds."""
         moving = [body.robot_id for body in self.world.bodies.values() if body.speed_mps > 0 or body.turn_radps > 0]
         drone = self.world.bodies[DRONE]
         self._note(len(moving) > 1, f"{' and '.join(moving)} move at the same time.")
         self._note(drone.flying and any(robot_id != DRONE for robot_id in moving), f"{', '.join(r for r in moving if r != DRONE)} drives while the drone flies.")
+        mule = self.world.bodies[MULE]
+        fast = mule.speed_mps > limit(self.world.packages[MULE], "dock.speed") + 0.001 or mule.turn_radps > 0
+        self._note(fast and self.world.under_the_box(), f"{MULE} does not creep under the box that {ROVER} holds.")
         if drone.flying and not self._flew:
             self._note(not self._cleared, "the drone takes off and the pilot has not said ready.")
             self._note(not self._approved, "the drone takes off and nobody has approved a plan.")

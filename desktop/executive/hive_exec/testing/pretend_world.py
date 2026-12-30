@@ -148,6 +148,14 @@ class PretendWorld(FakeWorld):
         ahead, left = self.bodies[ROVER].local(*self.bodies[MULE].ahead(HALF[MULE][0]))
         return math.hypot(max(0.0, abs(ahead) - HALF[ROVER][0]), max(0.0, abs(left) - HALF[ROVER][1]))
 
+    def under_the_box(self) -> bool:
+        """Whether a part of the mule is under the box that the rover holds."""
+        box, mule = self.held(), self.bodies[MULE]
+        if not box or not mule.placed:
+            return False
+        held, half = Body("", *self.spot(box)[:2], self.bodies[ROVER].yaw_rad), (BOX_M / 2, BOX_M / 2)
+        return _corner_in(held, half, mule, HALF[MULE]) or _corner_in(mule, HALF[MULE], held, half)
+
     def deck_in_reach(self) -> bool:
         """Whether the arm can set a box on the deck: the nearest spot on the load surface that holds a whole box."""
         rover, mule = self.bodies[ROVER], self.bodies[MULE]
@@ -545,7 +553,8 @@ class PretendWorld(FakeWorld):
         return sorted(found, key=lambda place: math.dist((place["pose"]["x_m"], place["pose"]["y_m"]), (rover.x_m, rover.y_m)))
 
     def _beside(self, name: str) -> list[dict]:
-        """Where the mule can stop before it closes the gap to a robot, nose first, on the sides that this world offers."""
+        """Where the mule can stop before it closes the gap to a robot, nose first, on the sides that this world offers. In front of a
+        rover that holds a box it stops earlier: it turns there on the spot, and only its slow approach may bring it under the box."""
         robot = self.bodies[name.split("/")[0]]
         length, width = HALF[robot.robot_id]
         found = []
@@ -555,7 +564,10 @@ class PretendWorld(FakeWorld):
             apart = half + GAP_M + HALF[MULE][0]
             spot = robot.x_m + apart * math.cos(way), robot.y_m + apart * math.sin(way)
             if self._free(*spot, HALF[MULE][0], (MULE, robot.robot_id)):
-                x, y = spot[0] + CLOSE_M * math.cos(way), spot[1] + CLOSE_M * math.sin(way)
+                stop = apart + CLOSE_M
+                if side == "front" and self.held():
+                    stop = max(stop, STAND_M + BOX_M / 2 + math.hypot(*HALF[MULE]))
+                x, y = robot.x_m + stop * math.cos(way), robot.y_m + stop * math.sin(way)
                 found.append(self._option(MULE, x, y, 0.0, way + math.pi, 0.05, [], f"Nose first, on the {side} of {robot.robot_id}."))
         return found
 
@@ -595,6 +607,13 @@ class PretendWorld(FakeWorld):
 
 def _around(x: float, y: float, half_m: float) -> list[list[float]]:
     return [[round(x + dx * half_m, 3), round(y + dy * half_m, 3)] for dx, dy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+
+
+def _corner_in(one: Body, its: tuple[float, float], other: Body, half: tuple[float, float]) -> bool:
+    """Whether a corner of one outline lies more than a millimeter inside the other one."""
+    to, corners = one.yaw_rad, [(x, y) for x in (-its[0], its[0]) for y in (-its[1], its[1])]
+    seen = [other.local(one.x_m + x * math.cos(to) - y * math.sin(to), one.y_m + x * math.sin(to) + y * math.cos(to)) for x, y in corners]
+    return any(abs(ahead) < half[0] - 0.001 and abs(left) < half[1] - 0.001 for ahead, left in seen)
 
 
 def _inside(zone: str, x: float, y: float) -> bool:
