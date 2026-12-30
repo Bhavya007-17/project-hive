@@ -40,13 +40,14 @@ def test_sizes_are_those_of_the_task(real):
     found = joints(real)
     left, right = found["fl_wheel_joint"][2], found["fr_wheel_joint"][2]
     rear = found["rl_wheel_joint"][2]
-    assert left[1] - right[1] == pytest.approx(0.5715)
+    assert left[1] - right[1] == pytest.approx(0.610)
     assert left[0] - rear[0] == pytest.approx(0.3556)
     assert found["deck_joint"][2] == pytest.approx([0, 0, 0.2179])
     for name in ("fl", "fr", "rl", "rr"):
         assert found[f"{name}_wheel_joint"][2][2] == pytest.approx(0.0965)
         wheel = real.find(f"link[@name='{name}_wheel']/collision/geometry/cylinder")
         assert float(wheel.get("radius")) == pytest.approx(0.0965)
+        assert float(wheel.get("length")) == pytest.approx(0.051)
 
 
 def test_mass_is_inside_the_estimate_of_the_cad(real):
@@ -82,7 +83,7 @@ def test_switch_changes_the_motor_plugin(real, simulated):
 
 
 def test_simulated_gyro_drifts_like_the_real_one(simulated):
-    """About 0.5 degrees a minute, docs/notes/software/mule.md."""
+    """About 0.5 degrees a minute, site/notes/software/mule.md."""
     offset = simulated.findtext("gazebo/sensor[@name='imu']/imu/angular_velocity/z/noise/bias_mean")
     assert math.degrees(float(offset)) * 60 == pytest.approx(0.5)
 

@@ -16,14 +16,14 @@ def test_ros_rows_keep_their_rates_in_the_air(simulation):
         async with Flight() as flight:
             await flight.take_off()
             x, y, z = flight.target
-            begin = flight.eyes.now_s()
+            begin = flight.clock.now_s()
             domain = int(os.environ["ROS_DOMAIN_ID"])
             checking = asyncio.create_task(asyncio.to_thread(check_topics, TOPICS_FILE, "drone_01", domain, frames=()))
             while not checking.done():
                 await flight.fly_to((x, y - 1.0, z))
                 await flight.fly_to((x, y, z))
-            end = flight.eyes.now_s()
-            await flight.land_on_pad()
+            end = flight.clock.now_s()
+            await flight.land_at_start()
             return await checking, [height for _, _, height in flight.places_between(begin, end)], end - begin
 
     results, heights, lasted_s = asyncio.run(fly())

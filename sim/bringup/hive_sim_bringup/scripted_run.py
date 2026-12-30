@@ -79,7 +79,7 @@ def judge(checks):
 
 
 def scripted_run(domains, seed):
-    """domains: {"rover": 11, ...}. seed: the room that everything.launch.py shows. True when the drone landed on its pad and the red box is at home on the mule."""
+    """domains: {"rover": 11, ...}. seed: the room that everything.launch.py shows. True when the drone landed where it started and the red box is at home on the mule."""
     files = [program_file(step) for step in STEPS]  # stops here when one is missing, before anything moves
     red = next(box for box in make_room(seed)["boxes"] if box["name"] == RED_BOX)
     options = {"fetch_box": ["--box", str(red["x_m"]), str(red["y_m"])]}

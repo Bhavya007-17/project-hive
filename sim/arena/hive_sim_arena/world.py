@@ -5,18 +5,12 @@ from hive_sim_arena import rooms
 FLOOR_COLOR = (0.75, 0.75, 0.72)
 WALL_COLOR = (0.85, 0.85, 0.80)
 TAPE_COLOR = (0.90, 0.75, 0.10)
-PAD_BLUE = (0.02, 0.12, 0.80)
-PAD_WHITE = (1.0, 1.0, 1.0)
 # In a gray picture (0.299 red + 0.587 green + 0.114 blue) both look the same. Measured in test/test_colors.py.
 RED = (0.80, 0.05, 0.05)
 GRAY = (0.166, 0.166, 0.166)
 
 WALL_THICKNESS_M = 0.1
 TAPE_WIDTH_M = 0.05
-STROKE_M = 0.08
-RING_DIAMETER_M = 0.90
-H_HEIGHT_M = 0.50
-H_WIDTH_M = 0.40
 LAYER_M = 0.001  # markings are thin layers without collision, so nothing drives over an edge
 
 # With one plug-in of its own, a world loses the ones from the server's settings. So all that PX4 needs are here.
@@ -66,10 +60,6 @@ def box_shape(size):
     return f"<geometry><box><size>{numbers(*size)}</size></box></geometry>"
 
 
-def cylinder_shape(diameter, height):
-    return f"<geometry><cylinder><radius>{numbers(diameter / 2)}</radius><length>{height}</length></cylinder></geometry>"
-
-
 def visual(name, shape, color, place=(0, 0, 0)):
     return f'<visual name="{name}"><pose>{numbers(*place)} 0 0 0</pose>{shape}{material(color)}</visual>'
 
@@ -106,9 +96,9 @@ def walls():
     )
 
 
-def home_square():
-    """Tape on the floor. Its outer edge is the edge of the home square."""
-    size, tape = rooms.HOME_SIZE_M, TAPE_WIDTH_M
+def taped_square(name, size, center):
+    """Tape on the floor. Its outer edge is the edge of the square."""
+    tape = TAPE_WIDTH_M
     edge = (size - tape) / 2
     strips = {
         "front": ((edge, 0), (tape, size)),
@@ -116,32 +106,11 @@ def home_square():
         "left": ((0, edge), (size, tape)),
         "right": ((0, -edge), (size, tape)),
     }
-    return fixed_model(
-        "home_square",
-        "".join(
-            visual(name, box_shape((*strip, LAYER_M)), TAPE_COLOR, (*place, LAYER_M / 2))
-            for name, (place, strip) in strips.items()
-        ),
+    inside = "".join(
+        visual(side, box_shape((*strip, LAYER_M)), TAPE_COLOR, (*place, LAYER_M / 2))
+        for side, (place, strip) in strips.items()
     )
-
-
-def landing_pad():
-    """Blue square with a white ring and a white H. The ring is a white disk with a smaller blue disk on it."""
-    size = rooms.PAD_SIZE_M
-    side = (H_WIDTH_M - STROKE_M) / 2
-    layers = [
-        ("sheet", box_shape((size, size, LAYER_M)), PAD_BLUE, (0, 0), 1),
-        ("ring", cylinder_shape(RING_DIAMETER_M, LAYER_M), PAD_WHITE, (0, 0), 2),
-        ("inside_ring", cylinder_shape(RING_DIAMETER_M - 2 * STROKE_M, LAYER_M), PAD_BLUE, (0, 0), 3),
-        ("h_left", box_shape((H_HEIGHT_M, STROKE_M, LAYER_M)), PAD_WHITE, (0, side), 4),
-        ("h_right", box_shape((H_HEIGHT_M, STROKE_M, LAYER_M)), PAD_WHITE, (0, -side), 4),
-        ("h_bar", box_shape((STROKE_M, H_WIDTH_M - 2 * STROKE_M, LAYER_M)), PAD_WHITE, (0, 0), 4),
-    ]
-    return fixed_model(
-        "landing_pad",
-        "".join(visual(name, shape, color, (*xy, (n - 0.5) * LAYER_M)) for name, shape, color, xy, n in layers),
-        (*rooms.PAD_CENTER_M, 0),
-    )
+    return fixed_model(name, inside, (*center, 0))
 
 
 def test_box(box):
@@ -159,4 +128,6 @@ def test_box(box):
 
 def world_sdf(room):
     boxes = "".join(test_box(box) for box in room["boxes"])
-    return HEAD + floor() + walls() + home_square() + landing_pad() + boxes + "</world>\n</sdf>\n"
+    tape = taped_square("home_square", rooms.HOME_SIZE_M, (0, 0))
+    tape += taped_square("landing_pad", rooms.PAD_SIZE_M, rooms.PAD_CENTER_M)
+    return HEAD + floor() + walls() + tape + boxes + "</world>\n</sdf>\n"

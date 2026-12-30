@@ -21,7 +21,7 @@
 |---|---|---|
 | `test/test_bringup.py` | what the position filter takes from the wheels and the motion sensor, which side of `sim` uses the sensor's heading, that controller and filter name the same frames, and that description and controller have the same wheels. It reads the settings and starts no program | run |
 | `test/test_command_way.py` | `twist_mux` and `collision_monitor` alone, with a pretend clock and pretend scans in ROS domain 82: a near wall and a silent scan stop the mule, and nothing moves it after the last command | run. It reads what goes to the wheel controller, there are no wheels in it |
-| `test/test_zones.py` | the stop zones and the scan filter in `driving.yaml` against the outline of the model, with the margins from `docs/notes`. It starts no program | run |
+| `test/test_zones.py` | the stop zones and the scan filter in `driving.yaml` against the outline of the model, with the margins from `site/notes`. It starts no program | run |
 
 `tools/test-ros.sh mule_bringup` runs these three and starts no simulation.
 

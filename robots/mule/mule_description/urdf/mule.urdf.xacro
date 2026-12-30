@@ -11,9 +11,9 @@
 
   <!-- Sizes. "measure" means: measure it on the finished mule, then change it here and nowhere else. -->
   <xacro:property name="wheel_radius" value="0.0965"/>        <!-- measure. Also in mule_bringup/config: controllers.yaml, driving.yaml -->
-  <xacro:property name="wheel_track" value="0.5715"/>         <!-- measure. Also in mule_bringup/config: controllers.yaml, driving.yaml -->
+  <xacro:property name="wheel_track" value="0.610"/>          <!-- measure, "about 610 mm" until the CAD is in. Also in mule_bringup/config: controllers.yaml, driving.yaml -->
   <xacro:property name="wheel_base" value="0.3556"/>          <!-- measure. Also in mule_bringup/config/driving.yaml -->
-  <xacro:property name="wheel_width" value="0.050"/>          <!-- measure, guess until the wheel is bought. Also in driving.yaml -->
+  <xacro:property name="wheel_width" value="0.051"/>          <!-- measure. Also in driving.yaml -->
   <xacro:property name="deck_height" value="0.2179"/>         <!-- measure, floor to the top of the mat -->
   <xacro:property name="deck_size" value="0.508"/>            <!-- measure, front edge 0.254 in front of the middle -->
   <xacro:property name="deck_thickness" value="0.0052"/>      <!-- plate 3.2 mm and mat 2 mm -->
@@ -206,7 +206,7 @@
         <update_rate>50</update_rate>
         <always_on>1</always_on>
         <!-- Noise of the ROSbot's simulated motion sensor. The one of the BNO085 is still to measure. The gyro's offset
-             is worked out from docs/notes/software/mule.md: 0.5 degrees a minute. -->
+             is worked out from site/notes/software/mule.md: 0.5 degrees a minute. -->
         <xacro:property name="gyro_offset" value="${radians(0.5)/60}"/>
         <xacro:macro name="noise" params="spread offset">
           <noise type="gaussian"><mean>0</mean><stddev>${spread}</stddev><bias_mean>${offset}</bias_mean></noise>

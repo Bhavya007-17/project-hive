@@ -13,7 +13,7 @@ BOX_MASS_KG = 0.24
 BOX_NAMES = ["red_box", "gray_box_1", "gray_box_2", "gray_box_3", "gray_box_4", "gray_box_5"]
 
 HOME_SIZE_M = 2.0
-PAD_SIZE_M = 1.0
+PAD_SIZE_M = 1.0  # guess: the taped spot where the drone starts and lands
 PAD_CENTER_M = (0.0, 2.75)
 
 # guess: inner faces of the walls, and their height

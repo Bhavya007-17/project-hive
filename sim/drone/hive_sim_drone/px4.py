@@ -7,6 +7,7 @@ from pathlib import Path
 import yaml
 
 VERSION = "v1.18.0"
+GUIDE = "https://bhavya007-17.github.io/project-hive/#setup/px4"
 BUILD = Path("build") / "px4_sitl_default"
 EXAMPLE_AIRFRAME = 4001  # gz_x500: PX4's example drone. Our settings go on top of it
 
@@ -15,7 +16,7 @@ def build_folder(px4):
     """The folder with the built program. Stops with a clear error when PX4 is missing or is another version."""
     build = Path(px4).expanduser() / BUILD
     if not (build / "bin" / "px4").is_file():
-        raise FileNotFoundError(f"no built PX4 in {px4}. Build it as in part 7 of docs/setup.md, or set PX4_DIR")
+        raise FileNotFoundError(f"no built PX4 in {px4}. Build it as in {GUIDE}, or set PX4_DIR")
     headers = list((build / "src" / "lib" / "version").glob("build_git_version.h"))
     tag = re.search(r'PX4_GIT_TAG_STR "([^"]*)"', headers[0].read_text()) if headers else None
     if tag is None or tag[1] != VERSION:

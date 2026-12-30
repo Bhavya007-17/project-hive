@@ -3,14 +3,14 @@
 A position is a Place of hive_sim_arena.true_places.
 
 The rules are the checks in_zone, on and still of contracts/executive/lists.json, with the start values of their
-margins, and the drone's numbers of sim/TASK.md. The lists have no limit for a tilt, so that one is ours.
+margins, and the drone's numbers of task s9 (site/data/tasks.json). The lists have no limit for a tilt, so that one is ours.
 """
 
 import cmath
 import math
 from typing import NamedTuple
 
-from hive_sim_arena.rooms import BOX_SIZE_M, HOME_SIZE_M, PAD_CENTER_M, PAD_SIZE_M
+from hive_sim_arena.rooms import BOX_SIZE_M, DRONE_START, HOME_SIZE_M
 from hive_sim_drone.drone import HEIGHT_ON_GROUND_M, WORK_HEIGHT_M
 from hive_sim_drone.drone import NAME as DRONE
 
@@ -19,7 +19,6 @@ MULE = "mule_01"
 
 DECK_HEIGHT_M = 0.2179  # both as in mule_description, a test compares them
 DECK_SIZE_M = 0.508
-FOOT_M = 0.11  # from the middle of the drone to each foot, ahead and to the side, as in drone_description (tested)
 
 ON_GAP_M = 0.03  # M-on
 ON_OVERLAP = 0.9  # M-on-overlap
@@ -29,8 +28,9 @@ STILL_TIME_S = 1.0  # M-still-time
 STILL_GAP_S = 0.1  # guess: places further apart could hide a box that rocks
 FLAT_RAD = 0.1  # guess: about 6 degrees. A box that leans on the edge of the deck or on the gripper is tilted more
 
-HOVER_TIME_S = 20.0  # TASK.md
-HOVER_ERROR_M = 0.2  # TASK.md
+HOVER_TIME_S = 20.0  # these three from task s9
+HOVER_ERROR_M = 0.2
+LANDING_ERROR_M = 0.3
 HOVER_GAP_S = 0.5  # guess: at 0.4 m/s the drone gets at most 0.1 m away and back in this time
 
 
@@ -75,14 +75,6 @@ def _up_to(outline, limit_m):
 def on_deck(box, mule):
     flat = all(place.tilt_rad <= FLAT_RAD for place in (box, mule))
     return flat and abs(gap_to_deck_m(box, mule)) <= ON_GAP_M and share_over_deck(box, mule) >= ON_OVERLAP
-
-
-def feet_on_pad(drone):
-    """All four feet are over the pad."""
-    middle = complex(drone.x_m - PAD_CENTER_M[0], drone.y_m - PAD_CENTER_M[1])
-    first = complex(FOOT_M, FOOT_M) * cmath.rect(1, drone.yaw_rad)
-    feet = [middle + first * 1j**i for i in range(4)]
-    return all(max(abs(foot.real), abs(foot.imag)) <= PAD_SIZE_M / 2 for foot in feet)
 
 
 def _track_of(name, track):
@@ -146,15 +138,13 @@ def score(track):
 
 
 def score_landing(track):
-    """The checks at the end of a flight. The drone has landed on the pad when all of them are ok. Track as in score."""
+    """The checks at the end of a flight. The drone has landed where it started when all are ok. Track as in score."""
     still = _stands_still(DRONE, track)
     drone = track[-1][1][DRONE]
-    ahead, left = drone.x_m - PAD_CENTER_M[0], drone.y_m - PAD_CENTER_M[1]
+    off = math.dist(drone[:2], DRONE_START[:2])
     gap = drone.z_m - HEIGHT_ON_GROUND_M
     return [
-        Check(
-            f"{DRONE} has all feet on the pad", feet_on_pad(drone), f"x {ahead:+.3f} m, y {left:+.3f} m from its middle"
-        ),
+        Check(f"{DRONE} is where it started", off <= LANDING_ERROR_M, f"{off:.3f} m from its start"),
         Check(
             f"{DRONE} stands on the ground",
             abs(gap) <= ON_GAP_M and drone.tilt_rad <= FLAT_RAD,
@@ -167,7 +157,7 @@ def score_landing(track):
 def score_hover(track, begin_s, end_s):
     """Did the drone keep its height from begin_s to end_s? The hover flight prints both times. Track as in score.
 
-    TASK.md has a limit for the height only, so the way to the side is told but not judged.
+    The task has a limit for the height only, so the way to the side is told but not judged.
     """
     track = _track_of(DRONE, track)
     if not track or track[0][0] > begin_s or track[-1][0] < end_s:

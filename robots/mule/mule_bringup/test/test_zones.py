@@ -1,6 +1,6 @@
 """The stop zones and the scan filter of driving.yaml against the outline of the mule's model.
 
-The margins around the outline are those of docs/notes/mule.md and docs/notes/software/mule.md."""
+The margins around the outline are those of site/notes/mule.md and site/notes/software/mule.md."""
 
 import ast
 import itertools
@@ -103,7 +103,7 @@ def test_it_slows_down_for_what_the_outline_itself_would_touch(outline):
 
 
 def test_the_filter_cuts_out_the_mule_and_nothing_that_the_docking_zone_must_see(outline):
-    """docs/notes/software/mule.md: "must not hide the rover's side"."""
+    """site/notes/software/mule.md: "must not hide the rover's side"."""
     cut = settings("scan_filter")["filter1"]["params"]
     docking = points_of(settings("collision_monitor")["stop_zone"]["docking"])
     low, high = (cut["min_x"], cut["min_y"]), (cut["max_x"], cut["max_y"])

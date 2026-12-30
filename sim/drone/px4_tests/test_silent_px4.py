@@ -1,4 +1,4 @@
-"""What a flight says when PX4 stops reporting its place, or when the drone does not arrive.
+"""What a flight says when PX4 stops reporting its place, or when the drone does not arrive or lands somewhere else.
 
 Only the last check needs PX4 and Gazebo. For the others the reports are made here.
 """
@@ -10,6 +10,7 @@ import time
 from types import SimpleNamespace
 
 import pytest
+from mavsdk.plugins.telemetry.telemetry import LandedState
 
 from hive_sim_drone import flight as flight_module
 from hive_sim_drone import hover_flight, px4
@@ -34,7 +35,7 @@ class Clock:
 def flight():
     """A drone in the air at 2.25 m."""
     flight = Flight()
-    flight.eyes = Clock()
+    flight.clock = Clock()
 
     async def set_position_ned(_):
         pass
@@ -44,25 +45,27 @@ def flight():
     return flight
 
 
-def report(flight, height_m, speed_mps=0.0):
+def report(flight, height_m, speed_mps=0.0, north_m=0.0):
     flight._moved(
         SimpleNamespace(
-            position=SimpleNamespace(north_m=0.0, east_m=0.0, down_m=-height_m),
+            position=SimpleNamespace(north_m=north_m, east_m=0.0, down_m=-height_m),
             velocity=SimpleNamespace(north_m_s=speed_mps, east_m_s=0.0, down_m_s=0.0),
         )
     )
 
 
-def fly(flight, part, height_m=2.25, silent=lambda second: False, tick_real_s=0.0005, speed_mps=0.0):
-    """Runs a part of a flight. silent tells for each second since the beginning whether PX4 says nothing."""
+def fly(flight, part, height_m=2.25, silent=lambda second: False, tick_real_s=0.0005, speed_mps=0.0, drone=None):
+    """Runs a part of a flight. silent tells for each second since the beginning whether PX4 says nothing.
+
+    drone: a drone that moves. Without it all reports tell the same height."""
 
     async def px4():
-        begin = flight.eyes.now_s()
+        begin = flight.clock.now_s()
         while True:
-            if not silent(flight.eyes.now_s() - begin):
-                report(flight, height_m, speed_mps)
+            if not silent(flight.clock.now_s() - begin):
+                report(flight, *(drone.reported() if drone else (height_m, speed_mps)))
             await asyncio.sleep(tick_real_s)
-            flight.eyes.seconds += TICK_S
+            flight.clock.seconds += TICK_S
 
     async def both():
         reports = asyncio.create_task(px4())
@@ -77,7 +80,7 @@ def fly(flight, part, height_m=2.25, silent=lambda second: False, tick_real_s=0.
 
 @pytest.mark.parametrize("height_m", [2.06, 2.44])
 def test_hover_with_all_reports(flight, capsys, height_m):
-    """sim/TASK.md: 20 s within 0.2 m of 2.25 m."""
+    """Task s9: 20 s within 0.2 m of 2.25 m."""
     fly(flight, hover_flight.hover(flight), height_m=height_m)
     said = capsys.readouterr().out
     begin, end = (float(said.split(f"HOVER {word} ")[1].split()[0]) for word in ("BEGIN", "END"))
@@ -101,9 +104,9 @@ def test_hover_with_a_gap_that_nobody_waited_for(flight, capsys):
     """The reports are back before the script looks again. The place in between is still unknown."""
 
     async def wait(seconds):
-        begin = flight.eyes.now_s()
+        begin = flight.clock.now_s()
         for second in range(int(seconds) + 1):
-            flight.eyes.seconds = begin + second
+            flight.clock.seconds = begin + second
             report(flight, 2.25)
 
     flight.wait = wait
@@ -122,13 +125,51 @@ def test_silent_px4_never_arrives(flight):
 def test_error_of_a_drone_that_does_not_arrive(flight):
     """The log alone must tell why: too far off, too fast, or a simulation that hardly ran."""
     report(flight, 2.13, 0.17)
-    began_s, began_real_s = flight.eyes.now_s(), time.monotonic()
+    began_s, began_real_s = flight.clock.now_s(), time.monotonic()
     with pytest.raises(FlightError, match=r"waited 20 s for arriving at \(0, 0, 2.25\)") as stopped:
         fly(flight, flight.fly_to((0, 0, 2.25)), height_m=2.13, speed_mps=0.17)
-    share = (flight.eyes.now_s() - began_s) / (time.monotonic() - began_real_s)
+    share = (flight.clock.now_s() - began_s) / (time.monotonic() - began_real_s)
     said = str(stopped.value)
     assert "last place (0.00, 0.00, 2.13) by PX4's own estimate, last speed 0.17 m/s" in said
     assert float(re.search(r"ran at ([\d.]+) of real time", said)[1]) == pytest.approx(share, rel=0.2)
+
+
+class DroneThatMoves:
+    """Stands 2 m north of its start in the air and follows every target at once. Land puts it onto the floor."""
+
+    def __init__(self, flight, beside_m, height_m):
+        self.flight, self.beside_m, self.landed_height_m = flight, beside_m, height_m
+        self.north_m, self.height_m, self.called_land_at = 2.0, 2.25, None
+        flight.target = (2.0, 0, 2.25)
+        flight.offboard = SimpleNamespace(set_position_ned=self.follow)
+        flight.action = SimpleNamespace(land=self.land)
+
+    def reported(self):
+        return self.height_m, 0.0, self.north_m
+
+    async def follow(self, target):
+        self.north_m, self.height_m = target.north_m, -target.down_m
+
+    async def land(self):
+        self.called_land_at = self.north_m, self.height_m
+        self.north_m, self.height_m = self.north_m + self.beside_m, self.landed_height_m
+        report(self.flight, *self.reported())
+        self.flight.landed, self.flight.armed = LandedState.ON_GROUND, False
+
+
+def test_lands_where_it_started(flight, capsys):
+    drone = DroneThatMoves(flight, beside_m=0.29, height_m=0.0)
+    fly(flight, flight.land_at_start(), drone=drone)
+    assert drone.called_land_at == pytest.approx((0.0, 2.25))
+    assert "LANDED 0.290 m from its start by PX4's own estimate" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(("beside_m", "height_m"), [(0.31, 0.0), (0.0, 0.127)], ids=["beside", "on a box"])
+def test_a_landing_somewhere_else_is_an_error(flight, capsys, beside_m, height_m):
+    drone = DroneThatMoves(flight, beside_m, height_m)
+    with pytest.raises(FlightError, match=f"stands {beside_m:.2f} m from its start, {height_m:.2f} m higher"):
+        fly(flight, flight.land_at_start(), drone=drone)
+    assert "LANDED" not in capsys.readouterr().out
 
 
 def test_no_start_without_a_heading(flight):

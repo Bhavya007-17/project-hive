@@ -7,7 +7,7 @@
     # twist_mux sends its health once a second by itself. At the usual 1.0 its library sends every report a second time.
     diagnostic_updater.period: 1000.0
 
-# Outline of the mule on the floor: front and rear ends of the tyres (0.275), outer sides of the tyres (0.311).
+# Outline of the mule on the floor: front and rear ends of the tyres (0.275), outer sides of the tyres (0.331).
 # test/test_zones.py works it out from the model and compares the zones and the scan filter with it.
 /mule_01/collision_monitor:
   ros__parameters:
@@ -34,25 +34,25 @@
       polygon_pub_topic: stop_zone
       velocity_polygons: [docking, turning, forward, backward]
       docking:  # outline + 0.02
-        points: "[[0.295, 0.331], [0.295, -0.331], [-0.295, -0.331], [-0.295, 0.331]]"
+        points: "[[0.295, 0.351], [0.295, -0.351], [-0.295, -0.351], [-0.295, 0.351]]"
         linear_min: -0.05
         linear_max: 0.05
         theta_min: -0.1
         theta_max: 0.1
-      turning:  # the corners sweep a circle of 0.415, + 0.05
-        points: "[[0.465, 0.193], [0.193, 0.465], [-0.193, 0.465], [-0.465, 0.193], [-0.465, -0.193], [-0.193, -0.465], [0.193, -0.465], [0.465, -0.193]]"
+      turning:  # the corners sweep a circle of 0.430, + 0.05
+        points: "[[0.480, 0.199], [0.199, 0.480], [-0.199, 0.480], [-0.480, 0.199], [-0.480, -0.199], [-0.199, -0.480], [0.199, -0.480], [0.480, -0.199]]"
         linear_min: -0.05
         linear_max: 0.05
         theta_min: -10.0
         theta_max: 10.0
       forward:  # outline + 0.05 in front and at the sides
-        points: "[[0.325, 0.361], [0.325, -0.361], [-0.275, -0.361], [-0.275, 0.361]]"
+        points: "[[0.325, 0.381], [0.325, -0.381], [-0.275, -0.381], [-0.275, 0.381]]"
         linear_min: 0.05
         linear_max: 10.0
         theta_min: -10.0
         theta_max: 10.0
       backward:  # outline + 0.05 behind and at the sides
-        points: "[[0.275, 0.361], [0.275, -0.361], [-0.325, -0.361], [-0.325, 0.361]]"
+        points: "[[0.275, 0.381], [0.275, -0.381], [-0.325, -0.381], [-0.325, 0.381]]"
         linear_min: -10.0
         linear_max: -0.05
         theta_min: -10.0
@@ -61,7 +61,7 @@
     brake_zone:
       type: polygon
       action_type: approach
-      points: "[[0.275, 0.311], [0.275, -0.311], [-0.275, -0.311], [-0.275, 0.311]]"
+      points: "[[0.275, 0.331], [0.275, -0.331], [-0.275, -0.331], [-0.275, 0.331]]"
       min_points: 4
       time_before_collision: 1.0
       simulation_time_step: 0.05
@@ -95,4 +95,4 @@
     filter1:
       name: mule_itself
       type: laser_filters/LaserScanBoxFilter
-      params: {box_frame: mule_01/base_link, min_x: -0.285, max_x: 0.285, min_y: -0.321, max_y: 0.321, min_z: 0.0, max_z: 0.5}
+      params: {box_frame: mule_01/base_link, min_x: -0.285, max_x: 0.285, min_y: -0.341, max_y: 0.341, min_z: 0.0, max_z: 0.5}

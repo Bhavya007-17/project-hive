@@ -162,7 +162,7 @@ def test_a_missing_px4_is_said_before_anything_starts(px4_dir, tmp_path, monkeyp
     else:
         monkeypatch.setenv("PX4_DIR", str(tmp_path / px4_dir))
     started = []
-    with pytest.raises(FileNotFoundError, match="no built PX4 in .*docs/setup.md, or set PX4_DIR"):
+    with pytest.raises(FileNotFoundError, match="no built PX4 in .*#setup/px4, or set PX4_DIR"):
         for program in programs_in(everything(), LaunchContext(), []):
             started.append(program.what)
     assert started == []

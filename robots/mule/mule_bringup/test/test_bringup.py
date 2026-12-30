@@ -49,7 +49,7 @@ def controller_settings(name):
 
 @pytest.mark.parametrize("sim, motion_sensor", [("true", {YAW_RATE}), ("false", {YAW, YAW_RATE})])
 def test_filter_takes_speed_from_the_wheels_and_turning_from_the_motion_sensor(sim, motion_sensor):
-    """docs/notes/software/mule.md: "the wheels' own turn rate is not in the filter". Gazebo's heading has no error."""
+    """site/notes/software/mule.md: "the wheels' own turn rate is not in the filter". Gazebo's heading has no error."""
     settings = filter_settings(sim)
     used = {name: {n for n, on in enumerate(settings[name]) if on} for name in settings if name.endswith("_config")}
     assert used == {"odom0_config": {FORWARD_SPEED, SIDEWAYS_SPEED}, "imu0_config": motion_sensor}
@@ -72,7 +72,7 @@ def test_speed_is_the_one_the_wheels_report():
 
 
 def test_reverses_only_at_creep_speed():
-    """docs/notes/mule.md: "Reverse and turning on the spot: at most 0.1 m/s"."""
+    """site/notes/mule.md: "Reverse and turning on the spot: at most 0.1 m/s"."""
     assert controller_settings("diff_drive_controller")["linear"]["x"]["min_velocity"] == -0.1
 
 
