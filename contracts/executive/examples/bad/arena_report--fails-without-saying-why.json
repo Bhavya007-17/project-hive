@@ -3,7 +3,7 @@
  "mission_id": "m12",
  "made_at": 1797600210,
  "tested_in": "map",
- "rules_id": "arena-rules@2",
+ "rules_id": "arena-rules@3",
  "verdict": "failed",
  "rules": [
   {
@@ -28,10 +28,6 @@
    "rule": "walls",
    "verdict": "proved",
    "value": 2.4
-  },
-  {
-   "rule": "no_grid",
-   "verdict": "proved"
   },
   {
    "rule": "outlines_differ",
