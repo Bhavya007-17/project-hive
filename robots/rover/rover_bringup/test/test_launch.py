@@ -1,11 +1,12 @@
 """Both launch files, read without starting a program."""
 
 import importlib.util
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
 from launch import LaunchContext
-from launch.actions import DeclareLaunchArgument, OpaqueFunction
+from launch.actions import DeclareLaunchArgument, LogInfo, OpaqueFunction
 from launch.utilities import perform_substitutions
 from launch_ros.actions import Node
 from launch_ros.utilities import evaluate_parameters
@@ -15,8 +16,8 @@ CONTROLLERS = {"joint_state_broadcaster", "diff_drive_controller", "arm_controll
 DOMAIN = "41"
 
 
-def programs(file="rover.launch.py", **arguments):
-    """The programs the launch file would start, and the context with its arguments."""
+def actions(file="rover.launch.py", **arguments):
+    """What the launch file would do, and the context with its arguments."""
     spec = importlib.util.spec_from_file_location("launch_file", LAUNCH / file)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -27,8 +28,12 @@ def programs(file="rover.launch.py", **arguments):
         context.launch_configurations.setdefault(
             argument.name, perform_substitutions(context, argument.default_value)
         )
-    found = [p for a in entities if isinstance(a, OpaqueFunction) for p in a.execute(context) if isinstance(p, Node)]
-    return context, found
+    return context, [p for a in entities if isinstance(a, OpaqueFunction) for p in a.execute(context)]
+
+
+def programs(file="rover.launch.py", **arguments):
+    context, found = actions(file, **arguments)
+    return context, [one for one in found if isinstance(one, Node)]
 
 
 def program(found, executable):
@@ -61,3 +66,24 @@ def test_all_controllers_are_started(sim, more):
 def test_motors_are_simulated_or_real_but_never_both(sim, brings_motors, others):
     names = [one.node_executable for one in programs(sim=sim)[1]]
     assert brings_motors in names and others not in names
+
+
+def test_the_driver_of_the_real_arm_gets_its_three_settings():
+    """It refuses to start without them, and only a launch argument can bring them."""
+    given = {"arm_port": "/dev/arm", "arm_calibration": "abc123", "arm_bridge": "/opt/servo_bridge.cjs"}
+    context, found = programs(sim="false", **given)
+    settings = evaluate_parameters(context, program(found, "robot_state_publisher")._Node__parameters)
+    urdf = next(part["robot_description"] for part in settings if "robot_description" in part)
+    driver = ET.fromstring(urdf).find("ros2_control[@name='rover_arm']/hardware")
+    assert {one.get("name"): one.text for one in driver.findall("param")} == {
+        "port": given["arm_port"],
+        "calibration_digest": given["arm_calibration"],
+        "bridge_script": given["arm_bridge"],
+    }
+
+
+@pytest.mark.parametrize("sim", ["true", "false"])
+def test_says_that_two_sensors_of_the_real_rover_are_missing(sim):
+    context, found = actions(sim=sim)
+    said = " ".join(perform_substitutions(context, one.msg) for one in found if isinstance(one, LogInfo))
+    assert ("does not start the LiDAR and the wrist camera" in said) == (sim == "false")

@@ -5,7 +5,7 @@ from pathlib import Path
 import xacro
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, OpaqueFunction
+from launch.actions import DeclareLaunchArgument, LogInfo, OpaqueFunction
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
@@ -23,8 +23,9 @@ def start(context):
     config = Path(get_package_share_directory("rover_bringup")) / "config"
     controllers, driving = str(config / "controllers.yaml"), str(config / "driving.yaml")
     model = Path(get_package_share_directory("rover_description")) / "urdf" / "rover.urdf.xacro"
+    arm = {name: value(name) for name in ("arm_port", "arm_calibration", "arm_bridge")}
     urdf = xacro.process_file(
-        str(model), mappings={"sim": str(sim).lower(), "namespace": NAME, "controllers_file": controllers}
+        str(model), mappings={"sim": str(sim).lower(), "namespace": NAME, "controllers_file": controllers, **arm}
     ).toxml()
 
     def node(package, executable, *, parameters=(), **options):
@@ -75,14 +76,16 @@ def start(context):
             node("rover_bringup", "gray_picture"),
         ]
     else:
-        programs.append(
+        programs += [
             node(
                 "controller_manager",
                 "ros2_control_node",
                 parameters=[controllers],
                 remappings=[("~/robot_description", "robot_description"), ("imu_sensor_broadcaster/imu", "imu/data")],
-            )
-        )
+            ),
+            LogInfo(msg="This file does not start the LiDAR and the wrist camera of the real rover yet. "
+                    "Without the LiDAR's points the obstacle stop lets no motion command through."),
+        ]
     return programs
 
 
@@ -93,6 +96,9 @@ def generate_launch_description():
         "x": ("0.0", "start place in the simulation, meters"),
         "y": ("0.5", "start place in the simulation, meters"),
         "yaw": ("0.0", "start direction in the simulation, radians"),
+        "arm_port": ("", "real rover only: serial port of the arm. Its driver does not start without these three"),
+        "arm_calibration": ("", "real rover only: digest of the arm's calibration"),
+        "arm_bridge": ("", "real rover only: path of the servo_bridge.cjs of the arm's maker"),
     }
     return LaunchDescription(
         [DeclareLaunchArgument(name, default_value=default, description=text) for name, (default, text) in arguments.items()]

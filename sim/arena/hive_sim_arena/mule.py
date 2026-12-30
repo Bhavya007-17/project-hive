@@ -1,4 +1,5 @@
-"""Drives the mule as our own programs will: commands on autonomous/cmd_vel, position only from the mule's own filter."""
+"""A helper for tests and measurements, not the brain of the robot: nothing here decides where the mule goes.
+It drives as a robot's program would: commands on autonomous/cmd_vel, position only from the mule's own filter."""
 
 import math
 import time
