@@ -50,7 +50,7 @@
   <xacro:rotor i="2" x="1" y="1" turns="cw"/>
   <xacro:rotor i="3" x="-1" y="-1" turns="cw"/>
 
-  <!-- The simulator's true position, in place of the drone's own tracking with the front camera. The rules in sim/README.md allow it only here -->
+  <!-- The simulator's true position, in place of the drone's own tracking with the front camera. No other robot part gets it -->
   <gazebo>
     <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
       <dimensions>3</dimensions>
