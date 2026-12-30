@@ -1,75 +1,37 @@
 # How we work
 
-I'm Bhavya. I lead Project Hive and assign the tasks, and this is how I want us to work.
+Your task is on [the website](https://bhavya007-17.github.io/project-hive/#tasks): what to build, the links, the sizes, and when it's done. Check off your steps there. Done or stuck? Message me on Discord.
 
-## One task, one branch, one pull request
+You only need GitHub for code. Drawings stay in the Fusion project HIVE, and part lists go to me on Discord.
 
-1. Every task I give you is a GitHub issue with a few steps. Check off a step when it's done; the website shows it a few minutes later.
-2. Make a branch: `task/<task id>-<short name>`, for example `task/e1-wheels`.
-3. Stick to the folder of your task, so nobody gets in anyone's way.
-4. Push early. Open a draft pull request in the first few days, so everyone can see where you are.
-5. Got everything under "What I need from you"? Mark the pull request as ready and write `Closes #<issue number>` in its text.
-6. The lead of your group looks at it first, then I merge it. That closes the issue, and the website turns the block green.
+## Writing code
 
-Stuck for more than an hour? Write a comment in your issue: what you tried, what you expected, what happened. Then ask the lead of your group. If that doesn't help, ask me.
+1. Send me your GitHub name on Discord, I'll invite you
+2. [Set up your laptop](https://bhavya007-17.github.io/project-hive/#setup). Your task page says which tools you need
+3. Make your own branch. Its name is on your task page, for example `task/s4-world`
+4. Stick to [your folder](README.md#find-your-folder)
+5. Push early and open a draft pull request, so everyone sees where you are
+6. Done? Mark it as ready and tell me on Discord. Adam E. looks at it first, then I merge it
 
-## Who to ask
+## A few rules
 
-| Your group | Ask |
-|---|---|
-| Mechanical | John and Clark |
-| Electrical | Adam W. and Anna |
-| Software | Adam E. |
-
-The first letter of your task id is your group: m is mechanical, e is electrical, s is software. That goes for every robot, so the drone has no lead of its own.
-
-## Commit messages
-
-`type: description` in plain words, for example `feat: stop the wheels when commands stop`.
-The types are feat, fix, refactor, docs, test, chore, perf and ci.
-
-## Code
-
-- The shared pages in [`contracts/`](contracts/) are the interface between the parts. If a page is wrong or something is missing, open an issue called "Page change: …". Don't work around it.
-- Units are SI: meters, radians, seconds. Names carry the unit, for example `speed_mps`.
-- Tests live next to the code. Every pull request runs them, and we don't merge while a check is red.
-- Python 3.12 with `uv`, ROS 2 Jazzy, TypeScript or JavaScript with Node 24, PlatformIO for firmware.
-- See how the folder next to yours does it before you come up with something new.
-
-## Drawings and CAD
-
-- The Fusion project is HIVE. Work in your own design file, named after your task, and link other people's parts instead of changing them. That way nobody overwrites anyone.
-- Model parts at their real size. The hole patterns are on the website, with the data sheet next to them.
-- Put your files in `hardware/<robot>/<your part>/`:
-  - the design as `.step`;
-  - every printed part as `.3mf` or `.stl`;
-  - a drawing as `.pdf` with the sizes that matter;
-  - pictures as `.png`;
-  - a short `README.md`: what it is, material, print settings, screws and inserts with their number, weight, open questions.
-- Keep every file under 25 MB.
-- Videos don't go in the repository. Drag them into the text of your pull request: `.mp4`, up to 10 MB.
-
-## Wiring
-
-- Draw schematics in KiCad 10. Put the KiCad files, a `.pdf` and the wire list (`.csv`) in `hardware/<robot>/wiring/`.
-- The wire list has one line per wire: from, to, signal, gauge, color, length, connector at both ends, fuse.
-
-## Parts made by others
-
-- Only use code that's free to use. Put its name, link, version and license in the README of your folder.
-- If you copy code in here, also add it to [`NOTICE`](NOTICE) and keep its license file.
-- Flag every license that limits us: non-commercial, research-only, or copyleft (GPL, LGPL).
-
-## AI helpers
-
-Go for it. It's still your work though: read every line, run the tests yourself, and know how it works. Let the helper read [`AGENTS.md`](AGENTS.md) first.
+- Programs talk to each other in the [shared formats](contracts). One is wrong or missing? Tell me, don't work around it
+- Meters, radians, seconds. The unit is part of the name: `speed_mps`
+- Tests sit next to the code. We don't merge while a check is red
+- Python 3.12 with `uv`, and Node 24 for the app. ROS 2 Jazzy only where your task says so. Run `uv run ruff check .` before you push Python
+- Only use code that's free to use, and name it in your pull request with link, version and license. Copied code also goes into [NOTICE](NOTICE)
+- Commits look like `feat: stop the wheels when commands stop`. The types are feat, fix, refactor, docs, test, chore, perf and ci
+- AI helpers are fine, but it's still your work: read every line and run the tests yourself. Let the helper read [AGENTS.md](AGENTS.md) first
 
 ## Safety
 
-- Nobody moves a real robot or flashes a real board without someone next to it who knows that robot.
-- Never put keys, passwords, network names or private data in the repository.
+- Nobody moves a real robot or flashes a real board without someone next to it who knows that robot
+- No keys, passwords, network names, last names or email addresses in here. Everyone can read this
 
-## Names
+## Who to ask
 
-The repository and the website only show a first name and an initial. No last names and no email addresses.
-Want to keep your own Git address private? Use the one GitHub gives you: Settings, Emails, "Keep my email addresses private".
+- Mechanical: John and Clark
+- Electrical: Adam W. and Anna
+- Software: Adam E.
+
+Stuck for more than an hour? Ask on Discord: what you tried, what you expected, what happened.

@@ -28,8 +28,7 @@
    "todo": [
     "Hold each wheel at its asked speed at 100 Hz",
     "Brake on 0.2 s silence, a stall or an open stop loop",
-    "Stay braked after a reset until the operator re-arms",
-    "Warn at 21.0 V battery, stop after 2 s under 19.8 V"
+    "Stay braked after a reset until the operator re-arms"
    ],
    "pending": ["PID gains from the bench", "Bench test of the motion sensor"],
    "tools": [
@@ -126,11 +125,11 @@
    "id": "mule.gives",
    "kind": "output",
    "title": "What it publishes",
-   "line": "Laser scan, odometry, transforms, wheel states, stop state and battery. No camera.",
+   "line": "Laser scan, odometry, transforms, wheel states and stop state. No camera.",
    "todo": [
     "Publish laser scan at 10 Hz and odometry at 50 Hz",
     "Publish wheel states, motion sensor and transforms",
-    "Publish stop state, its cause and battery voltage",
+    "Publish the stop state and its cause",
     "Stamp every message with the time it was measured"
    ],
    "pending": ["Odometry and drive software", "Obstacle stop and red-button stop"],
@@ -144,10 +143,10 @@
    "id": "mule.own-stop",
    "kind": "part",
    "title": "Physical stop and command timeout",
-   "line": "Two red buttons cut motor power with no software. Silence also stops the wheels.",
+   "line": "The red button cuts motor power with no software. Silence also stops the wheels.",
    "todo": [
-    "Wire both buttons in series into the contactor coil",
-    "Let the Pico sense which button was pressed",
+    "Wire the red button into the coil of the relay",
+    "Let the Pico see when the button is pressed",
     "Keep the mule stopped until re-arm in the app",
     "Test with the Pi off and measure stopping distance"
    ],

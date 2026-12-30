@@ -1,1475 +1,2613 @@
 {
- "id": "rover",
- "name": "Rover with arm",
- "what": "Drives to the box, picks it up and puts it on the mule.",
- "list": [
-  {
-   "title": "Base",
-   "items": [
-    {"name": "Frame", "jobs": ["rover-frame-redraw", "rover-cad-deletions"]},
-    {"name": "Deck", "jobs": ["rover-deck-plates"]},
-    {"name": "Wheels", "jobs": ["rover-motor-mount-room", "rover-cartridge-seats"]},
-    {"name": "Shell", "jobs": ["rover-shell-and-covers"]}
-   ]
-  },
-  {
-   "title": "Arm",
-   "items": [
-    {"name": "Turntable", "jobs": ["rover-turret-and-j1"]},
-    {"name": "Shoulder and elbow", "jobs": ["rover-worm-housing", "rover-stepper-mounts-j2-j3", "rover-joint-bearings-list"]},
-    {"name": "Wrist", "jobs": ["rover-wrist-j4"]},
-    {"name": "Gripper", "jobs": ["rover-gripper-model", "rover-servo-pockets", "rover-servo-adapter-mount"]},
-    {"name": "Wrist camera", "jobs": ["rover-wrist-bracket"]},
-    {"name": "Angle sensors", "jobs": ["rover-angle-sensor-mounts"]}
-   ]
-  },
-  {
-   "title": "Holes and mounts",
-   "items": [
-    {"name": "LiDAR", "jobs": ["rover-l2-bracket-drawing"]},
-    {"name": "Motor drivers", "jobs": ["rover-mdd20a-trays", "rover-stepper-driver-mounts"]},
-    {"name": "Pico 2 and Teensy", "jobs": ["rover-pico-carrier", "rover-teensy-carrier"]},
-    {"name": "Motion sensor", "jobs": ["rover-bno085-pad"]},
-    {"name": "Jetson", "jobs": ["rover-jetson-tray"]},
-    {"name": "Battery", "jobs": ["rover-battery-cradle"]},
+  "id": "rover",
+  "name": "Rover with arm",
+  "what": "Drives to the box, picks it up and puts it on the mule.",
+  "list": [
     {
-     "name": "Breaker, fuses, regulators",
-     "jobs": ["rover-breaker-mount", "rover-fuse-block-mounts", "rover-regulator-mounts", "rover-current-sensor-clip"]
+      "title": "Base",
+      "items": [
+        {
+          "name": "Frame",
+          "jobs": [
+            "rover-frame-redraw",
+            "rover-cad-deletions"
+          ]
+        },
+        {
+          "name": "Deck",
+          "jobs": [
+            "rover-deck-plates"
+          ]
+        },
+        {
+          "name": "Wheels and axles",
+          "jobs": [
+            "rover-motor-mount-room",
+            "rover-cartridge-seats"
+          ]
+        }
+      ]
     },
-    {"name": "Stop button", "jobs": ["rover-stop-button-hole", "rover-stop-board-mount", "rover-contactor-mount"]},
-    {"name": "Lights and buzzer", "jobs": ["rover-light-and-buzzer-mounts"]},
-    {"name": "Wi-Fi", "jobs": ["rover-wifi-mount"]},
-    {"name": "Cables", "jobs": ["rover-cable-ways"]}
-   ]
-  },
-  {
-   "title": "Checks in the CAD",
-   "items": [
-    {"name": "Tipping", "jobs": ["rover-tip-check-paper"]},
-    {"name": "Arm reach", "jobs": ["rover-arm-poses-check", "rover-handoff-check"]},
-    {"name": "LiDAR view", "jobs": ["rover-l2-view-check"]},
-    {"name": "Seen from above", "jobs": ["rover-footprint-check"]}
-   ]
-  },
-  {
-   "title": "Parts to make",
-   "items": [
-    {"name": "Frame", "jobs": ["rover-frame-cut"]},
-    {"name": "Plates and axles", "jobs": ["rover-motor-plates", "rover-axles", "rover-cartridges"]},
-    {"name": "Wheel modules", "jobs": ["rover-drive-module-assembly"]},
-    {"name": "Arm links", "jobs": ["rover-links-and-linkage", "rover-worm-assembly"]},
-    {"name": "Gripper", "jobs": ["rover-gripper-make", "rover-wrist-bracket-print"]},
-    {"name": "Test plate", "jobs": ["rover-arm-test-plate"]},
-    {"name": "LiDAR bracket", "jobs": ["rover-l2-bracket-make"]},
-    {"name": "Boards", "jobs": ["rover-stop-board-build", "rover-interface-board-build", "rover-teensy-carrier-build"]},
-    {"name": "Printed trays", "jobs": ["rover-print-boards-and-trays"]}
-   ]
-  },
-  {
-   "title": "Wiring",
-   "items": [
-    {"name": "Wiring plan", "jobs": ["rover-wiring-diagram", "rover-wire-fuse-sheet", "rover-pico-pin-sheet"]},
-    {"name": "Battery and power", "jobs": ["rover-wire-main-path", "rover-wire-branches", "rover-wire-regulators"]},
-    {"name": "Arm and gripper", "jobs": ["rover-wire-arm-electronics", "rover-wire-servo-rail"]},
-    {"name": "Motors", "jobs": ["rover-wire-wheels"]},
-    {"name": "Stop button", "jobs": ["rover-wire-stop-loop", "rover-wire-ladder-and-contacts"]},
-    {"name": "Sensors and USB", "jobs": ["rover-wire-imu-and-sense", "rover-wire-usb-and-ethernet"]},
-    {"name": "Lights", "jobs": ["rover-wire-lights"]}
-   ]
-  },
-  {
-   "title": "Software on the rover",
-   "items": [
-    {"name": "Wheel control", "jobs": ["rover-fw-wheels", "rover-fw-stop-rules", "rover-fw-battery"]},
-    {"name": "Arm control", "jobs": ["rover-fw-arm", "rover-sw-arm-controllers"]},
-    {"name": "Gripper", "jobs": ["rover-fw-servo-driver", "rover-fw-gripper-controller"]},
-    {"name": "Drive and stop", "jobs": ["rover-sw-ros-stack", "rover-sw-obstacle-stop"]},
-    {"name": "Position tracking", "jobs": ["rover-sw-odometry"]},
-    {"name": "Robot description", "jobs": ["rover-sw-urdf"]},
-    {"name": "LiDAR and camera", "jobs": ["rover-sw-lidar", "rover-sw-camera"]},
-    {"name": "Jetson", "jobs": ["rover-sw-jetson-setup", "rover-sw-wifi-driver"]}
-   ]
-  },
-  {
-   "title": "In the lab, from January 19",
-   "items": [
-    {"name": "Labels and weight", "jobs": ["rover-bench-read-labels", "rover-bench-weigh"]},
-    {"name": "Motors", "jobs": ["rover-bench-motor-encoder", "rover-bench-stall", "rover-bench-coupling"]},
-    {"name": "First power", "jobs": ["rover-bench-rails"]},
-    {"name": "Driving", "jobs": ["rover-bench-drive-stands", "rover-bench-square"]},
-    {"name": "Stop tests", "jobs": ["rover-bench-stop-tests", "rover-bench-stop-measure"]},
-    {"name": "Arm", "jobs": ["rover-bench-arm-hold", "rover-bench-arm-plate-test"]},
-    {"name": "Gripper", "jobs": ["rover-bench-servo-stall", "rover-bench-held-threshold"]},
-    {"name": "Tipping", "jobs": ["rover-bench-tip"]},
-    {"name": "LiDAR and camera", "jobs": ["rover-bench-lidar", "rover-bench-camera"]}
-   ]
-  }
- ],
- "buy": [
-  {"name": "Rails, plates and brackets for the frame", "count": "1 set", "task": "m7"},
-  {"name": "Wheels, axles, bearings and couplings", "count": "4 sets", "task": "m6"},
-  {"name": "Wheel controller, motion sensor and cables", "count": "1 set", "task": "e7"},
-  {"name": "Status lights and buzzer", "count": "1 set", "task": "e7"},
-  {"name": "Storage and cooling for the computer", "count": "1 set", "task": "e7"},
-  {"name": "Wi-Fi adapter with an extension cable", "count": "1", "task": "e7"},
-  {"name": "Batteries with a low voltage alarm", "count": "1 pack, 1 alarm", "task": "e10"},
-  {"name": "Main breaker, fuses and current sensor", "count": "1 set", "task": "e10"},
-  {"name": "Voltage regulators, power cables and plugs", "count": "1 set", "task": "e10"},
-  {"name": "Red stop buttons with name plates", "count": "1", "task": "e9"},
-  {"name": "Contactor (big relay) and stop board parts", "count": "1 set", "task": "e9"},
-  {"name": "Motors, sensors and controller for the arm", "count": "1 set", "task": "e8"},
-  {"name": "Small motors for the wrist and gripper", "count": "2", "task": "e8"},
-  {"name": "Gray camera for the wrist, with cable", "count": "1 and a spare cable", "task": "e8"},
-  {"name": "Gears, belt, shafts and bearings for the arm", "count": "1 set", "task": "m1"},
-  {"name": "Sliding rods and bearings for the gripper", "count": "1 set", "task": "m3"}
- ],
- "jobs": [
-  {
-   "id": "rover-tip-check-paper",
-   "title": "Tip check in the CAD with real materials and masses",
-   "todo": [
-    "Give all 138 bodies their real material",
-    "Enter the maker's mass of each bought part",
-    "Tip check at three poses, support feet off floor",
-    "Write down the ratios, each must be 1.5 or more"
-   ],
-   "pending": ["Weights of the real parts, for a second run"],
-   "key": [
-    ["Ratio needed", "1.5 or more at every pose", "verified"],
-    ["Model result, feet up", "3.31 front, 6.86 side, 8.08 deck", "inferred"],
-    ["Base mass for ratio 1.5", "4.7 kg (6.2 kg for ratio 2)", "inferred"],
-    ["Box in the gripper", "0.24 kg", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-arm-poses-check",
-   "title": "Arm poses and joint angles in the CAD",
-   "todo": [
-    "Link the arm into the master, L2 175 mm, L3 250 mm",
-    "Set floor pick, deck place and release poses",
-    "Check crank and rod never jam, elbow 97° to 150°",
-    "Check the elbow clears the LiDAR"
-   ],
-   "pending": ["Which joint to change from NEMA 23 to 17"],
-   "key": [
-    ["Flange at floor pick", "r 363 mm, z 197 mm", "inferred"],
-    ["Flange at deck place", "r 342 mm, z 415 mm", "inferred"],
-    ["Elbow inner angle", "107.5° floor, 118° to 121° deck", "inferred"],
-    ["Shoulder", "20 mm ahead of J1, z 240 mm", "verified"],
-    ["Elbow range to check", "97° (box at 340 mm) to 150°", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-l2-view-check",
-   "title": "LiDAR field of view against the rover's own parts",
-   "todo": [
-    "Draw the LiDAR view as a cone, 96° half-angle",
-    "Put the tip of the cone at the optical center",
-    "Keep every rover part out of the cone",
-    "Stow the arm behind the LiDAR, under the 39° line"
-   ],
-   "pending": ["Measured height of the LiDAR"],
-   "key": [
-    ["Optical center height", "About 44.5 mm above mount face", "inferred"],
-    ["Cone half-angle", "96° about mount-face normal", "verified"],
-    ["Lowest ray ahead", "51° below horizontal", "inferred"],
-    ["Lowest ray behind", "39° above horizontal", "inferred"],
-    ["Tilt", "45° forward", "verified"]
-   ]
-  },
-  {
-   "id": "rover-footprint-check",
-   "title": "Rover and mule look different from above",
-   "todo": ["Compare the rover and mule outlines from above", "Keep more than about 15 cm of difference", "Check again after the base is widened"],
-   "pending": ["The wider base, for the second check"],
-   "key": [
-    ["Rover today", "362 × 325 mm", "verified"],
-    ["Mule today", "686 × 559 mm", "verified"],
-    ["Gap asked for", "More than about 150 mm", "guessed"],
-    ["Gap after widening", "About 200 mm short, 135 mm long", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-handoff-check",
-   "title": "Parking beside the mule: reach and wheel clearance",
-   "todo": [
-    "Park the rover beside the mule deck, 70 mm gap",
-    "Repeat at 50 mm and 95 mm",
-    "Check arm reach, wheel clearance and box position",
-    "Keep J1 162.5 mm from the left face"
-   ],
-   "pending": ["Mule CAD (January 19)"],
-   "key": [
-    ["Gap to deck front edge", "70 mm, 50 to 95 mm allowed", "inferred"],
-    ["Mule front wheels", "25 mm in front of the deck edge", "inferred"],
-    ["Reach needed at 70 mm", "389 mm of the 411 mm limit", "inferred"],
-    ["Box along the deck edge", "Up to 138 mm either side of J1", "inferred"],
-    ["Cargo zone", "Starts 50.8 mm behind front edge", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-wire-fuse-sheet",
-   "title": "Sheet: which wire and which fuse for every circuit",
-   "todo": ["Make a table of wire, fuse and plug per circuit", "Never pick a fuse larger than the wire allows"],
-   "key": [
-    ["Main path and ground", "10 AWG, 50 A breaker", "inferred"],
-    ["Each MDD20A branch", "14 AWG pair, 25 A fuse", "inferred"],
-    ["Steppers, regulators", "18 AWG, 5 A fuse, servos 7.5 A", "inferred"],
-    ["Stop loop, sense wires", "20 AWG and 1 A, sense 22 AWG", "inferred"],
-    ["Stop ladder", "24 AWG twisted pair, own cable", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-wiring-diagram",
-   "title": "One wiring diagram of the rover from the wiring list",
-   "todo": ["Draw all wires R1 to R34 in one diagram", "Mark every wire the stop button cuts", "Mark logic and servo rail as always live"],
-   "key": [["Contactor polarity", "+A1 battery side, −A2 motor bus", "verified"]]
-  },
-  {
-   "id": "rover-pico-pin-sheet",
-   "title": "Sheet: every Pico 2 pin and what it does",
-   "todo": ["Make one table of every Pico 2 pin", "Mark GP23 as do not use", "Note 4.7 kΩ to ground at each PWM pin"],
-   "key": [
-    ["Encoder pairs", "GP2/3, GP6/7, GP10/11, GP20/21", "inferred"],
-    ["Motor PWM and DIR", "GP8/9, GP12/13, GP14/15, GP16/17", "inferred"],
-    ["Motion sensor I2C", "GP4 and GP5", "inferred"],
-    ["Stop opto, ENABLE", "GP18, GP19", "inferred"],
-    ["Ladder, bus, battery", "GP26, GP27, GP28", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-joint-bearings-list",
-   "title": "List every bearing in the arm",
-   "todo": ["List every arm bearing with type, size and count", "Check that every joint has a row"],
-   "key": [["Worm shaft bearings", "10 mm bore, 4 of them", "guessed"]]
-  },
-  {
-   "id": "rover-frame-redraw",
-   "title": "Redraw the frame in inch 80/20 1010",
-   "todo": [
-    "Redraw the frame in 1010 rail, about 0.55 m wide",
-    "Keep the wheelbase at 160 mm",
-    "Put arm joint J1 162.5 mm from the left face",
-    "Don't order rail until the drawing is final"
-   ],
-   "pending": ["Series label on the 80/20 hardware"],
-   "key": [
-    ["Rail", "1010, 1/4-20 slot hardware", "inferred"],
-    ["Frame width", "About 0.55 m", "inferred"],
-    ["Wheelbase", "160 mm", "verified"],
-    ["Axle line", "About 462 mm", "inferred"],
-    ["Screw under the head", "Less than part + 0.323 in", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-cad-deletions",
-   "title": "Delete the old parts from the CAD",
-   "todo": [
-    "Delete the old batteries, converters, charge port",
-    "Delete the power button, mule block, test cube",
-    "Repair the 13 broken timeline items",
-    "Delete the 4 support feet once the tip check passes"
-   ],
-   "pending": ["Result of the tip check"],
-   "key": [["Feet holes", "4 × Ø6.4", "verified"]]
-  },
-  {
-   "id": "rover-deck-plates",
-   "title": "Deck plate and layout plate with their holes",
-   "todo": [
-    "Draw a 6 mm deck plate and a 3 mm layout plate",
-    "Make the contactor, fuse block and breaker fit",
-    "Print in PETG, PAHT-CF at drivers and Jetson"
-   ],
-   "pending": ["The redrawn frame"],
-   "key": [
-    ["Deck plate", "6 mm, z 120 to 126 mm", "verified"],
-    ["Layout plate", "3 mm, z 129 mm, limit z 159 mm", "verified"],
-    ["Contactor, fuse, breaker", "58.0 / 38.6 / 36.6 mm tall", "verified"],
-    ["Screw, layout plate", "3/8 in, 97654A261", "inferred"],
-    ["Screw, deck plate", "1/2 in, from set 3136N405", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-motor-mount-room",
-   "title": "Room for four motors and couplings in the frame",
-   "todo": [
-    "Put each motor behind its plate on the rail",
-    "Put couplings outside the cartridges, Ø48 mm free",
-    "Leave a hex key window and an encoder cable exit",
-    "Check motors clear each other, battery, electronics"
-   ],
-   "key": [
-    ["Motor body", "Ø42 × 135.5 mm", "verified"],
-    ["Coupling body", "Ø41.3 × 53 mm", "verified"],
-    ["Plate nuts to rail", "2 to 4 × 3136N405", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-cartridge-seats",
-   "title": "Seats for the wheel bearings in the cartridge",
-   "todo": [
-    "Draw one cartridge per wheel with two bearing seats",
-    "Use four M5 through-bolts, no inserts",
-    "Draw a test piece with one seat for the press fit"
-   ],
-   "pending": ["Wheel", "Length of the axle"],
-   "key": [
-    ["Bearing", "Flanged, 1/2 in hex bore", "verified"],
-    ["Bearing outside diameter", "1.125 in", "verified"],
-    ["Seat distance", "At least 25 mm apart", "inferred"],
-    ["Cartridge bolts", "4 × M5 on a 40 mm square", "inferred"],
-    ["Material", "PETG", "verified"]
-   ]
-  },
-  {
-   "id": "rover-mdd20a-trays",
-   "title": "Trays for the two MDD20A motor drivers",
-   "todo": [
-    "Print a tray per motor driver near the battery",
-    "Leave screwdriver reach to both long edges",
-    "Leave 15 mm of open air above each board",
-    "Cover the two test buttons that run the motors"
-   ],
-   "key": [
-    ["Board", "78.74 × 88.90 mm", "verified"],
-    ["Holes", "4 × Ø3.0 on 73.66 × 83.82 mm", "verified"],
-    ["Screw and standoff", "M2.5 × 6 on 10 mm standoffs", "inferred"],
-    ["Insert hole", "Ø4.0 × 5.0 mm deep", "verified"]
-   ]
-  },
-  {
-   "id": "rover-pico-carrier",
-   "title": "Carrier for the Pico 2 on the interface and stop board",
-   "todo": ["Mount the Pico 2 on 3 to 5 mm standoffs", "Keep its USB end and BOOTSEL button reachable", "Put it within 150 mm of the motor drivers"],
-   "key": [
-    ["Board", "51 × 21 mm", "verified"],
-    ["Holes", "4 × Ø2.1 on 11.4 × 47.0 mm", "verified"],
-    ["Insert", "M2, 94459A120, hole Ø3.3 × 5.0 mm", "verified"]
-   ]
-  },
-  {
-   "id": "rover-bno085-pad",
-   "title": "Pad for the BNO085 motion sensor",
-   "todo": [
-    "Make a rigid, level pad for the motion sensor",
-    "Put it near the turning center, no foam",
-    "Keep it 100 mm or more from motors and power wires",
-    "Point its x axis forward, note the printed axes"
-   ],
-   "key": [
-    ["Holes", "4 × Ø2.5 plated, 20.32 × 17.78 mm", "verified"],
-    ["Board", "25.6 × 22.7 × 4.6 mm", "verified"],
-    ["Motors and power wires", "At least 100 mm away", "guessed"],
-    ["Insert and standoff", "M2 insert on 3 mm standoffs", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-teensy-carrier",
-   "title": "Carrier board and mount for the Teensy 4.1",
-   "todo": [
-    "Draw a perfboard carrier for the Teensy 4.1",
-    "Add socket headers and four M2.5 holes",
-    "Keep its micro-USB end reachable",
-    "Keep the NC4 stop input wire short"
-   ],
-   "key": [
-    ["Board", "60.96 × 17.78 mm", "verified"],
-    ["Carrier holes", "4 × M2.5 (our own board)", "inferred"],
-    ["Insert", "M2.5, hole Ø4.0 × 5.0 mm", "verified"]
-   ]
-  },
-  {
-   "id": "rover-stepper-driver-mounts",
-   "title": "Mounts for the three stepper drivers",
-   "todo": ["Mount three stepper drivers on the electronics plate", "Leave air round each stepper driver", "Take the hole pattern from the real driver"],
-   "pending": ["Stepper driver in hand", "Supply range, 18 to 30 V or 10 to 30 V"],
-   "key": [["Envelope", "86 × 55 × 20 mm", "verified"], ["Holes", "Measure the real driver", "measure"], ["Insert", "M3, hole Ø4.0 × 6.7 mm", "verified"]]
-  },
-  {
-   "id": "rover-servo-adapter-mount",
-   "title": "Mount for the servo bus adapter",
-   "todo": ["Mount the servo bus adapter near the Jetson", "Wire only data and ground to the adapter", "Run data wire via the stop button's third contact"],
-   "pending": ["Servo bus adapter in hand"],
-   "key": [
-    ["Holes", "Measure the real board", "measure"],
-    ["Insert", "M2.5, 94459A768", "inferred"],
-    ["Data wire, total", "At most 0.5 m", "inferred"],
-    ["Adapter rating", "5 A", "verified"]
-   ]
-  },
-  {
-   "id": "rover-jetson-tray",
-   "title": "Tray for the Jetson",
-   "todo": [
-    "Raise the deck or move the Jetson for an Orin Nano",
-    "Print the tray in PAHT-CF, on standoffs",
-    "Leave 10 mm at the fan, ports and card slot open",
-    "Keep motor drivers out of the Jetson's warm air"
-   ],
-   "pending": ["Label on the Jetson", "Measured size of its carrier board"],
-   "key": [
-    ["Outline, Orin Nano kit", "103 × 90.5 × 34.77 mm", "verified"],
-    ["Screw and standoff", "M2.5 × 6 on 6 mm standoffs", "inferred"],
-    ["Holes, Orin Nano kit", "4 × M2.5 on 86 × 58 mm", "guessed"],
-    ["Air at the fan intake", "At least 10 mm", "guessed"]
-   ]
-  },
-  {
-   "id": "rover-wifi-mount",
-   "title": "Clip for the Wi-Fi adapter and holder for its antenna",
-   "todo": [
-    "Make a clip with a strap slot for the Wi-Fi adapter",
-    "Plug it into a USB 3.2 port on a short extension",
-    "Stand the antenna upright at the rear of the deck",
-    "Keep the antenna off arm, LiDAR cone, USB 3 cables"
-   ],
-   "pending": ["Written OK from VT", "First Wi-Fi adapter in hand"],
-   "key": [["Antenna holder", "1 × M3 insert", "inferred"], ["Adapter", "ALFA AWUS036AXM (MT7921AUN)", "inferred"]]
-  },
-  {
-   "id": "rover-l2-bracket-drawing",
-   "title": "Drawing of the LiDAR bracket",
-   "todo": [
-    "Draw a 3 mm 5052 aluminum bracket bent to 45°",
-    "Add four LiDAR holes, mirror the manual's pattern",
-    "Add two to four slots to the frame",
-    "Test a 1:1 paper print on the LiDAR before cutting"
-   ],
-   "key": [
-    ["Holes for the LiDAR", "4 × Ø3.4 on Ø51, turned 22.5°", "verified"],
-    ["Slots to the frame", "2 to 4 × Ø6.8", "inferred"],
-    ["Bracket screws", "M3 × 8, A2 stainless, washers", "inferred"],
-    ["Plate screws", "3/8 in flanged, 97654A261", "inferred"],
-    ["Air on all four sides", "At least 10 mm, no PLA against it", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-wrist-bracket",
-   "title": "Bracket for the wrist camera on the gripper",
-   "todo": [
-    "Draw a bracket for the camera beside the gripper",
-    "Keep it about 50 mm out, never on the shoulder side",
-    "Get both fingertips and the box top in view",
-    "Leave room for plug, cable bend and lens ring"
-   ],
-   "pending": ["Real camera, to check the hole pitch"],
-   "key": [
-    ["Board", "38 × 38 mm", "verified"],
-    ["Corner holes", "Ø2.6 on 34 × 34 mm", "verified"],
-    ["Inner holes", "Ø2.8 on 28 × 28 mm", "verified"],
-    ["Screw and insert", "4 × M2 into M2 inserts", "inferred"],
-    ["View", "70° wide", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-servo-pockets",
-   "title": "Pockets for the wrist servo and the gripper servo",
-   "todo": [
-    "Draw pockets for the wrist and gripper servos",
-    "Use the 7.4 V case size as parameters for now",
-    "Keep the vents clear and the horn free to sweep"
-   ],
-   "pending": ["Real servos, to measure before printing"],
-   "key": [
-    ["Case, 7.4 V version", "45.2 × 24.7 × 35 mm", "verified"],
-    ["Case, 12 V version", "Measure the real servo", "measure"],
-    ["Horn", "25-tooth spline, Ø5.9 mm", "verified"]
-   ]
-  },
-  {
-   "id": "rover-battery-cradle",
-   "title": "Cradle for the 6S battery",
-   "todo": [
-    "Draw one low, central cradle for one 6S battery",
-    "Make it fit the larger pack, away from driver heat",
-    "Add 20 mm strap slots and an exit for the XT90 plug",
-    "Measure the bought pack and add 2 mm"
-   ],
-   "pending": ["Battery to buy and measure"],
-   "key": [
-    ["Inside size", "At least 163 × 55 × 54 mm", "inferred"],
-    ["100C pack", "158 ± 5 × 46 ± 2 × 52 ± 2 mm, 817 g", "verified"],
-    ["50C pack", "150 × 50 × 47 mm (± 5 each)", "verified"]
-   ]
-  },
-  {
-   "id": "rover-breaker-mount",
-   "title": "Wall for the main breaker, reachable from outside",
-   "todo": ["Draw a wall for the breaker, reachable from outside", "Leave finger room at the lever", "Make the hole spacing a parameter"],
-   "pending": ["Real breaker, to measure before drilling"],
-   "key": [
-    ["Footprint", "73.4 × 48.3 mm", "verified"],
-    ["Holes", "2 × Ø6.60, about 56.6 mm apart", "inferred"],
-    ["Height", "36.6 mm plus lever travel", "verified"],
-    ["Fastener", "1/4-20 insert or nut", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-fuse-block-mounts",
-   "title": "Mounts for the two fuse blocks",
-   "todo": ["Mount fuse blocks 1 and 2 on the power plate", "Let each cover come off with the block in place"],
-   "pending": ["Real fuse block, to measure the holes"],
-   "key": [
-    ["Block size, Blue Sea", "124.3 × 84.2 × 38.6 mm", "inferred"],
-    ["Holes", "#8 or M4, measure the positions", "measure"],
-    ["Insert", "M4, hole Ø5.6 × 9.2 mm", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-contactor-mount",
-   "title": "Mount for the contactor",
-   "todo": [
-    "Bolt the contactor through the plate, no inserts",
-    "Leave 30 mm above the terminals for lugs and a tool",
-    "Mark +A1 for the battery side and −A2 on the plate",
-    "Fit regen diode, 50 mm leads at most, 5 mm off plate"
-   ],
-   "key": [
-    ["Holes", "2 × M4, 46.2 mm apart", "verified"],
-    ["Body", "Ø39.9 mm, 58.0 mm tall", "verified"],
-    ["Terminals", "M5 × 0.8, 17.8 mm apart", "verified"],
-    ["Terminal torque", "3.4 to 4.5 N·m", "verified"],
-    ["Bolt torque", "2.3 N·m", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-stop-button-hole",
-   "title": "Panel hole for the red stop button",
-   "todo": [
-    "Draw the stop button hole in a rear deck corner",
-    "Keep the button reachable from every side",
-    "Keep it outside the LiDAR cone and the arm sweep"
-   ],
-   "key": [
-    ["Hole", "Ø22.3 +0.4/0", "verified"],
-    ["Anti-rotation notch", "3.2 mm wide", "verified"],
-    ["Panel", "0.8 to 6 mm thick", "verified"],
-    ["Head", "Ø40 mm, 32 mm proud", "verified"],
-    ["Room behind the panel", "48.7 mm plus about 20 mm for wires", "verified"]
-   ]
-  },
-  {
-   "id": "rover-stop-board-mount",
-   "title": "Mount for the stop board",
-   "todo": ["Mount the stop board within 150 mm of the Pico 2", "Keep the 24 V wires apart from the Pico wires"],
-   "pending": ["Real stop board, to measure the holes"],
-   "key": [["Size", "About 50 × 70 mm", "guessed"], ["Holes", "4 corner holes, measure the board", "measure"], ["Insert", "M3, 94459A140", "inferred"]]
-  },
-  {
-   "id": "rover-regulator-mounts",
-   "title": "Mounts for the four Pololu regulators",
-   "todo": ["Mount the four regulators on the power plate", "Leave 5 to 10 mm between them and air above"],
-   "pending": ["Hole positions from the Pololu drawing"],
-   "key": [
-    ["Board", "25.4 × 25.4 mm, 9.5 mm tall", "verified"],
-    ["Holes", "3 × Ø2.18 mm", "verified"],
-    ["Screw and insert", "M2 × 6 into M2 inserts", "inferred"],
-    ["Air between modules", "5 to 10 mm", "guessed"]
-   ]
-  },
-  {
-   "id": "rover-current-sensor-clip",
-   "title": "Clip for the current sensor on the main lead",
-   "todo": ["Clip the current sensor to the main wire", "Put it between breaker and fuse block 1, wire short"],
-   "key": [["Board", "27 × 20 × 6 mm", "verified"]]
-  },
-  {
-   "id": "rover-light-and-buzzer-mounts",
-   "title": "Mounts for the light band and the buzzer",
-   "todo": ["Run the light band round the top deck edge", "Put the buzzer at the rear", "Keep both outside the LiDAR cone"],
-   "key": [["Band holder", "M3 insert every 100 mm", "guessed"]]
-  },
-  {
-   "id": "rover-cable-ways",
-   "title": "Cable ways, grommets and the arm cable path",
-   "todo": [
-    "Draw every cable route with tie slots and grommets",
-    "Lead arm cables through J1 to J4 with loose loops",
-    "Stop J1 travel before its cable winds up",
-    "Leave paths for antenna, USB extension, LiDAR cable"
-   ],
-   "key": [
-    ["Tie slot", "4 × 2 mm", "verified"],
-    ["Cable hole", "At least 10 mm", "verified"],
-    ["Bend radius", "10 × cable diameter or more", "inferred"],
-    ["Encoder cables", "50 mm or more from motor leads", "guessed"]
-   ]
-  },
-  {
-   "id": "rover-shell-and-covers",
-   "title": "Body shell and covers for the new base",
-   "todo": [
-    "Redraw the shell for the wider frame",
-    "Add holes for breaker, button, antenna, cables, fan",
-    "Close the old LiDAR window in the front",
-    "Make every cover come off with a hex key"
-   ],
-   "pending": ["The redrawn frame"],
-   "key": [
-    ["Shell today", "360 × 325 mm, 2.5 mm thick", "verified"],
-    ["Air at the Jetson fan", "At least 10 mm", "guessed"],
-    ["Largest printed part", "240 mm (225 mm preferred)", "verified"],
-    ["LiDAR cone, arm sweep", "No part of the shell inside", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-turret-and-j1",
-   "title": "Turret plate and the belt drive for J1",
-   "todo": [
-    "Draw the turret plate and belt drive for joint J1",
-    "Read turret pulley and belt length from the CAD",
-    "Put the angle sensor magnet on the J1 shaft",
-    "Put the sensor board on the fixed side"
-   ],
-   "key": [
-    ["Turret plate", "110 mm, z 128 to 138 mm", "verified"],
-    ["Belt", "HTD 3M, 20-tooth motor pulley", "verified"],
-    ["J1 from the left face", "162.5 mm", "inferred"],
-    ["Stepper face", "4 × M3 on a 31 mm square", "verified"]
-   ]
-  },
-  {
-   "id": "rover-worm-housing",
-   "title": "Housings for the J2 and J3 worm sets",
-   "todo": [
-    "Draw J2 and J3 housings, bores as parameters",
-    "Put the worm on a 10 mm shaft between two bearings",
-    "Add bearing shoulders that take the axial push",
-    "Put the worm wheel on a 12 mm shaft, 42.5 mm away"
-   ],
-   "pending": ["Real worm and worm wheel, to check the bores"],
-   "key": [
-    ["Center distance", "42.5 mm", "verified"],
-    ["Worm", "Bore 10 H7, Ø28, length 40 mm", "verified"],
-    ["Worm wheel", "Bore 12 H7, Ø64.5, 24 mm long", "verified"],
-    ["Stepper shaft", "Ø5, 24 mm long, flat 4.5 mm", "verified"],
-    ["Joints", "Through-bolts, lock nuts, no inserts", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-angle-sensor-mounts",
-   "title": "Mounts for the three joint angle sensors and the six end switches",
-   "todo": [
-    "Put a magnet on the end of the J1, J2 and J3 shafts",
-    "Center a sensor board on the fixed side of each",
-    "Make the air gap adjustable",
-    "Add two normally closed end switches per joint"
-   ],
-   "pending": ["Sensor board in hand", "Data sheet of the sensor"],
-   "key": [
-    ["Sensor", "AS5048A, 14 bit, SPI", "guessed"],
-    ["Air gap", "From the data sheet", "measure"],
-    ["Switches", "6, just before the hard ends", "guessed"],
-    ["Near the magnet", "No steel screws, no other magnets", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-gripper-model",
-   "title": "Rescale the gripper in the CAD",
-   "todo": ["Rescale the gripper for the 127 mm box", "Lengthen the guide rods, add TPU pads on the jaws", "Put both fingertips inside the wrist camera view"],
-   "key": [
-    ["Open", "147 mm", "inferred"],
-    ["Closed, empty", "107 mm", "inferred"],
-    ["Travel per jaw", "20 mm", "inferred"],
-    ["Force", "About 5 N per jaw", "inferred"],
-    ["Fingertips above floor", "10 mm", "verified"]
-   ]
-  },
-  {
-   "id": "rover-stepper-mounts-j2-j3",
-   "title": "Mounts for the J2 and J3 steppers",
-   "todo": ["Draw a bracket for each J2 and J3 stepper", "Line up the motor shaft with the worm shaft", "Leave room for the coupling and air round the motor"],
-   "pending": ["Arm drawing with J2 and J3 positions"],
-   "key": [
-    ["Face holes", "4 × M3 on a 31 mm square", "verified"],
-    ["Pilot", "Ø22 (0/−0.05)", "verified"],
-    ["Thread depth in motor", "At least 4.5 mm", "verified"],
-    ["Body", "42.3 mm square, 48 mm long", "verified"]
-   ]
-  },
-  {
-   "id": "rover-wrist-j4",
-   "title": "Wrist joint J4",
-   "todo": [
-    "Draw wrist joint J4, one servo turns the gripper",
-    "Route camera and gripper cables with a service loop",
-    "Add a travel stop before the cables wind up"
-   ],
-   "key": [["Range", "±120°", "verified"], ["Flange to grasp point", "120 mm", "verified"], ["Horn screw", "M3 × 6", "verified"]]
-  },
-  {
-   "id": "rover-frame-cut",
-   "title": "Cut and join the frame",
-   "todo": [
-    "Don't order or cut until the drawing is final",
-    "Order the 1010 rail cut to length",
-    "Join with gussets and corner brackets",
-    "Tap the rail ends 1/4-20, check it is square"
-   ],
-   "pending": ["Final frame drawing", "Series label on the rail hardware"],
-   "key": [["Rail", "1 in × 1 in, 1010", "inferred"], ["Price", "$0.45 per inch, $3 a cut, about $70", "guessed"], ["Tap", "1/4-20, #7 drill", "verified"]]
-  },
-  {
-   "id": "rover-motor-plates",
-   "title": "Four motor plates from 1/4 in aluminum",
-   "todo": ["Have a shop cut four plates from 1/4 in 6061", "Add four slotted screw holes and a center hole", "Fix each plate to the rail with drop-in nuts"],
-   "pending": ["One real motor, to check the screw heads"],
-   "key": [
-    ["Slots", "4 × Ø4.5, ±0.5 mm, on Ø35 circle", "inferred"],
-    ["Center hole", "Ø26.1 for the Ø26 × 2 mm boss", "verified"],
-    ["Gearbox thread", "4 × M4, 5 mm deep", "verified"],
-    ["Screw", "M4 × 10 class 12.9", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-axles",
-   "title": "Four live wheel axles",
-   "todo": ["Cut four lengths of 1/2 in hex shaft", "Turn each coupling end down to Ø12 mm", "Hang no wheel load on the motor shaft"],
-   "pending": ["Final frame drawing", "Bore length of the coupling hub"],
-   "key": [
-    ["Shaft", "1/2 in hex", "verified"],
-    ["Turned end", "Ø12 mm over hub bore length", "inferred"],
-    ["Total hex shaft", "About 24 in for four axles", "guessed"]
-   ]
-  },
-  {
-   "id": "rover-cartridges",
-   "title": "Print four bearing cartridges",
-   "todo": ["Print a test piece, tune the bearing press fit", "Print four cartridges in PETG", "Check the axle turns freely in both bearings"],
-   "pending": ["Drawing of the bearing seats"],
-   "key": [["Bearing outside diameter", "1.125 in", "verified"], ["Bolts", "4 × M5 on a 40 mm square", "inferred"]]
-  },
-  {
-   "id": "rover-drive-module-assembly",
-   "title": "Assemble the four wheel drive modules",
-   "todo": [
-    "Bolt each motor to its plate with thread glue",
-    "Press two bearings into each cartridge",
-    "Slide the axle in, fit the wheel between two collars",
-    "Fit the coupling, turn by hand, it must not bind"
-   ],
-   "pending": ["Plates, cartridges and axles", "Bearings, wheels and first coupling"],
-   "key": [
-    ["Motor screws", "M4 × 10 class 12.9, Loctite 243", "inferred"],
-    ["Coupling clamp screws", "M4, 4.6 N·m, 3 mm hex key", "verified"],
-    ["Space round coupling", "Ø48 mm", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-l2-bracket-make",
-   "title": "Make the LiDAR bracket in the university shop",
-   "todo": ["Check a paper template 1:1 on the real LiDAR", "Have the university shop cut and bend the bracket"],
-   "pending": ["Final bracket drawing", "Label on the LiDAR"],
-   "key": [["Material", "3 mm 5052 aluminum", "verified"], ["Angle", "45°", "verified"], ["Cost", "$10 to $30 at a university shop", "guessed"]]
-  },
-  {
-   "id": "rover-links-and-linkage",
-   "title": "Arm links, crank, rod and leveling linkage",
-   "todo": [
-    "Make the arm links, L2 175 mm and L3 250 mm",
-    "Make the crank, 175 mm rod and leveling linkage",
-    "Check the crank never jams, elbow 97° to 150°",
-    "Use through-bolts with lock nuts, never inserts"
-   ],
-   "pending": ["Arm poses checked in the CAD"],
-   "key": [
-    ["Links", "L2 175 mm, L3 250 mm", "inferred"],
-    ["Wrist flange to grasp", "120 mm", "verified"],
-    ["Elbow range checked", "97° to 150°", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-worm-assembly",
-   "title": "Assemble J2 and J3: shaft, bearings, worm, wheel",
-   "todo": [
-    "Mount worm on 10 mm shaft, wheel on 12 mm shaft",
-    "Lock both hubs with M4 set screws and thread glue",
-    "Join the worm shaft to the stepper",
-    "Set the distance, turn by hand, it must run smoothly"
-   ],
-   "pending": ["First worm pair to buy"],
-   "key": [
-    ["Center distance", "42.5 mm", "verified"],
-    ["Backlash", "0.04 to 0.14 mm", "verified"],
-    ["Bearings", "4 with 10 mm bore", "guessed"],
-    ["Set screws", "M4 into the hub, never the teeth", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-gripper-make",
-   "title": "Print and build the gripper",
-   "todo": [
-    "Print two parallel jaws and the servo mount",
-    "Mount the jaws on linear bearings and rods",
-    "Print TPU pads for the fingertips",
-    "Fit one servo to drive both jaws"
-   ],
-   "pending": ["Rescaled gripper drawing", "Gripper servo in hand"],
-   "key": [
-    ["Open, closed, per jaw", "147 / 107 / 20 mm", "inferred"],
-    ["Bearings", "4 × LM8UU", "verified"],
-    ["Servo", "ST3215, 12 V", "verified"],
-    ["Inserts", "M2.5 94459A768 or M3 94459A140", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-wrist-bracket-print",
-   "title": "Print the wrist camera bracket",
-   "todo": ["Print the camera bracket in PETG", "Press in four M2 inserts", "Fit the camera, check both fingertips are in view"],
-   "pending": ["Wrist camera in hand"],
-   "key": [["Insert", "M2, hole Ø3.3 × 5.0 mm", "verified"]]
-  },
-  {
-   "id": "rover-arm-test-plate",
-   "title": "Arm test plate and a block of deck height",
-   "todo": [
-    "Build a fixed plate for the whole arm, own power",
-    "Stand J1 162.5 mm from the plate's near edge",
-    "Put a block beside it, top at 217.9 mm",
-    "Mark its front edge 50, 70 and 95 mm from the plate"
-   ],
-   "pending": ["Arm drawing", "Final plate size"],
-   "key": [["Box on the block", "About 129 mm behind front edge", "inferred"], ["Test box on the floor", "Center 363 mm from J1", "inferred"]]
-  },
-  {
-   "id": "rover-print-boards-and-trays",
-   "title": "Print the trays, carriers and clips",
-   "todo": [
-    "Print trays for motor drivers, Pico 2 and Jetson",
-    "Print Wi-Fi clip, sensor clip, motion sensor pad",
-    "Use PETG, PAHT-CF at the drivers and the Jetson",
-    "Press the inserts in with the insert iron"
-   ],
-   "pending": ["Finished mount designs"],
-   "key": [["Iron temperature", "About 245 °C PETG, 225 °C PLA", "verified"], ["Insert hole depth", "Insert length + 1 mm", "inferred"]]
-  },
-  {
-   "id": "rover-stop-board-build",
-   "title": "Build the stop board",
-   "todo": ["Solder the stop board, check joints with a meter", "Fit the XT30 stop plug with its jumper", "Add no reset button"],
-   "pending": ["Perfboard, optos and XT30 plugs"],
-   "key": [
-    ["Loop opto", "2.2 kΩ, PC817 + 1N4148, to GP18", "inferred"],
-    ["ENABLE", "GP19, 270 Ω to the AQV252G LED", "inferred"],
-    ["Ladder", "GP26 via 20 kΩ, 30 kΩ to ground", "inferred"],
-    ["Bus sense", "100 kΩ to GP27, 10 kΩ to ground", "inferred"],
-    ["Coil suppressor", "P6KE18CA, leads at most 30 mm", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-interface-board-build",
-   "title": "Build the interface board for the Pico 2",
-   "todo": ["Solder the interface board for the Pico 2", "Put 4.7 kΩ to ground at each PWM pin", "Check for shorts before the Pico 2 goes in"],
-   "pending": ["Pin sheet", "First Pico 2"],
-   "key": [
-    ["Encoder pairs", "GP2/3, GP6/7, GP10/11, GP20/21", "inferred"],
-    ["PWM and DIR pins", "GP8/9, GP12/13, GP14/15, GP16/17", "inferred"],
-    ["Motion sensor", "GP4 and GP5 (I2C)", "inferred"],
-    ["Wire to motor drivers", "Under 150 mm", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-teensy-carrier-build",
-   "title": "Build the Teensy 4.1 carrier",
-   "todo": ["Solder the carrier board for the Teensy", "Add 2.2 kΩ from the stop input to 3.3 V", "Check it with a meter before the Teensy goes in"],
-   "pending": ["Arm firmware pin file", "Teensy 4.1"],
-   "key": [["Bus sense input", "Divider not sized, 3.3 V at most", "measure"]]
-  },
-  {
-   "id": "rover-wire-main-path",
-   "title": "Wire the main power path",
-   "todo": [
-    "Wire XT90, breaker, current sensor, fuse block 1",
-    "Wire contactor +A1 to block 1, −A2 to block 2",
-    "Plug or pull the XT90 only with the breaker open"
-   ],
-   "pending": ["10 AWG wire, XT90 pair, ring lugs"],
-   "key": [
-    ["Contactor lug torque", "3.4 to 4.5 N·m", "verified"],
-    ["Diode across contactor", "10 A, 100 V min, cathode on +A1", "inferred"],
-    ["Lugs", "Breaker 1/4 in, contactor M5", "inferred"],
-    ["Diode leads", "50 mm at most", "inferred"],
-    ["Iron for the XT90", "75 W or more", "guessed"]
-   ]
-  },
-  {
-   "id": "rover-wire-branches",
-   "title": "Wire the fused branches behind the two blocks",
-   "todo": [
-    "Block 2: 25 A and 14 AWG to each motor driver",
-    "Block 2: 5 A and 18 AWG to each stepper driver",
-    "Block 1: 5 A to regulators, 1 A to battery sense"
-   ],
-   "pending": ["14, 18, 22 AWG wire and blade fuses"],
-   "key": [["Wires", "R9 to R19", "verified"], ["MDD20A branch fuse", "25 A, 12.5 to 30 A allowed", "inferred"], ["DM320T supply", "18 to 30 V", "verified"]]
-  },
-  {
-   "id": "rover-wire-regulators",
-   "title": "Wire the four regulator outputs",
-   "todo": [
-    "Wire 12 V #1 to the Jetson, LiDAR and stop coil",
-    "Wire 12 V #2 to servos, 5 V #1 to Pico and Teensy",
-    "Add a diode on Pico VSYS, cut Teensy VIN-VUSB pad"
-   ],
-   "pending": ["Jetson label with its input voltage"],
-   "key": [["Wires", "R15 to R22", "verified"], ["Jetson jack", "5.5 × 2.5 mm", "verified"], ["Load on 12 V #1", "About 3.6 A", "guessed"]]
-  },
-  {
-   "id": "rover-wire-servo-rail",
-   "title": "Wire the servo rail with its own fuse",
-   "todo": ["Feed both servos from 12 V #2 through a 7.5 A fuse", "Give each servo its own 18 AWG cable", "Never feed 12 V through the servo adapter"],
-   "pending": ["Inline fuse holder and 7.5 A fuse"],
-   "key": [
-    ["Servo draw when locked", "2 × 2.7 A = 5.4 A", "verified"],
-    ["Rail floor under stall", "11.5 V or more", "inferred"],
-    ["Adapter rating", "5 A", "verified"]
-   ]
-  },
-  {
-   "id": "rover-wire-stop-loop",
-   "title": "Wire the stop loop and the red button",
-   "todo": [
-    "Wire the stop loop in 20 AWG with ferrules",
-    "Run 12 V, 1 A fuse, NC1, XT30 plug, coil, ENABLE",
-    "Put the suppressor on the coil, at the contactor",
-    "Press the button, contactor must open in 10 ms"
-   ],
-   "pending": ["20 AWG wire, ferrules, XT30 plug pair"],
-   "key": [["Wires", "R23 to R30", "verified"], ["Coil", "12 V, 461 mA, 5.5 W, pickup 9.6 V", "verified"]]
-  },
-  {
-   "id": "rover-wire-ladder-and-contacts",
-   "title": "Wire the ladder and the other three stop contacts",
-   "todo": [
-    "Run NC2 and its two resistors on its own cable",
-    "Put NC3 in the servo data wire",
-    "Put NC4 between the Teensy stop pin and ground",
-    "Press the button: 2.4 V at node A, data wire open"
-   ],
-   "pending": ["Stop board"],
-   "key": [
-    ["Wires", "R31 to R34", "verified"],
-    ["Node A", "1.60 V released, 2.42 V pressed", "inferred"],
-    ["Data line", "At most 0.5 m, 10 kΩ pull-up", "inferred"],
-    ["NC4 pull-up", "2.2 kΩ to 3.3 V", "inferred"],
-    ["NC3 test", "1 h of servos, count lost packets", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-wire-wheels",
-   "title": "Wire the four wheel motors and encoders",
-   "todo": [
-    "Wire left motors to driver #1, right to #2",
-    "Wire encoders, ground the shield only at the Pico",
-    "Solder 0.1 µF across each motor",
-    "Cover the test buttons on the motor drivers"
-   ],
-   "pending": ["Encoder check, 15 or 17 pulses per turn"],
-   "key": [
-    ["Encoder pairs", "GP2/3, GP6/7, GP10/11, GP20/21", "inferred"],
-    ["PWM and DIR pins", "GP8/9, GP12/13, GP14/15, GP16/17", "inferred"],
-    ["Encoder supply", "3.3 V from the Pico", "inferred"],
-    ["Encoder plug", "JST XH 2.54 mm, 4 pins", "inferred"],
-    ["PWM and DIR wires", "Under 150 mm", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-wire-imu-and-sense",
-   "title": "Wire the motion sensor and the current sensor to the Pico 2",
-   "todo": [
-    "Measure Matek pull-up voltage first, 3.3 V at most",
-    "Wire the Matek current sensor to the Pico 2",
-    "Wire the motion sensor to GP4 and GP5",
-    "Wire the battery divider to GP28"
-   ],
-   "key": [["Matek cable", "JST-GH, under 30 cm", "inferred"]]
-  },
-  {
-   "id": "rover-wire-arm-electronics",
-   "title": "Wire the Teensy, the three drivers, the sensors and the end switches",
-   "todo": [
-    "Wire the Teensy to the three stepper drivers",
-    "Wire the three angle sensors over SPI",
-    "Wire six end switches normally closed",
-    "Twist stepper cables, keep them off sensor cables"
-   ],
-   "pending": ["Arm firmware and its pin file"],
-   "key": [["End switches", "6, normally closed, 2 per joint", "guessed"], ["Stepper current", "2.0 A per phase", "verified"]]
-  },
-  {
-   "id": "rover-wire-usb-and-ethernet",
-   "title": "Wire the Jetson's USB ports and its Ethernet to the LiDAR",
-   "todo": [
-    "Plug Pico, Teensy, camera, Wi-Fi into USB-A",
-    "Plug servo adapter into USB-C, LiDAR into Ethernet",
-    "Keep the Wi-Fi adapter away from USB 3 cables",
-    "Run all five devices, nothing may drop out"
-   ],
-   "key": [
-    ["LiDAR address", "192.168.1.62", "verified"],
-    ["Jetson eth0", "192.168.1.2/24, no gateway", "verified"],
-    ["Camera current", "200 mA at most", "verified"],
-    ["USB-A limit", "0.5 A per port, pair cuts at 3 A", "verified"],
-    ["Wi-Fi adapter", "Up to 0.54 A", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-wire-lights",
-   "title": "Wire the light band and the buzzer",
-   "todo": ["Wire the light band and buzzer to 5 V regulator #2", "Pick a free Pico pin, write it on the pin sheet"],
-   "pending": ["Light band and 5 V buzzer"],
-   "key": [["Data pin", "Not chosen", "measure"]]
-  },
-  {
-   "id": "rover-fw-wheels",
-   "title": "Wheel firmware on the Pico 2",
-   "todo": [
-    "Fork linorobot2 firmware, remove its kinematics",
-    "Run 100 Hz wheel loop on core 1, micro-ROS on core 0",
-    "Port and test rules M1 to M12, F1 replaces M10"
-   ],
-   "pending": ["Pico 2 boards and the motion sensor"],
-   "key": [
-    ["Command timeout", "0.2 s, PWM to 0, latch DISARMED", "inferred"],
-    ["Hardware watchdog", "0.25 s", "inferred"],
-    ["Stall rule", "Duty 0.6, under 0.3 rad/s, 0.5 s", "guessed"],
-    ["Wheel speed clamp", "7.1 rad/s at 0.3 m/s, 4 in wheel", "inferred"],
-    ["Pinned commit", "3d18632", "verified"]
-   ]
-  },
-  {
-   "id": "rover-fw-stop-rules",
-   "title": "Stop rules F1 to F7 in the Pico firmware",
-   "todo": [
-    "Add stop rules F1 to F6, F7 goes to the arm",
-    "When GP18 is high: PWM 0, GP19 low, DISARMED",
-    "Re-arm only from the app when all checks hold",
-    "Stop wheels on STOP ALL, keep motor power on"
-   ],
-   "pending": ["Stop board for the bench test"],
-   "key": [
-    ["Contactor must close", "GP27 at battery −1.5 V in 100 ms", "inferred"],
-    ["Stuck contact", "GP18 and GP26 differ over 50 ms", "inferred"],
-    ["Lost bus", "Armed and GP27 below battery −3 V", "inferred"],
-    ["Stopped rover moves", "Over 0.02 m/s, 0.2 s: open contactor", "guessed"],
-    ["GP26 voltage bands", "Set on the bench", "measure"]
-   ]
-  },
-  {
-   "id": "rover-fw-battery",
-   "title": "Battery reading, warning and low-battery stop",
-   "todo": ["Read voltage and current, warn at 21.0 V", "Brake and lock at 19.8 V, test with a bench supply"],
-   "pending": ["Interface board for the bench test"],
-   "key": [
-    ["Warning", "21.0 V (3.5 V per cell)", "guessed"],
-    ["Stop, stays locked", "19.8 V (3.3 V per cell)", "guessed"],
-    ["Battery sense pin", "GP28", "inferred"],
-    ["Run time on one pack", "1.1 to 1.3 h", "guessed"]
-   ]
-  },
-  {
-   "id": "rover-fw-arm",
-   "title": "Arm firmware on the Teensy 4.1",
-   "todo": [
-    "Fork the AR4 driver, cut it to three joints",
-    "Set step counts from the angle sensors, no homing",
-    "Stop and lock on NC4 open, dead bus, no command",
-    "Cancel and hold if sensor and steps differ over 2°"
-   ],
-   "pending": ["Teensy and the stepper driver"],
-   "key": [
-    ["Command timeout", "0.2 s", "inferred"],
-    ["Heating", "Up to 80 °C rise at standstill", "verified"],
-    ["Arm speed", "At most half of motor speed", "guessed"],
-    ["Driver idle current", "Low, set by the hold test", "measure"]
-   ]
-  },
-  {
-   "id": "rover-fw-servo-driver",
-   "title": "Fork feetech_ros2_driver for the wrist and the gripper",
-   "todo": [
-    "Fork the Feetech servo driver from its main branch",
-    "Patch 1: read effort from servo current or load",
-    "Patch 2: keep torque on at start and shutdown",
-    "Set torque limit 50 %, current limit above squeeze"
-   ],
-   "pending": ["Servos and the adapter"],
-   "key": [
-    ["Servo cut-out", "Off after 2 s above 80 % or 2 A", "verified"],
-    ["Torque limit", "About 50 %", "inferred"],
-    ["Limit registers", "16 torque, 28 current", "verified"],
-    ["Read registers", "60 load, 69 current", "verified"],
-    ["Wrist overload", "90 % of force limit for 0.3 s", "guessed"]
-   ]
-  },
-  {
-   "id": "rover-fw-gripper-controller",
-   "title": "Gripper controller and the 'held' check",
-   "todo": [
-    "Run the parallel gripper controller, allow stalling",
-    "Read effort from fresh joint states, not the result",
-    "Say held only if stalled, gap right, effort high"
-   ],
-   "pending": ["Patched servo driver", "Real box"],
-   "key": [
-    ["Gap window", "127 mm, −3 to +1 mm", "inferred"],
-    ["Stall detection", "Speed under 0.001 for 1 s", "verified"],
-    ["Effort threshold", "Set with the real box", "measure"]
-   ]
-  },
-  {
-   "id": "rover-sw-lidar",
-   "title": "LiDAR driver and settings",
-   "todo": [
-    "Build the LiDAR driver for Jazzy",
-    "Remove one of its two IMU data calls",
-    "Remove the LiDAR driver's own TF",
-    "Save work mode 1, restart, ring shows 3 segments"
-   ],
-   "pending": ["LiDAR label, L1 or L2"],
-   "key": [
-    ["Work mode 1", "Wide 192° view, 3D, IMU, Ethernet", "verified"],
-    ["Topics", "unilidar/cloud, unilidar/imu", "verified"],
-    ["Rates", "12.3 clouds, 500 IMU a second", "inferred"],
-    ["Driver version", "v2.0.10, 2025-03-10", "verified"],
-    ["License", "Repo BSD-3, ROS GPLv3, closed core", "verified"]
-   ]
-  },
-  {
-   "id": "rover-sw-camera",
-   "title": "Wrist camera driver",
-   "todo": [
-    "List the real camera formats",
-    "Run the camera at 1280 × 800, 10 pictures a second",
-    "Halve the picture to 640 × 400, JPEG at quality 80",
-    "Start the camera only after the clock has synced"
-   ],
-   "pending": ["Wrist camera"],
-   "key": [["Datasheet YUY2", "1280 × 800 at 10 a second", "verified"], ["Datasheet MJPG", "At 100 or 120 a second", "verified"]]
-  },
-  {
-   "id": "rover-sw-ros-stack",
-   "title": "Wheel controller and stop service on the Jetson",
-   "todo": [
-    "Launch the wheel controller and IMU broadcasters",
-    "Put a command mux before the wheel controller",
-    "Write the small stop node with Husarion's names",
-    "Take the old-feedback check from the ROSbot code"
-   ],
-   "pending": ["Pico 2 firmware for the real rover"],
-   "key": [
-    ["Controller rate", "100 Hz", "verified"],
-    ["Command timeout", "0.5 s in mux and drive", "verified"],
-    ["Limits", "0.3 m/s, 0.75 rad/s, 0.5 m/s²", "guessed"],
-    ["Feedback age limit", "0.2 s", "inferred"],
-    ["Max deceleration", "Must be 0 or less in Jazzy", "verified"]
-   ]
-  },
-  {
-   "id": "rover-sw-obstacle-stop",
-   "title": "Obstacle stop with the LiDAR",
-   "todo": [
-    "Put Nav2 collision monitor after the command mux",
-    "Draw zones from the real outline, not a circle",
-    "Turn on base shift correction",
-    "Simulate: stop 0.05 m before a box, then back away"
-   ],
-   "pending": ["Base outline after the redraw"],
-   "key": [
-    ["Zone beyond outline", "+0.10 m ahead, +0.05 m other sides", "guessed"],
-    ["Slow-down", "Collision time under 1.0 s", "inferred"],
-    ["Height band", "0.05 m to rover height + 0.1 m", "guessed"],
-    ["Oldest LiDAR data", "0.5 s, then stop", "guessed"],
-    ["Reverse", "0.1 m/s at most", "guessed"]
-   ]
-  },
-  {
-   "id": "rover-sw-odometry",
-   "title": "Motion estimate from wheels and gyro",
-   "todo": [
-    "Set up robot localization with ROSbot settings",
-    "Take forward speed from wheels, turn rate from gyro",
-    "Leave the compass out",
-    "Drive a square in simulation, path must be smooth"
-   ],
-   "key": [
-    ["Wheel feedback", "100 a second", "verified"],
-    ["Gyro", "50 a second", "guessed"],
-    ["Expected heading drift", "About 0.5° per minute", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-sw-arm-controllers",
-   "title": "Arm controllers on the Jetson",
-   "todo": [
-    "Run the joint trajectory controller for J1 to J4",
-    "Run MoveIt 2 on the desktop, not the rover",
-    "Send joint segments of about 0.5 s ending in a hold",
-    "On STOP hold arm and gripper, never drop the box"
-   ],
-   "key": [
-    ["Gripper on a stop", "Never opens", "verified"],
-    ["Path tolerance", "0.1 rad, beyond it the arm holds", "guessed"],
-    ["Command timeout", "0.5 s arm, none for gripper", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-sw-urdf",
-   "title": "One robot description for the rover",
-   "todo": [
-    "Write one robot description: base, arm, gripper",
-    "Add both LiDAR frames and the wrist camera",
-    "Take wheel radius from the wheel, spacing from frame",
-    "Set the LiDAR pose from the measured height"
-   ],
-   "pending": ["Measured LiDAR height from the bench"],
-   "key": [["Wheelbase", "160 mm, more if the tip check asks", "verified"], ["Skid-steer multiplier", "1.34 ROSbot, 1.5 Panther, calibrate", "inferred"]]
-  },
-  {
-   "id": "rover-sw-jetson-setup",
-   "title": "Set up the Jetson",
-   "todo": [
-    "Install JetPack 7.2.1 on the NVMe, then ROS 2 Jazzy",
-    "Switch off the onboard Wi-Fi in software",
-    "Sync the clock to the Hive desktop with chrony",
-    "Check LiDAR ping and clock under 20 ms off"
-   ],
-   "pending": ["Jetson label, JetPack 7 needs Orin or Thor"],
-   "key": [
-    ["JetPack", "7.2.1 (L4T r39.2.1), Ubuntu 24.04", "verified"],
-    ["ROS and middleware", "Jazzy, rmw_fastrtps_cpp, domain 11", "verified"],
-    ["Install path", "ISO on USB, install to NVMe", "verified"],
-    ["Robot address", "10.42.0.11", "inferred"],
-    ["Wi-Fi settings", "Power save off, BSSID locked, US", "verified"]
-   ]
-  },
-  {
-   "id": "rover-sw-wifi-driver",
-   "title": "Build the Wi-Fi driver for the Jetson",
-   "todo": ["Build the USB Wi-Fi driver from NVIDIA kernel source", "Install it, reboot, adapter must join by itself", "Write down every build step"],
-   "pending": ["Jetson running JetPack 7.2.1", "Wi-Fi adapter, once VT says OK"],
-   "key": [["Adapter ID", "0e8d:7961", "verified"], ["Kernel source", "JetPack 7.2.1 (L4T r39.2.1)", "verified"]]
-  },
-  {
-   "id": "rover-bench-read-labels",
-   "title": "Read the labels and measure the unit parts",
-   "todo": [
-    "Read labels: Jetson, LiDAR, stepper driver",
-    "Read the series on the 80/20 hardware",
-    "Measure Jetson holes, wheel motor, motor driver",
-    "Take photos with a ruler, enter each result"
-   ],
-   "pending": ["Stepper driver to buy"],
-   "key": [
-    ["Jetson rule", "Orin or Thor, else Pi 5", "verified"],
-    ["LiDAR", "L2 expected, if L1 buy an L2", "verified"],
-    ["Frame series", "1010 assumed", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-bench-motor-encoder",
-   "title": "Bench one motor: encoder and no-load current",
-   "todo": ["Count encoder edges over 10 wheel turns", "Scope output, open-collector needs 4.7 kΩ to 3.3 V", "Log the no-load current at 24.0 V after 30 s"],
-   "key": [
-    ["Pulses per turn", "17 by the maker, 15 by the store", "verified"],
-    ["Counts per wheel turn", "5,520 or 6,256", "inferred"],
-    ["No-load current", "0.7 A or less expected", "guessed"]
-   ]
-  },
-  {
-   "id": "rover-bench-stall",
-   "title": "Bench one motor: stall current",
-   "todo": [
-    "Lock one motor shaft, supply about 2 V, limit 3 A",
-    "Read volts and amps at 4 positions, 2 s at most each",
-    "Divide 25.2 V by the smallest V/I: stall current",
-    "Over 30 A, redo the branch fuses before ordering"
-   ],
-   "key": [
-    ["Quoted stall current", "24.5 A", "verified"],
-    ["Fuse rule", "12.5 to 30 A, 25 A chosen", "inferred"],
-    ["Shaft positions", "4, 90° apart", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-bench-coupling",
-   "title": "Test the first jaw coupling",
-   "todo": ["Test one coupling: 0.6 duty for 0.5 s, no slip", "Order the other three only after it passes"],
-   "pending": ["Holding torque of the hubs from Ruland"],
-   "key": [["Needed", "9 N·m steady, 32 N·m in a jerk", "inferred"]]
-  },
-  {
-   "id": "rover-bench-drive-stands",
-   "title": "Wheels on stands: speed, stop and unplug tests",
-   "todo": [
-    "Put the rover on blocks, wheels hanging free",
-    "Unplug one encoder, all wheels must stop",
-    "Hold BOOTSEL and unplug USB, no wheel may move",
-    "Pass all seven tests three times each"
-   ],
-   "pending": ["Wheel firmware", "Interface board"],
-   "key": [
-    ["Speed hold", "2 rad/s within 5 %", "inferred"],
-    ["USB unplug or silence", "Wheels stop within 0.3 s", "inferred"],
-    ["Block one wheel", "Latched within 0.6 s", "guessed"],
-    ["Kill controller manager", "Wheels stop within 0.2 s", "inferred"],
-    ["Battery low stop", "19.8 V", "guessed"]
-   ]
-  },
-  {
-   "id": "rover-bench-square",
-   "title": "Measured square and ten spins on the floor",
-   "todo": [
-    "Tape a 2 × 2 m square on the floor",
-    "Drive it once, compare the estimate with the tape",
-    "Turn ten times on the spot, compare the angle",
-    "Correct wheel radius and multiplier, repeat"
-   ],
-   "pending": ["Rover driving on the floor", "Working motion estimate"],
-   "key": [["Square, error allowed", "0.20 m and 5°", "guessed"], ["Ten spins, error allowed", "10°", "guessed"]]
-  },
-  {
-   "id": "rover-bench-stop-tests",
-   "title": "Test the red button and the latch",
-   "todo": [
-    "Press the red button 20 times on a limited supply",
-    "Check motor bus is dead and the app shows the stop",
-    "Release, wait 60 s, reset the Pico, nothing may move",
-    "Press STOP ALL: wheels hold, motor bus stays live"
-   ],
-   "pending": ["Wired stop board and stop chain"],
-   "key": [["Contactor release", "Within 10 ms", "verified"]]
-  },
-  {
-   "id": "rover-bench-stop-measure",
-   "title": "Measure what the stop chain really does",
-   "todo": [
-    "Set the GP26 voltage bands with the real button",
-    "Record the current when the contactor closes",
-    "Record top bus voltage, breaker opened at speed",
-    "Measure stopping distance from top speed"
-   ],
-   "pending": ["Passed stop tests with the red button"],
-   "key": [
-    ["Node A", "1.59 V released, 2.40 V pressed", "inferred"],
-    ["Max bus voltage", "30 V, driver limit", "verified"],
-    ["Closing current allowed", "1,250 A for half a cycle", "verified"],
-    ["Stopping distance", "No limit set yet", "measure"]
-   ]
-  },
-  {
-   "id": "rover-bench-arm-hold",
-   "title": "Arm hold test with power off",
-   "todo": [
-    "Hold the box at the deck pose, press the red button",
-    "Watch 10 minutes, J2 and J3 must not move",
-    "Add a brake to the arm if a joint slips",
-    "Hold 10 minutes powered, log stepper temperature"
-   ],
-   "pending": ["First worm pair and a stepper on a plate"],
-   "key": [["Pose", "Deck place with the 127 mm box", "inferred"], ["Worm lead angle", "3°26′, locks at 4° or less", "verified"]]
-  },
-  {
-   "id": "rover-bench-servo-stall",
-   "title": "Servos stalled at the limit",
-   "todo": [
-    "Set max torque to about 50 %",
-    "Stall both servos, rail must stay at 11.5 V or more",
-    "Squeeze the real box over 2 s, servos must stay on",
-    "Shut down Jetson, restart driver, grip must hold"
-   ],
-   "pending": ["Patched servo driver", "Wired 12 V servo rail"],
-   "key": [["Servo cut-out", "After 2 s above 80 % torque or 2 A", "verified"]]
-  },
-  {
-   "id": "rover-bench-held-threshold",
-   "title": "Set the 'held' threshold with the real box",
-   "todo": [
-    "Close the jaws ten times on the box, ten on nothing",
-    "Record gap and effort each time",
-    "Set the effort threshold between the two groups",
-    "Check held is right in every trial"
-   ],
-   "pending": ["Finished gripper"],
-   "key": [["Held means", "Stalled, −3/+1 mm, effort over limit", "inferred"]]
-  },
-  {
-   "id": "rover-bench-weigh",
-   "title": "Weigh the parts",
-   "todo": ["Weigh wheel motor, battery, Jetson, LiDAR, arm, base", "Enter each mass in the CAD", "Run the tip check again, write down the ratios"],
-   "pending": ["Finished arm and base"],
-   "key": [
-    ["Guessed base", "10.3 kg", "guessed"],
-    ["Battery", "817 g", "verified"],
-    ["Lightest passing base", "4.7 kg at ratio 1.5, front pick", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-bench-tip",
-   "title": "Tip test with the real rover",
-   "todo": [
-    "Hold the box at front pick, side pick, deck place",
-    "Put a scale under every wheel, none may read zero",
-    "Enter readings in the CAD, ratio must be 1.5 or more"
-   ],
-   "pending": ["Weighed rover"]
-  },
-  {
-   "id": "rover-bench-rails",
-   "title": "Power-rail check with the first power-up",
-   "todo": [
-    "Power up first from a current-limited supply",
-    "Check each rail voltage with both servos locked",
-    "Run Jetson, LiDAR, arm controller 30 min, no restart",
-    "Measure USB current with every device in"
-   ],
-   "pending": ["Finished power wiring"],
-   "key": [["Servo rail when locked", "11.5 V or more", "inferred"]]
-  },
-  {
-   "id": "rover-bench-lidar",
-   "title": "LiDAR on the bench",
-   "todo": [
-    "Run the LiDAR ten minutes, log cloud and IMU rates",
-    "Find a 127 mm box on the floor in the cloud",
-    "Measure LiDAR position, enter in robot description",
-    "Work out the lowest visible rays again"
-   ],
-   "pending": ["LiDAR driver for Jazzy"],
-   "key": [
-    ["Cloud origin", "Bottom center, +X opposite cable", "verified"],
-    ["Rates", "12.3 clouds, 500 IMU a second", "inferred"],
-    ["Warm-up", "No cloud before LiDAR warms up", "inferred"]
-   ]
-  },
-  {
-   "id": "rover-bench-camera",
-   "title": "Wrist camera on the bench",
-   "todo": [
-    "Focus the lens on a print at 0.2 m, lock the ring",
-    "Check small print at 0.15 m and 0.3 m",
-    "Calibrate the lens with a checkerboard, save values",
-    "Check fingertips in view and right time stamps"
-   ],
-   "pending": ["Wrist camera and its driver"],
-   "key": [["Pictures on the desktop", "10 Hz", "guessed"]]
-  },
-  {
-   "id": "rover-bench-arm-plate-test",
-   "title": "Arm on the plate: pick and place 10 times in 10",
-   "todo": [
-    "Pick the 127 mm cube from the floor",
-    "Place it on the deck block 10 of 10, 70 mm gap",
-    "Place once at 50 mm and once at 95 mm",
-    "Check one wrist picture shows box and block edge"
-   ],
-   "pending": ["Arm on the plate and the gripper"],
-   "key": [
-    ["Block height", "217.9 mm", "inferred"],
-    ["Jaws to box angle", "Within about 10° of square", "inferred"],
-    ["Box center to arm base", "At least 344 mm", "inferred"]
-   ]
-  }
- ]
+    {
+      "title": "Arm",
+      "items": [
+        {
+          "name": "Small parts",
+          "jobs": [
+            "rover-arm-parts"
+          ]
+        },
+        {
+          "name": "Mount and rest",
+          "jobs": [
+            "rover-arm-mount"
+          ]
+        },
+        {
+          "name": "Print plan",
+          "jobs": [
+            "rover-arm-print-plan"
+          ]
+        },
+        {
+          "name": "Fingers",
+          "jobs": [
+            "rover-arm-fingers"
+          ]
+        },
+        {
+          "name": "Wrist camera",
+          "jobs": [
+            "rover-arm-camera"
+          ]
+        },
+        {
+          "name": "Ids and calibration",
+          "jobs": [
+            "rover-arm-setup"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Holes and mounts",
+      "items": [
+        {
+          "name": "LiDAR",
+          "jobs": [
+            "rover-l2-bracket-drawing"
+          ]
+        },
+        {
+          "name": "Motor drivers",
+          "jobs": [
+            "rover-mdd20a-trays"
+          ]
+        },
+        {
+          "name": "Wheel controller",
+          "jobs": [
+            "rover-pico-carrier"
+          ]
+        },
+        {
+          "name": "Motion sensor",
+          "jobs": [
+            "rover-bno085-pad"
+          ]
+        },
+        {
+          "name": "Jetson",
+          "jobs": [
+            "rover-jetson-tray"
+          ]
+        },
+        {
+          "name": "Battery",
+          "jobs": [
+            "rover-battery-cradle"
+          ]
+        },
+        {
+          "name": "Breaker, fuses, regulators",
+          "jobs": [
+            "rover-breaker-mount",
+            "rover-fuse-block-mounts",
+            "rover-regulator-mounts"
+          ]
+        },
+        {
+          "name": "Red button and relay",
+          "jobs": [
+            "rover-stop-button-hole",
+            "rover-contactor-mount"
+          ]
+        },
+        {
+          "name": "Wi-Fi",
+          "jobs": [
+            "rover-wifi-mount"
+          ]
+        },
+        {
+          "name": "Cables",
+          "jobs": [
+            "rover-cable-ways"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Checks in the CAD",
+      "items": [
+        {
+          "name": "Arm reach",
+          "jobs": [
+            "rover-arm-reach"
+          ]
+        },
+        {
+          "name": "Tipping",
+          "jobs": [
+            "rover-tip-check-paper"
+          ]
+        },
+        {
+          "name": "LiDAR view",
+          "jobs": [
+            "rover-l2-view-check"
+          ]
+        },
+        {
+          "name": "Seen from above",
+          "jobs": [
+            "rover-footprint-check"
+          ]
+        },
+        {
+          "name": "Beside the mule",
+          "jobs": [
+            "rover-handoff-check"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Parts to make",
+      "items": [
+        {
+          "name": "Frame",
+          "jobs": [
+            "rover-frame-cut"
+          ]
+        },
+        {
+          "name": "Plates and axles",
+          "jobs": [
+            "rover-motor-plates",
+            "rover-axles",
+            "rover-cartridges"
+          ]
+        },
+        {
+          "name": "Wheel modules",
+          "jobs": [
+            "rover-drive-module-assembly"
+          ]
+        },
+        {
+          "name": "Arm",
+          "jobs": [
+            "rover-arm-build"
+          ]
+        },
+        {
+          "name": "LiDAR bracket",
+          "jobs": [
+            "rover-l2-bracket-make"
+          ]
+        },
+        {
+          "name": "Board",
+          "jobs": [
+            "rover-interface-board-build"
+          ]
+        },
+        {
+          "name": "Printed trays",
+          "jobs": [
+            "rover-print-boards-and-trays"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Wiring",
+      "items": [
+        {
+          "name": "Wiring plan",
+          "jobs": [
+            "rover-wiring-diagram",
+            "rover-wire-fuse-sheet",
+            "rover-pico-pin-sheet"
+          ]
+        },
+        {
+          "name": "Battery and power",
+          "jobs": [
+            "rover-wire-main-path",
+            "rover-wire-branches",
+            "rover-wire-regulators"
+          ]
+        },
+        {
+          "name": "Arm",
+          "jobs": [
+            "rover-arm-wiring"
+          ]
+        },
+        {
+          "name": "Motors",
+          "jobs": [
+            "rover-wire-wheels"
+          ]
+        },
+        {
+          "name": "Red button",
+          "jobs": [
+            "rover-wire-stop-loop"
+          ]
+        },
+        {
+          "name": "Sensors and USB",
+          "jobs": [
+            "rover-wire-imu-and-sense",
+            "rover-wire-usb-and-ethernet"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Software on the rover",
+      "items": [
+        {
+          "name": "Wheel control",
+          "jobs": [
+            "rover-fw-wheels",
+            "rover-fw-stop-rules"
+          ]
+        },
+        {
+          "name": "Arm and gripper",
+          "jobs": [
+            "rover-sw-arm-controllers"
+          ]
+        },
+        {
+          "name": "Drive and stop",
+          "jobs": [
+            "rover-sw-ros-stack",
+            "rover-sw-obstacle-stop"
+          ]
+        },
+        {
+          "name": "Position tracking",
+          "jobs": [
+            "rover-sw-odometry"
+          ]
+        },
+        {
+          "name": "Robot description",
+          "jobs": [
+            "rover-sw-urdf"
+          ]
+        },
+        {
+          "name": "LiDAR and camera",
+          "jobs": [
+            "rover-sw-lidar",
+            "rover-sw-camera"
+          ]
+        },
+        {
+          "name": "Jetson",
+          "jobs": [
+            "rover-sw-jetson-setup",
+            "rover-sw-wifi-driver"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "In the lab, from January 19",
+      "items": [
+        {
+          "name": "Labels and weight",
+          "jobs": [
+            "rover-bench-read-labels",
+            "rover-bench-weigh"
+          ]
+        },
+        {
+          "name": "Motors",
+          "jobs": [
+            "rover-bench-motor-encoder",
+            "rover-bench-stall",
+            "rover-bench-coupling"
+          ]
+        },
+        {
+          "name": "First power",
+          "jobs": [
+            "rover-bench-rails"
+          ]
+        },
+        {
+          "name": "Driving",
+          "jobs": [
+            "rover-bench-drive-stands",
+            "rover-bench-square"
+          ]
+        },
+        {
+          "name": "Stop tests",
+          "jobs": [
+            "rover-bench-stop-tests",
+            "rover-bench-stop-measure"
+          ]
+        },
+        {
+          "name": "Arm on a table",
+          "jobs": [
+            "rover-arm-table-test"
+          ]
+        },
+        {
+          "name": "Does it hold the box?",
+          "jobs": [
+            "rover-bench-held-threshold"
+          ]
+        },
+        {
+          "name": "Tipping",
+          "jobs": [
+            "rover-bench-tip"
+          ]
+        },
+        {
+          "name": "LiDAR and camera",
+          "jobs": [
+            "rover-bench-lidar",
+            "rover-bench-camera"
+          ]
+        }
+      ]
+    }
+  ],
+  "jobs": [
+    {
+      "id": "rover-tip-check-paper",
+      "title": "Tip check in the CAD with real materials and masses",
+      "todo": [
+        "Give all 138 bodies their real material",
+        "Enter the maker's mass of each bought part",
+        "Tip check at three poses, support feet off floor",
+        "Write down the ratios, each must be 1.5 or more"
+      ],
+      "pending": [
+        "Weights of the real parts, for a second run"
+      ],
+      "key": [
+        [
+          "Ratio needed",
+          "1.5 or more at every pose",
+          "verified"
+        ],
+        [
+          "Arm",
+          "About 0.9 kg, reach 420 mm",
+          "verified"
+        ],
+        [
+          "Box",
+          "0.24 kg",
+          "inferred"
+        ],
+        [
+          "Base mass for ratio 1.5",
+          "4.7 kg (6.2 kg for ratio 2)",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-l2-view-check",
+      "title": "LiDAR field of view against the rover's own parts",
+      "todo": [
+        "Draw the LiDAR view as a cone, 96° half-angle",
+        "Put the tip of the cone at the optical center",
+        "Keep every rover part out of the cone",
+        "The parked arm stays under the 39° line"
+      ],
+      "pending": [
+        "Measured height of the LiDAR"
+      ],
+      "key": [
+        [
+          "Optical center height",
+          "About 44.5 mm above mount face",
+          "inferred"
+        ],
+        [
+          "Cone half-angle",
+          "96° about mount-face normal",
+          "verified"
+        ],
+        [
+          "Lowest ray ahead",
+          "51° below horizontal",
+          "inferred"
+        ],
+        [
+          "Lowest ray behind",
+          "39° above horizontal",
+          "inferred"
+        ],
+        [
+          "Tilt",
+          "45° forward",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "rover-footprint-check",
+      "title": "Rover and mule look different from above",
+      "todo": [
+        "Compare the rover and mule outlines from above",
+        "Keep more than about 15 cm of difference",
+        "Check again after the base is widened"
+      ],
+      "pending": [
+        "The wider base, for the second check"
+      ],
+      "key": [
+        [
+          "Rover today",
+          "362 × 325 mm",
+          "verified"
+        ],
+        [
+          "Mule today",
+          "686 × 559 mm",
+          "verified"
+        ],
+        [
+          "Gap asked for",
+          "More than about 150 mm",
+          "guessed"
+        ],
+        [
+          "Gap after widening",
+          "About 200 mm short, 135 mm long",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-handoff-check",
+      "title": "Parking beside the mule: reach and wheel clearance",
+      "todo": [
+        "Park the rover beside the mule deck, 70 mm gap",
+        "Repeat at 50 mm and 95 mm",
+        "Check that the arm sets the box on the deck",
+        "Check wheel clearance"
+      ],
+      "pending": [
+        "Mule CAD (January 19)"
+      ],
+      "key": [
+        [
+          "Gap to deck front edge",
+          "70 mm, 50 to 95 mm allowed",
+          "inferred"
+        ],
+        [
+          "Mule front wheels",
+          "25 mm in front of the deck edge",
+          "inferred"
+        ],
+        [
+          "Deck height of the mule",
+          "217.9 mm",
+          "verified"
+        ],
+        [
+          "Cargo zone",
+          "Starts 50.8 mm behind front edge",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-wire-fuse-sheet",
+      "title": "Sheet: which wire and which fuse for every circuit",
+      "todo": [
+        "Make a table of wire, fuse and plug per circuit",
+        "Never pick a fuse larger than the wire allows"
+      ],
+      "key": [
+        [
+          "Main path and ground",
+          "10 AWG, 50 A breaker",
+          "inferred"
+        ],
+        [
+          "Each motor driver",
+          "14 AWG pair, 25 A fuse",
+          "inferred"
+        ],
+        [
+          "Regulators",
+          "18 AWG, 5 A fuse",
+          "inferred"
+        ],
+        [
+          "Arm converter",
+          "behind the relay, 7.5 A fuse",
+          "inferred"
+        ],
+        [
+          "Red button loop",
+          "20 AWG, 1 A fuse",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-wiring-diagram",
+      "title": "One wiring diagram of the rover",
+      "todo": [
+        "Draw every wire in one diagram",
+        "Mark every wire the red button cuts",
+        "Mark what stays on: computer, sensors, LiDAR"
+      ],
+      "key": [
+        [
+          "Relay polarity",
+          "+A1 battery side, −A2 motor side",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "rover-pico-pin-sheet",
+      "title": "Sheet: every pin of the wheel controller",
+      "todo": [
+        "Make one table of every Pico 2 pin",
+        "Mark GP23 as do not use",
+        "Note 4.7 kΩ to ground at each PWM pin"
+      ],
+      "key": [
+        [
+          "Encoder pairs",
+          "GP2/3, GP6/7, GP10/11, GP20/21",
+          "inferred"
+        ],
+        [
+          "Motor PWM and DIR",
+          "GP8/9, GP12/13, GP14/15, GP16/17",
+          "inferred"
+        ],
+        [
+          "Motion sensor I2C",
+          "GP4 and GP5",
+          "inferred"
+        ],
+        [
+          "Red button",
+          "GP18",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-frame-redraw",
+      "title": "Redraw the frame in inch 80/20 1010",
+      "todo": [
+        "Redraw the frame in 1010 rail, about 0.55 m wide",
+        "Keep the wheelbase at 160 mm",
+        "Room for the arm in the middle of the front",
+        "Don't order rail until the drawing is final"
+      ],
+      "pending": [
+        "Series label on the 80/20 hardware"
+      ],
+      "key": [
+        [
+          "Rail",
+          "1010, 1/4-20 slot hardware",
+          "inferred"
+        ],
+        [
+          "Frame width",
+          "About 0.55 m",
+          "inferred"
+        ],
+        [
+          "Wheelbase",
+          "160 mm",
+          "verified"
+        ],
+        [
+          "Axle line",
+          "About 462 mm",
+          "inferred"
+        ],
+        [
+          "Screw under the head",
+          "Less than part + 0.323 in",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-cad-deletions",
+      "title": "Delete the old parts from the CAD",
+      "todo": [
+        "Delete the old batteries, converters, charge port",
+        "Delete the power button, mule block, test cube",
+        "Repair the 13 broken timeline items",
+        "Delete the 4 support feet once the tip check passes"
+      ],
+      "pending": [
+        "Result of the tip check"
+      ],
+      "key": [
+        [
+          "Feet holes",
+          "4 × Ø6.4",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "rover-deck-plates",
+      "title": "Deck plate and layout plate with their holes",
+      "todo": [
+        "Draw a 6 mm deck plate and a 3 mm layout plate",
+        "Make the relay, fuse block and breaker fit",
+        "Print in PETG, PAHT-CF at drivers and Jetson"
+      ],
+      "pending": [
+        "The redrawn frame"
+      ],
+      "key": [
+        [
+          "Deck plate",
+          "6 mm, z 120 to 126 mm",
+          "verified"
+        ],
+        [
+          "Layout plate",
+          "3 mm, z 129 mm, limit z 159 mm",
+          "verified"
+        ],
+        [
+          "Relay, fuse, breaker",
+          "58.0 / 38.6 / 36.6 mm tall",
+          "verified"
+        ],
+        [
+          "Screw, layout plate",
+          "3/8 in, 97654A261",
+          "inferred"
+        ],
+        [
+          "Screw, deck plate",
+          "1/2 in, from set 3136N405",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-motor-mount-room",
+      "title": "Room for four motors and couplings in the frame",
+      "todo": [
+        "Put each motor behind its plate on the rail",
+        "Put couplings outside the cartridges, Ø48 mm free",
+        "Leave a hex key window and an encoder cable exit",
+        "Check motors clear each other, battery, electronics"
+      ],
+      "key": [
+        [
+          "Motor body",
+          "Ø42 × 135.5 mm",
+          "verified"
+        ],
+        [
+          "Coupling body",
+          "Ø41.3 × 53 mm",
+          "verified"
+        ],
+        [
+          "Plate nuts to rail",
+          "2 to 4 × 3136N405",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-cartridge-seats",
+      "title": "Seats for the wheel bearings in the cartridge",
+      "todo": [
+        "Draw one cartridge per wheel with two bearing seats",
+        "Use four M5 through-bolts, no inserts",
+        "Draw a test piece with one seat for the press fit"
+      ],
+      "pending": [
+        "Wheel",
+        "Length of the axle"
+      ],
+      "key": [
+        [
+          "Bearing",
+          "Flanged, 1/2 in hex bore",
+          "verified"
+        ],
+        [
+          "Bearing outside diameter",
+          "1.125 in",
+          "verified"
+        ],
+        [
+          "Seat distance",
+          "At least 25 mm apart",
+          "inferred"
+        ],
+        [
+          "Cartridge bolts",
+          "4 × M5 on a 40 mm square",
+          "inferred"
+        ],
+        [
+          "Material",
+          "PETG",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "rover-mdd20a-trays",
+      "title": "Trays for the two MDD20A motor drivers",
+      "todo": [
+        "Print a tray per motor driver near the battery",
+        "Leave screwdriver reach to both long edges",
+        "Leave 15 mm of open air above each board",
+        "Cover the two test buttons that run the motors"
+      ],
+      "key": [
+        [
+          "Board",
+          "78.74 × 88.90 mm",
+          "verified"
+        ],
+        [
+          "Holes",
+          "4 × Ø3.0 on 73.66 × 83.82 mm",
+          "verified"
+        ],
+        [
+          "Screw and standoff",
+          "M2.5 × 6 on 10 mm standoffs",
+          "inferred"
+        ],
+        [
+          "Insert hole",
+          "Ø4.0 × 5.0 mm deep",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "rover-pico-carrier",
+      "title": "Carrier for the wheel controller",
+      "todo": [
+        "Mount the board on 3 to 5 mm standoffs",
+        "Keep its USB end and BOOTSEL button reachable",
+        "Put it within 150 mm of the motor drivers"
+      ],
+      "key": [
+        [
+          "Board",
+          "51 × 21 mm",
+          "verified"
+        ],
+        [
+          "Holes",
+          "4 × Ø2.1 on 11.4 × 47.0 mm",
+          "verified"
+        ],
+        [
+          "Insert",
+          "M2, 94459A120, hole Ø3.3 × 5.0 mm",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "rover-bno085-pad",
+      "title": "Pad for the BNO085 motion sensor",
+      "todo": [
+        "Make a rigid, level pad for the motion sensor",
+        "Put it near the turning center, no foam",
+        "Keep it 100 mm or more from motors and power wires",
+        "Point its x axis forward, note the printed axes"
+      ],
+      "key": [
+        [
+          "Holes",
+          "4 × Ø2.5 plated, 20.32 × 17.78 mm",
+          "verified"
+        ],
+        [
+          "Board",
+          "25.6 × 22.7 × 4.6 mm",
+          "verified"
+        ],
+        [
+          "Motors and power wires",
+          "At least 100 mm away",
+          "guessed"
+        ],
+        [
+          "Insert and standoff",
+          "M2 insert on 3 mm standoffs",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-jetson-tray",
+      "title": "Tray for the Jetson",
+      "todo": [
+        "Raise the deck or move the Jetson for an Orin Nano",
+        "Print the tray in PAHT-CF, on standoffs",
+        "Leave 10 mm at the fan, ports and card slot open",
+        "Keep motor drivers out of the Jetson's warm air"
+      ],
+      "pending": [
+        "Label on the Jetson",
+        "Measured size of its carrier board"
+      ],
+      "key": [
+        [
+          "Outline, Orin Nano kit",
+          "103 × 90.5 × 34.77 mm",
+          "verified"
+        ],
+        [
+          "Screw and standoff",
+          "M2.5 × 6 on 6 mm standoffs",
+          "inferred"
+        ],
+        [
+          "Holes, Orin Nano kit",
+          "4 × M2.5 on 86 × 58 mm",
+          "guessed"
+        ],
+        [
+          "Air at the fan intake",
+          "At least 10 mm",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "rover-wifi-mount",
+      "title": "Clip for the Wi-Fi adapter and holder for its antenna",
+      "todo": [
+        "Make a clip with a strap slot for the Wi-Fi adapter",
+        "Plug it into a USB 3.2 port on a short extension",
+        "Stand the antenna upright at the rear of the deck",
+        "Keep the antenna off arm, LiDAR cone, USB 3 cables"
+      ],
+      "pending": [
+        "Written OK from VT",
+        "First Wi-Fi adapter in hand"
+      ],
+      "key": [
+        [
+          "Antenna holder",
+          "1 × M3 insert",
+          "inferred"
+        ],
+        [
+          "Adapter",
+          "ALFA AWUS036AXM (MT7921AUN)",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-l2-bracket-drawing",
+      "title": "Drawing of the LiDAR bracket",
+      "todo": [
+        "Draw a 3 mm 5052 aluminum bracket bent to 45°",
+        "Add four LiDAR holes, mirror the manual's pattern",
+        "Add two to four slots to the frame",
+        "Test a 1:1 paper print on the LiDAR before cutting"
+      ],
+      "key": [
+        [
+          "Holes for the LiDAR",
+          "4 × Ø3.4 on Ø51, turned 22.5°",
+          "verified"
+        ],
+        [
+          "Slots to the frame",
+          "2 to 4 × Ø6.8",
+          "inferred"
+        ],
+        [
+          "Bracket screws",
+          "M3 × 8, A2 stainless, washers",
+          "inferred"
+        ],
+        [
+          "Plate screws",
+          "3/8 in flanged, 97654A261",
+          "inferred"
+        ],
+        [
+          "Air on all four sides",
+          "At least 10 mm, no PLA against it",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-battery-cradle",
+      "title": "Cradle for the 6S battery",
+      "todo": [
+        "Draw one low, central cradle for one 6S battery",
+        "Make it fit the larger pack, away from driver heat",
+        "Add 20 mm strap slots and an exit for the XT90 plug",
+        "Measure the bought pack and add 2 mm"
+      ],
+      "pending": [
+        "Battery to buy and measure"
+      ],
+      "key": [
+        [
+          "Inside size",
+          "At least 163 × 55 × 54 mm",
+          "inferred"
+        ],
+        [
+          "100C pack",
+          "158 ± 5 × 46 ± 2 × 52 ± 2 mm, 817 g",
+          "verified"
+        ],
+        [
+          "50C pack",
+          "150 × 50 × 47 mm (± 5 each)",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "rover-breaker-mount",
+      "title": "Wall for the main breaker, reachable from outside",
+      "todo": [
+        "Draw a wall for the breaker, reachable from outside",
+        "Leave finger room at the lever",
+        "Make the hole spacing a parameter"
+      ],
+      "pending": [
+        "Real breaker, to measure before drilling"
+      ],
+      "key": [
+        [
+          "Footprint",
+          "73.4 × 48.3 mm",
+          "verified"
+        ],
+        [
+          "Holes",
+          "2 × Ø6.60, about 56.6 mm apart",
+          "inferred"
+        ],
+        [
+          "Height",
+          "36.6 mm plus lever travel",
+          "verified"
+        ],
+        [
+          "Fastener",
+          "1/4-20 insert or nut",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-fuse-block-mounts",
+      "title": "Mounts for the two fuse blocks",
+      "todo": [
+        "Mount fuse blocks 1 and 2 on the power plate",
+        "Let each cover come off with the block in place"
+      ],
+      "pending": [
+        "Real fuse block, to measure the holes"
+      ],
+      "key": [
+        [
+          "Block size, Blue Sea",
+          "124.3 × 84.2 × 38.6 mm",
+          "inferred"
+        ],
+        [
+          "Holes",
+          "#8 or M4, measure the positions",
+          "measure"
+        ],
+        [
+          "Insert",
+          "M4, hole Ø5.6 × 9.2 mm",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-contactor-mount",
+      "title": "Mount for the relay",
+      "todo": [
+        "Bolt it on the power plate, M4, no inserts",
+        "Mark +A1 for the battery side and −A2 on the plate",
+        "Lay it flat if it is taller than the room we have"
+      ],
+      "key": [
+        [
+          "Holes",
+          "2 × M4, 46.2 mm apart",
+          "verified"
+        ],
+        [
+          "Body",
+          "Ø39.9 mm, 58.0 mm tall",
+          "verified"
+        ],
+        [
+          "Terminals",
+          "M5 × 0.8, 17.8 mm apart",
+          "verified"
+        ],
+        [
+          "Terminal torque",
+          "3.4 to 4.5 N·m",
+          "verified"
+        ],
+        [
+          "Bolt torque",
+          "2.3 N·m",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-stop-button-hole",
+      "title": "Panel hole for the red stop button",
+      "todo": [
+        "Draw the button hole in a rear deck corner",
+        "Keep the button reachable from every side",
+        "Keep it outside the LiDAR cone and the arm"
+      ],
+      "key": [
+        [
+          "Hole",
+          "Ø22.3 +0.4/0",
+          "verified"
+        ],
+        [
+          "Anti-rotation notch",
+          "3.2 mm wide",
+          "verified"
+        ],
+        [
+          "Panel",
+          "0.8 to 6 mm thick",
+          "verified"
+        ],
+        [
+          "Head",
+          "Ø40 mm, 32 mm proud",
+          "verified"
+        ],
+        [
+          "Room behind the panel",
+          "48.7 mm plus about 20 mm for wires",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "rover-regulator-mounts",
+      "title": "Mounts for the regulators and the arm's converter",
+      "todo": [
+        "Mount the two regulators on the power plate",
+        "Mount the 12 V converter of the arm beside them",
+        "Leave air above all three"
+      ],
+      "pending": [
+        "Size of the converter from Anna"
+      ],
+      "key": [
+        [
+          "Regulator",
+          "25.4 × 25.4 mm, 9.5 mm tall",
+          "verified"
+        ],
+        [
+          "Holes",
+          "3 × Ø2.18 mm",
+          "verified"
+        ],
+        [
+          "Screw and insert",
+          "M2 × 6 into M2 inserts",
+          "inferred"
+        ],
+        [
+          "Air above",
+          "5 to 10 mm",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "rover-cable-ways",
+      "title": "Cable ways, grommets and the arm cable",
+      "todo": [
+        "Draw every cable route with tie slots and grommets",
+        "Leave a loop at the arm base, it turns",
+        "Leave paths for antenna, USB and LiDAR cable"
+      ],
+      "key": [
+        [
+          "Tie slot",
+          "4 × 2 mm",
+          "verified"
+        ],
+        [
+          "Cable hole",
+          "At least 10 mm",
+          "verified"
+        ],
+        [
+          "Bend radius",
+          "10 × cable diameter or more",
+          "inferred"
+        ],
+        [
+          "Encoder cables",
+          "50 mm or more from motor leads",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "rover-frame-cut",
+      "title": "Cut and join the frame",
+      "todo": [
+        "Don't order or cut until the drawing is final",
+        "Order the 1010 rail cut to length",
+        "Join with gussets and corner brackets",
+        "Tap the rail ends 1/4-20, check it is square"
+      ],
+      "pending": [
+        "Final frame drawing",
+        "Series label on the rail hardware"
+      ],
+      "key": [
+        [
+          "Rail",
+          "1 in × 1 in, 1010",
+          "inferred"
+        ],
+        [
+          "Price",
+          "$0.45 per inch, $3 a cut, about $70",
+          "guessed"
+        ],
+        [
+          "Tap",
+          "1/4-20, #7 drill",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "rover-motor-plates",
+      "title": "Four motor plates from 1/4 in aluminum",
+      "todo": [
+        "Have a shop cut four plates from 1/4 in 6061",
+        "Add four slotted screw holes and a center hole",
+        "Fix each plate to the rail with drop-in nuts"
+      ],
+      "pending": [
+        "One real motor, to check the screw heads"
+      ],
+      "key": [
+        [
+          "Slots",
+          "4 × Ø4.5, ±0.5 mm, on Ø35 circle",
+          "inferred"
+        ],
+        [
+          "Center hole",
+          "Ø26.1 for the Ø26 × 2 mm boss",
+          "verified"
+        ],
+        [
+          "Gearbox thread",
+          "4 × M4, 5 mm deep",
+          "verified"
+        ],
+        [
+          "Screw",
+          "M4 × 10 class 12.9",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-axles",
+      "title": "Four live wheel axles",
+      "todo": [
+        "Cut four lengths of 1/2 in hex shaft",
+        "Turn each coupling end down to Ø12 mm",
+        "Hang no wheel load on the motor shaft"
+      ],
+      "pending": [
+        "Final frame drawing",
+        "Bore length of the coupling hub"
+      ],
+      "key": [
+        [
+          "Shaft",
+          "1/2 in hex",
+          "verified"
+        ],
+        [
+          "Turned end",
+          "Ø12 mm over hub bore length",
+          "inferred"
+        ],
+        [
+          "Total hex shaft",
+          "About 24 in for four axles",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "rover-cartridges",
+      "title": "Print four bearing cartridges",
+      "todo": [
+        "Print a test piece, tune the bearing press fit",
+        "Print four cartridges in PETG",
+        "Check the axle turns freely in both bearings"
+      ],
+      "pending": [
+        "Drawing of the bearing seats"
+      ],
+      "key": [
+        [
+          "Bearing outside diameter",
+          "1.125 in",
+          "verified"
+        ],
+        [
+          "Bolts",
+          "4 × M5 on a 40 mm square",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-drive-module-assembly",
+      "title": "Assemble the four wheel drive modules",
+      "todo": [
+        "Bolt each motor to its plate with thread glue",
+        "Press two bearings into each cartridge",
+        "Slide the axle in, fit the wheel between two collars",
+        "Fit the coupling, turn by hand, it must not bind"
+      ],
+      "pending": [
+        "Plates, cartridges and axles",
+        "Bearings, wheels and first coupling"
+      ],
+      "key": [
+        [
+          "Motor screws",
+          "M4 × 10 class 12.9, Loctite 243",
+          "inferred"
+        ],
+        [
+          "Coupling clamp screws",
+          "M4, 4.6 N·m, 3 mm hex key",
+          "verified"
+        ],
+        [
+          "Space round coupling",
+          "Ø48 mm",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-l2-bracket-make",
+      "title": "Make the LiDAR bracket in the university shop",
+      "todo": [
+        "Check a paper template 1:1 on the real LiDAR",
+        "Have the university shop cut and bend the bracket"
+      ],
+      "pending": [
+        "Final bracket drawing",
+        "Label on the LiDAR"
+      ],
+      "key": [
+        [
+          "Material",
+          "3 mm 5052 aluminum",
+          "verified"
+        ],
+        [
+          "Angle",
+          "45°",
+          "verified"
+        ],
+        [
+          "Cost",
+          "$10 to $30 at a university shop",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "rover-print-boards-and-trays",
+      "title": "Print the trays, carriers and clips",
+      "todo": [
+        "Print trays for drivers, controller and Jetson",
+        "Print Wi-Fi clip and motion sensor pad",
+        "Use PETG, PAHT-CF at the drivers and the Jetson",
+        "Press the inserts in with the insert iron"
+      ],
+      "pending": [
+        "Finished mount designs"
+      ],
+      "key": [
+        [
+          "Iron temperature",
+          "About 245 °C PETG, 225 °C PLA",
+          "verified"
+        ],
+        [
+          "Insert hole depth",
+          "Insert length + 1 mm",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-interface-board-build",
+      "title": "Solder the board of the wheel controller",
+      "todo": [
+        "Solder the wires and resistors on a blank board",
+        "4.7 kΩ to ground at each PWM pin",
+        "Check for shorts before the controller goes in"
+      ],
+      "pending": [
+        "Pin sheet",
+        "First wheel controller"
+      ],
+      "key": [
+        [
+          "Encoder pairs",
+          "GP2/3, GP6/7, GP10/11, GP20/21",
+          "inferred"
+        ],
+        [
+          "PWM and DIR pins",
+          "GP8/9, GP12/13, GP14/15, GP16/17",
+          "inferred"
+        ],
+        [
+          "Motion sensor",
+          "GP4 and GP5 (I2C)",
+          "inferred"
+        ],
+        [
+          "Wire to motor drivers",
+          "Under 150 mm",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-wire-main-path",
+      "title": "Wire the main power path",
+      "todo": [
+        "Wire XT90, breaker, fuse block 1",
+        "Relay +A1 to block 1, −A2 to block 2",
+        "Plug or pull the XT90 only with the breaker open"
+      ],
+      "pending": [
+        "10 AWG wire, XT90 pair, ring lugs"
+      ],
+      "key": [
+        [
+          "Relay lug torque",
+          "3.4 to 4.5 N·m",
+          "verified"
+        ],
+        [
+          "Diode across relay",
+          "10 A, 100 V min, cathode on +A1",
+          "inferred"
+        ],
+        [
+          "Lugs",
+          "Breaker 1/4 in, relay M5",
+          "inferred"
+        ],
+        [
+          "Diode leads",
+          "50 mm at most",
+          "inferred"
+        ],
+        [
+          "Iron for the XT90",
+          "75 W or more",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "rover-wire-branches",
+      "title": "Wire the fused branches behind the two blocks",
+      "todo": [
+        "Block 2: 25 A and 14 AWG to each motor driver",
+        "Block 2: 7.5 A to the arm's converter",
+        "Block 1: 5 A and 18 AWG to each regulator"
+      ],
+      "pending": [
+        "14 and 18 AWG wire, blade fuses"
+      ],
+      "key": [
+        [
+          "Motor driver fuse",
+          "25 A, 12.5 to 30 A allowed",
+          "inferred"
+        ],
+        [
+          "Relay polarity",
+          "+A1 battery side, −A2 motor side",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "rover-wire-regulators",
+      "title": "Wire the regulator outputs",
+      "todo": [
+        "12 V to the Jetson, LiDAR and relay",
+        "5 V to the wheel controller",
+        "Add a diode at the wheel controller's 5 V pin"
+      ],
+      "pending": [
+        "Jetson label with its input voltage"
+      ],
+      "key": [
+        [
+          "Jetson jack",
+          "5.5 × 2.5 mm",
+          "verified"
+        ],
+        [
+          "Load on 12 V",
+          "About 3.6 A",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "rover-wire-stop-loop",
+      "title": "Wire the red button and the relay",
+      "todo": [
+        "Wire the loop in 20 AWG with ferrules",
+        "12 V, 1 A fuse, contact 1, relay coil, ground",
+        "Contact 2 to the wheel controller, GP18",
+        "Press the button: the relay must open in 10 ms"
+      ],
+      "pending": [
+        "20 AWG wire, ferrules, button and relay"
+      ],
+      "key": [
+        [
+          "Coil",
+          "12 V, 461 mA, 5.5 W, pickup 9.6 V",
+          "verified"
+        ],
+        [
+          "Coil absorber",
+          "P6KE18CA, leads at most 30 mm",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-wire-wheels",
+      "title": "Wire the four wheel motors and encoders",
+      "todo": [
+        "Wire left motors to driver #1, right to #2",
+        "Wire encoders, ground the shield only at the Pico",
+        "Solder 0.1 µF across each motor",
+        "Cover the test buttons on the motor drivers"
+      ],
+      "pending": [
+        "Encoder check, 15 or 17 pulses per turn"
+      ],
+      "key": [
+        [
+          "Encoder pairs",
+          "GP2/3, GP6/7, GP10/11, GP20/21",
+          "inferred"
+        ],
+        [
+          "PWM and DIR pins",
+          "GP8/9, GP12/13, GP14/15, GP16/17",
+          "inferred"
+        ],
+        [
+          "Encoder supply",
+          "3.3 V from the Pico",
+          "inferred"
+        ],
+        [
+          "Encoder plug",
+          "JST XH 2.54 mm, 4 pins",
+          "inferred"
+        ],
+        [
+          "PWM and DIR wires",
+          "Under 150 mm",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-wire-imu-and-sense",
+      "title": "Wire the motion sensor to the wheel controller",
+      "todo": [
+        "Wire it to GP4 and GP5",
+        "Keep it away from the motor wires"
+      ],
+      "key": [
+        [
+          "Supply",
+          "3.3 V",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "rover-wire-usb-and-ethernet",
+      "title": "Wire the Jetson's USB ports and its Ethernet to the LiDAR",
+      "todo": [
+        "Wheel controller, arm, camera, Wi-Fi into USB",
+        "LiDAR into Ethernet",
+        "Keep the Wi-Fi adapter away from USB 3 cables",
+        "Run all four devices, nothing may drop out"
+      ],
+      "key": [
+        [
+          "LiDAR address",
+          "192.168.1.62",
+          "verified"
+        ],
+        [
+          "Jetson eth0",
+          "192.168.1.2/24, no gateway",
+          "verified"
+        ],
+        [
+          "Camera current",
+          "200 mA at most",
+          "verified"
+        ],
+        [
+          "USB-A limit",
+          "0.5 A per port, pair cuts at 3 A",
+          "verified"
+        ],
+        [
+          "Wi-Fi adapter",
+          "Up to 0.54 A",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-fw-wheels",
+      "title": "Wheel firmware on the Pico 2",
+      "todo": [
+        "Fork linorobot2 firmware, remove its kinematics",
+        "Run 100 Hz wheel loop on core 1, micro-ROS on core 0",
+        "Port and test rules M1 to M12, F1 replaces M10"
+      ],
+      "pending": [
+        "Pico 2 boards and the motion sensor"
+      ],
+      "key": [
+        [
+          "Command timeout",
+          "0.2 s, PWM to 0, latch DISARMED",
+          "inferred"
+        ],
+        [
+          "Hardware watchdog",
+          "0.25 s",
+          "inferred"
+        ],
+        [
+          "Stall rule",
+          "Duty 0.6, under 0.3 rad/s, 0.5 s",
+          "guessed"
+        ],
+        [
+          "Wheel speed clamp",
+          "7.1 rad/s at 0.3 m/s, 4 in wheel",
+          "inferred"
+        ],
+        [
+          "Pinned commit",
+          "3d18632",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "rover-fw-stop-rules",
+      "title": "Stop rules of the wheel controller",
+      "todo": [
+        "When GP18 is high: PWM 0, DISARMED",
+        "Re-arm only from the app when all checks hold",
+        "STOP ALL stops the wheels, motor power stays on"
+      ],
+      "pending": [
+        "Wired red button for the bench test"
+      ],
+      "key": [
+        [
+          "Stopped rover moves",
+          "Over 0.02 m/s, 0.2 s: report it",
+          "guessed"
+        ],
+        [
+          "Arming",
+          "by a person, GP18 low, wheels still",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-sw-lidar",
+      "title": "LiDAR driver and settings",
+      "todo": [
+        "Build the LiDAR driver for Jazzy",
+        "Remove one of its two IMU data calls",
+        "Remove the LiDAR driver's own TF",
+        "Save work mode 1, restart, ring shows 3 segments"
+      ],
+      "pending": [
+        "LiDAR label, L1 or L2"
+      ],
+      "key": [
+        [
+          "Work mode 1",
+          "Wide 192° view, 3D, IMU, Ethernet",
+          "verified"
+        ],
+        [
+          "Topics",
+          "unilidar/cloud, unilidar/imu",
+          "verified"
+        ],
+        [
+          "Rates",
+          "12.3 clouds, 500 IMU a second",
+          "inferred"
+        ],
+        [
+          "Driver version",
+          "v2.0.10, 2025-03-10",
+          "verified"
+        ],
+        [
+          "License",
+          "Repo BSD-3, ROS GPLv3, closed core",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "rover-sw-camera",
+      "title": "Wrist camera driver",
+      "todo": [
+        "List the real camera formats",
+        "Run the camera at 1280 × 800, 10 pictures a second",
+        "Halve the picture to 640 × 400, JPEG at quality 80",
+        "Start the camera only after the clock has synced"
+      ],
+      "pending": [
+        "Wrist camera"
+      ],
+      "key": [
+        [
+          "Datasheet YUY2",
+          "1280 × 800 at 10 a second",
+          "verified"
+        ],
+        [
+          "Datasheet MJPG",
+          "At 100 or 120 a second",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "rover-sw-ros-stack",
+      "title": "Wheel controller and stop service on the Jetson",
+      "todo": [
+        "Launch the wheel controller and IMU broadcasters",
+        "Put a command mux before the wheel controller",
+        "Write the small stop node with Husarion's names",
+        "Take the old-feedback check from the ROSbot code"
+      ],
+      "pending": [
+        "Pico 2 firmware for the real rover"
+      ],
+      "key": [
+        [
+          "Controller rate",
+          "100 Hz",
+          "verified"
+        ],
+        [
+          "Command timeout",
+          "0.5 s in mux and drive",
+          "verified"
+        ],
+        [
+          "Limits",
+          "0.3 m/s, 0.75 rad/s, 0.5 m/s²",
+          "guessed"
+        ],
+        [
+          "Feedback age limit",
+          "0.2 s",
+          "inferred"
+        ],
+        [
+          "Max deceleration",
+          "Must be 0 or less in Jazzy",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "rover-sw-obstacle-stop",
+      "title": "Obstacle stop with the LiDAR",
+      "todo": [
+        "Put Nav2 collision monitor after the command mux",
+        "Draw zones from the real outline, not a circle",
+        "Turn on base shift correction",
+        "Simulate: stop 0.05 m before a box, then back away"
+      ],
+      "pending": [
+        "Base outline after the redraw"
+      ],
+      "key": [
+        [
+          "Zone beyond outline",
+          "+0.10 m ahead, +0.05 m other sides",
+          "guessed"
+        ],
+        [
+          "Slow-down",
+          "Collision time under 1.0 s",
+          "inferred"
+        ],
+        [
+          "Height band",
+          "0.05 m to rover height + 0.1 m",
+          "guessed"
+        ],
+        [
+          "Oldest LiDAR data",
+          "0.5 s, then stop",
+          "guessed"
+        ],
+        [
+          "Reverse",
+          "0.1 m/s at most",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "rover-sw-odometry",
+      "title": "Motion estimate from wheels and gyro",
+      "todo": [
+        "Set up robot localization with ROSbot settings",
+        "Take forward speed from wheels, turn rate from gyro",
+        "Leave the compass out",
+        "Drive a square in simulation, path must be smooth"
+      ],
+      "key": [
+        [
+          "Wheel feedback",
+          "100 a second",
+          "verified"
+        ],
+        [
+          "Gyro",
+          "50 a second",
+          "guessed"
+        ],
+        [
+          "Expected heading drift",
+          "About 0.5° per minute",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-sw-arm-controllers",
+      "title": "Arm driver and MoveIt 2 on the Jetson",
+      "todo": [
+        "Run the maker's ROS 2 driver on the Jetson",
+        "Plan with MoveIt 2 on the desktop, jaws level",
+        "On STOP hold arm and gripper, never drop the box",
+        "Say \"held\" when the jaws push and stop on the box"
+      ],
+      "key": [
+        [
+          "Motors",
+          "6 on one bus, USB adapter",
+          "verified"
+        ],
+        [
+          "Gripper on a stop",
+          "Never opens",
+          "verified"
+        ],
+        [
+          "Path tolerance",
+          "0.1 rad, beyond it the arm holds",
+          "guessed"
+        ]
+      ],
+      "pending": [
+        "Built arm"
+      ]
+    },
+    {
+      "id": "rover-sw-urdf",
+      "title": "One robot description for the rover",
+      "todo": [
+        "Write one robot description: base, arm, gripper",
+        "Take the arm part from the maker's model",
+        "Take wheel radius from the wheel, spacing from frame",
+        "Set the LiDAR pose from the measured height"
+      ],
+      "pending": [
+        "Measured LiDAR height from the bench"
+      ],
+      "key": [
+        [
+          "Wheelbase",
+          "160 mm, more if the tip check asks",
+          "verified"
+        ],
+        [
+          "Skid-steer multiplier",
+          "1.34 ROSbot, 1.5 Panther, calibrate",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-sw-jetson-setup",
+      "title": "Set up the Jetson",
+      "todo": [
+        "Install JetPack 7.2.1 on the NVMe, then ROS 2 Jazzy",
+        "Switch off the onboard Wi-Fi in software",
+        "Sync the clock to the Hive desktop with chrony",
+        "Check LiDAR ping and clock under 20 ms off"
+      ],
+      "pending": [
+        "Jetson label, JetPack 7 needs Orin or Thor"
+      ],
+      "key": [
+        [
+          "JetPack",
+          "7.2.1 (L4T r39.2.1), Ubuntu 24.04",
+          "verified"
+        ],
+        [
+          "ROS and middleware",
+          "Jazzy, rmw_fastrtps_cpp, domain 11",
+          "verified"
+        ],
+        [
+          "Install path",
+          "ISO on USB, install to NVMe",
+          "verified"
+        ],
+        [
+          "Robot address",
+          "10.42.0.11",
+          "inferred"
+        ],
+        [
+          "Wi-Fi settings",
+          "Power save off, BSSID locked, US",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "rover-sw-wifi-driver",
+      "title": "Build the Wi-Fi driver for the Jetson",
+      "todo": [
+        "Build the USB Wi-Fi driver from NVIDIA kernel source",
+        "Install it, reboot, adapter must join by itself",
+        "Write down every build step"
+      ],
+      "pending": [
+        "Jetson running JetPack 7.2.1",
+        "Wi-Fi adapter, once VT says OK"
+      ],
+      "key": [
+        [
+          "Adapter ID",
+          "0e8d:7961",
+          "verified"
+        ],
+        [
+          "Kernel source",
+          "JetPack 7.2.1 (L4T r39.2.1)",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "rover-bench-read-labels",
+      "title": "Read the labels and measure the unit parts",
+      "todo": [
+        "Read labels: Jetson and LiDAR",
+        "Read the series on the 80/20 hardware",
+        "Measure Jetson holes, wheel motor, motor driver",
+        "Take photos with a ruler, enter each result"
+      ],
+      "key": [
+        [
+          "Jetson rule",
+          "Orin or Thor, else Pi 5",
+          "verified"
+        ],
+        [
+          "LiDAR",
+          "L2 expected, if L1 buy an L2",
+          "verified"
+        ],
+        [
+          "Frame series",
+          "1010 assumed",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-bench-motor-encoder",
+      "title": "Bench one motor: encoder and no-load current",
+      "todo": [
+        "Count encoder edges over 10 wheel turns",
+        "Scope output, open-collector needs 4.7 kΩ to 3.3 V",
+        "Log the no-load current at 24.0 V after 30 s"
+      ],
+      "key": [
+        [
+          "Pulses per turn",
+          "17 by the maker, 15 by the store",
+          "verified"
+        ],
+        [
+          "Counts per wheel turn",
+          "5,520 or 6,256",
+          "inferred"
+        ],
+        [
+          "No-load current",
+          "0.7 A or less expected",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "rover-bench-stall",
+      "title": "Bench one motor: stall current",
+      "todo": [
+        "Lock one motor shaft, supply about 2 V, limit 3 A",
+        "Read volts and amps at 4 positions, 2 s at most each",
+        "Divide 25.2 V by the smallest V/I: stall current",
+        "Over 30 A, redo the branch fuses before ordering"
+      ],
+      "key": [
+        [
+          "Quoted stall current",
+          "24.5 A",
+          "verified"
+        ],
+        [
+          "Fuse rule",
+          "12.5 to 30 A, 25 A chosen",
+          "inferred"
+        ],
+        [
+          "Shaft positions",
+          "4, 90° apart",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-bench-coupling",
+      "title": "Test the first jaw coupling",
+      "todo": [
+        "Test one coupling: 0.6 duty for 0.5 s, no slip",
+        "Order the other three only after it passes"
+      ],
+      "pending": [
+        "Holding torque of the hubs from Ruland"
+      ],
+      "key": [
+        [
+          "Needed",
+          "9 N·m steady, 32 N·m in a jerk",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-bench-drive-stands",
+      "title": "Wheels on stands: speed, stop and unplug tests",
+      "todo": [
+        "Put the rover on blocks, wheels hanging free",
+        "Unplug one encoder, all wheels must stop",
+        "Hold BOOTSEL and unplug USB, no wheel may move",
+        "Pass all seven tests three times each"
+      ],
+      "pending": [
+        "Wheel firmware",
+        "Interface board"
+      ],
+      "key": [
+        [
+          "Speed hold",
+          "2 rad/s within 5 %",
+          "inferred"
+        ],
+        [
+          "USB unplug or silence",
+          "Wheels stop within 0.3 s",
+          "inferred"
+        ],
+        [
+          "Block one wheel",
+          "Latched within 0.6 s",
+          "guessed"
+        ],
+        [
+          "Kill controller manager",
+          "Wheels stop within 0.2 s",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-bench-square",
+      "title": "Measured square and ten spins on the floor",
+      "todo": [
+        "Tape a 2 × 2 m square on the floor",
+        "Drive it once, compare the estimate with the tape",
+        "Turn ten times on the spot, compare the angle",
+        "Correct wheel radius and multiplier, repeat"
+      ],
+      "pending": [
+        "Rover driving on the floor",
+        "Working motion estimate"
+      ],
+      "key": [
+        [
+          "Square, error allowed",
+          "0.20 m and 5°",
+          "guessed"
+        ],
+        [
+          "Ten spins, error allowed",
+          "10°",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "rover-bench-stop-tests",
+      "title": "Test the red button",
+      "todo": [
+        "Press the red button 20 times on a limited supply",
+        "Check motor power is dead and the app shows it",
+        "Release, wait 60 s, reset the board, nothing moves",
+        "Press STOP ALL: wheels hold, motor power stays on"
+      ],
+      "pending": [
+        "Wired red button and relay"
+      ],
+      "key": [
+        [
+          "Relay release",
+          "Within 10 ms",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "rover-bench-stop-measure",
+      "title": "Measure what the red button really does",
+      "todo": [
+        "Record the current when the relay closes",
+        "Record top voltage, breaker opened at speed",
+        "Measure stopping distance from top speed"
+      ],
+      "pending": [
+        "Passed tests with the red button"
+      ],
+      "key": [
+        [
+          "Max voltage",
+          "30 V, driver limit",
+          "verified"
+        ],
+        [
+          "Closing current allowed",
+          "1,250 A for half a cycle",
+          "verified"
+        ],
+        [
+          "Stopping distance",
+          "No limit set yet",
+          "measure"
+        ]
+      ]
+    },
+    {
+      "id": "rover-bench-held-threshold",
+      "title": "Set the \"held\" threshold with the real box",
+      "todo": [
+        "Close the jaws ten times on the box, ten on nothing",
+        "Record gap and effort each time",
+        "Set the effort threshold between the two groups",
+        "Check held is right in every trial"
+      ],
+      "pending": [
+        "Finished gripper"
+      ],
+      "key": [
+        [
+          "Held means",
+          "Stalled, −3/+1 mm, effort over limit",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-bench-weigh",
+      "title": "Weigh the parts",
+      "todo": [
+        "Weigh wheel motor, Jetson, LiDAR, arm, base",
+        "Enter each mass in the CAD",
+        "Run the tip check again, write down the ratios"
+      ],
+      "pending": [
+        "Finished arm and base"
+      ],
+      "key": [
+        [
+          "Guessed base",
+          "10.3 kg",
+          "guessed"
+        ],
+        [
+          "Arm",
+          "About 0.9 kg",
+          "verified"
+        ],
+        [
+          "Lightest passing base",
+          "4.7 kg at ratio 1.5, front pick",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-bench-tip",
+      "title": "Tip test with the real rover",
+      "todo": [
+        "Hold the box at front pick, side pick, deck place",
+        "Put a scale under every wheel, none may read zero",
+        "Enter readings in the CAD, ratio must be 1.5 or more"
+      ],
+      "pending": [
+        "Weighed rover"
+      ]
+    },
+    {
+      "id": "rover-bench-rails",
+      "title": "Power-rail check with the first power-up",
+      "todo": [
+        "Power up first from a current-limited supply",
+        "Check each rail voltage with the arm holding a box",
+        "Run Jetson, LiDAR and arm 30 min, no restart",
+        "Measure USB current with every device in"
+      ],
+      "pending": [
+        "Finished power wiring"
+      ],
+      "key": [
+        [
+          "Arm rail while it holds",
+          "11.5 V or more",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-bench-lidar",
+      "title": "LiDAR on the bench",
+      "todo": [
+        "Run the LiDAR ten minutes, log cloud and IMU rates",
+        "Find a 127 mm box on the floor in the cloud",
+        "Measure LiDAR position, enter in robot description",
+        "Work out the lowest visible rays again"
+      ],
+      "pending": [
+        "LiDAR driver for Jazzy"
+      ],
+      "key": [
+        [
+          "Cloud origin",
+          "Bottom center, +X opposite cable",
+          "verified"
+        ],
+        [
+          "Rates",
+          "12.3 clouds, 500 IMU a second",
+          "inferred"
+        ],
+        [
+          "Warm-up",
+          "No cloud before LiDAR warms up",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-bench-camera",
+      "title": "Wrist camera on the bench",
+      "todo": [
+        "Focus the lens on a print at 0.2 m, lock the ring",
+        "Check small print at 0.15 m and 0.3 m",
+        "Calibrate the lens with a checkerboard, save values",
+        "Check that the fingertips are in view"
+      ],
+      "pending": [
+        "Wrist camera and its driver"
+      ],
+      "key": [
+        [
+          "Pictures on the desktop",
+          "10 Hz",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "rover-arm-parts",
+      "title": "List the small parts of the arm",
+      "todo": [
+        "Take the maker's list, one arm, the \"follower\"",
+        "Bearings, rods, screws, filament",
+        "Send it to me so I can order it"
+      ],
+      "key": [
+        [
+          "Filament",
+          "About 700 g for one arm",
+          "verified"
+        ],
+        [
+          "Cost of the whole arm",
+          "300 to 370 dollars",
+          "verified"
+        ],
+        [
+          "Arm",
+          "About 0.9 kg",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "rover-arm-reach",
+      "title": "Reach of the arm from the rover's deck",
+      "todo": [
+        "Put the maker's model on the front edge of the deck",
+        "Jaws level, box from the front",
+        "Check the floor, the mule's deck and the parked pose",
+        "Look for clashes with wheels, LiDAR and deck"
+      ],
+      "pending": [
+        "The rover's new deck in the CAD"
+      ],
+      "key": [
+        [
+          "Links",
+          "113 mm and 139 mm",
+          "verified"
+        ],
+        [
+          "Arm base above floor",
+          "126 mm",
+          "decided"
+        ],
+        [
+          "Box from the arm base",
+          "360 to 420 mm, center to axis",
+          "inferred"
+        ],
+        [
+          "Mule's deck",
+          "217.9 mm",
+          "verified"
+        ],
+        [
+          "Box center",
+          "63.5 mm up on the floor",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "rover-arm-mount",
+      "title": "Mount of the arm and its rest",
+      "todo": [
+        "Draw the plate that holds the arm on the deck",
+        "Draw a rest: without power the arm falls",
+        "Send me the holes for the deck"
+      ],
+      "key": [
+        [
+          "Place",
+          "middle of the front edge",
+          "decided"
+        ],
+        [
+          "Bolts",
+          "M4 into the deck",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "rover-arm-print-plan",
+      "title": "Print plan of the arm",
+      "todo": [
+        "List every printed part with filament and time",
+        "Say which printer does what",
+        "PETG-CF or PET-CF for the links"
+      ],
+      "key": [
+        [
+          "Printers",
+          "Bambu Lab A1 and X1 Carbon",
+          "verified"
+        ],
+        [
+          "Filament",
+          "About 700 g",
+          "verified"
+        ],
+        [
+          "Hardened nozzle",
+          "needed for carbon fiber",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "rover-arm-fingers",
+      "title": "Wide fingers for the box",
+      "todo": [
+        "Draw longer fingers, 28 mm further out each",
+        "Flat, with rubber or grip tape inside",
+        "Tips a bit open, so the box slides in",
+        "Print them and try them on a box"
+      ],
+      "pending": [
+        "The gripper of the maker in Fusion"
+      ],
+      "key": [
+        [
+          "Box",
+          "127 mm wide",
+          "verified"
+        ],
+        [
+          "Opening with our fingers",
+          "about 141 mm",
+          "inferred"
+        ],
+        [
+          "Closed",
+          "about 56 mm",
+          "inferred"
+        ],
+        [
+          "Gripper alone",
+          "opens to about 85 mm",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "rover-arm-camera",
+      "title": "Mount for the wrist camera on the gripper",
+      "todo": [
+        "Draw a bracket for the camera on the gripper",
+        "Fingertips and box stay in the picture",
+        "Leave a loop in the cable at every joint"
+      ],
+      "pending": [
+        "The camera from Anna"
+      ],
+      "key": [
+        [
+          "Board",
+          "38 × 38 mm, 4 corner holes",
+          "guessed"
+        ],
+        [
+          "View",
+          "fingertips and box in the picture",
+          "decided"
+        ]
+      ]
+    },
+    {
+      "id": "rover-arm-wiring",
+      "title": "Wire the arm",
+      "todo": [
+        "12 V converter behind the relay",
+        "USB adapter to the Jetson, motors in a chain",
+        "Extra long cables at the long joints"
+      ],
+      "pending": [
+        "Motors, adapter and converter"
+      ],
+      "key": [
+        [
+          "Motors",
+          "6 × Feetech, 12 V",
+          "verified"
+        ],
+        [
+          "Current",
+          "3.3 A at most seen by the maker",
+          "verified"
+        ],
+        [
+          "Converter",
+          "12 V, 5 A or more",
+          "inferred"
+        ],
+        [
+          "Fuse",
+          "7.5 A on fuse block 2",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "rover-arm-setup",
+      "title": "Ids, zero points and limits of the arm's motors",
+      "todo": [
+        "Give every motor its number, one at a time",
+        "Set the zero point of each joint",
+        "Set a force limit, so the box isn't crushed",
+        "Try the maker's settings against sagging"
+      ],
+      "pending": [
+        "The built arm"
+      ],
+      "key": [
+        [
+          "Sag, stock settings",
+          "about 50 mm stretched out",
+          "verified"
+        ],
+        [
+          "Sag, tuned",
+          "about 5 mm",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "rover-arm-build",
+      "title": "Print and build the arm",
+      "todo": [
+        "Print all parts, press in the bearings",
+        "Give the motors their numbers before you build",
+        "Build it with the maker's assembly guide",
+        "Fit the wide fingers and the camera"
+      ],
+      "pending": [
+        "Motors and small parts",
+        "Print plan"
+      ]
+    },
+    {
+      "id": "rover-arm-table-test",
+      "title": "Arm on a table: 50 lifts of the real box",
+      "todo": [
+        "Clamp the arm to a table",
+        "Lift the box, carry it, put it down, 50 times",
+        "Watch: does it slip, sag or get hot",
+        "Cut the power once: the arm sinks onto its rest"
+      ],
+      "pending": [
+        "The built arm",
+        "A real box"
+      ],
+      "key": [
+        [
+          "Box",
+          "0.24 kg",
+          "inferred"
+        ],
+        [
+          "Maker's rating",
+          "300 g",
+          "verified"
+        ],
+        [
+          "Lifts",
+          "50 without a drop",
+          "guessed"
+        ]
+      ]
+    }
+  ]
 }

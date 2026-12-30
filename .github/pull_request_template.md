@@ -1,15 +1,15 @@
-Closes #
-
-**What this adds**
+**Task** (for example s1)
 
 
-**How I tested it** (the command and its last line, or a picture of the drawing)
+**What it adds**
 
 
-**What's not tested or still open**
+**How I tested it** (the command and its last line)
+
+
+**What's still open**
 
 
 - [ ] I only touched the folder of my task
-- [ ] The README of the folder is up to date
-- [ ] Parts made by others are named with link, version and license
+- [ ] Code made by others is named here with link, version and license
 - [ ] No keys, passwords, last names or email addresses

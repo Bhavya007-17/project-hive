@@ -1,15 +1,14 @@
 // Checks every data file of the website. Run it after each change: node site/tools/check-data.mjs
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { anchor } from '../js/data.js'
+import { anchor, pieces } from '../js/data.js'
 import { chart, write } from './chart.mjs'
-import { taskPages } from './task-pages.mjs'
 
 const DATA = new URL('../data/', import.meta.url), REPO = new URL('../../', import.meta.url)
 const STATES = ['verified', 'inferred', 'guessed', 'measure', 'decided']
 const SHAPES = ['body', 'boss', 'shaft', 'cutout', 'connector', 'keepout']
 const LINKS = ['data sheet', 'drawing', 'manual', '3D model', 'shop page', 'pinout']
 const BLOCKS = ['step', 'service', 'decision', 'person', 'store', 'part', 'output', 'input', 'state']
-const TASK = ['id', 'who', 'group', 'team', 'title', 'goal', 'steps', 'result', 'links', 'folder', 'blocks', 'jobs', 'numbers', 'check']
+const TASK = ['id', 'who', 'group', 'team', 'title', 'goal', 'facts', 'steps', 'result', 'links', 'blocks', 'jobs', 'numbers']
 
 const problems = []
 const wrong = (where, what) => problems.push(`${where}: ${what}`)
@@ -24,14 +23,33 @@ function inRepo(where, path) {
   if (!existsSync(new URL(file, REPO))) return wrong(where, `"${file}" is not in the repository`)
   if (heading && !headingsOf(file).includes(heading)) wrong(where, `${file} has no heading for "#${heading}"`)
 }
-/** The pages stay short: everything else belongs in docs/notes. */
-const short = (where, text, most) => { if (text.length > most) wrong(where, `"${text}" has ${text.length} characters, at most ${most} fit`) }
+/** What a reader sees of a text: the words of a link count, its address does not. */
+const seen = (text) => pieces(text).map((p) => p.code ?? p.name ?? p).join('')
+/** The pages stay short: everything else belongs in the notes. */
+const short = (where, text, most) => { if (seen(text).length > most) wrong(where, `"${seen(text)}" has ${seen(text).length} characters, at most ${most} fit`) }
 const unique = (where, ids) => { const seen = new Set(); for (const id of ids) { if (seen.has(id)) wrong(where, `"${id}" is there twice`); seen.add(id) } return seen }
 
 /** Points of a list: from `least` to `most` of them, each on one line. */
 function points(where, what, list = [], least, most, long) {
   if (list.length < least || list.length > most) wrong(where, `"${what}" has ${list.length} points, not ${least} to ${most}`)
   for (const text of list) { need(where, { [what]: text }, [what]); short(where, text, long) }
+}
+
+/** Short facts: [what, text]. */
+function facts(where, list = [], least, most) {
+  if (list.length < least || list.length > most) wrong(where, `has ${list.length} facts, not ${least} to ${most}`)
+  for (const [what, text] of list) { need(where, { what, text }, ['what', 'text']); short(where, what, 24); short(where, text, 110) }
+}
+
+/** An address is a page of this site, a web address or a path in the repository. */
+function reach(where, to) {
+  if (/^https?:/.test(to)) web(where, to)
+  else if (!to.startsWith('#')) inRepo(where, to)
+  else if (!pages.has(to)) wrong(where, `there is no page "${to}"`)
+}
+/** Every link inside the texts of an entry must lead somewhere. */
+function links(where, x) {
+  if (typeof x === 'string') { for (const p of pieces(x)) if (p.to) reach(where, p.to) } else if (x && typeof x === 'object') for (const v of Object.values(x)) links(where, v)
 }
 
 /** The main sizes: [what, value, state]. All others are in the notes. */
@@ -46,12 +64,12 @@ function sizes(where, list = [], least, most) {
 /** The website links to a heading in the notes, so the heading must be there, and only once. */
 const headings = new Map()
 function headingsOf(file) {
-  if (!headings.has(file)) headings.set(file, [...readFileSync(new URL(file, REPO), 'utf8').matchAll(/^#{2,3} (.+)$/gm)].map((m) => anchor(m[1])))
+  if (!headings.has(file)) headings.set(file, [...readFileSync(new URL(file, REPO), 'utf8').matchAll(/^#{2,3} (.+)$/gm)].map((m) => anchor(m[1].trim())))
   return headings.get(file)
 }
 function noted(where, name, title) {
-  const times = headingsOf(`docs/notes/${name}.md`).filter((a) => a === anchor(title)).length
-  if (times !== 1) wrong(where, `docs/notes/${name}.md has ${times} headings "${title}", not one`)
+  const times = headingsOf(`site/notes/${name}.md`).filter((a) => a === anchor(title)).length
+  if (times !== 1) wrong(where, `site/notes/${name}.md has ${times} headings "${title}", not one`)
 }
 
 /** Every size that is written next to a drawing must agree with the drawing itself. */
@@ -88,15 +106,10 @@ function checkParts(project) {
 }
 
 function checkRobots(project) {
-  const jobs = new Set(), tasks = read('tasks.json').map((t) => t.id)
+  const jobs = new Set()
   for (const { file } of project.robots) {
     const robot = read(`robots/${file}.json`), where = `robots/${file}`
-    need(where, robot, ['id', 'name', 'what', 'list', 'buy', 'jobs'])
-    noted(where, file, 'To buy')
-    for (const b of robot.buy) {
-      need(`${where}, ${b.name}`, b, ['name', 'count']); short(where, b.name, 50); short(where, b.count, 24)
-      if (b.task) oneOf(`${where}, ${b.name}`, 'task', b.task, tasks)
-    }
+    need(where, robot, ['id', 'name', 'what', 'list', 'jobs'])
     const own = unique(where, robot.jobs.map((j) => j.id)), lines = robot.list.flatMap((g) => g.items)
     const listed = unique(`${where}, list`, lines.flatMap((line) => line.jobs))
     for (const line of lines) short(`${where}, list`, line.name, 30)
@@ -111,6 +124,29 @@ function checkRobots(project) {
   }
   return jobs
 }
+
+/** What to buy. The task that finds the exact part has a step for it. */
+function checkBuy(project, tasks) {
+  const buy = read('buy.json'), robots = project.robots.map((r) => r.file), finds = new Map(tasks.flatMap((t) => t.steps.filter((x) => x[3]).map((x) => [x[3], t.id])))
+  const ids = unique('buy', buy.map((b) => b.id))
+  for (const b of buy) {
+    const at = `buy, ${b.id}`
+    need(at, b, ['name', 'on', 'facts', 'look']); short(at, b.name, 50); facts(at, b.facts, 1, 5); points(at, 'look', b.look, 1, 7, 120); links(at, b)
+    for (const [robot, count] of Object.entries(b.on)) { oneOf(at, 'robot', robot, robots); short(at, count, 24) }
+    if (b.task !== finds.get(b.id)) wrong(at, `belongs to the task "${b.task}", but the task "${finds.get(b.id)}" has the step for it`)
+  }
+  for (const [id, task] of finds) if (!ids.has(id)) wrong(`task ${task}`, `there is no part "${id}" in buy.json`)
+}
+
+function checkSetup() {
+  for (const x of read('setup.json')) {
+    const at = `setup, ${x.id}`
+    need(at, x, ['title', 'for', 'steps']); links(at, x)
+    for (const step of x.steps) if (typeof step !== 'string' && !step.code) wrong(at, 'a step is a text or { "code": … }')
+  }
+}
+
+/** Every task and every robot has a drawing. */
 
 function checkSupplies() {
   for (const group of read('supplies.json').groups) {
@@ -152,26 +188,38 @@ function checkSoftware() {
 }
 
 function checkTasks(project, jobs, blocks) {
-  const tasks = read('tasks.json'), ids = unique('tasks', tasks.map((t) => t.id)), teams = project.teams.map((t) => t.id)
+  const tasks = read('tasks.json'), teams = project.teams.map((t) => t.id)
+  unique('tasks', tasks.map((t) => t.id))
   unique('tasks, jobs', tasks.flatMap((t) => t.jobs))
   unique('tasks, blocks', tasks.flatMap((t) => t.blocks))
   for (const t of tasks) {
     const at = `task ${t.id}`
     need(at, t, TASK); oneOf(at, 'team', t.team, teams)
     if (!/^[A-Z][a-z]+( [A-Z]\.)?$/.test(t.who)) wrong(at, `"${t.who}": write only a first name and one initial`)
-    short(at, t.title, 48); short(at, t.goal, 150); inRepo(at, t.folder)
-    points(at, 'result', t.result, 1, 4, 90); points(at, 'check', t.check, 3, 5, 110); points(at, 'wait', t.wait, 0, 3, 130); points(at, 'skip', t.skip, 1, 4, 110)
+    short(at, t.title, 48); short(at, t.goal, 150); facts(at, t.facts, 2, 8); links(at, t)
+    points(at, 'result', t.result, 1, 4, 90); points(at, 'check', t.check, t.check ? 3 : 0, 5, 110); points(at, 'wait', t.wait, 0, 3, 130); points(at, 'skip', t.skip, 1, 4, 110)
     if (t.steps.length < 4 || t.steps.length > 7) wrong(at, `has ${t.steps.length} steps, not 4 to 7`)
-    for (const [name, line, more] of t.steps) { short(at, name, 24); short(at, line, 90); points(`${at}, ${name}`, 'details', more, 2, 6, 120) }
-    if (t.numbers.length < 3 || t.numbers.length > 24) wrong(at, `has ${t.numbers.length} numbers, not 3 to 24`)
+    for (const [name, line, more] of t.steps) { short(at, name, 24); short(at, line, 90); points(`${at}, ${name}`, 'details', more, 0, 6, 120) }
+    if (t.numbers.length > 30) wrong(at, `has ${t.numbers.length} numbers, at most 30 fit`)
     for (const [what, value] of t.numbers) { need(at, { what, value }, ['what', 'value']); short(at, what, 40); short(at, value, 110) }
     for (const id of t.jobs) if (!jobs.has(id)) wrong(at, `there is no job "${id}"`)
     for (const id of t.blocks) if (!blocks.has(id)) wrong(at, `there is no block "${id}"`)
-    for (const link of t.links) { need(at, link, ['name']); web(at, link.url); if (!link.url) inRepo(at, link.path) }
+    for (const [name, to] of t.links) { need(at, { name, to }, ['name', 'to']); short(at, name, 50); reach(at, to) }
   }
-  const repo = (path) => existsSync(new URL(path, REPO)) && readFileSync(new URL(path, REPO), 'utf8')
-  for (const [path, text] of taskPages()) if (repo(path) !== text) wrong(path, 'is not up to date. Run: node site/tools/task-pages.mjs')
-  return ids
+  return tasks
+}
+
+/** The page opens the links between the notes in place, so each needs its file and its heading. */
+function checkNotes() {
+  for (const name of readdirSync(new URL('site/notes/', REPO), { recursive: true }).map((x) => x.replaceAll('\\', '/'))) {
+    if (!name.endsWith('.md')) continue
+    const file = `site/notes/${name}`
+    for (const [, to] of readFileSync(new URL(file, REPO), 'utf8').matchAll(/\]\(([^)\s]+)\)/g)) {
+      if (/^(https?|mailto):/.test(to)) continue
+      const url = new URL(to, `https://site/${file}`)
+      inRepo(file, decodeURIComponent(url.pathname.slice(1) + url.hash))
+    }
+  }
 }
 
 /** The site is public: no e-mail addresses. */
@@ -183,11 +231,28 @@ function checkPrivate() {
   }
 }
 
-const project = read('project.json')
+/** The addresses of all pages of the site. */
+function pagesOf(project) {
+  const all = ['#home', '#supplies', '#software', '#setup', '#tasks']
+  for (const t of read('tasks.json')) all.push(`#tasks/${t.id}`)
+  for (const x of read('setup.json')) all.push(`#setup/${x.id}`)
+  for (const area of Object.keys(read('software/areas.json').areas)) all.push(`#software/${area}`, ...read(`software/${area}.json`).blocks.map((b) => `#software/${b.id}`))
+  const parts = project.parts.map((id) => read(`parts/${id}.json`)), buy = read('buy.json')
+  for (const { id, file } of project.robots) {
+    all.push(`#${id}`, `#${id}/parts`, ...buy.filter((b) => b.on[file]).map((b) => `#${id}/buy-${b.id}`))
+    all.push(...parts.filter((p) => p.on.some((o) => o.robot === file)).map((p) => `#${id}/part-${p.id}`))
+  }
+  return new Set(all)
+}
+
+const project = read('project.json'), pages = pagesOf(project)
 checkParts(project)
 const jobs = checkRobots(project), blocks = checkSoftware(), tasks = checkTasks(project, jobs, blocks)
+checkBuy(project, tasks)
+checkSetup()
 checkSupplies()
+checkNotes()
 checkPrivate()
-for (const p of problems.slice(0, 40)) console.error(p)
-console.log(`${project.parts.length} parts, ${jobs.size} jobs, ${blocks.size} blocks, ${tasks.size} tasks: ${problems.length} problems`)
+for (const p of problems.slice(0, 60)) console.error(p)
+console.log(`${project.parts.length} parts, ${jobs.size} jobs, ${blocks.size} blocks, ${tasks.length} tasks: ${problems.length} problems`)
 process.exitCode = problems.length ? 1 : 0

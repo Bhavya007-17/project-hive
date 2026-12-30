@@ -38,7 +38,7 @@ test("a move test needs a second name, a person's Done and a held button", async
   const move = await screen.findByRole("button", { name: "Hold to move" });
   app.user.hold(move);
   await waitFor(() => expect(sent("/api/gw/rover-01/manual")[0]).toMatchObject({ pressed: true, by: "Sam" }));
-  await waitFor(() => expect(mainText()).toContain("2 of 4 tests have a result."), { timeout: 3000 });
+  await waitFor(() => expect(mainText()).toContain("2 of 4 tests have a result."));
   await waitFor(() => expect(sent("/api/gw/rover-01/manual").at(-1).pressed).toBe(false));
   expect(sent("/tests/base_motion")).toMatchObject([
     { command: "start", by: "Sam", watcher: "Kim" },

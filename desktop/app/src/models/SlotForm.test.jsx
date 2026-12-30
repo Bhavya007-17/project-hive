@@ -132,7 +132,7 @@ it("starts a new choice at the campus service, and fills in a candidate with one
 
 it("leaves the address open for a candidate that has none", () => {
   open({ job: "done_judge", slot: undefined });
-  fireEvent.click(screen.getByRole("button", { name: "GPT-6 Sol" }));
+  fireEvent.click(screen.getByRole("button", { name: "gpt-6-sol-2" }));
   expect(field("Address of the service").value).toBe("");
   expect(field("Where it runs").value).toBe("cloud");
 });

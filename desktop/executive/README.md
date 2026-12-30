@@ -1,20 +1,24 @@
-# Executive
+# Executive and Models
 
-The one place that plans and assigns fleet work. It turns a goal into a plan, checks the plan against what the robots can do right now, hands out the tasks one after the other, and recovers when one fails. It also holds the Models service: which AI model does which job.
+Turns your goal into tasks for robots, and picks which AI model does which job.
 
-It runs on the team's Linux desktop, on 127.0.0.1:8788. Its messages and web addresses are fixed in [`../../contracts/executive/`](../../contracts/executive/), with good and bad examples.
+- Who: Bhavya D., [Models page](https://bhavya007-17.github.io/project-hive/#tasks/s10)
+- Flowchart: [Executive](https://bhavya007-17.github.io/project-hive/#software/executive), [Models](https://bhavya007-17.github.io/project-hive/#software/models)
+- Test: `uv run pytest desktop/executive`, takes a minute and a half
+- Address: `127.0.0.1:8788`
+- Formats: [contracts/executive](../../contracts/executive)
+- Built and tested without robots so far
 
-**Status.** Built and tested without robots, on 26 December 2026. It has never talked to a real robot. It grew out of the team's earlier version and is made public only after everyone who wrote part of that version has agreed to the Apache-2.0 license.
+Rules:
 
-## How it is built
+- One queue, one engine. It writes the mission log first, then acts
+- Code that decides gets everything as arguments, also the time. So no test has to wait
+- Other programs sit behind the interfaces in `hive_exec/ports.py`. Their fakes are in `hive_exec/testing/`
+- No number without a name: robot limits are margins, the rest is in `hive_exec/rules.py`
+- Something is missing? The mission stops and says why
 
-- Every input is one event in one queue. One engine handles one event at a time, writes the mission log first and acts second. The state of the mission is a fold over the log.
-- Code that decides is pure: data in, data out. The clock and the ids come in as arguments, so tests never sleep.
-- Agents, robot cards, the gateways, shared perception and the models each sit behind one small interface in `hive_exec/ports.py`. Each has one real class and one fake in `hive_exec/testing/`.
-- Messages are plain dicts, checked with `hive_common.pages.check`. No number is written into the code without a name and a source: the limits of the robots are margins (`hive.margins/v1`), the rest is in `hive_exec/rules.py`.
-- No fallbacks. When something is missing, the mission suspends and says why.
-
-## Where things are
+<details>
+<summary>Which file does what</summary>
 
 All in `hive_exec/`.
 
@@ -31,7 +35,10 @@ All in `hive_exec/`.
 | `slots`, `http/`, `view`, `links/` | the Models page, the web addresses, and the links to all other programs |
 | `testing/` | fakes, and a player for the mission script in `contracts/mission/`: tests only |
 
-## Settings
+</details>
+
+<details>
+<summary>Settings</summary>
 
 | Variable | Meaning | Default |
 |---|---|---|
@@ -46,7 +53,10 @@ The HokieAI address stands in `~/.config/hive/hokieai.json` as `{"endpoint": "ht
 
 The service refuses to start (exit code 78) without the contracts folder, a valid margins file with every margin of `hive_exec/margins.py`, a missions folder it can write, and the ROS 2 libraries `rclpy`, `hive_interfaces` and `rosbag2_interfaces`, which it loads to see that they work. It also refuses when another Executive already works in the same missions folder. When its port is taken, it ends with exit code 1, and systemd tries again.
 
-## Start it on the Hive desktop
+</details>
+
+<details>
+<summary>Start it on the Hive computer</summary>
 
 The repository lies in `~/hive` on Ubuntu 24.04 with ROS 2 Jazzy.
 
@@ -61,13 +71,4 @@ Tried on 26 December 2026 with ROS 2 Jazzy in Ubuntu 24.04 (WSL) and other folde
 
 Do this first on the desktop: start `ros2 run demo_nodes_cpp talker` and `ros2 run demo_nodes_cpp listener` with the three ROS 2 values of the unit, and see that they find each other. In WSL with mirrored networking they do not find each other with `LOCALHOST`.
 
-## Test
-
-```
-uv sync --all-packages
-uv run pytest desktop/executive
-```
-
-It takes about a minute and a half. `tests/test_player_mission.py` plays the whole mission of `contracts/mission/`, and `tests/test_player_cases.py` 13 cases in which something goes wrong. Both compare every message that the Executive sends with the script.
-
-A test that needs a network, a key or ROS 2 is marked and skipped by default.
+</details>

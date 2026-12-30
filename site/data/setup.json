@@ -1,0 +1,115 @@
+[
+ {
+  "id": "fusion",
+  "title": "Fusion",
+  "for": "Everyone who draws",
+  "steps": [
+   "Get [Fusion for students](https://www.autodesk.com/education/edu-software/fusion), it's free with your vt.edu address",
+   "Open the project HIVE. The invite is in your e-mail. No invite? Tell me on Discord",
+   "Make your own design file in it, named after your task, for example `M5 Gimbal`",
+   "Set the units to millimeters"
+  ],
+  "check": "Your file is in HIVE and someone else can open it."
+ },
+ {
+  "id": "kicad",
+  "title": "KiCad",
+  "for": "Wiring plans",
+  "steps": [
+   "Install [KiCad 10](https://www.kicad.org/download/). Older versions can't open our files",
+   "New to it? Do the first part of [Getting Started](https://docs.kicad.org/10.0/en/getting_started_in_kicad/getting_started_in_kicad.html), the schematic. You don't need the circuit board part"
+  ],
+  "check": "`Help`, `About` shows version 10."
+ },
+ {
+  "id": "git",
+  "title": "Code on GitHub",
+  "for": "Software, and the drone settings",
+  "steps": [
+   "Install [Git](https://git-scm.com/downloads) and an editor, for example [VS Code](https://code.visualstudio.com/)",
+   "Send me your GitHub name on Discord. I'll invite you",
+   "Get the code and make your own branch. The name of your branch is on your task page",
+   {
+    "code": "git clone https://github.com/Bhavya007-17/project-hive.git\ncd project-hive\ngit switch -c YOUR-BRANCH"
+   },
+   "Save your work with `git add`, `git commit` and `git push`, a few times a week",
+   "Done? Open a [pull request](https://github.com/Bhavya007-17/project-hive/pulls) and tell me on Discord",
+   "Never used Git? The first two lessons of [Learn Git Branching](https://learngitbranching.js.org/) are enough"
+  ],
+  "check": "`git status` names your branch."
+ },
+ {
+  "id": "python",
+  "title": "Python and Node",
+  "for": "All software tasks, and the drone settings",
+  "steps": [
+   "Get the code first: [Code on GitHub](#setup/git)",
+   "Install [uv](https://docs.astral.sh/uv/getting-started/installation/). It brings the right Python with it",
+   "Install [Node.js 24](https://nodejs.org/en/download)",
+   "In the folder `project-hive`, run",
+   {
+    "code": "uv sync --all-packages\nnpm ci --prefix tools"
+   }
+  ],
+  "check": "`uv run pytest` ends with \"passed\", and `node tools/check-contracts.mjs` ends with \"0 errors\"."
+ },
+ {
+  "id": "ros",
+  "title": "Ubuntu, ROS 2 and Gazebo",
+  "for": "Bridges, drone settings, simulations",
+  "steps": [
+   "Plan 10 GB of disk space and half an hour",
+   "Windows: open PowerShell as administrator and run the line below. Restart when it asks, then open \"Ubuntu 24.04\" from the start menu",
+   {
+    "code": "wsl --install -d Ubuntu-24.04"
+   },
+   "Mac: make a virtual machine with Ubuntu 24.04 in [UTM](https://mac.getutm.app/), with 4 cores, 8 GB of memory and 40 GB of disk",
+   "In Ubuntu, get the code into your home folder, not under `/mnt/c`. Builds are much slower there",
+   {
+    "code": "git clone https://github.com/Bhavya007-17/project-hive.git\ncd project-hive\ntools/setup-ros.sh"
+   },
+   "Open a new terminal and test it",
+   {
+    "code": "cd ~/project-hive\ntools/test-ros.sh hive_interfaces"
+   }
+  ],
+  "check": "The test ends with \"0 errors, 0 failures\"."
+ },
+ {
+  "id": "px4",
+  "title": "PX4 with a simulated drone",
+  "for": "Drone settings, bridge to the drone, simulations",
+  "steps": [
+   "Do [Ubuntu, ROS 2 and Gazebo](#setup/ros) first. Plan 10 GB more and one hour",
+   "In Ubuntu, in your home folder",
+   {
+    "code": "cd ~\ngit clone --branch v1.18.0 --recursive https://github.com/PX4/PX4-Autopilot.git\nbash PX4-Autopilot/Tools/setup/ubuntu.sh --no-nuttx"
+   },
+   "Restart Ubuntu. On Windows, run `wsl --shutdown` in PowerShell and open Ubuntu again",
+   "Start the example drone. The first start builds everything, that takes a while",
+   {
+    "code": "cd ~/PX4-Autopilot\nmake px4_sitl gz_x500_vision"
+   },
+   "Wait half a minute, then type these lines behind `pxh>`, one at a time",
+   {
+    "code": "param set NAV_DLL_ACT 0\ncommander takeoff\ncommander land\nshutdown"
+   },
+   "\"unknown target\"? Run `make distclean` and try again. No window needed? Put `HEADLESS=1` in front of `make`",
+   "PX4 only takes off while a ground station is connected. The first line above switches that rule off, just for this test"
+  ],
+  "check": "The drone rises to about 2.5 m and lands again."
+ },
+ {
+  "id": "help",
+  "title": "When something fails",
+  "for": "Everyone",
+  "steps": [
+   "Two ROS 2 programs in Ubuntu on Windows don't find each other? Look for `networkingMode=mirrored` in the file `.wslconfig` in your Windows user folder. If it's there, run this in every terminal first",
+   {
+    "code": "export ROS_AUTOMATIC_DISCOVERY_RANGE=SYSTEM_DEFAULT FASTDDS_BUILTIN_TRANSPORTS=SHM"
+   },
+   "Anything else: ask on Discord, with the command, the last 20 lines of its output and your system. Someone else will have the same problem"
+  ],
+  "check": ""
+ }
+]

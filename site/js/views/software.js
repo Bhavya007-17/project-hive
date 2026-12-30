@@ -1,6 +1,7 @@
 // The software in three steps: all areas on one screen, then the flowchart of one area, then one block.
-import { h, s, rich, out, mark, legend, day, listed } from '../dom.js'
-import { load, count, inRepo, notes } from '../data.js'
+import { h, s, rich, link, mark, legend, day, listed } from '../dom.js'
+import { load, count, namesOf } from '../data.js'
+import { note } from '../notes.js'
 import { route } from '../route.js'
 
 /** Which areas somebody builds at this moment. Before the start date the other tasks only wait for it. */
@@ -13,6 +14,9 @@ export function nowText(hive, today = new Date()) {
 /** One small square for each block, so that a whole area is seen at a glance. */
 const squares = (blocks) => h('span', { class: 'squares', 'aria-hidden': 'true' }, blocks.map((b) => h('i', { class: b.state, title: b.title })))
 
+/** Who works on it. A name never breaks inside. */
+const people = (blocks) => { const names = namesOf(blocks); return names.length > 0 && h('strong', null, names.map((name) => name.replaceAll(' ', '\u00a0')).join(', ')) }
+
 const states = (blocks) => count(blocks.map((b) => b.state))
 const BODIES = ['drone', 'rover', 'mule', 'twin']                    // the bottom row of the overview
 const FLOW = ['main', 'yes', 'no', 'loop', 'stop']                   // arrows of the flow; the others only carry data
@@ -20,7 +24,7 @@ const FLOW = ['main', 'yes', 'no', 'loop', 'stop']                   // arrows o
 /** All areas with the arrows between them. The arrows follow the boxes when the window changes. */
 function whole(hive, own) {
   const cells = new Map([['you', h('p', { class: 'you' }, 'You type one goal')], ...hive.chart.areas.map((a) => [a.id,
-    h('a', { class: 'area', style: BODIES.includes(a.id) ? null : `grid-area:${a.id}`, href: `#software/${a.id}` }, h('h2', null, a.title), h('p', null, a.what), own.get(a.id).some((b) => b.now) && h('strong', null, 'Working on it now'), squares(own.get(a.id)))])])
+    h('a', { class: 'area', style: BODIES.includes(a.id) ? null : `grid-area:${a.id}`, href: `#software/${a.id}` }, h('h2', null, a.title), h('p', null, a.what), own.get(a.id).some((b) => b.now) && h('strong', null, 'Working on it now'), squares(own.get(a.id)), people(own.get(a.id)))])])
   const lines = s('svg', { class: 'roads', 'aria-hidden': 'true' })
   const grid = h('div', { class: 'system' }, lines, [...cells].filter(([id]) => !BODIES.includes(id)).map(([, cell]) => cell), h('div', { class: 'bodies' }, BODIES.map((id) => cells.get(id))))
   const draw = () => {
@@ -52,15 +56,15 @@ function allCode(hive) {
       const github = t.repo.match(/^https:\/\/github\.com\/([^/]+\/[^/]+)/)
       return github ? [github[1], github[0]] : [t.repo.replace(/^https?:\/\/(www\.)?/, ''), t.repo]
     }))
-    list.replaceChildren(...[...repos].sort(([a], [b]) => a.localeCompare(b)).map(([name, url]) => h('li', null, out(url, name))))
+    list.replaceChildren(...[...repos].sort(([a], [b]) => a.localeCompare(b)).map(([name, url]) => h('li', null, link(url, name))))
   }
   return h('details', { class: 'more', ontoggle: fill }, h('summary', null, 'All open-source code we use'), list)
 }
 
 /** What is left to do for one block, what is pending, the code it uses and its neighbors. */
 function blockCard(hive, area, b, data) {
-  if (!b) return [h('p', null, "Click a box to see what's left to do."), h('p', null, out(inRepo(hive, area.folder), 'Folder on GitHub'))]
-  const code = data.tools ?? [], row = (t) => h('li', null, out(t.repo, t.name)), short = code.length > 5 ? 4 : 5
+  if (!b) return [h('p', null, "Click a box to see what's left to do."), h('p', null, link(area.folder, 'Folder on GitHub'))]
+  const code = data.tools ?? [], row = (t) => h('li', null, link(t.repo, t.name)), short = code.length > 5 ? 4 : 5
   const near = (title, ids) => ids.length > 0 && h('details', null, h('summary', null, title), h('ul', null, [...new Set(ids)].map((id) => h('li', null, h('a', { href: `#software/${id}` }, hive.blocks.get(id).title)))))
   return [
     h('h2', null, b.title),
@@ -71,7 +75,7 @@ function blockCard(hive, area, b, data) {
       code.length > short && h('details', null, h('summary', null, `${code.length - short} more`), h('ul', null, code.slice(short).map(row)))),
     near('Gets from', hive.chart.links.filter((l) => l[1] === b.id).map((l) => l[0])),
     near('Gives to', hive.chart.links.filter((l) => l[0] === b.id).map((l) => l[1])),
-    h('p', { class: 'after' }, out(notes(hive, `software/${area.id}`, b.title), 'How it works, all the details'))
+    h('p', { class: 'after' }, note(`software/${area.id}`, b.title, 'How it works, all the details'))
   ].flat(3).filter(Boolean)
 }
 
@@ -80,7 +84,7 @@ async function oneArea(hive, area) {
   const data = await load(`software/${area.id}.json`), all = hive.chart.areas, next = all[(all.indexOf(area) + 1) % all.length]
   const flows = new Set(data.arrows.filter((a) => FLOW.includes(a.kind)).map((a) => `${a.from} ${a.to}`)), boxes = new Map()
   const stage = ([title, names]) => h('section', null, h('h2', null, title), h('ul', null, names.map((name, i) => {
-    const b = hive.blocks.get(`${area.id}.${name}`), a = h('a', { class: `box ${b.state} ${b.kind}`, href: `#software/${b.id}` }, b.title)
+    const b = hive.blocks.get(`${area.id}.${name}`), a = h('a', { class: `box ${b.state} ${b.kind}`, href: `#software/${b.id}` }, b.title, people([b]))
     boxes.set(b.id, a)
     return h('li', { class: flows.has(`${b.id} ${area.id}.${names[i + 1]}`) && 'next' }, a)
   })))

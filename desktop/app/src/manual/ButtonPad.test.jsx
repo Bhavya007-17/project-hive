@@ -54,7 +54,7 @@ describe("the buttons", () => {
     expect(screen.getAllByRole("button")).toHaveLength(controls.length);
     for (const control of controls) expect(button(control.label).disabled).toBe(false);
     expect(within(screen.getByRole("group", { name: "Drive" })).getAllByRole("button")).toHaveLength(4);
-    expect(within(screen.getByRole("group", { name: "Arm" })).getAllByRole("button")).toHaveLength(8);
+    expect(within(screen.getByRole("group", { name: "Arm" })).getAllByRole("button")).toHaveLength(10);
     expect(screen.queryByRole("group", { name: "Height" })).toBeNull();
   });
 

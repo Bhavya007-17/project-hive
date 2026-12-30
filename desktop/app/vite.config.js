@@ -24,6 +24,6 @@ export default defineConfig({
     environment: "node",
     include: ["src/**/*.test.{js,jsx}", "dev/**/*.test.mjs"],
     setupFiles: ["src/testSetup.js"],
-    testTimeout: 10000,
+    testTimeout: 40000, // more than one full wait of src/testSetup.js, so that a failed wait says what was missing
   },
 });

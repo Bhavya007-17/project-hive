@@ -84,7 +84,7 @@
  },
  "tried": [
   {
-   "approach": "Grip from above",
+   "approach": "Grip from the front",
    "reason": "GRASP_FAILED",
    "observation_ids": [
     "o8848"

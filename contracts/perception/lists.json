@@ -163,13 +163,7 @@
     "value": "box",
     "means": "A group of LiDAR points of box size, or a box seen by a camera.",
     "label": "proposed",
-    "why": "The first demo needs only boxes and the landing pad. AI models join later and may add values."
-   },
-   {
-    "value": "landing_pad",
-    "means": "The blue landing pad.",
-    "label": "proposed",
-    "why": "Same reason as box."
+    "why": "The first demo needs only boxes. AI models join later and may add values."
    },
    {
     "value": "unknown_thing",
@@ -186,13 +180,13 @@
     "value": "red",
     "means": "The red filter saw enough red on it.",
     "label": "proposed",
-    "why": "The first demo runs a red filter and a blue filter only."
+    "why": "The first demo runs a red filter only."
    },
    {
     "value": "blue",
-    "means": "The blue filter saw enough blue on it.",
+    "means": "A filter saw enough blue on it.",
     "label": "proposed",
-    "why": "Used for the landing pad."
+    "why": "A second color word. No filter of the first demo writes it."
    },
    {
     "value": "not_red",

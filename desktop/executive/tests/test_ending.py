@@ -457,7 +457,7 @@ async def test_standing_still_is_read_from_the_robot(tmp_path, gateway, still_mo
 
 @pytest.mark.parametrize(("gripper", "result"), [
     ({"gap_m": 0.14, "stalled": False}, "done"), ({"gap_m": 0.126, "stalled": False}, "needs_person"),
-    ({"gap_m": 0.107, "stalled": True}, "needs_person"), ({"gap_m": 0.14, "stalled": False, "seen_at": 1798113600.0}, "unknown"), (None, "unknown")])
+    ({"gap_m": 0.056, "stalled": True}, "needs_person"), ({"gap_m": 0.14, "stalled": False, "seen_at": 1798113600.0}, "unknown"), (None, "unknown")])
 async def test_only_jaws_seen_empty_are_safe(tmp_path, gripper, result):
     ctx, _ = before_end(tmp_path)
     rover = ctx.fleet.robots["rover-01"].gateway

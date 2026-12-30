@@ -1,1117 +1,2702 @@
 {
- "id": "drone",
- "name": "Drone",
- "what": "Finds the red box. It is the only robot that sees color.",
- "list": [
-  {
-   "title": "Holes in the body",
-   "items": [
-    {"name": "Arms", "jobs": ["drone-arm-joint-base", "drone-arm-joint-arm"]},
-    {"name": "Motors", "jobs": ["drone-motor-pads"]},
-    {"name": "Battery and plug", "jobs": ["drone-battery-pocket", "drone-battery-window", "drone-xt90-holder"]},
-    {"name": "Flight controller", "jobs": ["drone-stack-holes"]},
-    {"name": "Raspberry Pi 5", "jobs": ["drone-pi-tray"]},
-    {"name": "RealSense camera", "jobs": ["drone-realsense-body-holes"]},
-    {"name": "Gimbal", "jobs": ["drone-floor-holes-gimbal"]},
-    {"name": "Regulators", "jobs": ["drone-regulator-bosses"]},
-    {"name": "Radio and Wi-Fi", "jobs": ["drone-receiver-holder", "drone-wifi-clip"]},
-    {"name": "Fuses and buzzer", "jobs": ["drone-fuse-holders", "drone-buzzer-spot"]},
-    {"name": "Motion sensor", "jobs": ["drone-pico-bno-mounts"]},
-    {"name": "Landing legs", "jobs": ["drone-landing-gear-holes"]},
-    {"name": "Cables", "jobs": ["drone-cable-ways"]}
-   ]
-  },
-  {
-   "title": "Parts to make",
-   "items": [
-    {"name": "Top deck", "jobs": ["drone-top-deck", "drone-deck-print"]},
-    {"name": "RealSense wedge", "jobs": ["drone-wedge", "drone-wedge-plate"]},
-    {"name": "Gimbal", "jobs": ["drone-gimbal-top-plate", "drone-gimbal-servo-seats", "drone-gimbal-camera-plate"]},
-    {"name": "Landing legs", "jobs": ["drone-landing-legs"]},
-    {"name": "Covers", "jobs": ["drone-covers"]},
-    {"name": "Landing pad", "jobs": ["drone-landing-pad"]},
-    {"name": "Print it all", "jobs": ["drone-print-body"]}
-   ]
-  },
-  {
-   "title": "Checks in the CAD",
-   "items": [
-    {"name": "Weight and balance", "jobs": ["drone-paper-masses", "drone-paper-cg"]},
-    {"name": "Room for the propellers", "jobs": ["drone-paper-motor-radius", "drone-paper-clearance"]},
-    {"name": "Arm strength", "jobs": ["drone-paper-arm-fea"]},
-    {"name": "Screws and inserts", "jobs": ["drone-paper-inserts", "drone-paper-bolts"]}
-   ]
-  },
-  {
-   "title": "Wiring",
-   "items": [
-    {"name": "Wiring plan", "jobs": ["drone-paper-wiring-plan", "drone-paper-usb", "drone-wire-grounding"]},
-    {"name": "Battery and motors", "jobs": ["drone-wire-power", "drone-wire-esc-fc", "drone-wire-esc-telemetry"]},
-    {"name": "Raspberry Pi 5", "jobs": ["drone-wire-pi-power", "drone-wire-serial", "drone-wire-usb"]},
-    {"name": "Radio and buzzer", "jobs": ["drone-wire-receiver", "drone-wire-buzzer"]},
-    {"name": "Down camera", "jobs": ["drone-wire-csi"]},
-    {"name": "Gimbal", "jobs": ["drone-wire-gimbal-power", "drone-wire-gimbal"]}
-   ]
-  },
-  {
-   "title": "Software on the drone",
-   "items": [
-    {"name": "Flight settings", "jobs": ["drone-fw-px4-base", "drone-fw-px4-stop", "drone-fw-px4-limits", "drone-fw-sitl"]},
-    {"name": "Flight controller", "jobs": ["drone-fw-px4", "drone-fw-esc", "drone-fw-battery", "drone-fw-radio"]},
-    {"name": "Raspberry Pi 5", "jobs": ["drone-fw-pi", "drone-fw-services"]},
-    {"name": "Link to ROS 2", "jobs": ["drone-fw-uxrce", "drone-fw-mavlink"]},
-    {"name": "Position tracking", "jobs": ["drone-fw-openvins", "drone-fw-frames"]},
-    {"name": "Cameras", "jobs": ["drone-fw-realsense", "drone-fw-down-camera"]},
-    {"name": "Gimbal control", "jobs": ["drone-fw-gimbal"]}
-   ]
-  },
-  {
-   "title": "In the lab, from January 19",
-   "items": [
-    {"name": "Labels and weight", "jobs": ["drone-bench-labels", "drone-bench-weigh", "drone-bench-measure", "drone-bench-insert-coupon"]},
-    {"name": "Cameras", "jobs": ["drone-bench-camera", "drone-bench-camera-pose"]},
-    {"name": "Computer and Wi-Fi", "jobs": ["drone-bench-usb-power", "drone-bench-wifi", "drone-bench-gate"]},
-    {"name": "Motors and kill switch", "jobs": ["drone-bench-kill", "drone-bench-motor-check", "drone-bench-thrust"]},
-    {"name": "Gimbal", "jobs": ["drone-bench-gimbal"]},
-    {"name": "First flights", "jobs": ["drone-bench-props", "drone-bench-flight"]},
-    {"name": "Battery swap", "jobs": ["drone-bench-swap", "drone-bench-battery-care"]}
-   ]
-  }
- ],
- "buy": [
-  {"name": "Radio remote for the safety pilot", "count": "1 set", "task": "e11"},
-  {"name": "Batteries", "count": "2, we have 1", "task": "e11"},
-  {"name": "Voltage regulators", "count": "2", "task": "e11"},
-  {"name": "Power cables, plugs and fuses", "count": "1 set", "task": "e11"},
-  {"name": "USB and signal cables between the boards", "count": "1 set", "task": "e11"},
-  {"name": "Cooler and memory cards for the computers", "count": "1 cooler, 2 cards", "task": "e11"},
-  {"name": "Buzzer for status sounds", "count": "1", "task": "e11"},
-  {"name": "Spare propellers", "count": "4 sets", "task": "e11"},
-  {"name": "Wi-Fi adapter with an extension cable", "count": "1", "task": "e7"},
-  {"name": "Small motors with a sensor for the gimbal", "count": "2", "task": "e12"},
-  {"name": "Controller and motion sensor for the gimbal", "count": "1 of each", "task": "e12"},
-  {"name": "Down camera with lens, holder and cable", "count": "1 set", "task": "e12"},
-  {"name": "Gray card to set the camera colors", "count": "1", "task": "e12"},
-  {"name": "Rubber dampers for the gimbal", "count": "4 and spares", "task": "m5"},
-  {"name": "Metal camera plate and non-slip battery pad", "count": "1 of each", "task": "m4"},
-  {"name": "Landing pad", "count": "1", "task": "m4"}
- ],
- "jobs": [
-  {
-   "id": "drone-arm-joint-base",
-   "title": "Arm joint: holes in the body",
-   "todo": [
-    "Redraw the M5 holes in all four body corners",
-    "Take each hole right through the wall",
-    "Put a hex nut pocket on the inside",
-    "Use no inserts in the arm joints"
-   ],
-   "pending": ["Width of a real M5 washer"],
-   "key": [
-    ["Holes per arm", "4, two pairs 51.2 mm apart", "verified"],
-    ["M5 hole", "Ø5.5 mm, through the wall", "inferred"],
-    ["Nut pocket", "8.2 mm across × 4.2 mm deep", "guessed"],
-    ["Washer", "about 10 mm, too wide for the pocket", "measure"]
-   ]
-  },
-  {
-   "id": "drone-arm-joint-arm",
-   "title": "Arm joint: holes in the arm roots",
-   "todo": [
-    "Redraw the arm root holes for M5 bolts",
-    "Widen the counterbore to fit the washer",
-    "Thicken the plastic under the bolt head",
-    "Set the bolt length last"
-   ],
-   "pending": ["Width of a real M5 washer"],
-   "key": [
-    ["Hole", "Ø5.5 mm (today Ø6.4 mm)", "inferred"],
-    ["Counterbore today", "Ø10.0 mm, 4.6 to 5.7 mm deep", "verified"],
-    ["Bolt", "M5 × 25, grip up to about 18 mm", "inferred"],
-    ["Wall under head", "1.9 to 3.0 mm today, too thin", "inferred"]
-   ]
-  },
-  {
-   "id": "drone-motor-pads",
-   "title": "Motor pads at the arm ends",
-   "todo": [
-    "Keep the four motor holes, use no inserts",
-    "Add a recess under the middle of the motor",
-    "Add a slot for the three motor wires",
-    "Measure the motor threads before ordering screws"
-   ],
-   "pending": ["Label on a motor (900KV or 1050KV)", "Depth of the motor threads"],
-   "key": [
-    ["Hole pattern", "4 × M3 on a Ø19 mm circle", "verified"],
-    ["Screw", "M3 × 10, about 4 mm in the motor", "inferred"],
-    ["Motor thread depth", "unknown, long screws hit windings", "measure"],
-    ["Wire slot", "at least 6 mm wide", "inferred"],
-    ["Recess", "about Ø8 to 10 mm", "guessed"]
-   ]
-  },
-  {
-   "id": "drone-battery-pocket",
-   "title": "Battery pocket, tray and straps",
-   "todo": [
-    "Draw one pocket that fits both batteries",
-    "Add a tray with two strap slots",
-    "Check how far the battery can still slide",
-    "Lengthen the body or move the Raspberry Pi 5"
-   ],
-   "pending": ["100C battery to buy and measure"],
-   "key": [
-    ["Pocket inside", "at least 163 × 55 × 54 mm", "inferred"],
-    ["50C battery", "150 × 50 × 47 mm (±5), 757 g", "verified"],
-    ["100C battery", "158 × 46 × 52 mm, 817 g", "verified"],
-    ["Tray holes", "4 × M3 insert, Ø4.0 × 6.7 mm deep", "verified"],
-    ["Strap slots", "2 × 22 × 3 mm", "guessed"]
-   ]
-  },
-  {
-   "id": "drone-battery-window",
-   "title": "Opening in the top plate above the battery",
-   "todo": ["Open the top plate or lower the pocket floor", "Check both batteries lift out with the deck on"],
-   "pending": ["100C battery to buy and measure"],
-   "key": [
-    ["Battery bottom today", "z 17.8 mm", "verified"],
-    ["Body ends at", "z 57.2 mm", "verified"],
-    ["Top of a 54 mm battery", "about z 71.8 mm", "inferred"],
-    ["Opening", "at least 163 × 55 mm", "inferred"]
-   ]
-  },
-  {
-   "id": "drone-xt90-holder",
-   "title": "Holder for the battery plug at the rear",
-   "todo": ["Measure the XT90 plug", "Draw a plug holder at the rear of the body", "Check one hand can unplug a strapped-in battery"],
-   "key": [["Fastening", "2 × M3 insert, Ø4.0 × 6.7 mm deep", "inferred"]]
-  },
-  {
-   "id": "drone-top-deck",
-   "title": "Top deck over the battery",
-   "todo": [
-    "Put a deck on standoffs above the battery",
-    "Put the flight controller in the center",
-    "Put the Raspberry Pi 5 behind it",
-    "Keep every plug and strap reachable"
-   ],
-   "pending": ["Real height of the battery"],
-   "key": [
-    ["Standoffs", "about 15 mm, plus strap and air", "inferred"],
-    ["Screws", "M3 into inserts", "inferred"],
-    ["Depth for an M3 insert", "6.7 mm, and 1 mm below it", "inferred"]
-   ]
-  },
-  {
-   "id": "drone-stack-holes",
-   "title": "Holes for the flight controller and the ESC",
-   "todo": [
-    "Draw four M3 insert holes in the deck center",
-    "Put the ESC below, the flight controller on top",
-    "Point the flight controller arrow forward",
-    "Add a capacitor pocket and a battery lead passage"
-   ],
-   "pending": ["Stack height, measured on the bench"],
-   "key": [
-    ["Hole square", "30.5 × 30.5 mm", "verified"],
-    ["Inserts", "4 × M3, Ø4.0 × 6.7 mm deep", "verified"],
-    ["Stack height", "about 20 mm, plus 5 mm of air", "measure"],
-    ["Capacitor pocket", "about 10 × 20 mm", "guessed"],
-    ["Battery leads", "10 AWG twisted", "verified"]
-   ]
-  },
-  {
-   "id": "drone-pi-tray",
-   "title": "Tray for the Raspberry Pi 5 with its cooler",
-   "todo": [
-    "Draw a Raspberry Pi 5 tray behind the stack",
-    "Put holes 3.5 and 23.5 mm from the short edges",
-    "Keep the cooler fan inlet open",
-    "Keep camera, USB 3, 40-pin and USB-C reachable"
-   ],
-   "key": [
-    ["Holes", "4 × Ø2.7 mm on 58 × 49 mm", "verified"],
-    ["Board", "85 × 56 mm", "verified"],
-    ["Inserts", "4 × M2.5, Ø4.0 × 5.0 mm deep", "verified"],
-    ["Active Cooler", "63.5 × 42.5 × 13.7 mm", "verified"],
-    ["Air above the fan", "at least 10 mm", "guessed"]
-   ]
-  },
-  {
-   "id": "drone-realsense-body-holes",
-   "title": "Fixing points on the front of the body for the RealSense wedge",
-   "todo": ["Add thick pads around the front window of the body", "Put four M3 inserts in the pads", "Draw the pads together with the RealSense wedge"],
-   "pending": ["Hole positions from the wedge drawing"],
-   "key": [
-    ["Inserts", "4 × M3, Ø4.0 × 6.7 mm deep", "inferred"],
-    ["Material needed", "about 7.7 mm", "inferred"],
-    ["Wall left", "about 4.8 mm with the new pocket", "inferred"],
-    ["Insert for a thin wall", "94459A769, Ø4.0 × 4.4 mm deep", "verified"]
-   ]
-  },
-  {
-   "id": "drone-floor-holes-gimbal",
-   "title": "Holes in the body floor for the gimbal dampers",
-   "todo": [
-    "Redraw the four damper holes in the body floor",
-    "Add a rounded slot for the camera ribbon",
-    "Add a hole for the gimbal wires",
-    "Delete the Ø6.0 mm hole if nobody knows it"
-   ],
-   "pending": ["Rubber damper balls, to measure the stem", "Choice of gimbal wires"],
-   "key": [
-    ["Damper holes", "4 on a Ø50.8 mm circle", "verified"],
-    ["New hole", "M3 insert, Ø4.0 × 6.7 mm deep", "inferred"],
-    ["Ribbon slot", "about 15 × 3 mm, rounded", "guessed"],
-    ["Unknown hole", "Ø6.0 mm at (0, 70.9) mm", "verified"]
-   ]
-  },
-  {
-   "id": "drone-regulator-bosses",
-   "title": "Bosses for the two 5 V regulators",
-   "todo": [
-    "Make two bosses on the deck, one per regulator",
-    "Put them in the propeller wind",
-    "Keep them away from the receiver antenna",
-    "Keep the regulator leads short"
-   ],
-   "key": [
-    ["Board holes", "3 × Ø2.18 mm", "verified"],
-    ["Board", "25.4 × 25.4 mm, 9.5 mm tall", "verified"],
-    ["Inserts per board", "3 × M2, Ø3.3 × 5.0 mm deep", "verified"],
-    ["Screws", "M2 × 6 on a lifting boss", "guessed"]
-   ]
-  },
-  {
-   "id": "drone-receiver-holder",
-   "title": "Receiver and its antenna holder",
-   "todo": [
-    "Draw a small pocket for the radio receiver",
-    "Add an upright antenna holder at the body edge",
-    "Keep antennas away from USB 3, carbon and ESC leads"
-   ],
-   "key": [
-    ["Receiver", "20 × 13 × 3 mm, 1.0 g", "verified"],
-    ["Antenna holder", "1 × M3 insert, Ø4.0 × 6.7 mm", "inferred"],
-    ["Gap to USB 3 cables", "at least 50 mm", "guessed"]
-   ]
-  },
-  {
-   "id": "drone-wifi-clip",
-   "title": "Clip for the Wi-Fi adapter and two antenna holders",
-   "todo": [
-    "Draw a clip with a strap slot for the Wi-Fi adapter",
-    "Put both Wi-Fi antennas upright between propellers",
-    "Use a short USB 3 extension cable",
-    "Don't buy an adapter before VT says OK"
-   ],
-   "pending": ["Written OK from VT for the robot Wi-Fi"],
-   "key": [
-    ["Adapter", "87.4 × 28.5 × 12 mm", "verified"],
-    ["Antenna holders", "2 × M3 insert, Ø4.0 × 6.7 mm", "inferred"],
-    ["Gap to USB 3 cables", "at least 50 mm", "guessed"],
-    ["Strap slot", "about 22 × 3 mm", "guessed"]
-   ]
-  },
-  {
-   "id": "drone-fuse-holders",
-   "title": "Places for the two inline fuses",
-   "todo": ["Give each 5 A fuse holder a place with zip-tie slots", "Keep both fuses reachable by hand", "Put no fuse on the main battery lead"],
-   "key": [["Fuse holders", "2, one per regulator", "inferred"], ["Wire to each fuse", "20 AWG from the ESC pads", "inferred"]]
-  },
-  {
-   "id": "drone-buzzer-spot",
-   "title": "A place for the buzzer",
-   "todo": ["Glue or clip the buzzer near a body window", "Solder it to 5V and Z- on the flight controller"],
-   "pending": ["Buzzer to buy and measure"]
-  },
-  {
-   "id": "drone-landing-gear-holes",
-   "title": "Holes for the landing gear",
-   "todo": ["Draw bolt holes for four legs, one per arm root", "Use through-bolts with lock nuts, no inserts", "Put a washer on both faces"],
-   "pending": ["Leg drawing"],
-   "key": [["Clearance hole", "Ø3.4 mm", "inferred"], ["Bolts", "M3 × 16 or M3 × 25", "inferred"], ["Legs", "4 with 2 bolts each to start", "guessed"]]
-  },
-  {
-   "id": "drone-cable-ways",
-   "title": "Cable ways, tie mounts and grommets",
-   "todo": [
-    "Draw a path with tie mounts for every cable",
-    "Put a rubber grommet in every printed wall hole",
-    "Clamp each cable close to its plug",
-    "Keep the camera ribbon 20 mm from power leads"
-   ],
-   "key": [
-    ["Camera ribbon", "150 mm, route 130 mm or less", "guessed"],
-    ["USB 3 to RealSense", "0.3 m or less, shielded", "guessed"],
-    ["Motor wires", "3 × 16 AWG, 300 mm", "verified"],
-    ["Pi power lead", "18 AWG, under 15 cm", "inferred"],
-    ["Clamp distance", "within about 50 mm of a plug", "guessed"]
-   ]
-  },
-  {
-   "id": "drone-pico-bno-mounts",
-   "title": "Mounts for the Pico 2 and the motion sensor",
-   "todo": [
-    "Mount the motion sensor on the moving camera plate",
-    "Mount the Pico 2 on the damped top plate",
-    "Keep the sensor away from servos and power wires",
-    "Turn the Pico USB port to the Raspberry Pi 5 cable"
-   ],
-   "key": [
-    ["Motion sensor holes", "4 × Ø2.5 mm, 20.32 × 17.78 mm", "verified"],
-    ["Pico 2 holes", "4 × Ø2.1 mm, 11.4 by about 47 mm", "verified"],
-    ["Inserts", "M2, Ø3.3 × 5.0 mm deep", "verified"]
-   ]
-  },
-  {
-   "id": "drone-print-body",
-   "title": "Print the body, arms and gimbal frame",
-   "todo": [
-    "Print the insert test piece first",
-    "Print all frame parts in PETG-CF on the X1 Carbon",
-    "Use infill, not solid, and weigh every part",
-    "Press inserts in with a soldering iron insert tip"
-   ],
-   "pending": ["Final drone drawing", "Insert test piece"],
-   "key": [
-    ["Iron for PETG", "245 °C", "inferred"],
-    ["Iron for PETG-CF", "265 to 275 °C", "inferred"],
-    ["Other parts", "PETG brackets, PLA only for covers", "inferred"]
-   ]
-  },
-  {
-   "id": "drone-wedge",
-   "title": "Draw the RealSense wedge",
-   "todo": [
-    "Draw a stiff RealSense wedge, tilted 30° down",
-    "Fix the camera with two M4 screws, no dampers",
-    "Leave room for the USB-C plug and its bend",
-    "Keep the back of the camera open to air"
-   ],
-   "pending": ["RealSense label (D455 or D435)"],
-   "key": [
-    ["Camera holes", "2 × M4, 95 mm apart, 4 mm deep max", "verified"],
-    ["Screw", "M4 × 8 through a 5 mm plate", "inferred"],
-    ["Screw torque", "0.4 N·m", "verified"],
-    ["Camera", "124 × 29 × 26 mm, 116 g", "verified"],
-    ["USB-C plug", "bottom, 37 mm from the 1/4-20 hole", "verified"]
-   ]
-  },
-  {
-   "id": "drone-wedge-plate",
-   "title": "Draw the aluminum plate for the RealSense",
-   "todo": ["Draw a 5 mm aluminum plate for the shop to cut", "Add two camera holes and four wedge holes", "Put every size on the drawing"],
-   "pending": ["Wedge drawing"],
-   "key": [
-    ["Plate", "5 mm, 6000-series aluminum", "inferred"],
-    ["Camera holes", "2 × Ø4.5 mm, 95 mm apart", "inferred"],
-    ["Outline and fixing holes", "set with the wedge", "measure"]
-   ]
-  },
-  {
-   "id": "drone-gimbal-top-plate",
-   "title": "Gimbal: damped top plate",
-   "todo": [
-    "Redraw the gimbal plate under the body floor",
-    "Match its four posts to the floor holes, allow sway",
-    "Add the Pico 2 mount and the first servo seat"
-   ],
-   "pending": ["Rubber damper balls, to measure the stem"],
-   "key": [
-    ["Damper posts", "4 on the Ø50.8 mm circle", "verified"],
-    ["Sway", "±3 mm clear all round", "guessed"],
-    ["Pico 2 holes", "4 × Ø2.1 mm, 11.4 by about 47 mm", "verified"]
-   ]
-  },
-  {
-   "id": "drone-gimbal-servo-seats",
-   "title": "Gimbal: servo seats and arms",
-   "todo": ["Draw seats and arms for the pitch and roll servos", "Turn both in the CAD, check nothing touches"],
-   "pending": ["The servos, to measure them"],
-   "key": [
-    ["Servo", "19.74 × 8.34 × 23.25 mm, 4.1 g", "guessed"],
-    ["Travel per axis", "at least ±20°, add a margin", "guessed"],
-    ["Servo screws", "M2 × 6 self-tapping, 2 tabs", "guessed"]
-   ]
-  },
-  {
-   "id": "drone-gimbal-camera-plate",
-   "title": "Gimbal: camera plate",
-   "todo": [
-    "Draw a camera plate that looks straight down",
-    "Cut a lens hole, keep the focus reachable",
-    "Leave a loop in the camera ribbon",
-    "Mark the camera +x direction on the plate"
-   ],
-   "pending": ["Down camera and lens, to measure the holes"],
-   "key": [
-    ["Camera board", "38 × 38 mm, holes unknown", "measure"],
-    ["Lens hole", "Ø22 mm", "guessed"],
-    ["Spacers", "3 mm", "guessed"],
-    ["Camera inserts", "4 × M2, Ø3.3 × 5.0 mm deep", "guessed"],
-    ["View to keep free", "83.8° × 67.7° plus gimbal travel", "inferred"]
-   ]
-  },
-  {
-   "id": "drone-landing-legs",
-   "title": "Draw the landing legs",
-   "todo": ["Draw four printed legs", "Keep them clear of camera views and propellers", "Set the leg height again after the new gimbal"],
-   "pending": ["New gimbal drawing"],
-   "key": [
-    ["Gap under lowest camera", "at least 20 mm, drone loaded", "guessed"],
-    ["Foot reach, old gimbal", "at least 102 mm below the body", "inferred"],
-    ["Gap to RealSense, gimbal", "20 to 30 mm", "guessed"],
-    ["Mass of all legs", "about 200 g", "guessed"],
-    ["Material", "nylon or PETG-CF", "guessed"]
-   ]
-  },
-  {
-   "id": "drone-deck-print",
-   "title": "Finish the top deck for printing",
-   "todo": ["Make deck, trays and pockets one printed part", "Check size and supports for the printer"],
-   "pending": ["Stack, tray, regulator and receiver drawings"],
-   "key": [["Material", "PETG-CF, not PLA", "verified"], ["Wall around inserts", "at least 1.6 mm", "inferred"]]
-  },
-  {
-   "id": "drone-covers",
-   "title": "Draw the covers for the deck",
-   "todo": [
-    "Draw light covers over the deck boards",
-    "Leave the Raspberry Pi 5 fan and antennas open",
-    "Leave the flight controller USB-C and microSD open",
-    "Keep covers away from the hot ESC"
-   ],
-   "pending": ["Finished deck", "Stack height, measured"],
-   "key": [
-    ["Material", "PLA, for covers only", "inferred"],
-    ["Air above the fan", "at least 10 mm", "guessed"],
-    ["Air above the stack", "5 mm, measure the stack first", "measure"]
-   ]
-  },
-  {
-   "id": "drone-landing-pad",
-   "title": "Landing pad",
-   "todo": [
-    "Make a stiff 1.0 × 1.0 m sheet in matte blue",
-    "Pick a blue unlike floor, tape and boxes",
-    "Add a white ring and a white H",
-    "Tape the edges flat to the floor"
-   ],
-   "pending": ["Floor color of the arena"],
-   "key": [
-    ["Stroke of ring and H", "80 mm or wider", "guessed"],
-    ["Sheet", "3 to 5 mm PVC foam or Coroplast", "guessed"],
-    ["Gap to robot parking", "at least 1.0 m", "verified"]
-   ]
-  },
-  {
-   "id": "drone-wire-power",
-   "title": "Battery to ESC and motors",
-   "todo": [
-    "Solder the XT90 lead to the ESC battery pads",
-    "Twist its two wires, add no fuse and no switch",
-    "Solder the capacitor beside the battery pads",
-    "Solder the motor wires, keep the propellers off"
-   ],
-   "pending": ["XT90 lead", "Bench supply with a current limit"],
-   "key": [
-    ["Battery lead", "10 AWG silicone, twisted, no fuse", "inferred"],
-    ["ESC pads", "take 12 AWG or heavier", "verified"],
-    ["Capacitor", "1000 µF 35 V, comes with the ESC", "verified"],
-    ["Peak current", "65 to 80 A on the battery lead", "inferred"],
-    ["XT90 plug limit", "stay near hover, about 20 A", "inferred"]
-   ]
-  },
-  {
-   "id": "drone-wire-esc-fc",
-   "title": "ESC to flight controller",
-   "todo": ["Plug the 8-pin ESC cable into the flight controller", "Keep the battery leads away from its IMU", "Set the current scale for the ESC version"],
-   "key": [
-    ["Cable", "8-pin JST-SH 1 mm, 65 or 25 mm", "verified"],
-    ["Scale, ESC V1.7 to V1.8", "55.6 A per volt", "verified"],
-    ["Scale, ESC V1.4 to V1.6", "59.5 A per volt", "verified"]
-   ]
-  },
-  {
-   "id": "drone-wire-pi-power",
-   "title": "Power for the Raspberry Pi 5",
-   "todo": ["Wire battery pads to 5 A fuse to 5 V regulator", "Run a USB-C lead under 15 cm to the Raspberry Pi 5"],
-   "pending": ["5 V regulator, fuse and USB-C lead"],
-   "key": [
-    ["Wire", "20 AWG", "inferred"],
-    ["Fuse", "5 A ATM", "inferred"],
-    ["USB-C lead", "18 AWG, under 15 cm", "inferred"],
-    ["Regulator", "5 V, 5.5 A typical", "verified"]
-   ]
-  },
-  {
-   "id": "drone-wire-gimbal-power",
-   "title": "Power for the gimbal servos",
-   "todo": [
-    "Wire battery pads to second fuse to second regulator",
-    "Power both servos from that regulator",
-    "Join its ground to the ground of the Pico 2",
-    "Never power servos from the flight controller"
-   ],
-   "pending": ["Second regulator, fuse and servos"],
-   "key": [["Wire", "20 AWG", "inferred"], ["Fuse", "5 A ATM", "inferred"], ["Servo voltage", "4.0 to 5.5 V", "guessed"]]
-  },
-  {
-   "id": "drone-wire-serial",
-   "title": "Two serial links from the flight controller to the Pi",
-   "todo": [
-    "Wire flight controller to Pi: TX to RX, RX to TX",
-    "Join the two grounds",
-    "Use TELEM1 and UART4, not TELEM2",
-    "Check the port name of UART4 on the Pi"
-   ],
-   "pending": ["Wire and plugs for the serial links"],
-   "key": [
-    ["TELEM1, for MAVLink", "pads T1 and R1, Pi pins 8 and 10", "verified"],
-    ["UART4, for position", "pads T4 and R4, Pi pins 7 and 29", "inferred"],
-    ["TELEM1 speed", "921600 baud", "verified"],
-    ["Wire", "26 to 28 AWG silicone", "verified"]
-   ]
-  },
-  {
-   "id": "drone-wire-receiver",
-   "title": "Receiver to the flight controller",
-   "todo": ["Connect the receiver to USART6", "Give it 5 V from the flight controller", "Tape it down, antenna straight up"],
-   "pending": ["The radio receiver"],
-   "key": [["Port", "USART6, set RC_SCAN_CRSF", "verified"], ["Voltage", "5 V", "verified"]]
-  },
-  {
-   "id": "drone-wire-esc-telemetry",
-   "title": "ESC telemetry wire",
-   "todo": ["Connect the ESC telemetry wire to UART7"],
-   "key": [["Port", "UART7, receive only", "verified"]]
-  },
-  {"id": "drone-wire-buzzer", "title": "Buzzer", "todo": ["Solder the buzzer: plus leg to 5V, other leg to Z-"], "pending": ["The buzzer"]},
-  {
-   "id": "drone-wire-usb",
-   "title": "USB cables to the Raspberry Pi 5",
-   "todo": ["Plug RealSense and Wi-Fi adapter into USB 3", "Plug the Pico 2 into USB 2", "Keep USB 3 cables away from receiver and antenna"],
-   "pending": ["RealSense cable and Pico 2", "Wi-Fi adapter, once VT says OK"],
-   "key": [["RealSense cable", "USB-C to USB-A, shielded, max 0.3 m", "guessed"], ["Distance to the receiver", "at least 50 mm", "guessed"]]
-  },
-  {
-   "id": "drone-wire-csi",
-   "title": "Camera ribbon to CAM1",
-   "todo": [
-    "Fit the down camera ribbon to CAM1 on the Pi",
-    "Clamp the ribbon at both ends",
-    "Keep it away from ESC, motor and battery leads",
-    "Leave a loop at the gimbal, no sharp bends"
-   ],
-   "pending": ["Down camera and its ribbon"],
-   "key": [
-    ["Ribbon", "150 mm, 22-pin, 0.5 mm pitch", "verified"],
-    ["Route", "130 mm or less", "guessed"],
-    ["Distance to ESC, leads", "at least 20 mm", "guessed"]
-   ]
-  },
-  {
-   "id": "drone-wire-gimbal",
-   "title": "Gimbal wires: servos, motion sensor and USB",
-   "todo": [
-    "Check that the servos accept a 3.3 V signal",
-    "Wire servo signals and motion sensor to the Pico 2",
-    "Keep the sensor wires away from the servo wires",
-    "Leave a loop in every wire over a moving joint"
-   ],
-   "pending": ["Servos, Pico 2 and motion sensor"],
-   "key": [["Motion sensor wires", "JST-GH 4-pin, under 30 cm", "guessed"], ["Pico 2 3V3 pin load", "under 300 mA", "verified"]]
-  },
-  {
-   "id": "drone-wire-grounding",
-   "title": "Noise rules for the wiring",
-   "todo": [
-    "Twist the battery leads",
-    "Keep them away from the flight controller",
-    "Run antenna and USB 3 cables on opposite sides",
-    "Do first power-ups on a current-limited supply"
-   ],
-   "pending": ["Bench supply with a current limit"]
-  },
-  {
-   "id": "drone-fw-px4",
-   "title": "Flash PX4 on the flight controller",
-   "todo": ["Flash nothing until the ESC firmware is checked", "Flash the PX4 bootloader, then PX4 v1.18.0", "Check version and horizon in QGroundControl"],
-   "pending": ["ESC firmware check", "MicroSD card and USB cable"],
-   "key": [["Target", "holybro_kakuteh7_default", "verified"], ["Card", "32 GB, high endurance", "guessed"]]
-  },
-  {
-   "id": "drone-fw-esc",
-   "title": "Check what firmware the ESC runs",
-   "todo": ["Check the ESC firmware with the AM32 configurator", "If it runs BLHeli, write AM32 bootloader and AM32"],
-   "pending": ["Label and firmware of the ESC on hand", "AT-LINK programmer, only if it runs BLHeli"],
-   "key": [
-    ["Firmware", "AM32 v2.22, AM32_TEKKO32_4IN1_F421", "verified"],
-    ["Bootloader", "AM32_F421_PB4_BOOTLOADER_V4.hex", "verified"],
-    ["Write the bootloader", "AT-LINK on SWC, SWD, GND, ESC on", "inferred"],
-    ["Write the firmware", "Betaflight passthrough", "inferred"],
-    ["DShot", "DShot600 or BDShot600", "inferred"]
-   ]
-  },
-  {
-   "id": "drone-fw-px4-base",
-   "title": "PX4 settings for flying with no GPS and no compass",
-   "todo": ["Write one PX4 settings file: no GPS, no compass", "Take position, height and heading from tracking"],
-   "key": [
-    ["Camera tracking", "EKF2_EV_CTRL 11, EKF2_HGT_REF 3", "inferred"],
-    ["No compass, no GPS", "SYS_HAS_MAG 0, SYS_HAS_GPS 0", "inferred"],
-    ["Optical flow, home", "EKF2_OF_CTRL 0, COM_HOME_EN 0", "inferred"],
-    ["Serial speed", "SER_TEL1_BAUD, SER_GPS1_BAUD 921600", "inferred"],
-    ["Serial use", "GPS_1_CONFIG 0, UXRCE_DDS_CFG 201", "inferred"]
-   ]
-  },
-  {
-   "id": "drone-fw-px4-stop",
-   "title": "PX4 settings for losses and the kill switch",
-   "todo": ["Add the settings for a lost link and low battery", "Set up the 2-position kill switch and mode switch", "Read every value back and compare"],
-   "key": [
-    ["Lost control commands", "COM_OBL_RC_ACT 4, COM_OF_LOSS_T 1.0", "inferred"],
-    ["Lost data link", "NAV_DLL_ACT 3, COM_DL_LOSS_T 5", "inferred"],
-    ["Lost radio", "NAV_RCL_ACT 3, COM_RC_LOSS_T 0.5", "inferred"],
-    ["Low battery", "COM_LOW_BAT_ACT 2 (land)", "inferred"],
-    ["Mode switch", "Altitude, Position, Land", "inferred"]
-   ]
-  },
-  {
-   "id": "drone-fw-px4-limits",
-   "title": "PX4 speed and tilt limits",
-   "todo": ["Add the speed and tilt limits to the file", "Ask for 3 m/s in the simulator, limit must hold"],
-   "key": [
-    ["Speed across", "1.0 m/s", "guessed"],
-    ["Speed up and down", "0.5 m/s", "guessed"],
-    ["Largest tilt", "20°", "guessed"],
-    ["Acceleration across", "2 m/s²", "guessed"],
-    ["Landing speed", "0.6 m/s", "guessed"]
-   ]
-  },
-  {
-   "id": "drone-fw-sitl",
-   "title": "Fly the settings in the simulator",
-   "todo": ["Load the file in the simulator with PX4 v1.18.0", "Cut position, radio, data link in turn, log each"],
-   "key": [["Simulated drone", "gz_x500_vision", "verified"], ["Lost control commands", "drone reacts after 1.0 s", "inferred"]]
-  },
-  {
-   "id": "drone-fw-battery",
-   "title": "Battery readout and critical level",
-   "todo": ["Set the current scale for the ESC board version", "Check current with a wattmeter, set landing level"],
-   "pending": ["Board version printed on the ESC"],
-   "key": [
-    ["Scale, ESC V1.7 to V1.8", "55.6 A/V", "verified"],
-    ["Scale, ESC V1.4 to V1.6", "59.5 A/V", "verified"],
-    ["Landing level", "20 % to start with", "inferred"]
-   ]
-  },
-  {
-   "id": "drone-fw-pi",
-   "title": "Set up the Raspberry Pi 5",
-   "todo": [
-    "Install Ubuntu 24.04 and ROS 2 Jazzy",
-    "Raise the USB current limit",
-    "Sync its clock to the Hive desktop with chrony",
-    "Set Wi-Fi adapter: access point, US, no power save"
-   ],
-   "pending": ["Raspberry Pi 5, in the lab", "Wi-Fi adapter, once VT says OK"],
-   "key": [
-    ["Names", "/drone_01, domain ID 13", "verified"],
-    ["USB current", "PSU_MAX_CURRENT=5000", "verified"],
-    ["Radio", "onboard Wi-Fi off, USB adapter only", "verified"],
-    ["Serial ports", "uart0-pi5, uart2-pi5, console off", "inferred"]
-   ]
-  },
-  {
-   "id": "drone-fw-realsense",
-   "title": "RealSense driver settings",
-   "todo": ["Write the launch file for the RealSense", "Turn off auto exposure and auto white balance", "Turn on global time and depth, infrared off"],
-   "pending": ["Arena lights, to set exposure and color"],
-   "key": [
-    ["Color", "848 × 480 at 30 fps", "inferred"],
-    ["Motion sensor", "200 Hz or more, unite_imu_method 2", "inferred"],
-    ["Driver versions", "ros 4.59.2, library 2.59.2", "verified"],
-    ["Streams", "depth on, projector on, IR off", "inferred"]
-   ]
-  },
-  {
-   "id": "drone-fw-openvins",
-   "title": "Position tracking with OpenVINS",
-   "todo": [
-    "Build OpenVINS from source on Ubuntu 24.04",
-    "Start from the D455 settings, one camera",
-    "Write a bridge to PX4 and convert the axes",
-    "Test the bridge with recorded data"
-   ],
-   "pending": ["Calibration of the drone's own camera"],
-   "key": [
-    ["Software", "OpenVINS v2.7", "verified"],
-    ["Config", "rs_d455, try_zupt: true", "verified"],
-    ["Rate into PX4", "30 to 50 Hz", "verified"],
-    ["PX4 axes", "north-east-down, forward-right-down", "inferred"],
-    ["PX4 message package", "must match PX4 v1.18", "inferred"]
-   ]
-  },
-  {
-   "id": "drone-fw-uxrce",
-   "title": "Link from PX4 to ROS 2 (uXRCE-DDS)",
-   "todo": ["Build the Micro XRCE-DDS Agent", "Run it on the serial port that goes to UART4", "Test it at home with the PX4 simulator"],
-   "key": [["Agent", "Micro-XRCE-DDS-Agent v2.4.3", "verified"], ["Localhost only", "UXRCE_DDS_PTCFG = 1", "verified"]]
-  },
-  {
-   "id": "drone-fw-mavlink",
-   "title": "MAVLink router",
-   "todo": ["Write the settings file for mavlink-router", "Read TELEM1 at 921600 baud, send to Hive desktop", "Check that QGroundControl sees the drone"],
-   "key": [["Port", "UDP 14550, TcpServerPort=0", "verified"]]
-  },
-  {
-   "id": "drone-fw-down-camera",
-   "title": "Down camera settings",
-   "todo": ["Write the boot settings for the down camera", "Write its launch file", "Check that it opens on the Pi under Ubuntu"],
-   "pending": ["Down camera, lens and gray card", "Gain and color values from the bench"],
-   "key": [
-    ["Camera detect", "camera_auto_detect=0", "verified"],
-    ["Overlay", "dtoverlay=imx296", "verified"],
-    ["Exposure", "8333 µs", "inferred"],
-    ["Image", "1456 × 1088, JPEG quality 80, 5 Hz", "inferred"],
-    ["Manual settings", "ExposureTimeMode 1, AwbEnable false", "inferred"]
-   ]
-  },
-  {
-   "id": "drone-fw-gimbal",
-   "title": "Gimbal firmware on the Pico 2",
-   "todo": [
-    "Write Pico 2 firmware that reads the motion sensor",
-    "Move both servos to keep the camera straight down",
-    "Send measured roll, pitch and time over USB",
-    "Never send the wanted angle"
-   ],
-   "pending": ["Pico 2, motion sensor and servo"],
-   "key": [["Motion sensor", "BNO085 game rotation vector", "verified"], ["Firmware base", "linorobot2_hardware, pico2 build", "verified"]]
-  },
-  {
-   "id": "drone-fw-services",
-   "title": "Make a start-up service for every program on the Raspberry Pi 5",
-   "todo": ["Write one start-up service per program", "Make every camera and sensor send its health", "Restart, all must run with nobody typing"],
-   "key": [
-    ["Camera drivers", "realsense-ros, camera_ros", "verified"],
-    ["Tracking", "OpenVINS and its bridge", "verified"],
-    ["Links", "Micro-XRCE-DDS-Agent, mavlink-router", "verified"],
-    ["Others", "chrony, robot_state_publisher", "verified"],
-    ["Health topic", "/diagnostics", "verified"]
-   ]
-  },
-  {
-   "id": "drone-fw-frames",
-   "title": "File with the places of the cameras (URDF)",
-   "todo": ["Write the URDF: body, cameras, gimbal joints", "Start with CAD values, mark them as CAD"],
-   "pending": ["Camera positions measured on the bench"],
-   "key": [
-    ["RealSense", "at the front, 30° down", "verified"],
-    ["Frame names", "start with drone_01/", "verified"],
-    ["Published by", "robot_state_publisher", "verified"]
-   ]
-  },
-  {
-   "id": "drone-fw-radio",
-   "title": "Set up the pilot's radio",
-   "todo": ["Bind the receiver to the 915 MHz module", "Check every stick and switch in QGroundControl"],
-   "pending": ["Radio, module and receiver", "Switch layout from the safety pilot"],
-   "key": [["Radio", "TX12 MKII, 915 MHz module", "verified"], ["ExpressLRS release", "same stable one on both", "inferred"]]
-  },
-  {
-   "id": "drone-paper-masses",
-   "title": "Set real materials and masses in the CAD",
-   "todo": ["Replace \"Steel\" with the real material in the CAD", "Set the real infill and mass of every part", "Tell the team if the total passes 2.8 kg"],
-   "key": [
-    ["Battery", "757 g (50C) or 817 g (100C)", "verified"],
-    ["Motor", "125 g each (900KV)", "verified"],
-    ["RealSense D455", "116 g", "verified"],
-    ["Flight controller, ESC", "8 g and 15.8 g", "verified"],
-    ["Regulator", "7.0 g", "verified"]
-   ]
-  },
-  {
-   "id": "drone-paper-motor-radius",
-   "title": "Check the motor distance",
-   "todo": ["Measure motor to motor, side by side and across", "Write both distances on the drawing"],
-   "key": [["Side by side", "about 438 mm", "inferred"], ["Across", "about 620 mm", "inferred"], ["Propeller disc", "Ø228.6 mm", "verified"]]
-  },
-  {
-   "id": "drone-paper-clearance",
-   "title": "Interference check of the cones and the propellers",
-   "todo": [
-    "Model the RealSense cones and down camera view",
-    "Check props, arms, legs and antennas stay outside",
-    "Repeat it with the gimbal at full travel",
-    "Keep propeller tips at least 15 mm from anything"
-   ],
-   "key": [
-    ["RealSense color cone", "90° × 65°", "verified"],
-    ["RealSense depth cone", "87° × 58°", "verified"],
-    ["RealSense projector cone", "90° × 63° (±3°)", "verified"],
-    ["Down camera view", "83.8° × 67.7°, keep out 94° × 78°", "inferred"]
-   ]
-  },
-  {
-   "id": "drone-paper-cg",
-   "title": "Balance point",
-   "todo": ["Put the balance point at the center of the motors", "Check it with either battery", "Slide the battery first, then move Raspberry Pi 5"],
-   "pending": ["Real masses in the CAD"],
-   "key": [["Offset allowed", "±5 mm from the motor center", "guessed"], ["Battery slide", "±20 mm wanted, a few mm possible", "guessed"]]
-  },
-  {
-   "id": "drone-paper-arm-fea",
-   "title": "Redo the arm strength study",
-   "todo": [
-    "Rerun the arm strength study",
-    "Use one motor at full throttle as the load",
-    "Use the real material and infill",
-    "Check that double load gives double bend"
-   ],
-   "key": [
-    ["Load", "one motor, 3432 g, about 34 N", "inferred"],
-    ["Old result", "0.832 mm at 30 N, 0.838 at 60 N", "verified"],
-    ["Hand estimate", "tip bends about 1.1 mm at 34 N", "guessed"]
-   ]
-  },
-  {
-   "id": "drone-paper-inserts",
-   "title": "Count the inserts and screws of the drone",
-   "todo": ["Count the M2, M2.5 and M3 insert holes", "Compare the count with the supplies list", "Tell the team if all robots pass 200 M3 inserts"],
-   "pending": ["Finished drone CAD"],
-   "key": [
-    ["M2 insert", "94459A120, Ø3.3 × 5.0 mm", "verified"],
-    ["M2.5 insert", "94459A768, Ø4.0 × 5.0 mm", "verified"],
-    ["M3 insert", "94459A140, Ø4.0 × 6.7 mm", "verified"],
-    ["Order, all robots", "200 × 94459A140", "verified"],
-    ["M3 holes, rover CAD", "156", "verified"]
-   ]
-  },
-  {
-   "id": "drone-paper-usb",
-   "title": "USB current on paper",
-   "todo": ["Add up the Raspberry Pi 5 USB current, fan included", "Compare the total with the 1.6 A limit"],
-   "pending": ["Current of the Pico 2 and the cooler fan"],
-   "key": [["RealSense", "up to 0.69 A at 5 V", "verified"], ["Wi-Fi adapter", "about 0.54 A at 5 V", "verified"]]
-  },
-  {
-   "id": "drone-paper-bolts",
-   "title": "Bolt lengths in the CAD",
-   "todo": ["Set bolt length: grip + washers + nut + one thread", "Do it for arm joints, legs, motors and RealSense", "Screw at most 4 mm into the RealSense"],
-   "key": [
-    ["RealSense M4 screw", "5 mm plate + 3 mm thread = M4 × 8", "inferred"],
-    ["Motor screw", "M3 × 10, about 4 mm in the motor", "inferred"],
-    ["Arm bolt", "M5 × 25 to start", "inferred"]
-   ]
-  },
-  {
-   "id": "drone-paper-wiring-plan",
-   "title": "Draw the wiring plan",
-   "todo": ["Draw every wire of the drone on one page", "Show start, end, wire size, plug and length", "Measure the lengths in the CAD"],
-   "key": [
-    ["Battery to ESC", "10 AWG, no fuse", "inferred"],
-    ["ESC to each regulator", "20 AWG with a 5 A fuse", "inferred"],
-    ["Serial ports, all taken", "TELEM1, UART4, USART6, UART7", "verified"]
-   ]
-  },
-  {
-   "id": "drone-bench-labels",
-   "title": "Read the labels of the parts on hand",
-   "todo": ["Read RealSense model, motor KV and ESC version", "Check the Pi 5 for cooler, boot card and memory", "Count propeller blades, measure the hub"],
-   "pending": ["Lab access"],
-   "key": [
-    ["RealSense D455", "124 × 29 × 26 mm, M4 holes", "verified"],
-    ["RealSense D435", "90 × 25 × 25 mm, M3 holes", "verified"],
-    ["Motor 900KV", "30418007, 125 g", "verified"],
-    ["Motor 1050KV", "30418008, 126 g", "verified"],
-    ["Hub thickness", "at least 7.5 mm", "inferred"]
-   ]
-  },
-  {
-   "id": "drone-bench-weigh",
-   "title": "Weigh every part and the whole drone",
-   "todo": ["Weigh each part, update the CAD, check the budget"],
-   "pending": ["Parts that are still on order"],
-   "key": [
-    ["Budget, fixed camera", "2624 g in all", "inferred"],
-    ["With gimbal, 50C pack", "about 2.8 kg", "inferred"],
-    ["With gimbal, 100C pack", "about 2.85 kg", "inferred"],
-    ["Tell the team at", "2.8 kg", "inferred"],
-    ["Motor type", "about 125 g: 3115, about 88 g: 3110", "inferred"]
-   ]
-  },
-  {
-   "id": "drone-bench-measure",
-   "title": "Measure what nobody publishes",
-   "todo": ["Measure camera board holes and motor thread depth", "Measure stack height, damper stems, lens focus"],
-   "pending": ["Down camera, lens holder and damper balls"],
-   "key": [
-    ["Camera board holes", "unknown, perhaps M2", "measure"],
-    ["Motor thread depth", "unknown", "measure"],
-    ["Stack height", "about 20 mm", "measure"],
-    ["Lens focus", "about 0.8 m", "inferred"]
-   ]
-  },
-  {
-   "id": "drone-bench-insert-coupon",
-   "title": "Insert test piece",
-   "todo": [
-    "Print a PETG-CF block with M2, M2.5, M3 holes",
-    "Press in one insert of each, try to pull it out",
-    "If one fails, resize holes before the big prints"
-   ],
-   "pending": ["Inserts and insert tips"],
-   "key": [
-    ["M2", "Ø3.3 × 5.0 mm (94459A120)", "verified"],
-    ["M2.5", "Ø4.0 × 5.0 mm (94459A768)", "verified"],
-    ["M3", "Ø4.0 × 6.7 mm (94459A140)", "verified"],
-    ["Iron temperature", "265 to 275 °C for PETG-CF", "inferred"]
-   ]
-  },
-  {
-   "id": "drone-bench-camera",
-   "title": "Calibrate and check the down camera",
-   "todo": [
-    "Set down camera focus, then exposure and color",
-    "Run checkerboard and lens-shading calibrations",
-    "Check red box color at the image corners",
-    "Check RealSense color images for projector dots"
-   ],
-   "pending": ["The arena lights", "Down camera, lens and gray card"],
-   "key": [
-    ["Exposure", "8333 µs", "inferred"],
-    ["Lens shading", "about 0.3 long edges, 0.2 corners", "guessed"],
-    ["Tuning tool", "Raspberry Pi CTT v1.6.0", "verified"],
-    ["Arena light", "LED or fluorescent, not known yet", "measure"]
-   ]
-  },
-  {
-   "id": "drone-bench-camera-pose",
-   "title": "Measure where the cameras sit",
-   "todo": ["Measure position and angle of both cameras", "Measure again with the gimbal tilted", "Replace the CAD values in the URDF"],
-   "pending": ["Finished gimbal and camera wedge", "Measuring method, not chosen yet"]
-  },
-  {
-   "id": "drone-bench-usb-power",
-   "title": "USB current meter test",
-   "todo": ["Put a USB-C meter in front of the Raspberry Pi 5", "Run all flight programs, USB must stay under 1.6 A", "Check the 5 V regulator under load"],
-   "pending": ["Wi-Fi adapter, once VT says OK", "The software on the Raspberry Pi 5"],
-   "key": [["Expected USB current", "about 1.23 A", "inferred"]]
-  },
-  {
-   "id": "drone-bench-wifi",
-   "title": "Test the first Wi-Fi adapter",
-   "todo": [
-    "Check that Ubuntu 24.04 loads the Wi-Fi adapter",
-    "Ping drone on the bench, then in flight, log gaps",
-    "Buy more adapters only after this ping test"
-   ],
-   "pending": ["Wi-Fi adapter, once VT says OK"],
-   "key": [["Longest gap", "300 ms in 30 minutes of flight", "guessed"], ["Driver", "mt7921u, nothing extra to build", "verified"]]
-  },
-  {
-   "id": "drone-bench-gate",
-   "title": "Does the Raspberry Pi 5 keep up? (the bench gate)",
-   "todo": [
-    "Run everything for 20 min, images at 5 to 10 Hz",
-    "Carry drone around a loop, compare end with start",
-    "Do not fly before this 20 min test passes"
-   ],
-   "pending": ["The software on the Raspberry Pi 5"],
-   "key": [
-    ["OpenVINS updates", "20 Hz or more", "inferred"],
-    ["Position into PX4", "30 to 50 Hz", "verified"],
-    ["CPU", "under 80 %, no throttling", "inferred"],
-    ["Loop error", "within 1 % of the path length", "guessed"],
-    ["RealSense back case", "0 to 50 °C when it runs", "verified"]
-   ]
-  },
-  {
-   "id": "drone-bench-kill",
-   "title": "Kill switch and readout test, propellers off",
-   "todo": [
-    "With propellers off, flip the kill switch",
-    "Check that motors stop and the desktop shows it",
-    "Undo the kill within 5 s, later it must be disarmed",
-    "Pull the battery plug, desktop must show unknown"
-   ],
-   "pending": ["Radio and receiver, set up", "Flashed flight controller"],
-   "key": [["Switch", "2-position, on RC_MAP_KILL_SW", "inferred"], ["Desktop shows", "MAV_STATE_FLIGHT_TERMINATION", "verified"]]
-  },
-  {
-   "id": "drone-bench-motor-check",
-   "title": "Motor order and direction, propellers off",
-   "todo": ["With props off, check order and spin of each motor", "Reverse a wrong motor in PX4, change no wires"],
-   "pending": ["PX4 on the flight controller"],
-   "key": [["Reverse a motor", "PX4 actuator page", "verified"]]
-  },
-  {
-   "id": "drone-bench-thrust",
-   "title": "One-motor thrust test",
-   "todo": ["Test one motor on a stand at 40 to 50 % throttle", "Run 100 % for only a few seconds", "Compare with the maker's table, set the mass budget"],
-   "pending": ["Thrust stand to borrow, or a scale"],
-   "key": [
-    ["Propeller on the stand", "HQProp 9x4.5", "verified"],
-    ["Its maximum", "22.55 N (2300 g) per motor", "verified"],
-    ["Maker 40 %, HQ9x4x3", "560 g, 3.3 A", "verified"],
-    ["Maker 50 %, HQ9x4x3", "937 g, 7.4 A", "verified"],
-    ["Maker 100 %, HQ9x4x3", "3432 g, 41.8 A", "verified"]
-   ]
-  },
-  {
-   "id": "drone-bench-gimbal",
-   "title": "Gimbal test",
-   "todo": ["Move both servos fully, check nothing touches", "Compare the Pico 2 angle with a protractor", "Tether the drone, run the motors, measure blur"],
-   "pending": ["The built gimbal", "Needed accuracy, agreed with software"],
-   "key": [["Room to sway", "±3 mm clear all round", "guessed"], ["Blur", "under half a pixel at 0.2 m/s drift", "inferred"]]
-  },
-  {
-   "id": "drone-bench-props",
-   "title": "Fit the propellers",
-   "todo": ["Fit propellers last, with the battery unplugged", "Use a flanged M5 nut, at least 4 mm on the thread"],
-   "pending": ["Hub thickness, to measure"],
-   "key": [
-    ["Shaft", "Ø5 mm, 16 mm long, M5 × 0.8", "verified"],
-    ["Nut", "flanged M5, 6 mm tall", "verified"],
-    ["Nut engagement", "16 mm minus hub, at least 4 mm", "inferred"]
-   ]
-  },
-  {
-   "id": "drone-bench-flight",
-   "title": "First flights",
-   "todo": [
-    "Go in order: hand loop, tether, free, timed hover",
-    "Start on the tape square, facing its arrow",
-    "After the tether hover, check the plug is not hot",
-    "Check vibration in the log before the free hover"
-   ],
-   "pending": ["20-minute bench test passed", "Kill switch test and motor check passed"],
-   "key": [
-    ["Hover time", "about 14 min until measured", "inferred"],
-    ["STOP ALL", "hold at most 120 s, then land", "verified"],
-    ["People in the arena", "operator, watcher, safety pilot", "verified"]
-   ]
-  },
-  {
-   "id": "drone-bench-swap",
-   "title": "Battery swap rehearsal",
-   "todo": ["Change the battery by hand as in the mission", "Time it from plug pulled to tracking running", "Get three good swaps in a row, nobody typing"],
-   "pending": ["Start-up services on the Raspberry Pi 5"],
-   "key": [["Time to start again", "not timed yet", "measure"], ["Plug", "plain XT90, small spark is accepted", "inferred"]]
-  },
-  {
-   "id": "drone-bench-battery-care",
-   "title": "Battery care",
-   "todo": [
-    "Charge in a LiPo bag on a surface that won't burn",
-    "Never leave a charging pack alone",
-    "Set storage voltage if idle more than a few days",
-    "Check cells every flight, stop using swollen packs"
-   ],
-   "pending": ["LiPo charger and bags"],
-   "key": [["Storage", "about 3.8 V per cell", "guessed"]]
-  }
- ]
+  "id": "drone",
+  "name": "Drone",
+  "what": "Finds the red box. It is the only robot that sees color.",
+  "list": [
+    {
+      "title": "Holes in the body",
+      "items": [
+        {
+          "name": "Arms",
+          "jobs": [
+            "drone-arm-joint-base",
+            "drone-arm-joint-arm"
+          ]
+        },
+        {
+          "name": "Motors",
+          "jobs": [
+            "drone-motor-pads"
+          ]
+        },
+        {
+          "name": "Battery and plug",
+          "jobs": [
+            "drone-battery-pocket",
+            "drone-battery-window",
+            "drone-xt90-holder"
+          ]
+        },
+        {
+          "name": "Flight controller",
+          "jobs": [
+            "drone-stack-holes"
+          ]
+        },
+        {
+          "name": "Raspberry Pi 5",
+          "jobs": [
+            "drone-pi-tray"
+          ]
+        },
+        {
+          "name": "RealSense camera",
+          "jobs": [
+            "drone-realsense-body-holes"
+          ]
+        },
+        {
+          "name": "Gimbal",
+          "jobs": [
+            "drone-floor-holes-gimbal"
+          ]
+        },
+        {
+          "name": "Regulators",
+          "jobs": [
+            "drone-regulator-bosses"
+          ]
+        },
+        {
+          "name": "Radio and Wi-Fi",
+          "jobs": [
+            "drone-receiver-holder",
+            "drone-wifi-clip"
+          ]
+        },
+        {
+          "name": "Fuses",
+          "jobs": [
+            "drone-fuse-holders"
+          ]
+        },
+        {
+          "name": "Motion sensor",
+          "jobs": [
+            "drone-pico-bno-mounts"
+          ]
+        },
+        {
+          "name": "Landing legs",
+          "jobs": [
+            "drone-landing-gear-holes"
+          ]
+        },
+        {
+          "name": "Cables",
+          "jobs": [
+            "drone-cable-ways"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Parts to make",
+      "items": [
+        {
+          "name": "Top deck",
+          "jobs": [
+            "drone-top-deck",
+            "drone-deck-print"
+          ]
+        },
+        {
+          "name": "RealSense wedge",
+          "jobs": [
+            "drone-wedge"
+          ]
+        },
+        {
+          "name": "Gimbal",
+          "jobs": [
+            "drone-gimbal-top-plate",
+            "drone-gimbal-servo-seats",
+            "drone-gimbal-camera-plate"
+          ]
+        },
+        {
+          "name": "Landing legs",
+          "jobs": [
+            "drone-landing-legs"
+          ]
+        },
+        {
+          "name": "Print it all",
+          "jobs": [
+            "drone-print-body"
+          ]
+        },
+        {
+          "name": "Test rig",
+          "jobs": [
+            "drone-test-rig"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Checks in the CAD",
+      "items": [
+        {
+          "name": "Weight and balance",
+          "jobs": [
+            "drone-paper-masses",
+            "drone-paper-cg"
+          ]
+        },
+        {
+          "name": "Room for the propellers",
+          "jobs": [
+            "drone-paper-motor-radius",
+            "drone-paper-clearance"
+          ]
+        },
+        {
+          "name": "Arm strength",
+          "jobs": [
+            "drone-paper-arm-fea"
+          ]
+        },
+        {
+          "name": "Screws and inserts",
+          "jobs": [
+            "drone-paper-inserts",
+            "drone-paper-bolts"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Wiring",
+      "items": [
+        {
+          "name": "Wiring plan",
+          "jobs": [
+            "drone-paper-wiring-plan",
+            "drone-paper-usb",
+            "drone-wire-grounding"
+          ]
+        },
+        {
+          "name": "Battery and motors",
+          "jobs": [
+            "drone-wire-power",
+            "drone-wire-esc-fc",
+            "drone-wire-esc-telemetry"
+          ]
+        },
+        {
+          "name": "Raspberry Pi 5",
+          "jobs": [
+            "drone-wire-pi-power",
+            "drone-wire-serial",
+            "drone-wire-usb"
+          ]
+        },
+        {
+          "name": "Radio",
+          "jobs": [
+            "drone-wire-receiver"
+          ]
+        },
+        {
+          "name": "Down camera",
+          "jobs": [
+            "drone-wire-csi"
+          ]
+        },
+        {
+          "name": "Gimbal",
+          "jobs": [
+            "drone-wire-gimbal-power",
+            "drone-wire-gimbal"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Software on the drone",
+      "items": [
+        {
+          "name": "Flight settings",
+          "jobs": [
+            "drone-fw-px4-base",
+            "drone-fw-px4-stop",
+            "drone-fw-px4-limits",
+            "drone-fw-sitl"
+          ]
+        },
+        {
+          "name": "Flight controller",
+          "jobs": [
+            "drone-fw-px4",
+            "drone-fw-esc",
+            "drone-fw-radio"
+          ]
+        },
+        {
+          "name": "Raspberry Pi 5",
+          "jobs": [
+            "drone-fw-pi",
+            "drone-fw-services"
+          ]
+        },
+        {
+          "name": "Link to ROS 2",
+          "jobs": [
+            "drone-fw-uxrce",
+            "drone-fw-mavlink"
+          ]
+        },
+        {
+          "name": "Position tracking",
+          "jobs": [
+            "drone-fw-openvins",
+            "drone-fw-frames"
+          ]
+        },
+        {
+          "name": "Cameras",
+          "jobs": [
+            "drone-fw-realsense",
+            "drone-fw-down-camera"
+          ]
+        },
+        {
+          "name": "Gimbal control",
+          "jobs": [
+            "drone-fw-gimbal"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "In the lab, from January 19",
+      "items": [
+        {
+          "name": "Labels and weight",
+          "jobs": [
+            "drone-bench-labels",
+            "drone-bench-weigh",
+            "drone-bench-measure",
+            "drone-bench-insert-coupon"
+          ]
+        },
+        {
+          "name": "Cameras",
+          "jobs": [
+            "drone-bench-camera",
+            "drone-bench-camera-pose"
+          ]
+        },
+        {
+          "name": "Computer and Wi-Fi",
+          "jobs": [
+            "drone-bench-usb-power",
+            "drone-bench-wifi",
+            "drone-bench-gate"
+          ]
+        },
+        {
+          "name": "Motors and kill switch",
+          "jobs": [
+            "drone-bench-kill",
+            "drone-bench-motor-check",
+            "drone-bench-thrust"
+          ]
+        },
+        {
+          "name": "Gimbal",
+          "jobs": [
+            "drone-bench-gimbal"
+          ]
+        },
+        {
+          "name": "Test rig",
+          "jobs": [
+            "drone-bench-rig"
+          ]
+        },
+        {
+          "name": "First flights",
+          "jobs": [
+            "drone-bench-props",
+            "drone-bench-flight"
+          ]
+        },
+        {
+          "name": "Battery swap",
+          "jobs": [
+            "drone-bench-swap"
+          ]
+        }
+      ]
+    }
+  ],
+  "jobs": [
+    {
+      "id": "drone-arm-joint-base",
+      "title": "Arm joint: holes in the body",
+      "todo": [
+        "Redraw the M5 holes in all four body corners",
+        "Take each hole right through the wall",
+        "Put a hex nut pocket on the inside",
+        "Use no inserts in the arm joints"
+      ],
+      "pending": [
+        "Width of a real M5 washer"
+      ],
+      "key": [
+        [
+          "Holes per arm",
+          "4, two pairs 51.2 mm apart",
+          "verified"
+        ],
+        [
+          "M5 hole",
+          "Ø5.5 mm, through the wall",
+          "inferred"
+        ],
+        [
+          "Nut pocket",
+          "8.2 mm across × 4.2 mm deep",
+          "guessed"
+        ],
+        [
+          "Washer",
+          "about 10 mm, too wide for the pocket",
+          "measure"
+        ]
+      ]
+    },
+    {
+      "id": "drone-arm-joint-arm",
+      "title": "Arm joint: holes in the arm roots",
+      "todo": [
+        "Redraw the arm root holes for M5 bolts",
+        "Widen the counterbore to fit the washer",
+        "Thicken the plastic under the bolt head",
+        "Set the bolt length last"
+      ],
+      "pending": [
+        "Width of a real M5 washer"
+      ],
+      "key": [
+        [
+          "Hole",
+          "Ø5.5 mm (today Ø6.4 mm)",
+          "inferred"
+        ],
+        [
+          "Counterbore today",
+          "Ø10.0 mm, 4.6 to 5.7 mm deep",
+          "verified"
+        ],
+        [
+          "Bolt",
+          "M5 × 25, grip up to about 18 mm",
+          "inferred"
+        ],
+        [
+          "Wall under head",
+          "1.9 to 3.0 mm today, too thin",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "drone-motor-pads",
+      "title": "Motor pads at the arm ends",
+      "todo": [
+        "Keep the four motor holes, use no inserts",
+        "Add a recess under the middle of the motor",
+        "Add a slot for the three motor wires",
+        "Measure the motor threads before ordering screws"
+      ],
+      "pending": [
+        "Label on a motor (900KV or 1050KV)",
+        "Depth of the motor threads"
+      ],
+      "key": [
+        [
+          "Hole pattern",
+          "4 × M3 on a Ø19 mm circle",
+          "verified"
+        ],
+        [
+          "Screw",
+          "M3 × 10, about 4 mm in the motor",
+          "inferred"
+        ],
+        [
+          "Motor thread depth",
+          "unknown, long screws hit windings",
+          "measure"
+        ],
+        [
+          "Wire slot",
+          "at least 6 mm wide",
+          "inferred"
+        ],
+        [
+          "Recess",
+          "about Ø8 to 10 mm",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "drone-battery-pocket",
+      "title": "Battery pocket, tray and straps",
+      "todo": [
+        "Draw one pocket that fits both batteries",
+        "Add a tray with two strap slots",
+        "Check how far the battery can still slide",
+        "Lengthen the body or move the Raspberry Pi 5"
+      ],
+      "pending": [
+        "100C battery to buy and measure"
+      ],
+      "key": [
+        [
+          "Pocket inside",
+          "at least 163 × 55 × 54 mm",
+          "inferred"
+        ],
+        [
+          "50C battery",
+          "150 × 50 × 47 mm (±5), 757 g",
+          "verified"
+        ],
+        [
+          "100C battery",
+          "158 × 46 × 52 mm, 817 g",
+          "verified"
+        ],
+        [
+          "Tray holes",
+          "4 × M3 insert, Ø4.0 × 6.7 mm deep",
+          "verified"
+        ],
+        [
+          "Strap slots",
+          "2 × 22 × 3 mm",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "drone-battery-window",
+      "title": "Opening in the top plate above the battery",
+      "todo": [
+        "Open the top plate or lower the pocket floor",
+        "Check both batteries lift out with the deck on"
+      ],
+      "pending": [
+        "100C battery to buy and measure"
+      ],
+      "key": [
+        [
+          "Battery bottom today",
+          "z 17.8 mm",
+          "verified"
+        ],
+        [
+          "Body ends at",
+          "z 57.2 mm",
+          "verified"
+        ],
+        [
+          "Top of a 54 mm battery",
+          "about z 71.8 mm",
+          "inferred"
+        ],
+        [
+          "Opening",
+          "at least 163 × 55 mm",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "drone-xt90-holder",
+      "title": "Holder for the battery plug at the rear",
+      "todo": [
+        "Measure the XT90 plug",
+        "Draw a plug holder at the rear of the body",
+        "Check one hand can unplug a strapped-in battery"
+      ],
+      "key": [
+        [
+          "Fastening",
+          "2 × M3 insert, Ø4.0 × 6.7 mm deep",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "drone-top-deck",
+      "title": "Top deck over the battery",
+      "todo": [
+        "Put a deck on standoffs above the battery",
+        "Put the flight controller in the center",
+        "Put the Raspberry Pi 5 behind it",
+        "Keep every plug and strap reachable"
+      ],
+      "pending": [
+        "Real height of the battery"
+      ],
+      "key": [
+        [
+          "Standoffs",
+          "about 15 mm, plus strap and air",
+          "inferred"
+        ],
+        [
+          "Screws",
+          "M3 into inserts",
+          "inferred"
+        ],
+        [
+          "Depth for an M3 insert",
+          "6.7 mm, and 1 mm below it",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "drone-stack-holes",
+      "title": "Holes for the flight controller and the ESC",
+      "todo": [
+        "Draw four M3 insert holes in the deck center",
+        "Put the ESC below, the flight controller on top",
+        "Point the flight controller arrow forward",
+        "Add a capacitor pocket and a battery lead passage"
+      ],
+      "pending": [
+        "Stack height, measured on the bench"
+      ],
+      "key": [
+        [
+          "Hole square",
+          "30.5 × 30.5 mm",
+          "verified"
+        ],
+        [
+          "Inserts",
+          "4 × M3, Ø4.0 × 6.7 mm deep",
+          "verified"
+        ],
+        [
+          "Stack height",
+          "about 20 mm, plus 5 mm of air",
+          "measure"
+        ],
+        [
+          "Capacitor pocket",
+          "about 10 × 20 mm",
+          "guessed"
+        ],
+        [
+          "Battery leads",
+          "10 AWG twisted",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "drone-pi-tray",
+      "title": "Tray for the Raspberry Pi 5 with its cooler",
+      "todo": [
+        "Draw a Raspberry Pi 5 tray behind the stack",
+        "Put holes 3.5 and 23.5 mm from the short edges",
+        "Keep the cooler fan inlet open",
+        "Keep camera, USB 3, 40-pin and USB-C reachable"
+      ],
+      "key": [
+        [
+          "Holes",
+          "4 × Ø2.7 mm on 58 × 49 mm",
+          "verified"
+        ],
+        [
+          "Board",
+          "85 × 56 mm",
+          "verified"
+        ],
+        [
+          "Inserts",
+          "4 × M2.5, Ø4.0 × 5.0 mm deep",
+          "verified"
+        ],
+        [
+          "Active Cooler",
+          "63.5 × 42.5 × 13.7 mm",
+          "verified"
+        ],
+        [
+          "Air above the fan",
+          "at least 10 mm",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "drone-realsense-body-holes",
+      "title": "Fixing points on the front of the body for the RealSense wedge",
+      "todo": [
+        "Add thick pads around the front window of the body",
+        "Put four M3 inserts in the pads",
+        "Draw the pads together with the RealSense wedge"
+      ],
+      "pending": [
+        "Hole positions from the wedge drawing"
+      ],
+      "key": [
+        [
+          "Inserts",
+          "4 × M3, Ø4.0 × 6.7 mm deep",
+          "inferred"
+        ],
+        [
+          "Material needed",
+          "about 7.7 mm",
+          "inferred"
+        ],
+        [
+          "Wall left",
+          "about 4.8 mm with the new pocket",
+          "inferred"
+        ],
+        [
+          "Insert for a thin wall",
+          "94459A769, Ø4.0 × 4.4 mm deep",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "drone-floor-holes-gimbal",
+      "title": "Holes in the body floor for the gimbal",
+      "todo": [
+        "Redraw the four holes in the body floor",
+        "Add a rounded slot for the camera ribbon",
+        "Add a hole for the gimbal wires",
+        "Delete the Ø6.0 mm hole if nobody knows it"
+      ],
+      "pending": [
+        "Choice of gimbal wires"
+      ],
+      "key": [
+        [
+          "Gimbal holes",
+          "4 on a Ø50.8 mm circle",
+          "verified"
+        ],
+        [
+          "New hole",
+          "M3 insert, Ø4.0 × 6.7 mm deep",
+          "inferred"
+        ],
+        [
+          "Ribbon slot",
+          "about 15 × 3 mm, rounded",
+          "guessed"
+        ],
+        [
+          "Unknown hole",
+          "Ø6.0 mm at (0, 70.9) mm",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "drone-regulator-bosses",
+      "title": "Bosses for the two 5 V regulators",
+      "todo": [
+        "Make two bosses on the deck, one per regulator",
+        "Put them in the propeller wind",
+        "Keep them away from the receiver antenna",
+        "Keep the regulator leads short"
+      ],
+      "key": [
+        [
+          "Board holes",
+          "3 × Ø2.18 mm",
+          "verified"
+        ],
+        [
+          "Board",
+          "25.4 × 25.4 mm, 9.5 mm tall",
+          "verified"
+        ],
+        [
+          "Inserts per board",
+          "3 × M2, Ø3.3 × 5.0 mm deep",
+          "verified"
+        ],
+        [
+          "Screws",
+          "M2 × 6 on a lifting boss",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "drone-receiver-holder",
+      "title": "Receiver and its antenna holder",
+      "todo": [
+        "Draw a small pocket for the radio receiver",
+        "Add an upright antenna holder at the body edge",
+        "Keep antennas away from USB 3, carbon and ESC leads"
+      ],
+      "key": [
+        [
+          "Receiver",
+          "20 × 13 × 3 mm, 1.0 g",
+          "verified"
+        ],
+        [
+          "Antenna holder",
+          "1 × M3 insert, Ø4.0 × 6.7 mm",
+          "inferred"
+        ],
+        [
+          "Gap to USB 3 cables",
+          "at least 50 mm",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "drone-wifi-clip",
+      "title": "Clip for the Wi-Fi adapter and two antenna holders",
+      "todo": [
+        "Draw a clip with a strap slot for the Wi-Fi adapter",
+        "Put both Wi-Fi antennas upright between propellers",
+        "Use a short USB 3 extension cable",
+        "Don't buy an adapter before VT says OK"
+      ],
+      "pending": [
+        "Written OK from VT for the robot Wi-Fi"
+      ],
+      "key": [
+        [
+          "Adapter",
+          "87.4 × 28.5 × 12 mm",
+          "verified"
+        ],
+        [
+          "Antenna holders",
+          "2 × M3 insert, Ø4.0 × 6.7 mm",
+          "inferred"
+        ],
+        [
+          "Gap to USB 3 cables",
+          "at least 50 mm",
+          "guessed"
+        ],
+        [
+          "Strap slot",
+          "about 22 × 3 mm",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "drone-fuse-holders",
+      "title": "Places for the two inline fuses",
+      "todo": [
+        "Give each 5 A fuse holder a place with zip-tie slots",
+        "Keep both fuses reachable by hand",
+        "Put no fuse on the main battery lead"
+      ],
+      "key": [
+        [
+          "Fuse holders",
+          "2, one per regulator",
+          "inferred"
+        ],
+        [
+          "Wire to each fuse",
+          "20 AWG from the ESC pads",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "drone-landing-gear-holes",
+      "title": "Holes for the landing gear",
+      "todo": [
+        "Draw bolt holes for four legs, one per arm root",
+        "Use through-bolts with lock nuts, no inserts",
+        "Put a washer on both faces"
+      ],
+      "pending": [
+        "Leg drawing"
+      ],
+      "key": [
+        [
+          "Clearance hole",
+          "Ø3.4 mm",
+          "inferred"
+        ],
+        [
+          "Bolts",
+          "M3 × 16 or M3 × 25",
+          "inferred"
+        ],
+        [
+          "Legs",
+          "4 with 2 bolts each to start",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "drone-cable-ways",
+      "title": "Cable ways, tie mounts and grommets",
+      "todo": [
+        "Draw a path with tie mounts for every cable",
+        "Put a rubber grommet in every printed wall hole",
+        "Clamp each cable close to its plug",
+        "Keep the camera ribbon 20 mm from power leads"
+      ],
+      "key": [
+        [
+          "Camera ribbon",
+          "150 mm, route 130 mm or less",
+          "guessed"
+        ],
+        [
+          "USB 3 to RealSense",
+          "0.3 m or less, shielded",
+          "guessed"
+        ],
+        [
+          "Motor wires",
+          "3 × 16 AWG, 300 mm",
+          "verified"
+        ],
+        [
+          "Pi power lead",
+          "18 AWG, under 15 cm",
+          "inferred"
+        ],
+        [
+          "Clamp distance",
+          "within about 50 mm of a plug",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "drone-pico-bno-mounts",
+      "title": "Mounts for the Pico 2 and the motion sensor",
+      "todo": [
+        "Mount the motion sensor on the moving camera plate",
+        "Mount the Pico 2 on the top plate of the gimbal",
+        "Keep the sensor away from servos and power wires",
+        "Turn the Pico USB port to the Raspberry Pi 5 cable"
+      ],
+      "key": [
+        [
+          "Motion sensor holes",
+          "4 × Ø2.5 mm, 20.32 × 17.78 mm",
+          "verified"
+        ],
+        [
+          "Pico 2 holes",
+          "4 × Ø2.1 mm, 11.4 by about 47 mm",
+          "verified"
+        ],
+        [
+          "Inserts",
+          "M2, Ø3.3 × 5.0 mm deep",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "drone-print-body",
+      "title": "Print the body, arms and gimbal frame",
+      "todo": [
+        "Print the insert test piece first",
+        "Print all frame parts in PETG-CF on the X1 Carbon",
+        "Use infill, not solid, and weigh every part",
+        "Press inserts in with a soldering iron insert tip"
+      ],
+      "pending": [
+        "Final drone drawing",
+        "Insert test piece"
+      ],
+      "key": [
+        [
+          "Iron for PETG",
+          "245 °C",
+          "inferred"
+        ],
+        [
+          "Iron for PETG-CF",
+          "265 to 275 °C",
+          "inferred"
+        ],
+        [
+          "Other parts",
+          "PETG",
+          "decided"
+        ]
+      ]
+    },
+    {
+      "id": "drone-wedge",
+      "title": "Draw the RealSense wedge",
+      "todo": [
+        "Draw a stiff RealSense wedge, tilted 30° down",
+        "Fix the camera with two M4 screws, no dampers",
+        "Leave room for the USB-C plug and its bend",
+        "Keep the back of the camera open to air"
+      ],
+      "pending": [
+        "RealSense label (D455 or D435)"
+      ],
+      "key": [
+        [
+          "Camera holes",
+          "2 × M4, 95 mm apart, 4 mm deep max",
+          "verified"
+        ],
+        [
+          "Screw",
+          "M4 × 8 through a 5 mm plate",
+          "inferred"
+        ],
+        [
+          "Screw torque",
+          "0.4 N·m",
+          "verified"
+        ],
+        [
+          "Camera",
+          "124 × 29 × 26 mm, 116 g",
+          "verified"
+        ],
+        [
+          "USB-C plug",
+          "bottom, 37 mm from the 1/4-20 hole",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "drone-gimbal-top-plate",
+      "title": "Gimbal: top plate",
+      "todo": [
+        "Redraw the gimbal plate under the body floor",
+        "Bolt it to the floor with four printed posts",
+        "Add the Pico 2 mount and the first motor seat"
+      ],
+      "pending": [
+        "Size of the gimbal motors"
+      ],
+      "key": [
+        [
+          "Posts",
+          "4 on the Ø50.8 mm circle",
+          "verified"
+        ],
+        [
+          "Pico 2 holes",
+          "4 × Ø2.1 mm, 11.4 by about 47 mm",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "drone-gimbal-servo-seats",
+      "title": "Gimbal: servo seats and arms",
+      "todo": [
+        "Draw seats and arms for the pitch and roll servos",
+        "Turn both in the CAD, check nothing touches"
+      ],
+      "pending": [
+        "The servos, to measure them"
+      ],
+      "key": [
+        [
+          "Servo",
+          "19.74 × 8.34 × 23.25 mm, 4.1 g",
+          "guessed"
+        ],
+        [
+          "Travel per axis",
+          "at least ±20°, add a margin",
+          "guessed"
+        ],
+        [
+          "Servo screws",
+          "M2 × 6 self-tapping, 2 tabs",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "drone-gimbal-camera-plate",
+      "title": "Gimbal: camera plate",
+      "todo": [
+        "Draw a camera plate that looks straight down",
+        "Cut a lens hole, keep the focus reachable",
+        "Leave a loop in the camera ribbon",
+        "Mark the camera +x direction on the plate"
+      ],
+      "pending": [
+        "Down camera and lens, to measure the holes"
+      ],
+      "key": [
+        [
+          "Camera board",
+          "38 × 38 mm, holes unknown",
+          "measure"
+        ],
+        [
+          "Lens hole",
+          "Ø22 mm",
+          "guessed"
+        ],
+        [
+          "Spacers",
+          "3 mm",
+          "guessed"
+        ],
+        [
+          "Camera inserts",
+          "4 × M2, Ø3.3 × 5.0 mm deep",
+          "guessed"
+        ],
+        [
+          "View to keep free",
+          "83.8° × 67.7° plus gimbal travel",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "drone-landing-legs",
+      "title": "Draw the landing legs",
+      "todo": [
+        "Draw four printed legs",
+        "Keep them clear of camera views and propellers",
+        "Set the leg height again after the new gimbal"
+      ],
+      "pending": [
+        "New gimbal drawing"
+      ],
+      "key": [
+        [
+          "Gap under lowest camera",
+          "at least 20 mm, drone loaded",
+          "guessed"
+        ],
+        [
+          "Foot reach, old gimbal",
+          "at least 102 mm below the body",
+          "inferred"
+        ],
+        [
+          "Gap to RealSense, gimbal",
+          "20 to 30 mm",
+          "guessed"
+        ],
+        [
+          "Mass of all legs",
+          "about 200 g",
+          "guessed"
+        ],
+        [
+          "Material",
+          "nylon or PETG-CF",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "drone-deck-print",
+      "title": "Finish the top deck for printing",
+      "todo": [
+        "Make deck, trays and pockets one printed part",
+        "Check size and supports for the printer"
+      ],
+      "pending": [
+        "Stack, tray, regulator and receiver drawings"
+      ],
+      "key": [
+        [
+          "Material",
+          "PETG-CF, not PLA",
+          "verified"
+        ],
+        [
+          "Wall around inserts",
+          "at least 1.6 mm",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "drone-wire-power",
+      "title": "Battery to ESC and motors",
+      "todo": [
+        "Solder the XT90 lead to the ESC battery pads",
+        "Twist its two wires, add no fuse and no switch",
+        "Solder the capacitor beside the battery pads",
+        "Solder the motor wires, keep the propellers off"
+      ],
+      "pending": [
+        "XT90 lead",
+        "Bench supply with a current limit"
+      ],
+      "key": [
+        [
+          "Battery lead",
+          "10 AWG silicone, twisted, no fuse",
+          "inferred"
+        ],
+        [
+          "ESC pads",
+          "take 12 AWG or heavier",
+          "verified"
+        ],
+        [
+          "Capacitor",
+          "1000 µF 35 V, comes with the ESC",
+          "verified"
+        ],
+        [
+          "Peak current",
+          "65 to 80 A on the battery lead",
+          "inferred"
+        ],
+        [
+          "XT90 plug limit",
+          "stay near hover, about 20 A",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "drone-wire-esc-fc",
+      "title": "ESC to flight controller",
+      "todo": [
+        "Plug the 8-pin ESC cable into the flight controller",
+        "Keep the battery leads away from its IMU"
+      ],
+      "key": [
+        [
+          "Cable",
+          "8-pin JST-SH 1 mm, 65 or 25 mm",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "drone-wire-pi-power",
+      "title": "Power for the Raspberry Pi 5",
+      "todo": [
+        "Wire battery pads to 5 A fuse to 5 V regulator",
+        "Run a USB-C lead under 15 cm to the Raspberry Pi 5"
+      ],
+      "pending": [
+        "5 V regulator, fuse and USB-C lead"
+      ],
+      "key": [
+        [
+          "Wire",
+          "20 AWG",
+          "inferred"
+        ],
+        [
+          "Fuse",
+          "5 A ATM",
+          "inferred"
+        ],
+        [
+          "USB-C lead",
+          "18 AWG, under 15 cm",
+          "inferred"
+        ],
+        [
+          "Regulator",
+          "5 V, 5.5 A typical",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "drone-wire-gimbal-power",
+      "title": "Power for the gimbal servos",
+      "todo": [
+        "Wire battery pads to second fuse to second regulator",
+        "Power both servos from that regulator",
+        "Join its ground to the ground of the Pico 2",
+        "Never power servos from the flight controller"
+      ],
+      "pending": [
+        "Second regulator, fuse and servos"
+      ],
+      "key": [
+        [
+          "Wire",
+          "20 AWG",
+          "inferred"
+        ],
+        [
+          "Fuse",
+          "5 A ATM",
+          "inferred"
+        ],
+        [
+          "Servo voltage",
+          "4.0 to 5.5 V",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "drone-wire-serial",
+      "title": "Two serial links from the flight controller to the Pi",
+      "todo": [
+        "Wire flight controller to Pi: TX to RX, RX to TX",
+        "Join the two grounds",
+        "Use TELEM1 and UART4, not TELEM2",
+        "Check the port name of UART4 on the Pi"
+      ],
+      "pending": [
+        "Wire and plugs for the serial links"
+      ],
+      "key": [
+        [
+          "TELEM1, for MAVLink",
+          "pads T1 and R1, Pi pins 8 and 10",
+          "verified"
+        ],
+        [
+          "UART4, for position",
+          "pads T4 and R4, Pi pins 7 and 29",
+          "inferred"
+        ],
+        [
+          "TELEM1 speed",
+          "921600 baud",
+          "verified"
+        ],
+        [
+          "Wire",
+          "26 to 28 AWG silicone",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "drone-wire-receiver",
+      "title": "Receiver to the flight controller",
+      "todo": [
+        "Connect the receiver to USART6",
+        "Give it 5 V from the flight controller",
+        "Tape it down, antenna straight up"
+      ],
+      "pending": [
+        "The radio receiver"
+      ],
+      "key": [
+        [
+          "Port",
+          "USART6, set RC_SCAN_CRSF",
+          "verified"
+        ],
+        [
+          "Voltage",
+          "5 V",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "drone-wire-esc-telemetry",
+      "title": "ESC telemetry wire",
+      "todo": [
+        "Connect the ESC telemetry wire to UART7"
+      ],
+      "key": [
+        [
+          "Port",
+          "UART7, receive only",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "drone-wire-usb",
+      "title": "USB cables to the Raspberry Pi 5",
+      "todo": [
+        "Plug RealSense and Wi-Fi adapter into USB 3",
+        "Plug the Pico 2 into USB 2",
+        "Keep USB 3 cables away from receiver and antenna"
+      ],
+      "pending": [
+        "RealSense cable and Pico 2",
+        "Wi-Fi adapter, once VT says OK"
+      ],
+      "key": [
+        [
+          "RealSense cable",
+          "USB-C to USB-A, shielded, max 0.3 m",
+          "guessed"
+        ],
+        [
+          "Distance to the receiver",
+          "at least 50 mm",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "drone-wire-csi",
+      "title": "Camera ribbon to CAM1",
+      "todo": [
+        "Fit the down camera ribbon to CAM1 on the Pi",
+        "Clamp the ribbon at both ends",
+        "Keep it away from ESC, motor and battery leads",
+        "Leave a loop at the gimbal, no sharp bends"
+      ],
+      "pending": [
+        "Down camera and its ribbon"
+      ],
+      "key": [
+        [
+          "Ribbon",
+          "150 mm, 22-pin, 0.5 mm pitch",
+          "verified"
+        ],
+        [
+          "Route",
+          "130 mm or less",
+          "guessed"
+        ],
+        [
+          "Distance to ESC, leads",
+          "at least 20 mm",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "drone-wire-gimbal",
+      "title": "Gimbal wires: servos, motion sensor and USB",
+      "todo": [
+        "Check that the servos accept a 3.3 V signal",
+        "Wire servo signals and motion sensor to the Pico 2",
+        "Keep the sensor wires away from the servo wires",
+        "Leave a loop in every wire over a moving joint"
+      ],
+      "pending": [
+        "Servos, Pico 2 and motion sensor"
+      ],
+      "key": [
+        [
+          "Motion sensor wires",
+          "JST-GH 4-pin, under 30 cm",
+          "guessed"
+        ],
+        [
+          "Pico 2 3V3 pin load",
+          "under 300 mA",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "drone-wire-grounding",
+      "title": "Noise rules for the wiring",
+      "todo": [
+        "Twist the battery leads",
+        "Keep them away from the flight controller",
+        "Run antenna and USB 3 cables on opposite sides",
+        "Do first power-ups on a current-limited supply"
+      ],
+      "pending": [
+        "Bench supply with a current limit"
+      ]
+    },
+    {
+      "id": "drone-fw-px4",
+      "title": "Flash PX4 on the flight controller",
+      "todo": [
+        "Flash nothing until the ESC firmware is checked",
+        "Flash the PX4 bootloader, then PX4 v1.18.0",
+        "Check version and horizon in QGroundControl"
+      ],
+      "pending": [
+        "ESC firmware check",
+        "MicroSD card and USB cable"
+      ],
+      "key": [
+        [
+          "Target",
+          "holybro_kakuteh7_default",
+          "verified"
+        ],
+        [
+          "Card",
+          "32 GB, high endurance",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "drone-fw-esc",
+      "title": "Check what firmware the ESC runs",
+      "todo": [
+        "Check the ESC firmware with the AM32 configurator",
+        "If it runs BLHeli, write AM32 bootloader and AM32"
+      ],
+      "pending": [
+        "Label and firmware of the ESC on hand",
+        "AT-LINK programmer, only if it runs BLHeli"
+      ],
+      "key": [
+        [
+          "Firmware",
+          "AM32 v2.22, AM32_TEKKO32_4IN1_F421",
+          "verified"
+        ],
+        [
+          "Bootloader",
+          "AM32_F421_PB4_BOOTLOADER_V4.hex",
+          "verified"
+        ],
+        [
+          "Write the bootloader",
+          "AT-LINK on SWC, SWD, GND, ESC on",
+          "inferred"
+        ],
+        [
+          "Write the firmware",
+          "Betaflight passthrough",
+          "inferred"
+        ],
+        [
+          "DShot",
+          "DShot600 or BDShot600",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "drone-fw-px4-base",
+      "title": "PX4 settings for flying with no GPS and no compass",
+      "todo": [
+        "Write one PX4 settings file: no GPS, no compass",
+        "Take position, height and heading from tracking"
+      ],
+      "key": [
+        [
+          "Camera tracking",
+          "EKF2_EV_CTRL 11, EKF2_HGT_REF 3",
+          "inferred"
+        ],
+        [
+          "No compass, no GPS",
+          "SYS_HAS_MAG 0, SYS_HAS_GPS 0",
+          "inferred"
+        ],
+        [
+          "Optical flow, home",
+          "EKF2_OF_CTRL 0, COM_HOME_EN 0",
+          "inferred"
+        ],
+        [
+          "Serial speed",
+          "SER_TEL1_BAUD, SER_GPS1_BAUD 921600",
+          "inferred"
+        ],
+        [
+          "Serial use",
+          "GPS_1_CONFIG 0, UXRCE_DDS_CFG 201",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "drone-fw-px4-stop",
+      "title": "PX4 settings for losses and the kill switch",
+      "todo": [
+        "Add the settings for a lost link",
+        "Set 6 cells, so it lands before the battery ends",
+        "Set up the 2-position kill switch and mode switch",
+        "Read every value back and compare"
+      ],
+      "key": [
+        [
+          "Lost control commands",
+          "COM_OBL_RC_ACT 4, COM_OF_LOSS_T 1.0",
+          "inferred"
+        ],
+        [
+          "Lost data link",
+          "NAV_DLL_ACT 3, COM_DL_LOSS_T 5",
+          "inferred"
+        ],
+        [
+          "Lost radio",
+          "NAV_RCL_ACT 3, COM_RC_LOSS_T 0.5",
+          "inferred"
+        ],
+        [
+          "Battery nearly empty",
+          "COM_LOW_BAT_ACT 2 (land)",
+          "inferred"
+        ],
+        [
+          "Mode switch",
+          "Altitude, Position, Land",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "drone-fw-px4-limits",
+      "title": "PX4 speed and tilt limits",
+      "todo": [
+        "Add the speed and tilt limits to the file",
+        "Ask for 3 m/s in the simulator, limit must hold"
+      ],
+      "key": [
+        [
+          "Speed across",
+          "1.0 m/s",
+          "guessed"
+        ],
+        [
+          "Speed up and down",
+          "0.5 m/s",
+          "guessed"
+        ],
+        [
+          "Largest tilt",
+          "20°",
+          "guessed"
+        ],
+        [
+          "Acceleration across",
+          "2 m/s²",
+          "guessed"
+        ],
+        [
+          "Landing speed",
+          "0.6 m/s",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "drone-fw-sitl",
+      "title": "Fly the settings in the simulator",
+      "todo": [
+        "Load the file in the simulator with PX4 v1.18.0",
+        "Cut position, radio, data link in turn, log each"
+      ],
+      "key": [
+        [
+          "Simulated drone",
+          "gz_x500_vision",
+          "verified"
+        ],
+        [
+          "Lost control commands",
+          "drone reacts after 1.0 s",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "drone-fw-pi",
+      "title": "Set up the Raspberry Pi 5",
+      "todo": [
+        "Install Ubuntu 24.04 and ROS 2 Jazzy",
+        "Raise the USB current limit",
+        "Sync its clock to the Hive desktop with chrony",
+        "Set Wi-Fi adapter: access point, US, no power save"
+      ],
+      "pending": [
+        "Raspberry Pi 5, in the lab",
+        "Wi-Fi adapter, once VT says OK"
+      ],
+      "key": [
+        [
+          "Names",
+          "/drone_01, domain ID 13",
+          "verified"
+        ],
+        [
+          "USB current",
+          "PSU_MAX_CURRENT=5000",
+          "verified"
+        ],
+        [
+          "Radio",
+          "onboard Wi-Fi off, USB adapter only",
+          "verified"
+        ],
+        [
+          "Serial ports",
+          "uart0-pi5, uart2-pi5, console off",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "drone-fw-realsense",
+      "title": "RealSense driver settings",
+      "todo": [
+        "Write the launch file for the RealSense",
+        "Turn off auto exposure and auto white balance",
+        "Turn on global time and depth, infrared off"
+      ],
+      "pending": [
+        "Arena lights, to set exposure and color"
+      ],
+      "key": [
+        [
+          "Color",
+          "848 × 480 at 30 fps",
+          "inferred"
+        ],
+        [
+          "Motion sensor",
+          "200 Hz or more, unite_imu_method 2",
+          "inferred"
+        ],
+        [
+          "Driver versions",
+          "ros 4.59.2, library 2.59.2",
+          "verified"
+        ],
+        [
+          "Streams",
+          "depth on, projector on, IR off",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "drone-fw-openvins",
+      "title": "Position tracking with OpenVINS",
+      "todo": [
+        "Build OpenVINS from source on Ubuntu 24.04",
+        "Start from the D455 settings, one camera",
+        "Write a bridge to PX4 and convert the axes",
+        "Test the bridge with recorded data"
+      ],
+      "pending": [
+        "Calibration of the drone's own camera"
+      ],
+      "key": [
+        [
+          "Software",
+          "OpenVINS v2.7",
+          "verified"
+        ],
+        [
+          "Config",
+          "rs_d455, try_zupt: true",
+          "verified"
+        ],
+        [
+          "Rate into PX4",
+          "30 to 50 Hz",
+          "verified"
+        ],
+        [
+          "PX4 axes",
+          "north-east-down, forward-right-down",
+          "inferred"
+        ],
+        [
+          "PX4 message package",
+          "must match PX4 v1.18",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "drone-fw-uxrce",
+      "title": "Link from PX4 to ROS 2 (uXRCE-DDS)",
+      "todo": [
+        "Build the Micro XRCE-DDS Agent",
+        "Run it on the serial port that goes to UART4",
+        "Test it at home with the PX4 simulator"
+      ],
+      "key": [
+        [
+          "Agent",
+          "Micro-XRCE-DDS-Agent v2.4.3",
+          "verified"
+        ],
+        [
+          "Localhost only",
+          "UXRCE_DDS_PTCFG = 1",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "drone-fw-mavlink",
+      "title": "MAVLink router",
+      "todo": [
+        "Write the settings file for mavlink-router",
+        "Read TELEM1 at 921600 baud, send to Hive desktop",
+        "Check that QGroundControl sees the drone"
+      ],
+      "key": [
+        [
+          "Port",
+          "UDP 14550, TcpServerPort=0",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "drone-fw-down-camera",
+      "title": "Down camera settings",
+      "todo": [
+        "Write the boot settings for the down camera",
+        "Write its launch file",
+        "Check that it opens on the Pi under Ubuntu"
+      ],
+      "pending": [
+        "Down camera and lens",
+        "Gain and color values from the bench"
+      ],
+      "key": [
+        [
+          "Camera detect",
+          "camera_auto_detect=0",
+          "verified"
+        ],
+        [
+          "Overlay",
+          "dtoverlay=imx296",
+          "verified"
+        ],
+        [
+          "Exposure",
+          "8333 µs",
+          "inferred"
+        ],
+        [
+          "Image",
+          "1456 × 1088, JPEG quality 80, 5 Hz",
+          "inferred"
+        ],
+        [
+          "Manual settings",
+          "ExposureTimeMode 1, AwbEnable false",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "drone-fw-gimbal",
+      "title": "Gimbal firmware on the Pico 2",
+      "todo": [
+        "Write Pico 2 firmware that reads the motion sensor",
+        "Move both servos to keep the camera straight down",
+        "Send measured roll, pitch and time over USB",
+        "Never send the wanted angle"
+      ],
+      "pending": [
+        "Pico 2, motion sensor and servo"
+      ],
+      "key": [
+        [
+          "Motion sensor",
+          "BNO085 game rotation vector",
+          "verified"
+        ],
+        [
+          "Firmware base",
+          "linorobot2_hardware, pico2 build",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "drone-fw-services",
+      "title": "Make a start-up service for every program on the Raspberry Pi 5",
+      "todo": [
+        "Write one start-up service per program",
+        "Make every camera and sensor send its health",
+        "Restart, all must run with nobody typing"
+      ],
+      "key": [
+        [
+          "Camera drivers",
+          "realsense-ros, camera_ros",
+          "verified"
+        ],
+        [
+          "Tracking",
+          "OpenVINS and its bridge",
+          "verified"
+        ],
+        [
+          "Links",
+          "Micro-XRCE-DDS-Agent, mavlink-router",
+          "verified"
+        ],
+        [
+          "Others",
+          "chrony, robot_state_publisher",
+          "verified"
+        ],
+        [
+          "Health topic",
+          "/diagnostics",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "drone-fw-frames",
+      "title": "File with the places of the cameras (URDF)",
+      "todo": [
+        "Write the URDF: body, cameras, gimbal joints",
+        "Start with CAD values, mark them as CAD"
+      ],
+      "pending": [
+        "Camera positions measured on the bench"
+      ],
+      "key": [
+        [
+          "RealSense",
+          "at the front, 30° down",
+          "verified"
+        ],
+        [
+          "Frame names",
+          "start with drone_01/",
+          "verified"
+        ],
+        [
+          "Published by",
+          "robot_state_publisher",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "drone-fw-radio",
+      "title": "Set up the pilot's radio",
+      "todo": [
+        "Bind the receiver to the 915 MHz module",
+        "Check every stick and switch in QGroundControl"
+      ],
+      "pending": [
+        "Radio, module and receiver",
+        "Switch layout from the safety pilot"
+      ],
+      "key": [
+        [
+          "Radio",
+          "TX12 MKII, 915 MHz module",
+          "verified"
+        ],
+        [
+          "ExpressLRS release",
+          "same stable one on both",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "drone-paper-masses",
+      "title": "Set real materials and masses in the CAD",
+      "todo": [
+        "Replace \"Steel\" with the real material in the CAD",
+        "Set the real infill and mass of every part",
+        "Tell the team if the total passes 2.8 kg"
+      ],
+      "key": [
+        [
+          "Battery",
+          "757 g (50C) or 817 g (100C)",
+          "verified"
+        ],
+        [
+          "Motor",
+          "125 g each (900KV)",
+          "verified"
+        ],
+        [
+          "RealSense D455",
+          "116 g",
+          "verified"
+        ],
+        [
+          "Flight controller, ESC",
+          "8 g and 15.8 g",
+          "verified"
+        ],
+        [
+          "Regulator",
+          "7.0 g",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "drone-paper-motor-radius",
+      "title": "Check the motor distance",
+      "todo": [
+        "Measure motor to motor, side by side and across",
+        "Write both distances on the drawing"
+      ],
+      "key": [
+        [
+          "Side by side",
+          "about 438 mm",
+          "inferred"
+        ],
+        [
+          "Across",
+          "about 620 mm",
+          "inferred"
+        ],
+        [
+          "Propeller disc",
+          "Ø228.6 mm",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "drone-paper-clearance",
+      "title": "Interference check of the cones and the propellers",
+      "todo": [
+        "Model the RealSense cones and down camera view",
+        "Check props, arms, legs and antennas stay outside",
+        "Repeat it with the gimbal at full travel",
+        "Keep propeller tips at least 15 mm from anything"
+      ],
+      "key": [
+        [
+          "RealSense color cone",
+          "90° × 65°",
+          "verified"
+        ],
+        [
+          "RealSense depth cone",
+          "87° × 58°",
+          "verified"
+        ],
+        [
+          "RealSense projector cone",
+          "90° × 63° (±3°)",
+          "verified"
+        ],
+        [
+          "Down camera view",
+          "83.8° × 67.7°, keep out 94° × 78°",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "drone-paper-cg",
+      "title": "Balance point",
+      "todo": [
+        "Put the balance point at the center of the motors",
+        "Check it with either battery",
+        "Slide the battery first, then move Raspberry Pi 5"
+      ],
+      "pending": [
+        "Real masses in the CAD"
+      ],
+      "key": [
+        [
+          "Offset allowed",
+          "±5 mm from the motor center",
+          "guessed"
+        ],
+        [
+          "Battery slide",
+          "±20 mm wanted, a few mm possible",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "drone-paper-arm-fea",
+      "title": "Redo the arm strength study",
+      "todo": [
+        "Rerun the arm strength study",
+        "Use one motor at full throttle as the load",
+        "Use the real material and infill",
+        "Check that double load gives double bend"
+      ],
+      "key": [
+        [
+          "Load",
+          "one motor, 3432 g, about 34 N",
+          "inferred"
+        ],
+        [
+          "Old result",
+          "0.832 mm at 30 N, 0.838 at 60 N",
+          "verified"
+        ],
+        [
+          "Hand estimate",
+          "tip bends about 1.1 mm at 34 N",
+          "guessed"
+        ]
+      ]
+    },
+    {
+      "id": "drone-paper-inserts",
+      "title": "Count the inserts and screws of the drone",
+      "todo": [
+        "Count the M2, M2.5 and M3 insert holes",
+        "Compare the count with the supplies list",
+        "Tell the team if all robots pass 200 M3 inserts"
+      ],
+      "pending": [
+        "Finished drone CAD"
+      ],
+      "key": [
+        [
+          "M2 insert",
+          "94459A120, Ø3.3 × 5.0 mm",
+          "verified"
+        ],
+        [
+          "M2.5 insert",
+          "94459A768, Ø4.0 × 5.0 mm",
+          "verified"
+        ],
+        [
+          "M3 insert",
+          "94459A140, Ø4.0 × 6.7 mm",
+          "verified"
+        ],
+        [
+          "Order, all robots",
+          "200 × 94459A140",
+          "verified"
+        ],
+        [
+          "M3 holes, rover CAD",
+          "156",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "drone-paper-usb",
+      "title": "USB current on paper",
+      "todo": [
+        "Add up the Raspberry Pi 5 USB current, fan included",
+        "Compare the total with the 1.6 A limit"
+      ],
+      "pending": [
+        "Current of the Pico 2 and the cooler fan"
+      ],
+      "key": [
+        [
+          "RealSense",
+          "up to 0.69 A at 5 V",
+          "verified"
+        ],
+        [
+          "Wi-Fi adapter",
+          "about 0.54 A at 5 V",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "drone-paper-bolts",
+      "title": "Bolt lengths in the CAD",
+      "todo": [
+        "Set bolt length: grip + washers + nut + one thread",
+        "Do it for arm joints, legs, motors and RealSense",
+        "Screw at most 4 mm into the RealSense"
+      ],
+      "key": [
+        [
+          "RealSense M4 screw",
+          "5 mm plate + 3 mm thread = M4 × 8",
+          "inferred"
+        ],
+        [
+          "Motor screw",
+          "M3 × 10, about 4 mm in the motor",
+          "inferred"
+        ],
+        [
+          "Arm bolt",
+          "M5 × 25 to start",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "drone-paper-wiring-plan",
+      "title": "Draw the wiring plan",
+      "todo": [
+        "Draw every wire of the drone on one page",
+        "Show start, end, wire size, plug and length",
+        "Measure the lengths in the CAD"
+      ],
+      "key": [
+        [
+          "Battery to ESC",
+          "10 AWG, no fuse",
+          "inferred"
+        ],
+        [
+          "ESC to each regulator",
+          "20 AWG with a 5 A fuse",
+          "inferred"
+        ],
+        [
+          "Serial ports, all taken",
+          "TELEM1, UART4, USART6, UART7",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "drone-bench-labels",
+      "title": "Read the labels of the parts on hand",
+      "todo": [
+        "Read RealSense model, motor KV and ESC version",
+        "Check the Pi 5 for cooler, boot card and memory",
+        "Count propeller blades, measure the hub"
+      ],
+      "pending": [
+        "Lab access"
+      ],
+      "key": [
+        [
+          "RealSense D455",
+          "124 × 29 × 26 mm, M4 holes",
+          "verified"
+        ],
+        [
+          "RealSense D435",
+          "90 × 25 × 25 mm, M3 holes",
+          "verified"
+        ],
+        [
+          "Motor 900KV",
+          "30418007, 125 g",
+          "verified"
+        ],
+        [
+          "Motor 1050KV",
+          "30418008, 126 g",
+          "verified"
+        ],
+        [
+          "Hub thickness",
+          "at least 7.5 mm",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "drone-bench-weigh",
+      "title": "Weigh every part and the whole drone",
+      "todo": [
+        "Weigh each part, update the CAD, check the budget"
+      ],
+      "pending": [
+        "Parts that are still on order"
+      ],
+      "key": [
+        [
+          "Budget, fixed camera",
+          "2624 g in all",
+          "inferred"
+        ],
+        [
+          "With gimbal, 50C pack",
+          "about 2.8 kg",
+          "inferred"
+        ],
+        [
+          "With gimbal, 100C pack",
+          "about 2.85 kg",
+          "inferred"
+        ],
+        [
+          "Tell the team at",
+          "2.8 kg",
+          "inferred"
+        ],
+        [
+          "Motor type",
+          "about 125 g: 3115, about 88 g: 3110",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "drone-bench-measure",
+      "title": "Measure what nobody publishes",
+      "todo": [
+        "Measure camera board holes and motor thread depth",
+        "Measure stack height and lens focus"
+      ],
+      "pending": [
+        "Down camera and lens"
+      ],
+      "key": [
+        [
+          "Camera board holes",
+          "unknown, perhaps M2",
+          "measure"
+        ],
+        [
+          "Motor thread depth",
+          "unknown",
+          "measure"
+        ],
+        [
+          "Stack height",
+          "about 20 mm",
+          "measure"
+        ],
+        [
+          "Lens focus",
+          "about 0.8 m",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "drone-bench-insert-coupon",
+      "title": "Insert test piece",
+      "todo": [
+        "Print a PETG-CF block with M2, M2.5, M3 holes",
+        "Press in one insert of each, try to pull it out",
+        "If one fails, resize holes before the big prints"
+      ],
+      "pending": [
+        "Inserts and insert tips"
+      ],
+      "key": [
+        [
+          "M2",
+          "Ø3.3 × 5.0 mm (94459A120)",
+          "verified"
+        ],
+        [
+          "M2.5",
+          "Ø4.0 × 5.0 mm (94459A768)",
+          "verified"
+        ],
+        [
+          "M3",
+          "Ø4.0 × 6.7 mm (94459A140)",
+          "verified"
+        ],
+        [
+          "Iron temperature",
+          "265 to 275 °C for PETG-CF",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "drone-bench-camera",
+      "title": "Calibrate and check the down camera",
+      "todo": [
+        "Set down camera focus, then exposure and color",
+        "Run checkerboard and lens-shading calibrations",
+        "Check red box color at the image corners",
+        "Check RealSense color images for projector dots"
+      ],
+      "pending": [
+        "The arena lights",
+        "Down camera and lens"
+      ],
+      "key": [
+        [
+          "Exposure",
+          "8333 µs",
+          "inferred"
+        ],
+        [
+          "Lens shading",
+          "about 0.3 long edges, 0.2 corners",
+          "guessed"
+        ],
+        [
+          "Tuning tool",
+          "Raspberry Pi CTT v1.6.0",
+          "verified"
+        ],
+        [
+          "Arena light",
+          "LED or fluorescent, not known yet",
+          "measure"
+        ]
+      ]
+    },
+    {
+      "id": "drone-bench-camera-pose",
+      "title": "Measure where the cameras sit",
+      "todo": [
+        "Measure position and angle of both cameras",
+        "Measure again with the gimbal tilted",
+        "Replace the CAD values in the URDF"
+      ],
+      "pending": [
+        "Finished gimbal and camera wedge",
+        "Measuring method, not chosen yet"
+      ]
+    },
+    {
+      "id": "drone-bench-usb-power",
+      "title": "USB current meter test",
+      "todo": [
+        "Put a USB-C meter in front of the Raspberry Pi 5",
+        "Run all flight programs, USB must stay under 1.6 A",
+        "Check the 5 V regulator under load"
+      ],
+      "pending": [
+        "Wi-Fi adapter, once VT says OK",
+        "The software on the Raspberry Pi 5"
+      ],
+      "key": [
+        [
+          "Expected USB current",
+          "about 1.23 A",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "drone-bench-wifi",
+      "title": "Test the first Wi-Fi adapter",
+      "todo": [
+        "Check that Ubuntu 24.04 loads the Wi-Fi adapter",
+        "Ping drone on the bench, then in flight, log gaps",
+        "Buy more adapters only after this ping test"
+      ],
+      "pending": [
+        "Wi-Fi adapter, once VT says OK"
+      ],
+      "key": [
+        [
+          "Longest gap",
+          "300 ms in 30 minutes of flight",
+          "guessed"
+        ],
+        [
+          "Driver",
+          "mt7921u, nothing extra to build",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "drone-bench-gate",
+      "title": "Does the Raspberry Pi 5 keep up? (the bench gate)",
+      "todo": [
+        "Run everything for 20 min, images at 5 to 10 Hz",
+        "Carry drone around a loop, compare end with start",
+        "Do not fly before this 20 min test passes"
+      ],
+      "pending": [
+        "The software on the Raspberry Pi 5"
+      ],
+      "key": [
+        [
+          "OpenVINS updates",
+          "20 Hz or more",
+          "inferred"
+        ],
+        [
+          "Position into PX4",
+          "30 to 50 Hz",
+          "verified"
+        ],
+        [
+          "CPU",
+          "under 80 %, no throttling",
+          "inferred"
+        ],
+        [
+          "Loop error",
+          "within 1 % of the path length",
+          "guessed"
+        ],
+        [
+          "RealSense back case",
+          "0 to 50 °C when it runs",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "drone-bench-kill",
+      "title": "Kill switch and readout test, propellers off",
+      "todo": [
+        "With propellers off, flip the kill switch",
+        "Check that motors stop and the desktop shows it",
+        "Undo the kill within 5 s, later it must be disarmed",
+        "Pull the battery plug, desktop must show unknown"
+      ],
+      "pending": [
+        "Radio and receiver, set up",
+        "Flashed flight controller"
+      ],
+      "key": [
+        [
+          "Switch",
+          "2-position, on RC_MAP_KILL_SW",
+          "inferred"
+        ],
+        [
+          "Desktop shows",
+          "MAV_STATE_FLIGHT_TERMINATION",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "drone-bench-motor-check",
+      "title": "Motor order and direction, propellers off",
+      "todo": [
+        "With props off, check order and spin of each motor",
+        "Reverse a wrong motor in PX4, change no wires"
+      ],
+      "pending": [
+        "PX4 on the flight controller"
+      ],
+      "key": [
+        [
+          "Reverse a motor",
+          "PX4 actuator page",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "drone-bench-thrust",
+      "title": "One-motor thrust test",
+      "todo": [
+        "Test one motor on a stand at 40 to 50 % throttle",
+        "Run 100 % for only a few seconds",
+        "Compare with the maker's table, set the mass budget"
+      ],
+      "pending": [
+        "Thrust stand to borrow, or a scale"
+      ],
+      "key": [
+        [
+          "Propeller on the stand",
+          "HQProp 9x4.5",
+          "verified"
+        ],
+        [
+          "Its maximum",
+          "22.55 N (2300 g) per motor",
+          "verified"
+        ],
+        [
+          "Maker 40 %, HQ9x4x3",
+          "560 g, 3.3 A",
+          "verified"
+        ],
+        [
+          "Maker 50 %, HQ9x4x3",
+          "937 g, 7.4 A",
+          "verified"
+        ],
+        [
+          "Maker 100 %, HQ9x4x3",
+          "3432 g, 41.8 A",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "drone-bench-gimbal",
+      "title": "Gimbal test",
+      "todo": [
+        "Move both servos fully, check nothing touches",
+        "Compare the Pico 2 angle with a protractor",
+        "Tether the drone, run the motors, measure blur"
+      ],
+      "pending": [
+        "The built gimbal",
+        "Needed accuracy, agreed with software"
+      ],
+      "key": [
+        [
+          "Room to sway",
+          "±3 mm clear all round",
+          "guessed"
+        ],
+        [
+          "Blur",
+          "under half a pixel at 0.2 m/s drift",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "drone-bench-props",
+      "title": "Fit the propellers",
+      "todo": [
+        "Fit propellers last, with the battery unplugged",
+        "Use a flanged M5 nut, at least 4 mm on the thread"
+      ],
+      "pending": [
+        "Hub thickness, to measure"
+      ],
+      "key": [
+        [
+          "Shaft",
+          "Ø5 mm, 16 mm long, M5 × 0.8",
+          "verified"
+        ],
+        [
+          "Nut",
+          "flanged M5, 6 mm tall",
+          "verified"
+        ],
+        [
+          "Nut engagement",
+          "16 mm minus hub, at least 4 mm",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "drone-bench-flight",
+      "title": "First flights",
+      "todo": [
+        "Go in order: hand loop, tether, free, timed hover",
+        "Start on the tape square, facing its arrow",
+        "After the tether hover, check the plug is not hot",
+        "Check vibration in the log before the free hover"
+      ],
+      "pending": [
+        "20-minute bench test passed",
+        "Kill switch test and motor check passed"
+      ],
+      "key": [
+        [
+          "Hover time",
+          "about 14 min until measured",
+          "inferred"
+        ],
+        [
+          "STOP ALL",
+          "hold at most 120 s, then land",
+          "verified"
+        ],
+        [
+          "People in the arena",
+          "operator, watcher, safety pilot",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "id": "drone-bench-swap",
+      "title": "Battery swap rehearsal",
+      "todo": [
+        "Change the battery by hand as in the mission",
+        "Time it from plug pulled to tracking running",
+        "Get three good swaps in a row, nobody typing"
+      ],
+      "pending": [
+        "Start-up services on the Raspberry Pi 5"
+      ],
+      "key": [
+        [
+          "Time to start again",
+          "not timed yet",
+          "measure"
+        ],
+        [
+          "Plug",
+          "plain XT90, small spark is accepted",
+          "inferred"
+        ]
+      ]
+    },
+    {
+      "id": "drone-test-rig",
+      "title": "Test rig: the whole drone on one axle",
+      "todo": [
+        "Two posts, two short rods, the drone in between",
+        "Both rods in line with the balance point",
+        "Stops at 30°, so a propeller never hits a post",
+        "Turn the drone by 90° to test the other way"
+      ],
+      "pending": [
+        "Balance point from the CAD"
+      ],
+      "key": [
+        [
+          "Drone",
+          "667 mm wide with propellers, 2.8 kg",
+          "inferred"
+        ],
+        [
+          "Motors",
+          "438 mm apart, side by side",
+          "verified"
+        ],
+        [
+          "Tilt",
+          "30° each way, then a stop",
+          "guessed"
+        ],
+        [
+          "Rig stands on",
+          "a table or the floor, clamped",
+          "decided"
+        ]
+      ]
+    },
+    {
+      "id": "drone-bench-rig",
+      "title": "First tests on the rig",
+      "todo": [
+        "Clamp the rig down and bolt the drone in",
+        "Try the kill switch first",
+        "Tilt it by hand, PX4 has to level it again",
+        "Turn it by 90° and do the same"
+      ],
+      "pending": [
+        "Finished rig",
+        "Motor order and direction checked"
+      ],
+      "key": [
+        [
+          "Distance",
+          "everyone at least 3 m away",
+          "guessed"
+        ]
+      ]
+    }
+  ]
 }

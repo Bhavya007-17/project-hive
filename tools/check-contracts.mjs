@@ -1,4 +1,4 @@
-// Checks the shared pages in contracts/ (rules: contracts/README.md): schemas, closed lists, examples, routes, topics,
+// Checks the shared pages in contracts/ (rules: docs/formats.md): schemas, closed lists, examples, routes, topics,
 // ROS 2 definitions, the mission played through as messages, and the cases in which something goes wrong.
 // Usage: node tools/check-contracts.mjs [part ...]    (no part = all)
 import fs from 'node:fs';

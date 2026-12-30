@@ -4,7 +4,7 @@
   {
    "id": "pages.schemas",
    "kind": "store",
-   "title": "Shared pages",
+   "title": "Message formats",
    "line": "One written format for every message between two programs, with good and bad examples.",
    "todo": [],
    "tools": [

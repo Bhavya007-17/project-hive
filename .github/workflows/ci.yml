@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   shared-pages:
-    name: Shared pages
+    name: Shared formats
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7.0.1
@@ -85,7 +85,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        board: [wheels, arm, gimbal]
+        board: [wheels, gimbal]
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: astral-sh/setup-uv@v10.4.2

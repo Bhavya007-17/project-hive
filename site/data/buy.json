@@ -1,0 +1,917 @@
+[
+ {
+  "id": "drone-battery",
+  "name": "Second battery",
+  "task": "e11",
+  "on": {
+   "drone": "1"
+  },
+  "facts": [
+   [
+    "For",
+    "all power on [the drone](#drone)"
+   ],
+   [
+    "Why one more",
+    "we swap it once in the middle of a mission, and we only own one"
+   ]
+  ],
+  "look": [
+   "6S LiPo, 6000 mAh, 100C. Ours is 50C and sold out",
+   "Plain XT90 plug and a 7-pin balance plug",
+   "At most 163 × 55 × 54 mm, with the maker's tolerance counted in",
+   "Light. Ours is 757 g, and the drone can carry one of 817 g",
+   "Can give about 167 A, that's all four motors at full throttle",
+   "The shop ships lithium batteries to Virginia"
+  ]
+ },
+ {
+  "id": "drone-regulators",
+  "name": "5 V regulators",
+  "task": "e11",
+  "on": {
+   "drone": "2"
+  },
+  "facts": [
+   [
+    "For",
+    "turning the battery's 18 to 25 V into 5 V"
+   ],
+   [
+    "First one",
+    "feeds the Raspberry Pi 5"
+   ],
+   [
+    "Second one",
+    "feeds the two gimbal motors"
+   ]
+  ],
+  "look": [
+   "Takes well over 25.2 V in, because plugging in the battery makes a voltage spike",
+   "Pi 5: 5 V and 5 A nonstop, also when the board is warm",
+   "Gimbal: 5 V and 3 A or more. Two of the same kind is easiest",
+   "About 25.4 × 25.4 mm, 9.5 mm tall and 7 g each, with screw holes"
+  ]
+ },
+ {
+  "id": "drone-radio",
+  "name": "Remote and receiver",
+  "task": "e11",
+  "on": {
+   "drone": "1 set"
+  },
+  "facts": [
+   [
+    "For",
+    "the safety pilot, who can take over or cut the motors at any time"
+   ],
+   [
+    "Receiver",
+    "sits on the drone and plugs into the flight controller"
+   ]
+  ],
+  "look": [
+   "Both on 915 MHz and from the same radio system. USB 3 disturbs 2.4 GHz",
+   "A 2-position switch on the remote for the kill switch",
+   "Receiver: 5 V, speaks `CRSF`, about 20 × 13 × 3 mm and 1 g",
+   "The receiver goes silent when the signal is lost. Repeating the last command isn't OK",
+   "If the remote can't send on 915 MHz itself, add the plug-in module that can"
+  ]
+ },
+ {
+  "id": "drone-power-cables",
+  "name": "Power cables and fuses",
+  "task": "e11",
+  "on": {
+   "drone": "1 set"
+  },
+  "facts": [
+   [
+    "Battery lead",
+    "from the battery to the motor controller"
+   ],
+   [
+    "2 fuses",
+    "one in front of each 5 V regulator"
+   ],
+   [
+    "Pi lead",
+    "from the regulator to the USB-C port of the Raspberry Pi 5"
+   ]
+  ],
+  "look": [
+   "Battery lead: 10 AWG silicone wire with a plain XT90 half that fits our battery",
+   "No fuse in the battery lead. If it blows in flight, the drone drops",
+   "Fuses: 5 A, in inline holders for small ATM blade fuses, 20 AWG wire, rated above 25.2 V",
+   "Pi lead: USB-C plug with open wire ends, 18 AWG, under 15 cm, good for 5 A. Get a spare"
+  ]
+ },
+ {
+  "id": "drone-signal-cables",
+  "name": "USB and signal cables",
+  "task": "e11",
+  "on": {
+   "drone": "1 set"
+  },
+  "facts": [
+   [
+    "USB cable",
+    "from the RealSense to the Raspberry Pi 5"
+   ],
+   [
+    "2 serial cables",
+    "from the flight controller to the Raspberry Pi 5"
+   ]
+  ],
+  "look": [
+   "USB: C to A, USB 3 speed, shielded, 0.3 m or shorter",
+   "A right-angle plug at the camera is best. One that locks with two M2 screws is a plus",
+   "Serial: 26 to 28 AWG silicone wire that ends on the Pi's 40-pin header",
+   "One starts at a 6-pin JST-SH plug (1.0 mm pitch), the other at solder pads",
+   "Pin 1 of that 6-pin plug carries 9 V. Leave that wire out, it would kill the Pi"
+  ]
+ },
+ {
+  "id": "drone-cooler-cards",
+  "name": "Cooler and memory cards",
+  "task": "e11",
+  "on": {
+   "drone": "1 cooler, 2 cards"
+  },
+  "facts": [
+   [
+    "Cooler",
+    "a fan that keeps the Raspberry Pi 5 cool. It works through two cameras and gets hot"
+   ],
+   [
+    "First card",
+    "goes in the Raspberry Pi 5 and holds Ubuntu and our code"
+   ],
+   [
+    "Second card",
+    "goes in the flight controller and records every flight"
+   ]
+  ],
+  "look": [
+   "Cooler: made for the Pi 5, with the small 4-pin fan plug, 14 mm tall or less",
+   "Card for the Pi 5: microSD, 64 GB, marked A1 or A2",
+   "Card for the flight controller: microSD, 32 GB at most, known for writing without pauses"
+  ]
+ },
+ {
+  "id": "drone-propellers",
+  "name": "Spare propellers",
+  "task": "e11",
+  "on": {
+   "drone": "4 sets"
+  },
+  "facts": [
+   [
+    "For",
+    "the first flights. We'll break some"
+   ],
+   [
+    "One set",
+    "two that turn clockwise and two that turn counterclockwise"
+   ]
+  ],
+  "look": [
+   "9 inch across, 4.5 inch pitch, like the ones we have",
+   "5 mm hole, and a hub 7.5 to 12 mm thick, or the nut can't hold it",
+   "List one kind with two blades and one with three. We check in the lab which ones ours are"
+  ]
+ },
+ {
+  "id": "wifi-adapter",
+  "name": "Wi-Fi adapter with antenna",
+  "task": "e7",
+  "on": {
+   "drone": "1",
+   "mule": "1",
+   "rover": "1"
+  },
+  "facts": [
+   [
+    "For",
+    "the link between the robot and our desktop"
+   ],
+   [
+    "Why not the built-in one",
+    "we want the same radio with an outside antenna on every robot"
+   ]
+  ],
+  "look": [
+   "Works with the Linux driver `mt7921u`. Go by the chip, not the brand",
+   "5 GHz with 80 MHz channels, WPA3, and an antenna that comes off",
+   "A lead for the antenna, because on the mule it stands above the metal deck",
+   "A short USB 3 extension cable",
+   "Small, light and low in current, because the drone carries one too"
+  ]
+ },
+ {
+  "id": "gimbal-motors",
+  "name": "Gimbal motors",
+  "task": "e12",
+  "on": {
+   "drone": "2"
+  },
+  "facts": [
+   [
+    "For",
+    "keeping the down camera level while the drone tilts"
+   ],
+   [
+    "Two of them",
+    "one tilts left and right, one front and back"
+   ]
+  ],
+  "look": [
+   "Know their own angle. Small servos have the sensor inside",
+   "5 V supply, 3.3 V signal, both together under 3 A",
+   "Turn at least 20° to each side and keep up when the drone tilts 15° each way every two seconds",
+   "Twice the strength you worked out: moving weight times its distance to the axis",
+   "If they need a driver board, list it too, with price and weight"
+  ]
+ },
+ {
+  "id": "gimbal-controller",
+  "name": "Gimbal controller and motion sensor",
+  "task": "e12",
+  "on": {
+   "drone": "1 of each"
+  },
+  "facts": [
+   [
+    "Controller",
+    "a small board that moves the two gimbal motors"
+   ],
+   [
+    "Motion sensor",
+    "sits on the camera plate and says where the camera really points"
+   ]
+  ],
+  "look": [
+   "Controller: one signal output per motor, I2C and two spare pins",
+   "Controller: runs on USB power from the Raspberry Pi 5, so note its current",
+   "Sensor: works out roll and pitch by itself, without a compass, at least every 20 ms",
+   "Sensor: I2C at 3.3 V, screw holes, and a plug for the wires",
+   "Free code that reads the sensor with the board you picked"
+  ]
+ },
+ {
+  "id": "down-camera",
+  "name": "Down camera with lens and cable",
+  "task": "e12",
+  "on": {
+   "drone": "1 set"
+  },
+  "facts": [
+   [
+    "For",
+    "looking straight down at the boxes. The RealSense in front sees them at an angle"
+   ],
+   [
+    "Sits on",
+    "the gimbal under the drone"
+   ],
+   [
+    "Plugs into",
+    "the camera port of the Raspberry Pi 5"
+   ]
+  ],
+  "look": [
+   "Color, and it takes the whole picture at once (global shutter)",
+   "Its image sensor is on the Raspberry Pi camera list",
+   "Lens with a view of about 84° × 68° and a filter that blocks infrared from 650 nm up",
+   "Focus at about 0.8 m, and the focus can be locked",
+   "Ribbon: 22 pins at 0.5 mm on the Pi 5 side, longer than 150 mm if you find one",
+   "Write down the delivery time. Our first idea was sold out in one shop and 3 weeks away in another"
+  ]
+ },
+ {
+  "id": "mule-frame",
+  "name": "Rails, brackets and plates",
+  "task": "m2",
+  "on": {
+   "mule": "1 set"
+  },
+  "facts": [
+   [
+    "For",
+    "the body of [the mule](#mule). It holds the deck, motors, wheels and electronics"
+   ]
+  ],
+  "look": [
+   "1 inch rail (1010): two layers of 18 × 18 in on four posts",
+   "Aluminum plates: deck 1/8 in, motors and bearings 1/4 in, LiDAR 3 mm",
+   "Corner brackets: count them in the CAD. Our lists say 26 and 40",
+   "1/4-20 screws and drop-in nuts that fit the rail"
+  ]
+ },
+ {
+  "id": "mule-deck",
+  "name": "Edge strips and mat for the deck",
+  "task": "m2",
+  "on": {
+   "mule": "1 set"
+  },
+  "facts": [
+   [
+    "For",
+    "the red box. It can't slide off while the mule drives and brakes"
+   ]
+  ],
+  "look": [
+   "Aluminum angle 3/4 × 3/4 × 1/8 in, 60 in in total, for both sides and the rear",
+   "No strip at the front, because the rover puts the box down from there",
+   "Non-slip mat, 2 mm thick, at least 16 × 16 in",
+   "The top of the mat ends up 217.9 mm above the floor"
+  ]
+ },
+ {
+  "id": "mule-wheels",
+  "name": "Wheels, axles, bearings, couplings",
+  "task": "m6",
+  "on": {
+   "mule": "4 sets"
+  },
+  "facts": [
+   [
+    "Wheel and axle",
+    "carry one corner of the mule"
+   ],
+   [
+    "Bearings",
+    "take the weight, so the motor only has to turn"
+   ],
+   [
+    "Coupling",
+    "joins the 8 mm motor shaft to the axle"
+   ]
+  ],
+  "look": [
+   "Wheel: about 193 mm across, 1/2 in hex hole, carries 20.5 lb or more",
+   "Two flanged bearings per wheel for a 1/2 in hex axle, 28.6 mm outside",
+   "Hex bar for four axles of 176.6 mm, and two collars per axle",
+   "Coupling: 9 N·m all the time, 32 N·m for a moment, fits in 41.3 × 53 mm",
+   "Couplings for an 8 mm shaft are rare. We buy one and test it before we get four"
+  ]
+ },
+ {
+  "id": "wheel-controller",
+  "name": "Wheel controller",
+  "task": "e7",
+  "on": {
+   "mule": "1",
+   "rover": "1"
+  },
+  "facts": [
+   [
+    "For",
+    "a small board that drives the four wheels and counts their turns"
+   ],
+   [
+    "Sits between",
+    "the motor drivers and the robot's computer"
+   ],
+   [
+    "Also stops",
+    "the wheels when no command comes in"
+   ]
+  ],
+  "look": [
+   "A Raspberry Pi Pico 2, or a board that runs the same wheel code",
+   "The chip says A3 or A4, not A2. Ask the shop if the page doesn't show it",
+   "A short USB cable with data wires, USB-A on the computer side",
+   "One blank board of about 50 × 70 mm with corner holes, to solder the wires on",
+   "Twelve 4.7 kΩ resistors (four keep the wheels braked, eight for the encoders) and one 2.2 kΩ for the red button",
+   "Encoder plugs: 4 pins at 2.54 mm, one per motor. Ayush and Kyle pick the plugs for the motor power"
+  ]
+ },
+ {
+  "id": "wheel-sensor",
+  "name": "Motion sensor",
+  "task": "e7",
+  "on": {
+   "mule": "1",
+   "rover": "1"
+  },
+  "facts": [
+   [
+    "For",
+    "measuring how the robot turns. Wheels slip, so counting turns isn't enough"
+   ],
+   [
+    "Plugs into",
+    "the wheel controller"
+   ]
+  ],
+  "look": [
+   "Turning speed, acceleration and heading without a magnet, because motors disturb magnets",
+   "On the sensor list of the wheel code, linorobot2",
+   "I2C at 3.3 V, and screw holes",
+   "A cable of about 150 mm that ends in single sockets for pins"
+  ]
+ },
+ {
+  "id": "mule-pi-parts",
+  "name": "Memory card, heatsink and fan",
+  "task": "e7",
+  "on": {
+   "mule": "1 of each"
+  },
+  "facts": [
+   [
+    "For",
+    "the Raspberry Pi 4 on [the mule](#mule)"
+   ],
+   [
+    "Card",
+    "holds Ubuntu and our code"
+   ],
+   [
+    "Heatsink and fan",
+    "keep the Pi at full speed. It slows down from 80 °C"
+   ]
+  ],
+  "look": [
+   "Card: microSD, 64 GB or more, marked A1 or A2",
+   "Fan: 5 V",
+   "Pi with heatsink and fan at most 70 mm tall. Plugs, card slot and screw holes stay free"
+  ]
+ },
+ {
+  "id": "lidar-usb",
+  "name": "USB adapter for the LiDAR",
+  "task": "e7",
+  "on": {
+   "mule": "1, if it's missing"
+  },
+  "facts": [
+   [
+    "For",
+    "plugging the 2D LiDAR into the Raspberry Pi 4"
+   ],
+   [
+    "If it's missing",
+    "it may be in the LiDAR's box. We check in the lab first"
+   ]
+  ],
+  "look": [
+   "One for each model ours could be: RPLIDAR C1 and the A series",
+   "C1: one 5-pin plug at 2.54 mm. A series: two plugs at 1.25 mm",
+   "The LiDAR gets its 5 V from a regulator, not from the Pi"
+  ]
+ },
+ {
+  "id": "ground-battery",
+  "name": "Battery with strap",
+  "task": "e10",
+  "on": {
+   "mule": "1",
+   "rover": "1"
+  },
+  "facts": [
+   [
+    "For",
+    "all power on the robot"
+   ],
+   [
+    "Need in total",
+    "one for the mule, one for the rover. The spare for all three robots is on Austin's list"
+   ]
+  ],
+  "look": [
+   "6S LiPo, 6000 mAh, 100C, plain XT90 plug. The same pack as on the drone",
+   "At most 163 × 55 × 54 mm, with the maker's tolerance counted in",
+   "Strap: 20 mm wide",
+   "The shop ships lithium batteries to Virginia"
+  ]
+ },
+ {
+  "id": "breaker-fuses",
+  "name": "Main breaker and fuses",
+  "task": "e10",
+  "on": {
+   "mule": "1 set",
+   "rover": "1 set"
+  },
+  "facts": [
+   [
+    "Breaker",
+    "the main switch. It also cuts the power when too much flows"
+   ],
+   [
+    "Fuses",
+    "one per wire, so a short can't burn it"
+   ],
+   [
+    "Fuse blocks",
+    "hold the fuses and split the power"
+   ]
+  ],
+  "look": [
+   "Breaker: 50 A, for DC at 30 V or more, with a lever you can reach from outside",
+   "It stays off until someone resets it, and has studs for 1/4 in ring lugs",
+   "Two fuse blocks per robot: 6 circuits for ATO blade fuses, a minus bar and a cover",
+   "One block carries 50 A in total and 30 A on one circuit",
+   "Mule: 2 × 25 A for the motor drivers, 3 × 5 A for the regulators",
+   "Rover: 2 × 25 A for the motor drivers, 2 × 5 A for the regulators, 7.5 A for the arm",
+   "One inline holder with a 1 A fuse per robot, for the relay"
+  ]
+ },
+ {
+  "id": "mule-regulators",
+  "name": "Regulators, power cables and plugs",
+  "task": "e10",
+  "on": {
+   "mule": "1 set"
+  },
+  "facts": [
+   [
+    "12 V regulator",
+    "for the relay that the red button opens"
+   ],
+   [
+    "First 5 V regulator",
+    "for the Raspberry Pi 4 and the wheel controller"
+   ],
+   [
+    "Second 5 V regulator",
+    "for the LiDAR"
+   ]
+  ],
+  "look": [
+   "All three take 18 to 30 V in and have screw holes",
+   "12 V: 0.5 A or more. 5 V: 5 A each, nonstop",
+   "USB-C cable end for the Pi 4: 18 AWG, short, good for 3 A at 5 V",
+   "One plain XT90 half for 10 AWG wire that fits our battery",
+   "One small Schottky diode for the wheel controller, so USB and regulator don't feed each other",
+   "Motor plugs for both robots, 8 pairs: the ones you pick with Ayush, good for 24.5 A for a moment"
+  ]
+ },
+ {
+  "id": "stop-button",
+  "name": "Red stop button",
+  "task": "e9",
+  "on": {
+   "mule": "1",
+   "rover": "1"
+  },
+  "facts": [
+   [
+    "For",
+    "stopping the robot by hand. It cuts the motor power, no software needed"
+   ],
+   [
+    "Second contact",
+    "tells the wheel controller that someone pressed it"
+   ]
+  ],
+  "look": [
+   "Stays in when you hit it. Turn or pull to let it out",
+   "Two contacts that open when it's pressed",
+   "The data sheet says \"direct opening action\": the push itself forces the contacts apart",
+   "One contact also works with a tiny current, 1 mA",
+   "Fits a 22 mm hole. Note its depth behind the wall"
+  ]
+ },
+ {
+  "id": "stop-relay",
+  "name": "Relay for the motor power",
+  "task": "e9",
+  "on": {
+   "mule": "1",
+   "rover": "1"
+  },
+  "facts": [
+   [
+    "For",
+    "switching the big motor current. The red button only switches the relay"
+   ],
+   [
+    "Without power",
+    "it's open, so the motors are off"
+   ]
+  ],
+  "look": [
+   "One contact for DC at 30 V or more, 100 A. Four blocked motors pull about 98 A",
+   "12 V coil, about 0.5 A, and it opens within 10 ms",
+   "As low as possible. The rover has about 30 mm above its plate, so check if it can lie down",
+   "Spike absorber for the coil: P6KE18CA or the same kind, works both ways, does nothing at 12 V. No plain diode there",
+   "Diode across the contact for braking: 10 A, 100 V or more, no Schottky type"
+  ]
+ },
+ {
+  "id": "rover-frame",
+  "name": "Rails, brackets and plates",
+  "task": "m7",
+  "on": {
+   "rover": "1 set"
+  },
+  "facts": [
+   [
+    "For",
+    "the body of [the rover](#rover). I draw it and build it"
+   ]
+  ],
+  "look": [
+   "1 inch rail (1010), brackets, plates, screws and drop-in nuts",
+   "The exact list comes with my drawing on January 19"
+  ]
+ },
+ {
+  "id": "rover-wheels",
+  "name": "Wheels, axles, bearings, couplings",
+  "task": "m7",
+  "on": {
+   "rover": "4 sets"
+  },
+  "facts": [
+   [
+    "For",
+    "driving [the rover](#rover). I pick these"
+   ],
+   [
+    "Coupling",
+    "joins the 8 mm motor shaft to the axle, like on the mule"
+   ]
+  ],
+  "look": [
+   "Wheels of 101.6 mm (4 in)",
+   "Same coupling as on the mule, so we only test one kind"
+  ]
+ },
+ {
+  "id": "jetson-storage",
+  "name": "Drive for the Jetson",
+  "task": "e7",
+  "on": {
+   "rover": "1"
+  },
+  "facts": [
+   [
+    "For",
+    "the Jetson on [the rover](#rover). It holds Ubuntu, our code and the recordings"
+   ]
+  ],
+  "look": [
+   "NVMe, M.2 size 2280, 256 to 512 GB",
+   "That fits an Orin Nano kit. Write down what changes for another Jetson, we read the label in the lab"
+  ]
+ },
+ {
+  "id": "rover-regulators",
+  "name": "Regulators, power cables and plugs",
+  "task": "e10",
+  "on": {
+   "rover": "1 set"
+  },
+  "facts": [
+   [
+    "12 V regulator",
+    "for the Jetson, the 4D LiDAR and the relay"
+   ],
+   [
+    "5 V regulator",
+    "for the wheel controller. The encoders get their 3.3 V from there"
+   ],
+   [
+    "Cables",
+    "from the regulators to the Jetson and the LiDAR"
+   ]
+  ],
+  "look": [
+   "Both take 18 to 30 V in and have screw holes",
+   "12 V: 4.5 A or more, nonstop. 5 V: 5 A",
+   "Jetson: barrel plug 5.5 × 2.5 mm with open wire ends",
+   "LiDAR: barrel plug 3.5 × 1.35 mm with open wire ends. Check which side is plus",
+   "One plain XT90 half for 10 AWG wire that fits our battery",
+   "One small Schottky diode for the wheel controller, same as on the mule"
+  ]
+ },
+ {
+  "id": "arm-motors",
+  "name": "Arm motors with encoders",
+  "task": "e8",
+  "on": {
+   "rover": "6"
+  },
+  "facts": [
+   [
+    "For",
+    "the six joints of the SO-ARM-102, gripper included"
+   ],
+   [
+    "Encoder",
+    "each motor knows its own angle, also right after power-on"
+   ],
+   [
+    "Adapter",
+    "one small board connects all six to the Jetson over USB"
+   ]
+  ],
+  "look": [
+   "Shoulder and elbow: 2 × Feetech STS3250, 12 V",
+   "Base and wrist tilt: 2 × STS3235, 12 V. Wrist turn and gripper: 2 × STS3215-C049, 12 V, gear 1:191",
+   "Take the 12 V kind. The 7.4 V kind looks the same",
+   "Only the arm itself. The maker's list also has a second arm to steer it by hand",
+   "USB adapter for Feetech serial bus servos, its USB cable (A to C, with data) and the extra long servo cables"
+  ]
+ },
+ {
+  "id": "arm-power",
+  "name": "12 V converter for the arm",
+  "task": "e8",
+  "on": {
+   "rover": "1"
+  },
+  "facts": [
+   [
+    "For",
+    "the six arm motors. They run on 12 V, our battery gives 18 to 25 V"
+   ]
+  ],
+  "look": [
+   "18 to 25.2 V in, 12 V out, 5 A or more nonstop",
+   "Add up the current of all six motors in the data sheets, then pick the size",
+   "Screw holes, and a fan or a big heatsink if it needs one",
+   "Lead from the converter to the USB adapter: barrel plug 5.5 × 2.1 mm with open wire ends"
+  ]
+ },
+ {
+  "id": "wrist-camera",
+  "name": "Gray wrist camera with cable",
+  "task": "e8",
+  "on": {
+   "rover": "1, and a spare cable"
+  },
+  "facts": [
+   [
+    "For",
+    "seeing the box between the jaws"
+   ],
+   [
+    "Sits on",
+    "the gripper of [the rover](#rover)"
+   ],
+   [
+    "Why gray",
+    "only the drone sees color. That's the whole idea of Hive"
+   ]
+  ],
+  "look": [
+   "USB, works without its own driver (UVC)",
+   "1280 × 800 at 10 pictures a second, all pixels at once (global shutter)",
+   "Sees about 70° wide. Focus by hand at 0.15 to 0.3 m, then locked",
+   "Board of about 38 × 38 mm. Note its screw holes",
+   "Cable: 2 m, soft enough to bend with the arm. Check the plug on the camera side"
+  ]
+ },
+ {
+  "id": "arm-parts",
+  "name": "Small parts and filament for the arm",
+  "task": "m1",
+  "on": {
+   "rover": "1 set"
+  },
+  "facts": [
+   [
+    "For",
+    "building the SO-ARM-102 on [the rover](#rover)"
+   ]
+  ],
+  "look": [
+   "Bearings, steel rods and screws from the maker's parts list, for one arm",
+   "About 700 g of filament: PET-CF or PETG-CF, that's stiffer than plain PETG"
+  ]
+ },
+ {
+  "id": "station-motors",
+  "name": "Motors with gearboxes",
+  "on": {
+   "arm-station": "5"
+  },
+  "facts": [
+   [
+    "For",
+    "the five joints"
+   ]
+  ],
+  "look": [
+   "Hold the arm when the power is off, with a brake or a lock"
+  ]
+ },
+ {
+  "id": "station-drivers",
+  "name": "Motor drivers and controller",
+  "on": {
+   "arm-station": "1 set"
+  },
+  "facts": [
+   [
+    "For",
+    "turning commands from the computer into motion"
+   ]
+  ],
+  "look": [
+   "One driver per motor, and one board that runs all five"
+  ]
+ },
+ {
+  "id": "station-gears",
+  "name": "Belts, pulleys and bearings",
+  "on": {
+   "arm-station": "1 set"
+  },
+  "facts": [
+   [
+    "For",
+    "moving the joints and carrying the turntable"
+   ]
+  ],
+  "look": [
+   "Sizes come from the CAD, once it's cleaned up"
+  ]
+ },
+ {
+  "id": "station-sensors",
+  "name": "Angle sensors and end switches",
+  "on": {
+   "arm-station": "1 set"
+  },
+  "facts": [
+   [
+    "For",
+    "knowing where each joint is, and stopping before it hits its end"
+   ]
+  ],
+  "look": [
+   "One sensor per joint that knows its angle right after power-on"
+  ]
+ },
+ {
+  "id": "station-gripper",
+  "name": "Gripper motor",
+  "on": {
+   "arm-station": "1"
+  },
+  "facts": [
+   [
+    "For",
+    "holding the 127 mm box"
+   ]
+  ],
+  "look": [
+   "Tells us how hard it presses, so we know the box is held"
+  ]
+ },
+ {
+  "id": "station-camera",
+  "name": "Gray camera",
+  "on": {
+   "arm-station": "1"
+  },
+  "facts": [
+   [
+    "For",
+    "seeing the box on the mule. It sits on the arm itself"
+   ]
+  ],
+  "look": [
+   "Same one as on the rover's wrist"
+  ]
+ },
+ {
+  "id": "station-power",
+  "name": "Power supply and red stop button",
+  "on": {
+   "arm-station": "1 set"
+  },
+  "facts": [
+   [
+    "For",
+    "running from the wall, and stopping by hand"
+   ]
+  ],
+  "look": [
+   "Same button as on the rover and the mule"
+  ]
+ },
+ {
+  "id": "station-metal",
+  "name": "Metal for the stand and the arm",
+  "on": {
+   "arm-station": "1 set"
+  },
+  "facts": [
+   [
+    "For",
+    "a stand that doesn't shake, and the arm's links"
+   ]
+  ],
+  "look": [
+   "Sizes come from the CAD"
+  ]
+ }
+]

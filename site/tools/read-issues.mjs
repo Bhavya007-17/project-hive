@@ -5,15 +5,12 @@ import { pathToFileURL } from 'node:url'
 
 const DATA = new URL('../data/', import.meta.url)
 
-/** The boxes of the steps in the text of an issue, in their order: true when the box is ticked. */
-const ticks = (body) => [...(body ?? '').matchAll(/^\s*[-*] \[([ x])\] /gim)].map((m) => m[1] !== ' ')
-
 /** An issue belongs to a task when its title starts with the task id, such as "e5: Drone wiring". The newest one counts. */
 export function statusOf(issues, readAt) {
   const own = {}
   for (const issue of [...issues].sort((a, b) => a.number - b.number)) {
     const id = /^([mes]\d+):/.exec(issue.title)?.[1]
-    if (id && !issue.pull_request) own[id] = { number: issue.number, state: issue.state, reason: issue.state_reason ?? null, url: issue.html_url, ticks: ticks(issue.body) }
+    if (id && !issue.pull_request) own[id] = { number: issue.number, state: issue.state, reason: issue.state_reason ?? null, url: issue.html_url }
   }
   return { read_at: readAt, issues: own }
 }

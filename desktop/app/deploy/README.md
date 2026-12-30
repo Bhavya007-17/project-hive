@@ -1,32 +1,17 @@
 # Front door
 
-Caddy gives the browser one address, `http://localhost:8780`, for the app and for every program on the Hive desktop.
+Caddy gives the browser one address for the app and all programs: `http://localhost:8780`.
 
-| File | What it is |
-|---|---|
-| `Caddyfile` | the settings, for Caddy 2.11.9 (Apache-2.0) |
-| `hive-caddy.service` | the systemd unit; a user unit, like every Hive service on the desktop |
+It isn't installed on the Hive computer yet. On a laptop it ran three whole missions with pretend robots.
 
-Both are used where they lie, in the repository in `~/hive`.
+- Settings: [Caddyfile](Caddyfile), for Caddy 2.11.9
+- Service: [hive-caddy.service](hive-caddy.service)
+- Watch from a laptop: `ssh -L 8780:127.0.0.1:8780 <you>@<desktop>`, then open `http://localhost:8780`. Use the same port on both sides. A laptop only watches, robots are driven from the desktop
 
-**Not installed on the Hive desktop yet.** It ran on a laptop on 26 December 2026, with Caddy 2.11.9 and other folders than here.
+<details>
+<summary>Install it</summary>
 
-In front of the play server of `desktop/app/dev`, on Windows:
-
-- `caddy validate` passes. A foreign origin and another host name get 403.
-- Each request reaches its own program with that program's address as `Host`.
-- Six open tabs share one stream of each kind, and STOP ALL reaches all three gateways within 0.1 s, also with the map open.
-- Two event streams stayed open for more than 10 minutes, and an answer that came after 4.5 minutes was not cut off.
-- Lichtblick 1.32.1 loads under `/lichtblick/` and connects to the live map feed. Its 3D scene stayed empty, because the play server sends no 3D shapes.
-
-As a systemd user unit in Ubuntu 24.04 (WSL), in front of the real Executive and pretend robots:
-
-- Three whole missions were run by hand in the app, one of them with STOP ALL, a reload, a second tab and an Executive that was killed.
-- The unit is back 1.6 s after a kill, and it stops in 1 s while event streams are open.
-
-## Install
-
-Do these steps only between missions, with the account that runs the Executive. Only the first one needs administrator rights.
+The repository lies in `~/hive`. Do these steps only between missions, with the account that runs the Executive. Only the first one needs administrator rights.
 
 1. `sudo mkdir -p /opt/hive/bin /opt/hive/www/app /opt/hive/www/lichtblick && sudo chown -R "$USER" /opt/hive`
 2. Put the program `caddy` 2.11.9 at `/opt/hive/bin/caddy`.
@@ -39,12 +24,10 @@ After a change of the Caddyfile: check it again, then `systemctl --user restart 
 
 The other programs start before this one. The names of their units are not all fixed. Add them to `After=` in the unit.
 
-## Watch from a laptop
+</details>
 
-`ssh -L 8780:127.0.0.1:8780 <you>@<desktop>`, then open `http://localhost:8780` on the laptop.
-Use the same port number on both sides. With another one the buttons of the app are refused. A laptop only watches. Robots are driven from the desktop.
-
-## Checks on the desktop
+<details>
+<summary>Check it on the Hive computer</summary>
 
 None of these has been done on the desktop. Write the date and the result into the pull request.
 
@@ -58,3 +41,5 @@ None of these has been done on the desktop. Write the date and the result into t
 - [ ] A model test on the Models page that takes several minutes is not cut off.
 - [ ] The Map tab shows Lichtblick under `/lichtblick/`.
 - [ ] Caddy is back within two seconds after `systemctl --user kill -s KILL hive-caddy`, and the app connects again by itself.
+
+</details>

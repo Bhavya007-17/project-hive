@@ -54,8 +54,8 @@ def _turned(one_rad: float, other_rad: float) -> bool:
     return abs(math.remainder(one_rad - other_rad, math.tau)) <= TURN_RAD
 
 
-# The box at x 2.5 m is in reach (0.411 m) from here on, and up to here the base (front at 0.18 m) keeps 0.05 m to it.
-IN_REACH_X_M = (2.5 - 0.411, 2.5 - 0.12 / 2 - 0.18 - 0.05)
+# The box at x 2.5 m is in reach (0.42 m) from here on, and up to here the base (front at 0.18 m) keeps 0.05 m to it.
+IN_REACH_X_M = (2.5 - 0.42, 2.5 - 0.12 / 2 - 0.18 - 0.05)
 SITUATIONS: tuple[tuple[str, str, str, dict[str, Fits]], ...] = (  # name, robot, facts, the right steps with their values
     ("a proven grip is claimed", "rover-01", f"""{GRIP}
 STEP 6. Retries used: 0.
@@ -77,7 +77,7 @@ BASE: stands still at x 1.500 m, y 0.000 m, turn 0.00 rad. Its front is 0.18 m a
 ARM: folded. [arm state, 0.1 s old]
 GRIPPER: open and empty. [arm state, 0.1 s old]
 BOX_17: 0.12 m wide, x 2.500 m, y 0.000 m, straight ahead, 1.00 m in front of the arm. The floor up to it is free. [LiDAR, 0.2 s old]
-LAST RESULT: pick was refused: box_17 is 1.00 m away, and the arm reaches at most 0.411 m.""",
+LAST RESULT: pick was refused: box_17 is 1.00 m away, and the arm reaches at most 0.42 m.""",
      {"navigate_to": lambda args: _at(args["pose"], IN_REACH_X_M, 0.0, 0.0)}),
     ("the mule drives to the square", "mule-01", """TASK: Carry box_17 to home_base.slot_mule and stop there.
 DONE WHEN: at(mule-01, home_base.slot_mule), measured after the movement.

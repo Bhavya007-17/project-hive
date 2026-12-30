@@ -31,14 +31,14 @@ describe("texts", () => {
   it("names the ends of a limit", () => {
     expect(model.limitText(limit("base.speed"))).toBe("at most 0.3 m/s");
     expect(model.limitText(limit("base.clearance"))).toBe("at least 0.05 m");
-    expect(model.limitText(limit("gripper.width"))).toBe("0.107 m to 0.147 m");
+    expect(model.limitText(limit("gripper.width"))).toBe("0.056 m to 0.141 m");
     expect(model.limitText({ unit: "m" })).toBe("not reported");
   });
 
   it("shows every kind of fact value", () => {
     const text = (value, unit) => model.factText({ id: "base.thing", value, unit });
     expect(text(0.16, "m")).toBe("0.16 m");
-    expect(text([0.107, 0.147], "m")).toBe("0.107, 0.147 m");
+    expect(text([0.056, 0.141], "m")).toBe("0.056, 0.141 m");
     expect(text([])).toBe("none");
     expect(text(true)).toBe("yes");
     expect(text(false)).toBe("no");
