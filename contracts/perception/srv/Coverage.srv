@@ -16,7 +16,7 @@ Answer answer
 float32 seen_share
 # Share that a color camera covered, from 0 to 1.
 float32 seen_in_color_share
-# Middle of each unseen patch, largest first. The drone's search flies there next.
+# Middle of each unseen patch, largest first.
 geometry_msgs/Point32[] unseen
 # True only when the whole area was seen and nothing but except_names stands in it.
 bool is_clear

@@ -86,7 +86,7 @@
    },
    {
     "value": "search_area",
-    "means": "Look for things in a zone: turn and look around with both cameras, fly over what may fit and check it from above. Report every candidate that fits the description.",
+    "means": "Look for things in this room: turn and look around with both cameras, fly over what may fit and check it from above. The drone gets no corners, no size and no place: it sees the walls and the floor itself. Report every candidate that fits the description.",
     "label": "proposed",
     "why": "The review of the flowchart asked for this skill; without its own name the Executive cannot send the task.",
     "robots": [

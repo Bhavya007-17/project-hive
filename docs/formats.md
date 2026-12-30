@@ -113,7 +113,7 @@ A field without a reader goes away. The description of a field says what it is a
 {"n": 1, "t": 0.0, "step": "mission.goal", "from": "app.mission", "to": "executive.goal", "carrier": "POST /api/exec/missions", "schema": "hive.mission_request/v1", "body": {}, "note": "one plain sentence"}
 ```
 
-`t` is seconds since the start. `step` is a block of the flowchart's mission area. `carrier` is a route, topic, service or file from `contracts/`. The values in it are examples, not measurements.
+`t` is seconds since the start. `step` is a block of the flowchart's mission area. `carrier` is a route, topic, service or file from `contracts/`. The values in it are examples, not measurements. The loading in it is an old one: the mule comes before the grip and stops at the rover's left side, where the arm does not reach. The real robots load front to front. So take the messages from this file, not the places or the order.
 
 `mission/cases.json` holds the cases in which something goes wrong. Each case leaves the good mission after its line number `after` and goes on with its own `lines`, which look the same but have no `n`:
 

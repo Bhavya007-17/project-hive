@@ -1,0 +1,21 @@
+{
+ "schema": "hive.match/v1",
+ "match_id": "o8851",
+ "method": "red_spot",
+ "result": "bound",
+ "object": "box_17",
+ "layout": "passed",
+ "map_session": "m12.s1",
+ "color_seen_by": "drone-01",
+ "shape_seen_by": "rover-01",
+ "red_observation_id": "o8841",
+ "picture_id": "p207",
+ "captured_at": 1798114012.31,
+ "nearest": {
+  "object": "box_17",
+  "distance_m": 0.07,
+  "second_distance_m": 0.71,
+  "passed": true
+ },
+ "boxes_in_picture": 1
+}
