@@ -85,9 +85,12 @@ def drive(trip):
     """Any error ends the program with exit code 1 and its text."""
     rclpy.init()
     mule = Mule()
-    mule.wait_until_ready()
-    trip(mule)
-    rclpy.shutdown()
+    try:
+        mule.wait_until_ready()
+        trip(mule)
+    finally:
+        mule.close()
+        rclpy.try_shutdown()  # after Ctrl-C it is shut down already
 
 
 def main_to_rover():

@@ -7,6 +7,7 @@ import pytest
 import rclpy
 from hive_sim_arena.simulation import Simulation
 from hive_sim_arena.world import world_sdf
+from rclpy.executors import SingleThreadedExecutor
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Image
 
@@ -39,16 +40,19 @@ def pictures(tmp_path_factory):
         bridges = [f"/{name}@sensor_msgs/msg/Image[gz.msgs.Image" for name in cameras]
         sim.start("ros2", "run", "ros_gz_bridge", "parameter_bridge", *bridges)
         rclpy.init(domain_id=DOMAIN)
+        node, executor = rclpy.create_node("looker"), SingleThreadedExecutor()
+        executor.add_node(node)
         try:
-            node = rclpy.create_node("looker")
             for name in cameras:
                 node.create_subscription(
                     Image, f"/{name}", lambda picture, name=name: found.update({name: picture}), qos_profile_sensor_data
                 )
             end = time.monotonic() + 60
             while len(found) < len(cameras) and time.monotonic() < end:
-                rclpy.spin_once(node, timeout_sec=0.2)
+                executor.spin_once(timeout_sec=0.2)
         finally:
+            executor.shutdown()
+            node.destroy_node()
             rclpy.shutdown()
         assert len(found) == len(cameras), f"only {sorted(found)}\n{sim.logs()}"
     return {

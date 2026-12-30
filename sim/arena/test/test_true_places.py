@@ -66,6 +66,15 @@ def test_nothing_is_left_out_at_zero():
     assert place({"name": "mule_01", "orientation": {"w": 1}}) == Place(0, 0, 0, 0, 0)
 
 
+def gazebo(folder, messages, then):
+    """A stand-in for the gz program. Returns the environment that finds it."""
+    (folder / "said").write_text("".join(json.dumps(message) + "\n" for message in messages))
+    gz = folder / "gz"
+    gz.write_text(f'#!/bin/sh\necho "$@" > {folder}/asked\ncat {folder}/said\n{then}\n')
+    gz.chmod(0o755)
+    return {"PATH": f"{folder}:{os.environ['PATH']}"}
+
+
 def test_reads_what_gazebo_prints(tmp_path):
     messages = [
         {"header": {"stamp": {"nsec": 500000000}}, "pose": [pose("mule_01", x=1.0), pose("link", x=5.0)]},
@@ -73,14 +82,8 @@ def test_reads_what_gazebo_prints(tmp_path):
         {"header": {"stamp": {"sec": "2"}}, "pose": [pose("mule_01", x=1.5), pose("mule_01", x=9.0)]},
         {"header": {"stamp": {"sec": "3", "nsec": 20000000}}},
     ]
-    (tmp_path / "said").write_text("".join(json.dumps(message) + "\n" for message in messages))
-    gz = tmp_path / "gz"
-    gz.write_text(f'#!/bin/sh\necho "$@" > {tmp_path}/asked\ncat {tmp_path}/said\nexec sleep 60\n')
-    gz.chmod(0o755)
-    heard = []
-    with TruePlaces(
-        env={"PATH": f"{tmp_path}:{os.environ['PATH']}"}, on_places=lambda *all_: heard.append(all_)
-    ) as truth:
+    env, heard = gazebo(tmp_path, messages, then="exec sleep 60"), []
+    with TruePlaces(env=env, on_places=lambda *all_: heard.append(all_)) as truth:
         end = time.monotonic() + 10
         while len(heard) < 3 and time.monotonic() < end:
             time.sleep(0.01)
@@ -88,3 +91,28 @@ def test_reads_what_gazebo_prints(tmp_path):
     assert [at_s for at_s, _ in heard] == pytest.approx([0.5, 2.0, 3.02])
     assert [places["mule_01"].x_m for _, places in heard[:2]] == [1.0, 1.5]
     assert "--topic /world/hive_arena/dynamic_pose/info" in (tmp_path / "asked").read_text()
+
+
+def test_the_time_is_never_newer_than_the_places(tmp_path):
+    """The grip helper takes the time first and then the places, while the reader's thread goes on."""
+    beside = []
+
+    class Watched(TruePlaces):
+        def __setattr__(self, name, value):
+            if name == "at_s" and value is not None:
+                beside.append((value, self.places["mule_01"].x_m if self.places else None))
+            super().__setattr__(name, value)
+
+    messages = [{"header": {"stamp": {"sec": str(s)}}, "pose": [pose("mule_01", x=float(s))]} for s in (1, 2)]
+    with Watched(env=gazebo(tmp_path, messages, then="exit 0")) as truth:
+        truth.thread.join(timeout=10)
+    assert beside == [(1.0, 1.0), (2.0, 2.0)]
+
+
+def test_the_last_places_are_no_answer_when_gazebo_tells_no_new_ones(tmp_path):
+    message = {"header": {"stamp": {"sec": "2"}}, "pose": [pose("mule_01", x=1.5)]}
+    with TruePlaces(env=gazebo(tmp_path, [message], then="exit 0")) as truth:
+        truth.thread.join(timeout=10)
+        with pytest.raises(RuntimeError, match="no new true places. The last are from 2.0 s"):
+            truth.of("mule_01")
+    assert truth.of("mule_01").x_m == 1.5  # a look back after the end is all right

@@ -1,5 +1,6 @@
 """The topic checker itself, against a pretend robot. It has to find a wrong name, type and rate."""
 
+import gc
 import json
 import threading
 import time
@@ -10,7 +11,7 @@ import rclpy
 from geometry_msgs.msg import TransformStamped, TwistStamped
 from hive_sim_arena import topic_check
 from hive_sim_arena.topic_check import check_topics, rate_hz, rate_is_right
-from rclpy.executors import ExternalShutdownException, SingleThreadedExecutor
+from rclpy.executors import SingleThreadedExecutor
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from rosgraph_msgs.msg import Clock
 from sensor_msgs.msg import Imu, JointState
@@ -133,20 +134,22 @@ def robot():
     executor = SingleThreadedExecutor(context=context)
     executor.add_node(node)
 
+    ending = threading.Event()
+
     def run():
-        try:
-            executor.spin()
-        except ExternalShutdownException:
-            pass
+        while not ending.is_set():
+            executor.spin_once(timeout_sec=0.1)
 
     thread = threading.Thread(target=run)
     thread.start()
     yield SimpleNamespace(other_node=other_node, while_measuring=while_measuring)
-    rclpy.shutdown(context=context)
-    thread.join()
-    node.destroy_node()  # else its clock is still counted in the next test
-    other_node.destroy_node()
-    rclpy.shutdown(context=other)
+    ending.set()
+    thread.join()  # first, because executor.shutdown() does not wait for another thread
+    executor.shutdown()
+    for one in (node, other_node):  # else their clocks are still counted in the next test
+        one.destroy_node()
+    for one in (context, other):
+        rclpy.shutdown(context=one)
 
 
 @pytest.fixture
@@ -212,6 +215,26 @@ def test_misses_a_frame_that_nobody_sends(robot, quick_file):
     frames = [*FRAMES, "laser"]
     results = {name: rest for name, *rest in check_topics(quick_file, "mule_01", DOMAIN, frames, measure_s=1)}
     assert results["/mule_01/tf"] == ["wrong", "missing: laser"]
+
+
+def test_leaves_no_node_behind(robot, quick_file):
+    """A node that waits for Python's garbage collector goes at any later moment, maybe after the simulation."""
+
+    def is_there():
+        return "topic_check" in robot.other_node.get_node_names()
+
+    gc.disable()
+    try:
+        seen = []
+        robot.while_measuring.append(lambda: seen.append(is_there()))
+        check_topics(quick_file, "mule_01", DOMAIN, FRAMES, measure_s=2)
+        assert seen == [True]
+        end = time.monotonic() + 5
+        while is_there() and time.monotonic() < end:
+            time.sleep(0.1)
+        assert not is_there()
+    finally:
+        gc.enable()
 
 
 def test_refuses_names_that_are_not_in_the_list(topics_file):

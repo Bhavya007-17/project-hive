@@ -2,6 +2,7 @@
 
 import json
 import sys
+import time
 
 import pytest
 from hive_sim_arena.rooms import BOX_SIZE_M, DRONE_START, MULE_START, make_room
@@ -13,7 +14,7 @@ from hive_sim_drone.drone import HEIGHT_ON_GROUND_M
 GAZEBO = """#!{python}
 import itertools, json, time
 for tick in itertools.count(1):
-    nanoseconds = tick * 20_000_000
+    nanoseconds = tick * {period_ns}
     stamp = {{"sec": str(nanoseconds // 10**9), "nsec": nanoseconds % 10**9}}
     print(json.dumps({{"header": {{"stamp": stamp}}, "pose": json.loads({poses!r})}}), flush=True)
     time.sleep(0.002)
@@ -22,9 +23,10 @@ for tick in itertools.count(1):
 
 @pytest.fixture
 def stage(tmp_path, monkeypatch):
-    """stage(*options, box_x_m=, codes=): puts the stand-ins in place. Returns what the programs wrote about their start."""
+    """stage(*options, box_x_m=, codes=, period_ns=): puts the stand-ins in place. period_ns is the time between two
+    messages of Gazebo. Returns what the programs wrote about their start."""
 
-    def build(*options, box_x_m=0.1, codes=None):
+    def build(*options, box_x_m=0.1, codes=None, period_ns=20_000_000):
         def pose(name, x, y, z):
             return {"name": name, "position": {"x": x, "y": y, "z": z}, "orientation": {"w": 1}}
 
@@ -33,7 +35,8 @@ def stage(tmp_path, monkeypatch):
             pose("red_box", box_x_m, MULE_START[1], DECK_HEIGHT_M + BOX_SIZE_M / 2),
             pose("drone_01", *DRONE_START[:2], HEIGHT_ON_GROUND_M),
         ]
-        (tmp_path / "gz").write_text(GAZEBO.format(python=sys.executable, poses=json.dumps(poses)))
+        gazebo = GAZEBO.format(python=sys.executable, period_ns=period_ns, poses=json.dumps(poses))
+        (tmp_path / "gz").write_text(gazebo)
         (tmp_path / "gz").chmod(0o755)
         for step in STEPS:
             file = tmp_path / step.program
@@ -82,6 +85,31 @@ def test_stops_at_the_first_program_that_fails(stage):
         "fetch_box",
         "mule_to_rover",
     ]
+
+
+def test_a_program_that_does_not_end_is_ended(stage, monkeypatch, tmp_path):
+    started = stage()
+    (tmp_path / "search_flight").write_text('#!/bin/sh\ntrap "" TERM\nexec sleep 20\n')
+    monkeypatch.setattr(scripted_run, "STEP_LIMIT_S", 0.5)
+    monkeypatch.setattr(scripted_run, "ENDING_S", 0.5)
+    began = time.monotonic()
+    with pytest.raises(SystemExit, match="FAILED: search_flight was not done after 0.5 s"):
+        main()
+    assert time.monotonic() - began < 10
+    assert started.read_text() == ""
+
+
+def test_true_places_with_gaps_are_a_failure_too(stage):
+    stage(period_ns=200_000_000)
+    with pytest.raises(SystemExit, match="FAILED: no position for 0.20 s"):
+        main()
+
+
+def test_no_more_true_places_are_a_failure_too(stage, tmp_path):
+    stage()
+    (tmp_path / "gz").write_text("#!/bin/sh\nexit 0\n")
+    with pytest.raises(SystemExit, match="FAILED: gz topic has ended"):
+        main()
 
 
 def test_the_scorer_has_the_last_word(stage, capfd):
