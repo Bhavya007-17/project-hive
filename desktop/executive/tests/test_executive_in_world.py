@@ -422,6 +422,37 @@ async def test_the_search_proves_the_goal_to_find_the_box(mission):
     assert run.rows("ended")[-1]["words"] == "The goal is reached."
 
 
+ON_DECK = TASKS["place"][2][:1]
+LOADED = MULE_FIRST[:-len(HOME)]  # ends with the mule at home, and nobody has looked since it drove
+
+
+async def test_a_plan_that_ends_without_a_proof_goes_to_the_planner_first(mission):
+    """The rover saw the box on the deck, then the mule drove. Only the planner can say how that is proved again."""
+    run = mission(draft(*LOADED, goal=ON_DECK), draft("pilot", "look_home", "land", first=31, goal=ON_DECK))
+    asked = []
+    run.lead = asked.append
+    await run.go()
+    facts = run.planner.questions()[1].split("WHAT WENT WRONG")[1]
+    assert "It is not proved that the box is on mule-01/deck. It was proved before, but the box was moved after that." in facts
+    assert (run.state.state, run.state.ending_reason, asked) == ("ended", "done", [])
+
+
+async def test_a_planner_without_a_plan_for_the_missing_proof_leaves_it_to_the_lead(mission):
+    run = await mission(draft(*LOADED, goal=ON_DECK), says("reject", "Nobody can look at the deck.")).go()
+    assert (run.state.state, run.state.ask["reason"], len(run.planner.asked)) == ("recovering", "PROOF_FAILED", 2)
+    assert run.state.ask["words"].startswith("It is not proved that the box is on mule-01/deck.")
+    assert "Nobody can look at the deck." in run.state.ask["words"]
+
+
+async def test_after_a_message_of_the_lead_the_planner_still_hears_what_is_open(mission):
+    run = mission(draft(*LOADED, goal=ON_DECK), says("reject", "Nobody can look at the deck."),
+                  draft("pilot", "look_home", "land", first=31, goal=ON_DECK))
+    run.lead = lambda ask: ev.Message(build.example("executive", "operator_message--hint") | {"words": "The drone can."})
+    await run.go()
+    assert "It is not proved that the box is on mule-01/deck." in run.planner.questions()[2].split("WHAT WENT WRONG")[1]
+    assert run.state.ending_reason == "done"
+
+
 # ---- which box
 
 async def test_nothing_red_on_the_floor_ends_without_a_success(mission):

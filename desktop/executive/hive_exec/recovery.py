@@ -95,6 +95,17 @@ def decide(state: MissionView, task: TaskRec, attempt: AttemptRec | None, other_
     return out(*_repeat(kind, reason, robot), envelope_class)
 
 
+def goal_open(state: MissionView, still_open: list[str]) -> Outcome:
+    """What to do when the plan is over and a check of the goal is not proved: the budget of an unknown outcome holds here, too."""
+    klass = classify("PROOF_FAILED")["class"]
+    envelope_class, budget = _BUDGETS[klass]
+    if state.budgets.get(budget, 0) <= 0:
+        return Outcome("PROOF_FAILED", klass, "ask", None, question("The plan is over.", *still_open, _SPENT[klass]))
+    words = whole_sentences(" ".join(["The plan is over.", *still_open]), WORDS_MAX - len(_AGAIN) - 1)
+    return Outcome("PROOF_FAILED", klass, "replan", envelope_class, f"{words} {_AGAIN}")
+
+
+_AGAIN = "The rest of the mission is planned again."
 _FLIGHTS = ("take_off", "fly", "search", "look_bound", "look_confirm", "look_home", "look_deck", "land")
 _LOOKS_AGAIN = ("place", "look_bound", "look_home")
 _SUSPENDS = {

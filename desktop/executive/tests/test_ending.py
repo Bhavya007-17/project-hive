@@ -283,8 +283,12 @@ def last_look(ctx):
 
 
 @pytest.mark.parametrize("spoil", ["unproven", "failed", "missing", "moved"])
-async def test_done_needs_every_check_of_the_goal(tmp_path, spoil):
+@pytest.mark.parametrize("looks_left", [1, 0])
+async def test_done_needs_every_check_of_the_goal(tmp_path, spoil, looks_left):
+    """The planner hears first what is open, and the lead when no extra look is left."""
     ctx, _ = before_end(tmp_path)
+    ctx.state.budgets["M-budget-look-again"] = looks_left
+    ctx.world.answers["query"] = lambda request: {"zones": [], "find_status": "not_found", "objects": []}
     if spoil == "missing":
         ctx.state.tasks["t18"].proof = None
     elif spoil == "moved":  # the picture is older than the carry
@@ -294,9 +298,22 @@ async def test_done_needs_every_check_of_the_goal(tmp_path, spoil):
         last_look(ctx)[0]["verdict"] = spoil
     await ending.begin(ctx, "done")
     row = ctx.rows[-1]
-    assert (events(ctx), row["reason"], row["decided_by"]) == (["recovery"], "PROOF_FAILED", "code")
+    assert (events(ctx), row["reason"], row["decided_by"]) == (["recovery"], "PROOF_FAILED", "model" if looks_left else "code")
     assert "It is not proved that the box is in home base." in row["words"]
-    assert (ctx.state.state, ctx.state.ask["reason"]) == ("recovering", "PROOF_FAILED")
+    assert ctx.mem.planner_busy == bool(looks_left)
+    if looks_left:
+        assert ctx.state.state == "executing"
+        ctx.jobs.pop("planner").close()
+    else:
+        assert (ctx.state.state, ctx.state.ask["reason"]) == ("recovering", "PROOF_FAILED")
+
+
+async def test_what_is_open_comes_with_what_the_newest_proof_says(tmp_path):
+    ctx, _ = before_end(tmp_path)
+    assert ending.still_open(ctx.state) == []
+    number = next(i for i, entry in enumerate(last_look(ctx)) if entry["check"]["pred"] == "in_zone")
+    last_look(ctx)[number] |= {"verdict": "unproven", "words": "The look is too old."}
+    assert ending.still_open(ctx.state) == ["It is not proved that the box is in home base.", "The check says: The look is too old."]
 
 
 async def test_a_check_that_the_lead_gave_up_is_named(tmp_path):

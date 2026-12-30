@@ -15,7 +15,7 @@ from . import flow, log, predicates
 from .ctx import Ctx
 from .errors import DiskRefused, Refused, WorldDown
 from .events import CloseDone
-from .recovery import classify, question, thing_of, whole_sentences
+from .recovery import thing_of, whole_sentences
 from .resume import BOX_WIDTH_M
 from .rules import CLOSE_TIMEOUT_S, DISK_WAIT_S
 from .types import Fleet, Memory, MissionView, RobotNow
@@ -36,18 +36,17 @@ _BEGINS = {
 
 
 async def begin(ctx: Ctx, reason: str, act: dict | None = None) -> None:
-    """Row `ending`. "done" needs a proof for every check of the goal; without it the lead is asked."""
+    """Row `ending`. "done" needs a proof for every check of the goal; without it the mission goes on."""
     state = ctx.state
     if state.state in (None, "ending", "ended"):
         raise Refused("wrong_state", "No mission is open that can be ended.")
-    unproven = open_goals(state) if reason == "done" else []
-    if missing := [check for check in unproven if _planned(state, check)]:
-        said = " ".join(f"It is not proved that {_in_words(check)}." for check in missing)
-        ctx.write("recovery", question("The plan is over.", said), reason="PROOF_FAILED", decided_by="code",
-                  **{"class": classify("PROOF_FAILED")["class"]})
+    if reason == "done" and still_open(state):
+        from . import intake  # it imports this module
+
+        await intake.not_proved(ctx)
         return
     name = (act or {}).get("operator_name")
-    ctx.write("ending", _begin_words(state, reason, act, bool(unproven)),
+    ctx.write("ending", _begin_words(state, reason, act, reason == "done" and bool(open_goals(state))),
               **({"operator_name": name} if name else {} if reason == "done" else {"end_reason": reason}))
     mem = ctx.mem
     mem.end_points, mem.closing, mem.close_answer = ({ENDED_BY: {"name": name}} if name else {}), False, None
@@ -78,14 +77,27 @@ def _around(before: str, said: str, after: str) -> str:
 
 def open_goals(state: MissionView) -> list[dict]:
     """The checks of the goal that the newest proof of the Executive does not show."""
+    return [check for check, _ in _open(state)]
+
+
+def _open(state: MissionView) -> list[tuple[dict, str | None]]:
+    """The same with what the newest proof says about each."""
     newest = {_claim(state, entry["check"]): (at, entry) for at, entry in _entries(rec.proof for rec in state.tasks.values())}
     found = []
     for check in state.goal_pins or (state.plan or {}).get("goal_checks", []):
         at, entry = newest.get(_claim(state, check), (0.0, None))
         moved = check["pred"] in _PLACES and predicates.moved_later(state, _filled(state, check)[0], at)
-        if entry is None or entry["verdict"] != "proved" or moved:
-            found.append(check)
+        if entry is None or entry["verdict"] != "proved":
+            found.append((check, f"The check says: {entry['words']}" if entry and entry.get("words") else None))
+        elif moved:
+            found.append((check, "It was proved before, but the box was moved after that."))
     return found
+
+
+def still_open(state: MissionView) -> list[str]:
+    """What keeps the goal open, without the checks that the lead gave up: first which checks, then why."""
+    missing = [(check, why) for check, why in _open(state) if _planned(state, check)]
+    return [*(f"It is not proved that {_in_words(check)}." for check, _ in missing), *dict.fromkeys(why for _, why in missing if why)]
 
 
 def _planned(state: MissionView, check: dict) -> bool:

@@ -307,6 +307,16 @@ def test_the_planner_reads_what_the_world_knows(ctx):
     assert "Bring the red box to home base." in asked
 
 
+@pytest.mark.parametrize(("look", "heard"), [("waiting", True), ("done", False)])
+def test_a_failure_that_a_later_look_settled_is_no_news_for_the_planner(ctx, look, heard):
+    running(ctx)
+    fail(ctx, "t3", "PROOF_FAILED")
+    ctx.state.tasks["t4"].state = look  # the look for the case that t3 ends unproven
+    ctx.models = FakeModels([])
+    do(intake.ask_planner(ctx))
+    assert ("PROOF_FAILED" in question_to_planner(ctx).split("WHAT WENT WRONG")[1]) == heard
+
+
 def test_an_answer_that_comes_too_late_is_dropped(ctx):
     do(intake.on_start(ctx, REQUEST))
     do(intake.ask_planner(ctx))

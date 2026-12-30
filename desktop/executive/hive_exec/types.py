@@ -190,6 +190,9 @@ class Fleet:
         return None
 
 
+THE_GOAL = "the goal"  # Memory.planning_for: every task is over, and the planner looks for the missing proof of the goal
+
+
 @dataclass
 class Memory:
     """The engine's notes. A restart may lose them."""
@@ -198,7 +201,7 @@ class Memory:
     planner_gen: int = 0
     planner_busy: bool = False
     planner_test_due: bool = False  # the mission started or goes on: the planner gets the test steps before its next question
-    planning_for: str | None = None  # task whose failure the running planning job repairs; None: a normal plan
+    planning_for: str | None = None  # task whose failure the running planning job repairs, or THE_GOAL; None: a normal plan
     draft: dict | None = None  # newest accepted plan_draft, for the preview comparison
     findings: list[str] = field(default_factory=list)  # what the last failed plan check said
     poses: dict[str, dict] = field(default_factory=dict)  # task_id -> PlaceOption in use

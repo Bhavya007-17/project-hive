@@ -10,7 +10,7 @@ from hive_common import pages
 from hive_exec import flow, prompt
 from hive_exec.margins import Margins
 from hive_exec.testing import build
-from hive_exec.types import AttemptRec, Fleet, GrantRec, Memory, MissionView, RobotNow, TaskRec
+from hive_exec.types import THE_GOAL, AttemptRec, Fleet, GrantRec, Memory, MissionView, RobotNow, TaskRec
 
 LINES = [json.loads(line) for line in (pages.FOLDER / "mission" / "mission.jsonl").read_text("utf-8").splitlines() if line.strip()]
 BODIES = [line["body"] for line in LINES if isinstance(line.get("body"), dict)]
@@ -655,6 +655,10 @@ def all_done(**task_states) -> MissionView:
 def test_row_15_the_mission_ends_when_every_task_is_settled():
     assert every_step(all_done()) == [flow.BeginEnding("done")]
     assert step(all_done(t19="waiting")) != flow.BeginEnding("done")
+
+
+def test_row_15_not_while_the_planner_looks_for_the_missing_proof_of_the_goal():
+    assert step(all_done(), mem=Memory(planner_busy=True, planning_for=THE_GOAL)) is None
 
 
 def test_row_15_a_task_that_its_look_settled_counts_as_settled():

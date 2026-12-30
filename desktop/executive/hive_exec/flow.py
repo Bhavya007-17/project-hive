@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 from . import cards, shapes
 from .margins import Margins
-from .types import LIVE_ATTEMPT_STATES, AttemptRec, Fleet, Memory, MissionView, TaskRec
+from .types import LIVE_ATTEMPT_STATES, THE_GOAL, AttemptRec, Fleet, Memory, MissionView, TaskRec
 
 RETRY_S = 0.9  # how long a step that changed nothing is left out; below rules.TICK_S, so every tick tries again
 COVERING = ("place_robot", "swap_battery")  # rule R: person steps that bring a robot back, so it need not be ready before
@@ -313,12 +313,11 @@ def _only_previewed(state: MissionView, rec: TaskRec) -> bool:
 
 def _end(state: MissionView, fleet: Fleet, mem: Memory) -> Iterator[Step]:
     """Row 15."""
-    if not state.tasks or any(grant.state != "back" for grant in state.grants.values()):
+    if not state.tasks or mem.planning_for == THE_GOAL or any(grant.state != "back" for grant in state.grants.values()):
         return
     if any(counts_live(fleet, mem, attempt) for attempt in state.attempts.values()):
         return
-    recs = list(state.tasks.values())
-    if all(rec.state in ("done", "skipped") or _closed_failure(state, rec) for rec in recs):
+    if over(state):
         yield BeginEnding(state.ending_reason or "done")
     elif state.ending_reason and not _landing(state, fleet) and not any(
             rec.state == "running" or rec.state == "waiting" and may_run(state, task_id) for task_id, rec in state.tasks.items()):
@@ -374,6 +373,11 @@ def _left_to_look(state: MissionView, rec: TaskRec) -> bool:
 
 def _needs_recovery(state: MissionView, rec: TaskRec) -> bool:
     return rec.state == "failed" and not rec.recovered and not _left_to_look(state, rec)
+
+
+def over(state: MissionView) -> bool:
+    """Every task has ended, and nothing of what failed is left to decide."""
+    return bool(state.tasks) and all(rec.state in ("done", "skipped") or _closed_failure(state, rec) for rec in state.tasks.values())
 
 
 def _closed_failure(state: MissionView, rec: TaskRec) -> bool:

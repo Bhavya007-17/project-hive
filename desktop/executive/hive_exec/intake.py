@@ -10,7 +10,7 @@ from dataclasses import replace
 
 from hive_common import plans
 
-from . import cards, choose, draft, envelope, planner, predicates, prompt, recovery, repair, resume, worldq
+from . import cards, choose, draft, ending, envelope, flow, planner, predicates, prompt, recovery, repair, resume, worldq
 from .compile import compile_plan, zones_hash
 from .ctx import Ctx
 from .errors import Refused, WorldDown
@@ -19,7 +19,7 @@ from .fold import BUDGET_OF, failed_task_of_look
 from .project import step_of
 from .rules import ARENA_RULES, CHECKS_VERSION, ENVELOPE_NAME, ENVELOPE_RULES
 from .shapes import DRIVING, FLYING, HOME_ZONE, PAD_ZONE, SEARCH_ZONE, arg, shape_of
-from .types import AttemptRec, Card, Fleet, GrantRec, MissionView, Outcome, PlanFrame, PlannerResult, TaskRec, ValidateFacts
+from .types import THE_GOAL, AttemptRec, Card, Fleet, GrantRec, MissionView, Outcome, PlanFrame, PlannerResult, TaskRec, ValidateFacts
 from .validate import check_plan
 
 ORDER = ("rover", "mule", "drone")  # of the robots in contracts/mission/mission.jsonl; the digest of a plan depends on it
@@ -181,8 +181,8 @@ async def ask_planner(ctx: Ctx, recovery: tuple[str, str, str] | None = None) ->
     """Collects the facts and starts the planning job. Its answer comes back as PlannerDone."""
     state, live = ctx.state, live_cards(ctx.fleet)
     boxes, known = await known_now(ctx)
-    if recovery is None and (failed := _failed(state)):
-        recovery = _failure(state, failed)
+    if recovery is None:
+        recovery = _failure(state, failed) if (failed := _failed(state)) else _goal_open(state)
     facts = prompt.Facts(
         goal_words=state.words, goal_pins=state.goal_pins, robots=live,
         zones=[*map(prompt.zone_line, ctx.mem.zones), *(f"{z}: {why}" for z, why in _ALWAYS.items() if z not in _names(ctx.mem.zones))],
@@ -366,7 +366,9 @@ async def on_planner_done(ctx: Ctx, gen: int, result: PlannerResult) -> None:
     repairs = state.state == "executing" and task_id is not None
     if state.state not in ("planning", "fresh_look", "awaiting_approval") and not repairs:
         return
-    rec = state.tasks[task_id] if repairs else None
+    for_goal = repairs and task_id == THE_GOAL
+    rec = state.tasks[task_id] if repairs and not for_goal else None
+    known = ending.still_open(state) if for_goal else []
     ctx.mem.findings = list(result.findings)
     if result.kind == "check_failed":
         await _suspend(ctx, "model_outage", words=" ".join(["The planner's model did not pass its test. The mission is suspended.", *result.findings]))
@@ -374,16 +376,16 @@ async def on_planner_done(ctx: Ctx, gen: int, result: PlannerResult) -> None:
     if result.kind == "quiet":
         await _suspend(ctx, "model_outage", words=" ".join(["The planner model does not answer. The mission is suspended.", *result.findings]))
     elif result.kind == "too_big":
-        _ask_lead(ctx, "CONTEXT_TOO_BIG", *result.findings, rec=rec)
+        _ask_lead(ctx, "CONTEXT_TOO_BIG", *known, *result.findings, rec=rec)
     elif result.kind == "findings":
-        _no_plan(ctx, "no_valid_plan", "PLANNER_FAILED", "The planner found no plan that passes the check.", *result.findings, rec=rec)
+        _no_plan(ctx, "no_valid_plan", "PLANNER_FAILED", *known, "The planner found no plan that passes the check.", *result.findings, rec=rec)
     elif result.plan is None:
-        _no_draft(ctx, result.draft, rec)
+        _no_draft(ctx, result.draft, rec, known)
     else:
         ctx.mem.draft = result.draft
         plan = _made_by(result)
-        if rec:
-            await _offer(ctx, rec, _outcome(ctx, rec), plan)
+        if repairs:
+            await _offer(ctx, rec, _outcome(ctx, rec) if rec else recovery.goal_open(state, known), plan)
         else:
             await propose(ctx, plan, by_envelope=False, words=" ".join(stage["words"] for stage in plan["stages"]))
 
@@ -397,12 +399,12 @@ def _made_by(result: PlannerResult) -> dict:
     return plan | {"digest": plans.digest(plan)}
 
 
-def _no_draft(ctx: Ctx, made: dict, rec: TaskRec | None) -> None:
-    """The planner asks something, or says that the goal is not for this fleet."""
+def _no_draft(ctx: Ctx, made: dict, rec: TaskRec | None, known: list[str]) -> None:
+    """The planner asks something, or says that the goal is not for this fleet. `known`: what keeps the goal open after the plan."""
     number = ctx.state.rounds + 1
-    reason = _what_failed(ctx.state, rec)[1] if rec else None  # the planner did its part, so it is not to blame
+    reason = _what_failed(ctx.state, rec)[1] if rec else "PROOF_FAILED" if known else None  # the planner did its part, so it is not to blame
     if made["disposition"] != "clarify":
-        _no_plan(ctx, "answered" if made["disposition"] == "answer" else "goal_refused", reason, recovery.whole_sentences(made["words"]), rec=rec)
+        _no_plan(ctx, "answered" if made["disposition"] == "answer" else "goal_refused", reason, *known, recovery.whole_sentences(made["words"]), rec=rec)
     elif number > ROUNDS:
         before = f"The goal is still unclear after {ROUNDS} questions. The next one was:"
         room = ROW_WORDS - len(before) - 1 - (len(recovery.ENDS) + 1 if ctx.state.plan else 0)  # a question to the lead has a closing sentence
@@ -488,6 +490,17 @@ async def no_place(ctx: Ctx, task_id: str) -> None:
     _recovery(ctx, outcome, "model", about)
 
 
+async def not_proved(ctx: Ctx) -> None:
+    """The plan is over and the goal is not proved. The planner hears what is open; the lead when no extra look is left."""
+    outcome = recovery.goal_open(ctx.state, ending.still_open(ctx.state))
+    if outcome.action == "ask":
+        _recovery(ctx, outcome, "code", {})
+        return
+    await ask_planner(ctx, _goal_open(ctx.state))
+    ctx.mem.planning_for = THE_GOAL
+    _recovery(ctx, outcome, "model", {})
+
+
 async def next_stage(ctx: Ctx) -> None:
     """The lead wants to say yes to every stage: the open tasks become the next version of the plan, without a model."""
     await known_now(ctx)  # the frame of the new plan names the zones as they are now
@@ -508,15 +521,17 @@ _CAUSES = {"LINK_LOST": "link_lost", "MODEL_OUTAGE": "model_outage", "MANUAL_OVE
            "NO_SAFE_STATE": "safety_stop", "ATTEMPT_UNKNOWN": "agent_down"}
 
 
-async def _offer(ctx: Ctx, rec: TaskRec, outcome: Outcome, plan: dict) -> None:
-    """A plan that repairs a failure runs at once when the operator allowed its class and the approval still holds. Else the
-    lead sees it: the new plan is made with the inputs of now, and code never approves the change of a person."""
+async def _offer(ctx: Ctx, rec: TaskRec | None, outcome: Outcome, plan: dict) -> None:
+    """A plan that repairs a failure, or that looks for the missing proof of the goal (`rec` None), runs at once when the operator
+    allowed its class and the approval still holds. Else the lead sees it: the new plan is made with the inputs of now, and code
+    never approves the change of a person."""
     from . import dispatch
 
     state, about = ctx.state, _about(ctx.state, rec)
     found = envelope.classify_change(state.plan, plan, envelope.ran_before(state))
     if found in BUDGET_OF and state.budgets.get(BUDGET_OF[found], 0) <= 0:
-        _ask_lead(ctx, outcome.reason, _what_failed(state, rec)[2], "The budget for this kind of repair is used up.", rec=rec)
+        known = [_what_failed(state, rec)[2]] if rec else ending.still_open(state)
+        _ask_lead(ctx, outcome.reason, *known, "The budget for this kind of repair is used up.", rec=rec)
         return
     said = plan.get("change", {}).get("words", outcome.words)
     if changed := dispatch.changed_inputs(ctx):
@@ -553,7 +568,18 @@ def _failed(state: MissionView) -> TaskRec | None:
     """The newest failure that the approved plan has not repaired yet. A task that could not even begin counts too."""
     mine = {task["task_id"] for task in (state.plan or {"tasks": []})["tasks"]}
     return next((rec for task_id, rec in reversed(state.tasks.items()) if task_id in mine
-                 and (rec.state == "failed" or rec.state == "waiting" and rec.reason)), None)
+                 and (rec.state == "failed" and not _settled(state, rec) or rec.state == "waiting" and rec.reason)), None)
+
+
+def _settled(state: MissionView, failed: TaskRec) -> bool:
+    """A later look proved what the task left open."""
+    return any(rec.state == "done" and rec.task.get("only_if_unproven") == failed.task["task_id"] for rec in state.tasks.values())
+
+
+def _goal_open(state: MissionView) -> tuple[str, str, str] | None:
+    """What is wrong when no task failed: the plan is over, and the goal is not proved. For the planner."""
+    said = ending.still_open(state) if flow.over(state) else []
+    return (recovery.classify("PROOF_FAILED")["class"], "PROOF_FAILED", " ".join(["The plan is over.", *said])) if said else None
 
 
 def _what_failed(state: MissionView, rec: TaskRec) -> tuple[str, str, str]:
