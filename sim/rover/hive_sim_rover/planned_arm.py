@@ -35,7 +35,7 @@ class PlannedArm(Rover):
         if not self.wait(lambda: self.geometry and set(ARM) <= self.position.keys(), limit_s):
             raise RuntimeError("no robot description or no joint states")
         for action in (self.planner, self.driver):
-            if not action.wait_for_server(timeout_sec=limit_s):
+            if not self.wait(action.server_is_ready, limit_s):
                 raise RuntimeError("move_group does not run")
 
     def plan(self, group, goal):

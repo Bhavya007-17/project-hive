@@ -31,6 +31,12 @@ class Loader(Driver, Picker):
         for name in ("box", "deck"):
             self.create_subscription(PoseStamped, f"seen/{name}", lambda message, name=name: self.seen.update({name: message}), 1)
 
+    def wait_until_ready(self, limit_s=60):
+        """Without a sender a look would find nothing, and that would pass for "nothing is in sight"."""
+        super().wait_until_ready(limit_s)
+        if not self.wait(lambda: all(self.count_publishers(f"seen/{name}") for name in ("box", "deck")), limit_s):
+            raise RuntimeError("nobody sends seen/box and seen/deck. Does the grip helper run?")
+
     def look_for(self, name):
         """x, y, z and yaw of the box or the deck, seen after this call began. None when it is not in sight."""
         asked_s = self.now_s()
