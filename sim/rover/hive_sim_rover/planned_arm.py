@@ -72,9 +72,7 @@ class PlannedArm(Rover):
         code = self.ask(self.driver, ExecuteTrajectory.Goal(trajectory=trajectory), limit_s).error_code
         if code.val != DONE:
             raise RuntimeError(f"MoveIt error {code.val} on the way of {group} to {rounded(goal)}")
-        ended_s = self.now_s()
-        if not self.wait(lambda: self.joints_at_s > ended_s, 5):
-            raise RuntimeError("no joint states after the motion")
+        self.new_joints()
 
     def move_arm(self, goal):
         self.plan_and_move("arm", goal)

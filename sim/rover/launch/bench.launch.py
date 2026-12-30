@@ -49,6 +49,7 @@ def start(context):
             parameters=[{"world": NAME, "use_sim_time": True}],
             additional_env={"ROS_DOMAIN_ID": domain},
             output="screen",
+            on_exit=Shutdown(reason="the grip helper has ended"),
         ),
     ]
 

@@ -20,6 +20,7 @@ WHEELS = ["fl_wheel_joint", "fr_wheel_joint", "rl_wheel_joint", "rr_wheel_joint"
 ARM = ["joint_1", "joint_2", "joint_3", "joint_4"]
 COMMAND_PERIOD_S = 0.05
 CLOCK_STANDS_S = 20.0  # guess, real seconds without a tick of the simulator's clock
+JOINTS_LIMIT_S = 5.0  # guess, joint states come 50 times a second
 
 
 class Rover(Node):
@@ -29,7 +30,7 @@ class Rover(Node):
         self.sim = sim
         self.clock_stood_s = 0.0
         self.position, self.velocity, self.effort = {}, {}, {}
-        self.joints_at_s = None
+        self.joints_at_s = 0.0  # none yet
         self.odom = None
         self.create_subscription(JointState, "joint_states", self.on_joints, 50)
         self.create_subscription(Odometry, "diff_drive_controller/odom", lambda message: setattr(self, "odom", message), 50)
@@ -73,6 +74,12 @@ class Rover(Node):
     def wait_for_clock(self):
         while self.now_s() == 0.0:
             self.let_messages_in(0.1)
+
+    def new_joints(self):
+        """Waits for joint states from after this call. Older ones do not say where the joints are now."""
+        asked_s = self.now_s()
+        if not self.wait(lambda: self.joints_at_s > asked_s, JOINTS_LIMIT_S):
+            raise RuntimeError("no new joint states. Do the controllers run?")
 
     def drive(self, forward_mps, turn_radps, time_s):
         """Sends one speed 20 times a second. Returns the time of the last command."""

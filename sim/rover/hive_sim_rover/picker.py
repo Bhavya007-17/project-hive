@@ -67,6 +67,7 @@ class Picker(PlannedArm):
     # ----- jaws -----
 
     def open_jaws(self):
+        self.new_joints()
         if self.position["gripper_joint"] < OPEN_GAP_M - GAP_ERROR_M:
             self.plan_and_move("gripper", {"gripper_joint": OPEN_GAP_M})
         if self.position["gripper_joint"] < OPEN_GAP_M - GAP_ERROR_M:
@@ -77,6 +78,7 @@ class Picker(PlannedArm):
         self.check_held("after closing the jaws")
 
     def holds(self):
+        self.new_joints()
         gap_m, effort_n = self.position["gripper_joint"], abs(self.effort["gripper_joint"])
         return HELD_GAP_M[0] <= gap_m <= HELD_GAP_M[1] and effort_n >= HELD_EFFORT_N
 
@@ -139,6 +141,7 @@ class Picker(PlannedArm):
         self.move_arm(FOLDED)
 
     def is_folded(self):
+        self.new_joints()
         return all(abs(self.position[joint] - goal) <= FOLDED_ERROR_RAD for joint, goal in FOLDED.items())
 
     def pick(self, box):

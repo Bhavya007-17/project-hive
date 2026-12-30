@@ -1,7 +1,8 @@
 """Fetches the red box and loads it on the mule. Drives, picks and sets down.
 
-The rough way goes by odometry. For the last centimeters the script needs the places of box and deck as seen from the
-rover: PoseStamped in base_link on seen/box and seen/deck. In the simulation the grip helper sends them."""
+The rough way goes by odometry. For the last centimeters to the box and for loading the scripts need the places of box and
+deck as seen from the rover: PoseStamped in base_link on seen/box and seen/deck. In the simulation the grip helper sends
+them."""
 
 import math
 
@@ -11,9 +12,7 @@ from hive_sim_rover.picker import BOX_M, CARRY_OVER_DECK_M, Box, Deck, Picker
 from hive_sim_rover.route import (
     BEFORE_HANDOFF,
     Driver,
-    beside_deck,
     line,
-    turn_to,
     up_to_box,
     way_before_handoff,
     way_to_box,
@@ -38,13 +37,16 @@ class Loader(Driver, Picker):
             raise RuntimeError("nobody sends seen/box and seen/deck. Does the grip helper run?")
 
     def look_for(self, name):
-        """x, y, z and yaw of the box or the deck, seen after this call began. None when it is not in sight."""
+        """x, y, z and yaw of the box or the deck, seen after this call began. None when it is not in sight. Raises when
+        nobody sends its place any more, because then nobody knows whether it is in sight."""
         asked_s = self.now_s()
 
         def is_new():
             return name in self.seen and Time.from_msg(self.seen[name].header.stamp).nanoseconds / 1e9 > asked_s
 
         if not self.wait(is_new, LOOK_S):
+            if not self.count_publishers(f"seen/{name}"):
+                raise RuntimeError(f"nobody sends seen/{name} any more. Has the grip helper ended?")
             return None
         at, turn = self.seen[name].pose.position, self.seen[name].pose.orientation
         return at.x, at.y, at.z, 2 * math.atan2(turn.z, turn.w)
@@ -62,29 +64,14 @@ class Loader(Driver, Picker):
         super().follow(way)
 
     def fetch(self, rough_box):
-        """From the start to the box, and with the box to the handoff place."""
+        """From the start to the box, and with the box to the agreed handoff place. The mule is not there yet. It comes to
+        the rover, so the rover does not look for it."""
         self.follow(way_to_box(rough_box))
         self.follow(line(self.pose, up_to_box(self.pose, self.look_for_box())))
         self.pick(self.look_for_box())
         self.fold_arm()
-        self.follow(way_before_handoff(rough_box))
-        self.back_to_handoff()
+        self.follow([*way_before_handoff(rough_box), *line(BEFORE_HANDOFF, ROVER_HANDOFF, backward=True)])
         self.check_held("at the handoff place")
-
-    def back_to_handoff(self):
-        """Beside the mule when it is there already. Otherwise to the agreed place, and the mule comes to the rover."""
-        seen = self.look_for("deck")
-        if not seen:
-            self.get_logger().info("no mule in sight, the rover takes the agreed place")
-            self.follow(line(BEFORE_HANDOFF, ROVER_HANDOFF, backward=True))
-            return
-        free, _ = beside_deck(self.pose, Deck(*seen))
-        self.follow([*line(self.pose, free), turn_to(free[2])])
-        seen = self.look_for("deck")  # the turns have moved the rover more than its odometry knows
-        if not seen:
-            raise RuntimeError("the deck is no longer in sight")
-        free, beside = beside_deck(self.pose, Deck(*seen))
-        self.follow(line(free, beside, backward=True))
 
     def load(self):
         """Sets the held box on the deck of the mule beside the standing rover."""

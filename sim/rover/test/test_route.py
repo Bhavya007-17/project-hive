@@ -8,14 +8,13 @@ import pytest
 import yaml
 from ament_index_python.packages import get_package_share_directory
 from hive_sim_arena.rooms import BOX_SIZE_M, ROVER_HANDOFF, ROVER_START, make_room
-from hive_sim_rover.picker import Box, Deck
+from hive_sim_rover.picker import Box
 from hive_sim_rover.route import (
     BEFORE_BOX_M,
     BEFORE_HANDOFF,
     HELD_S,
     OLD_POSE_S,
     Driver,
-    beside_deck,
     difference,
     in_room,
     line,
@@ -125,40 +124,6 @@ def test_does_not_turn_around_for_a_box_that_is_too_near():
         up_to_box((0.0, 0.0, 0.0), Box(0.30, 0.0))
 
 
-MULE_AT_HANDOFF = (2.2 - 0.275 - 0.05 - 0.254, -0.5)  # its middle: rover's side, gap and half a deck away, yaw 0
-
-
-def mule_outline():
-    """Its deck, 0.508 m long and wide, and its front wheels, which end 0.2743 m ahead of its middle."""
-    x, y = MULE_AT_HANDOFF
-    deck = [(x + 0.254, y - 0.254 + 0.508 * i / 30) for i in range(31)]
-    wheels = [(x + 0.2743, y + side * (0.2608 + 0.05 * i / 4)) for side in (-1, 1) for i in range(5)]
-    return deck + wheels
-
-
-def test_the_last_part_ends_beside_the_mule_with_the_agreed_gap_and_without_a_touch():
-    zone, mule, dice = zones()["turning"], mule_outline(), random.Random(1)
-    body = [(0.188, 0.275), (0.188, -0.275), (-0.181, -0.275), (-0.181, 0.275)]
-    for _ in range(200):
-        begin = misplaced(dice, BEFORE_HANDOFF)
-
-        def deck(pose):
-            edge = MULE_AT_HANDOFF[0] + 0.254, MULE_AT_HANDOFF[1]
-            return Deck(*seen_from(pose, edge), 0.2179, math.pi - pose[2])
-
-        free, beside = beside_deck(begin, deck(begin))
-        there, before = drive(begin, [*line(begin, free), turn_to(free[2])])
-        last, end = drive(before, line(free, beside, backward=True))
-        at = deck(end)
-        assert at.y_m - 0.275 == pytest.approx(0.05, abs=0.01)
-        assert at.x_m == pytest.approx(0, abs=0.03)
-        assert at.yaw_rad == pytest.approx(math.pi / 2, abs=0.03)
-        for pose, (forward, _) in there + last:
-            assert not any(inside(seen_from(pose, point), body) for point in mule), pose
-            if abs(forward) < 0.05:  # turns; on the line back 50 mm is the edge of the zone, only Gazebo can tell
-                assert not any(inside(seen_from(pose, point), zone) for point in mule), pose
-
-
 @pytest.mark.parametrize("backward", [False, True])
 @pytest.mark.parametrize("beside_m", [-0.1, 0.1])
 def test_comes_back_to_its_line(backward, beside_m):
@@ -173,7 +138,7 @@ def test_odometry_begins_at_the_start_place():
     assert in_room((1.0, 2.0, math.pi / 2), (0.5, 0.1, 0.2)) == pytest.approx((0.9, 2.5, math.pi / 2 + 0.2))
 
 
-class Pretend:
+class Pretend(Driver):
     """Takes the place of the ROS part of Driver. It moves as told until it is held or its filter goes silent.
     Its wall clock can jump once by 5 s."""
 
@@ -225,6 +190,18 @@ def test_follow_stops_and_says_so_when_the_filter_goes_silent():
         Driver.follow(rover, line((0, 0), (3, 0)))
     assert rover.stops == 2
     assert rover.time_s == pytest.approx(2.0 + OLD_POSE_S, abs=0.1)
+
+
+def test_follow_says_both_when_the_wheels_do_not_stop_either():
+    rover = Pretend(silent_at_s=2.0)
+
+    def stop():
+        if rover.time_s > 2.0:
+            raise RuntimeError("the wheels still turn")
+
+    rover.stop = stop
+    with pytest.raises(RuntimeError, match="silent.*the wheels still turn"):
+        rover.follow(line((0, 0), (3, 0)))
 
 
 def test_follow_does_not_take_a_corrected_wall_clock_for_a_held_rover():

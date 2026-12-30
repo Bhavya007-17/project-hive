@@ -2,12 +2,12 @@
 
 The rough way goes by odometry/filtered alone. Its goals come from the written room and the agreed places in
 hive_sim_arena.rooms. The rover turns on the spot and drives straight lines. The odometry is off by 5 to 8 cm after the
-turns, so the last part, up to the box and beside the deck, goes by the places of box and deck as seen from the rover."""
+turns, so the last part up to the box goes by its place as seen from the rover. At the handoff place the rover is the
+first: the mule comes afterwards and measures the gap to the rover itself."""
 
 import math
 
 from hive_sim_arena.rooms import ROVER_HANDOFF, ROVER_PARKED, ROVER_START
-from hive_sim_rover.bench import HANDOFF_GAP_M, ROVER_LEFT_SIDE_M
 from hive_sim_rover.rover import WHEELS, Rover
 from nav_msgs.msg import Odometry
 from rclpy.time import Time
@@ -22,11 +22,13 @@ BEFORE_BOX_M = 0.55  # guess, base_link to the middle of the box: its corner sta
 # Where the box is seen when the rover stands ready to pick. The arm reaches 0.411 m from its axis, and in any turn of
 # the box its corner stays outside the stop zone, which ends 0.288 m ahead. The rover stops up to NEAR_M early.
 BOX_AHEAD_M, BOX_LEFT_M = 0.38, 0.06  # guess
-# Beside the mule the rover has no room to turn. Here it has, and from here it backs straight to the handoff place.
+# At the handoff place the rover has no room to turn. Here it has, and from here it backs straight to that place.
 BEFORE_HANDOFF = (ROVER_HANDOFF[0], ROVER_HANDOFF[1] + 0.75, ROVER_HANDOFF[2])  # guess
 NEAR_M, NEAR_RAD = 0.02, 0.02  # guess
 HELD_S = 3.0  # guess: so long without moving 0.01 m or 0.01 rad, and something holds the rover
 OLD_POSE_S = 0.5  # guess
+STOP_LIMIT_S = 2.0
+STANDS_RADPS = 0.02  # 1 mm/s at the edge of a wheel
 
 
 def difference(a_rad, b_rad):
@@ -104,15 +106,6 @@ def up_to_box(pose, box):
     return in_room(pose, (run * math.cos(toward), run * math.sin(toward), toward))
 
 
-def beside_deck(pose, deck):
-    """Two places for a deck seen from this pose: the one with room to turn, and the one beside the deck."""
-    x, y, over = in_room(pose, (deck.x_m, deck.y_m, deck.yaw_rad))
-    out, heading = ROVER_LEFT_SIDE_M + HANDOFF_GAP_M, over - math.pi / 2
-    beside = x - out * math.cos(over), y - out * math.sin(over), heading
-    run = math.dist(BEFORE_HANDOFF[:2], ROVER_HANDOFF[:2])
-    return (beside[0] + run * math.cos(heading), beside[1] + run * math.sin(heading), heading), beside
-
-
 class Driver(Rover):
     def __init__(self, node_name="driver", *, sim, start=ROVER_START):
         super().__init__(node_name, sim=sim)
@@ -134,16 +127,30 @@ class Driver(Rover):
             moved, moved_at_s = self.pose, self.timer_s()
             while command := step(self.pose):
                 if self.now_s() - self.pose_at_s > OLD_POSE_S:
-                    self.stop()
-                    raise RuntimeError(f"odometry/filtered is silent for more than {OLD_POSE_S} s")
+                    self.give_up(f"odometry/filtered is silent for more than {OLD_POSE_S} s")
                 if math.dist(self.pose[:2], moved[:2]) > 0.01 or abs(difference(self.pose[2], moved[2])) > 0.01:
                     moved, moved_at_s = self.pose, self.timer_s()
                 elif self.timer_s() - moved_at_s > HELD_S:
-                    self.stop()
                     x, y, _ = self.pose
-                    raise RuntimeError(f"the rover does not move at ({x:.2f}, {y:.2f}). Does the obstacle stop hold it?")
+                    self.give_up(f"the rover does not move at ({x:.2f}, {y:.2f}). Does the obstacle stop hold it?")
                 self.send(*command)
             self.stop()
 
+    def give_up(self, reason):
+        """Stops and raises the reason, also when the wheels do not stop."""
+        try:
+            self.stop()
+        except RuntimeError as problem:
+            raise RuntimeError(f"{reason} Also: {problem}") from problem
+        raise RuntimeError(reason)
+
     def stop(self):
-        self.drive_until(lambda: all(abs(self.velocity[wheel]) < 0.02 for wheel in WHEELS), 0, 0, 2.0)
+        """Sends zero until the wheels stand, at least once, because the last speed stays valid for a while. Raises when
+        the wheels do not stand by joint states that are newer than the first zero."""
+        end_s = self.timer_s() + STOP_LIMIT_S
+        told_s = self.send(0, 0).nanoseconds / 1e9
+        while (silent := self.joints_at_s <= told_s) or any(abs(self.velocity[w]) >= STANDS_RADPS for w in WHEELS):
+            if self.timer_s() > end_s:
+                problem = "no joint states say whether the wheels stand" if silent else "the wheels still turn"
+                raise RuntimeError(f"{problem}, {STOP_LIMIT_S:.0f} s after the rover was told to stop")
+            self.send(0, 0)
