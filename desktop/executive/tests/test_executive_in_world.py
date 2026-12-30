@@ -174,11 +174,17 @@ async def test_one_approval_is_all_that_a_person_decides_when_nothing_goes_wrong
     assert run.rows("question_asked") == [] and run.state.ask is None
 
 
-async def test_the_drone_searches_an_area_and_hears_no_place(mission):
+async def test_the_drone_searches_the_room_and_hears_no_place_in_it(mission):
     run = await mission(draft(*MULE_FIRST)).go()
     search = run.goals()[sent(run).index("search")]
     assert search["targets"] == {"find": {"class": "box", "color": "red"}, "zones": ["search_area"]}
-    assert "pose_goal" not in search
+    assert not {"pose_goal", "keep_out", "tried"} & set(search)
+    assert _numbers(search) == [search["mission_epoch"], search["slow_after_s"]], "no corner, no size and no place of a wall"
+
+
+def _numbers(page) -> list[float]:
+    parts = page.values() if isinstance(page, dict) else page if isinstance(page, list) else ()
+    return [page] if type(page) in (int, float) else [number for part in parts for number in _numbers(part)]
 
 
 # ---- the box falls

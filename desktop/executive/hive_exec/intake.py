@@ -238,9 +238,9 @@ async def known_now(ctx: Ctx) -> tuple[list[dict], ValidateFacts]:
         outdated=frozenset(task_id for task_id, rec in state.tasks.items() if rec.state == "done" and _outdated(state, rec)))
 
 
-# The first plan names these two before the world has them: the search area comes from the mapping lap (list perception:zone_type),
+# The first plan names these two before the world has them: the walls of the room come from the mapping lap (list perception:zone_type),
 # and nothing says when the pad is entered.
-_ALWAYS = {SEARCH_ZONE: "the floor inside the walls; the mapping finds it", PAD_ZONE: "where the drone stands and lands"}
+_ALWAYS = {SEARCH_ZONE: f"{prompt.ROOM}; the mapping finds them", PAD_ZONE: "where the drone stands and lands"}
 
 
 def _names(things: Iterable[dict]) -> frozenset[str]:

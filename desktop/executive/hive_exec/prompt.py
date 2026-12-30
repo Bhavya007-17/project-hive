@@ -19,7 +19,7 @@ from .rules import CHARS_PER_TOKEN, MAX_GOAL_CHECKS, OBJECT_WORDS, PLAN_TOKENS
 from .shapes import SHAPES, check
 from .types import Card, MissionView, TaskRec, ValidateFacts
 
-PROMPT_VERSION = "prompt@6"
+PROMPT_VERSION = "prompt@7"
 
 
 class TooBig(Exception):
@@ -78,9 +78,10 @@ The goal
 2. When the facts give approved goal checks, repeat them exactly.
 3. Do not ask when one reading is clear. "home", "base" and "back" mean the home base zone. Read all earlier answers first,
    and never ask the same question twice.
-4. A box may stand anywhere on the floor, and nobody knows where before a sensor has seen it. An empty list of known objects
-   means that nobody has looked yet. A list with boxes means that the floor was searched: when none of them fits the goal,
-   ask. A box of the list whose place is not known any more may be looked for again.
+4. A box may stand anywhere in the room, and nobody knows where before a sensor has seen it. "This room" means the zone
+   search_area. A search goes through the whole room: never say where in it to look. An empty list of known objects means that
+   nobody has looked yet. A list with boxes means that the floor was searched: when none of them fits the goal, ask. A box of
+   the list whose place is not known any more may be looked for again.
 5. The object of the goal is called "target". A search tells its kind and color with the checks class and color, only with the
    words of the lists in CHECKS. At most {OBJECT_WORDS} words describe an object.
 6. Do only what the goal asks for.
@@ -170,6 +171,8 @@ class Form(NamedTuple):
 
 _FLIGHT = "The safety pilot is ready, or the drone is in the air."
 _HOVERS = "The drone is in the air."
+_BOUND = ("The target is bound to one box. It stays open when two boxes stand too close together to tell which one it is, or when its place "
+          "on the map is not clear. ")
 
 # By the alphabet. What must be true before and what is true after are those of the plan check (project.py). The ids stand for
 # any tasks: t1 is the example, t8 and t9 are others that it names.
@@ -206,9 +209,9 @@ FORMS: dict[str, Form] = {
         _task("t1", "task", "Fly to the pad and land.",
               [check("landed", "drone-01", "landing_pad", after="move_end", max_age="M-age-telemetry", prover="self")])),
     "look_bound": Form(
-        "The drone flies to another view of the floor and takes one picture, to find out which box is the target.", _FLIGHT,
-        "The target is bound to one box. It stays open when the picture shows fewer than 3 boxes that the rover sees too. " + _HOVERS,
-        _task("t1", "observe", "Look from another side and take one picture of the rover, the likely box and the boxes around it.",
+        "The drone flies to another view of the target and takes one picture, to find out which box it is.", _FLIGHT,
+        _BOUND + _HOVERS,
+        _task("t1", "observe", "Look again from another side and take one picture of the blue box.",
               [_seen("bound", "target")], after="t9", only_if="t9")),
     "look_confirm": Form(
         "The drone flies to a view of the box that a robot on the floor points at, and takes one picture.",
@@ -261,9 +264,9 @@ FORMS: dict[str, Form] = {
             _seen("on", "target", "mule-01/deck", after="release_end"),
             _seen("held_by", "target", "rover-01/gripper", after="release_end", prover="self") | {"negate": True}])),
     "search": Form(
-        "Search the floor from the air for the target.", "The floor is mapped. " + _FLIGHT,
-        "The target is found and bound to one box. It stays open when the picture shows fewer than 3 boxes that the rover sees too. " + _HOVERS,
-        _task("t1", "task", "Search for the blue box and hover where it, the boxes around it and the rover are in one picture.", [
+        "Search the room from the air for the target.", "The floor is mapped. " + _FLIGHT,
+        "The target is found. " + _BOUND + _HOVERS,
+        _task("t1", "task", "Search this room for the blue box and hover where you see it from above.", [
             _seen("located", "target", "M-sigma-object", prover="self"), _seen("color", "target", "blue", prover="self"),
             _seen("class", "target", "box", prover="self"), _seen("bound", "target")])),
     "take_off": Form(
@@ -418,9 +421,13 @@ def _limit(limit: dict) -> str:
 # Lines for the facts. Each names one thing first, because the planner may use only names that stand in the facts.
 
 
+ROOM = "this room, the whole floor inside its walls"
+
+
 def zone_line(zone: dict) -> str:
     owner = f", for {zone['robot_id']} only" if zone.get("robot_id") else ""
-    return f"{zone['name']}: {zone['zone_type'].replace('_', ' ')}{owner}"
+    what = ROOM if zone["zone_type"] == "search" else zone["zone_type"].replace("_", " ")
+    return f"{zone['name']}: {what}{owner}"
 
 
 def box_line(box: dict, lost: bool = False, closed_on: str | None = None) -> str:

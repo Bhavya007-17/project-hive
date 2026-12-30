@@ -126,6 +126,16 @@ def test_a_flight_can_be_a_task_of_its_own(flight):
     assert [words.split(" proves ")[0] for words in plan["cannot_prove"]] == ["Only the agent of a robot"]
 
 
+def test_a_search_goes_through_the_room_and_no_picture_needs_other_boxes():
+    """The planner reads no marked place, no corner and no size for a search, and no form asks for boxes beside the target."""
+    forms = " ".join(" ".join(prompt.FORMS[name][:3]) + prompt.FORMS[name].task["words"] for name in ("search", "look_bound"))
+    assert not re.search(r"\d|boxes around|boxes that|rover|corner|area", forms.replace("search_area", ""))
+    assert prompt.FORMS["search"].task["words"] == "Search this room for the blue box and hover where you see it from above."
+    assert "A search goes through the whole room: never say where in it to look." in " ".join(prompt.RULES.split())
+    assert prompt.zone_line({"name": "search_area", "zone_type": "search", "robot_id": ""}) == \
+        "search_area: this room, the whole floor inside its walls"
+
+
 def test_the_list_of_checks_says_what_only_an_agent_can_prove():
     lines = {line[2:].split("(")[0]: line for line in prompt.SYSTEM.splitlines() if re.match(r"- \w+\(", line)}
     assert {name for name, line in lines.items() if "Only the agent of a robot can prove it." in line} == predicates.AGENT_ONLY

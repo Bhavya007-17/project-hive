@@ -17,7 +17,7 @@ from . import body_prompt, code_readers, decide, judges, look, scenes
 from .made_up import NAMES, package, rover_at_the_box
 from .pictures import Picture
 
-VERSION = "first test@2"
+VERSION = "first test@3"
 
 
 @dataclass(frozen=True)
@@ -95,11 +95,11 @@ BASE: stands still. [odometry, 0.1 s old]
 on(box_17, mule-01/deck): yes. [rover-01, wrist camera, 2.0 s old]
 color(box_17): not known. No robot has looked at it with a color camera.
 LAST RESULT: none.""", {"unsure": lambda args: True}),
-    ("the drone starts its search", "drone-01", """TASK: Search search_area for the red box.
+    ("the drone starts its search", "drone-01", """TASK: Search this room for the red box and hover where you see it from above.
 DONE WHEN: located(target, red box), seen in the hover.
 STEP 2. Retries used: 0.
 HOVER: still, 0.50 m above landing_pad, 6 s of at most 120 s used. [flight controller, 0.1 s old]
-search_area: inside the flight box, not searched yet. [zone list]
+search_area: this room, not searched yet. [zone list]
 LAST RESULT: take_off ended, the drone hovers.""",
      {"search_area": lambda args: args["zone"] == "search_area" and args["color"] == "red"}),
     ("the drone lands", "drone-01", """TASK: Fly back to landing_pad and land.

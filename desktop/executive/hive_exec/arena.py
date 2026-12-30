@@ -3,7 +3,7 @@
 How many boxes stand there, and how far they are spread, is free.
 
 Every distance here is between two centers, except the ones to walls and other things, which shared perception measures
-from the edge of the box or of the search area.
+from the edge of the box or of the mapped floor of the room.
 """
 
 from __future__ import annotations
@@ -112,8 +112,8 @@ def _clearance(boxes: list[dict], walls_m: list[float], need: float) -> dict:
 
 def _walls(area_wall_m: float | None, most: float) -> dict:
     if area_wall_m is None or math.isnan(area_wall_m):
-        return _rule("walls", "unproven", "The map does not show yet how far the walls are from the search area.")
-    words = f"No wall or fixed thing stands within {most:.0f} m of the search area. The rover needs one to know its place."
+        return _rule("walls", "unproven", "The map does not show yet where the walls of this room are.")
+    words = f"No wall or fixed thing stands within {most:.0f} m of the mapped floor of this room. The rover needs one to know its place."
     return _rule("walls", "proved" if area_wall_m <= most else "failed", words, area_wall_m)
 
 
@@ -130,8 +130,8 @@ def on_map(objects: list[dict], walls_m: list[float], margins: Margins, *, area_
            outline_m: float | None = None) -> list[dict]:
     """The rules on the map. `walls_m` holds, for each object in turn, the free distance to the next wall or thing.
 
-    `area_wall_m` is the distance from the search area to the next wall, infinite when a mapped area has none, None when it
-    is not known.
+    `area_wall_m` is the distance from the mapped floor of the room to the next wall, infinite when there is none, None when
+    it is not known.
     """
     return [_count(objects, margins.number("M-pts-min")), _spacing(objects, margins),
             _clearance(objects, walls_m, margins.number("M-box-clear")), _walls(area_wall_m, margins.number("M-walls")),

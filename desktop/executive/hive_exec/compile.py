@@ -41,8 +41,8 @@ def finish(tasks: list[dict], goal_checks: list[dict], frame: PlanFrame, cards: 
 
 
 def zones_hash(zones: list[dict]) -> str:
-    """Only the zones that stay the same for the whole mission: home base and its slots. The others change with the work: the search
-    area comes from the mapping lap, and the area around a parked robot goes when that robot drives."""
+    """Only the zones that stay the same for the whole mission: home base and its slots. The others change with the work: the
+    outline of the room comes from the mapping lap, and the area around a parked robot goes when that robot drives."""
     return f"sha256:{hashlib.sha256(rfc8785.dumps([zone for zone in zones if zone.get('source') == 'declared'])).hexdigest()}"
 
 
