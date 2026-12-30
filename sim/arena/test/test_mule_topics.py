@@ -10,7 +10,7 @@ from hive_sim_arena.simulation import Simulation
 from hive_sim_arena.topic_check import check_topics, rows_of
 
 NAME = "mule_01"
-GAZEBO_DOMAIN, MULE_DOMAIN = 97, 98
+GAZEBO_DOMAIN, MULE_DOMAIN = 75, 98
 TOPICS = Path(__file__).resolve().parents[3] / "contracts" / "gateway" / "topics.json"
 NO_BOARD = "comes from the wheel board, the simulation has none"
 BOARD_ROWS = {

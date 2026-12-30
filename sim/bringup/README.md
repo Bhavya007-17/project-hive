@@ -77,6 +77,6 @@ Run once without a window, room 1: `DELIVERED` after 230 s, at a real-time facto
 | `test/test_launch_everything.py` | one Gazebo server, one clock per ROS domain, every robot in its own domain and at its own start place, with and without a window, and a clear error when PX4 is missing. Starts no program | run |
 | `test/test_everything.py` | starts it without a window, in the ROS domains 85 to 87: all three robots stand at their start places, one clock and only its own topics in every domain, the grip helper runs. Needs PX4: without `PX4_DIR` it is skipped and says so | run |
 | `test/test_scripted_run.py` | the order of the scripted run, each program in its domain, and when it says no. With stand-ins, starts no robot | run |
-| `test/test_mule_trips.py` | the mule drives to the standing rover, the test sets the red box on its deck, the mule brings it home and the scorer finds it there. ROS domains 86 and 87 | run |
+| `test/test_mule_trips.py` | the mule drives to the standing rover, the test sets the red box on its deck, the mule brings it home and the scorer finds it there. ROS domains 73 and 74 | run |
 
 `tools/test-ros.sh hive_sim_bringup` runs them, and also the tests of the packages it builds on. Many of those start Gazebo. Without `PX4_DIR` the test of the whole start is skipped. It must end with `0 errors, 0 failures`.

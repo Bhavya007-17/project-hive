@@ -42,7 +42,7 @@ In a gray picture made from a color picture (0.299 red + 0.587 green + 0.114 blu
 | `test_topic_check.py` | 83 |
 | `test_room_launch.py` | 84 |
 | `test_driving.py` | 97 |
-| `test_mule_topics.py` | 97 for Gazebo and the controllers, 98 for the mule |
+| `test_mule_topics.py` | 75 for Gazebo and the controllers, 98 for the mule |
 
 ## True places
 
