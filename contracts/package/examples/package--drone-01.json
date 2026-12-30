@@ -4,7 +4,7 @@
  "body": "multirotor",
  "version": 1,
  "created_at": 1798070400,
- "package_hash": "sha256:73593c10ab5552a80c0a586175337daf7ef5f3634e224f906044171c68686e59",
+ "package_hash": "sha256:8ec9df49a6c10d8da6519e0c754f24d7c6bec091d5e4c31e5f831ae33c633fdb",
  "calibrated": false,
  "inputs": [],
  "software": [],
@@ -354,23 +354,6 @@
      "fields": [
       "mavlink_message",
       "rate_hz",
-      "stamp_means"
-     ],
-     "status": "unconfirmed"
-    }
-   ]
-  },
-  {
-   "id": "battery",
-   "kind": "robot_state",
-   "mavlink_message": "BATTERY_STATUS",
-   "part": "drone-01/base",
-   "stamp_means": "arrival_at_desktop",
-   "can_prove": [],
-   "field_status": [
-    {
-     "fields": [
-      "mavlink_message",
       "stamp_means"
      ],
      "status": "unconfirmed"
@@ -1845,15 +1828,6 @@
     "fly_step"
    ],
    "closed_by": "person"
-  },
-  {
-   "id": "flight_time",
-   "kind": "calibration_required",
-   "about": "flight_time",
-   "text": "The hover time of the real battery is not measured.",
-   "blocks": "nothing",
-   "closed_by": "live_test",
-   "hint": "At most about 852 s, worked out for the planned parts."
   },
   {
    "id": "mass",

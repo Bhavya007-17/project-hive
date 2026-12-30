@@ -1,1 +1,1 @@
-"""Plain filters without AI: red box, landing pad, box shapes."""
+"""Plain filters without AI: red box, box shapes."""

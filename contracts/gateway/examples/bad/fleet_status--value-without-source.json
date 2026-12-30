@@ -44,10 +44,6 @@
     "from": "gateway",
     "seen_at": 1798113605.2
    },
-   "battery_v": {
-    "value": 23.9,
-    "seen_at": 1798113605.2
-   },
    "thinking_s": {
     "value": 42,
     "from": "agent",
@@ -55,7 +51,6 @@
    },
    "clean_runs": {
     "value": 6,
-    "from": "executive",
     "seen_at": 1798113605.2
    },
    "speed_level": {

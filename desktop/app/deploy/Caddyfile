@@ -1,0 +1,104 @@
+# The front door of the Hive desktop, for Caddy 2.11.9: one address for the app and for every program behind it.
+# It listens on this computer only. A laptop watches through an SSH tunnel. Change this file only between missions.
+{
+	# systemd makes this folder for the service and names it.
+	admin unix/{$RUNTIME_DIRECTORY}/admin.sock
+	# An open event stream never ends by itself. Without this line Caddy waits for it for ever when it stops.
+	grace_period 1s
+	auto_https off
+	persist_config off
+	servers {
+		protocols h1
+	}
+}
+
+# Every backend refuses a Host that is not its own address, so Caddy sends the address of the target.
+# There is no lb_try_duration: the proxy must never send a stop or a hold a second time.
+(to) {
+	reverse_proxy 127.0.0.1:{args[0]} {
+		header_up Host {upstream_hostport}
+		flush_interval -1
+	}
+}
+
+(gateway) {
+	reverse_proxy 127.0.0.1:{args[0]} {
+		header_up Host {upstream_hostport}
+		transport http {
+			dial_timeout 1s
+		}
+	}
+}
+
+(file_headers) {
+	header Content-Security-Policy "frame-ancestors 'self'"
+	header X-Content-Type-Options nosniff
+}
+
+http://localhost:8780, http://127.0.0.1:8780 {
+	bind 127.0.0.1
+
+	# In a route block the order in this file is the order that counts.
+	route {
+		# A page of another web site can send requests to this address. The browser then names that site in Origin.
+		@foreign {
+			header Origin *
+			not {
+				header Origin http://localhost:8780
+				header Origin http://127.0.0.1:8780
+			}
+		}
+		respond @foreign "This origin is not allowed." 403
+
+		handle /api/exec/* {
+			import to 8788
+		}
+		handle /api/composer/* {
+			import to 8789
+		}
+		handle /api/gw/rover-01/* {
+			import gateway 8811
+		}
+		handle /api/gw/mule-01/* {
+			import gateway 8812
+		}
+		handle /api/gw/drone-01/* {
+			import gateway 8813
+		}
+		handle /ws/door2 {
+			rewrite * /
+			reverse_proxy 127.0.0.1:8765 {
+				header_up Host {upstream_hostport}
+				stream_close_delay 5m
+			}
+		}
+		handle /api/* {
+			import to 8787
+		}
+
+		handle_path /lichtblick/* {
+			root * /opt/hive/www/lichtblick
+			import file_headers
+			file_server
+		}
+		handle {
+			root * /opt/hive/www/app
+			import file_headers
+			@page path / /index.html /lichtblick-layout.json
+			header @page Cache-Control no-cache
+			# The names in /assets change with their content. A missing file must not be remembered for a year.
+			@asset {
+				path /assets/*
+				file
+			}
+			header @asset Cache-Control "public, max-age=31536000, immutable"
+			file_server
+		}
+	}
+}
+
+# Any other name that leads to this computer: a foreign site could point its own name here.
+http://:8780 {
+	bind 127.0.0.1
+	respond "This service answers only to its own address." 403
+}

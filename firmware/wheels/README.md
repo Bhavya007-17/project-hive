@@ -1,22 +1,17 @@
 # Wheel firmware
 
-Runs on a Raspberry Pi Pico 2 in the rover and in the mule. It holds the speed of four wheels, sends back wheel speeds and the motion sensor's data, and stops the robot when something is wrong.
+Holds the speed of four wheels on the rover and the mule, and stops them when something is wrong.
 
-- **Starts from:** [linorobot2_hardware](https://github.com/linorobot/linorobot2_hardware), branch `jazzy`, commit 3d18632 (Apache-2.0). The stop and fault logic follows [rosbot-firmware](https://github.com/husarion/rosbot-firmware) 2.5.0 (Apache-2.0).
-- **Talks to:** the robot's own computer over USB with micro-ROS.
-- **Motors:** four 42PG-775 gear motors with encoders on two Cytron MDD20A drivers, 20 kHz PWM and direction.
+- Who: Adam W., [Plan the wheel control](https://bhavya007-17.github.io/project-hive/#tasks/e1)
+- Flowchart: [On the mule](https://bhavya007-17.github.io/project-hive/#software/mule), [On the rover](https://bhavya007-17.github.io/project-hive/#software/rover)
+- Test: `pio test -e native`. Build for the board: `pio run`
+- Board: Raspberry Pi Pico 2, talks to the robot's computer over USB with micro-ROS
+- Motors: four 42PG-775 with encoders on two Cytron MDD20A drivers, 20 kHz PWM and direction
+- Starts from [linorobot2_hardware](https://github.com/linorobot/linorobot2_hardware), branch `jazzy`, commit 3d18632. Stops and faults follow [rosbot-firmware](https://github.com/husarion/rosbot-firmware) 2.5.0. Both are Apache-2.0
 
-## What it must do
+It has to:
 
-- Brake and latch when no command has come for 0.2 s, when a wheel stalls, turns the wrong way or runs too fast, or when the stop circuit opens. Keep the cause and send it.
-- Leave the latch only on an arm command, and only when the wheels stand still and the last command is zero.
+- Brake and stay stopped when no command came for 0.2 s, when a wheel stalls, turns the wrong way or runs too fast, or when the red button is pressed. Keep the cause and send it
+- Start again only on an arm command, with the red button out, the wheels still and the last command at zero
 
-## What is here already
-
-First we figure out what to write, see [`TASK.md`](TASK.md). That goes into `plan.md` in this folder.
-
-A frame that builds: the pin table in `include/pins.h`, one rule in `lib/rules` with its test in `test/test_rules`, and a `src/main.cpp` that keeps every motor off. Everything that decides something goes into `lib/`, without a board call. Everything that touches a pin stays in `src/`.
-
-## Test
-
-`pio test -e native` runs the logic against a model of the motor. `pio run` builds for the board.
+So far there is only a frame that builds. It keeps every motor off.

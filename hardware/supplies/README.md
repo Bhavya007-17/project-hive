@@ -1,5 +1,7 @@
 # Supplies
 
-Screws, inserts, wire and connectors that all robots share. Part numbers and prices are in [`order-list.csv`](order-list.csv). The list with sizes, counts and links is the website's Supplies page: https://bhavya007-17.github.io/project-hive/#supplies
+Screws, inserts and wire that all robots share.
 
-It's made from `site/data/supplies.json`, so change the list there, in a pull request. Bhavya places the orders.
+- The list: [Supplies on the website](https://bhavya007-17.github.io/project-hive/#supplies)
+- Part numbers and prices: [order-list.csv](order-list.csv). Bhavya orders
+- To change the list, edit `site/data/supplies.json`

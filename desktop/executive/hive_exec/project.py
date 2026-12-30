@@ -1,0 +1,137 @@
+"""Walks a plan from task to task and keeps the few facts that the next task depends on."""
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+
+from .shapes import BINDING, FLYING, ON_FLOOR, shape_of
+from .types import ValidateFacts
+
+
+@dataclass
+class _Floor:
+    mapped: bool = False
+    bound: bool = False
+    flying: bool = False
+    pilot: bool = False  # the safety pilot said ready since the last landing
+    drove: bool = False  # a robot stands at the box
+    docked: bool = False
+    box: str = "floor"  # floor | gripper | deck | home
+
+
+def step_of(task: dict) -> str | None:
+    """The person step: a word in a draft, an object in a plan."""
+    person = task.get("person")
+    return person["step"] if isinstance(person, dict) else person
+
+
+def _waits_for(task: dict) -> list[str]:
+    """The tasks that must be over first: those in `after`, and the one whose proof decides whether this one runs at all."""
+    unproven = task.get("only_if_unproven")
+    return [*task.get("after", []), *([unproven] if unproven else [])]
+
+
+def in_order(tasks: list[dict]) -> list[dict]:
+    """The tasks so that each comes after the ones it waits for; otherwise in the order of the plan card. What hangs in a circle is left out."""
+    ids = {task["task_id"] for task in tasks}
+    placed: set[str] = set()
+    found: list[dict] = []
+    rest = list(tasks)
+    while ready := next((t for t in rest if all(a in placed or a not in ids for a in _waits_for(t))), None):
+        rest.remove(ready)
+        placed.add(ready["task_id"])
+        found.append(ready)
+    return found
+
+
+def stages_of(tasks: list[dict], done: Iterable[dict] = ()) -> dict[str, int]:
+    """The stage of each task. A person's step belongs to the robot's task it makes possible, a landing to the flight before it.
+
+    `done` holds the finished tasks in the order they ended: the flight before a landing may be one of them.
+    """
+    ordered = in_order(tasks)
+    shapes = [shape_of(task) for task in ordered]
+    own: list[int | None] = []
+    flight = next((s.stage for task in reversed(list(done)) if (s := shape_of(task)) and s.name in FLYING), 2)
+    for shape in shapes:
+        if shape and shape.name in FLYING:
+            flight = shape.stage
+        own.append(None if shape is None else flight if shape.name == "land" else shape.stage)
+    stages: dict[str, int] = {}
+    for i, task in enumerate(ordered):
+        stage = next((s for s in own[i:] if s), None) or next((s for s in reversed(own[:i]) if s), 2)
+        stages[task["task_id"]] = max([stage, *(stages[a] for a in task.get("after", []) if a in stages)])
+    return stages
+
+
+def _walk(task: dict, floor: _Floor) -> list[str]:
+    """What is wrong with starting this task now. Then changes the facts as if the task had gone well."""
+    name, shape, found = task["task_id"], shape_of(task), []
+    if shape is None:
+        floor.pilot = floor.pilot or step_of(task) == "pilot_ready"
+        return found
+    kind = shape.name
+    if kind in FLYING:
+        if not floor.flying and not floor.pilot:
+            found.append(f"{name} flies before the safety pilot has said ready.")
+        floor.flying = True
+    elif kind in ON_FLOOR and floor.flying:
+        found.append(f"{name} moves a robot on the floor while the drone is in the air.")
+
+    if kind == "map":
+        floor.mapped = True
+    elif kind == "search":
+        if not floor.mapped:
+            found.append(f"{name} searches before the floor is mapped.")
+        if floor.box == "home":
+            floor.box = "floor"  # the next box
+    elif kind == "land":
+        floor.flying = floor.pilot = False
+    elif kind == "drive":
+        if not floor.bound:
+            found.append(f"{name} drives to the box before the box is tied to one LiDAR box.")
+        floor.drove, floor.docked = True, False
+    elif kind == "dock":
+        if not floor.drove:
+            found.append(f"{name} docks the mule before the rover stands at the box.")
+        floor.docked = True
+    elif kind == "pick":
+        if not floor.docked:
+            found.append(f"{name} grips the box before the mule has docked.")
+        if floor.box != "floor":
+            found.append(f"{name} grips the box, but the box is {_WHERE[floor.box]}.")
+        floor.box = "gripper"
+    elif kind == "place":
+        if floor.box != "gripper":
+            found.append(f"{name} sets the box on the deck, but the box is {_WHERE[floor.box]}.")
+        floor.box = "deck"
+    elif kind == "carry":
+        if floor.box != "deck":
+            found.append(f"{name} carries the box, but the box is {_WHERE[floor.box]}.")
+        floor.box, floor.drove, floor.docked = "home", False, False
+    elif kind == "look_deck":
+        floor.box = "deck"
+    if kind in BINDING:
+        floor.bound = True
+    return found
+
+
+_WHERE = {"floor": "still on the floor", "gripper": "in the gripper", "deck": "on the deck", "home": "at home base already"}
+
+
+def project(tasks: list[dict], facts: ValidateFacts) -> list[str]:
+    """What cannot work in this order, as sentences that name the task. Empty when the plan fits together."""
+    floor = _Floor()
+    for task in facts.done.values():
+        _walk(task, floor)
+    # What is seen now wins over what the finished tasks should have left behind.
+    if floor.flying != facts.drone_flying:
+        floor.flying = floor.pilot = facts.drone_flying
+    if facts.pilot_used:  # also when that flight never got to its landing, because the pilot took over
+        floor.pilot = False
+    floor.bound, floor.box = facts.target_known, facts.box_place
+    ordered = in_order(tasks)
+    found = [finding for task in ordered for finding in _walk(task, floor) if task["task_id"] not in facts.running]
+    if floor.flying:
+        last = next((t["task_id"] for t in reversed(ordered) if (s := shape_of(t)) and s.name in FLYING), None)
+        found.append(f"The plan ends with the drone in the air: {f'after {last} ' if last else ''}a task must land it.")
+    return found

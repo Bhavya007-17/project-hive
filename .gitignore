@@ -30,6 +30,9 @@ log/
 Thumbs.db
 .claude/settings.local.json
 
+# drawn when the site is published
+site/flowchart.svg
+
 # recordings
 *.mcap
 *.db3

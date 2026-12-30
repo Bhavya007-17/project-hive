@@ -5,12 +5,12 @@
    "id": "rover.computer",
    "kind": "part",
    "title": "Jetson: the rover's computer",
-   "line": "The Jetson runs ROS 2 and talks to the two small controllers over USB.",
+   "line": "The Jetson runs ROS 2 and talks to the wheel controller and the arm over USB.",
    "todo": [
     "Read the Jetson label, swap it if older than Orin",
     "Install JetPack 7.2.1 and ROS 2 Jazzy",
     "Turn built-in Wi-Fi off, build the adapter driver",
-    "Keep USB and rail power apart on Pico 2 and Teensy"
+    "Keep USB and rail power apart on the Pico 2"
    ],
    "pending": ["Model on the Jetson label", "Wi-Fi driver never tried on the Jetson"],
    "tools": [
@@ -32,7 +32,7 @@
    "pending": ["Force limit from the bench", "Force reading from the servo driver"],
    "tools": [
     {"name": "parallel_gripper_action_controller (package parallel_gripper_controller)", "repo": "https://github.com/ros-controls/ros2_controllers"},
-    {"name": "feetech_ros2_driver", "repo": "https://github.com/ros-physical-ai/feetech_ros2_driver"},
+    {"name": "SO-ARM-102 with its ROS 2 driver", "repo": "https://github.com/roboninecom/SO-ARM102"},
     {"name": "joint_state_broadcaster", "repo": "https://github.com/ros-controls/ros2_controllers"}
    ]
   },
@@ -68,7 +68,7 @@
     "Keep arm and gripper powered on a software stop",
     "Trip every fault once on the bench"
    ],
-   "pending": ["Final arm joint limits from the CAD", "Wheel and arm firmware"],
+   "pending": ["Joint limits of the real arm", "Wheel firmware"],
    "tools": [
     {"name": "controller_manager (ros2_control)", "repo": "https://github.com/ros-controls/ros2_control"},
     {"name": "diff_drive_controller", "repo": "https://github.com/ros-controls/ros2_controllers"},
@@ -78,8 +78,7 @@
     {"name": "imu_sensor_broadcaster", "repo": "https://github.com/ros-controls/ros2_controllers"},
     {"name": "rosbot_hardware_interfaces", "repo": "https://github.com/husarion/rosbot_ros"},
     {"name": "micro-ROS Agent", "repo": "https://github.com/micro-ROS/micro-ROS-Agent"},
-    {"name": "ar4_ros_driver", "repo": "https://github.com/Annin-Robotics/ar4_ros_driver"},
-    {"name": "feetech_ros2_driver", "repo": "https://github.com/ros-physical-ai/feetech_ros2_driver"},
+    {"name": "SO-ARM-102 with its ROS 2 driver", "repo": "https://github.com/roboninecom/SO-ARM102"},
     {"name": "robot_state_publisher", "repo": "https://github.com/ros/robot_state_publisher"},
     {"name": "xacro", "repo": "https://github.com/ros/xacro"},
     {"name": "gz_ros2_control", "repo": "https://github.com/ros-controls/gz_ros2_control"},
@@ -91,9 +90,9 @@
    "id": "rover.gives",
    "kind": "output",
    "title": "What the rover publishes",
-   "line": "LiDAR, wrist pictures, motion, joints, battery and stop state, each with its capture time.",
+   "line": "LiDAR, wrist pictures, motion, joints and stop state, each with its capture time.",
    "todo": [
-    "Send LiDAR, motion, joints, battery and stop state",
+    "Send LiDAR, motion, joints and stop state",
     "Send wrist pictures as JPEG, 640x400, 10 per second",
     "Stamp each message with the time it was taken",
     "Show the stop state as unknown when the link is down"
@@ -149,14 +148,13 @@
    "line": "The button cuts motor power without software. Silence stops the wheels in 0.2 to 0.5 s.",
    "todo": [
     "Let the red button cut motor power without software",
-    "Keep the wrist and jaw servos powered",
+    "Let the arm sink onto its rest when the power goes",
     "Brake and lock on a press or 0.2 s of silence",
     "Re-arm only in the app, never on button release"
    ],
-   "pending": ["Stopping distance after a power cut", "Proof that the worm gears hold the arm"],
+   "pending": ["Stopping distance after a power cut", "The rest for the arm on the deck"],
    "tools": [
     {"name": "rosbot-firmware", "repo": "https://github.com/husarion/rosbot-firmware"},
-    {"name": "ar4_ros_driver", "repo": "https://github.com/Annin-Robotics/ar4_ros_driver"},
     {"name": "diff_drive_controller", "repo": "https://github.com/ros-controls/ros2_controllers"},
     {"name": "husarion_ugv_ros", "repo": "https://github.com/husarion/husarion_ugv_ros"}
    ]
@@ -184,18 +182,18 @@
    ]
   },
   {
-   "id": "rover.arm-firmware",
+   "id": "rover.arm-driver",
    "kind": "service",
-   "title": "Arm firmware on the Teensy 4.1",
-   "line": "Moves the three stepper joints of the arm and reads their angle sensors.",
+   "title": "Arm driver for the six servos",
+   "line": "Sends the angles to the arm's six servos and reads back where they are and how hard they push.",
    "todo": [
-    "Ramp the three stepper motors up and down",
-    "Compare the steps with the real joint angle",
-    "Stop a jammed joint within 3 degrees",
-    "Stay locked after a stop until a new start command"
+    "Run the maker's ROS 2 driver on the Jetson",
+    "Set angle limits and a force limit for each servo",
+    "Tune them so the arm sags less than 5 mm",
+    "Hold the last angle when commands stop"
    ],
-   "pending": ["Target angles from the Jetson", "Stop signal of the red button"],
-   "tools": [{"name": "ar4_ros_driver", "repo": "https://github.com/Annin-Robotics/ar4_ros_driver"}]
+   "pending": ["The built arm"],
+   "tools": [{"name": "SO-ARM-102 with its ROS 2 driver", "repo": "https://github.com/roboninecom/SO-ARM102"}]
   }
  ],
  "arrows": [
@@ -288,8 +286,8 @@
   {"from": "rover.stack", "to": "rover.wheel-firmware", "label": "wheel speeds", "kind": "main"},
   {"from": "rover.wheel-firmware", "to": "rover.odometry", "label": "wheel turns and tilt", "kind": "data"},
   {"from": "rover.wheel-firmware", "to": "rover.own-stop", "label": "stop state", "kind": "stop"},
-  {"from": "rover.stack", "to": "rover.arm-firmware", "label": "joint angles to reach", "kind": "main"},
-  {"from": "rover.arm-firmware", "to": "rover.stack", "label": "joint angles measured", "kind": "data"},
-  {"from": "rover.own-stop", "to": "rover.arm-firmware", "label": "power off for the arm", "kind": "stop"}
+  {"from": "rover.stack", "to": "rover.arm-driver", "label": "joint angles to reach", "kind": "main"},
+  {"from": "rover.arm-driver", "to": "rover.stack", "label": "joint angles measured", "kind": "data"},
+  {"from": "rover.own-stop", "to": "rover.arm-driver", "label": "power off for the arm", "kind": "stop"}
  ]
 }

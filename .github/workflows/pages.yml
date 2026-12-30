@@ -35,6 +35,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
       - run: node site/tools/check-data.mjs
+      - name: Draw the flowchart for the front page on GitHub
+        run: node site/tools/flowchart.mjs
       - uses: actions/configure-pages@v6.0.0
       - uses: actions/upload-pages-artifact@v5.0.1
         with:

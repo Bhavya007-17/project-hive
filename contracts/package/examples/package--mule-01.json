@@ -4,7 +4,7 @@
  "body": "wheeled_base",
  "version": 1,
  "created_at": 1798070400,
- "package_hash": "sha256:2a118b97b24a69ba755edbcbc47065754c31606eae8ccfaa350b6567c695a7fc",
+ "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28",
  "calibrated": false,
  "inputs": [],
  "software": [],
@@ -300,25 +300,6 @@
       "topic",
       "message_type",
       "rate_hz",
-      "stamp_means"
-     ],
-     "status": "unconfirmed"
-    }
-   ]
-  },
-  {
-   "id": "battery",
-   "kind": "robot_state",
-   "topic": "/mule_01/battery/battery_status",
-   "message_type": "sensor_msgs/msg/BatteryState",
-   "part": "mule-01/base",
-   "stamp_means": "capture",
-   "can_prove": [],
-   "field_status": [
-    {
-     "fields": [
-      "topic",
-      "message_type",
       "stamp_means"
      ],
      "status": "unconfirmed"
@@ -1278,10 +1259,10 @@
    "hint": "About 0.28 m from 0.4 m/s, worked out."
   },
   {
-   "id": "state_topics",
+   "id": "state_topic",
    "kind": "calibration_required",
-   "about": "battery",
-   "text": "The names of the battery and base state topics are not chosen. \"battery\" stands in for them.",
+   "about": "base.state",
+   "text": "The name of the base state topic is not chosen.",
    "blocks": "nothing",
    "closed_by": "person"
   },

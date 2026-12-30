@@ -1,19 +1,19 @@
 // The first page: news for the team, how far each part is, and everybody's name.
-import { h, mark, share, day, out, linked, bullets } from '../dom.js'
+import { h, mark, share, day, link, rich, bullets } from '../dom.js'
 import { count, once } from '../data.js'
 import { nowText } from './software.js'
 
 const SHOWN = 3, LINES = 8
 
 /** One update: its day, its title and its lines. */
-const update = (u) => h('li', null, h('time', { datetime: u.on }, day(u.on)), h('div', null, h('h3', null, out(u.url, u.title)),
-  u.lines.length === 1 ? h('p', null, linked(u.lines[0])) : u.lines.length > 0 && bullets(u.lines.slice(0, LINES), linked),
-  u.lines.length > LINES && h('p', null, out(u.url, 'Read the rest on GitHub'))))
+const update = (u) => h('li', null, h('time', { datetime: u.on }, day(u.on)), h('div', null, h('h3', null, link(u.url, u.title)),
+  u.lines.length === 1 ? h('p', null, rich(u.lines[0])) : u.lines.length > 0 && bullets(u.lines.slice(0, LINES)),
+  u.lines.length > LINES && h('p', null, link(u.url, 'Read the rest'))))
 
 function updates(hive) {
   const all = hive.status.updates ?? []
   return all.length > 0 && h('section', { class: 'updates' }, h('h2', null, 'Updates'), h('ul', null, all.slice(0, SHOWN).map(update)),
-    all.length > SHOWN && h('p', null, out(`${hive.project.repository}/issues?q=label%3Aupdate`, 'All updates')))
+    all.length > SHOWN && h('p', null, link(`${hive.project.repository}/issues?q=label%3Aupdate`, 'All updates')))
 }
 
 export default async function homePage({ hive }) {

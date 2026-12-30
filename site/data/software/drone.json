@@ -79,7 +79,7 @@
    "line": "OpenVINS follows points in the camera picture and gives position, height and heading. No Wi-Fi.",
    "todo": [
     "Run OpenVINS on the front camera",
-    "Start the tracking with the drone still on its pad",
+    "Start the tracking while the drone stands still",
     "Send the position to PX4 at 30 to 50 Hz",
     "Hover on a tether with Wi-Fi off"
    ],
@@ -104,7 +104,7 @@
     "Send both color cameras as JPEG 80 at 5 Hz",
     "Send compressed depth at most once a second",
     "Stamp each picture with the time it was taken",
-    "Send flight mode, armed state, position, battery"
+    "Send flight mode, armed state and position"
    ],
    "pending": ["Gimbal and down camera", "Flight controller running PX4"],
    "tools": [
@@ -162,7 +162,7 @@
     "Write every setting and its reason in one file",
     "Turn camera position on, GPS and compass off",
     "Set speed caps, and land instead of flying home",
-    "Test lost link, position and battery in simulation"
+    "Test a lost link and a lost position in simulation"
    ],
    "tools": [{"name": "PX4 Autopilot", "repo": "https://github.com/PX4/PX4-Autopilot"}]
   },

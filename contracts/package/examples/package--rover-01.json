@@ -4,7 +4,7 @@
  "body": "wheeled_base_with_arm",
  "version": 1,
  "created_at": 1798070400,
- "package_hash": "sha256:c7d2b6f9859ebcc074f96654ee054bbe09b95941490bb384b7682208a904d488",
+ "package_hash": "sha256:4c2e98f3c7134665bc70647600e0fd580904e859eaf1dabae8acb3a58807f32e",
  "calibrated": false,
  "inputs": [],
  "software": [],
@@ -19,13 +19,13 @@
    "id": "rover-01/arm",
    "kind": "arm",
    "frame": "rover_01/arm_base",
-   "what": "Four joints. Moves only while the base stands still."
+   "what": "Five joints. Moves only while the base stands still."
   },
   {
    "id": "rover-01/gripper",
    "kind": "gripper",
    "frame": "rover_01/gripper",
-   "what": "Two jaws that take the box from above."
+   "what": "Two level jaws that take the box from the front."
   },
   {
    "id": "rover-01/lidar",
@@ -44,7 +44,7 @@
   {
    "id": "base.robot_type",
    "kind": "robot_type",
-   "value": "skid-steer base with a four-joint arm",
+   "value": "skid-steer base with the five-joint arm SO-ARM-102",
    "status": "unconfirmed",
    "sources": [],
    "hint": "Chart, rover area."
@@ -61,23 +61,23 @@
   {
    "id": "arm.reach_limit",
    "kind": "reach_limit",
-   "value": 0.411,
+   "value": 0.42,
    "unit": "m",
    "status": "unconfirmed",
    "sources": [],
-   "hint": "97 % of 0.425 m, the two links together."
+   "hint": "The farthest center of the box in front of the base of the arm."
   },
   {
    "id": "gripper.gripper_opening",
    "kind": "gripper_opening",
    "value": [
-    0.107,
-    0.147
+    0.056,
+    0.141
    ],
    "unit": "m",
    "status": "unconfirmed",
    "sources": [],
-   "hint": "Closed empty and fully open, from the CAD."
+   "hint": "Closed empty and fully open, with our longer jaws. Planned, not measured."
   },
   {
    "id": "lidar.sensor",
@@ -341,25 +341,6 @@
       "topic",
       "message_type",
       "rate_hz",
-      "stamp_means"
-     ],
-     "status": "unconfirmed"
-    }
-   ]
-  },
-  {
-   "id": "battery",
-   "kind": "robot_state",
-   "topic": "/rover_01/battery/battery_status",
-   "message_type": "sensor_msgs/msg/BatteryState",
-   "part": "rover-01/base",
-   "stamp_means": "capture",
-   "can_prove": [],
-   "field_status": [
-    {
-     "fields": [
-      "topic",
-      "message_type",
       "stamp_means"
      ],
      "status": "unconfirmed"
@@ -728,7 +709,7 @@
   {
    "skill": "pick",
    "state": "blocked",
-   "description": "Measure the box with LiDAR and wrist camera, grasp it from above and lift it.",
+   "description": "Measure the box with LiDAR and wrist camera, grasp it from the front and lift it.",
    "params": {
     "type": "object",
     "additionalProperties": false,
@@ -1619,7 +1600,7 @@
   {
    "id": "arm.reach",
    "quantity": "reach",
-   "max": 0.411,
+   "max": 0.42,
    "unit": "m",
    "applies_to": "rover-01/arm",
    "status": "unconfirmed",
@@ -1700,8 +1681,8 @@
   {
    "id": "gripper.width",
    "quantity": "grip_width",
-   "min": 0.107,
-   "max": 0.147,
+   "min": 0.056,
+   "max": 0.141,
    "unit": "m",
    "applies_to": "rover-01/gripper",
    "status": "unconfirmed",
@@ -2030,6 +2011,58 @@
     }
    },
    {
+    "id": "joint_5_plus",
+    "label": "Joint 5 +",
+    "button": "press",
+    "input": "arm",
+    "values": [
+     {
+      "field": "joint_5",
+      "value": 0.0873,
+      "unit": "rad"
+     }
+    ],
+    "limits": [
+     "arm.speed_share",
+     "arm.path_time"
+    ],
+    "on_release": "nothing",
+    "needs_step": "joint",
+    "passed": false,
+    "source": {
+     "kind": "safety_margin",
+     "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+     "stated_at": 1798070400,
+     "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+    }
+   },
+   {
+    "id": "joint_5_minus",
+    "label": "Joint 5 -",
+    "button": "press",
+    "input": "arm",
+    "values": [
+     {
+      "field": "joint_5",
+      "value": -0.0873,
+      "unit": "rad"
+     }
+    ],
+    "limits": [
+     "arm.speed_share",
+     "arm.path_time"
+    ],
+    "on_release": "nothing",
+    "needs_step": "joint",
+    "passed": false,
+    "source": {
+     "kind": "safety_margin",
+     "stated_by": "project plan of 2026-12-24, not yet signed by the lead",
+     "stated_at": 1798070400,
+     "reason": "Chart, safety area: hand-driving speed, a guess until the lead sets it."
+    }
+   },
+   {
     "id": "gripper_open",
     "label": "Open jaws",
     "button": "press",
@@ -2037,7 +2070,7 @@
     "values": [
      {
       "field": "position",
-      "value": 0.147,
+      "value": 0.141,
       "unit": "m"
      }
     ],
@@ -2062,7 +2095,7 @@
     "values": [
      {
       "field": "position",
-      "value": 0.107,
+      "value": 0.056,
       "unit": "m"
      }
     ],
@@ -2192,8 +2225,8 @@
   {
    "id": "joint_ranges",
    "kind": "missing_role",
-   "about": "joint_1 to joint_4 position_limit",
-   "text": "The angle range of the four joints is not written down, and the team has not chosen between two arm designs.",
+   "about": "joint_1 to joint_5 position_limit",
+   "text": "The angle range of the five joints is not read from the built arm yet.",
    "blocks": "skills",
    "skills": [
     "move_arm",
@@ -2209,8 +2242,7 @@
    "about": "gripper.force_limit",
    "text": "The effort that shows a held box must be found on the bench.",
    "blocks": "nothing",
-   "closed_by": "live_test",
-   "hint": "About 5 N for each jaw, with the servo at about half its force."
+   "closed_by": "live_test"
   },
   {
    "id": "stop_distance",
@@ -2276,7 +2308,7 @@
   "Move the arm while the base drives.",
   "Drive while the arm is not folded."
  ],
- "body_prompt": "You are rover-01, a wheeled base with a four-joint arm and two jaws. You have a 3D LiDAR and a gray wrist camera, so you never judge colour. You turn on the spot and cannot move sideways. Fold the arm before you drive, and stand still before you move the arm. The jaws take a box from above. They stay closed on every stop.",
+ "body_prompt": "You are rover-01, a wheeled base with a five-joint arm and two level jaws. You have a 3D LiDAR and a gray wrist camera, so you never judge colour. You turn on the spot and cannot move sideways. Fold the arm before you drive, and stand still before you move the arm. The jaws take a box from the front. They stay closed on every stop.",
  "motion_card": [],
  "worked_examples": []
 }

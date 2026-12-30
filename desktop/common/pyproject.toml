@@ -1,10 +1,10 @@
 [project]
 name = "hive-common"
 version = "0.1.0"
-description = "What every Hive program on the desktop needs: the shared pages and the digest of a plan"
+description = "What every Hive program on the desktop needs: the shared pages, the digest of a plan and the model client"
 license = "Apache-2.0"
 requires-python = ">=3.12"
-dependencies = ["jsonschema==4.26.0", "rfc8785==0.1.4"]
+dependencies = ["jsonschema==4.26.0", "rfc8785==0.1.4", "httpx==0.29.0"]
 
 [build-system]
 requires = ["hatchling"]

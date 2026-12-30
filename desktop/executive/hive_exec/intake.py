@@ -1,0 +1,538 @@
+"""The talk with the operator and the way of a plan: goal, questions, messages, approval, proposal and repair.
+
+A handler looks first and writes last, so a refused request leaves no row in the log.
+"""
+
+import re
+from collections.abc import Iterable
+from contextlib import suppress
+from dataclasses import replace
+
+from hive_common import plans
+
+from . import cards, choose, draft, envelope, planner, predicates, prompt, recovery, repair, worldq
+from .compile import compile_plan, zones_hash
+from .ctx import Ctx
+from .errors import Refused, WorldDown
+from .events import PlannerDone
+from .fold import BUDGET_OF, failed_task_of_look
+from .project import step_of
+from .rules import ARENA_RULES, CHECKS_VERSION, ENVELOPE_NAME, ENVELOPE_RULES
+from .shapes import FLYING, HOME_ZONE, SEARCH_ZONE, shape_of
+from .types import AttemptRec, Card, Fleet, MissionView, Outcome, PlanFrame, PlannerResult, TaskRec, ValidateFacts
+from .validate import check_plan
+
+ORDER = ("rover", "mule", "drone")  # of the robots in contracts/mission/mission.jsonl; the digest of a plan depends on it
+ROUNDS = 3  # hive.question/v1: round is at most 3
+ROW_WORDS, CHOICE_WORDS = 300, 80  # hive.log_event/v1 and hive.question/v1
+PAD = "landing_pad"
+APPROVER, NEWEST_PLAN = "approver", "newest_plan"  # notes in mem.replies: who approved last, and the newest plan that was shown
+
+# Goals
+
+
+async def on_start(ctx: Ctx, request: dict) -> None:
+    """Opens a mission. The planner is asked by the flow after this row."""
+    state = ctx.state
+    if state.request and state.request["request_id"] == request["request_id"]:
+        return  # the same click again; it has its mission
+    if state.state not in (None, "ended"):
+        raise Refused("mission_running", f"Mission {state.mission_id} is still open. End it first.")
+    if ctx.mem.composer_grant:
+        raise Refused("calibration_running", "The Composer tests a robot now. Wait until the test is over.")
+    if not ctx.fleet.composer_ok:
+        raise Refused("robot_not_ready", "The Composer does not answer, so Hive does not know which robots may work.")
+    robots = [card.robot_id for card in live_cards(ctx.fleet)]
+    if not robots:
+        raise Refused("robot_not_ready", "No robot is live. Approve a robot in the Composer first.")
+    if why_not := ctx.planner_ok():
+        raise Refused("planner_down", why_not)
+    mission_id = ctx.ids.mission()
+    try:
+        opened = await ctx.world.call("open_mission", {"mission_id": mission_id, "robot_ids": robots})
+    except WorldDown as error:
+        raise Refused("robot_not_ready", str(error)) from error
+    if opened["answer"]["code"] != "ok":
+        raise Refused("robot_not_ready", opened["answer"]["sentence"] or "Shared perception could not open the mission.")
+    _drop_planner(ctx)
+    ctx.mem.map_session = opened["answer"]["map_session"]
+    ctx.open_log(mission_id, opened["folder"])
+    words = request["words"]
+    said = words[0].lower() + words[1:] if words[1:2].islower() else words
+    ctx.write("mission_created", _short(f"Mission {mission_id}: {said}"),
+              operator_name=request["operator_name"], message=request)
+
+
+async def on_question_answer(ctx: Ctx, answer: dict) -> None:
+    question = ctx.state.question
+    if ctx.state.state != "clarifying" or not question or question["question_id"] != answer["question_id"]:
+        raise Refused("wrong_state", "This question is not open any more.")
+    ctx.mem.replies[asked_note(answer["question_id"])] = question["words"]  # the answer alone may be only "yes"
+    ctx.write("question_answered", _short(f"{answer['operator_name']} answered: {answer['words']}"),
+              operator_name=answer["operator_name"], message=answer)
+
+
+async def on_message(ctx: Ctx, message: dict) -> None:
+    """Keeps the message. The fold decides when a planning round begins; a running attempt goes on to its end."""
+    if ctx.state.state in (None, "ending", "ended"):
+        raise Refused("wrong_state", "No mission is open that could use this message.")
+    ctx.write("operator_message", _short(f"{message['operator_name']}: {message['words']}"),
+              operator_name=message["operator_name"], message=message)
+    if ctx.state.state in ("planning", "fresh_look"):
+        _drop_planner(ctx)  # the running question does not hold this message, and its plan would close it unread
+    elif ctx.state.state == "awaiting_approval" and ctx.mem.planner_busy:
+        _drop_planner(ctx)
+        with suppress(WorldDown):  # the old plan still waits, and the next click on it asks the planner again
+            await ask_planner(ctx)
+
+
+def asked_note(question_id: str) -> str:
+    """Name of the note in mem.replies: the words of this question."""
+    return f"question:{question_id}"
+
+
+def _drop_planner(ctx: Ctx) -> None:
+    if ctx.mem.planner_busy:
+        ctx.drop_job("planner")
+        ctx.mem.planner_gen += 1
+        ctx.mem.planner_busy, ctx.mem.planning_for = False, None
+
+
+# The approval
+
+
+async def on_approval(ctx: Ctx, approval: dict) -> None:
+    state, plan = ctx.state, ctx.state.proposed
+    if state.state != "awaiting_approval" or plan is None:
+        raise Refused("wrong_state", "No plan waits for an approval.")
+    version, name, decision = plan["plan_version"], approval["operator_name"], approval["decision"]
+    if (approval["plan_version"], approval["digest"]) != (version, plan["digest"]):
+        raise Refused("plan_changed", f"This is not the newest plan. Look at plan version {version}.", version)
+    if name == ENVELOPE_NAME:  # the fold would take it for an approval by code and leave out what the lead allows
+        raise Refused("wrong_state", f"The name {ENVELOPE_NAME} stands for the approvals by code. Enter your own name.", version)
+    if decision == "approve":
+        if not approval.get("watcher_name", "").strip():
+            raise Refused("wrong_state", "Name the person who stands at the physical stop.", version)
+        if changed := await _changed_since(ctx, plan):
+            if not ctx.mem.planner_busy:
+                await ask_planner(ctx)
+            raise Refused("plan_changed", _short(f"{changed} A new plan is being made."), version)
+        ctx.mem.replies[APPROVER] = name
+    _drop_planner(ctx)
+    said = {"approve": "approved plan version {}.", "reject": "rejected plan version {}.", "edit": "wants plan version {} changed."}
+    words = f"{name} {said[decision].format(version)} {approval.get('words', '')}"
+    first = state.plan is None
+    ctx.write("replan_approved" if state.agents_suspended else "plan_approved", _short(words), operator_name=name, message=approval)
+    if decision != "reject":
+        return  # after an edit the flow asks the planner; the words are a message by then
+    if first:
+        _end(ctx, "plan_rejected", f"{name} rejected the first plan.")
+    elif failed := _failed(ctx.state):
+        _, reason, happened = _what_failed(ctx.state, failed)
+        _ask_lead(ctx, reason, f"{name} rejected plan version {version}.", happened, rec=failed)
+    else:
+        _ask_lead(ctx, None, f"Plan version {version} is dropped, and the work waits.")
+
+
+async def _changed_since(ctx: Ctx, plan: dict) -> str | None:
+    """What differs now from what the plan was made for, as a sentence. None when the plan still fits."""
+    version, versions = plan["plan_version"], plan["versions"]
+    live = live_cards(ctx.fleet)
+    hashes = {card.robot_id: card.package_hash for card in live}
+    needed = {t["robot_id"] for t in plan["tasks"] if "robot_id" in t} | {r for t in plan["tasks"] for r in t.get("person", {}).get("about", [])}
+    if gone := sorted(needed - hashes.keys()):
+        raise Refused("robot_not_ready", f"{gone[0]} is not live any more.", version)
+    try:
+        _, known = await known_now(ctx)
+    except WorldDown as error:
+        raise Refused("robot_not_ready", str(error), version) from error
+    listed = [entry["robot_id"] for entry in versions["packages"]]
+    now = {"packages": [{"robot_id": robot_id, "package_hash": hashes.get(robot_id, "")} for robot_id in listed],
+           "margins_version": ctx.margins.version, "zones_hash": zones_hash(ctx.mem.zones), "agent_models": _agent_models(ctx, listed),
+           "checks_version": CHECKS_VERSION, "arena_rules": ARENA_RULES, "envelope_rules": ENVELOPE_RULES}
+    if other := next((key for key, value in now.items() if versions[key] != value), None):
+        return f"{_CHANGED.get(other, 'The rules of the plan check')} changed after this plan was shown."
+    return wrong_now(plan, live, known)
+
+
+def wrong_now(plan: dict, live: list[Card], known: ValidateFacts) -> str | None:
+    """The first thing that the check of a plan finds with what is known now, or None."""
+    again = {task["task_id"] for task in plan["tasks"]}  # a repair may do finished tasks once more
+    found = check_plan(plan, live, replace(known, done={t: task for t, task in known.done.items() if t not in again}))
+    return found[0] if found else None
+
+
+_CHANGED = {"packages": "The package of a robot", "margins_version": "The margins file", "zones_hash": "A zone",
+            "agent_models": "The model of an agent"}
+
+
+# Asking the planner
+
+
+def live_cards(fleet: Fleet) -> list[Card]:
+    """A card for each robot that is live and takes commands. A stopped robot counts: people re-arm after the approval."""
+    found = [cards.card(r.record, r.package, r.heartbeat) for r in fleet.robots.values()
+             if r.record and r.package and r.record["state"] == "live" and not r.record.get("no_commands")]
+    place = {kind: number for number, kind in enumerate(ORDER)}
+    return sorted(found, key=lambda card: (place.get(card.robot_id.split("-")[0], len(ORDER)), card.robot_id))
+
+
+async def ask_planner(ctx: Ctx, recovery: tuple[str, str, str] | None = None) -> None:
+    """Collects the facts and starts the planning job. Its answer comes back as PlannerDone."""
+    state, live = ctx.state, live_cards(ctx.fleet)
+    boxes, known = await known_now(ctx)
+    if recovery is None and (failed := _failed(state)):
+        recovery = _what_failed(state, failed)
+    facts = prompt.Facts(
+        goal_words=state.words, goal_pins=state.goal_pins, robots=live,
+        zones=[*map(prompt.zone_line, ctx.mem.zones), *(f"{z}: {why}" for z, why in _ALWAYS.items() if z not in _names(ctx.mem.zones))],
+        objects=[prompt.box_line(box) for box in boxes], done=prompt.true_now(state, known), open_tasks=_open_tasks(ctx),
+        answers=[{"question": ctx.mem.replies.get(asked_note(a["question_id"]), "(not kept)"), "words": a["words"]} for a in state.answers],
+        messages=state.messages, recovery=recovery, missing=ctx.mem.replies.get("not_seen", []) if state.agents_suspended else [])
+    frame = _frame(ctx, live)
+
+    def compile_(made: dict) -> tuple[dict | None, list[str]]:
+        return compile_plan(made, replace(frame, made_at=ctx.clock.now()), live, known)
+
+    async def job(gen: int) -> PlannerDone:
+        calls = ctx.settings.missions_dir / frame.mission_id / "calls" / "executive.jsonl"
+        return PlannerDone(gen, await planner.plan(ctx.models, ctx.slots, facts, compile_, calls_file=calls))
+
+    _drop_planner(ctx)
+    ctx.mem.planner_gen += 1
+    ctx.mem.planner_busy = True
+    ctx.start_job("planner", job(ctx.mem.planner_gen))
+
+
+async def known_now(ctx: Ctx) -> tuple[list[dict], ValidateFacts]:
+    """Every known box, and what a plan may count on now. Keeps the zones in the engine's notes."""
+    asked = {"question": "get_zone", "name": "", "object_class": "", "color": "", "size": "", "relation": "", "other": "",
+             "max_age_s": 0.0, "min_confidence": 0.0}
+    ctx.mem.zones = sorted((await ctx.world.call("query", asked))["zones"], key=lambda zone: zone["name"])
+    _, boxes = await worldq.find_boxes(ctx.world, 0.0)
+    state = ctx.state
+    beliefs = _since_the_loss(state, await worldq.relations(ctx.world, state.target, 0.0)) if state.target else []
+    flying = any(r.gateway and r.gateway.get("drone", {}).get("landed_state") == "in_air" for r in ctx.fleet.robots.values())
+    return boxes, ValidateFacts(
+        zones=frozenset(_ALWAYS) | _names(ctx.mem.zones), objects=_names(boxes),
+        done={task_id: rec.task for task_id, rec in state.tasks.items() if rec.state == "done"}, goal_pins=state.goal_pins,
+        margins=ctx.margins, target_known=state.target is not None, drone_flying=flying, box_place=_box_place(beliefs),
+        pilot_used=_pilot_used(state), begun=frozenset(task_id for task_id, rec in state.tasks.items() if rec.attempt_id),
+        running=frozenset(task_id for task_id, rec in state.tasks.items() if rec.state == "running"))
+
+
+# The first plan names these two before the world has them: the search area comes from the mapping lap (list perception:zone_type),
+# and nothing says when the pad is entered.
+_ALWAYS = {SEARCH_ZONE: "the floor inside the walls; the mapping finds it", PAD: "where the drone stands and lands"}
+
+
+def _names(things: Iterable[dict]) -> frozenset[str]:
+    return frozenset(thing["name"] for thing in things)
+
+
+def _pilot_used(state: MissionView) -> bool:
+    """The safety pilot says ready for one flight. A goal that the drone refused was no flight."""
+    ready = [rec.done_at for rec in state.tasks.values() if rec.done_at is not None and step_of(rec.task) == "pilot_ready"]
+    flights = [attempt.sent_at for attempt in state.attempts.values() if attempt.state != "rejected" and attempt.task_id in state.tasks
+               and (shape := shape_of(state.tasks[attempt.task_id].task)) and shape.name in FLYING]
+    return bool(ready and flights) and max(flights) > max(ready)
+
+
+def _since_the_loss(state: MissionView, beliefs: list[dict]) -> list[dict]:
+    """The relations that were seen after a robot last lost the box. The world keeps an older one, marked as stale."""
+    lost = predicates.lost_at(state, state.target)
+    return [b for b in beliefs if not lost or b["captured_at"] > lost]
+
+
+def _box_place(beliefs: list[dict]) -> str:
+    """Where the box of the mission is, from the newest relations that nobody contests."""
+    held = [b for b in beliefs if b["relation"] in ("held_by", "on") and b["state"] != "contested"]
+    newest = min(held, key=lambda b: b["age_s"], default=None)
+    if newest is None or (newest["relation"] == "on" and not newest["value"].endswith("/deck")):
+        return "floor"
+    if newest["relation"] == "held_by":
+        return "gripper"
+    return "home" if any(b["relation"] == "in" and b["value"].startswith(HOME_ZONE) and b["state"] != "contested" for b in beliefs) else "deck"
+
+
+def _newest_plan(ctx: Ctx) -> dict | None:
+    """The newest plan that was shown, also when nobody approved it. The fold forgets that one after an edit."""
+    shown = ctx.mem.replies.get(NEWEST_PLAN)
+    if shown and shown["mission_id"] == ctx.state.mission_id:
+        return shown
+    return ctx.state.proposed or ctx.state.plan
+
+
+def _open_tasks(ctx: Ctx) -> list[dict]:
+    """What is still to do of the newest plan, in the form in which the planner writes tasks."""
+    plan, tasks = _newest_plan(ctx), ctx.state.tasks
+    over = {task_id for task_id, rec in tasks.items() if rec.state in ("done", "skipped")}
+    kept = draft.schema()["properties"]["tasks"]["items"]["properties"]
+    found = [{key: task[key] for key in kept if key in task} for task in (plan or {"tasks": []})["tasks"] if task["task_id"] not in over]
+    return [task | {"person": task["person"]["step"]} if "person" in task else task for task in found]
+
+
+def _frame(ctx: Ctx, live: list[Card]) -> PlanFrame:
+    newest, slot = _newest_plan(ctx), ctx.slots.slot("planner")
+    return PlanFrame(
+        mission_id=ctx.state.mission_id, plan_version=newest["plan_version"] + 1 if newest else 1, made_at=ctx.clock.now(),
+        words=ctx.state.words, margins_version=ctx.margins.version, zones_hash=zones_hash(ctx.mem.zones),
+        planner=_planner_words(slot["model_id"] if slot else "no model"),
+        agent_models=_agent_models(ctx, [card.robot_id for card in live]))
+
+
+def _planner_words(model_id: str) -> str:
+    return f"{model_id}, {prompt.PROMPT_VERSION}"
+
+
+def _agent_models(ctx: Ctx, robot_ids: Iterable[str]) -> list[str]:
+    slots = {robot_id: ctx.slots.slot("decide", robot_id) for robot_id in robot_ids}
+    return [f"{robot_id} decide {slot['model_id']}" for robot_id, slot in slots.items() if slot]
+
+
+# The planner's answer
+
+
+async def on_planner_done(ctx: Ctx, gen: int, result: PlannerResult) -> None:
+    if gen != ctx.mem.planner_gen:
+        return  # the answer to a question that was dropped
+    task_id, ctx.mem.planning_for = ctx.mem.planning_for, None
+    ctx.mem.planner_busy = False
+    state = ctx.state
+    repairs = state.state == "executing" and task_id is not None
+    if state.state not in ("planning", "fresh_look", "awaiting_approval") and not repairs:
+        return
+    rec = state.tasks[task_id] if repairs else None
+    ctx.mem.findings = list(result.findings)
+    if result.kind == "quiet":
+        await _suspend(ctx, "model_outage", words=" ".join(["The planner model does not answer. The mission is suspended.", *result.findings]))
+    elif result.kind == "too_big":
+        _ask_lead(ctx, "CONTEXT_TOO_BIG", *result.findings, rec=rec)
+    elif result.kind == "findings":
+        _no_plan(ctx, "no_valid_plan", "PLANNER_FAILED", "The planner found no plan that passes the check.", *result.findings, rec=rec)
+    elif result.plan is None:
+        _no_draft(ctx, result.draft, rec)
+    else:
+        ctx.mem.draft = result.draft
+        plan = _made_by(result)
+        if rec:
+            await _offer(ctx, rec, _outcome(ctx, rec), plan)
+        else:
+            await propose(ctx, plan, by_envelope=False, words=" ".join(stage["words"] for stage in plan["stages"]))
+
+
+def _made_by(result: PlannerResult) -> dict:
+    """The plan with the model that wrote it. The frame names the slot's model at the question, and the slot may change since."""
+    if not result.model_id:
+        return result.plan
+    versions = result.plan["versions"] | {"planner": _planner_words(result.model_id)}
+    plan = result.plan | {"versions": versions}
+    return plan | {"digest": plans.digest(plan)}
+
+
+def _no_draft(ctx: Ctx, made: dict, rec: TaskRec | None) -> None:
+    """The planner asks something, or says that the goal is not for this fleet."""
+    number = ctx.state.rounds + 1
+    reason = _what_failed(ctx.state, rec)[1] if rec else None  # the planner did its part, so it is not to blame
+    if made["disposition"] != "clarify":
+        _no_plan(ctx, "answered" if made["disposition"] == "answer" else "goal_refused", reason, recovery.whole_sentences(made["words"]), rec=rec)
+    elif number > ROUNDS:
+        before = f"The goal is still unclear after {ROUNDS} questions. The next one was:"
+        room = ROW_WORDS - len(before) - 1 - (len(recovery.ENDS) + 1 if ctx.state.plan else 0)  # a question to the lead has a closing sentence
+        _no_plan(ctx, "not_clear", reason, before, _with_its_question(made["words"], room), rec=rec)
+    else:
+        words = _with_its_question(made["words"])
+        page = {"schema": "hive.question/v1", "question_id": f"{ctx.state.mission_id}-q{number}", "round": number, "words": words,
+                "choices": [_short(choice, CHOICE_WORDS) for choice in made.get("choices", [])]}
+        ctx.write("question_asked", words, message=page)
+
+
+def _with_its_question(words: str, most: int = ROW_WORDS) -> str:
+    """What fits into `most` characters: the question, which comes last, and as many of the sentences right before it as fit."""
+    line = " ".join(words.split())
+    if len(line) <= most or "?" not in line:
+        return recovery.whole_sentences(line, most)
+    *before, kept = re.split(r"(?<=[.!?]) ", line[:line.rindex("?") + 1])
+    while before and len(before[-1]) + 1 + len(kept) <= most:
+        kept = f"{before.pop()} {kept}"
+    return recovery.whole_sentences(kept, most)
+
+
+def _no_plan(ctx: Ctx, end_reason: str, reason: str | None, *known: str, rec: TaskRec | None) -> None:
+    """Before the first approval the mission ends. After it something may be half done, so the lead decides."""
+    if ctx.state.plan is None:
+        _end(ctx, end_reason, " ".join(known))
+    else:
+        _ask_lead(ctx, reason, *known, rec=rec)
+
+
+async def propose(ctx: Ctx, plan: dict, *, by_envelope: bool, words: str) -> None:
+    version, change = plan["plan_version"], plan.get("change")
+    ctx.mem.replies[NEWEST_PLAN] = plan
+    ctx.write("plan_proposed", _short(f"Plan version {version}: {words}"), message=plan)
+    if by_envelope:
+        approval = {"schema": "hive.approval/v1", "plan_version": version, "digest": plan["digest"], "decision": "approve",
+                    "operator_name": ENVELOPE_NAME, "allow": list(ctx.state.allow)}
+        who = ctx.mem.replies.get(APPROVER, "the operator")
+        ctx.write("plan_approved", f"The change fits what {who} allowed at the approval ({change['class']}).", message=approval)
+
+
+# After a failure
+
+
+async def recover(ctx: Ctx, task_id: str) -> None:
+    """Decides about one failed task: a new plan, a question to the lead, the end, or a suspended mission."""
+    state, rec, live = ctx.state, ctx.state.tasks[task_id], live_cards(ctx.fleet)
+    outcome, about = _outcome(ctx, rec), _about(state, rec)
+    if outcome.action == "suspend":
+        if outcome.klass != "person_or_stop" and outcome.reason not in _CAUSES:
+            _recovery(ctx, outcome, "code", about)
+        await _suspend(ctx, _CAUSES.get(outcome.reason, "failure"), robot_id=about.get("robot_id"), attempt_id=about.get("attempt_id"),
+                       words=outcome.words)
+    elif outcome.action in ("ask", "end"):
+        _recovery(ctx, outcome, "code", about)
+    else:
+        _, known = await known_now(ctx)  # the frame of the new plan names the zones as they are now
+        try:
+            plan = repair.plan_for(state, task_id, outcome, _frame(ctx, live), live)
+            why_not = wrong_now(plan, live, known) if plan else None
+        except repair.NoRobot as error:
+            plan, why_not = None, str(error)
+        if why_not:
+            _ask_lead(ctx, outcome.reason, why_not, _what_failed(state, rec)[2], rec=rec)  # why comes first: a long text is cut
+        elif plan:
+            await _offer(ctx, rec, outcome, plan)
+        elif outcome.klass in ("world_changed", "cannot_here"):
+            await ask_planner(ctx, _what_failed(state, rec))
+            ctx.mem.planning_for = task_id
+        else:
+            _ask_lead(ctx, outcome.reason, _what_failed(state, rec)[2], rec=rec)
+
+
+async def next_stage(ctx: Ctx) -> None:
+    """The lead wants to say yes to every stage: the open tasks become the next version of the plan, without a model."""
+    await known_now(ctx)  # the frame of the new plan names the zones as they are now
+    live = live_cards(ctx.fleet)
+    try:
+        plan = repair.stage_plan(ctx.state, _frame(ctx, live), live)
+    except repair.NoRobot as error:
+        _ask_lead(ctx, None, str(error))
+        return
+    if plan:
+        await propose(ctx, plan, by_envelope=False, words=f"The next stage. {plan['stages'][0]['words']}")
+    else:
+        _ask_lead(ctx, "PLANNER_FAILED", "The next stage could not be made into a plan.")
+
+
+# ATTEMPT_UNKNOWN: nobody knows how the attempt ended, so its agent has to say hello again first.
+_CAUSES = {"LINK_LOST": "link_lost", "MODEL_OUTAGE": "model_outage", "MANUAL_OVERRIDE": "manual", "SAFETY_STOP": "safety_stop",
+           "NO_SAFE_STATE": "safety_stop", "ATTEMPT_UNKNOWN": "agent_down"}
+
+
+async def _offer(ctx: Ctx, rec: TaskRec, outcome: Outcome, plan: dict) -> None:
+    """A plan that repairs a failure runs at once when the operator allowed its class and the approval still holds. Else the
+    lead sees it: the new plan is made with the inputs of now, and code never approves the change of a person."""
+    from . import dispatch
+
+    state, about = ctx.state, _about(ctx.state, rec)
+    found = envelope.classify_change(state.plan, plan, envelope.ran_before(state))
+    if found in BUDGET_OF and state.budgets.get(BUDGET_OF[found], 0) <= 0:
+        _ask_lead(ctx, outcome.reason, _what_failed(state, rec)[2], "The budget for this kind of repair is used up.", rec=rec)
+        return
+    said = plan.get("change", {}).get("words", outcome.words)
+    if changed := dispatch.changed_inputs(ctx):
+        said = recovery.whole_sentences(f"{dispatch.no_longer_holds(changed)} {said}")
+    plan = {key: value for key, value in plan.items() if key not in ("change", "digest")}
+    if found != "none":
+        plan["change"] = {"class": found, "words": said}
+    plan["digest"] = plans.digest(plan)
+    fits = not changed and envelope.fits(found, state.allow, state.budgets)
+    _recovery(ctx, outcome, "envelope" if fits else "code", about)
+    await propose(ctx, plan, by_envelope=fits, words=said)
+
+
+def _outcome(ctx: Ctx, rec: TaskRec) -> Outcome:
+    shape, own = shape_of(rec.task), rec.task.get("robot_id")
+    others = [card for card in live_cards(ctx.fleet) if card.robot_id != own]
+    other = shape is not None and any(choose.cannot(shape, card) is None for card in others)
+    attempt = ctx.state.attempts.get(rec.attempt_id or "")
+    return recovery.decide(ctx.state, replace(rec, reason=_reason(rec, attempt)), attempt, other)
+
+
+def _reason(rec: TaskRec, attempt: AttemptRec | None) -> str:
+    """A task that still waits is planned again for one reason only: its robot lost the skill (track.py)."""
+    if rec.state == "waiting":
+        return "SKILL_PAUSED"
+    return rec.reason or (attempt.reason if attempt else None) or "PROOF_FAILED"
+
+
+def _failed(state: MissionView) -> TaskRec | None:
+    """The newest failure that the approved plan has not repaired yet."""
+    mine = {task["task_id"] for task in (state.plan or {"tasks": []})["tasks"]}
+    return next((rec for task_id, rec in reversed(state.tasks.items()) if rec.state == "failed" and task_id in mine), None)
+
+
+def _what_failed(state: MissionView, rec: TaskRec) -> tuple[str, str, str]:
+    """Class, reason and what happened: the agent's own words when it sent some."""
+    attempt = state.attempts.get(rec.attempt_id or "")
+    reason = _reason(rec, attempt)
+    entry = recovery.classify(reason)
+    said = attempt.hand_up["words"] if attempt and attempt.hand_up else entry["means"]
+    return entry["class"], reason, f"{rec.task['task_id']} {'cannot start' if rec.state == 'waiting' else 'failed'}. {said}"
+
+
+def _about(state: MissionView, rec: TaskRec | None) -> dict:
+    """The fields of a log row that name the failed work."""
+    if rec is None:
+        return {}
+    names = {"task_id": rec.task["task_id"], "robot_id": rec.task.get("robot_id")}
+    if rec.attempt_id in state.attempts:
+        names["attempt_id"] = rec.attempt_id
+    return {key: value for key, value in names.items() if value} | looks(state, rec)
+
+
+def looks(state: MissionView, rec: TaskRec) -> dict:
+    """The looks that a failure rests on, for the pictures on the card: of the hand-up, and of the checks that are not proved.
+
+    When a look should have settled an older failure, the looks of that failure come first.
+    """
+    ids: list[str] = []
+    for failed in (failed_task_of_look(state, rec), rec):
+        attempt = state.attempts.get(failed.attempt_id or "") if failed else None
+        if attempt is None:
+            continue
+        for tried in (attempt.hand_up or {"tried": []})["tried"]:
+            ids += tried.get("observation_ids", [])
+        if failed.proof and failed.proof["attempt_id"] == attempt.attempt_id:
+            ids += [e["observation_id"] for check in failed.proof["checks"] if check["verdict"] != "proved"
+                    for e in check["evidence"] if "observation_id" in e]
+    return {"observation_ids": list(dict.fromkeys(ids))} if ids else {}
+
+
+# Rows
+
+
+def _recovery(ctx: Ctx, outcome: Outcome, decided_by: str, about: dict) -> None:
+    ctx.write("recovery", _short(outcome.words), reason=outcome.reason, decided_by=decided_by, **{"class": outcome.klass}, **about)
+
+
+def _ask_lead(ctx: Ctx, reason: str | None, *known: str, rec: TaskRec | None = None) -> None:
+    """`reason` None: nothing failed, and the lead only has to say how to go on."""
+    why = {"reason": reason, "class": recovery.classify(reason)["class"]} if reason else {}
+    ctx.write("recovery", recovery.question(*known), decided_by="code", **why, **_about(ctx.state, rec))
+
+
+def _end(ctx: Ctx, end_reason: str, words: str) -> None:
+    ctx.write("ending", recovery.whole_sentences(words), end_reason=end_reason)
+
+
+async def _suspend(ctx: Ctx, cause: str, **about: str | None) -> None:
+    from .suspend import suspend  # at use, so that suspend.py may import this module
+
+    await suspend(ctx, cause, **about)
+
+
+def _short(words: str, most: int = ROW_WORDS) -> str:
+    """One line that fits its page."""
+    line = " ".join(words.split())
+    return line if len(line) <= most else f"{line[:most - 3].rstrip()}..."

@@ -1,22 +1,20 @@
 # Shared perception
 
-One picture of the world that every robot and the Executive read: objects, robots, places, how they relate, and who saw what when.
+One map of what all robots see.
 
-| Folder | What it does |
-|---|---|
-| `world/` | The world store: takes observations, decides which belong to the same object, answers questions |
-| `filters/` | Finds things in pictures and point clouds with plain filters: red, the blue landing pad, box-sized groups |
+| Folder | What it does | Who |
+| --- | --- | --- |
+| [world](world) | Remembers what the robots saw | [Allison Z.](https://bhavya007-17.github.io/project-hive/#tasks/s4) |
+| [filters](filters) | Finds the red box in pictures | [Aryan P.](https://bhavya007-17.github.io/project-hive/#tasks/s8) |
+| [map](map) | Sends the map to the app | [Shaashwat M.](https://bhavya007-17.github.io/project-hive/#tasks/s11) |
 
-- **Pages:** [`../../contracts/perception/`](../../contracts/perception/) and the ROS messages in it.
-- **Starts from:** [OpenCV](https://github.com/opencv/opencv) 4.11.0 (Apache-2.0, the newest that works with NumPy 1), [Open3D](https://github.com/isl-org/Open3D) 0.20.0 (MIT), [NumPy](https://github.com/numpy/numpy) 1.26.4 (BSD-3-Clause), SQLite.
+- Flowchart: [Shared perception](https://bhavya007-17.github.io/project-hive/#software/perception)
+- Test: `uv run pytest desktop/perception`
+- Formats: [contracts/perception](../../contracts/perception)
 
-## Rules
+Rules:
 
-- The world changes only when something was observed. A sent command changes nothing.
-- Every fact keeps who saw it, when, and from where. "Red" from the drone stays when the rover later sees the same box in gray.
-- An answer says how old it is. An old fact is never handed out as a fresh one.
-- No printed markers on robots or boxes.
-
-## Test
-
-`uv run pytest desktop/perception`.
+- Only something a robot saw changes the map. A sent command changes nothing
+- Every fact keeps who saw it, when and from where. "Red" stays when the rover sees the same box in gray
+- Every answer says how old it is
+- No printed markers on robots or boxes

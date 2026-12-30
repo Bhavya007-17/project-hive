@@ -1,7 +1,7 @@
 // The colors of the site: green is done, orange is assigned, red is left.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { anchor, connect, count, stateOf, taskState } from '../js/data.js'
+import { address, anchor, connect, count, namesOf, pieces, sectionOf, stateOf, taskState, voice } from '../js/data.js'
 import { statusOf, updatesOf } from '../tools/read-issues.mjs'
 
 const task = (id, more = {}) => ({ id, who: 'Anna', jobs: [], blocks: [], ...more })
@@ -41,6 +41,12 @@ test('jobs and blocks take their state from their tasks, and finished blocks are
   assert.deepEqual(count(states(hive.blocks)), { done: 2, assigned: 2, left: 1 })
 })
 
+test('a person stands once on the flowchart, and nobody stands where nobody works', () => {
+  const hive = small()
+  assert.deepEqual(namesOf([...hive.blocks.values()]), [...new Set(hive.tasks.map((t) => t.who))])
+  assert.deepEqual(namesOf([hive.blocks.get('pages.schemas')]), [])
+})
+
 test('a block of an area in work says so until it is done, and a block with a task never does', () => {
   const now = (hive, id) => [hive.blocks.get(id).state, hive.blocks.get(id).now]
   assert.deepEqual(now(small(), 'app.open'), ['assigned', true])
@@ -66,15 +72,15 @@ test('a link into the notes uses the address that GitHub gives to the heading', 
 test('issues become the state of the tasks', () => {
   const row = (number, title, more = {}) => ({ number, title, state: 'open', html_url: `https://example.org/${number}`, ...more })
   const status = statusOf([
-    row(9, 'e1: Wheel motors', { state: 'closed', state_reason: 'completed', body: 'Goal\r\n\r\n- [x] Pins\r\n- [ ] Limits\r\n- [X] Plan\r\n- a list without a box' }),
-    row(4, 'e1: Wheel motors', { body: '- [ ] Pins' }),
+    row(9, 'e1: Wheel motors', { state: 'closed', state_reason: 'completed' }),
+    row(4, 'e1: Wheel motors'),
     row(5, 'Problem with e1: motor'),
     row(6, 's2: Fleet service', { pull_request: {} }),
-    row(7, 'm4: Drone body', { body: null })
+    row(7, 'm4: Drone body')
   ], '2027-01-05T10:00:00Z')
   assert.deepEqual(status, { read_at: '2027-01-05T10:00:00Z', issues: {
-    e1: { number: 9, state: 'closed', reason: 'completed', url: 'https://example.org/9', ticks: [true, false, true] },
-    m4: { number: 7, state: 'open', reason: null, url: 'https://example.org/7', ticks: [] }
+    e1: { number: 9, state: 'closed', reason: 'completed', url: 'https://example.org/9' },
+    m4: { number: 7, state: 'open', reason: null, url: 'https://example.org/7' }
   } })
 })
 
@@ -91,4 +97,30 @@ test('the text of an update becomes short plain lines, and its day is the one in
   assert.equal(one.on, '2027-01-05')
   assert.deepEqual(one.lines, ['Lab', 'We meet at 5 pm', 'Bring a laptop', 'Read https://example.org/a-b', '5 - 1 people come'])
   assert.deepEqual(updatesOf([{ title: 'Only a title', state: 'open', html_url: '', user: { login: 'lead' }, created_at: '2027-01-06T12:00:00Z', body: null }], 'lead')[0].lines, [])
+})
+
+test('a stuck member asks the leads of the group first, and Bhavya only once', () => {
+  const tasks = [{ who: 'John', group: 'mechanical', lead: true }, { who: 'Bhavya D.', group: 'mechanical', lead: true }, { who: 'Nischay R.', group: 'mechanical' }]
+  assert.equal(voice(tasks[2], tasks, 'Bhavya D.').ask, 'Stuck? Ask John first, then me, on Discord.')
+  assert.equal(voice(tasks[0], tasks, 'Bhavya D.').ask, 'Stuck? Ask me, on Discord.')
+})
+
+test('a text can hold links and code, and the rest stays as it is', () => {
+  assert.deepEqual(pieces('Read [our list](#supplies) and set `GP18`, then stop.'), ['Read ', { name: 'our list', to: '#supplies' }, ' and set ', { code: 'GP18' }, ', then stop.'])
+  assert.deepEqual(pieces('4 [mm] (about)'), ['4 [mm] (about)'])
+})
+
+test('a file of the repository gets its address on GitHub, pages of the site and other sites keep theirs', () => {
+  const repository = 'https://github.com/x/y'
+  assert.equal(address('firmware/wheels/README.md', repository), `${repository}/blob/main/firmware/wheels/README.md`)
+  assert.equal(address('#tasks/e1', repository), '#tasks/e1')
+  assert.equal(address('https://example.org/a', repository), 'https://example.org/a')
+})
+
+test('a section of the notes ends at the next heading of its level, and a comment in code is no heading', () => {
+  const text = '# Mule\n\n## Wiring\n\nAll wires.\n\n### Red button & relay\n\nPress it.\n\n```\n# not a heading\n```\n\n### Motors\n\nFour.\n\n## Lab\n'
+  assert.equal(sectionOf(text, 'red-button--relay'), 'Press it.\n\n```\n# not a heading\n```')
+  assert.equal(sectionOf(text, 'motors'), 'Four.')
+  assert.match(sectionOf(text, 'wiring'), /^All wires\.[\s\S]*Four\.$/)
+  assert.equal(sectionOf(text, 'nothing'), '')
 })

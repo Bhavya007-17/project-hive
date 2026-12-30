@@ -1,0 +1,20 @@
+[Unit]
+Description=Hive Executive
+
+[Service]
+Type=notify
+# The Hive bus stays on this computer. Every Hive service has the same three values.
+Environment=RMW_IMPLEMENTATION=rmw_fastrtps_cpp ROS_DOMAIN_ID=42 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+# A login shell, because rclpy and hive_interfaces come from the two setup files.
+ExecStart=/usr/bin/env bash -lc 'source /opt/ros/jazzy/setup.bash && source %h/hive/install/setup.bash && exec %h/hive/.venv/bin/python -m hive_exec.main'
+# systemd does not start the service when one of these files is missing. Remove the line of a service the team does not use.
+LoadCredential=arc:%h/.config/hive/arc.env
+LoadCredential=hokieai:%h/.config/hive/hokieai.env
+WatchdogSec=10
+Restart=on-failure
+# 78: something is missing that a restart does not bring; the log says what.
+RestartPreventExitStatus=78
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

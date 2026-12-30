@@ -6,7 +6,8 @@ This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 Parts made by others that are copied into this repository are listed below.
 Each entry names the folder, the project, its link, its version and its license.
 A part that is only installed or downloaded by a build is not listed here;
-it is named in the README file of the folder that uses it.
+it is named with version and license in site/notes/software or in the
+pull request that brought it.
 
 site/fonts
   B612 (regular and bold), version 1.008
@@ -24,3 +25,9 @@ robots/drone/drone_description/urdf/drone.urdf.xacro
   Places of the two D455 lenses from realsense2_description, version 4.58.1
   https://github.com/realsenseai/realsense-ros
   Apache License 2.0
+
+site/js/vendor
+  marked, version 18.4.4
+  https://github.com/markedjs/marked
+  MIT License, with the BSD-3-Clause notice of the original Markdown.
+  Both texts are in site/js/vendor/marked-LICENSE

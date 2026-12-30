@@ -1,8 +1,12 @@
-# Network and services
+# Network settings
 
-The settings that tie the desktop together: the front door ([Caddy](https://github.com/caddyserver/caddy) 2.11.9, Apache-2.0), one systemd service per program, the clock server (chrony), the Fast DDS profiles of the robots' domains and of the Hive bus, and the settings of the access point (OpenWrt 25.12).
+Files for the Wi-Fi access point (OpenWrt 25.12), the clocks (chrony) and the ROS network (Fast DDS).
 
-- The app is at 127.0.0.1:8780. The front door sends each web address to its program.
-- A laptop reaches it through an SSH tunnel to the desktop. Nothing is open to the campus network.
-- Passwords and the network's name are not in this repository.
-- Nothing for the robots' Wi-Fi is switched on before the university has agreed in writing.
+- Flowchart: [Network and gateways](https://bhavya007-17.github.io/project-hive/#software/network)
+- The front door of the app is in [app/deploy](../app/deploy)
+
+Rules:
+
+- No passwords and no network names in here
+- Nothing is open to the campus network. A laptop comes in through an SSH tunnel
+- The robots' Wi-Fi stays off until the university has agreed in writing

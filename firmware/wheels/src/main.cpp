@@ -5,8 +5,6 @@
 
 void setup() {
   // Off comes first. Nothing moves after power-up.
-  pinMode(pins::kEnable, OUTPUT);
-  digitalWrite(pins::kEnable, LOW);
   for (int wheel = 0; wheel < 4; wheel++) {
     pinMode(pins::kMotorPwm[wheel], OUTPUT);
     digitalWrite(pins::kMotorPwm[wheel], LOW);

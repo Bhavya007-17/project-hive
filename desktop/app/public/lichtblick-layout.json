@@ -1,0 +1,45 @@
+{
+  "configById": {
+    "3D!hive": {
+      "followTf": "hive",
+      "followMode": "follow-none",
+      "cameraState": {
+        "distance": 12,
+        "perspective": true,
+        "phi": 45,
+        "target": [0, 0, 0],
+        "targetOffset": [0, 0, 0],
+        "targetOrientation": [0, 0, 0, 1],
+        "thetaOffset": 90,
+        "fovy": 45,
+        "near": 0.05,
+        "far": 500
+      },
+      "scene": { "topicsVisible": true, "transforms": { "editable": false, "showLabel": true } },
+      "transforms": {},
+      "topics": {},
+      "layers": {
+        "hive-grid": {
+          "visible": true,
+          "frameLocked": true,
+          "label": "Grid, 1 m",
+          "instanceId": "hive-grid",
+          "layerId": "foxglove.Grid",
+          "frameId": "hive",
+          "size": 10,
+          "divisions": 10,
+          "lineWidth": 1,
+          "color": "#9c9a9266",
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "order": 1
+        }
+      }
+    },
+    "Image!hive": { "imageMode": { "imageTopic": "/drone_01/front/color/image_raw/compressed" } }
+  },
+  "globalVariables": {},
+  "userNodes": {},
+  "playbackConfig": { "speed": 1 },
+  "layout": { "first": "3D!hive", "second": "Image!hive", "direction": "row", "splitPercentage": 70 }
+}

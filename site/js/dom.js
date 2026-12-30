@@ -1,4 +1,6 @@
 // Small helpers to build the page. Text always goes in as text, never as HTML.
+import { address, pieces } from './data.js'
+
 const SVG = 'http://www.w3.org/2000/svg'
 
 function fill(node, props, children) {
@@ -14,18 +16,15 @@ function fill(node, props, children) {
 export const h = (tag, props, ...children) => fill(document.createElement(tag), props, children)
 export const s = (tag, props, ...children) => fill(document.createElementNS(SVG, tag), props, children)
 
-/** Text with `code` in backticks. */
-export const rich = (text) => String(text ?? '').split('`').map((part, i) => (i % 2 ? h('code', null, part) : part))
+let repository = ''
+export const setRepository = (url) => { repository = url }
+export const repositoryUrl = () => repository
 
-/** A link that opens another site. */
-export const out = (url, ...children) => h('a', { href: url, rel: 'noopener', target: '_blank' }, ...children)
+/** A link to a page of this site ("#drone"), to another site or to a file in the repository. Only pages of this site open in the same tab. */
+export const link = (to, ...children) => h('a', { href: address(to, repository), ...(!to.startsWith('#') && { rel: 'noopener', target: '_blank' }) }, ...children)
 
-/** Text that somebody typed on GitHub: its web addresses become links, everything else stays plain text. */
-export const linked = (text) => text.split(/(\[[^\]]+\]\(https?:\/\/[^\s)]+\)|https?:\/\/[^\s<>]*[^\s<>.,;:!?)])/).map((part) => {
-  const link = /^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/.exec(part)
-  if (link) return out(link[2], link[1])
-  return /^https?:\/\//.test(part) ? out(part, part.replace(/^https?:\/\/(www\.)?/, '')) : rich(part)
-})
+/** Text with `code` and [links](#drone). */
+export const rich = (text) => pieces(text).map((p) => (p.code ? h('code', null, p.code) : p.to ? link(p.to, p.name) : p))
 
 export const WORDS = { done: 'Done', assigned: 'Assigned', left: 'Left' }
 
@@ -48,8 +47,11 @@ export const legend = (counts) => h('ul', { class: 'legend' }, Object.keys(WORDS
 
 export const day = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { day: 'numeric', month: 'long' })
 
-/** What is left to do, as short points. */
-export const bullets = (rows, show = rich) => h('ul', { class: 'bullets' }, rows.map((r) => h('li', null, show(r))))
+/** Short points. */
+export const bullets = (rows) => h('ul', { class: 'bullets' }, rows.map((r) => h('li', null, rich(r))))
+
+/** Short facts: [what, text]. */
+export const facts = (rows) => h('dl', { class: 'facts' }, rows.map(([what, text]) => [h('dt', null, what), h('dd', null, rich(text))]))
 
 /** A list with its title. Without rows there is no title either. */
 export const listed = (title, rows) => (rows?.length ? [h('h3', null, title), bullets(rows)] : null)
@@ -61,6 +63,7 @@ export const doubt = (state) => DOUBT[state] && h('span', { class: 'doubt' }, DO
 /** The main sizes: [what, value, state]. */
 export const sizes = (rows, head) => h('table', { class: 'sizes' }, head && h('caption', null, head),
   h('tbody', null, rows.map(([what, value, state]) => h('tr', null, h('th', { scope: 'row' }, what), h('td', null, rich(value), value !== 'measure it' && doubt(state))))))
+
 
 /** A sheet over the page. It closes with its button, with Escape and with a click beside it. */
 export function sheet(title, ...children) {

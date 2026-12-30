@@ -82,7 +82,7 @@
   "hover_left_s": {
    "type": "number",
    "minimum": 0,
-   "description": "For a waiting drone: time until it lands at its hover limit. It says nothing about the battery.",
+   "description": "For a waiting drone: time until it lands at its hover limit.",
    "x-label": "decided",
    "x-src": "07-executive/lead-answers.md:175"
   },

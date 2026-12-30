@@ -2,20 +2,23 @@
 
 ## Start
 
+1. Install ROS 2, Gazebo and PX4 v1.18.0 as the [setup guide](https://bhavya007-17.github.io/project-hive/#setup/ros) says, and also `ros-jazzy-laser-filters`, `ros-jazzy-pcl-ros`, `ros-jazzy-depth-image-proc` and, for the tests, `liburdfdom-tools`. `tools/setup-ros.sh` does not install these four yet.
+2. Set `PX4_DIR` to the folder of the built PX4. Without it the programs look in `~/PX4-Autopilot`. When PX4 is missing or has another version, the start says so and starts nothing.
+3. Build, then start the room, the mule, the rover with MoveIt and its grip helper, and the drone with PX4, with a window:
+
 ```
+tools/test-ros.sh hive_sim_bringup
+source ~/.cache/hive-build/install/setup.bash
 ros2 launch hive_sim_bringup everything.launch.py
 ```
 
-One command for the room, the mule, the rover with MoveIt for its arm and with its grip helper, and the drone with PX4, with a window.
-
-PX4 is not part of this repository. Build v1.18.0 once ([part 7 of the setup guide](../../docs/setup.md)) and set `PX4_DIR` to its folder. Without `PX4_DIR` the launch file looks in `~/PX4-Autopilot`. When PX4 is missing or has another version, the command says so and starts nothing.
-
-In WSL run these two lines first in the same terminal, otherwise the robots appear and never move ([setup guide](../../docs/setup.md)):
+In WSL run this line in every terminal first, otherwise the robots appear and never move:
 
 ```
-export ROS_AUTOMATIC_DISCOVERY_RANGE=SYSTEM_DEFAULT
-export FASTDDS_BUILTIN_TRANSPORTS=SHM
+export ROS_AUTOMATIC_DISCOVERY_RANGE=SYSTEM_DEFAULT FASTDDS_BUILTIN_TRANSPORTS=SHM
 ```
+
+After a start in WSL some programs never hear the others, for example the wheels of the mule never get ready? Look at Ubuntu's clock: `journalctl -b -u systemd-resolved | grep -c "Clock change"`. On the laptop this was built on, the clock was set forward by 2.9 s about every 35 s, and Fast DDS then throws away the shared memory through which the programs find each other. When that happened 1.4 to 1.7 s after the start, the robots were cut off from each other in 3 of 4 tries; from 1.8 s on it did no harm, in 4 of 4. Stop everything and start again.
 
 | Argument | Meaning | Default |
 |---|---|---|
