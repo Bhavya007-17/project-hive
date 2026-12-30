@@ -38,7 +38,17 @@ ros2 run hive_sim_bringup scripted_run
 
 The whole demo without an agent, in a second terminal while `everything.launch.py` runs. The drone's flight needs the MAVSDK environment from [`sim/drone`](../drone/) in that terminal. It starts one program after the other, each in the ROS domain of its robot: `search_flight` (drone), `fetch_box` (rover), `mule_to_rover` (mule), `load_box` (rover), `mule_home` (mule). After the flight and at the end the scorer looks at the true places. `fetch_box` gets the rough place of the red box from the written room, so give `--seed` the same number as `everything.launch.py`. The drone's flight finds nothing here, finding the box is the part of world memory. The first program that fails ends the run. Exit code 0 means that the drone landed on its pad and the red box is in the home square, on the mule.
 
-Run once without a window, room 1: `DELIVERED` after 230 s, at a real-time factor of 0.91. The grip helper holds the box and tells the rover where box and deck are, so this proves nothing about seeing or gripping. Run once with the window, filmed, at a real-time factor of 0.75: it failed. `load_box` said `no mule in sight` although the mule stood 50 mm beside the rover. The reason is not known yet. Not run: other rooms.
+Run on one laptop, once per line. Each run ended with `DELIVERED: the red box is in the home square, on the mule`:
+
+| Room | Window | Real time | Real-time factor |
+|---|---|---|---|
+| 11 | no | 263 s | 0.83 |
+| 1 | yes, while the screen was recorded | 305 s | 0.68 |
+| 1, with an earlier version of the programs | no | 230 s | 0.91 |
+
+The robots move one after the other, and the rover gets the rough place of the red box from the written room, not from the flight. The grip helper holds the box and tells the rover where box and deck are. So these runs prove nothing about finding, seeing or gripping the box. Not run: the other rooms as they are now.
+
+An earlier run with the window failed: `load_box` said `no mule in sight` although the mule stood 50 mm beside the rover. The likely cause, not proven for that run: while the program waited for MoveIt, its clock stood still, and then it jumped over the whole look. The programs now hear the clock while they wait.
 
 ## Scorer
 
