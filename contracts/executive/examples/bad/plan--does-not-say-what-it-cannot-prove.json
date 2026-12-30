@@ -151,7 +151,7 @@
     {
      "pred": "arena_ok",
      "args": [
-      "arena-rules@2"
+      "arena-rules@3"
      ],
      "fresh": {
       "after": "goal_sent",
@@ -483,12 +483,12 @@
   "margins_version": "margins@4",
   "checks_version": "checks@1",
   "zones_hash": "sha256:7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c",
-  "arena_rules": "arena-rules@2",
+  "arena_rules": "arena-rules@3",
   "envelope_rules": "envelope@1",
   "planner": "example-model, prompt@1",
   "agent_models": [
    "rover-01 decide example-model"
   ]
  },
- "digest": "ab5684fc32a1cf284051ce6c84295937217a32a1a37492949835a22394c293c9"
+ "digest": "80b9625607bf95e60b08f1a5f2aebfca88f7e2285fd4bfb129d033e31c13babb"
 }

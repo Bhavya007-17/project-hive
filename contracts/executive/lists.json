@@ -1760,26 +1760,6 @@
     "start": 4
    },
    {
-    "value": "M-grid",
-    "means": "Three boxes count as a line when the middle one lies within this distance of the line through the other two.",
-    "label": "draft",
-    "src": "07-executive/tracks/X4-predicates-goal-contract.md:317",
-    "unit": "m",
-    "start": 0.1,
-    "start_label": "guessed",
-    "start_src": "07-executive/tracks/X4-predicates-goal-contract.md:317"
-   },
-   {
-    "value": "M-grid-gap",
-    "means": "A line of three boxes counts as a grid when its two gaps are equal within this distance.",
-    "label": "proposed",
-    "why": "The no-grid rule has two numbers, and one id holds one number.",
-    "unit": "m",
-    "start": 0.1,
-    "start_label": "guessed",
-    "start_src": "07-executive/tracks/X4-predicates-goal-contract.md:317"
-   },
-   {
     "value": "M-outline",
     "means": "Least difference between the outlines of rover and mule.",
     "label": "draft",
@@ -1819,13 +1799,6 @@
     "label": "decided",
     "src": "07-executive/report.md:828",
     "margin": "M-walls"
-   },
-   {
-    "value": "no_grid",
-    "means": "The boxes do not stand in even rows.",
-    "label": "decided",
-    "src": "07-executive/report.md:828",
-    "margin": "M-grid"
    },
    {
     "value": "outlines_differ",
