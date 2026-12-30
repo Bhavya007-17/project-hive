@@ -1,6 +1,6 @@
 # The demo room
 
-The room of the demo in Gazebo Harmonic: floor, four walls, the home square (2.0 m), the blue landing pad (1.0 m), one red box and five gray boxes.
+The room of the demo in Gazebo Harmonic: floor, four walls, the taped home square (2.0 m), the taped spot where the drone starts and lands (1.0 m), one red box and five gray boxes.
 
 ```
 ros2 run hive_sim_arena make_room --seed 7 --out <folder>
@@ -22,7 +22,7 @@ With its window (`gui:=true`) it has been run only as a part of `everything.laun
 
 ## Rules for the boxes
 
-- Centers are at least 0.65 m apart, and a box is at least 0.5 m from the walls, the home square, the pad, and the rover at its parking spot and at the handoff place.
+- Centers are at least 0.65 m apart, and a box is at least 0.5 m from the walls, the home square, the drone's spot, and the rover at its parking spot and at the handoff place.
 - No three boxes stand in one line within 0.10 m with gaps that are equal within 0.10 m.
 - The drone sees all boxes and the parking spot in one picture from (1.0, 0, 2.25), and each box is at least 12 pixels wide.
 - The straight way from the rover's parking spot to the red box is free, with 0.16 m on each side of the rover. Its obstacle stop reaches 0.05 m beyond its side and 0.006 m more when the rover is turned a little, and 0.10 m is for driving beside its lane. The simulated rover drove at most 0.076 m beside it (measured in 8 drives in 6 rooms). Worked out for 200 rooms, not measured, it is at most 0.094 m.

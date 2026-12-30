@@ -14,7 +14,7 @@ from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from rosidl_runtime_py.utilities import get_message
 from tf2_msgs.msg import TFMessage
 
-RATE_TOLERANCE = 0.1  # share of the rate in the list. Guess from docs/notes/software/onboard.md
+RATE_TOLERANCE = 0.1  # share of the rate in the list. Guess from site/notes/software/onboard.md
 SILENCE_S = 0.5  # guess: so much longer than one message apart a topic may be silent at the start and the end
 LOOKING_S = 20  # guess: so long it waits for names that are not there yet
 DESKTOP_BUS = "42"

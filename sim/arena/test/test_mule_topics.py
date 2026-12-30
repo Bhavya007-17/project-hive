@@ -18,7 +18,6 @@ BOARD_ROWS = {
     "hardware/e_stop_trigger",
     "hardware/e_stop_reset",
     "base/state",
-    "battery/battery_status",
 }
 SILENT = {"collision_monitor_state"}  # speaks only when the obstacle stop acts, and the mule stands on a free floor
 FRAMES = [f"{NAME}/{part}" for part in ("base_link", "fl_wheel", "fr_wheel", "rl_wheel", "rr_wheel")]
@@ -36,7 +35,7 @@ def test_topics_of_the_standing_mule(tmp_path):
             assert time.monotonic() < end_s, simulation.logs()
             time.sleep(0.5)
         rows = {row["name"].removeprefix(f"/{NAME}/") for row in rows_of(TOPICS, NAME)}
-        skip = dict.fromkeys(BOARD_ROWS & rows, NO_BOARD)  # the battery row goes away with the next list
+        skip = dict.fromkeys(BOARD_ROWS, NO_BOARD)
         names = {"diagnostics": "/diagnostics"}
         results = check_topics(TOPICS, NAME, MULE_DOMAIN, FRAMES, skip=skip, renamed=names)
         states = {name.removeprefix(f"/{NAME}/"): state for name, state, _ in results}

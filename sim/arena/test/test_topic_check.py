@@ -273,7 +273,7 @@ def test_no_clock_is_an_error(quick_file):
 
 
 def test_a_rate_may_be_a_tenth_off():
-    # docs/notes/software/onboard.md: "Stream rate may differ from its card by 10 %"
+    # site/notes/software/onboard.md: "Stream rate may differ from its card by 10 %"
     assert [rate_is_right(measured, 50) for measured in (44.9, 45.1, 50, 54.9, 55.1)] == [
         False,
         True,

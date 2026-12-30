@@ -90,7 +90,7 @@ def test_box_centers_are_at_least_650_mm_apart(rooms):
 def test_boxes_keep_500_mm_to_walls_and_other_things(rooms):
     things = {
         "home square": corners(0, 0, 0, 2, 2),
-        "landing pad": corners(0, 2.75, 0, 1, 1),
+        "taped spot of the drone": corners(0, 2.75, 0, 1, 1),
         "parked rover": corners(2.8, 0, 0, ROVER_LENGTH, ROVER_WIDTH),
         "rover at the handoff": corners(2.2, -0.5, math.pi / 2, ROVER_LENGTH, ROVER_WIDTH),
     }
@@ -135,7 +135,16 @@ def test_the_rover_has_a_free_straight_way_to_the_red_box(rooms):
         assert free >= STOP_ZONE + TURNED + BESIDE_LANE, seed
 
 
-def test_the_pad_is_1500_mm_from_the_home_square_and_walls_are_near(rooms):
+def test_the_drones_spot_is_only_tape_like_the_home_square(rooms):
+    def looks(model):
+        return {(part.findtext("material/diffuse"), part.find("geometry/box") is not None) for part in model.iter("visual")}
+
+    tape = {model.get("name"): model for model in rooms[1][2] if model.get("name") in ("home_square", "landing_pad")}
+    assert looks(tape["landing_pad"]) == looks(tape["home_square"]) and len(looks(tape["landing_pad"])) == 1
+    assert not list(tape["landing_pad"].iter("collision"))
+
+
+def test_the_drones_spot_is_1500_mm_from_the_home_square_and_walls_are_near(rooms):
     _, poses, _ = rooms[1]
     assert math.dist(poses["landing_pad"][:2], (0, 1.0)) >= 1.5
     assert poses["wall_front"][0] - 4.8 <= 4 and poses["wall_right"][1] + 1.9 >= -4 and poses["wall_left"][1] - 1.9 <= 4
