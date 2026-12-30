@@ -10,7 +10,7 @@ from typing import Any
 
 from hive_common import pages, plans
 
-from . import arena, cards, compile, flow, leases, poses, predicates, proof, resume, rules, shapes, suspend, worldq
+from . import arena, cards, compile, flow, leases, poses, predicates, proof, recovery, resume, rules, shapes, suspend, worldq
 from .ctx import Ctx
 from .errors import AgentUnreachable, MapLost
 from .ids import attempt_id as make_attempt_id
@@ -119,16 +119,21 @@ def _wait_name(task_id: str) -> str:
 
 
 async def _wait_or_fail(ctx: Ctx, task: dict) -> None:
-    """No place yet: wait. After PRE_WAIT_S the lead is asked, because the way stays blocked."""
+    """No place yet: wait. After PRE_WAIT_S the planner hears it, because another order may free the place. A landing that the
+    lead waits for changes no plan, so the lead is asked."""
+    from . import intake
+
     task_id, mono = task["task_id"], ctx.clock.mono()
     since = ctx.mem.waits.setdefault(_wait_name(task_id), mono)
-    if mono - since < rules.PRE_WAIT_S:
+    if mono - since < rules.PRE_WAIT_S or ctx.mem.planner_busy:
         flow.note_try(ctx.mem, flow.SendTask(task_id), mono)
         return
     del ctx.mem.waits[_wait_name(task_id)]
-    words = f"{task['robot_id']} found no free place for {task_id} in {rules.PRE_WAIT_S:.0f} s. Write a message, or press End."
-    ctx.write("recovery", words, reason="PATH_BLOCKED", decided_by="code", task_id=task_id, robot_id=task["robot_id"],
-              **{"class": _class_of("PATH_BLOCKED")})
+    if ctx.state.state == "executing":
+        await intake.no_place(ctx, task_id)
+        return
+    ctx.write("recovery", recovery.question(recovery.no_place(task)), reason="PATH_BLOCKED", decided_by="code", task_id=task_id,
+              robot_id=task["robot_id"], **{"class": _class_of("PATH_BLOCKED")})
 
 
 def _class_of(reason: str) -> str:

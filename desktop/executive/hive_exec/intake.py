@@ -473,6 +473,18 @@ async def recover(ctx: Ctx, task_id: str) -> None:
             _ask_lead(ctx, outcome.reason, _what_failed(state, rec)[2], rec=rec)
 
 
+async def no_place(ctx: Ctx, task_id: str) -> None:
+    """A robot found nowhere to stand for a task that has not begun. The planner hears it: another order may free the place."""
+    rec = replace(ctx.state.tasks[task_id], reason="PATH_BLOCKED")
+    outcome, about = _outcome(ctx, rec), _about(ctx.state, rec)
+    if outcome.action == "ask":
+        _recovery(ctx, outcome, "code", about)
+        return
+    await ask_planner(ctx, _failure(ctx.state, rec))
+    ctx.mem.planning_for = task_id
+    _recovery(ctx, outcome, "model", about)
+
+
 async def next_stage(ctx: Ctx) -> None:
     """The lead wants to say yes to every stage: the open tasks become the next version of the plan, without a model."""
     await known_now(ctx)  # the frame of the new plan names the zones as they are now
@@ -524,16 +536,21 @@ def _outcome(ctx: Ctx, rec: TaskRec) -> Outcome:
 
 
 def _reason(rec: TaskRec, attempt: AttemptRec | None) -> str:
-    """A task that still waits is planned again for one reason only: its robot lost the skill (track.py)."""
+    """A task that still waits is planned again because its robot found no place for it, or lost the skill (track.py)."""
     if rec.state == "waiting":
-        return "SKILL_PAUSED"
+        return rec.reason or "SKILL_PAUSED"
     return rec.reason or (attempt.reason if attempt else None) or "PROOF_FAILED"
 
 
+def _no_place(rec: TaskRec) -> bool:
+    return rec.state == "waiting" and rec.reason == "PATH_BLOCKED"
+
+
 def _failed(state: MissionView) -> TaskRec | None:
-    """The newest failure that the approved plan has not repaired yet."""
+    """The newest failure that the approved plan has not repaired yet. A task that could not even begin counts too."""
     mine = {task["task_id"] for task in (state.plan or {"tasks": []})["tasks"]}
-    return next((rec for task_id, rec in reversed(state.tasks.items()) if rec.state == "failed" and task_id in mine), None)
+    return next((rec for task_id, rec in reversed(state.tasks.items()) if task_id in mine
+                 and (rec.state == "failed" or rec.state == "waiting" and rec.reason)), None)
 
 
 def _what_failed(state: MissionView, rec: TaskRec) -> tuple[str, str, str]:
@@ -541,7 +558,7 @@ def _what_failed(state: MissionView, rec: TaskRec) -> tuple[str, str, str]:
     attempt = state.attempts.get(rec.attempt_id or "")
     reason = _reason(rec, attempt)
     entry = recovery.classify(reason)
-    said = attempt.hand_up["words"] if attempt and attempt.hand_up else entry["means"]
+    said = attempt.hand_up["words"] if attempt and attempt.hand_up else recovery.no_place(rec.task) if _no_place(rec) else entry["means"]
     return entry["class"], reason, f"{rec.task['task_id']} {'cannot start' if rec.state == 'waiting' else 'failed'}. {said}"
 
 
@@ -552,6 +569,8 @@ def _failure(state: MissionView, rec: TaskRec) -> tuple[str, str, str]:
     task, attempt = rec.task, state.attempts.get(rec.attempt_id or "")
     said = [f"{task['task_id']} of {task.get('robot_id', 'a person')} {'cannot start' if rec.state == 'waiting' else 'failed'}: {task['words']}"]
     proof = rec.proof if rec.proof and rec.proof["attempt_id"] == rec.attempt_id else {"checks": []}
+    if _no_place(rec):
+        said.append(recovery.no_place(task))
     unmet = [entry["words"] for entry in proof["checks"] if entry["verdict"] != "proved"]
     said += [f"The check says: {words}" for words in dict.fromkeys(unmet)]
     asked = attempt.hand_up if attempt else None

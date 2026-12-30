@@ -2,6 +2,7 @@
 
 from hive_common import pages
 
+from .rules import PRE_WAIT_S
 from .shapes import shape_of
 from .types import AttemptRec, MissionView, Outcome, TaskRec
 
@@ -83,8 +84,11 @@ def decide(state: MissionView, task: TaskRec, attempt: AttemptRec | None, other_
             return out("look", f"{seen.format(thing=thing_of(state))} The drone takes one more look.", envelope_class)
         known = _UNCLEAR.get(kind, "{means}").format(thing=thing_of(state), box=state.target or "the box", means=entry["means"])
         return ask(known, _SPENT[klass]) if kind in _LOOKS_AGAIN else ask(known)
+    nowhere = no_place(task.task) if reason == "PATH_BLOCKED" and attempt is None else None
     if not left:
-        return ask(f"{robot} could not {_DOES[kind]}. {entry['means']}", _SPENT[klass])
+        return ask(nowhere or f"{robot} could not {_DOES[kind]}. {entry['means']}", _SPENT[klass])
+    if nowhere:
+        return out("replan", f"{nowhere} The rest of the mission is planned again.", envelope_class)
     return out(*_repeat(kind, reason, robot), envelope_class)
 
 
@@ -130,6 +134,11 @@ def thing_of(state: MissionView) -> str:
     checks = state.goal_pins or (state.plan or {}).get("goal_checks", [])
     said = {check["pred"]: check["args"][1] for check in checks if check["pred"] in ("color", "class") and not check.get("negate")}
     return f"{said.get('color', '')} {said.get('class', 'box')}".strip().replace("_", " ")
+
+
+def no_place(task: dict) -> str:
+    """The fact about a task that could not begin, because shared perception offered nowhere to stand for it."""
+    return f"{task['robot_id']} found no free place for {task['task_id']} in {PRE_WAIT_S:.0f} s."
 
 
 def robot_words(task: dict) -> str:

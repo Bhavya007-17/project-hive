@@ -525,6 +525,12 @@ def test_rule_s_one_goal_at_a_time():
     assert step(state) == flow.SendTask("t12")
 
 
+def test_rule_s_no_goal_for_the_task_that_the_planner_replaces():
+    state = done_up_to("t12")
+    assert step(state, mem=Memory(planner_busy=True, planning_for="t12")) is None
+    assert step(state) == flow.SendTask("t12")
+
+
 def test_rule_s_no_goal_while_a_right_to_move_is_open():
     state = done_up_to("t12")
     before = attempt(state, "t11", "completed", pre="proved")

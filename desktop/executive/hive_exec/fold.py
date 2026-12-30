@@ -329,6 +329,8 @@ def _recovery(state: MissionView, row: dict) -> None:
     if row.get("decided_by") == "envelope" and row.get("class") == "busy" and "task_id" not in row:
         budget = BUDGET_OF["reorder"]  # a robot stepped aside, which needs no new plan; other changes count at "plan_approved"
         state.budgets[budget] = max(0, state.budgets.get(budget, 0) - 1)
+    if rec and rec.state == "waiting":
+        rec.reason = row.get("reason")
     if row.get("decided_by") != "code":
         return
     if rec and row.get("reason") == "OBJECT_NOT_FOUND" and _proves(rec, "located"):
@@ -339,8 +341,6 @@ def _recovery(state: MissionView, row: dict) -> None:
             if other is not landing:
                 _skip(other)
         return
-    if rec and rec.state == "waiting":
-        rec.reason = row.get("reason")
     state.state = "recovering"
     state.ask = {k: row[k] for k in ("reason", "class", "words", "task_id", "robot_id", "observation_ids") if k in row}
     if rec and (looked_at := failed_task_of_look(state, rec)):

@@ -442,6 +442,8 @@ def _may_send(state: MissionView, fleet: Fleet, mem: Memory, margins: Margins, m
     robot_id = rec.task["robot_id"]
     if any(counts_live(fleet, mem, attempt) for attempt in state.attempts.values()) or motion_open(state):
         return False
+    if rec.task["task_id"] == mem.planning_for:  # the planner changes the plan because of this task
+        return False
     if any(grant.state == "revoking" for grant in state.grants.values()):  # the deck: the mule drives after the row "released"
         return False
     if _needs_arena(state, rec):  # the check of the floor may still wait for a fresh view

@@ -108,7 +108,6 @@ async def test_the_mule_can_come_to_the_place_in_front_of_the_rover_after_the_gr
     assert delivered(run)
 
 
-@fails_today("When a robot finds no free place the Executive asks the lead and not the planner, so nobody tries another order.")
 async def test_a_mule_without_a_free_place_brings_the_planner_another_order(mission):
     """The same world, and a plan that sends the mule while the box still lies where it has to stand."""
     run = mission(draft(*MULE_FIRST), draft("pick", "dock", "place", "carry", *HOME, first=31), side_reach=False)
@@ -118,7 +117,6 @@ async def test_a_mule_without_a_free_place_brings_the_planner_another_order(miss
     assert delivered(run)
 
 
-@fails_today("After a robot found no free place, the question to the planner says that nothing went wrong.")
 async def test_the_planner_hears_that_a_robot_found_no_free_place(mission):
     run = mission(draft(*MULE_FIRST), draft("pick", "dock", "place", "carry", *HOME, first=31), side_reach=False)
     run.world.sides = ("front",)
