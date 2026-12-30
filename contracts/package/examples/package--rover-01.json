@@ -4,7 +4,7 @@
  "body": "wheeled_base_with_arm",
  "version": 1,
  "created_at": 1798070400,
- "package_hash": "sha256:4c2e98f3c7134665bc70647600e0fd580904e859eaf1dabae8acb3a58807f32e",
+ "package_hash": "sha256:9eb9b792f46734717d55993158163566e93bcb94029b68b02fd345e6551920d9",
  "calibrated": false,
  "inputs": [],
  "software": [],
@@ -733,7 +733,7 @@
      },
      "yaw_rad": {
       "type": "number",
-      "description": "Turn of the jaws against the box face."
+      "description": "Turn of the jaws against the box face. 0 is square to the face. The turn of the box itself is already counted."
      }
     }
    },
