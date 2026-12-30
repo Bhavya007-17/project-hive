@@ -1,5 +1,6 @@
-"""What happens without Gazebo: a client that hears no clock ends with an error, the bench ends too, and a client on the
-real rover works without /clock and with a wall clock that is corrected. No simulator runs here."""
+"""What happens without Gazebo: a client that hears no clock ends with an error, the bench ends too, a client on the
+real rover works without /clock and with a wall clock that is corrected, and Ctrl+C ends a script without a second
+error. No simulator runs here."""
 
 import os
 import time
@@ -8,6 +9,7 @@ import pytest
 import rclpy
 from hive_sim_arena.simulation import Simulation
 from hive_sim_rover import rover as client
+from hive_sim_rover.picker import run
 from rclpy.clock import ClockType
 from rclpy.time import Time
 from rosgraph_msgs.msg import Clock
@@ -79,6 +81,17 @@ def test_a_corrected_wall_clock_does_not_change_how_long_the_real_rover_drives(n
     node.wait(lambda: False, 1.5) if what == "wait" else node.drive(0.1, 0, 1.5)
     assert 1.5 <= time.monotonic() - began_s < 2.0
     assert node.now_s() - 1000 > 1.5 + jump_s  # the clock did jump
+
+
+def test_ctrl_c_ends_a_script_without_a_second_error():
+    rclpy.init(domain_id=DOMAIN)
+
+    def stopped(_):
+        rclpy.shutdown()  # rclpy does this itself on Ctrl+C
+        raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        run(client.Rover("rover_test", sim=False), stopped)
 
 
 def test_the_bench_ends_with_gazebo(tmp_path):

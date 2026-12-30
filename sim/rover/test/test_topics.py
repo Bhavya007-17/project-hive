@@ -10,7 +10,7 @@ from hive_sim_arena.simulation import Simulation
 from hive_sim_arena.topic_check import check_topics, rows_of
 from hive_sim_rover.rover import NAME
 
-DOMAIN = 93
+DOMAIN = 77
 TOPICS = Path(__file__).resolve().parents[3] / "contracts" / "gateway" / "topics.json"
 NO_BOARD = "comes from the wheel board or the stop node, the simulation has none"
 BOARD_ROWS = {"hardware/e_stop", "hardware/e_stop_trigger", "hardware/e_stop_reset", "base/state", "battery/battery_status"}

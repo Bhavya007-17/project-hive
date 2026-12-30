@@ -12,7 +12,7 @@ from rclpy.time import Time
 from sensor_msgs.msg import Imu
 from tf2_msgs.msg import TFMessage
 
-DOMAIN = 92
+DOMAIN = 80
 START = (-3.0, -3.0)
 SIDE_M = 0.6
 FORWARD_MPS, TURN_RADPS = 0.3, 0.75
@@ -84,6 +84,11 @@ def test_square_gives_one_smooth_path(rover):
     assert len({stamp_s(f.header) for f in base}) == len(base), "two programs send this frame"
     _, wheel_x, wheel_y, _, wheel_speed = np.array([at for at in wheels if start_s <= at[0] <= end_s]).T
     by_wheels_m = np.hypot(np.diff(wheel_x), np.diff(wheel_y)).sum()
-    print(f"way: filter {steps.sum():.3f} m, wheels {by_wheels_m:.3f} m, their highest speed {wheel_speed.max():.3f} m/s")
+    print(f"way: filter {steps.sum():.3f} m, wheels {by_wheels_m:.3f} m, their highest speed {wheel_speed.max():.4f} m/s")
     assert steps.sum() == pytest.approx(by_wheels_m, rel=0.01)
-    assert wheel_speed.max() < 1.02 * FORWARD_MPS, "the wheels report more than the highest speed they are allowed"
+    # The controller reports the mean of its last 10 rounds of 10 ms. It takes the way of a round from one reading of the
+    # simulator's clock and the time from a second one (controller_manager 4.45.2, controller_manager.cpp:3369 and 3398).
+    # When a tick of 2 ms falls between them, one round counts as 8 ms, and one message says 0.3075 at a true 0.3 m/s.
+    one_short_round = (9 + 10 / 8) / 10
+    highest_mps = one_short_round * FORWARD_MPS + 1e-6
+    assert wheel_speed.max() <= highest_mps, "the wheels report more than the highest speed they are allowed"

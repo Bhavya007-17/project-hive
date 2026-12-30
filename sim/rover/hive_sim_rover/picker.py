@@ -210,5 +210,5 @@ def run(node, work):
         return 1
     finally:
         node.destroy_node()
-        rclpy.shutdown()
+        rclpy.try_shutdown()  # Ctrl+C has done it already
     return 0

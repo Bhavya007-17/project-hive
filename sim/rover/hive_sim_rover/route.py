@@ -1,4 +1,4 @@
-"""Drives the rover from its start to the red box and from there beside the mule.
+"""Drives the rover from its start to the red box and from there to the handoff place.
 
 The rough way goes by odometry/filtered alone. Its goals come from the written room and the agreed places in
 hive_sim_arena.rooms. The rover turns on the spot and drives straight lines. The odometry is off by 5 to 8 cm after the
@@ -28,6 +28,7 @@ NEAR_M, NEAR_RAD = 0.02, 0.02  # guess
 HELD_S = 3.0  # guess: so long without moving 0.01 m or 0.01 rad, and something holds the rover
 OLD_POSE_S = 0.5  # guess
 STOP_LIMIT_S = 2.0  # guess
+ODOMETRY_LIMIT_S = 10.0  # guess: so long the rover waits for its odometry before it begins
 STANDS_RADPS = 0.02  # 1 mm/s at the edge of a wheel
 
 
@@ -129,10 +130,14 @@ class Driver(Rover):
 
     def stands_at(self, place):
         """From now on odometry/filtered counts from this place, where the rover stands. While it stands, the drift of its
-        motion sensor turns odometry/filtered, by 0.01 to 0.03 rad in 90 s in the simulation. The wheels do not drift. When
-        they have turned since the rover's programs began, nobody knows whether it still stands there, so this raises."""
+        motion sensor turns odometry/filtered, by 0.01 to 0.03 rad in 90 s in the simulation. The wheels do not drift, so
+        this raises when they say that the rover is away from where its programs began. They cannot tell whether it has
+        driven and come back."""
         asked_s = self.now_s()
-        if not self.wait(lambda: self.pose and self.pose_at_s > asked_s and self.odom and stamp_s(self.odom) > asked_s, 10):
+        if not self.wait(
+            lambda: self.pose and self.pose_at_s > asked_s and self.odom and stamp_s(self.odom) > asked_s,
+            ODOMETRY_LIMIT_S,
+        ):
             raise RuntimeError("odometry/filtered or the wheel odometry is silent")
         x, y, turned = pose_of(self.odom)
         if math.hypot(x, y) > NEAR_M or abs(turned) > NEAR_RAD:
@@ -147,7 +152,7 @@ class Driver(Rover):
 
     def follow(self, way):
         """Drives all steps of a way. Raises when the rover is held or no longer knows its place."""
-        if not self.wait(lambda: self.pose, 10):
+        if not self.wait(lambda: self.pose, ODOMETRY_LIMIT_S):
             raise RuntimeError("odometry/filtered is silent")
         for step in way:
             moved, moved_at_s = self.pose, self.timer_s()

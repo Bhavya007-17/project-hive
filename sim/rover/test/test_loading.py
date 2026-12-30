@@ -13,7 +13,7 @@ from hive_sim_arena.rooms import BOX_SIZE_M, MULE_START, ROVER_HANDOFF, ROVER_ST
 from hive_sim_arena.true_places import TruePlaces
 from nav2_msgs.msg import CollisionMonitorState
 
-DOMAIN = 88
+DOMAIN = 79
 SEED = 3  # the red box stands turned by 0.5 rad to the arm, so its corner would touch the forearm
 X_M, Y_M, YAW_RAD = ROVER_START
 LAUNCH = [

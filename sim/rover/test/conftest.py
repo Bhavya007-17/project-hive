@@ -1,4 +1,4 @@
-"""One rover on its bench for all tests of a file. ROS domains of these tests: 88 to 94.
+"""One rover on its bench for all tests of a file. Every file has a ROS domain of its own, 76 to 80 and 88 to 93.
 A test file names its DOMAIN, the class of its rover in NODE when Rover is not enough, its START when it drives, and its
 LAUNCH files with their arguments when it does not use the bench, and what else to RUN."""
 
