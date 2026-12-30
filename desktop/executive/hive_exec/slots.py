@@ -33,9 +33,10 @@ class SlotStore:
         self._clock = clock
         self._on_checked = on_checked
         self._reader = SlotReader(path)
-        self._checks: dict[tuple, dict] = {}  # in memory only: a restart tests again
+        self._checks_path = path.with_name(f"{path.stem}-checks.json")
+        self._tested = self._read_tested()  # the newest test of each choice, also on disk
+        self._checks = {choice: row["check"] for choice, row in self._tested.items()}  # and what the free key checks found
         self._planner_runs: dict[tuple, asyncio.Task] = {}  # the test of the planner that is running now
-        self._versions: dict[tuple, str] = {}  # what the service ran at the last passed check of a choice
 
     def answers(self) -> list[dict]:
         """hive.model_slot/v1 of every filled job, with the newest check and whether its key is here."""
@@ -86,7 +87,8 @@ class SlotStore:
     async def check_keys(self, http: httpx.AsyncClient | None = None) -> None:
         """The free check of each key at the start. A refused key fails every job of its address, without a model call.
 
-        Each answer counts as soon as it is there, and never over a check that was made while the service was asked.
+        Each answer counts as soon as it is there, and never over a check that was made while the service was asked. It
+        is not kept on disk, because every start asks again.
         """
         async with http or httpx.AsyncClient(trust_env=False) as client:
             for address in self._keys.addresses():
@@ -98,7 +100,7 @@ class SlotStore:
                 for slot in self._reader.all():
                     choice = _choice(slot)
                     if slot["endpoint"].removesuffix("/") == address and self._checks.get(choice) is before.get(choice):
-                        self._checked(slot, failed_check(slot, self._clock.now(), words))
+                        self._show(slot, failed_check(slot, self._clock.now(), words))
 
     async def check_planner(self) -> str | None:
         """The 3 test steps of the planner's model, when a mission starts or goes on. None when it passed."""
@@ -136,30 +138,59 @@ class SlotStore:
         return slot | {"key_present": self._keys.has(slot["endpoint"])} | ({"last_check": check} if check else {})
 
     def _checked(self, slot: dict, check: dict) -> dict:
-        before = self._versions.get(_choice(slot))
-        ran = check.get("version_seen")
-        if check["passed"] and ran:
-            self._versions[_choice(slot)] = ran
-            if before and ran != before:
-                check = check | {"words": f"The service now runs {ran} under this name; before it was {before}."}
+        """Keeps the result of a test, on disk too, so that a failed model is still failed after a restart."""
+        choice = _choice(slot)
+        before = self._tested.get(choice, {}).get("version")
+        ran = check.get("version_seen") if check["passed"] else None
+        if before and ran and ran != before:
+            check = check | {"words": f"The service now runs {ran} under this name; before it was {before}."}
+        self._tested[choice] = {"choice": list(choice), "check": check, "version": ran or before}
+        try:
+            _write(self._checks_path, list(self._tested.values()))
+        except OSError as error:
+            log.error("The result of this test is lost at a restart, because %s cannot be written: %s", self._checks_path.name,
+                      error.strerror or error)
+        return self._show(slot, check)
+
+    def _show(self, slot: dict, check: dict) -> dict:
         self._checks[_choice(slot)] = check
         answer = self._answer(slot)
         self._on_checked(answer)
         return answer
 
-    def _save(self, slots: list[dict]) -> None:
-        """Written beside the file and renamed, so that no reader ever sees half a file."""
-        beside = self._path.with_name(self._path.name + ".new")
+    def _read_tested(self) -> dict[tuple, dict]:
+        """Choice to {"choice", "check": its newest test, "version": what the service ran at its last passed test}."""
+        if not self._checks_path.exists():
+            return {}
         try:
-            with beside.open("w", encoding="utf-8", newline="\n") as file:
-                json.dump(slots, file, ensure_ascii=False, indent=1)
-                file.flush()
-                os.fsync(file.fileno())
-            beside.replace(self._path)
+            rows = pages.read(self._checks_path.read_text("utf-8"))
+            for row in rows:
+                pages.check(row["check"], "hive.model_check/v1")
+            return {tuple(row["choice"]): {name: row[name] for name in ("choice", "check", "version")} for row in rows}
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            log.error("%s cannot be used, so every model counts as never tested: %s", self._checks_path.name, error)
+            return {}
+
+    def _save(self, slots: list[dict]) -> None:
+        try:
+            _write(self._path, slots)
         except OSError as error:
-            with contextlib.suppress(OSError):
-                beside.unlink()
             raise Refused("check_failed", f"The slots file cannot be written: {error.strerror or error}. Nothing was changed.") from error
+
+
+def _write(path: Path, rows: list[dict]) -> None:
+    """Written beside the file and renamed, so that no reader ever sees half a file."""
+    beside = path.with_name(path.name + ".new")
+    try:
+        with beside.open("w", encoding="utf-8", newline="\n") as file:
+            json.dump(rows, file, ensure_ascii=False, indent=1)
+            file.flush()
+            os.fsync(file.fileno())
+        beside.replace(path)
+    except OSError:
+        with contextlib.suppress(OSError):
+            beside.unlink()
+        raise
 
 
 def _owner(slot: dict) -> tuple[str, str | None]:

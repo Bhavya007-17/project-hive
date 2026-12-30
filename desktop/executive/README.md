@@ -44,7 +44,7 @@ All in `hive_exec/`.
 |---|---|---|
 | `HIVE_MISSIONS` | Folder with one folder for each mission | `/var/hive/missions` |
 | `HIVE_MARGINS` | The signed margins file | `/var/hive/margins.json` |
-| `HIVE_SLOTS` | The file of model slots | `/var/hive/model-slots.json` |
+| `HIVE_SLOTS` | The file of model slots. The newest test of each model is kept beside it, in `model-slots-checks.json` | `/var/hive/model-slots.json` |
 | `HIVE_EXEC_PORT` | Port on 127.0.0.1 | `8788` |
 | `HIVE_CONTRACTS` | The contracts folder | `contracts/` of the repository |
 | `CREDENTIALS_DIRECTORY` | Set by systemd; holds the key files | none |

@@ -75,12 +75,21 @@ def told():
 
 
 @pytest.fixture
-def store(tmp_path, service, told):
-    path = tmp_path / "model-slots.json"
-    keys = Keys({ARC: SECRET})
-    client = ModelClient("executive", SlotReader(path), keys,
-                         http=httpx.AsyncClient(transport=httpx.MockTransport(service)))
-    return SlotStore(path, keys, client.with_slots, FakeClock(), told.append)
+def start(tmp_path, service, told):
+    """Starts a program with the slots file of this test. A second call is the same program after a restart."""
+    def started():
+        path = tmp_path / "model-slots.json"
+        keys = Keys({ARC: SECRET})
+        client = ModelClient("executive", SlotReader(path), keys,
+                             http=httpx.AsyncClient(transport=httpx.MockTransport(service)))
+        return SlotStore(path, keys, client.with_slots, FakeClock(), told.append)
+
+    return started
+
+
+@pytest.fixture
+def store(start):
+    return start()
 
 
 def saved(tmp_path):
@@ -223,7 +232,7 @@ async def test_a_disk_that_takes_no_file_is_a_refusal_and_keeps_the_choice(store
     with pytest.raises(Refused, match="No space left"):
         store.delete("planner", None, False)
     assert saved(tmp_path) == [slot()] and store.answers() == told
-    assert [file.name for file in tmp_path.iterdir()] == ["model-slots.json"]
+    assert sorted(file.name for file in tmp_path.iterdir()) == ["model-slots-checks.json", "model-slots.json"]
 
 
 async def test_a_robot_has_its_own_slot(store, tmp_path):
@@ -402,3 +411,54 @@ async def test_a_dropped_question_joins_the_test_that_is_running(store, monkeypa
     assert await asyncio.wait_for(second, 5) is None
     assert len(runs) == 1
     assert await store.check_planner() is None and len(runs) == 2  # a later start or resume tests again
+
+
+# After a restart
+
+
+async def test_a_failed_model_is_still_failed_after_a_restart(store, start, service, tmp_path):
+    await store.put(slot(), closed)
+    service.wrong.add("example-model")
+    why = await store.check_planner()
+    assert why and start().planner_ok() == why
+    assert start().answers() == store.answers() and saved(tmp_path) == [slot()]  # the slots file keeps its format
+
+
+async def test_a_new_version_is_told_across_a_restart(store, start, service):
+    await store.put(slot(), closed)
+    service.down = True
+    await store.retest("planner", None)
+    service.down, service.version = False, "example-model-1214"
+    check = (await start().retest("planner", None))["last_check"]
+    assert "now runs example-model-1214" in check["words"] and "example-model-1017" in check["words"]
+
+
+async def test_a_refused_key_is_not_kept_because_each_start_checks_the_keys(store, start):
+    """Without this, one start with the VPN off would close every job until a person has tested each of them."""
+    before = await store.put(slot(), closed)
+    vpn_off = httpx.MockTransport(lambda request: httpx.Response(403, json={"detail": "restricted to the VT Campus VPN"}))
+    await store.check_keys(httpx.AsyncClient(transport=vpn_off))
+    await store.put(slot("decide"), closed)  # writes the file of the results again
+    assert store.planner_ok() is not None
+    assert start().planner_ok() is None and start().answers()[0] == before
+
+
+@pytest.mark.parametrize("text", ["{broken", "[1]", '[{"choice": ["planner"], "check": {"passed": true}, "version": null}]'])
+async def test_results_that_cannot_be_read_count_as_untested_and_are_said(store, start, tmp_path, caplog, text):
+    await store.put(slot(), closed)
+    (tmp_path / "model-slots-checks.json").write_text(text, "utf-8")
+    again = start()
+    assert "last_check" not in again.answers()[0] and again.planner_ok() is None
+    assert "model-slots-checks.json" in caplog.text
+
+
+async def test_a_result_that_cannot_be_kept_still_counts_and_is_said(store, monkeypatch, caplog, service):
+    await store.put(slot(), closed)
+    service.wrong.add("example-model")
+
+    def full(_file: int) -> None:
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(slots.os, "fsync", full)
+    assert await store.check_planner() == store.planner_ok() is not None
+    assert "No space left" in caplog.text
