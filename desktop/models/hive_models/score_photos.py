@@ -29,7 +29,7 @@ from .pretend_campus import VETO_MODEL
 from .slots import CALLER, CAMPUS, FixedSlots, slot
 
 COLUMNS = ["file", "check", "worked", "goal", "thing", "place"]
-ENOUGH = 50  # labeled photos per check before the cutoffs mean something, docs/notes/software/models.md
+ENOUGH = 50  # labeled photos per check before the cutoffs mean something, site/notes/software/models.md
 PHOTO_WORDS = "a photo of the robot after the step."
 
 
