@@ -18,6 +18,7 @@ DOMAIN = 90
 NODE = Loader
 ARM_AXIS_X_M = 0.131
 ASIDE_M = (0.0, 3.0, DECK_HEIGHT_M / 2)
+DECKS_LEFT_M = (0.0, 0.12, -0.12, 0.06, -0.06)  # so far beside the rover the deck may stand, one for each box
 
 
 def random_places(count, seed=1):
@@ -64,7 +65,9 @@ def pause(rover, time_s):
 
 @pytest.fixture(autouse=True)
 def empty_jaws_up(rover, truth):
-    """After a pick that failed the jaws may still hold the box, or stand where the next test puts it."""
+    """After a pick that failed the jaws may still hold the box, or stand where the next test puts it. The block goes back to
+    where the arm has room beside it."""
+    set_place("block", *BLOCK_START_M)
     rover.open_jaws()
     rover.show_box_in_jaws()  # MoveIt refuses to forget a box that it does not know
     rover.forget_box()
@@ -72,9 +75,10 @@ def empty_jaws_up(rover, truth):
     pause(rover, 0.5)
 
 
-@pytest.mark.parametrize("box", random_places(5), ids=lambda b: f"x{b.x_m:.3f}_y{b.y_m:.3f}_yaw{math.degrees(b.yaw_rad):.0f}")
-def test_box_ends_on_the_deck(rover, truth, box):
-    """The block comes after the pick, like the mule. Before that it would stand where some of the boxes are."""
+@pytest.mark.parametrize("box, left_m", zip(random_places(5), DECKS_LEFT_M))
+def test_box_ends_on_the_deck(rover, truth, box, left_m):
+    """The block comes after the pick, like the mule. Before that it would stand where some of the boxes are. Its middle is the
+    middle of the deck."""
     set_place("block", *ASIDE_M)
     set_box(box)
     pause(rover, 0.5)
@@ -84,16 +88,18 @@ def test_box_ends_on_the_deck(rover, truth, box):
     assert truth.of("red_box").z_m == pytest.approx(FREE_POSE_M[1], abs=0.01)
     with pytest.raises(RuntimeError, match="already hold a box"):
         rover.pick(box)
-    set_place("block", *BLOCK_START_M)
+    x_m, y_m, z_m, yaw_rad = DECK
+    deck = Deck(x_m, y_m + left_m, z_m, yaw_rad)
+    set_place("block", BLOCK_START_M[0], left_m, BLOCK_START_M[2])
     pause(rover, 0.5)
-    rover.place(Deck(*DECK))
+    rover.place(deck)
     took_s = rover.now_s() - began_s
     pause(rover, 1.0)
     on_deck, stands = truth.of("red_box"), truth.of("rover_01")
-    want_x, want_y = Deck(*DECK).box_place()
+    want_x, want_y = deck.box_place()
     off_x, off_y = on_deck.x_m - want_x, on_deck.y_m - want_y
     print(f"rover stands at {1000 * stands.x_m:+.1f} {1000 * stands.y_m:+.1f} mm, yaw {stands.yaw_rad:+.4f} rad")
-    print(f"box on the deck {1000 * off_x:+.1f} {1000 * off_y:+.1f} mm off, height {on_deck.z_m:.4f} m, tilt {on_deck.tilt_rad:.4f}, {took_s:.0f} s")
+    print(f"deck {1000 * left_m:+.0f} mm to the left, box {1000 * off_x:+.1f} {1000 * off_y:+.1f} mm off, height {on_deck.z_m:.4f} m, tilt {on_deck.tilt_rad:.4f}, {took_s:.0f} s")
     assert on_deck.z_m == pytest.approx(DECK_HEIGHT_M + BOX_M / 2, abs=0.002)
     assert on_deck.tilt_rad < 0.01
     assert math.hypot(off_x, off_y) < 0.010

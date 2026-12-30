@@ -24,7 +24,10 @@ LAUNCH = [
     ("hive_sim_arena", "room.launch.py", f"seed:={SEED}", "gui:=false"),
     ("rover_bringup", "rover.launch.py", "sim:=true", f"x:={X_M}", f"y:={Y_M}", f"yaw:={YAW_RAD}"),
 ]
-OFF_M, OFF_RAD = 0.10, 0.05  # guess: what the last part, with the places seen from the rover, has to make up for
+BOX_OFF_M = 0.08  # test_route.py tries the ways to the box with a place that is this much off
+# At the handoff place the mule measures the gap to the rover itself, and the arm sets the box down on a deck that stands this
+# much beside the rover's middle (test_picking.py).
+OFF_M, OFF_RAD = 0.12, 0.05  # the angle is a guess
 
 
 def looks(rover, frames, seconds=2.0):
@@ -51,8 +54,8 @@ def box_off_m(points, box):
 
 
 def walls_off(points, pose):
-    """How far beside its written place, and turned by how much, the LiDAR sees the walls. It leans forward, so it does not
-    see the ones behind the rover. At least one in each direction has to be there."""
+    """How far beside its written place the LiDAR sees the walls, along x and along y, and turned by how much. It leans
+    forward, so it does not see the ones behind the rover. At least one in each direction has to be there."""
     x, y, z = points.T
     high = (z > 0.2) & (z < 0.9)  # over the boxes
     off = {"x": [], "y": []}
@@ -69,7 +72,7 @@ def walls_off(points, pose):
                 turned.append(sign * math.atan(slope))
     print(f"walls: x {np.round(off['x'], 3)} m, y {np.round(off['y'], 3)} m, turned {np.round(turned, 4)} rad")
     assert off["x"] and off["y"], "the LiDAR sees no wall in one direction"
-    return math.hypot(np.mean(off["x"]), np.mean(off["y"])), abs(np.mean(turned))
+    return abs(np.mean(off["x"])), abs(np.mean(off["y"])), abs(np.mean(turned))
 
 
 def written(box, pose):
@@ -90,7 +93,7 @@ def test_drives_to_the_box_and_to_the_handoff_place(rover):
     print(f"room {SEED}: {rover.now_s() - began_s:.0f} s to the red box at {box}, believes to be at {np.round(rover.pose, 3)}")
     assert math.dist(rover.pose[:2], box) == pytest.approx(ROVER_LOOKS_FROM_M, abs=0.03)
     points = looks(rover, frames)
-    assert box_off_m(points, red) < OFF_M
+    assert box_off_m(points, red) < BOX_OFF_M
     walls_off(points, rover.pose)
 
     began_s = rover.now_s()
@@ -101,7 +104,7 @@ def test_drives_to_the_box_and_to_the_handoff_place(rover):
     print(f"{rover.now_s() - began_s:.0f} s up to the box and to the handoff place, believes to be at {np.round(rover.pose, 3)}")
     assert rover.pose[:2] == pytest.approx(ROVER_HANDOFF[:2], abs=0.03)
     assert difference(rover.pose[2], ROVER_HANDOFF[2]) == pytest.approx(0, abs=0.03)
-    off_m, off_rad = walls_off(looks(rover, frames), rover.pose)
-    assert off_m < OFF_M and off_rad < OFF_RAD
+    off_x_m, off_y_m, off_rad = walls_off(looks(rover, frames), rover.pose)
+    assert off_x_m < OFF_M and off_y_m < OFF_M and off_rad < OFF_RAD
     held = [state.polygon_name for state in states if state.action_type == CollisionMonitorState.STOP]
     assert not held, "the obstacle stop held the rover on a free way"

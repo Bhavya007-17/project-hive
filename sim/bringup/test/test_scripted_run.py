@@ -58,7 +58,7 @@ def test_one_program_after_the_other_in_its_robots_domain(stage, capfd):
     main()
     assert started.read_text().splitlines() == [
         "search_flight 13",
-        "fetch_box 11 --box 2.896 1.32",  # where the red box stood in Gazebo in room 1, the default of the launch file
+        "fetch_box 11 --box 4.034 1.097",  # where the red box stood in Gazebo in room 1, the default of the launch file
         "mule_to_rover 22",
         "load_box 11",
         "mule_home 22",
