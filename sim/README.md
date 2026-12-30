@@ -38,7 +38,7 @@ The first line builds the packages and tests them. With `gui:=false` the last on
 - The boxes never stand in a grid. Centers are at least 0.65 m apart and at least 0.5 m from walls.
 - A gray camera must not be able to tell the red box from a gray one. Red and gray have the same brightness.
 - The simulation and the real robots never run at the same time on the Hive desktop.
-- Only the grip helper and the scorer may read the true positions of the simulator. The one exception is the odometry plug-in of the drone, which stands in for its tracking camera.
+- Only the grip helper, the scorer and the tests may read the true positions of the simulator. The one exception is the odometry plug-in of the drone, which stands in for its tracking camera.
 
 ## Test
 
