@@ -111,7 +111,7 @@ class GripHelper(Node):
         self.joint_added = False
         self.held = False
         self.orders = {name: self.create_publisher(Empty, f"grip/{name}", 1) for name in ("attach", "detach")}
-        self.seen = {name: self.create_publisher(PoseStamped, f"seen/{name}", 1) for name in ("box", "deck")}
+        self.seen = {}  # the topics for the scripts, made when the rover's number is known
         self.create_subscription(String, "grip/state", self.on_state, 10)
         self.create_subscription(JointState, "joint_states", self.on_joints, 10)
         goals = "gripper_controller/gripper_cmd/_action/status"
@@ -144,6 +144,8 @@ class GripHelper(Node):
         rover, gripper, box, mule = (self.truth.of(name) for name in (NAME, "gripper_body", BOX, MULE))
         if rover and not self.number:
             self.number = rover_number()
+            # A script takes these topics for the sign that somebody sends, and the question above stops this program.
+            self.seen = {name: self.create_publisher(PoseStamped, f"seen/{name}", 1) for name in ("box", "deck")}
         if rover and box:
             self.show("box", sight(rover, box))
         if rover and mule:
