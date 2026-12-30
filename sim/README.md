@@ -23,6 +23,8 @@ The arena and the three robots in Gazebo Harmonic with ROS 2 Jazzy. The twin run
 export ROS_AUTOMATIC_DISCOVERY_RANGE=SYSTEM_DEFAULT FASTDDS_BUILTIN_TRANSPORTS=SHM
 ```
 
+After a start in WSL some programs never hear the others, for example the wheels of the mule never get ready? Look at Ubuntu's clock: `journalctl -b -u systemd-resolved | grep -c "Clock change"`. On the laptop this was built on, the clock was set forward by 2.9 s every 32 s. When that happened 1.4 or 1.5 s after the start, the robots were cut off from each other, in 2 of 2 tries; from 1.8 s on it did no harm, in 4 of 4. Stop everything and start again.
+
 ## Start
 
 ```
