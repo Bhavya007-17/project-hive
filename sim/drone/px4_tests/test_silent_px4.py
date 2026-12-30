@@ -11,6 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from hive_sim_drone import flight as flight_module
 from hive_sim_drone import hover_flight, px4
 from hive_sim_drone.flight import Flight, FlightError
 from hive_sim_drone.route import StartFrame
@@ -137,6 +138,27 @@ def test_no_start_without_a_heading(flight):
     flight.telemetry = SimpleNamespace(attitude_euler=lambda: asyncio.sleep(3600))
     with pytest.raises(FlightError, match="waited 60 s for PX4's position and heading"):
         fly(flight, asyncio.wait_for(flight.take_off(), 20))
+
+
+def test_a_start_without_px4_leaves_nothing_behind(monkeypatch):
+    class NobodyThere:
+        def __init__(self, _):
+            pass
+
+        async def add_any_connection(self, _):
+            pass
+
+        async def first_autopilot(self, timeout_s):
+            return None
+
+    async def start():
+        async with Flight():
+            pass
+
+    monkeypatch.setattr(flight_module, "Mavsdk", NobodyThere)
+    for _ in range(2):  # what the first start leaves behind breaks the second one
+        with pytest.raises(FlightError, match="no PX4 heard"):
+            asyncio.run(start())
 
 
 def ask_px4(program, *words):
