@@ -31,7 +31,7 @@ After a start in WSL some programs never hear the others, for example the wheels
 
 Run on one laptop with software rendering (`LIBGL_ALWAYS_SOFTWARE=1`): all three robots send their topics, stand at their start places and do not move, and each ROS domain has one clock. With a window it was last run on the older room with the drone's pad. Not run: with the graphics card.
 
-Mule and rover stand side by side in the home square, the mule at the right, and the drone on its taped spot. Nothing moves until a command comes. Each robot has its topics in its own domain, for example `ROS_DOMAIN_ID=12 ros2 topic list`. The rover's domain also shows the topics of the mule's controllers, because Gazebo runs the controllers of both robots in one program.
+Mule and rover stand side by side in the home square, the mule at the right, and the drone on its taped spot. Nothing moves until a command comes, and the wheels are locked until a person re-arms them, see [`sim`](../README.md#the-wheels-start-locked). Each robot has its topics in its own domain, for example `ROS_DOMAIN_ID=12 ros2 topic list`. The rover's domain also shows the topics of the mule's controllers, because Gazebo runs the controllers of both robots in one program.
 
 ## Scorer
 
@@ -74,7 +74,7 @@ It watches the true places for 1.2 s, prints four checks and the verdict, and en
 |---|---|---|
 | `test/test_scorer.py` | the rules of the scorer on made-up positions | run |
 | `test/test_score_command.py` | the command in a real simulation, in ROS domain 99: the test puts the red box on the standing mule, beside it on the floor, and a gray one in its place. No robot brings a box here | run |
-| `test/test_launch_everything.py` | one Gazebo server, one clock per ROS domain, every robot in its own domain and at its own start place, with and without a window, and a clear error when PX4 is missing. Starts no program | run |
+| `test/test_launch_everything.py` | one Gazebo server, one clock per ROS domain, one wheel board each for rover and mule, every robot in its own domain and at its own start place, with and without a window, and a clear error when PX4 is missing. Starts no program | run |
 | `test/test_everything.py` | starts it without a window, in the ROS domains 85 to 87: all three robots stand at their start places, one clock and only its own topics in every domain, the grip helper runs. Needs PX4: without `PX4_DIR` it is skipped and says so | run |
 
 `tools/test-ros.sh hive_sim_bringup` runs them, and also the tests of the packages it builds on. Many of those start Gazebo. Without `PX4_DIR` the test of the whole start is skipped. It must end with `0 errors, 0 failures`.

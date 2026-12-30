@@ -16,6 +16,7 @@ While the rover holds the box and drives, forward, backward or turning on the sp
 ## Programs
 
 - `hive_sim_rover/rover.py` drives the rover and moves arm and gripper over the same topics and actions as on the real robot. `Rover(sim=True)` counts time with the simulator's `/clock` and ends with an error when this clock stands still, `Rover(sim=False)` is for the real rover: it takes stamps from the wall clock and measures how long it drives and waits with a clock that never jumps. It has not run on the real rover yet.
+- The wheels start locked. `Rover.re_arm()` opens them as a person would, with speed zero and the service `hardware/e_stop_reset`. No program here calls it on its own: `drive` just does not move a locked rover, and `follow` ends with an error.
 - `hive_sim_rover/planned_arm.py` lets MoveIt plan each arm motion as a whole and then runs exactly this path, at a tenth of the speed that the arm's maker allows. The longest path takes about 9 s (worked out). `arm.path_time` in the contracts allows 0.5 s, so that silence stops the arm. These programs do not keep that: when one of them dies, the arm ends the path it is on.
 - `hive_sim_rover/picker.py` lifts a box off the floor and sets a held box on a deck. The jaws are level and point away from the arm. They come down around the box in small steps, because the arm cannot come level from behind: the rover's own body is in the way. It refuses a box when no side of it looks toward the arm within 0.035 rad: the jaws do not turn it square, and at 0.04 rad they stopped 128.1 mm apart (measured in the simulation), while 128 mm is the most that counts as held. It knows only the given places and what the jaws tell. A box counts as held when something stopped the closing jaws (the stall in the gripper's answer) and they stand as far apart as a box is wide, 124 to 128 mm. The force is not asked, because the maker's driver of the real gripper does not send it. When they close on nothing it ends with an error.
 - `ros2 run hive_sim_rover pick_box --box X_M Y_M YAW_RAD` lifts the box at this place, as seen from the rover, and holds it up. Without `--box` it takes the place of the box on the bench. It needs the bench, or `rover.launch.py`, `arm_planner.launch.py` and the grip helper, and is for the simulation only.
@@ -50,5 +51,6 @@ They start Gazebo without a window, one simulation at a time. The places come fr
 | 91 | planned arm |
 | 92 | obstacle stop |
 | 93 | what happens without Gazebo |
+| 101 | locked wheels: the rover does not drive, and the arm holds its box |
 
 The way of a command without Gazebo is tested in `robots/rover/rover_bringup/test/test_command_way.py`, domain 94.
