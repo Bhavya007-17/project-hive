@@ -8,6 +8,7 @@ import math
 
 from hive_sim_rover.rover import WHEELS, Rover
 from nav_msgs.msg import Odometry
+from rclpy.qos import qos_profile_sensor_data
 from rclpy.time import Time
 
 FORWARD_MPS, TURN_RADPS = 0.3, 0.75  # site/notes/rover.md and the limits of the wheel controller
@@ -113,7 +114,7 @@ class Driver(Rover):
     def __init__(self, node_name="driver", *, sim):
         super().__init__(node_name, sim=sim)
         self.pose, self.pose_at_s = None, None
-        self.create_subscription(Odometry, "odometry/filtered", self.on_pose, 10)
+        self.create_subscription(Odometry, "odometry/filtered", self.on_pose, qos_profile_sensor_data)
 
     def on_pose(self, message):
         self.pose = pose_of(message)

@@ -1,4 +1,4 @@
-"""Compares the running topics of one robot with contracts/gateway/topics.json: name, type and rate."""
+"""Compares the running topics of one robot with contracts/gateway/topics.json: name, type, delivery setting and rate."""
 
 import json
 import time
@@ -54,6 +54,24 @@ def is_kept(row):
     return "transient local" in row.get("qos", "")
 
 
+def delivery(reliability, durability):
+    """In the words of the list. How many messages a sender keeps for its listeners is not told over the network."""
+    return ("reliable" if reliability == ReliabilityPolicy.RELIABLE else "best effort") + (
+        ", transient local" if durability == DurabilityPolicy.TRANSIENT_LOCAL else ""
+    )
+
+
+def other_delivery(row, senders):
+    """What the senders set differently from the row, or None. With another setting a program that hears the simulated
+    robot may hear nothing from the real one."""
+    if "qos" not in row:
+        return None
+    listed = row["qos"].partition(", keep last")[0]
+    sent = {(sender.node_name, delivery(sender.qos_profile.reliability, sender.qos_profile.durability)) for sender in senders}
+    other = [f"{name} sends {how}" for name, how in sorted(sent) if how != listed]
+    return f"{', '.join(other)}, the list says {listed}" if other else None
+
+
 def seconds(stamp):
     return stamp.sec + stamp.nanosec * 1e-9
 
@@ -72,6 +90,7 @@ def check_topics(topics_file, robot, domain, frames, skip=None, renamed=None, me
 
     "ok"
     "wrong"
+    "delivery": not wrong, but a sender has another delivery setting than the row. Some programs cannot be set.
     "silent": a sender with the right type is there, but nothing came. Only for topics that speak on a change.
     "skipped"
 
@@ -108,7 +127,7 @@ def check_topics(topics_file, robot, domain, frames, skip=None, renamed=None, me
     finally:
         rclpy.shutdown(context=context)
     for name, state, text in results:
-        print(f"{state:8}{name}: {text}")
+        print(f"{state:9}{name}: {text}")
     return results
 
 
@@ -180,7 +199,14 @@ def _compare(node, executor, to_check, frames, measure_s, end):
     window = start, now()
     # A second sender may have shown up later than the first one.
     types = {name: sorted({*types[name], *_found(node, name, row)}) for name, row in to_check.items()}
-    return [(row["name"], *_judge(row, types[name], heard[name], frames, window)) for name, row in to_check.items()]
+    results = []
+    for name, row in to_check.items():
+        state, text = _judge(row, types[name], heard[name], frames, window)
+        other = other_delivery(row, node.get_publishers_info_by_topic(name)) if name in listening else None
+        if other and state != "wrong":
+            state, text = "delivery", f"{other}; {text}"
+        results.append((row["name"], state, text))
+    return results
 
 
 def _judge(row, types, heard, frames, window):

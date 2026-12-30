@@ -14,6 +14,11 @@ DOMAIN = 77
 TOPICS = Path(__file__).resolve().parents[3] / "contracts" / "gateway" / "topics.json"
 NO_BOARD = "comes from the wheel board or the stop node, the simulation has none"
 BOARD_ROWS = {"hardware/e_stop", "hardware/e_stop_trigger", "hardware/e_stop_reset", "base/state"}
+# The wheel controllers have no setting for it, on the real rover neither.
+OTHER_DELIVERY = {
+    "joint_states": "joint_state_broadcaster sends reliable, transient local, the list says best effort",
+    "diff_drive_controller/odom": "diff_drive_controller sends reliable, transient local, the list says best effort",
+}
 SILENT = {"collision_monitor_state"}  # speaks only when the obstacle stop acts, and the rover stands on a free floor
 
 
@@ -40,5 +45,7 @@ def test_topics_of_the_standing_rover(tmp_path):
         states = {name.removeprefix(f"/{NAME}/"): state for name, state, _ in results}
         assert "wrong" not in states.values(), simulation.logs()
         assert {name for name, state in states.items() if state == "silent"} == SILENT
+        others = {name: text.partition("; ")[0] for name, state, text in results if state == "delivery"}
+        assert others == {f"/{NAME}/{name}": how for name, how in OTHER_DELIVERY.items()}
         assert {name for name, state in states.items() if state == "skipped"} == {*skip, "<node>/get_parameters"}
         assert states.keys() == rows

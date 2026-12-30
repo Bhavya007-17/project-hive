@@ -9,15 +9,17 @@ import numpy as np
 import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
+from rclpy.qos import QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import CompressedImage, Image
 
 JPEG_QUALITY = 80
+NEWEST = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)  # contracts/gateway/topics.json
 
 
 class GrayPicture(Node):
     def __init__(self):
         super().__init__("gray_picture")
-        self.out = self.create_publisher(CompressedImage, "wrist/image_raw/compressed", 1)
+        self.out = self.create_publisher(CompressedImage, "wrist/image_raw/compressed", NEWEST)
         self.create_subscription(Image, "wrist/color", self.on_picture, 1)  # reliable: best effort loses most of these large pictures
 
     def on_picture(self, picture):

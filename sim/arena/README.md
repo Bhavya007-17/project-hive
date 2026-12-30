@@ -55,7 +55,7 @@ A box may lie on any of its six sides: its tilt counts from the nearest side, an
 
 ## Topic check
 
-`hive_sim_arena.topic_check` compares one running robot with `contracts/gateway/topics.json`: name, type and rate. The tests of all three robots use it:
+`hive_sim_arena.topic_check` compares one running robot with `contracts/gateway/topics.json`: name, type, delivery setting and rate. The tests of all three robots use it:
 
 ```python
 frames = ["mule_01/base_link", "mule_01/fl_wheel"]
@@ -64,6 +64,7 @@ assert not [row for row in results if row[1] == "wrong"]
 ```
 
 - It prints every row, the skipped ones with the reason. A name in `skip` that is not in the list is an error.
+- `delivery` instead of `ok` or `silent`: the row is right, but a sender has another delivery setting (best effort, reliable, transient local) than the row says. A test decides whether it knows that sender. How many messages a sender keeps is not checked, ROS does not tell it over the network.
 - Rates are measured in simulation time from the time stamps and may be 10 % off (our guess). In `tf` each frame counts alone, in diagnostics each driver.
 - `frames` are the child frames that have to come in `tf`. A missing one makes the row wrong.
 - A topic that is silent at the start or the end of the measurement is wrong, whatever its rate was before.

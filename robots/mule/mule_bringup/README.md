@@ -13,7 +13,9 @@
 - `config/driving.yaml`: the way of a command (`twist_mux`, then `collision_monitor`), the position filter and the filter that takes the mule itself out of the LiDAR scan.
 - The position filter takes the speed from the wheels and the turning from the motion sensor. The wheels skid in a turn, so their turning rate stays out.
 - In the simulation the position filter takes only the turning rate from the motion sensor, not the heading. Gazebo's heading has no error, and our programs never get the simulator's perfect positions.
-- `config/to_mule.yaml`, `config/from_mule.yaml`: what `domain_bridge` copies when `controller_domain` is not `domain`.
+- `config/bridge.yaml`, simulation only: Gazebo's motion sensor and LiDAR on the topics of the real drivers.
+- `config/to_mule.yaml`, `config/from_mule.yaml`, simulation only: what `domain_bridge` copies when `controller_domain` is not `domain`.
+- What the mule's programs send is best effort or reliable as `contracts/gateway/topics.json` says. One differs: `scan_filter` sends `scan` reliable and has no setting for it.
 
 ## What was run
 

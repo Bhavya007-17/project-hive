@@ -19,6 +19,8 @@ BOARD_ROWS = {
     "hardware/e_stop_reset",
     "base/state",
 }
+# The program has no setting for it, on the real mule neither.
+OTHER_DELIVERY = {"scan": "scan_filter sends reliable, the list says best effort"}
 SILENT = {"collision_monitor_state"}  # speaks only when the obstacle stop acts, and the mule stands on a free floor
 FRAMES = [f"{NAME}/{part}" for part in ("base_link", "fl_wheel", "fr_wheel", "rl_wheel", "rr_wheel")]
 
@@ -41,5 +43,7 @@ def test_topics_of_the_standing_mule(tmp_path):
         states = {name.removeprefix(f"/{NAME}/"): state for name, state, _ in results}
         assert "wrong" not in states.values(), simulation.logs()
         assert {name for name, state in states.items() if state == "silent"} == SILENT
+        others = {name: text.partition("; ")[0] for name, state, text in results if state == "delivery"}
+        assert others == {f"/{NAME}/{name}": how for name, how in OTHER_DELIVERY.items()}
         assert {name for name, state in states.items() if state == "skipped"} == {*skip, "<node>/get_parameters"}
         assert states.keys() == rows
