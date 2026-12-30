@@ -29,8 +29,6 @@ DRONE_START = (*PAD_CENTER_M, 0.0)
 # The rules of the arena: a box may stand anywhere on the floor that keeps them.
 BOX_SPACING_M = 0.65
 BOX_CLEARANCE_M = 0.5
-LINE_WIDTH_M = 0.10
-LINE_GAP_M = 0.10
 
 BOX_HALF_DIAGONAL_M = BOX_SIZE_M / math.sqrt(2)
 
@@ -50,22 +48,6 @@ def distance_to_rectangle(point, rectangle):
     return math.hypot(*(max(low - p, 0.0, p - high) for p, (low, high) in zip(point, rectangle)))
 
 
-def distance_to_segment(point, start, end):
-    dx, dy = end[0] - start[0], end[1] - start[1]
-    along = ((point[0] - start[0]) * dx + (point[1] - start[1]) * dy) / (dx * dx + dy * dy)
-    along = min(1.0, max(0.0, along))
-    return math.dist(point, (start[0] + along * dx, start[1] + along * dy))
-
-
-def in_a_line(a, b, c):
-    """True when the three points stand in one line with nearly equal gaps."""
-    middle, first, last = min(
-        ((a, b, c), (b, a, c), (c, a, b)), key=lambda p: max(math.dist(p[0], p[1]), math.dist(p[0], p[2]))
-    )
-    equal_gaps = abs(math.dist(middle, first) - math.dist(middle, last)) <= LINE_GAP_M
-    return equal_gaps and distance_to_segment(middle, first, last) <= LINE_WIDTH_M
-
-
 def place_is_free(point, placed):
     """Checks a new box against the room and the boxes that already stand."""
     keep = BOX_CLEARANCE_M + BOX_HALF_DIAGONAL_M
@@ -74,9 +56,7 @@ def place_is_free(point, placed):
         return False
     if any(distance_to_rectangle(point, thing) < keep for thing in KEEP_AWAY_FROM):
         return False
-    if any(math.dist(point, other) < BOX_SPACING_M for other in placed):
-        return False
-    return not any(in_a_line(point, a, b) for i, a in enumerate(placed) for b in placed[:i])
+    return all(math.dist(point, other) >= BOX_SPACING_M for other in placed)
 
 
 def scatter(rng):

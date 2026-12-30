@@ -22,12 +22,9 @@ With its window (`gui:=true`) it has been run only as a part of `everything.laun
 
 ## Rules for the boxes
 
-A box may stand anywhere on the floor inside the walls that keeps these rules:
+A box may stand anywhere on the floor inside the walls. Only its distances count: centers are at least 0.65 m apart, and a box is at least 0.5 m from the walls, the home square and the drone's spot. Rover and mule start inside the home square. Boxes may stand in a row.
 
-- Centers are at least 0.65 m apart, and a box is at least 0.5 m from the walls, the home square and the drone's spot. Rover and mule start inside the home square.
-- No three boxes stand in one line within 0.10 m with gaps that are equal within 0.10 m.
-
-Nothing keeps a way free for a robot. Worked out for the rooms 1 to 200, with the robots at their start places: from its start the rover always finds a way to at least one side of the red box, in 151 rooms to all four, in the worst one to only one. For this the rover was a disc of 0.35 m radius, as much as its wheels need for a turn.
+Nothing keeps a way free for a robot. Worked out for the rooms 1 to 200, with the robots at their start places: from its start the rover always finds a way to at least one side of the red box, in 151 rooms to all four, in the worst one to only one. For this the rover was a disc of 0.35 m radius, as much as its wheels need for a turn, and a side counts when the disc gets to the place 0.506 m straight before it, where the arm can pick.
 
 ## Colors
 

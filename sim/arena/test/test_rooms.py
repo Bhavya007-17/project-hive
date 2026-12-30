@@ -99,17 +99,6 @@ def test_the_red_box_and_the_others_stand_anywhere_on_the_floor(rooms):
     assert {(x > 2.5, y > 0.375) for x, y in red} == set(itertools.product((False, True), repeat=2))
 
 
-def test_no_three_boxes_in_a_line_with_equal_gaps(rooms):
-    for seed, (_, poses, _) in rooms.items():
-        for three in itertools.permutations([p[:2] for p in boxes(poses).values()], 3):
-            a, middle, b = three
-            along = [(b[0] - a[0]) / math.dist(a, b), (b[1] - a[1]) / math.dist(a, b)]
-            off_line = abs((middle[0] - a[0]) * along[1] - (middle[1] - a[1]) * along[0])
-            between = 0 < (middle[0] - a[0]) * along[0] + (middle[1] - a[1]) * along[1] < math.dist(a, b)
-            gaps_differ = abs(math.dist(a, middle) - math.dist(middle, b))
-            assert not (between and off_line <= 0.10 and gaps_differ <= 0.10), seed
-
-
 def test_the_drones_spot_is_only_tape_like_the_home_square(rooms):
     def looks(model):
         return {(part.findtext("material/diffuse"), part.find("geometry/box") is not None) for part in model.iter("visual")}
