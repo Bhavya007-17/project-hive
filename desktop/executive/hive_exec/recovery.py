@@ -2,7 +2,6 @@
 
 from hive_common import pages
 
-from .predicates import box_at
 from .shapes import shape_of
 from .types import AttemptRec, MissionView, Outcome, TaskRec
 
@@ -10,7 +9,7 @@ ENDS = "Write a message, or press End."  # every question to the lead closes wit
 WORDS_MAX = 300  # hive.mission_state/v1, ask.words
 
 _ACTIONS = {  # by class; the exceptions are in _BY_CODE
-    "retry_in_agent": "ask", "world_changed": "look", "cannot_here": "replan", "busy": "reorder", "person_or_stop": "suspend",
+    "retry_in_agent": "ask", "world_changed": "replan", "cannot_here": "replan", "busy": "reorder", "person_or_stop": "suspend",
     "unknown_outcome": "look", "robot_health": "suspend", "hive_fault": "suspend",
 }
 _BY_CODE = {"PATH_BLOCKED": "replan", "PRECONDITION_MISSING": "replan", "ATTEMPT_UNKNOWN": "suspend", "PLANNER_FAILED": "ask",
@@ -20,8 +19,6 @@ _BUDGETS = {"world_changed": ("repeat_after_look", "M-budget-look-repeat"), "unk
 _SPENT = {"world_changed": "The plan was already repeated as often as the budget allows.", "unknown_outcome": "The extra look is used up.",
           "busy": "The order was already changed as often as the budget allows."}
 
-# The work that comes to nothing when the box stands somewhere else than it was seen.
-TO_THE_BOX = {"drive": ("the drive", "drive to it"), "dock": ("the docking", "dock"), "pick": ("the grip", "grip")}
 _DOES = {"map": "map the floor", "search": "search the floor", "look_bound": "look at the boxes", "look_point": "point at a box",
          "look_confirm": "look at the boxes", "take_off": "take off", "fly": "fly to the zone", "land": "land", "look_robot": "look at the mule",
          "drive": "drive to the box", "dock": "dock", "pick": "grip the box", "place": "set the box down", "carry": "carry the box",
@@ -86,7 +83,7 @@ def decide(state: MissionView, task: TaskRec, attempt: AttemptRec | None, other_
         return ask(known, _SPENT[klass]) if kind in _LOOKS_AGAIN else ask(known)
     if not left:
         return ask(f"{robot} could not {_DOES[kind]}. {entry['means']}", _SPENT[klass])
-    return out(*_repeat(state, task.task["task_id"], kind, reason, robot), envelope_class)
+    return out(*_repeat(kind, reason, robot), envelope_class)
 
 
 _FLIGHTS = ("take_off", "fly", "search", "look_bound", "look_confirm", "look_home", "look_deck", "land")
@@ -103,40 +100,15 @@ _UNCLEAR = {
 }
 
 
-def _repeat(state: MissionView, task_id: str, kind: str, reason: str, robot: str) -> tuple[str, str]:
-    """The way back into the plan after the world changed."""
+def _repeat(kind: str, reason: str, robot: str) -> tuple[str, str]:
+    """The way back into the plan after the world changed. What to do when the box moved or fell is the planner's work."""
     if reason == "BATTERY_LOW" and kind == "search":
         return "look", "The drone battery ran low. After a battery change the search goes on."
-    if again := came_to_nothing(state, task_id, reason):
-        names = [TO_THE_BOX[name][0] for name in again]
-        then = f"{and_words(names)} {'is' if len(names) == 1 else 'are'} done again"
-        return "look", f"The box moved. The drone looks for the {thing_of(state)}, then {then}."
     if reason == "PATH_BLOCKED" and kind not in _FLIGHTS:
         return "replan", f"{robot} found no way through. The task is done again with the newest map."
     if reason == "PRECONDITION_MISSING" and kind not in _FLIGHTS:
         return "replan", f"{robot} could not start: something that must be true was not. The task is done again."
     return "replan", f"{robot} could not {_DOES[kind]}. The rest of the mission is planned again."
-
-
-def came_to_nothing(state: MissionView, task_id: str, reason: str) -> list[str]:
-    """The kinds of work, in the order of the plan, that a box which was not where it was seen has made useless: from the last
-    drive to it up to the failed task.
-
-    Empty when a robot had the box already, or sets it down or drives with it: then the same tasks would only lose it the
-    same way again, and what to do instead is a question for the planner.
-    """
-    if reason not in ("OBJECT_LOST", "OBJECT_NOT_FOUND") or box_at(state, but=state.tasks[task_id].attempt_id) != (None, None):
-        return []
-    names: list[str] = []
-    for name, rec in state.tasks.items():
-        shape = shape_of(rec.task)
-        if shape and shape.name == "drive":
-            names = []
-        if shape and (shape.name in TO_THE_BOX or name == task_id):
-            names.append(shape.name)
-        if name == task_id:
-            break
-    return names if names[:1] == ["drive"] and names[-1] in TO_THE_BOX else []
 
 
 def floor_unfit(state: MissionView, task: dict, reason: str) -> bool:
@@ -169,10 +141,6 @@ def whole_sentences(words: str, most: int = WORDS_MAX) -> str:
         return line
     end = line.rfind(". ", 0, most + 1) + 1
     return line[:end] if end else f"{line[:most - 3].rstrip()}..."
-
-
-def and_words(names: list[str]) -> str:
-    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
 
 
 def _floor(state: MissionView) -> str:

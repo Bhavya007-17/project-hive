@@ -53,7 +53,7 @@ def test_every_outcome_can_be_written_as_a_row(reason, task_id):
 
 
 @pytest.mark.parametrize(("task_id", "reason", "action", "klass", "margin"), [
-    ("t14", "OBJECT_LOST", "look", "repeat_after_look", "M-budget-look-repeat"),
+    ("t14", "OBJECT_LOST", "replan", "repeat_after_look", "M-budget-look-repeat"),
     ("t3", "BATTERY_LOW", "look", "repeat_after_look", "M-budget-look-repeat"),
     ("t12", "PATH_BLOCKED", "replan", "repeat_after_look", "M-budget-look-repeat"),
     ("t15", "TIMEOUT", "look", "extra_look", "M-budget-look-again"),
@@ -92,7 +92,7 @@ def test_a_floor_that_does_not_fit_says_what_is_wrong():
 def test_no_red_box_ends_the_mission():
     out = decide(failed_state("t3", "OBJECT_NOT_FOUND"), "t3")
     assert (out.action, out.words) == ("end", "No red box after two rounds. The drone lands, then the mission ends.")
-    assert decide(failed_state("t12", "OBJECT_NOT_FOUND"), "t12").action == "look"  # the drive did not search
+    assert decide(failed_state("t12", "OBJECT_NOT_FOUND"), "t12").action == "replan"  # the drive did not search
 
 
 def test_another_robot_takes_over_or_the_lead_is_asked():

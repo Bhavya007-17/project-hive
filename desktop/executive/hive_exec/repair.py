@@ -12,7 +12,7 @@ from .compile import finish
 from .ids import parse_attempt_id
 from .predicates import box_at
 from .project import step_of
-from .recovery import TO_THE_BOX, and_words, came_to_nothing, floor_unfit, thing_of
+from .recovery import floor_unfit
 from .rules import ARENA_RULES
 from .shapes import ON_FLOOR, PAD_ZONE, arg, check, shape_of
 from .types import AttemptRec, Card, MissionView, Outcome, PlanFrame
@@ -58,11 +58,6 @@ def plan_for(state: MissionView, task_id: str, outcome: Outcome, frame: PlanFram
         first = _before(state, task_id, lambda t: step_of(t) == "pilot_ready") or task_id
         change = ("repeat_after_look", "Change the drone battery, then search only the parts that were not seen yet.")
         return _made(state, [_person("swap_battery", _SWAP, drone)], remaining(state, first), change, frame, cards)
-    if again := came_to_nothing(state, task_id, reason):
-        steps, drive = [TO_THE_BOX[name][1] for name in again], _before(state, task_id, _is("drive"))
-        change = ("repeat_after_look", f"Find the {thing_of(state)} again from the air, then {and_words(steps)} again.")
-        flight = _flight(drone, "one more search flight", _look_bound())
-        return _made(state, flight, remaining(state, drive), change, frame, cards)
     if outcome.action == "look" and kind == "place":
         change = ("extra_look", "The drone looks at the mule's deck once, and then lands.")
         return _made(state, _flight(drone, "one short look", _look_deck(task)), after, change, frame, cards)
@@ -84,7 +79,7 @@ def look_plan(state: MissionView, attempt: AttemptRec, frame: PlanFrame, cards: 
     drone = next((card.robot_id for card in cards if is_drone(card)), None)
     if shape is None or state.plan is None or drone in (None, attempt.robot_id):
         return None
-    if shape.name in TO_THE_BOX and box_at(state)[0] is None:  # a box in the jaws stands nowhere on the floor
+    if shape.name in ("drive", "dock", "pick") and box_at(state)[0] is None:  # a box in the jaws stands nowhere on the floor
         look, words = _look_bound(), "The drone takes one picture of the rover, the box and the boxes around it, and then lands."
     elif shape.name in ("place", "carry") and (place := _before(state, attempt.task_id, _is("place"))):
         look, words = _look_deck(state.tasks[place].task), "The drone looks at the mule's deck once, and then lands."
@@ -107,13 +102,12 @@ def stage_plan(state: MissionView, frame: PlanFrame, cards: list[Card]) -> dict 
 
 
 def remaining(state: MissionView, from_task: str) -> list[dict]:
-    """What is still to be done when the work starts again at `from_task`: that task, the search and the way to the box after
-    it, and every task that is not over. The tasks keep their ids and their order."""
+    """What is still to be done when the work starts again at `from_task`: that task, a search after it, and every task that
+    is not over. The tasks keep their ids and their order."""
     found, reached = [], False
     for task_id, rec in state.tasks.items():
         reached = reached or task_id == from_task
-        again = task_id == from_task or (reached and any(_is(name)(rec.task) for name in ("search", *TO_THE_BOX)))
-        if again or rec.state in _OPEN:
+        if task_id == from_task or (reached and _is("search")(rec.task)) or rec.state in _OPEN:
             found.append(dict(rec.task))
     return found if reached else []
 

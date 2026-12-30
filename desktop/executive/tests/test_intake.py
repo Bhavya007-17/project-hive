@@ -23,6 +23,7 @@ from test_cards import ROBOTS, ZONES, case_plan, cases, first, package_of, plan_
 
 BUDGETS = {"M-budget-look-again": 1, "M-budget-look-repeat": 1, "M-budget-reorder": 2}
 REQUEST = next(r["body"]["message"] for r in script() if isinstance(r.get("body"), dict) and r["body"].get("event") == "mission_created")
+FOUND_AGAIN = build.derive_draft(case_plan("grip-fails"))  # what the planner of the script writes after two empty grips
 HASHES = {entry["robot_id"]: entry["package_hash"] for entry in plan_1()["versions"]["packages"]}
 
 
@@ -634,12 +635,12 @@ def test_a_changed_plan_that_the_lead_rejects_blames_nobody_and_does_not_bring_b
 
 def test_when_no_robot_can_do_the_repair_the_lead_reads_why(ctx):
     running(ctx)
-    fail(ctx, "t14", "OBJECT_LOST")
+    fail(ctx, "t15", "PROOF_FAILED")
     ctx.fleet.robots["drone-01"].record["paused"] = [
         {"skill": skill, "by": "Test", "at": 1798111000, "why": "The camera is dark."} for skill in ("fly_to", "hover")]
-    do(intake.recover(ctx, "t14"))
+    do(intake.recover(ctx, "t15"))
     row = ctx.rows[-1]
-    assert (row["event"], row["decided_by"], row["reason"], row["task_id"]) == ("recovery", "code", "OBJECT_LOST", "t14")
+    assert (row["event"], row["decided_by"], row["reason"], row["task_id"]) == ("recovery", "code", "PROOF_FAILED", "t15")
     assert ctx.state.state == "recovering" and "suspended" not in events(ctx) and "planner" not in ctx.jobs
     assert row["words"].startswith("No robot can do this: ") and row["words"].endswith("Write a message, or press End.")
 
@@ -669,6 +670,7 @@ def test_a_rejected_repair_asks_the_lead_how_to_go_on(ctx):
     running(ctx, allow=())
     fail(ctx, "t14", "OBJECT_LOST", "The jaws closed empty.")
     do(intake.recover(ctx, "t14"))
+    let_planner_answer(ctx, FOUND_AGAIN)
     do(intake.on_approval(ctx, decision(ctx.state.proposed, "reject")))
     assert ctx.state.state == "recovering" and ctx.state.plan["plan_version"] == 1
     assert ctx.state.ask | {"words": ""} == {"reason": "OBJECT_LOST", "class": "world_changed", "words": "", "task_id": "t14", "robot_id": "rover-01"}
@@ -763,7 +765,7 @@ def test_without_a_mission_nobody_reads_a_message(ctx):
 
 
 @pytest.mark.parametrize("case_id, task_id, reason", [
-    ("grip-fails", "t14", "OBJECT_LOST"), ("box-not-on-deck", "t15", "PROOF_FAILED"), ("battery-low", "t3", "BATTERY_LOW")])
+    ("box-not-on-deck", "t15", "PROOF_FAILED"), ("battery-low", "t3", "BATTERY_LOW")])
 def test_a_repair_that_the_lead_allowed_runs_at_once(ctx, case_id, task_id, reason):
     running(ctx)
     fail(ctx, task_id, reason)
@@ -777,10 +779,25 @@ def test_a_repair_that_the_lead_allowed_runs_at_once(ctx, case_id, task_id, reas
     assert ctx.models.calls == [] and "planner" not in ctx.jobs
 
 
+def test_after_a_lost_box_the_planner_writes_the_plan_and_it_runs_at_once_when_the_lead_allowed_that(ctx):
+    running(ctx)
+    fail(ctx, "t14", "OBJECT_LOST")
+    before, rows = dict(ctx.state.budgets), len(ctx.rows)
+    do(intake.recover(ctx, "t14"))
+    assert (len(ctx.rows), ctx.mem.planning_for, ctx.state.plan["plan_version"]) == (rows, "t14", 1)  # code decides nothing about it
+    let_planner_answer(ctx, FOUND_AGAIN)
+    assert said(ctx, 3) == case_rows("grip-fails")
+    plan = ctx.state.plan
+    assert (ctx.state.state, plan["plan_version"], ctx.state.approval["operator_name"]) == ("executing", 2, "envelope")
+    assert (plan["tasks"], plan["change"], plan["stages"]) == tuple(case_plan("grip-fails")[k] for k in ("tasks", "change", "stages"))
+    assert ctx.state.budgets == before | {"M-budget-look-repeat": before["M-budget-look-repeat"] - 1}
+
+
 def test_a_repair_that_the_lead_did_not_allow_waits_for_the_lead(ctx):
     running(ctx, allow=("next_stage",))
     fail(ctx, "t14", "OBJECT_LOST")
     do(intake.recover(ctx, "t14"))
+    let_planner_answer(ctx, FOUND_AGAIN)
     assert [(r["event"], r.get("decided_by")) for r in ctx.rows[-2:]] == [("recovery", "code"), ("plan_proposed", None)]
     assert ctx.state.state == "awaiting_approval" and ctx.state.plan["plan_version"] == 1
     assert ctx.state.budgets == BUDGETS
@@ -810,9 +827,9 @@ def test_the_lead_can_approve_a_look_whose_check_counts_from_the_failed_task(ctx
 
 def test_a_repair_that_does_not_pass_the_check_of_a_plan_asks_the_lead(ctx):
     running(ctx)
-    fail(ctx, "t14", "OBJECT_LOST")
+    fail(ctx, "t12", "PATH_BLOCKED")
     ctx.world = world((box(),), relations=(belief("held_by", "rover-01/gripper", captured_at=3.0),))  # seen after the task had failed
-    do(intake.recover(ctx, "t14"))
+    do(intake.recover(ctx, "t12"))
     assert ctx.state.state == "recovering" and ctx.state.proposed is None and ctx.state.plan["plan_version"] == 1
     assert ctx.state.ask["words"].startswith("t12 drives to the box, but the box is in the gripper.")
 
@@ -828,6 +845,7 @@ def test_where_the_box_was_before_it_got_lost_does_not_stop_the_repair(ctx, reas
     ctx.world = world((box(),), relations=(belief("held_by", "rover-01/gripper", state="predicted", captured_at=1.5),))
     assert do(intake.known_now(ctx))[1].box_place == "floor"
     do(intake.recover(ctx, "t14"))
+    let_planner_answer(ctx, FOUND_AGAIN)
     assert (ctx.state.state, ctx.state.plan["plan_version"], ctx.rows[-1]["event"]) == ("executing", 2, "plan_approved")
 
 
@@ -900,19 +918,16 @@ def test_a_robot_that_drove_off_does_not_stand_where_a_finished_task_says(ctx, c
     assert {"t12", "t13"} - do(intake.known_now(ctx))[1].outdated == still_there
 
 
-@pytest.mark.parametrize(("task_id", "seen", "place", "words"), [
-    ("t13", [("held_by", "rover-01/gripper")], "gripper", "t12 drives to the box, but the box is in the gripper."),
-    ("t18", [("on", "mule-01/deck"), ("in", "home_base")], "home", "")])
-def test_a_robot_that_moves_no_box_and_does_not_find_a_thing_says_nothing_about_the_place_of_the_box(ctx, task_id, seen, place, words):
+@pytest.mark.parametrize(("task_id", "seen", "place"), [
+    ("t13", [("held_by", "rover-01/gripper")], "gripper"), ("t18", [("on", "mule-01/deck"), ("in", "home_base")], "home")])
+def test_a_robot_that_moves_no_box_and_does_not_find_a_thing_says_nothing_about_the_place_of_the_box(ctx, task_id, seen, place):
     """The mule does not find the rover, or the last look misses the box: the box is still where a sensor saw it."""
     running(ctx)
     fail(ctx, task_id, "OBJECT_NOT_FOUND")
     ctx.world = world((box(),), relations=tuple(belief(*relation, captured_at=1.5) for relation in seen))
     assert do(intake.known_now(ctx))[1].box_place == place
     do(intake.recover(ctx, task_id))
-    assert ctx.state.plan["plan_version"] == 1
-    if words:
-        assert ctx.state.state == "recovering" and ctx.state.ask["words"].startswith(words)
+    assert (ctx.state.plan["plan_version"], ctx.mem.planning_for) == (1, task_id)
 
 
 def test_a_box_that_was_delivered_is_not_gripped_again_after_a_look_that_missed_it(ctx):
@@ -982,9 +997,10 @@ def test_a_repair_after_a_change_by_a_person_waits_for_the_lead(ctx, change, nam
     fail(ctx, "t14", "OBJECT_LOST")
     change(ctx)
     do(intake.recover(ctx, "t14"))
+    let_planner_answer(ctx, FOUND_AGAIN)
     plan = ctx.state.proposed
     assert (ctx.state.state, ctx.state.plan["plan_version"], plan["plan_version"]) == ("awaiting_approval", 1, 2)
-    assert plan["change"]["words"].startswith(f"The approval no longer holds: {name} changed since it was given. Find the red box")
+    assert plan["change"]["words"].startswith(f"The approval no longer holds: {name} changed since it was given. The rover could not grip")
     assert (ctx.rows[-2]["decided_by"], ctx.state.budgets) == ("code", BUDGETS)
     do(intake.on_approval(ctx, decision(plan)))
     assert ctx.state.state == "executing" and dispatch.changed_inputs(ctx) == []  # the lead has approved the inputs of now
