@@ -80,5 +80,5 @@ class PlannedArm(Rover):
         def there():
             return all(abs(self.position[j] - goal[j]) <= ARM_ERROR_RAD and abs(self.velocity[j]) <= STILL_RADPS for j in ARM)
 
-        if not self.wait(there, 1.0):
+        if not self.wait(there, 1.0):  # guess
             raise RuntimeError(f"the arm stands at {rounded({j: self.position[j] for j in ARM})}, not at {rounded(goal)}")
