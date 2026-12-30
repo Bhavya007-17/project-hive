@@ -1,4 +1,6 @@
-"""Simulation only: holds the red box in the gripper, because Gazebo cannot judge a grip, and stands in for seeing.
+"""Simulation only: holds the box between the jaws, because Gazebo cannot judge a grip, and stands in for seeing.
+
+It holds whichever box is there: a rover that takes a gray box by mistake has a gray box in its jaws.
 
 While the rover drives, it holds nothing: a box in the jaws falls out. This is a rule that Bhavya set for the simulation,
 not a measurement of a real grip.
@@ -15,17 +17,18 @@ import subprocess
 import rclpy
 from action_msgs.msg import GoalStatus, GoalStatusArray
 from geometry_msgs.msg import PoseStamped
+from hive_sim_arena.rooms import BOX_NAMES
 from hive_sim_arena.true_places import Place, TruePlaces
 from hive_sim_rover.bench import DECK_HEIGHT_M
 from hive_sim_rover.rover import NAME
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
-from rclpy.qos import qos_profile_action_status_default
+from rclpy.qos import qos_profile_action_status_default, qos_profile_sensor_data
 from rclpy.time import Time
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Empty, String
 
-BOX = "red_box"  # the only one that the model of the rover can hold
+BOX = "red_box"  # the only one whose place it tells
 MULE = "mule_01"
 DECK_FRONT_M = 0.254  # from the middle of the mule to the front edge of its deck, as in mule_description
 SEEN_WITHIN_M = 1.0  # guess
@@ -34,11 +37,15 @@ OFF_M = (0.015, 0.005, 0.015)  # guess: how far off it may be along the jaws, ac
 GRIPPED_GAP_M = (0.124, 0.128)  # the box is 0.127 m wide
 OPEN_GAP_M = 0.130  # from here on the jaws have let go
 STILL_MPS, STILL_RADPS = 0.005, 0.017  # M-still and M-still-yaw in contracts/executive/lists.json: below both the rover stands
-JOINT = (
-    f"<parent_link>gripper_body</parent_link><child_model>{BOX}</child_model><child_link>link</child_link>"
-    f"<attach_topic>/{NAME}/grip/attach</attach_topic><detach_topic>/{NAME}/grip/detach</detach_topic>"
-    f"<output_topic>/{NAME}/grip/state</output_topic>"
-)
+
+
+def joint(box):
+    """Each box has a joint and two orders of its own. What became of an order comes on one topic for all."""
+    return (
+        f"<parent_link>gripper_body</parent_link><child_model>{box}</child_model><child_link>link</child_link>"
+        f"<attach_topic>/{NAME}/grip/{box}/attach</attach_topic><detach_topic>/{NAME}/grip/{box}/detach</detach_topic>"
+        f"<output_topic>/{NAME}/grip/state</output_topic>"
+    )
 
 
 def has_ended(goals):
@@ -107,12 +114,12 @@ def rover_number():
     return number[1]
 
 
-def add_joint(world, number):
+def add_joint(world, number, box):
     """Gazebo's detachable joint holds the box from the moment it is added. In the model of the rover it would
     already do that at the start, and drag the box through the room while the arm goes to its first pose. Adding it takes
     about 0.4 s, and the arm lifts sooner than that after the end of a grip. So the helper adds it while the jaws close for
-    the first time, when box and arm rest, and lets go at once."""
-    plugin = f'name: "gz::sim::systems::DetachableJoint", filename: "gz-sim-detachable-joint-system", innerxml: "{JOINT}"'
+    the first time around this box, when box and arm rest, and lets go at once."""
+    plugin = f'name: "gz::sim::systems::DetachableJoint", filename: "gz-sim-detachable-joint-system", innerxml: "{joint(box)}"'
     said = gazebo(
         *("service", "-s", f"/world/{world}/entity/system/add", "--timeout", "10000"),
         *("--reqtype", "gz.msgs.EntityPlugin_V", "--reptype", "gz.msgs.Boolean"),
@@ -131,27 +138,34 @@ class GripHelper(Node):
         self.number = None  # of the rover in Gazebo, asked for before the first grip, because it takes a while
         self.gap_m = None
         self.ended = False
-        self.joint_added = False
-        self.joint_ready = False  # it has let go once after it was added
+        self.box = None  # the one between the jaws, or the last one that was there
+        self.joints_added = set()
+        self.joints_ready = set()  # the boxes whose joint has let go once after it was added
         self.held = False
         self.dropped = False  # the rover has driven with the box, and the jaws have not been open since
         self.rover_before = None  # its last place
-        self.orders = {name: self.create_publisher(Empty, f"grip/{name}", 1) for name in ("attach", "detach")}
+        self.orders = {
+            (box, order): self.create_publisher(Empty, f"grip/{box}/{order}", 1)
+            for box in BOX_NAMES
+            for order in ("attach", "detach")
+        }
         self.seen = {}  # the topics for the scripts, made when the rover's number is known
         self.create_subscription(String, "grip/state", self.on_state, 10)
-        self.create_subscription(JointState, "joint_states", self.on_joints, 10)
+        self.create_subscription(JointState, "joint_states", self.on_joints, qos_profile_sensor_data)
         goals = "gripper_controller/gripper_cmd/_action/status"
         self.create_subscription(GoalStatusArray, goals, self.on_goals, qos_profile_action_status_default)
         self.create_timer(0.05, self.look)
 
     def on_state(self, message):
-        if not self.joint_ready:
-            self.joint_ready = message.data == "detached"
-            if not self.joint_ready:
-                self.orders["detach"].publish(Empty())
+        """Only the joint of the box between the jaws gets orders, so the answer is about this box."""
+        if self.box not in self.joints_ready:
+            if message.data == "detached":
+                self.joints_ready.add(self.box)
+            else:
+                self.orders[self.box, "detach"].publish(Empty())
             return
         self.held = message.data == "attached"
-        self.get_logger().info(f"{BOX}: {message.data}")
+        self.get_logger().info(f"{self.box}: {message.data}")
 
     def on_goals(self, message):
         self.ended = has_ended(message.status_list)
@@ -174,7 +188,8 @@ class GripHelper(Node):
     def look(self):
         """Uses each of Gazebo's messages once. A place carries the time at which it was true, not the time of sending."""
         at_s = self.truth.at_s  # before the places, so that it is never newer than they are
-        rover, gripper, box, mule = (self.truth.of(name) for name in (NAME, "gripper_body", BOX, MULE))
+        rover, gripper, mule = (self.truth.of(name) for name in (NAME, "gripper_body", MULE))
+        boxes = {name: place for name in BOX_NAMES if (place := self.truth.of(name))}
         if at_s == self.looked_at_s:
             return
         time_s, self.looked_at_s = at_s - (self.looked_at_s or 0.0), at_s
@@ -182,12 +197,18 @@ class GripHelper(Node):
             self.number = rover_number()
             # A script takes these topics for the sign that somebody sends, and the question above stops this program.
             self.seen = {name: self.create_publisher(PoseStamped, f"seen/{name}", 1) for name in ("box", "deck")}
-        if rover and box:
-            self.show("box", sight(rover, box), at_s)
+        if rover and BOX in boxes:
+            self.show("box", sight(rover, boxes[BOX]), at_s)
         if rover and mule:
             self.show("deck", sight(rover, deck_edge(mule)), at_s)
         before, self.rover_before = self.rover_before, rover
-        if None in (rover, before, gripper, box, self.gap_m):
+        if None in (rover, before, gripper, self.gap_m):
+            return
+        # a link's place is given as seen from its model
+        in_gripper = {name: seen_from(gripper, *seen_from(rover, box.x_m, box.y_m, box.z_m)) for name, box in boxes.items()}
+        if not self.held:
+            self.box = next((name for name, at in in_gripper.items() if is_between_jaws(at)), self.box)
+        if self.box not in in_gripper:
             return
         forward_mps, turn_radps = speed(before, rover, time_s)
         moves = drives(forward_mps, turn_radps)
@@ -196,17 +217,16 @@ class GripHelper(Node):
         elif self.held and moves and not self.dropped:
             self.dropped = True
             self.get_logger().error(
-                f"{BOX}: DROPPED. The rover drives while it holds the box ({forward_mps:.3f} m/s, {turn_radps:.3f} rad/s), "
+                f"{self.box}: DROPPED. The rover drives while it holds the box ({forward_mps:.3f} m/s, {turn_radps:.3f} rad/s), "
                 "so the box falls. The jaws can hold it again after they have opened and gripped again"
             )
-        # a link's place is given as seen from its model
-        box_in_gripper = seen_from(gripper, *seen_from(rover, box.x_m, box.y_m, box.z_m))
-        if not self.joint_added and not moves and self.gap_m <= OPEN_GAP_M and is_between_jaws(box_in_gripper):
-            add_joint(self.world, self.number)
-            self.joint_added = True
-        order = decide(self.held, not (moves or self.dropped), self.ended, self.gap_m, box_in_gripper)
-        if order and self.joint_ready:
-            self.orders[order].publish(Empty())
+        closes_on_box = self.gap_m <= OPEN_GAP_M and is_between_jaws(in_gripper[self.box])
+        if self.box not in self.joints_added and not moves and closes_on_box:
+            add_joint(self.world, self.number, self.box)
+            self.joints_added.add(self.box)
+        order = decide(self.held, not (moves or self.dropped), self.ended, self.gap_m, in_gripper[self.box])
+        if order and self.box in self.joints_ready:
+            self.orders[self.box, order].publish(Empty())
 
 
 def main():

@@ -1,5 +1,7 @@
 """The rover believes only joint states from after its question or its command. No ROS program runs here."""
 
+from types import SimpleNamespace
+
 import pytest
 from hive_sim_rover.loader import Loader
 from hive_sim_rover.picker import BOX_M, folded_arm
@@ -9,8 +11,8 @@ from rclpy.time import Time
 TICK_S = 0.01
 BEGAN_S = 100.0
 STANDS, TURNS = dict.fromkeys(WHEELS, 0.0), dict.fromkeys(WHEELS, 5.0)
-HOLDS = {"position": {"gripper_joint": BOX_M}, "effort": {"gripper_joint": 5.0}}
-EMPTY = {"position": {"gripper_joint": 0.117}, "effort": {"gripper_joint": 0.0}}
+HOLDS = {"position": {"gripper_joint": BOX_M}}  # and no force, as from the driver of the real gripper
+EMPTY = {"position": {"gripper_joint": 0.117}}
 FOLDED = folded_arm()
 
 
@@ -19,8 +21,9 @@ class Pretend(Loader):
 
     def __init__(self, old, news):
         self.sim, self.time_s, self.news, self.sent = True, BEGAN_S, news, []
-        self.position, self.velocity, self.effort = {}, {}, {}
+        self.position, self.velocity = {}, {}
         self.folded = FOLDED
+        self.stalled, self.asked_jaws, self.jaws_stall = True, [], True
         self.hear(old, BEGAN_S - 1)
 
     def hear(self, state, at_s):
@@ -36,6 +39,10 @@ class Pretend(Loader):
 
     def now(self):
         return Time(seconds=self.time_s)
+
+    def move_gripper(self, gap_m):
+        self.asked_jaws.append(gap_m)
+        return SimpleNamespace(stalled=self.jaws_stall)
 
     def let_messages_in(self, longest_s):
         self.time_s += TICK_S
@@ -94,6 +101,27 @@ def test_without_new_joint_states_there_is_no_answer(ask, old):
 def test_a_box_lost_since_the_last_look_is_not_held():
     assert not Pretend(HOLDS, lambda _: EMPTY).holds()
     assert Pretend(EMPTY, lambda _: HOLDS).holds()
+
+
+def test_jaws_that_nothing_stopped_hold_no_box():
+    """Also when their gap happens to be as wide as a box."""
+    rover = Pretend(HOLDS, lambda _: HOLDS)
+    rover.jaws_stall = False
+    with pytest.raises(RuntimeError, match="no box between the jaws after closing the jaws: gap 127.0 mm, nothing stopped them"):
+        rover.close_on_box()
+    assert not rover.holds()
+    rover.jaws_stall = True
+    rover.close_on_box()
+    assert rover.holds()
+
+
+@pytest.mark.parametrize("stops, state, asked", [(True, HOLDS, [0.117]), (False, HOLDS, [0.117]), (True, EMPTY, [])])
+def test_asks_the_jaws_when_another_program_has_closed_them(stops, state, asked):
+    """Only when the gap fits a box: open jaws must not close because somebody asks."""
+    rover = Pretend(state, lambda _: state)
+    rover.stalled, rover.jaws_stall = None, stops
+    assert bool(rover.holds()) == (stops and state is HOLDS)
+    assert rover.asked_jaws == asked
 
 
 def test_an_arm_moved_since_the_last_look_is_not_folded():

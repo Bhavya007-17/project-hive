@@ -35,7 +35,6 @@ DECK_SIZE_M = (0.60, 0.40)  # along the front edge and behind it, for the collis
 OPEN_GAP_M = 0.140  # guess: 1 mm less than fully open, which is 141 mm in contracts/package/examples/package--rover-01.json
 GRIP_GAP_M = 0.117  # guess: 10 mm less than the box, so the jaws press and stop at the box
 HELD_GAP_M = (BOX_M - 0.003, BOX_M + 0.001)  # site/notes/rover.md, gap window
-HELD_EFFORT_N = 2.5  # guess: half of the jaws' force
 GAP_ERROR_M = 0.001  # goal_tolerance of the gripper in controllers.yaml, a guess there
 FOLDED_ERROR_RAD = 0.05  # guess
 
@@ -75,6 +74,7 @@ class Picker(PlannedArm):
         super().__init__(node_name, sim=sim)
         self.scene = self.create_client(ApplyPlanningScene, "apply_planning_scene")
         self.folded = folded_arm()
+        self.stalled = None  # whether something stopped the jaws when they closed last. None: another program closed them
 
     def wait_until_ready(self, limit_s=60):
         super().wait_until_ready(limit_s)
@@ -91,18 +91,28 @@ class Picker(PlannedArm):
             raise RuntimeError(f"the jaws are only {self.position['gripper_joint'] * 1000:.1f} mm open")
 
     def close_on_box(self):
-        self.plan_and_move("gripper", {"gripper_joint": GRIP_GAP_M})
+        self.close_jaws()
         self.check_held("after closing the jaws")
 
-    def holds(self):
+    def close_jaws(self):
+        """Not through MoveIt, because it keeps the gripper's own result for itself."""
+        self.stalled = self.move_gripper(GRIP_GAP_M).stalled
+
+    def gap_fits_a_box(self):
         self.new_joints()
-        gap_m, effort_n = self.position["gripper_joint"], abs(self.effort["gripper_joint"])
-        return HELD_GAP_M[0] <= gap_m <= HELD_GAP_M[1] and effort_n >= HELD_EFFORT_N
+        return HELD_GAP_M[0] <= self.position["gripper_joint"] <= HELD_GAP_M[1]
+
+    def holds(self):
+        """A box stops the jaws, and it does so at its own width. The driver of the real gripper sends no force."""
+        if self.gap_fits_a_box() and self.stalled is None:
+            self.close_jaws()
+        return self.gap_fits_a_box() and self.stalled
 
     def check_held(self, when):
         if not self.holds():
-            gap_mm, effort_n = self.position["gripper_joint"] * 1000, self.effort["gripper_joint"]
-            raise RuntimeError(f"no box between the jaws {when}: gap {gap_mm:.1f} mm, force {effort_n:.1f} N")
+            gap_mm = self.position["gripper_joint"] * 1000
+            stopped = "something stopped" if self.stalled else "nothing stopped"
+            raise RuntimeError(f"no box between the jaws {when}: gap {gap_mm:.1f} mm, {stopped} them")
 
     # ----- what MoveIt has to know about -----
 

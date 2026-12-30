@@ -7,8 +7,10 @@ from pathlib import Path
 
 import pytest
 import xacro
+import yaml
 from action_msgs.msg import GoalStatus
 from ament_index_python.packages import get_package_share_directory
+from hive_sim_arena.rooms import BOX_NAMES
 from hive_sim_arena.true_places import Place
 from hive_sim_rover import grip_helper
 from hive_sim_rover.grip_helper import (
@@ -133,23 +135,25 @@ def test_the_deck_is_as_large_as_in_the_description_of_the_mule():
 
 
 class Pretend(GripHelper):
-    """The helper without ROS. It is its own clock, its own true places, its own topics and its own log. The box is well
-    gripped between the jaws, wherever the rover stands."""
+    """The helper without ROS. It is its own clock, its own true places, its own topics and its own log. One box is well
+    gripped between the jaws, wherever the rover stands. The others lie 2 m to its left."""
 
-    def __init__(self):
+    def __init__(self, in_jaws=BOX):
+        self.in_jaws, self.box = in_jaws, None
         self.truth, self.world, self.number, self.looked_at_s, self.at_s, self.clock_s = self, "", "8", None, 5.0, 5.0
         self.seen, self.sent_s, self.said, self.told = {"box": self}, [], [], []
         self.gap_m, self.ended, self.held, self.dropped, self.rover_before = 0.141, True, False, False, None
-        self.joint_added = self.joint_ready = True
+        self.joints_added, self.joints_ready = set(BOX_NAMES), set(BOX_NAMES)
         self.rover = Place(0.0, 0.0, 0.0, 0.0, 0.0)
-        self.orders = {name: Told(self, name) for name in ("attach", "detach")}
+        self.orders = {(box, order): Told(self, box, order) for box in BOX_NAMES for order in ("attach", "detach")}
 
     def of(self, name):
         jaws = Place(0.3, 0.0, 0.0, 0.0, 0.0)  # as seen from the rover
         x_m, y_m, yaw_rad = self.rover.x_m, self.rover.y_m, self.rover.yaw_rad
         ahead_m = jaws.x_m + GOOD[0]
         box = Place(x_m + ahead_m * math.cos(yaw_rad), y_m + ahead_m * math.sin(yaw_rad), 0.0, yaw_rad, 0.0)
-        return {NAME: self.rover, "gripper_body": jaws, BOX: box}.get(name)
+        others = dict.fromkeys(BOX_NAMES, Place(0.0, 2.0, 0.0635, 0.0, 0.0))
+        return {**others, NAME: self.rover, "gripper_body": jaws, self.in_jaws: box}.get(name)
 
     def get_clock(self):
         return self
@@ -178,10 +182,11 @@ class Pretend(GripHelper):
 
 
 class Told:
-    def __init__(self, helper, order):
-        self.helper, self.order = helper, order
+    def __init__(self, helper, box, order):
+        self.helper, self.box, self.order = helper, box, order
 
     def publish(self, _):
+        assert self.box == self.helper.in_jaws, "an order to the joint of another box"
         self.helper.told.append(self.order)
         self.helper.held = self.order == "attach"
 
@@ -213,7 +218,7 @@ def test_the_joint_is_ready_before_the_first_grip_has_ended(monkeypatch):
     added = []
     monkeypatch.setattr(grip_helper, "add_joint", lambda *where: added.append(where))
     helper = Pretend()
-    helper.joint_added = helper.joint_ready = helper.ended = False
+    helper.joints_added, helper.joints_ready, helper.ended = set(), set(), False
     helper.look()
     assert helper.after() == [] and not added  # the jaws are open
     assert helper.after(gap_m=0.129) == [] and len(added) == 1
@@ -230,3 +235,35 @@ def test_does_not_take_hold_of_a_box_while_the_rover_drives():
     helper.look()
     assert helper.after(rover=Place(0.001, 0.0, 0.0, 0.0, 0.0), gap_m=0.127) == []
     assert helper.after() == ["attach"] and not helper.said
+
+
+@pytest.mark.parametrize("box", BOX_NAMES)
+def test_holds_the_box_that_is_between_the_jaws_and_no_other(box):
+    """A gray box taken by mistake is a gray box in the jaws. The rover still sees only the red one."""
+    helper = Pretend(in_jaws=box)
+    helper.look()
+    assert helper.after(gap_m=0.127) == ["attach"] and helper.held
+    helper.on_state(String(data="attached"))
+    assert helper.after(gap_m=0.131) == ["detach"]
+    assert len(helper.sent_s) == (3 if box == BOX else 0)  # the others lie too far away to be seen
+
+
+def test_a_second_box_gets_a_joint_of_its_own(monkeypatch):
+    added = []
+    monkeypatch.setattr(grip_helper, "add_joint", lambda world, number, box: added.append(box))
+    helper = Pretend()
+    helper.joints_added, helper.joints_ready = set(), set()
+    helper.look()
+    for box in (BOX, "gray_box_2", BOX):
+        helper.after(gap_m=0.140)
+        helper.in_jaws = box
+        helper.after(gap_m=0.129)
+        helper.on_state(String(data="detached"))
+        assert helper.after(gap_m=0.127) == ["attach"], box
+    assert added == [BOX, "gray_box_2"]
+
+
+def test_the_bridge_carries_the_orders_for_every_box():
+    file = Path(get_package_share_directory("rover_bringup")) / "config" / "bridge.yaml"
+    names = [row["ros_topic_name"] for row in yaml.safe_load(file.read_text()) if row["direction"] == "ROS_TO_GZ"]
+    assert sorted(names) == sorted(f"/{NAME}/grip/{box}/{order}" for box in BOX_NAMES for order in ("attach", "detach"))

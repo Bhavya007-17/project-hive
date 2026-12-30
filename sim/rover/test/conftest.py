@@ -3,6 +3,8 @@ A test file names its DOMAIN, the class of its rover in NODE when Rover is not e
 LAUNCH files with their arguments when it does not use the bench, and what else to RUN."""
 
 import gc
+import math
+import random
 import time
 
 import pytest
@@ -11,10 +13,23 @@ from controller_manager_msgs.srv import ListControllers
 from hive_sim_arena.simulation import Simulation, set_pose
 from hive_sim_arena.true_places import TruePlaces
 from hive_sim_rover import bench
-from hive_sim_rover.picker import BOX_M
+from hive_sim_rover.picker import BOX_M, SQUARE_RAD, Box
 from hive_sim_rover.rover import NAME, Rover
 
 CONTROLLERS = {"joint_state_broadcaster", "diff_drive_controller", "arm_controller", "gripper_controller"}
+ARM_AXIS_X_M = 0.131
+DECKS_LEFT_M = (0.0, 0.12, -0.12, 0.06, -0.06)  # so far beside the rover the deck may stand, one for each box
+
+
+def random_places(count, seed=1):
+    """In reach of the arm and with one side toward it, as the rover stands after it has lined up."""
+    dice = random.Random(seed)
+    places = []
+    for _ in range(count):
+        reach, bearing = dice.uniform(0.365, 0.42), math.radians(dice.uniform(-50, 25))
+        yaw = bearing + dice.randrange(4) * math.pi / 2 + dice.uniform(-0.98, 0.98) * SQUARE_RAD
+        places.append(Box(ARM_AXIS_X_M + reach * math.cos(bearing), reach * math.sin(bearing), yaw))
+    return places
 
 
 def controllers_run(rover):

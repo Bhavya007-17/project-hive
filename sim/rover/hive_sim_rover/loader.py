@@ -1,8 +1,11 @@
-"""What the rover can do with a box and a deck that it sees: drive up to the box, and set a held box on the deck of a mule
-that stands before it. Picking is in picker.py. Every ability stands for itself, and none knows a place in the room.
+"""A helper for tests and measurements, not the brain of the robot. seen/box and seen/deck exist only in the simulation.
 
-They need the places of box and deck as seen from the rover: PoseStamped in base_link on seen/box and seen/deck. In the
-simulation the grip helper sends them."""
+It is what the rover can do with a box and a deck that it sees: drive up to the box, and set a held box on the deck of a
+mule that stands before it. Picking is in picker.py. Every ability stands for itself, and none knows a place in the room.
+
+They need the places of box and deck as seen from the rover: PoseStamped in base_link on seen/box and seen/deck. The grip
+helper sends them from Gazebo's true places. The real rover has no such topics: there a program that looks at the
+pictures has to find both."""
 
 import math
 
