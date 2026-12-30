@@ -94,6 +94,8 @@ These do not exist on the real robots, so no program of a robot may count on the
 | `gray_picture` in `rover_bringup` | makes the gray wrist picture from a color one |
 | `bridge` (rover), `gazebo_bridge`, `to_mule`, `from_mule` (mule), `clock_bridge` | carry Gazebo's sensors, its clock and the mule's topics to where the real robots have them |
 | `drone_bridge`, `drone_pictures`, `drone_depth` | the same for the drone's cameras. PX4 runs on your computer in place of the flight controller, see [`drone`](drone) |
+| `gimbal` in [`drone`](drone) | holds the drone's down camera level, in place of the Pico on the real gimbal |
+| `pilot_radio` in [`drone`](drone) | stands in for the pilot's transmitter, with a switch to turn it off and a kill switch. See [the pilot's radio](drone/README.md#the-pilots-radio) |
 | `hover_flight` | a test flight, see [`drone`](drone) |
 | `make_room`, `score` | build the room, and say whether the red box is delivered |
 
