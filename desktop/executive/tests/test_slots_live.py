@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 from hive_common import model_services, pages
 from hive_common.model_slots import Keys
+from hive_common.model_wire import chat_body
 from hive_common.models import ModelClient
 from hive_models.pretend_campus import PretendCampus, Reply
 
@@ -48,7 +49,7 @@ async def press_test(job: str, model: str, endpoint: str, runs_on: str, keys: Ke
 
 @pytest.mark.parametrize("job", CAMPUS_MODELS)
 async def test_the_button_against_the_pretend_campus(job, tmp_path):
-    right = {json.dumps(ask.messages): answer for ask, answer in zip(test_steps(job), RIGHT[job], strict=True)}
+    right = {json.dumps(chat_body("m", ask, None)["messages"]): answer for ask, answer in zip(test_steps(job), RIGHT[job], strict=True)}
 
     def answer(body: dict) -> Reply:
         if job == "veto":
