@@ -92,10 +92,10 @@ def test_settings_defaults(tmp_path):
 def test_settings_from_environment(tmp_path):
     file = tmp_path / ".config" / "hive" / "hokieai.json"
     file.parent.mkdir(parents=True)
-    file.write_text('{"endpoint": "https://h.example/v1"}', "utf-8")
+    file.write_text('{"endpoint": "https://h.example"}', "utf-8")
     s = Settings.from_env({"HIVE_MISSIONS": "/m", "HIVE_MARGINS": "/g.json", "HIVE_SLOTS": "/s.json", "HIVE_EXEC_PORT": "9000",
                            "HOME": str(tmp_path), "CREDENTIALS_DIRECTORY": "/cred"})
-    assert (s.port, s.hokieai_url) == (9000, "https://h.example/v1")
+    assert (s.port, s.hokieai_url) == (9000, "https://h.example/openai/v1")
     assert (s.missions_dir.name, s.margins_file.name, s.slots_file.name, s.credentials_dir.name) == ("m", "g.json", "s.json", "cred")
 
 

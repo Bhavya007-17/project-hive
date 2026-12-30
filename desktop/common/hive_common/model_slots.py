@@ -14,6 +14,7 @@ from . import model_wire, pages
 
 log = logging.getLogger(__name__)
 _LINE = re.compile(r"(?:export\s+)?[A-Za-z_][A-Za-z0-9_]*=(.*)")
+OWN_HEADERS = {"hokieai": "api-key"}  # key file: its header, where a service refuses `Authorization`
 
 
 GOOGLE_LOCK = "Google's address is allowed only for cloud perception, which needs somebody's consent."
@@ -51,22 +52,26 @@ def _read_key(path: Path) -> str:
 class Keys:
     """Address to key. A key is given out only for the exact address it was loaded for."""
 
-    def __init__(self, keys: dict[str, str] | None = None) -> None:
+    def __init__(self, keys: dict[str, str] | None = None, own_headers: dict[str, str] | None = None) -> None:
+        """`own_headers`: address to the header that carries its key, for a service that does not take `Authorization`."""
         self.__keys = {_address(endpoint): key for endpoint, key in (keys or {}).items() if endpoint and key}
+        self._own_headers = {_address(endpoint): name for endpoint, name in (own_headers or {}).items()}
 
     @classmethod
     def load(cls, credentials_dir: Path | None, addresses: dict[str, str]) -> "Keys":
         """`addresses`: name of the file in `credentials_dir` to the address of the service. A missing file is no key."""
-        found = {}
+        found, own_headers = {}, {}
         for name, endpoint in addresses.items():
             if credentials_dir is None or not (credentials_dir / name).is_file():
                 continue
             if endpoint:
                 found[endpoint] = _read_key(credentials_dir / name)
+                if name in OWN_HEADERS:
+                    own_headers[endpoint] = OWN_HEADERS[name]
             else:
                 log.error("The key file %s is not used: its service has no address. The HokieAI address stands in "
                           "~/.config/hive/hokieai.json.", name)
-        return cls(found)
+        return cls(found, own_headers)
 
     def addresses(self) -> list[str]:
         """Every address that has a key, without a slash at its end."""
@@ -76,10 +81,11 @@ class Keys:
         return _address(endpoint) in self.__keys
 
     def header(self, endpoint: str) -> dict[str, str]:
-        """The Authorization header for this address. KeyError when it has no key of its own."""
+        """The header with the key for this address. KeyError when it has no key of its own."""
         if not self.has(endpoint):
             raise KeyError(f"There is no key for {endpoint} on this computer.")
-        return {"Authorization": f"Bearer {self.__keys[_address(endpoint)]}"}
+        key, own_header = self.__keys[_address(endpoint)], self._own_headers.get(_address(endpoint))
+        return {own_header: key} if own_header else {"Authorization": f"Bearer {key}"}
 
     def clean(self, text: str) -> str:
         """An error text without any key, short enough to show."""

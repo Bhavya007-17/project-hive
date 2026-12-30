@@ -42,7 +42,7 @@ All in `hive_exec/`.
 | `HIVE_CONTRACTS` | The contracts folder | `contracts/` of the repository |
 | `CREDENTIALS_DIRECTORY` | Set by systemd; holds the key files | none |
 
-The HokieAI address stands in `~/.config/hive/hokieai.json` as `{"endpoint": "https://..."}`, never in the repository. At the start the Executive asks each service for its model list, which costs nothing: a 403 that names the VT Campus VPN means the VPN is off, any other 401 or 403 that the key is wrong or switched off.
+The HokieAI address stands in `~/.config/hive/hokieai.json` as `{"endpoint": "https://..."}`, never in the repository. It is the Endpoint URL as HokieAI shows it, without a path; Hive adds `/openai/v1` itself. At the start the Executive asks each service for its model list, which costs nothing: a 403 that names the VT Campus VPN means the VPN is off, any other refusal with words that the key is wrong or switched off. HokieAI answers 403 without a word to a good key, so there the first question shows whether the key works.
 
 The service refuses to start (exit code 78) without the contracts folder, a valid margins file with every margin of `hive_exec/margins.py`, a missions folder it can write, and the ROS 2 libraries `rclpy`, `hive_interfaces` and `rosbag2_interfaces`, which it loads to see that they work. It also refuses when another Executive already works in the same missions folder. When its port is taken, it ends with exit code 1, and systemd tries again.
 

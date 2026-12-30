@@ -232,7 +232,8 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _let_in(self) -> bool:
         refuse = self.campus.refuse
-        given = self.headers.get("Authorization", "").removeprefix("Bearer ") or self.headers.get("x-api-key", "")
+        given = (self.headers.get("Authorization", "").removeprefix("Bearer ") or self.headers.get("x-api-key", "")
+                 or self.headers.get("api-key", ""))  # the last one is HokieAI's
         if refuse is None and given != PRETEND_KEY:
             refuse = "wrong_key"
         if refuse is not None:

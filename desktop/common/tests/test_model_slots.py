@@ -78,6 +78,15 @@ def test_key_files(tmp_path, text):
     assert not keys.has(OTHER)
 
 
+def test_hokieai_gets_its_key_in_its_own_header(tmp_path):
+    """Seen on December 30, 2026: with `Authorization: Bearer` HokieAI answers 401, with `api-key` it takes the key."""
+    for name in ("arc", "hokieai"):
+        (tmp_path / name).write_text(f"{SECRET}-{name}", "utf-8")
+    keys = Keys.load(tmp_path, {"arc": ARC, "hokieai": OTHER})
+    assert keys.header(ARC) == {"Authorization": f"Bearer {SECRET}-arc"}
+    assert keys.header(OTHER) == keys.header(OTHER + "/") == {"api-key": f"{SECRET}-hokieai"}
+
+
 @pytest.mark.parametrize("address", [
     OTHER, "http://llm-api.arc.vt.edu/api/v1", ARC + "/x", ARC + "//", "https://llm-api.arc.vt.edu.evil.example/api/v1",
     "https://llm-api.arc.vt.edu:444/api/v1", "https://LLM-api.arc.vt.edu/api/v1", "https://llm-api.arc.vt.edu", "",

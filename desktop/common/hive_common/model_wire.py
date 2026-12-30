@@ -180,6 +180,8 @@ def key_refusal(endpoint: str, status: int, said: str) -> str:
     """What a 401 or 403 means, with the service's own words. Pass the result through `clean` before it is shown."""
     if status == 403 and "VT Campus VPN" in said:
         means = f"The VT Campus VPN is off: {endpoint} refused the call."
+    elif status == 403 and "not allowed for this subscription" in said:  # HokieAI
+        means = f"The key for {endpoint} may not use this model, or the model has another name there."
     else:
         means = f"The key for {endpoint} is wrong or switched off."
     return f"{means} HTTP {status}: {said}".removesuffix(": ")

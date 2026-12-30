@@ -13,12 +13,16 @@ log = logging.getLogger(__name__)
 
 CAMPUS_URL = "https://llm-api.arc.vt.edu/api/v1"  # desktop/executive/TASK.md, "Campus address"
 HOKIEAI_FILE = Path(".config/hive/hokieai.json")  # in the home folder: {"endpoint": "https://..."}
+HOKIEAI_PATH = "/openai/v1"  # tried on December 30, 2026: /models and /v1/models do not exist there
 CHECK_S = 15.0  # chosen; the model list is a short answer
 _THIS_COMPUTER = ("127.0.0.1", "localhost")
 
 
 def hokieai_url(home: Path) -> str:
-    """The HokieAI address from the settings file, empty without the file. ValueError when the file cannot be used."""
+    """Where HokieAI takes calls, empty without the settings file. ValueError when the file cannot be used.
+
+    The file holds the Endpoint URL as HokieAI shows it, without a path.
+    """
     path = home / HOKIEAI_FILE
     if not path.is_file():
         return ""
@@ -27,7 +31,7 @@ def hokieai_url(home: Path) -> str:
         _check_hokieai_address(address)
     except (OSError, ValueError, KeyError, TypeError, httpx.InvalidURL) as wrong:
         raise ValueError(f'{path.name} must hold {{"endpoint": "https://..."}}: {wrong}') from wrong
-    return address
+    return address.removesuffix("/") + HOKIEAI_PATH
 
 
 def _check_hokieai_address(address: str) -> None:
@@ -42,13 +46,15 @@ def _check_hokieai_address(address: str) -> None:
         raise ValueError("the address has no usable port")
     if host == httpx.URL(CAMPUS_URL).host:
         raise ValueError("this is the campus address, which must not get the HokieAI key")
+    if url.raw_path != b"/" or "?" in address or "#" in address:
+        raise ValueError(f"the address must end after the name of the computer, Hive adds {HOKIEAI_PATH} itself")
 
 
 async def key_problem(http: httpx.AsyncClient, keys: Keys, endpoint: str) -> str | None:
     """Asks for the model list, which costs nothing. A sentence only when the service refuses the key (401, 403).
 
-    Every other answer says nothing about the key, so it goes to the log. The form of HokieAI's model list is not
-    checked: only the status counts.
+    Every other answer says nothing about the key, so it goes to the log. So does a 403 without a word: HokieAI
+    answers so to a good key, because it does not give out its model list.
     """
     if not keys.has(endpoint):
         return None
@@ -58,7 +64,7 @@ async def key_problem(http: httpx.AsyncClient, keys: Keys, endpoint: str) -> str
     except httpx.HTTPError as wrong:
         log.error("The key for %s was not checked: %s", endpoint, keys.clean(f"{type(wrong).__name__}: {wrong}"))
         return None
-    if answer.status_code in (401, 403):
+    if answer.status_code == 401 or (answer.status_code == 403 and answer.text.strip()):
         try:
             said = model_wire.error_text(answer.json())
         except ValueError:

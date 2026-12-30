@@ -17,6 +17,7 @@ VPN_WORDS = "API access is restricted to the VT Campus VPN. Please connect to th
     (401, "Your session has expired", "is wrong or switched off"),
     (403, "Use of API keys is not enabled for this account.", "is wrong or switched off"),
     (401, VPN_WORDS, "is wrong or switched off"),  # only a 403 means the VPN
+    (403, "The specified model is not allowed for this subscription.", "may not use this model"),  # HokieAI
 ])
 def test_what_a_refused_key_means(status, text, sentence):
     said = model_wire.key_refusal(ARC, status, text)
@@ -44,7 +45,10 @@ async def test_a_refused_key_is_said_without_the_key():
     assert said.startswith("The VT Campus VPN is off") and SECRET not in said and len(said) <= 300
 
 
-@pytest.mark.parametrize("answer", [httpx.Response(503, text="closed"), httpx.Response(404), httpx.ConnectError("no route")])
+@pytest.mark.parametrize("answer", [
+    httpx.Response(503, text="closed"), httpx.Response(404), httpx.ConnectError("no route"),
+    httpx.Response(403),  # HokieAI's answer to a good key: it does not give out its model list
+])
 async def test_an_answer_that_says_nothing_about_the_key_is_only_logged(answer, caplog):
     def handler(request):
         if isinstance(answer, Exception):
@@ -66,13 +70,15 @@ def test_the_hokieai_address_comes_from_the_settings_file(tmp_path):
     assert model_services.hokieai_url(tmp_path) == ""
     file = tmp_path / ".config" / "hive" / "hokieai.json"
     file.parent.mkdir(parents=True)
-    file.write_text('{"endpoint": "https://h.example/v1"}', "utf-8")
-    assert model_services.hokieai_url(tmp_path) == "https://h.example/v1"
+    for shown in ("https://h.example", "https://h.example/"):
+        file.write_text(json.dumps({"endpoint": shown}), "utf-8")
+        assert model_services.hokieai_url(tmp_path) == "https://h.example/openai/v1"
 
 
 @pytest.mark.parametrize("content", [
-    "not json", "[]", '{"endpoint": 5}', '{"endpoint": "ftp://h"}', '{"endpoint": "http://h.example/v1"}',
-    '{"endpoint": "https://a b"}', "{}",
+    "not json", "[]", '{"endpoint": 5}', '{"endpoint": "ftp://h"}', '{"endpoint": "http://h.example"}',
+    '{"endpoint": "https://a b"}', "{}", '{"endpoint": "https://h.example/openai/v1"}', '{"endpoint": "https://h.example?a=b"}',
+    '{"endpoint": "https://h.example/#a"}',
 ])
 def test_a_settings_file_that_cannot_be_used_is_refused(tmp_path, content):
     file = tmp_path / ".config" / "hive" / "hokieai.json"
@@ -85,14 +91,14 @@ def test_a_settings_file_that_cannot_be_used_is_refused(tmp_path, content):
 def test_a_service_on_this_computer_may_be_plain_http(tmp_path):
     file = tmp_path / ".config" / "hive" / "hokieai.json"
     file.parent.mkdir(parents=True)
-    file.write_text('{"endpoint": "http://127.0.0.1:8791/v1"}', "utf-8")
-    assert model_services.hokieai_url(tmp_path) == "http://127.0.0.1:8791/v1"
+    file.write_text('{"endpoint": "http://127.0.0.1:8791"}', "utf-8")
+    assert model_services.hokieai_url(tmp_path) == "http://127.0.0.1:8791/openai/v1"
 
 
 @pytest.mark.parametrize("address", [
-    "https://h.example:port/v1", "https://h.example:99999/v1", "http://localhost:x@evil.example/v1",
-    "http://localhost:1@evil.example/v1", "https://me@h.example/v1", "https://:secret@h.example/v1", "https:///v1",
-    model_services.CAMPUS_URL, model_services.CAMPUS_URL + "/", "https://LLM-API.arc.vt.edu./other",
+    "https://h.example:port", "https://h.example:99999", "http://localhost:x@evil.example",
+    "http://localhost:1@evil.example", "https://me@h.example", "https://:secret@h.example", "https://",
+    model_services.CAMPUS_URL, model_services.CAMPUS_URL + "/", "https://LLM-API.arc.vt.edu./",
 ])
 def test_an_address_that_must_not_get_the_hokieai_key_is_refused(tmp_path, address):
     file = tmp_path / ".config" / "hive" / "hokieai.json"
