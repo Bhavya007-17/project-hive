@@ -133,6 +133,17 @@ def test_pictures_have_the_size_of_the_list():
     assert millimeters[40, 212] == pytest.approx(1000 * floor_m, rel=0.05)
 
 
+def test_down_camera_moves_in_tf():
+    """The angles are measured, and Gazebo measures only what moves. The drone stands level, so they are near zero."""
+    message = newest({"/drone_01/tf": (TFMessage, 10)})["/drone_01/tf"]
+    joints = {(one.header.frame_id, one.child_frame_id): one.transform.rotation.w for one in message.transforms}
+    assert set(joints) == {
+        ("drone_01/base_link", "drone_01/gimbal_roll_link"),
+        ("drone_01/gimbal_roll_link", "drone_01/gimbal_pitch_link"),
+    }
+    assert min(joints.values()) > math.cos(math.radians(1) / 2)
+
+
 def test_cameras_are_in_tf_static():
     once = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
     message = newest({"/drone_01/tf_static": (TFMessage, once)})["/drone_01/tf_static"]

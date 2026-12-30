@@ -46,6 +46,9 @@
   <xacro:property name="gimbal_cad_z" value="-0.045"/>         <!-- guess: height of both gimbal axes -->
   <xacro:property name="down_cad_z" value="-0.075"/>           <!-- guess: lens, just above the lowest point of the CAD, -81.8 mm -->
   <xacro:property name="gimbal_limit" value="${radians(30)}"/> <!-- guess: 20 degrees and a margin -->
+  <xacro:property name="gimbal_speed" value="10"/>             <!-- guess, rad/s -->
+  <xacro:property name="gimbal_mass" value="0.1"/>             <!-- guess, task m5: whole gimbal about 100 g -->
+  <xacro:property name="gimbal_size" value="0.038"/>           <!-- checked, task m5: camera board 38 x 38 mm -->
 
   <!-- Worked out from the values above -->
   <xacro:property name="bottom_z" value="${-body_height / 2}"/>
@@ -53,7 +56,8 @@
   <xacro:property name="feet_z" value="${bottom_z + feet_cad_z}"/>
   <xacro:property name="arm_length" value="${motor_xy * sqrt(2)}"/>
   <xacro:property name="rotor_mass" value="0.016076923"/>      <!-- one propeller of PX4's example drone x500 -->
-  <xacro:property name="base_mass" value="${total_mass - 4 * rotor_mass}"/>
+  <xacro:property name="gimbal_z" value="${bottom_z + gimbal_cad_z}"/>
+  <xacro:property name="base_mass" value="${total_mass - 4 * rotor_mass - gimbal_mass}"/>
   <xacro:property name="block_mass" value="${base_mass - 4 * motor_mass}"/>
 
   <material name="dark"><color rgba="0.12 0.12 0.13 1"/></material>
@@ -89,9 +93,11 @@
     </collision>
   </xacro:macro>
 
-  <!-- All masses, the cameras too, are in base_link. The center of mass lies in the center of the motors, as the CAD must reach -->
+  <!-- All masses but propellers and gimbal are in base_link. Its own center sits a little higher, so that together with the
+       gimbal the center of mass lies in the center of the motors, as the CAD must reach -->
   <link name="base_link">
     <inertial>
+      <origin xyz="0 0 ${-gimbal_mass * gimbal_z / base_mass}"/>
       <mass value="${base_mass}"/>
       <inertia ixx="${4 * motor_mass * motor_xy**2 + block_mass / 12 * (block_width**2 + block_height**2)}"
                iyy="${4 * motor_mass * motor_xy**2 + block_mass / 12 * (block_length**2 + block_height**2)}"
@@ -140,25 +146,35 @@
   <xacro:optical_frame frame="front_color_optical_frame" parent="front_camera_link" x="${front_lens_x}" y="${front_color_y}"/>
   <xacro:optical_frame frame="front_depth_optical_frame" parent="front_camera_link" x="${front_lens_x}" y="${front_depth_y}"/>
 
-  <!-- Gimbal. The real one keeps the camera level and reports its angles. In the simulation the camera is fixed to the
-       body, so it tilts with the drone -->
+  <!-- Gimbal. It keeps the camera level and reports its angles. In the simulation hive_sim_drone/gimbal.py steers it.
+       Both axes go through the balance point of what they carry, as task m5 asks. Half of the mass on each part is a guess -->
+  <xacro:macro name="half_gimbal">
+    <inertial>
+      <mass value="${gimbal_mass / 2}"/>
+      <xacro:property name="cube" value="${gimbal_mass / 2 * gimbal_size**2 / 6}"/>
+      <inertia ixx="${cube}" iyy="${cube}" izz="${cube}" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </xacro:macro>
   <xacro:macro name="gimbal_joint" params="joint parent child axis z">
-    <joint name="${joint}" type="${'fixed' if sim else 'revolute'}">
+    <joint name="${joint}" type="revolute">
       <origin xyz="0 0 ${z}"/>
       <parent link="${parent}"/><child link="${child}"/>
       <axis xyz="${axis}"/>
-      <limit lower="${-gimbal_limit}" upper="${gimbal_limit}" effort="0.1" velocity="10"/>
+      <limit lower="${-gimbal_limit}" upper="${gimbal_limit}" effort="0.1" velocity="${gimbal_speed}"/>
     </joint>
   </xacro:macro>
-  <link name="gimbal_roll_link"/>
+  <link name="gimbal_roll_link">
+    <xacro:half_gimbal/>
+  </link>
   <link name="gimbal_pitch_link">
+    <xacro:half_gimbal/>
     <visual name="gimbal">
       <origin xyz="0 0 ${(down_cad_z - gimbal_cad_z) / 2 + 0.004}"/>
-      <geometry><box size="0.038 0.038 ${gimbal_cad_z - down_cad_z}"/></geometry>
+      <geometry><box size="${gimbal_size} ${gimbal_size} ${gimbal_cad_z - down_cad_z}"/></geometry>
       <material name="light"/>
     </visual>
   </link>
-  <xacro:gimbal_joint joint="gimbal_roll_joint" parent="base_link" child="gimbal_roll_link" axis="1 0 0" z="${bottom_z + gimbal_cad_z}"/>
+  <xacro:gimbal_joint joint="gimbal_roll_joint" parent="base_link" child="gimbal_roll_link" axis="1 0 0" z="${gimbal_z}"/>
   <xacro:gimbal_joint joint="gimbal_pitch_joint" parent="gimbal_roll_link" child="gimbal_pitch_link" axis="0 1 0" z="0"/>
 
   <!-- Down camera. This link looks along its own x axis, to the floor. The top of the picture is the front of the drone -->

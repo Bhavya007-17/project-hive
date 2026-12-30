@@ -64,6 +64,21 @@ def test_weight(simulated):
     assert sum(masses) == pytest.approx(2.8)
 
 
+def test_center_of_mass_is_in_the_middle_of_the_motors(simulated):
+    """Without the propellers, which sit higher. The gimbal hangs low, so the body's own center has to make up for it."""
+    moments = [0, 0, 0]
+    for link in simulated.findall("link"):
+        if link.find("inertial") is None or link.get("name").startswith("rotor"):
+            continue
+        turn, position = place_in_base(simulated, link.get("name"))
+        origin = link.find("inertial/origin")
+        own = numbers(origin.get("xyz")) if origin is not None else [0, 0, 0]
+        center = [position[i] + sum(turn[i][k] * own[k] for k in range(3)) for i in range(3)]
+        mass = float(link.find("inertial/mass").get("value"))
+        moments = [moment + mass * part for moment, part in zip(moments, center, strict=True)]
+    assert moments == pytest.approx([0, 0, 0], abs=1e-9)
+
+
 def test_motors_are_438_mm_apart_and_in_the_order_of_px4(simulated):
     places = [place_in_base(simulated, f"rotor_{i}")[1][:2] for i in range(4)]
     assert places == [pytest.approx(xy) for xy in [(0.219, -0.219), (-0.219, 0.219), (0.219, 0.219), (-0.219, -0.219)]]
@@ -101,16 +116,19 @@ def test_nothing_hangs_lower_than_the_feet(real):
     assert lens > min(feet) + 0.02
 
 
-def test_gimbal_moves_on_the_real_drone_only(real, simulated):
-    def kinds(robot):
-        return {
-            joint.get("name"): joint.get("type")
-            for joint in robot.findall("joint")
-            if joint.get("name").startswith("gimbal")
-        }
-
-    assert kinds(real) == {"gimbal_roll_joint": "revolute", "gimbal_pitch_joint": "revolute"}
-    assert kinds(simulated) == {"gimbal_roll_joint": "fixed", "gimbal_pitch_joint": "fixed"}
+@pytest.mark.parametrize("which", ["real", "simulated"])
+def test_gimbal_turns_both_ways(which, request):
+    """Roll sits on the body and pitch on roll: hive_sim_drone/gimbal.py counts on this order. Task m5 asks for 20 degrees."""
+    joints = {joint.get("name"): joint for joint in request.getfixturevalue(which).findall("joint")}
+    for name, parent, axis in (
+        ("gimbal_roll_joint", "base_link", [1, 0, 0]),
+        ("gimbal_pitch_joint", "gimbal_roll_link", [0, 1, 0]),
+    ):
+        joint = joints[name]
+        assert joint.get("type") == "revolute" and joint.find("parent").get("link") == parent
+        assert numbers(joint.find("axis").get("xyz")) == axis
+        limit = joint.find("limit")
+        assert float(limit.get("upper")) == -float(limit.get("lower")) > math.radians(20)
 
 
 def test_the_real_drone_gets_nothing_from_gazebo(real):
