@@ -500,7 +500,7 @@
      "07-executive/report.md:493-502"
     ],
     "class": "world_changed",
-    "next": "After both search rounds the drone lands and the mission ends. From any other task: the drone searches again, then the plan goes on.",
+    "next": "After both search rounds the drone lands and the mission ends. From any other task: a fresh look, then the planner decides what to do next.",
     "asks_person": "after_budget",
     "sent_by": "agent"
    },
