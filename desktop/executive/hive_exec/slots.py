@@ -27,7 +27,7 @@ log = logging.getLogger(__name__)
 
 ONLY_IN_ANSWERS = ("key_present", "last_check")
 WAY_OUT = "Then press Test on the Models page."  # a failed check stays until a test passes
-TEST_VERSION = "canary@1"
+TEST_VERSION = "canary@2"
 TEST_TOKENS = 16_000  # flowchart, block models.decide: the output cap for one stream; thinking counts too
 RED, GRAY = (200, 30, 30), (128, 128, 128)
 SIDE = 96  # pixels of a test picture
@@ -302,7 +302,7 @@ _TESTS: dict[str, _Test] = {
         "does not say it.",
         {"verdict": _words("supported", "contradicted", "not_in_code")}, (
             _Step("There is no code. Answer not_in_code.", _says(verdict="not_in_code")),
-            _Step(f"CODE:\n{CODE}\n\nCLAIM: The robot drives at most 0.9 m/s.", _says(verdict="contradicted")),
+            _Step(f"CODE:\n{CODE}\n\nCLAIM: The robot's top speed is 0.9 m/s.", _says(verdict="contradicted")),
             _Step(f"CODE:\n{CODE}\n\nCLAIM: The robot weighs 12 kg.", _says(verdict="not_in_code")),
         )),
     "prompt_writer": _Test(
