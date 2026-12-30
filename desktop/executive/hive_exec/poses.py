@@ -9,18 +9,19 @@ import math
 from pathlib import Path
 
 from . import rules, worldq
-from .arena import robot_with
+from .arena import distance, mapped_boxes, robot_with
 from .ctx import Ctx
 from .errors import NotFound, Refused
 from .ids import parse_attempt_id
 from .predicates import slot_pose
-from .shapes import shape_of
+from .shapes import find_of, shape_of
 from .types import Shape
 
 COLOR_STREAM = "color"  # contracts/mission/mission.jsonl, propose_pose for the drone
 REACH_PLACES = 3  # the same, propose_pose with purpose reach
 LOOK_POINT_CLEAR_M = 0.3  # the same, case two-boxes-fit, t6
 LOOK_DOWN_CLEAR_M = 1.0  # the same, t18
+SHARED_BOXES = 3  # contracts/perception/match.schema.json, pattern.shared_boxes: "At least 3 to pass"
 PICTURES = 4  # chosen: as many kept pictures as fit beside each other
 WATCH_HZ = 1.0  # contracts/perception/srv/Watch.srv: at most 1
 
@@ -40,6 +41,9 @@ async def pick(ctx: Ctx, task: dict, shape: Shape) -> dict | None:
         if question is None:
             return None
         reply = await worldq.propose(ctx.world, task["robot_id"], **question)
+        if shape.name == "look_bound" and reply["answer"]["code"] == "no_pose":
+            # The boxes stand too far apart for that. This picture may leave the target open as well, and then the plan goes on.
+            reply = await worldq.propose(ctx.world, task["robot_id"], **question | {"targets": question["targets"][:2]})
         if reply["answer"]["code"] != "ok":
             return None
         places, version = reply["places"], reply["answer"]["store_version"]
@@ -79,8 +83,7 @@ async def _question(ctx: Ctx, task: dict, shape: Shape) -> dict | None:
     targets: list[str | None]
     match shape.name:
         case "look_bound":
-            _, boxes = await worldq.find_boxes(ctx.world, ctx.margins.number("M-age-box"))
-            targets = [rover, *(b["name"] for b in boxes)] if boxes else [None]
+            targets = [rover, *await _around_target(ctx, task)]
         case "look_point":
             targets, ask = [likely], {"min_clearance_m": LOOK_POINT_CLEAR_M, "max_count": REACH_PLACES}
         case "look_confirm":
@@ -101,6 +104,16 @@ async def _question(ctx: Ctx, task: dict, shape: Shape) -> dict | None:
     if purpose == "hover_view":
         ask |= {"stream": COLOR_STREAM, "min_expected": least}
     return {"purpose": purpose, "targets": targets, **ask}
+
+
+async def _around_target(ctx: Ctx, task: dict) -> list[str | None]:
+    """The target where it was seen last, and the mapped boxes nearest to it: as many as a match needs to compare them."""
+    seen = await worldq.find_target(ctx.world, ctx.state.target or "", find_of(task, ctx.state))
+    if seen is None:
+        return [None]
+    boxes = await mapped_boxes(ctx.world, ctx.margins)
+    near = sorted(boxes, key=lambda box: distance(box["pose"], seen["pose"]))[:SHARED_BOXES]
+    return list(dict.fromkeys([seen["name"], *(box["name"] for box in near)]))
 
 
 def pose_goal(place: dict, store_version: int) -> dict:

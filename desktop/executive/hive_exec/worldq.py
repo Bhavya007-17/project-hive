@@ -44,6 +44,12 @@ async def find_named(w: WorldPort, name: str, max_age_s: float) -> dict | None:
     return next((o for o in reply["objects"] if o["name"] == name), None)
 
 
+async def find_target(w: WorldPort, name: str, looks: dict) -> dict | None:
+    """What fits the words of the goal best, however long ago it was seen. `name` is empty until red is tied to a box."""
+    reply = await w.call("query", _query("find_object", name, object_class=looks["class"], color=looks.get("color", "")))
+    return next(iter(reply["objects"]), None)
+
+
 async def relations(w: WorldPort, name: str, max_age_s: float, relation: str = "", other: str = "") -> list[dict]:
     """The beliefs about a thing that the world holds with confidence of at least rules.RELATION_CONFIDENCE."""
     reply = await w.call("query", _query("get_relations", name, relation=relation, other=other, max_age_s=max_age_s,

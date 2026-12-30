@@ -85,7 +85,7 @@ FINDINGS = [
     (_check_of("t12", 0, args=["rover-01", "{pose}", "M-coverage"]), "t12: at needs a margin in m, and M-coverage is in share 0 to 1."),
     (_check_of("t1", 0, args=["search_area", "M-at-tol"]), "t1: mapped needs a margin in share 0 to 1, and M-at-tol is in m."),
     (_check_of("t3", 0, args=["target", "M-pts-min"]), "t3: located needs a margin in m, and M-pts-min is in points."),
-    (_set("t10", success=[{**TASKS["t3"]["pre"][0], "args": ["arena-rules@2"]}]), "t10: arena-rules@2 is not a known set of floor rules."),
+    (_set("t10", success=[{**TASKS["t3"]["pre"][0], "args": ["arena-rules@1"]}]), "t10: arena-rules@1 is not a known set of floor rules."),
     (_check_of("t4", 0, args=["target", "box_99"]), "t4: box_99 is not a known object."),
     (_set("t10", success=[{**TASKS["t10"]["success"][0], "pred": "clear", "args": ["home_base", "rover-01", "rover-09"]}]),
      "t10: rover-09 is not a known thing."),

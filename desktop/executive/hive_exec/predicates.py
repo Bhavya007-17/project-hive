@@ -652,7 +652,7 @@ async def bound(c: CheckCtx, check: dict, anchor: float, job: Job = Job()) -> di
     c.mem.replies[f"match:{match['match_id']}"] = job.attempt_id
     if match["result"] != "bound":
         return entry(check, "unproven", anchor, _red(c, match) if observe else (), _match_words(match))
-    broken = [r for r in arena.from_match(match, c.state.arena, [], c.margins) if r["verdict"] != "proved"]
+    broken = [r for r in arena.from_match(match, c.state.arena, c.margins) if r["verdict"] != "proved"]
     if match["layout"] == "failed" or broken:
         if match["layout"] != "failed":
             await worldq.match(c.world, "refuse", match["match_id"])

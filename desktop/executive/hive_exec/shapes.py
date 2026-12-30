@@ -184,7 +184,7 @@ def targets_of(shape: Shape, task: dict, state: MissionView) -> dict:
     """The `targets` of the goal. The box has its id once it is bound; before that the goal says what to look for."""
     name = shape.name
     if name in ("search", "look_bound"):
-        return {"find": _find(task, state), "zones": [SEARCH_ZONE]}
+        return {"find": find_of(task, state), "zones": [SEARCH_ZONE]}
     if name == "map":
         return {"zones": [arg(task, "mapped", 0)]}
     if name == "land":
@@ -221,10 +221,10 @@ def targets_of(shape: Shape, task: dict, state: MissionView) -> dict:
 
 def _box(name: str | None, task: dict, state: MissionView) -> dict:
     known = state.target if name in (None, "target") else name
-    return {"objects": [known]} if known else {"find": _find(task, state)}
+    return {"objects": [known]} if known else {"find": find_of(task, state)}
 
 
-def _find(task: dict, state: MissionView) -> dict:
+def find_of(task: dict, state: MissionView) -> dict:
     """Class and color of the thing the mission is about. A check of the task wins over the goal of the mission."""
     goal = state.goal_pins or (state.plan or {}).get("goal_checks", [])
     checks = [*task["success"], *goal, *(c for rec in state.tasks.values() for c in rec.task["success"])]

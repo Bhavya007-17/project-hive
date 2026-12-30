@@ -47,8 +47,7 @@ CLOSE_TIMEOUT_S = 120.0  # contracts/perception/topics.json: the caller of close
 DISK_WAIT_S = 10.0  # how long the end of a mission waits for a disk that does not take its row; guessed
 
 ENVELOPE_NAME = "envelope"  # operator_name of an approval made by code
-ARENA_BOXES = 6  # decision 9 of the project file: one red box and five gray ones
 
 CHECKS_VERSION = "checks@1"
-ARENA_RULES = "arena-rules@1"
+ARENA_RULES = "arena-rules@2"
 ENVELOPE_RULES = "envelope@1"

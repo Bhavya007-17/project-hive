@@ -108,7 +108,7 @@ def test_a_robot_task_with_a_person_step_gives_a_finding_and_no_error():
 
 
 def test_a_plan_of_person_steps_without_any_robot_is_a_finding_and_no_error():
-    check = {"pred": "arena_ok", "args": ["arena-rules@1"], "fresh": {"after": "person_done", "max_age": "M-age-box"},
+    check = {"pred": "arena_ok", "args": ["arena-rules@2"], "fresh": {"after": "person_done", "max_age": "M-age-box"},
              "prover": "executive"}
     step = {"task_id": "t1", "kind": "person", "words": "Move the boxes apart.", "person": "fix_layout", "success": [check]}
     draft = build.derive_draft(plan_1()) | {"goal_checks": [check], "tasks": [step]}
@@ -361,7 +361,7 @@ def test_diff_names_new_gone_and_changed_tasks():
     old, new = plan_1(), case_plan("grip-fails")
     said = diff(old, new)
     assert said[0] == "New: t20, Safety pilot: take the remote and say that you are ready for one more search flight."
-    assert "New: t21, drone-01: Fly to where the rover and all boxes are in one picture, and take it." in said
+    assert "New: t21, drone-01: Fly to where the rover, the box and the boxes around it are in one picture, and take it." in said
     assert "Gone: t1, rover-01: Drive a lap, map the floor and park facing the boxes." in said
     assert "Changed: t12, it now waits for t22." in said
     assert not any("t13" in sentence for sentence in said)

@@ -565,7 +565,7 @@ async def test_the_floor_check_rests_on_the_newest_report(age, verdict):
 async def test_a_report_about_other_rules_is_no_check_of_the_floor():
     ctx = new_ctx()
     ctx.state.arena = LINES[68]["body"]["message"] | {"made_at": ctx.clock.now() - 1}
-    entry = await run(ctx, check_("arena_ok", "arena-rules@2", max_age="M-age-box"), anchor_age=700)
+    entry = await run(ctx, check_("arena_ok", "arena-rules@1", max_age="M-age-box"), anchor_age=700)
     assert (entry["verdict"], entry["words"]) == ("unproven", "The floor has not been checked yet.")
 
 

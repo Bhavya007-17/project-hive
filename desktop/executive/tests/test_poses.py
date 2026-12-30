@@ -107,11 +107,45 @@ async def test_the_second_look_takes_the_place_that_came_with_the_match():
     assert ctx.world.calls == []
 
 
-async def test_a_look_without_a_hint_asks_for_a_view_of_all_boxes():
+def floor_ctx(*places, red=True):
+    """The boxes of the recorded map and the red thing that the drone saw beside box_17, before red is tied to a box."""
     ctx = new_ctx()
-    ctx.world.answers = {"query": [recorded(66, "answer")], "propose_pose": [recorded(67, "answer")]}
+    ctx.state.target = None
+    seen = recorded(108, "answer")["objects"][0]
+
+    def query(request):
+        if request["color"] == "red":
+            return {"objects": [copy.deepcopy(seen)] if red else [], "find_status": "found" if red else "not_seen"}
+        return {"objects": [*recorded(66, "answer")["objects"], copy.deepcopy(seen)], "find_status": "ambiguous"}
+
+    ctx.world.answers = {"query": query, "propose_pose": [{"answer": {"code": "ok" if found else "no_pose", "store_version": 460},
+                                                           "places": found} for found in places]}
+    return ctx
+
+
+def targets(request):
+    return [target["name"] for target in request["targets"]]
+
+
+async def test_a_look_without_a_hint_asks_for_the_target_and_the_boxes_around_it():
+    ctx = floor_ctx(recorded(109, "answer")["places"])
     assert await poses.pick(ctx, PLAN["t5"], SHAPES["look_bound"])
-    assert asked(ctx, "propose_pose") == [recorded(67)]
+    [request] = asked(ctx, "propose_pose")
+    assert (request["purpose"], request["min_expected"], request["max_count"]) == ("hover_view", 12, 1)
+    assert targets(request) == ["rover-01", "box_18", "box_17", "box_14", "box_13"]
+
+
+async def test_boxes_too_far_apart_for_one_picture_leave_a_look_at_the_target_alone():
+    """That look cannot tie red to a box by the pattern. It is taken all the same, so that the robot on the floor can point."""
+    ctx = floor_ctx([], recorded(109, "answer")["places"])
+    assert await poses.pick(ctx, PLAN["t5"], SHAPES["look_bound"])
+    assert [targets(request) for request in asked(ctx, "propose_pose")][1] == ["rover-01", "box_18"]
+
+
+async def test_no_look_at_a_target_that_nobody_has_seen():
+    ctx = floor_ctx(red=False)
+    assert await poses.pick(ctx, PLAN["t5"], SHAPES["look_bound"]) is None
+    assert asked(ctx, "propose_pose") == []
 
 
 async def test_no_question_before_the_box_is_known():

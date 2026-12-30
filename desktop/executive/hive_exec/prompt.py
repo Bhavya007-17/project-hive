@@ -16,7 +16,7 @@ from .rules import CHARS_PER_TOKEN, MAX_GOAL_CHECKS, MAX_STAGE_TASKS, OBJECT_WOR
 from .shapes import SHAPES, check
 from .types import Card, MissionView, TaskRec, ValidateFacts
 
-PROMPT_VERSION = "prompt@2"
+PROMPT_VERSION = "prompt@3"
 
 
 class TooBig(Exception):
@@ -163,8 +163,9 @@ FORMS: dict[str, tuple[str, str, dict]] = {
     "land": ("Fly to the pad and land.", "The drone is in the air.",
              _task("t1", "task", "Fly to the pad and land.",
                    [check("landed", "drone-01", "landing_pad", after="move_end", max_age="M-age-telemetry", prover="self")])),
-    "look_bound": ("Look at the floor from the air once more, to find out which box is the target.", "The safety pilot is ready, or the drone is in the air.",
-                   _task("t1", "observe", "Look from another side and take one picture of the rover and all boxes.",
+    "look_bound": ("Look at the floor from the air once more, to find out which box is the target. It stays open when the picture shows fewer than "
+                   "3 boxes that the rover sees too.", "The safety pilot is ready, or the drone is in the air.",
+                   _task("t1", "observe", "Look from another side and take one picture of the rover, the likely box and the boxes around it.",
                          [_seen("bound", "target")], after="t9", only_if="t9")),
     "look_confirm": ("Look from the air at the box that a robot on the floor points at.",
                      "A robot points at the box now: \"after\" names that look_point, \"only_if_unproven\" names the look before it that left "
@@ -204,8 +205,9 @@ FORMS: dict[str, tuple[str, str, dict]] = {
                   _seen("on", "target", "mule-01/deck", after="release_end"),
                   _seen("held_by", "target", "rover-01/gripper", after="release_end", prover="self") | {"negate": True}])),
     "search": ("Search the floor from the air for the target and bind it to one box that the rover sees too.",
-               "The floor is mapped, and the safety pilot is ready. It can end with the target found but not bound.",
-               _task("t1", "task", "Search for the blue box and hover where the rover and all boxes are in one picture.", [
+               "The floor is mapped, and the safety pilot is ready. It can end with the target found but not bound, and it does when the "
+               "picture shows fewer than 3 boxes that the rover sees too.",
+               _task("t1", "task", "Search for the blue box and hover where it, the boxes around it and the rover are in one picture.", [
                    _seen("located", "target", "M-sigma-object", prover="self"), _seen("color", "target", "blue", prover="self"),
                    _seen("class", "target", "box", prover="self"), _seen("bound", "target")])),
 }

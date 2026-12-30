@@ -1,4 +1,6 @@
-"""The seven rules of the floor: on the map before the drone flies, and again in the picture that ties red to a box.
+"""The rules of the floor: on the map before the drone flies, and again in the picture that ties red to a box.
+
+How many boxes stand there, and how far they are spread, is free.
 
 Every distance here is between two centers, except the ones to walls and other things, which shared perception measures
 from the edge of the box or of the search area.
@@ -14,6 +16,7 @@ from . import rules, worldq
 from .ctx import CheckCtx
 from .errors import WorldDown
 from .margins import Margins
+from .ports import WorldPort
 from .types import Fleet
 
 SEARCH_AREA = "search_area"  # contracts/mission/mission.jsonl, the zone of the map task
@@ -45,6 +48,7 @@ def verdict_of(entries: Iterable[dict]) -> str:
 # ---- one function for each rule
 
 def _count(boxes: list[dict], least: float) -> dict:
+    """Every box is on the map once, and with enough LiDAR points to be told from other things. Any number of boxes will do."""
     if not boxes:
         return _rule("count", "unproven", "The map shows no box yet.")
     names = [box["name"] for box in boxes]
@@ -52,11 +56,10 @@ def _count(boxes: list[dict], least: float) -> dict:
         # Two records of one box are not two boxes, and nobody knows which of the two is right.
         return _rule("count", "unproven", f"The map names {', '.join(twice)} more than once.", about=twice)
     thin = [box["name"] for box in boxes if box["lidar_points"] < least]
-    clear = len(boxes) - len(thin)
-    if clear == rules.ARENA_BOXES:
+    if not thin:
         return _rule("count", "proved")
-    seen = f" {', '.join(thin)} got fewer than {least:.0f} LiDAR points." if thin else ""
-    return _rule("count", "failed", f"The floor needs {rules.ARENA_BOXES} boxes, the map shows {clear}.{seen}", clear, thin)
+    fewest = min(box["lidar_points"] for box in boxes)
+    return _rule("count", "failed", f"{', '.join(thin)} got fewer than {least:.0f} LiDAR points.", fewest, thin)
 
 
 def _judge_gap(gap: float, sigma: float, margins: Margins) -> str:
@@ -86,8 +89,10 @@ def _spread(a: dict, b: dict) -> float:
 
 
 def _spacing(boxes: list[dict], margins: Margins) -> dict:
-    if len(boxes) < 2:
-        return _rule("spacing", "unproven", "The map shows fewer than two boxes.")
+    if not boxes:
+        return _rule("spacing", "unproven", "The map shows no box yet.")
+    if len(boxes) == 1:
+        return _rule("spacing", "proved")
     pairs = []
     for a, b in combinations(boxes, 2):
         gap = distance(a["pose"], b["pose"])
@@ -121,8 +126,8 @@ def _off_line(point: tuple[float, float], a: tuple[float, float], b: tuple[float
 
 def _no_grid(boxes: list[dict], margins: Margins, robot_places: list[tuple[float, float]]) -> dict:
     """Two kinds of rows look alike from another side: three boxes with even gaps, and a row that points at the rover."""
-    if len(boxes) < 3:
-        return _rule("no_grid", "unproven", "The map shows fewer than three boxes.")
+    if not boxes:
+        return _rule("no_grid", "unproven", "The map shows no box yet.")
     wide, even = margins.number("M-grid"), margins.number("M-grid-gap")
     places = {box["name"]: (box["pose"]["x_m"], box["pose"]["y_m"]) for box in boxes}
     for names in combinations(places, 3):
@@ -150,39 +155,31 @@ def _outlines(outline_m: float | None, need: float) -> dict:
 
 # ---- the two reports
 
-def on_map(objects: list[dict], walls_m: list[float], margins: Margins, one_view: bool | None,
-           robot_places: list[tuple[float, float]], *, area_wall_m: float | None = None,
-           outline_m: float | None = None) -> list[dict]:
-    """The seven rules on the map. `walls_m` holds, for each object in turn, the free distance to the next wall or thing.
+def on_map(objects: list[dict], walls_m: list[float], margins: Margins, robot_places: list[tuple[float, float]], *,
+           area_wall_m: float | None = None, outline_m: float | None = None) -> list[dict]:
+    """The rules on the map. `walls_m` holds, for each object in turn, the free distance to the next wall or thing.
 
-    `one_view` is None when nobody could say. `robot_places` are the places the rover comes from. `area_wall_m` is the
-    distance from the search area to the next wall, infinite when a mapped area has none, None when it is not known.
+    `robot_places` are the places the rover comes from. `area_wall_m` is the distance from the search area to the next wall,
+    infinite when a mapped area has none, None when it is not known.
     """
-    seen = {True: ("proved", ""), False: ("failed", "The drone finds no place that shows all boxes and the rover. Move the boxes closer."),
-            None: ("unproven", "Shared perception could not say whether one picture shows all boxes and the rover.")}[one_view]
     return [_count(objects, margins.number("M-pts-min")), _spacing(objects, margins),
             _clearance(objects, walls_m, margins.number("M-box-clear")), _walls(area_wall_m, margins.number("M-walls")),
-            _no_grid(objects, margins, robot_places), _rule("one_view", *seen), _outlines(outline_m, margins.number("M-outline"))]
+            _no_grid(objects, margins, robot_places), _outlines(outline_m, margins.number("M-outline"))]
 
 
-def from_match(match: dict, report_before: dict | None, objects: list[dict], margins: Margins) -> list[dict]:
-    """The rules in the picture of a match: count and spacing as the picture shows them, the rest from the report before."""
-    before = {entry["rule"]: entry for entry in (report_before or {}).get("rules", ())}
-    boxes, gap = match.get("boxes_in_picture"), match.get("smallest_gap_m")
-    need = rules.ARENA_BOXES
-    if boxes is None:
-        count = _rule("count", "unproven", "The match does not say how many boxes the picture shows.")
-        view = _rule("one_view", "unproven", "The match does not say how many boxes the picture shows.")
-    else:
-        count = _rule("count", "proved" if boxes == need else "failed", f"The picture shows {boxes} boxes, the floor needs {need}.")
-        view = _rule("one_view", "proved" if boxes >= need else "unproven", f"The picture shows only {boxes} of {need} boxes.")
-    if gap is None or "sigma_gap_m" not in match:
-        spacing = _rule("spacing", "unproven", "The picture does not show how far the boxes are apart.")
-    else:
-        spacing = _gap_rule(_judge_gap(gap, match["sigma_gap_m"], margins), gap, (), margins)
-    fresh = {entry["rule"]: entry for entry in on_map(objects, [], margins, None, [])}
-    found = {**fresh, **before, "count": count, "spacing": spacing, "one_view": view}
-    return [found[name] for name in ("count", "spacing", "clearance", "walls", "no_grid", "one_view", "outlines_differ")]
+def from_match(match: dict, report_before: dict | None, margins: Margins) -> list[dict]:
+    """The rules in the picture of a match: the spacing as the picture shows it, the rest from the report before.
+
+    A picture need not show every box. Whether it shows enough of them to tie red to one is a check of the match itself.
+    """
+    found = {entry["rule"]: entry for entry in on_map([], [], margins, [])}
+    found |= {entry["rule"]: entry for entry in (report_before or {}).get("rules", ())}
+    gap = match.get("smallest_gap_m")
+    if gap is not None and "sigma_gap_m" in match:
+        found["spacing"] = _gap_rule(_judge_gap(gap, match["sigma_gap_m"], margins), gap, (), margins)
+    elif match.get("boxes_in_picture", 2) > 1:  # one box alone has no gap
+        found["spacing"] = _rule("spacing", "unproven", "The picture does not show how far the boxes are apart.")
+    return list(found.values())
 
 
 def report(mission_id: str, made_at: float, tested_in: str, rules_: list[dict], observation_ids: list[str]) -> dict:
@@ -206,7 +203,7 @@ def in_picture(c: CheckCtx, attempt_id: str) -> dict | None:
             if o["observer"] == match["color_seen_by"] and o["captured_at"] == match["captured_at"] and int(o["observation_id"][1:]) < number]
     first = [match["red_observation_id"]] if match.get("red_observation_id") else []
     ids = list(dict.fromkeys(first + sorted(seen, key=lambda o: int(o[1:])))) or [match["match_id"]]
-    return report(c.state.mission_id or "", c.now, "picture", from_match(match, c.state.arena, [], c.margins), ids)
+    return report(c.state.mission_id or "", c.now, "picture", from_match(match, c.state.arena, c.margins), ids)
 
 
 # ---- asking shared perception
@@ -214,6 +211,12 @@ def in_picture(c: CheckCtx, attempt_id: str) -> dict | None:
 def robot_with(fleet: Fleet, body: str) -> str | None:
     """The robot with this body, by the list package:body."""
     return next((r.robot_id for r in fleet.robots.values() if r.package and r.package["body"] == body), None)
+
+
+async def mapped_boxes(world: WorldPort, margins: Margins) -> list[dict]:
+    """The boxes that the LiDAR has seen. A box without any LiDAR point is a sighting of the drone: one of these, nobody knows yet which."""
+    _, boxes = await worldq.find_boxes(world, margins.number("M-age-box"))
+    return [box for box in boxes if box["lidar_points"]]
 
 
 def _outline(fleet: Fleet, robot_id: str | None) -> tuple[float, float] | None:
@@ -263,31 +266,16 @@ async def _area_wall(c: CheckCtx) -> float | None:
     return reply["nearest_m"]
 
 
-async def _one_view(c: CheckCtx, names: list[str], max_count: int) -> bool | None:
-    drone, rover = robot_with(c.fleet, "multirotor"), robot_with(c.fleet, "wheeled_base_with_arm")
-    if not names or not drone or not rover:
-        return None
-    least = int(c.margins.number("M-px-min"))
-    reply = await worldq.propose(c.world, drone, "hover_view", [rover, *names], stream="color", min_expected=least, max_count=max_count)
-    if reply["answer"]["code"] not in ("ok", "no_pose"):
-        return None
-    return any(len(place["expected"]) > len(names) and min(place["expected"]) >= least for place in reply["places"])
-
-
 async def check_on_map(c: CheckCtx) -> dict:
-    """Asks shared perception for the boxes, the walls and a hover place, and tests the seven rules."""
-    _, boxes = await worldq.find_boxes(c.world, c.margins.number("M-age-box"))
+    """Asks shared perception for the boxes and the walls, and tests the rules."""
+    boxes = await mapped_boxes(c.world, c.margins)
     names = [box["name"] for box in boxes]
     rover = robot_with(c.fleet, "wheeled_base_with_arm")
     pose = (c.fleet.robots[rover].pose or await worldq.robot_pose(c.world, rover, c.margins.number("M-age-telemetry"))) if rover else None
     places = [(pose["pose"]["x_m"], pose["pose"]["y_m"])] if pose else []
-    view = await _one_view(c, names, 1)
     walls_m = [await _free_around(c, box, names) for box in boxes]
     known = {"area_wall_m": await _area_wall(c), "outline_m": outline_gap(c.fleet)}
-    found = on_map(boxes, walls_m, c.margins, view, places, **known)
-    if view is False and {entry["rule"] for entry in found if entry["verdict"] != "proved"} == {"one_view"}:
-        # The floor is fine, only the first hover place is not: the next places may be.
-        found = on_map(boxes, walls_m, c.margins, await _one_view(c, names, 3), places, **known)
+    found = on_map(boxes, walls_m, c.margins, places, **known)
     seen = [max(ids, key=lambda o: int(o[1:])) for box in boxes if (ids := [o for b in box["beliefs"] for o in b["observation_ids"]])]
     if not seen:
         seen = sorted(c.mem.observations, key=lambda o: int(o[1:]))[-1:] or ([pose["observation_id"]] if pose and pose["observation_id"] else [])
