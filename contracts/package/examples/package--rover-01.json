@@ -4,7 +4,7 @@
  "body": "wheeled_base_with_arm",
  "version": 1,
  "created_at": 1798070400,
- "package_hash": "sha256:4c2e98f3c7134665bc70647600e0fd580904e859eaf1dabae8acb3a58807f32e",
+ "package_hash": "sha256:93d7c75348cd0ec7426bfb038fe5bc9e2c8c93dd3e5f216191ab06016053e558",
  "calibrated": false,
  "inputs": [],
  "software": [],
@@ -733,7 +733,7 @@
      },
      "yaw_rad": {
       "type": "number",
-      "description": "Turn of the jaws against the box face."
+      "description": "Turn of the jaws against the box face. 0 is square to the face. The turn of the box itself is already counted."
      }
     }
    },
@@ -2306,9 +2306,10 @@
   "See colour. Only the drone can say that a box is red.",
   "Move sideways.",
   "Move the arm while the base drives.",
-  "Drive while the arm is not folded."
+  "Drive while the arm is not folded.",
+  "Carry a box while the base drives. A box in the jaws falls out."
  ],
- "body_prompt": "You are rover-01, a wheeled base with a five-joint arm and two level jaws. You have a 3D LiDAR and a gray wrist camera, so you never judge colour. You turn on the spot and cannot move sideways. Fold the arm before you drive, and stand still before you move the arm. The jaws take a box from the front. They stay closed on every stop.",
+ "body_prompt": "You are rover-01, a wheeled base with a five-joint arm and two level jaws. You have a 3D LiDAR and a gray wrist camera, so you never judge colour. You turn on the spot and cannot move sideways. Fold the arm before you drive, and stand still before you move the arm. The jaws take a box from the front. They stay closed on every stop. A box in your jaws falls out when you drive.",
  "motion_card": [],
  "worked_examples": []
 }
