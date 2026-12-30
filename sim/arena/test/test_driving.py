@@ -135,10 +135,11 @@ def off(a, b):
 
 
 @pytest.mark.parametrize(
-    ("speed", "turn", "limit"), [(0.4, 0.0, 1.0), (-0.1, 0.0, 1.0), (0.0, 1.0, 1.3), (0.4, 1.0, 1.3)]
+    ("speed", "turn", "limit"), [(0.4, 0.0, 1.0), (-0.1, 0.0, 1.0), (0.4, 1.0, 1.3), (0.0, 1.0, 1.3)]
 )
 def test_drives_as_told_and_stops_after_the_last_command(world, record_property, speed, turn, limit):
-    """The last case asks for more than the outer wheels can do, so the mule drives and turns slower than told."""
+    """0.4 m/s and 1.0 rad/s at once are more than the outer wheels can do, so the mule drives and turns slower than told.
+    The turn on the spot comes last: from another place a box would stand between the mule and the wall."""
     mule, witness = world
     left, right = (max(-RIM_MPS, min(RIM_MPS, speed + side * turn * TURNING_TRACK / 2)) for side in (-1, 1))
     began = mule.now()
