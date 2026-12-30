@@ -12,6 +12,9 @@ from hive_sim_arena.make_room import write_room
 SEEDS = range(1, 201)
 BOX = 0.127
 ROVER_LENGTH, ROVER_WIDTH = 0.50, 0.55
+STOP_ZONE = 0.05  # so far beyond its side the rover's obstacle stop reaches
+TURNED = 0.006  # so much further its front corner reaches when the rover is turned by 0.022 rad
+BESIDE_LANE = 0.10  # so far beside its lane the rover may drive
 VIEW_POINT = (1.0, 0.0, 2.25)
 PICTURE = (848, 480)
 FOCAL_PX = PICTURE[0] / 2  # assumption: 90 degrees across. The team has not read yet which camera it has
@@ -128,7 +131,8 @@ def test_the_rover_has_a_free_straight_way_to_the_red_box(rooms):
         red = places.pop("red_box")
         length = math.dist((2.8, 0), red[:2])
         lane = corners((2.8 + red[0]) / 2, red[1] / 2, math.atan2(red[1], red[0] - 2.8), length, ROVER_WIDTH)
-        assert all(outline_distance(corners(*gray, BOX, BOX), lane) >= 0.05 for gray in places.values()), seed
+        free = min(outline_distance(corners(*gray, BOX, BOX), lane) for gray in places.values())
+        assert free >= STOP_ZONE + TURNED + BESIDE_LANE, seed
 
 
 def test_the_pad_is_1500_mm_from_the_home_square_and_walls_are_near(rooms):
