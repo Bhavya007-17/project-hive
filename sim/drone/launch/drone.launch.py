@@ -1,4 +1,4 @@
-"""Puts the drone into a running Gazebo world and starts PX4 and the drone's bridges."""
+"""Puts the drone into a running Gazebo world and starts PX4, the pilot's radio and the drone's bridges."""
 
 import tempfile
 from pathlib import Path
@@ -11,6 +11,7 @@ from hive_sim_drone.start import model_and_bridges
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction, Shutdown
 from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
 
 
 def flight_controller(folder):
@@ -28,9 +29,20 @@ def flight_controller(folder):
     )
 
 
+def pilot_radio(domain):
+    return Node(
+        package="hive_sim_drone",
+        executable="pilot_radio",
+        name="pilot_radio",
+        additional_env={"ROS_DOMAIN_ID": domain},
+        output="screen",
+        on_exit=Shutdown(reason="the pilot's radio has ended"),
+    )
+
+
 def parts(context):
     domain, folder = (LaunchConfiguration(name).perform(context) for name in ("domain", "px4"))
-    return model_and_bridges(domain, then=flight_controller(folder))
+    return model_and_bridges(domain, then=[flight_controller(folder), pilot_radio(domain)])
 
 
 def generate_launch_description():
