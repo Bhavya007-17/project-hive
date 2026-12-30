@@ -11,7 +11,6 @@ from ament_index_python.packages import get_package_share_directory
 from hive_sim_arena.true_places import Place
 from hive_sim_bringup import scorer
 from hive_sim_bringup.scorer import (
-    feet_on_pad,
     highest_speeds,
     in_home,
     on_deck,
@@ -217,12 +216,12 @@ def test_missing_data_is_an_error():
         score([*track[:-1], (12.0, {"mule_01": MULE})])
 
 
-PAD_Y_M = 2.75
+START_Y_M = 2.75
 FEET_DOWN_M = 0.134
 
 
-def on_pad(ahead_m=0.0, left_m=0.0, yaw=0.0, z_m=FEET_DOWN_M, tilt=0.0):
-    return Place(ahead_m, PAD_Y_M + left_m, z_m, yaw, tilt)
+def at_start(ahead_m=0.0, left_m=0.0, yaw=0.0, z_m=FEET_DOWN_M, tilt=0.0):
+    return Place(ahead_m, START_Y_M + left_m, z_m, yaw, tilt)
 
 
 def drone(place, seconds=2.0):
@@ -234,47 +233,50 @@ def failed_landing(place):
     return [check.name for check in score_landing(drone(place)) if not check.ok]
 
 
-def test_drone_that_comes_down_on_the_pad_has_landed():
+def test_drone_that_comes_down_at_its_start_has_landed():
     def comes_down(t):
-        return on_pad(0.05, -0.08, z_m=max(FEET_DOWN_M, 0.4 - 0.4 * t))  # touches the pad after 0.7 s
+        return at_start(0.05, -0.08, z_m=max(FEET_DOWN_M, 0.4 - 0.4 * t))  # touches the floor after 0.7 s
 
     assert failed_landing(comes_down) == []
 
 
 def test_each_rule_of_the_landing_fails_alone():
-    assert failed_landing(lambda t: on_pad(left_m=-0.6)) == ["drone_01 has all feet on the pad"]
-    assert failed_landing(lambda t: on_pad(z_m=0.3)) == ["drone_01 stands on the ground"]
-    assert failed_landing(lambda t: on_pad(z_m=0.077, tilt=math.pi)) == ["drone_01 stands on the ground"]  # on its back
-    assert failed_landing(lambda t: on_pad(tilt=0.2)) == ["drone_01 stands on the ground"]
-    assert failed_landing(lambda t: on_pad(0.006 * t)) == ["drone_01 stands still"]
-    assert failed_landing(lambda t: on_pad(yaw=0.02 * t)) == ["drone_01 stands still"]
-    assert failed_landing(lambda t: on_pad(tilt=0.02 * t)) == ["drone_01 stands still"]
+    assert failed_landing(lambda t: at_start(left_m=-0.6)) == ["drone_01 is where it started"]
+    assert failed_landing(lambda t: at_start(z_m=0.3)) == ["drone_01 stands on the ground"]
+    assert failed_landing(lambda t: at_start(z_m=0.077, tilt=math.pi)) == [
+        "drone_01 stands on the ground"
+    ]  # on its back
+    assert failed_landing(lambda t: at_start(tilt=0.2)) == ["drone_01 stands on the ground"]
+    assert failed_landing(lambda t: at_start(0.006 * t)) == ["drone_01 stands still"]
+    assert failed_landing(lambda t: at_start(yaw=0.02 * t)) == ["drone_01 stands still"]
+    assert failed_landing(lambda t: at_start(tilt=0.02 * t)) == ["drone_01 stands still"]
 
 
-@pytest.mark.parametrize(("ahead", "left"), [(1, 0), (-1, 0), (0, 1), (0, -1)])
-def test_all_four_feet_must_be_on_the_pad(ahead, left):
-    # Seen from the middle a foot is 0.11 m ahead and 0.11 m to the side, and the pad ends at 0.5 m.
-    assert feet_on_pad(on_pad(0.389 * ahead, 0.389 * left))
-    assert not feet_on_pad(on_pad(0.391 * ahead, 0.391 * left))
-    # Turned by an eighth of a circle one foot points straight at the edge, 0.156 m away.
-    assert feet_on_pad(on_pad(0.344 * ahead, 0.344 * left, yaw=math.pi / 4))
-    assert not feet_on_pad(on_pad(0.345 * ahead, 0.345 * left, yaw=math.pi / 4))
+@pytest.mark.parametrize("direction", [0.0, math.pi / 4, math.pi / 2, math.pi, -2.0])
+def test_a_landing_counts_up_to_300_mm_from_the_start(direction):
+    """Task s9: "lands within 0.3 m of its start", whichever way it is off and however it is turned."""
+
+    def beside(off_m):
+        return lambda t: at_start(off_m * math.cos(direction), off_m * math.sin(direction), yaw=1.0)
+
+    assert failed_landing(beside(0.299)) == []
+    assert failed_landing(beside(0.301)) == ["drone_01 is where it started"]
 
 
 def test_hover_keeps_its_height_for_20_s():
     def height(t):
         return 2.25 + 0.19 * math.sin(t)
 
-    assert score_hover(drone(lambda t: on_pad(z_m=height(t)), 24), begin_s=12, end_s=32).ok
+    assert score_hover(drone(lambda t: at_start(z_m=height(t)), 24), begin_s=12, end_s=32).ok
     for wrong_m in (2.04, 2.46):  # for one moment only
-        track = drone(lambda t: on_pad(z_m=wrong_m if 8 <= t < 8.02 else height(t)), 24)
+        track = drone(lambda t: at_start(z_m=wrong_m if 8 <= t < 8.02 else height(t)), 24)
         assert not score_hover(track, begin_s=12, end_s=32).ok
         assert score_hover(track, begin_s=12, end_s=32).text.startswith("20.000 s, at most 0.210 m from 2.25 m")
 
 
 def test_hover_counts_only_between_begin_and_end():
     def flight(t):  # climbs for 5 s, hovers for 20 s, comes down
-        return on_pad(z_m=min(2.25, 0.25 + 0.4 * t, max(0.25, 2.25 - 0.4 * (t - 25))))
+        return at_start(z_m=min(2.25, 0.25 + 0.4 * t, max(0.25, 2.25 - 0.4 * (t - 25))))
 
     track = drone(flight, 30)
     assert score_hover(track, begin_s=15, end_s=35).ok
@@ -286,12 +288,12 @@ def test_hover_counts_only_between_begin_and_end():
 
 
 def test_hover_says_how_far_the_drone_went_to_the_side():
-    track = drone(lambda t: on_pad(0.03 * t, 0.04 * t, z_m=2.25), 20)
+    track = drone(lambda t: at_start(0.03 * t, 0.04 * t, z_m=2.25), 20)
     assert score_hover(track, begin_s=10, end_s=30).text.endswith("1.00 m to the side")
 
 
 def test_missing_places_of_the_drone_are_an_error():
-    track = drone(lambda t: on_pad(z_m=2.25), 24)
+    track = drone(lambda t: at_start(z_m=2.25), 24)
     with pytest.raises(ValueError, match="do not cover"):
         score_hover(track, begin_s=9, end_s=30)
     with pytest.raises(ValueError, match="do not cover"):
@@ -324,15 +326,6 @@ def rows(thing):
         yield thing
     for part in thing.values() if isinstance(thing, dict) else thing if isinstance(thing, list) else ():
         yield from rows(part)
-
-
-def test_feet_are_those_of_the_drone():
-    file = Path(get_package_share_directory("drone_description")) / "urdf" / "drone.urdf.xacro"
-    robot = ET.fromstring(xacro.process_file(str(file)).toxml())
-    feet = [part for part in robot.iter("collision") if part.get("name", "").startswith("foot_")]
-    places = {tuple(float(v) for v in foot.find("origin").get("xyz").split()[:2]) for foot in feet}
-    f = scorer.FOOT_M
-    assert places == {(f, f), (f, -f), (-f, f), (-f, -f)}
 
 
 def test_deck_is_the_one_of_the_mule():
