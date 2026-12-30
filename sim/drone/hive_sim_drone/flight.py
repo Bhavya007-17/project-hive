@@ -87,6 +87,14 @@ class Flight:
 
     async def __aenter__(self):
         self.eyes = Eyes()
+        try:
+            await self._begin()
+        except BaseException:  # Python calls __aexit__ only after a start that worked
+            await self._end()
+            raise
+        return self
+
+    async def _begin(self):
         self.mavsdk = Mavsdk(Configuration.create_with_component_type(ComponentType.GROUND_STATION))
         await self.mavsdk.add_any_connection(ADDRESS)
         self.system = system = await self.mavsdk.first_autopilot(timeout_s=60.0)
@@ -107,7 +115,6 @@ class Flight:
         self.followers = [asyncio.create_task(self._follow(*pair)) for pair in followed]
         await self._until(lambda: self.eyes.now_s() > 0, 60, "the simulator's clock")
         self.began_s, self.began_real_s = self.eyes.now_s(), time.monotonic()
-        return self
 
     async def __aexit__(self, kind, error, _):
         try:
@@ -115,10 +122,13 @@ class Flight:
                 print(f"stopped by {error!r}. Landing", flush=True)
                 await self.action.land()
         finally:
-            for task in self.followers:
-                task.cancel()
-            await asyncio.gather(*self.followers, return_exceptions=True)
-            self.eyes.close()
+            await self._end()
+
+    async def _end(self):
+        for task in self.followers:
+            task.cancel()
+        await asyncio.gather(*self.followers, return_exceptions=True)
+        self.eyes.close()
 
     async def _follow(self, messages, use):
         async for message in messages:
