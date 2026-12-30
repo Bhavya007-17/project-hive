@@ -179,6 +179,19 @@ def test_a_goal_without_an_answer_is_told_and_ends_with_an_error(tmp_path, monke
     assert code == 1 and page["results"][0]["outcome"] == "quiet" and "find: no answer, wrong (" in capsys.readouterr().out
 
 
+def test_a_silent_model_is_asked_again_and_the_repeat_is_not_told_as_a_mistake(tmp_path, monkeypatch):
+    asked = []
+
+    def answer(body: dict) -> Reply:
+        asked.append(body)
+        return Reply(status=500, error="Busy.") if len(asked) == 1 else service(RIGHT)(body)
+
+    with PretendCampus(answer=answer) as campus:
+        code, page = start(tmp_path, monkeypatch, campus.endpoint, "--goal", "find")
+    assert code == 0 and [one["result"] for one in page["results"][0]["tries"]] == ["quiet", "answered"]
+    assert [one["mistakes_shown"] for one in page["results"][0]["tries"]] == ["", ""]
+
+
 def test_without_a_key_nothing_is_asked(tmp_path, monkeypatch, capsys):
     monkeypatch.delenv("CREDENTIALS_DIRECTORY", raising=False)
     monkeypatch.setattr(sys, "argv", ["plan_goals", "--out", str(tmp_path / "out")])

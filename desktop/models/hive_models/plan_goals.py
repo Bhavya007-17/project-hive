@@ -204,8 +204,8 @@ async def ask_one(x: SimpleNamespace, client: ModelClient, chosen: FixedSlots, g
     result = await x.planner.plan(kept, chosen, asked, lambda made: x.compile.compile_plan(made, frame, asked.robots, known),
                                   calls_file=calls_file)
     tries = [{"result": answer.result, "seconds": _seconds(answer), "tokens_in": (answer.record or {}).get("tokens_in"),
-              "mistakes_shown": ask.messages[-1]["content"] if number else "", "answer": answer.text}
-             for number, (ask, answer) in enumerate(kept.calls)]
+              "mistakes_shown": ask.messages[-1]["content"] if ask.messages != kept.calls[0][0].messages else "", "answer": answer.text}
+             for ask, answer in kept.calls]
     row = {"goal": goal.name, "words": goal.words, "seconds": round(sum(one["seconds"] for one in tries), 1), "outcome": result.kind}
     row |= {"said": result.draft["disposition"], "why": result.draft.get("words", "")} if result.draft else {}
     row |= _told(x, goal, result) if result.plan else {"wrong": list(result.findings)}

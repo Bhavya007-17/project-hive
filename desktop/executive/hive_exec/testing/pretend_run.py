@@ -32,7 +32,7 @@ from .pretend_world import DRONE, HALF, MULE, ROVER, ZONES, Box, PretendWorld
 
 ALLOW = ("next_stage", "extra_look", "repeat_after_look", "reorder")  # contracts/executive/examples/approval--approve.json
 LEAD_WAIT_S = 30  # guess: a mission that waits this long for a person who says nothing goes no further
-PLAN_WAIT_S = 200.0  # real seconds for the answer of a real model: a little more than M-quiet, when hive_common.models gives up
+PLAN_WAIT_S = 740.0  # real seconds for a real model: a little more than four times M-quiet, for a plan and its repair, each asked twice
 
 # The first five are where the recorded mission has its boxes (contracts/mission/mission.jsonl, line 71 on), the last one is its red box.
 SPOTS = (("box_1", 2.9, 1.1), ("box_2", 3.8, 0.4), ("box_3", 3.02, -1.0), ("box_4", 4.2, -0.9), ("box_5", 3.5, 1.5), ("box_6", 2.41, -0.63))

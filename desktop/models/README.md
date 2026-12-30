@@ -148,7 +148,7 @@ Off campus, turn on the VT Campus VPN first. `$CREDENTIALS_DIRECTORY` holds the 
 | `hive_models.nine_calls --out nine.json` | The nine small calls |
 | `hive_models.score_models --out FOLDER` | Every campus candidate, 56 calls. `--job decide` asks only for that job and writes down the time of each call |
 | `hive_models.score_models --out FOLDER --job done_judge` | GPT-6 Sol (HokieAI calls it `gpt-6-sol-2`), 3 questions with two pictures each. This one costs money, and needs the address in `~/.config/hive/hokieai.json` |
-| `hive_models.plan_goals --out FOLDER` | The picked planner, ten goals that need different orders, at most two calls each. `--checkout FOLDER` asks with the Executive of another checkout, to compare two prompts. `--runs 3` asks each goal three times, `--goal home` only that one |
+| `hive_models.plan_goals --out FOLDER` | The picked planner, ten goals that need different orders, at most two questions each, and a silent model gets each one twice. `--checkout FOLDER` asks with the Executive of another checkout, to compare two prompts. `--runs 3` asks each goal three times, `--goal home` only that one |
 | `hive_models.score_photos PHOTOS --out photos.json` | d3-mini, one call for each labeled photo |
 | `hive_models.read_robot --betterleaks PROGRAM --place FOLDER` | Reads the AgileX Bunker code twice and compares the facts |
 
