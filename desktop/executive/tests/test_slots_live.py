@@ -1,4 +1,4 @@
-"""The Test button with each job's start model (desktop/executive/TASK.md), on the real services and a temporary slots file.
+"""The Test button with the model picked for each job (desktop/models/candidates.json), on the real services and a temporary slots file.
 
 `HIVE_RUN_MARKED=1 pytest -rs -s desktop/executive/tests/test_slots_live.py`, with the key files `arc` and `hokieai` in
 $CREDENTIALS_DIRECTORY (systemd LoadCredential). The HokieAI address comes from ~/.config/hive/hokieai.json. A job
@@ -26,12 +26,9 @@ from hive_exec.slots import SlotStore, test_steps
 sys.path.append(str(Path(__file__).parent))  # pytest's import mode "importlib" does not add it
 from test_slots import RIGHT
 
-FLASH, THINKING = "DeepSeek-V4.1-Flash", "DeepSeek-V4.1-Flash-thinking-max"
-CAMPUS_MODELS = {
-    "decide": THINKING, "look": THINKING, "veto": "decision.vllm-sr/d3-mini", "planner": FLASH,
-    "code_reader": FLASH, "code_checker": "GLM-5.3", "prompt_writer": FLASH,
-}
-HOKIEAI_MODELS = {"done_judge": "GPT-6 Sol"}  # its name on HokieAI is not checked
+TABLE = json.loads((Path(__file__).parents[2] / "models" / "candidates.json").read_text("utf-8"))
+CAMPUS_MODELS = {row["job"]: row["model"] for row in TABLE if row["picked"] and row["address"] == model_services.CAMPUS_URL}
+HOKIEAI_MODELS = {"done_judge": "gpt-6-sol-2"}
 JOBS = [*CAMPUS_MODELS, *HOKIEAI_MODELS]
 
 
@@ -64,7 +61,7 @@ async def test_the_button_against_the_pretend_campus(job, tmp_path):
 @pytest.mark.network
 @pytest.mark.key
 @pytest.mark.parametrize("job", JOBS)
-async def test_the_start_model_of_each_job_passes_the_test(job, tmp_path):
+async def test_the_picked_model_of_each_job_passes_the_test(job, tmp_path):
     folder = os.environ.get("CREDENTIALS_DIRECTORY")
     endpoints = {"arc": model_services.CAMPUS_URL, "hokieai": model_services.hokieai_url(Path.home())}
     keys = Keys.load(Path(folder) if folder else None, endpoints)

@@ -201,7 +201,7 @@ def test_a_call_without_an_answer_gives_no_score(tmp_path, monkeypatch, capsys):
 def test_the_paid_judge_is_asked_only_by_name(tmp_path, monkeypatch, capsys):
     with PretendCampus() as campus:
         code, rows = start(tmp_path, monkeypatch, campus.endpoint)
-        assert code == 0 and "GPT-6 Sol" not in {body["model"] for _, body in campus.calls}
+        assert code == 0 and "gpt-6-sol-2" not in {body["model"] for _, body in campus.calls}
         assert {row["job"] for row in rows if row["score"] is None} == {"done_judge", "planner"}
         assert {row["test"] for row in rows if row["job"] in DRAWN[:2]} == {"first test@1, made-up drawings"}
         assert "Not asked: done_judge" in capsys.readouterr().out
@@ -212,7 +212,7 @@ def test_the_paid_judge_needs_its_own_address_and_key(tmp_path, monkeypatch, cap
     words = ("--job", "done_judge")
     assert start(tmp_path, monkeypatch, "http://127.0.0.1:1", *words)[0] == 1
     assert "not run: the address of HokieAI is not set" in capsys.readouterr().out
-    with PretendCampus(lambda body: Reply('{"verdict": "contradicted", "words": "w"}'), models=(DEEPSEEK, "GPT-6 Sol")) as sol:
+    with PretendCampus(lambda body: Reply('{"verdict": "contradicted", "words": "w"}'), models=(DEEPSEEK, "gpt-6-sol-2")) as sol:
         assert start(tmp_path, monkeypatch, "http://127.0.0.1:1", *words, hokieai=sol.endpoint)[0] == 1
         assert "not run: the credentials folder has no usable file named hokieai" in capsys.readouterr().out
         code, rows = start(tmp_path, monkeypatch, "http://127.0.0.1:1", *words, key="hokieai", hokieai=sol.endpoint)
