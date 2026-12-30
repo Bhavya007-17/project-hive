@@ -2,9 +2,9 @@
 
 import math
 import random
-import subprocess
 
 import pytest
+from hive_sim_arena.simulation import set_pose
 from hive_sim_arena.true_places import TruePlaces
 from hive_sim_rover.bench import BLOCK_START_M, BOX_START, DECK, DECK_HEIGHT_M, NAME
 from hive_sim_rover.grip_helper import seen_from
@@ -33,17 +33,7 @@ def random_places(count, seed=1):
 
 
 def set_place(name, x_m, y_m, z_m, yaw_rad=0.0):
-    request = (
-        f'name: "{name}", position: {{x: {x_m}, y: {y_m}, z: {z_m}}}, '
-        f"orientation: {{z: {math.sin(yaw_rad / 2)}, w: {math.cos(yaw_rad / 2)}}}"
-    )
-    done = subprocess.run(
-        ["gz", "service", "-s", f"/world/{NAME}/set_pose", "--reqtype", "gz.msgs.Pose", "--reptype", "gz.msgs.Boolean"]
-        + ["--timeout", "5000", "--req", request],
-        capture_output=True,
-        text=True,
-    )
-    assert "true" in done.stdout, done.stdout + done.stderr
+    set_pose(NAME, name, x_m, y_m, z_m, yaw_rad)
 
 
 def set_box(box):
@@ -68,6 +58,7 @@ def empty_jaws_up(rover, truth):
     """After a pick that failed the jaws may still hold the box, or stand where the next test puts it. The block goes back to
     where the arm has room beside it."""
     set_place("block", *BLOCK_START_M)
+    pause(rover, 0.1)  # nobody listened meanwhile: the clock jumps with the next message, and that must not count as waiting
     rover.open_jaws()
     rover.show_box_in_jaws()  # MoveIt refuses to forget a box that it does not know
     rover.forget_box()

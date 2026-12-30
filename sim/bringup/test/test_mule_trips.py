@@ -11,7 +11,7 @@ import xacro
 from ament_index_python.packages import get_package_share_directory
 from hive_sim_arena import trips
 from hive_sim_arena.rooms import BOX_SIZE_M, ROVER_HANDOFF, WORLD
-from hive_sim_arena.simulation import Simulation
+from hive_sim_arena.simulation import Simulation, set_pose
 from hive_sim_arena.true_places import TruePlaces
 from hive_sim_bringup.scorer import DECK_HEIGHT_M, DECK_SIZE_M, score
 
@@ -83,11 +83,7 @@ def test_mule_fetches_the_box_and_brings_it_home(tmp_path):
             assert mule.y_m == pytest.approx(ROVER_HANDOFF[1], abs=0.02)
 
             x, y, z = mule.x_m, mule.y_m, DECK_HEIGHT_M + BOX_SIZE_M / 2 + 0.002
-            request = f'name: "red_box", position: {{x: {x}, y: {y}, z: {z}}}, orientation: {{w: 1}}'
-            types = ("--reqtype", "gz.msgs.Pose", "--reptype", "gz.msgs.Boolean", "--timeout", "5000")
-            service = ("gz", "service", "-s", f"/world/{WORLD}/set_pose", *types, "--req", request)
-            answer = subprocess.run(service, env=sim.env, capture_output=True, text=True, timeout=20)
-            assert "true" in answer.stdout, answer
+            set_pose(WORLD, "red_box", x, y, z, env=sim.env)
             time.sleep(3)
             on_deck = truth.of("red_box").x_m - truth.of("mule_01").x_m
 

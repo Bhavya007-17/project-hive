@@ -5,7 +5,7 @@ import signal
 
 import pytest
 from hive_sim_arena import simulation
-from hive_sim_arena.simulation import Simulation, group_lives
+from hive_sim_arena.simulation import SET_POSE_TRIES, Simulation, group_lives, set_pose
 
 KILLPG = os.killpg
 
@@ -51,3 +51,39 @@ def test_says_what_it_could_not_stop(two, monkeypatch):
     with pytest.raises(RuntimeError, match=f"still there after SIGKILL: sleep 60 .process group {second.pid}."):
         with two:
             pass
+
+
+@pytest.fixture
+def gazebo_says(tmp_path, monkeypatch):
+    """Puts a pretend gz in place that gives these answers one after the other. Returns how often it was asked."""
+
+    def put(*answers):
+        asked = tmp_path / "asked"
+        cases = "\n".join(f"{n}) echo '{answer}';;" for n, answer in enumerate(answers, 1))
+        program = tmp_path / "gz"
+        program.write_text(f'#!/bin/sh\necho x >> {asked}\ncase $(wc -l < {asked}) in\n{cases}\nesac\n')
+        program.chmod(0o755)
+        monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+        return lambda: len(asked.read_text().split())
+
+    return put
+
+
+def test_asks_again_when_the_answer_got_lost(gazebo_says):
+    asked = gazebo_says("Service call timed out", "data: true")
+    set_pose("room", "red_box", 1.0, 2.0, 0.1)
+    assert asked() == 2
+
+
+def test_a_model_that_was_not_moved_is_an_error(gazebo_says):
+    asked = gazebo_says("data: false", "data: true")
+    with pytest.raises(RuntimeError, match="did not move red_box: data: false"):
+        set_pose("room", "red_box", 1.0, 2.0, 0.1)
+    assert asked() == 1
+
+
+def test_gives_up_when_no_answer_ever_comes(gazebo_says):
+    asked = gazebo_says(*["Service call timed out"] * 9)
+    with pytest.raises(RuntimeError, match="timed out"):
+        set_pose("room", "red_box", 1.0, 2.0, 0.1)
+    assert asked() == SET_POSE_TRIES

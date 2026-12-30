@@ -1,11 +1,13 @@
-"""Starts Gazebo and ROS programs for a test and stops exactly those again."""
+"""Starts Gazebo and ROS programs for a test and stops exactly those again. Also puts a model somewhere else."""
 
+import math
 import os
 import signal
 import subprocess
 import time
 from pathlib import Path
 
+SET_POSE_TRIES = 5
 STOPPING = [(10, signal.SIGINT), (3, signal.SIGTERM), (3, signal.SIGKILL)]  # guess: seconds until the next signal
 
 
@@ -56,6 +58,21 @@ class Simulation:
         for program in self.programs:
             program.poll()  # else an ended program would still count
         return [program for program in self.programs if group_lives(program.pid)]
+
+
+def set_pose(world, name, x_m, y_m, z_m, yaw_rad=0.0, env=None):
+    """Puts a model of the running world at another place. Sometimes Gazebo does it and its answer gets lost ("Host unreachable"
+    in its log, twice in about 1000 calls). So without an answer this asks again: it is the same place."""
+    turn = f"{{z: {math.sin(yaw_rad / 2)}, w: {math.cos(yaw_rad / 2)}}}"
+    request = f'name: "{name}", position: {{x: {x_m}, y: {y_m}, z: {z_m}}}, orientation: {turn}'
+    types = ("--reqtype", "gz.msgs.Pose", "--reptype", "gz.msgs.Boolean", "--timeout", "2000")
+    command = ("gz", "service", "-s", f"/world/{world}/set_pose", *types, "--req", request)
+    for _ in range(SET_POSE_TRIES):
+        done = subprocess.run(command, env=env, capture_output=True, text=True, timeout=20)
+        if "timed out" not in done.stdout + done.stderr:
+            break
+    if "true" not in done.stdout:
+        raise RuntimeError(f"Gazebo did not move {name}: {done.stdout}{done.stderr}")
 
 
 def group_lives(group):
