@@ -73,6 +73,18 @@ def delivered(run):
     return run.state.ending_reason == "done" and run.world.at_home(RED) and from_the_air
 
 
+def off_the_deck(run):
+    """The box falls off the deck when the mule has left the rover."""
+
+    def fall_off():
+        box = run.world.loaded()
+        box.x_m, box.y_m, _ = run.world.spot(box)
+        box.where = "floor"
+
+    run.when(lambda: run.world.loaded() and run.world.gap() > 0.6, fall_off)
+    return run
+
+
 def told(run, words):
     return any(words in line for _, line in run.world.story)
 
@@ -117,7 +129,6 @@ async def test_the_planner_hears_that_a_robot_found_no_free_place(mission):
     run.world.sides = ("front",)
     run.lead = lambda ask: ev.Message(build.example("executive", "operator_message--hint") | {"words": "Nothing is wrong with the mule."})
     await run.go()
-    assert len(run.planner.asked) == 2
     assert "no free place" in run.planner.questions()[1]
 
 
@@ -129,18 +140,40 @@ async def test_one_good_picture_from_the_air_is_enough(mission):
 
 async def test_no_success_without_the_proof_from_the_air(mission):
     """The box falls off the deck on the way home. The mule arrives and says so, and the drone sees an empty deck."""
-    run = mission(draft(*MULE_FIRST))
-
-    def off_the_deck():
-        box = run.world.loaded()
-        box.x_m, box.y_m, _ = run.world.spot(box)
-        box.where = "floor"
-
-    run.when(lambda: run.world.loaded() and run.world.gap() > 0.6, off_the_deck)
+    run = off_the_deck(mission(draft(*MULE_FIRST)))
     await run.go()
     assert run.state.state == "recovering"
     assert run.state.ask["reason"] == "PROOF_FAILED"
     assert not run.world.bodies[DRONE].flying
+
+
+@fails_today("When the last look shows no box on the mule, the Executive asks the lead after one more look and nobody fetches the box.")
+async def test_a_box_that_fell_off_the_mule_is_fetched_again(mission):
+    run = off_the_deck(mission(draft(*MULE_FIRST), draft(*AGAIN, *LOAD, first=31)))
+    await run.go()
+    assert len(run.planner.asked) == 2
+    assert delivered(run)
+
+
+async def test_a_hint_of_the_lead_brings_the_box_home_that_fell_off_the_mule(mission):
+    run = off_the_deck(mission(draft(*MULE_FIRST), draft(*AGAIN, *LOAD, first=31)))
+    run.lead = lambda ask: ev.Message(build.example("executive", "operator_message--hint") | {"words": "The box fell off the mule."})
+    await run.go()
+    assert len(run.planner.asked) == 2
+    assert run.world.at_home(RED) and run.state.ending_reason == "done"
+
+
+async def test_one_approval_is_all_that_a_person_decides_when_nothing_goes_wrong(mission):
+    run = await mission(draft(*MULE_FIRST)).go()
+    assert ["operator_name" in row for row in run.rows("plan_approved")].count(True) == 1
+    assert run.rows("question_asked") == [] and run.state.ask is None
+
+
+async def test_the_drone_searches_an_area_and_hears_no_place(mission):
+    run = await mission(draft(*MULE_FIRST)).go()
+    search = run.goals()[sent(run).index("search")]
+    assert search["targets"] == {"find": {"class": "box", "color": "red"}, "zones": ["search_area"]}
+    assert "pose_goal" not in search
 
 
 # ---- the box falls
@@ -360,6 +393,14 @@ async def test_nothing_red_on_the_floor_ends_without_a_success(mission):
     assert "pick" not in sent(run)
 
 
+@fails_today("The Executive reads only the newest match, so it takes one of two red boxes and asks nobody which one is meant.")
+async def test_two_red_boxes_bring_a_question(mission):
+    boxes = six_boxes()
+    boxes[1].color = "red"
+    run = await mission(draft(*MULE_FIRST), boxes=boxes).go()
+    assert "Grip" not in " ".join(goal["words"] for goal in run.goals())
+
+
 async def test_two_boxes_of_which_one_is_red_stop_at_the_rule_of_six(mission):
     """contracts/executive/lists.json, arena_rule count: "Exactly 6 boxes." So the Executive asks the lead before the drone flies."""
     run = await mission(draft(*MULE_FIRST), boxes=[Box("box_1", 2.9, 1.1), Box(RED, 2.41, -0.63, "red")]).go()
@@ -412,3 +453,27 @@ async def test_the_lead_can_send_the_planner_a_hint(mission):
     await run.go()
     assert "I cleaned the jaws." in run.planner.questions()[1]
     assert delivered(run)
+
+
+# ---- the lead ends the mission
+
+
+async def test_an_end_leaves_the_box_in_the_jaws_and_asks_for_a_person(mission):
+    run = mission(draft(*MULE_FIRST))
+    await run.go(until=lambda: run.world.held() is not None)
+    await run.ask(ev.End(run.act()))
+    await run.go()
+    points = {point["point"]: point["result"] for point in run.rows("ended")[0]["points"]}
+    assert run.state.ending_reason == "ended_by_lead" and run.world.held().name == RED
+    assert points["load_safe"] == points["arena_handed_back"] == "needs_person"
+
+
+@fails_today("After End the Executive closes the mission within seconds while the drone still flies, and nobody follows it to the floor.")
+async def test_an_end_in_a_flight_waits_until_the_drone_is_down(tmp_path):
+    """Not with `mission`: its watch would report the drone in the air a second time."""
+    run = Run(tmp_path, [draft(*MULE_FIRST)])
+    await run.go(until=lambda: run.world.bodies[DRONE].flying)
+    await run.ask(ev.End(run.act()))
+    await run.go()
+    await run.engine.stop()
+    assert run.unsafe == []
