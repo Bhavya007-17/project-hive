@@ -127,19 +127,19 @@ def targets(request):
     return [target["name"] for target in request["targets"]]
 
 
-async def test_a_look_without_a_hint_asks_for_the_target_and_the_boxes_around_it():
+async def test_a_look_without_a_hint_asks_for_the_target_alone():
+    """No other box and no rover has to be in the picture: the red patch gets its place on the map from the drone alone."""
     ctx = floor_ctx(recorded(109, "answer")["places"])
     assert await poses.pick(ctx, PLAN["t5"], SHAPES["look_bound"])
     [request] = asked(ctx, "propose_pose")
     assert (request["purpose"], request["min_expected"], request["max_count"]) == ("hover_view", 12, 1)
-    assert targets(request) == ["rover-01", "box_18", "box_17", "box_14", "box_13"]
+    assert targets(request) == ["box_18"]
 
 
-async def test_boxes_too_far_apart_for_one_picture_leave_a_look_at_the_target_alone():
-    """That look cannot tie red to a box by the pattern. It is taken all the same, so that the robot on the floor can point."""
-    ctx = floor_ctx([], recorded(109, "answer")["places"])
-    assert await poses.pick(ctx, PLAN["t5"], SHAPES["look_bound"])
-    assert [targets(request) for request in asked(ctx, "propose_pose")][1] == ["rover-01", "box_18"]
+async def test_no_place_for_a_look_at_the_target_is_not_asked_a_second_time():
+    ctx = floor_ctx([])
+    assert await poses.pick(ctx, PLAN["t5"], SHAPES["look_bound"]) is None
+    assert len(asked(ctx, "propose_pose")) == 1
 
 
 async def test_no_look_at_a_target_that_nobody_has_seen():

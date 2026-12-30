@@ -143,7 +143,7 @@ def _goal(goal_checks: list[dict], tasks: list[dict], pinned: bool) -> list[str]
 
 
 def _looks(tasks: list[dict]) -> list[str]:
-    """A look that ties the box is read by its order: one after the pointing takes the box and the rover, the others take the boxes around the target."""
+    """A look that ties the box is read by its order: one after the pointing takes the box and the rover, the others take the target alone."""
     shapes = {task["task_id"]: shape.name for task in tasks if (shape := shape_of(task))}
     found = []
     for task in tasks:

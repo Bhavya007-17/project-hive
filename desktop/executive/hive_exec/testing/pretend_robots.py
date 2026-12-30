@@ -393,7 +393,7 @@ class Robot:
         self.anchor = self.world.clock.now()
 
     def _search(self, find: dict) -> Work:
-        """Looks from place to place until the thing is in a picture, then hangs where as much as possible is in one."""
+        """Looks from place to place until the thing is in a picture, then hangs where it sees it best."""
         low, _, high, _ = ZONES[AREA][3]
         views = [(x, y, side * math.pi / 2) for x in (low[0] + 2, (low[0] + high[0]) / 2, high[0] - 2)
                  for y in (low[1] + 1.5, high[1] - 1.5) for side in range(4)]
@@ -408,11 +408,9 @@ class Robot:
         seen = self._sees(find)["pose"]
         near = min(self.world.known, key=lambda n: math.dist((self.world.known[n]["pose"]["x_m"], self.world.known[n]["pose"]["y_m"]),
                                                             (seen["x_m"], seen["y_m"])), default=None)
-        for names in ([ROVER, *self.world.known], [ROVER, near], [near]):
-            if near and (places := self.world.hover(names, int(start("M-px-min")))):
-                pose = places[0]["pose"]
-                yield from self._go(pose["x_m"], pose["y_m"], pose["z_m"], pose["yaw_rad"])
-                break
+        if near and (places := self.world.hover([near], int(start("M-px-min")))):
+            pose = places[0]["pose"]
+            yield from self._go(pose["x_m"], pose["y_m"], pose["z_m"], pose["yaw_rad"])
 
     def _sees(self, find: dict) -> dict | None:
         """The newest red thing in a picture since the drone hangs here."""

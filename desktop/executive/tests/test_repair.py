@@ -182,6 +182,7 @@ def test_a_question_of_an_agent_gets_a_look_beside_its_task():
     plan = repair.look_plan(state, attempt, frame(state), fleet())
     good(plan, state)
     assert shapes(plan)[:4] == [("t20", "pilot_ready", None), ("t21", "look_bound", ["t20"]), ("t22", "land", ["t21"]), ("t14", "pick", ["t13"])]
+    assert plan["tasks"][1]["words"] == "Look for the box again and take one picture of it."
     asking = next(t for t in plan["tasks"] if t["task_id"] == "t14")
     assert asking["success"] == state.tasks["t14"].task["success"]
     assert envelope.classify_change(state.plan, plan, envelope.ran_before(state)) == "extra_look"

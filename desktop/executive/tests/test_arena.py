@@ -193,10 +193,27 @@ def test_the_picture_need_not_show_every_box(number):
     assert set(in_picture(match_(boxes_in_picture=number)).values()) == {"proved"}
 
 
-def test_a_picture_of_one_box_shows_no_gap_and_leaves_the_spacing_of_the_map():
-    alone = {key: value for key, value in match_(boxes_in_picture=1).items() if key not in ("smallest_gap_m", "sigma_gap_m")}
-    assert set(in_picture(alone).values()) == {"proved"}
-    assert in_picture(alone | {"boxes_in_picture": 2})["spacing"] == "unproven"  # there is a gap, and nobody measured it
+def without_gap(**over):
+    return {key: value for key, value in match_(**over).items() if key not in ("smallest_gap_m", "sigma_gap_m", "pattern")}
+
+
+@pytest.mark.parametrize("number", [1, 2])
+@pytest.mark.parametrize("verdict", ["proved", "unproven", "failed"])
+def test_a_picture_that_measures_no_gap_leaves_the_spacing_of_the_map(verdict, number):
+    before = copy.deepcopy(LINES[68]["body"]["message"])
+    before["rules"][1] = {"rule": "spacing", "verdict": verdict, "value": 0.71} | ({} if verdict == "proved" else {"words": "Too close."})
+    found = {entry["rule"]: entry for entry in arena.from_match(without_gap(boxes_in_picture=number), before, MARGINS)}
+    assert found["spacing"] == before["rules"][1]
+
+
+def test_a_gap_that_neither_the_map_nor_the_picture_measured_stays_open():
+    found = {entry["rule"]: entry for entry in arena.from_match(without_gap(), None, MARGINS)}
+    assert (found["spacing"]["verdict"], found["spacing"]["words"]) == ("unproven", "Nobody knows yet how far the boxes are apart.")
+
+
+def test_a_small_gap_in_the_picture_counts_although_nobody_knows_its_error():
+    alone = {key: value for key, value in match_(smallest_gap_m=0.4).items() if key != "sigma_gap_m"}
+    assert in_picture(alone)["spacing"] == "unproven"
 
 
 @pytest.mark.parametrize(("gap", "verdict"), [(0.65, "proved"), (0.649, "unproven"), (0.61, "unproven"), (0.609, "failed")])

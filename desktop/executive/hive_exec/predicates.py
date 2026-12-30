@@ -716,7 +716,7 @@ async def bound(c: CheckCtx, check: dict, anchor: float, job: Job = Job()) -> di
                      f"Two red boxes stand on the floor: {places}.")
     if named != "target" and match.get("object", named) != named:
         return entry(check, "unproven", anchor, _red(c, match), f"The newest match names {match['object']}, not {named}.")
-    if match["result"] != "bound":
+    if match["result"] != "bound" or _other_pattern(match):
         return entry(check, "unproven", anchor, _red(c, match) if observe else (), _match_words(match))
     broken = [r for r in arena.from_match(match, c.state.arena, c.margins) if r["verdict"] != "proved"]
     if match["layout"] == "failed" or broken:
@@ -782,11 +782,18 @@ def _old_match(c: CheckCtx, check: dict, match: dict, anchor: float, job: Job) -
         or too_old(taken, c.now, _max_age(c, check))
 
 
-def _match_words(match: dict) -> str:
+def _other_pattern(match: dict) -> str | None:
+    """The box that the pattern of the boxes names, when it is not the one under the red patch. A match needs no pattern."""
     nearest, pattern = match.get("nearest", {}).get("object"), match.get("pattern", {}).get("object")
-    if match["result"] == "ambiguous" and nearest and pattern and nearest != pattern:
-        return f"The nearest box is {nearest}, but the pattern of all boxes names {pattern}."
-    return {"ambiguous": "Two boxes fit the red patch.", "not_visible_to_rover": "The rover sees no box where the drone sees red.",
+    return pattern if nearest and pattern != nearest else None
+
+
+def _match_words(match: dict) -> str:
+    nearest = match.get("nearest", {}).get("object")
+    if match["result"] in ("bound", "ambiguous") and (other := _other_pattern(match)):
+        return f"The nearest box is {nearest}, but the pattern of all boxes names {other}."
+    return {"ambiguous": "Two boxes fit the red patch." if nearest else "The red patch has no place on the map yet.",
+            "not_visible_to_rover": "The rover sees no box where the drone sees red.",
             "ruled_out": f"The drone sees that {match.get('object') or nearest or 'that box'} is not the red one."}[match["result"]]
 
 

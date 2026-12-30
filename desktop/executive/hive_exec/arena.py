@@ -139,17 +139,17 @@ def on_map(objects: list[dict], walls_m: list[float], margins: Margins, *, area_
 
 
 def from_match(match: dict, report_before: dict | None, margins: Margins) -> list[dict]:
-    """The rules in the picture of a match: the spacing as the picture shows it, the rest from the report before.
+    """The rules for a match: what the robots have seen before, and the spacing also in the picture when that one measures a gap.
 
-    A picture need not show every box. Whether it shows enough of them to tie red to one is a check of the match itself.
+    A picture need not show more than the one box, and then it says nothing about the spacing.
     """
     found = {entry["rule"]: entry for entry in on_map([], [], margins)}
     found |= {entry["rule"]: entry for entry in (report_before or {}).get("rules", ())}
     gap = match.get("smallest_gap_m")
-    if gap is not None and "sigma_gap_m" in match:
-        found["spacing"] = _gap_rule(_judge_gap(gap, match["sigma_gap_m"], margins), gap, (), margins)
-    elif match.get("boxes_in_picture", 2) > 1:  # one box alone has no gap
-        found["spacing"] = _rule("spacing", "unproven", "The picture does not show how far the boxes are apart.")
+    if gap is not None:  # an error that nobody names is endless
+        found["spacing"] = _gap_rule(_judge_gap(gap, match.get("sigma_gap_m", math.inf), margins), gap, (), margins)
+    elif not report_before:
+        found["spacing"] = _rule("spacing", "unproven", "Nobody knows yet how far the boxes are apart.")
     return list(found.values())
 
 

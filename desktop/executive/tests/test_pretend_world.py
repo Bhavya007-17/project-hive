@@ -159,6 +159,20 @@ def test_the_drone_sees_the_color_and_the_rover_does_not(run):
     assert {(o["observer"], o["value"]) for o in seen} == {(DRONE, "red")}
 
 
+def test_the_drone_ties_red_to_a_box_that_stands_alone_in_its_picture(run):
+    for box in run.world.boxes.values():
+        if box.name != RED:
+            box.x_m += 4.0
+    stand_at(run)
+    drone, box = run.world.bodies[DRONE], run.world.boxes[RED]
+    drone.flying = True
+    run.world.move(DRONE, box.x_m - 1.0, box.y_m, 0.0, 1.6)
+    second(run, 4)
+    match = run.world.matches[-1]
+    assert (match["result"], match["object"], match["boxes_in_picture"]) == ("bound", RED, 1)
+    assert not {"pattern", "smallest_gap_m", "sigma_gap_m"} & set(match)
+
+
 def test_only_what_a_sensor_has_seen_is_known(run):
     far = run.world.boxes[BROWN]
     far.x_m = 6.0

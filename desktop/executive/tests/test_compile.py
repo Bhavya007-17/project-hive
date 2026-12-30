@@ -370,7 +370,7 @@ def test_diff_names_new_gone_and_changed_tasks():
     old, new = plan_1(), case_plan("grip-fails")
     said = diff(old, new)
     assert said[0] == "New: t20, Safety pilot: take the remote and say that you are ready for a flight to look for the box."
-    assert "New: t21, drone-01: Look for the red box again and take one picture of the rover, the likely box and the boxes around it." in said
+    assert "New: t21, drone-01: Look for the red box again and take one picture of it." in said
     assert "Gone: t1, rover-01: Drive a lap, map the floor and park facing the boxes." in said
     assert "Changed: t14, it now waits for t24." in said
     assert not any("t16" in sentence for sentence in said)

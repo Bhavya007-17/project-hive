@@ -22,7 +22,7 @@ _OPEN = ("waiting", "running", "interrupted")
 _PILOT = "Safety pilot: take the remote and say that you are ready for {}."
 _SWAP = "Change the drone battery and put the drone back on its pad."
 _LAYOUT = "Move the boxes until the floor fits the rules, then leave the arena."
-_LOOK_BOUND = "Fly to where the rover, the box and the boxes around it are in one picture, and take it."
+_LOOK_BOUND = "Look for the box again and take one picture of it."
 _LOOK_DECK = "Hover beside the mule and take one picture of its deck."
 _LAND = "Fly back to the pad and land."
 
@@ -80,7 +80,7 @@ def look_plan(state: MissionView, attempt: AttemptRec, frame: PlanFrame, cards: 
     if shape is None or state.plan is None or drone in (None, attempt.robot_id):
         return None
     if shape.name in ("drive", "dock", "pick") and box_at(state)[0] is None:  # a box in the jaws stands nowhere on the floor
-        look, words = _look_bound(), "The drone takes one picture of the rover, the box and the boxes around it, and then lands."
+        look, words = _look_bound(), "The drone takes one picture of the box, and then lands."
     elif shape.name in ("place", "carry") and (place := _before(state, attempt.task_id, _is("place"))):
         look, words = _look_deck(state.tasks[place].task), "The drone looks at the mule's deck once, and then lands."
     else:

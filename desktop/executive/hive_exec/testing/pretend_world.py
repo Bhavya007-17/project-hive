@@ -15,6 +15,7 @@ import math
 from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import partial
+from itertools import combinations
 from pathlib import Path
 
 from hive_common import pages
@@ -347,12 +348,13 @@ class PretendWorld(FakeWorld):
         """Ties the red thing to the nearest box that the LiDAR knows, by the two gates of the lists."""
         start = {name: pages.entry("executive:margin", name)["start"] for name in ("M-gate-bind", "M-gate-bind-ratio", "M-gate-bind-extra")}
         apart = sorted((math.dist((seen["pose"]["x_m"], seen["pose"]["y_m"]), (box.x_m, box.y_m)), name) for name, seen in self.known.items())
-        spread = [math.dist((a["pose"]["x_m"], a["pose"]["y_m"]), (b["pose"]["x_m"], b["pose"]["y_m"]))
-                  for a in self.known.values() for b in self.known.values() if a is not b]
-        match = {"schema": "hive.match/v1", "match_id": red["observation_id"], "method": "two_checks", "map_session": self.map_session,
+        match = {"schema": "hive.match/v1", "match_id": red["observation_id"], "method": "red_spot", "map_session": self.map_session,
                  "color_seen_by": DRONE, "shape_seen_by": ROVER, "red_observation_id": red["observation_id"],
                  "picture_id": red["evidence"]["picture_id"], "captured_at": red["captured_at"], "layout": "waiting",
-                 "boxes_in_picture": len(in_picture), "smallest_gap_m": round(min(spread, default=AREA_WALL_M), 2), "sigma_gap_m": 0.02}
+                 "boxes_in_picture": len(in_picture)}
+        if len(in_picture) > 1:
+            gaps = [math.dist(self.spot(self.boxes[a]), self.spot(self.boxes[b])) for a, b in combinations(in_picture, 2)]
+            match |= {"smallest_gap_m": round(min(gaps), 2), "sigma_gap_m": 0.02}
         if not apart or apart[0][0] > start["M-gate-bind"]:
             self.matches.append(pages.check(match | {"result": "not_visible_to_rover"}))
             return
@@ -360,8 +362,6 @@ class PretendWorld(FakeWorld):
         second = apart[1][0] if len(apart) > 1 else AREA_WALL_M
         clear = second >= first * start["M-gate-bind-ratio"] + start["M-gate-bind-extra"]
         match["nearest"] = {"object": name, "distance_m": round(first, 2), "second_distance_m": round(second, 2), "passed": clear}
-        shared = len(set(in_picture) & set(self.known))
-        match["pattern"] = {"object": name, "shared_boxes": shared, "left_over_m": 0.0, "passed": True}
         match |= {"result": "bound", "object": name} if clear else {"result": "ambiguous"}
         self.matches.append(pages.check(match))
 

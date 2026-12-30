@@ -675,6 +675,45 @@ async def test_an_ambiguous_match_after_a_search_keeps_the_hint_for_the_next_loo
     assert ctx.world.asked == [("read", "", "")]
 
 
+def one_box_ctx(**over):
+    """The match of the example `match--bound-one-box`: the picture shows the red box and nothing else."""
+    ctx = match_ctx()
+    given = build.example("perception", "match--bound-one-box") | {"captured_at": ctx.clock.now() - 3} | over
+    given = {key: value for key, value in given.items() if value is not None}
+    ctx.world.answers["match"] = lambda request: ctx.world.asked.append((request["action"], request["match_id"], request["object_name"])) or {"match": given}
+    return ctx
+
+
+async def test_a_red_spot_on_the_map_binds_a_box_that_stands_alone_in_the_picture():
+    ctx = one_box_ctx()
+    entry = await run(ctx, BOUND, job=LOOK)
+    assert (entry["verdict"], entry["check"]["args"], entry["value"]) == ("proved", ["target", "box_17"], 0.07)
+    assert ctx.world.asked == [("read", "", ""), ("accept", "o8851", "")]
+
+
+async def test_a_red_spot_on_a_floor_whose_gaps_nobody_knows_binds_nothing():
+    ctx = one_box_ctx()
+    ctx.state.arena = None
+    entry = await run(ctx, BOUND, job=LOOK)
+    assert entry["verdict"] == "unproven"
+    assert ctx.world.asked == [("read", "", ""), ("refuse", "o8851", "")]
+
+
+async def test_a_pattern_that_names_another_box_stops_a_bound_match():
+    ctx = one_box_ctx(pattern={"object": "box_14", "shared_boxes": 4, "left_over_m": 0.02, "passed": True})
+    entry = await run(ctx, BOUND, job=LOOK)
+    assert (entry["verdict"], entry["words"]) == ("unproven", "The nearest box is box_17, but the pattern of all boxes names box_14.")
+    assert ctx.world.asked == [("read", "", "")]  # nothing is accepted
+
+
+@pytest.mark.parametrize(("nearest", "words"), [
+    ({"object": "box_17", "distance_m": 0.1, "second_distance_m": 0.2, "passed": False}, "Two boxes fit the red patch."),
+    (None, "The red patch has no place on the map yet.")])
+async def test_an_open_match_without_a_pattern_says_what_is_missing(nearest, words):
+    ctx = one_box_ctx(result="ambiguous", layout="waiting", nearest=nearest)
+    assert (await run(ctx, BOUND, job=LOOK))["words"] == words
+
+
 async def test_an_ambiguous_match_after_a_look_names_the_red_patch():
     entry = await run(match_ctx(118), BOUND, job=LOOK)
     assert (entry["verdict"], entry["evidence"][0]["observation_id"]) == ("unproven", "o481")
