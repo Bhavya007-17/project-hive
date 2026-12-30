@@ -6,7 +6,7 @@ Nothing in this folder looks for boxes or knows where they stand. The drone gets
 
 ## Before the first start
 
-1. Build PX4 v1.18.0 as the [setup guide](https://bhavya007-17.github.io/project-hive/#setup/px4) says. When it is not in `~/PX4-Autopilot`, set `PX4_DIR` to its folder.
+1. Build PX4 v1.18.0 as the [setup guide](https://bhavya007-17.github.io/project-hive/#setup) says under PX4. When it is not in `~/PX4-Autopilot`, set `PX4_DIR` to its folder.
 2. Install MAVSDK in an environment that also sees ROS: `python3 -m venv --system-site-packages ~/hive-mavsdk && ~/hive-mavsdk/bin/pip install mavsdk==4.7.0`.
 3. Build the packages with `tools/test-ros.sh hive_sim_drone`.
 

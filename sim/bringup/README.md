@@ -2,7 +2,7 @@
 
 ## Start
 
-1. Install ROS 2, Gazebo and PX4 v1.18.0 as the [setup guide](https://bhavya007-17.github.io/project-hive/#setup/ros) says, and also `ros-jazzy-laser-filters`, `ros-jazzy-pcl-ros`, `ros-jazzy-depth-image-proc` and, for the tests, `liburdfdom-tools`. `tools/setup-ros.sh` does not install these four yet.
+1. Install ROS 2, Gazebo and PX4 v1.18.0 as the [setup guide](https://bhavya007-17.github.io/project-hive/#setup) says under ROS 2 and PX4, and also `ros-jazzy-laser-filters`, `ros-jazzy-pcl-ros`, `ros-jazzy-depth-image-proc` and, for the tests, `liburdfdom-tools`. `tools/setup-ros.sh` does not install these four yet.
 2. Set `PX4_DIR` to the folder of the built PX4. Without it the programs look in `~/PX4-Autopilot`. When PX4 is missing or has another version, the start says so and starts nothing.
 3. Build, then start the room, the mule, the rover with MoveIt and its grip helper, and the drone with PX4, with a window:
 
