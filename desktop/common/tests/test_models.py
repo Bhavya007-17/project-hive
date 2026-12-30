@@ -377,6 +377,17 @@ async def test_thinking_goes_out_only_where_it_is_not_in_the_name(tmp_path):
     assert first.record["thinking"] == "high"
 
 
+async def test_a_cloud_model_gets_the_words_that_openai_takes(tmp_path):
+    """Seen on December 30, 2026: GPT-6 Sol at HokieAI answers HTTP 400 to `max_tokens` and to a temperature of 0."""
+    client, service, _ = make(tmp_path, good, slots=[slot(), slot("look", runs_on="cloud")])
+    await client.ask(ask())
+    await client.ask(ask("look"))
+    campus, cloud = service.bodies
+    assert "max_tokens" in campus and "temperature" in campus and "max_completion_tokens" not in campus
+    assert cloud["max_completion_tokens"] == campus["max_tokens"]
+    assert "max_tokens" not in cloud and "temperature" not in cloud
+
+
 async def test_the_veto_gives_a_number_with_its_limits(tmp_path):
     client, service, _ = make(tmp_path, score(0.94), httpx.Response(200, json={"answers": {}}), httpx.Response(502))
     question = ask("veto", messages=WITH_PICTURES, schema=None)

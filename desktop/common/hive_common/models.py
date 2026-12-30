@@ -219,7 +219,7 @@ class ModelClient:
             return model_wire.decision_body(model_id, call.ask)
         # The campus service has the thinking level in the model's name (hive.model_slot/v1, thinking).
         thinking = None if call.slot["runs_on"] == "campus" else call.slot.get("thinking")
-        return model_wire.chat_body(model_id, call.ask, thinking)
+        return model_wire.chat_body(model_id, call.ask, thinking, cloud=call.slot["runs_on"] == "cloud")
 
     async def _pause(self, seconds: float) -> None:
         until = self._clock.monotonic() + seconds

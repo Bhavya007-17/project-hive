@@ -254,7 +254,11 @@ class _Handler(BaseHTTPRequestHandler):
                                                         for name in body["questions"]}})
 
     def _chat(self, body: dict, reply: Reply, cached: bool) -> None:
-        streamed, most = bool(body.get("stream")), body.get("max_tokens") or UNSTREAMED_TOKENS
+        if self.headers.get("api-key"):  # HokieAI's header: GPT-6 Sol refuses these two there
+            for word in ("max_tokens", "temperature"):
+                if word in body:
+                    return self._error(400, f"'{word}' is not supported with this model.")
+        streamed, most = bool(body.get("stream")), body.get("max_tokens") or body.get("max_completion_tokens") or UNSTREAMED_TOKENS
         if not streamed and most > UNSTREAMED_TOKENS and body["model"] == GLM:
             return self._error(413, "Answers of more than 8,000 tokens must be streamed.",
                                code="buffered_max_tokens_exceeded")

@@ -39,15 +39,17 @@ def pictures(messages: Iterable[dict]) -> list[str]:
             for part in message["content"] if part.get("type") == "image_url"]
 
 
-def chat_body(model_id: str, ask: ModelAsk, thinking: str | None) -> dict:
+def chat_body(model_id: str, ask: ModelAsk, thinking: str | None, cloud: bool = False) -> dict:
     """One streamed chat request. The form of a JSON answer stands in the prompt, and the caller checks the answer.
 
     The strict way, `response_format` with `json_schema`, is not used. With it DeepSeek-V4.1-Flash on the campus service
     cut quotes at a double quote and at times wrote empty lines up to the token limit (seen on December 30, 2026).
+
+    `cloud`: GPT-6 Sol at HokieAI refuses `max_tokens` and every temperature but its own (HTTP 400, same day).
     """
+    limits = {"max_completion_tokens": ask.max_output} if cloud else {"temperature": ask.temperature, "max_tokens": ask.max_output}
     body: dict[str, Any] = {
-        "model": model_id, "messages": list(ask.messages), "temperature": ask.temperature, "max_tokens": ask.max_output,
-        "stream": True, "stream_options": {"include_usage": True},
+        "model": model_id, "messages": list(ask.messages), **limits, "stream": True, "stream_options": {"include_usage": True},
     }
     if thinking:
         body["reasoning_effort"] = thinking
