@@ -23,7 +23,7 @@ Names, types and rates are in [topics.json](../contracts/gateway/topics.json), a
 
 ## Where the boxes may be
 
-Anywhere on the floor, another place for each seed number. No program of a robot gets their places. A person may give the drone the area to search: the floor inside the walls has the corners (-1.5, -3.5), (6.5, -3.5), (6.5, 4.25) and (-1.5, 4.25), in meters from the middle of the home square, x forward and y left.
+Anywhere on the floor, another place for each seed number. No program of a robot gets the places of the boxes or of the walls, nor the size of the room. The robots find both with their own sensors. Only the tests, the scorer and the grip helper may read `rooms.py` in `hive_sim_arena` or the simulator's true places. The launch files take from `rooms.py` only where each robot starts and the name of the world.
 
 ## What it cannot show
 
@@ -35,5 +35,4 @@ Anywhere on the floor, another place for each seed number. No program of a robot
 ## Rules
 
 - Topic names and ROS domains are those of the real robots, so never run it on the Hive computer together with them
-- Only the grip helper, the scorer and the tests may read the simulator's true positions
-- No program here may run a mission, or know the place of a box or where robots meet. The agents work that out
+- No program here may run a mission, or know the place of a box or a wall or where robots meet. The agents work that out
