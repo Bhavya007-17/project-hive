@@ -4,7 +4,7 @@
  "body": "multirotor",
  "version": 1,
  "created_at": 1798070400,
- "package_hash": "sha256:8ec9df49a6c10d8da6519e0c754f24d7c6bec091d5e4c31e5f831ae33c633fdb",
+ "package_hash": "sha256:5930fe42e8806e5124c19d1d42c50d98075298e93a5d89d1aae2b23ff194cc5c",
  "calibrated": false,
  "inputs": [],
  "software": [],
@@ -635,7 +635,7 @@
   {
    "skill": "search_area",
    "state": "blocked",
-   "description": "Fly a fixed pattern of hover points over a zone and report every thing that fits the description.",
+   "description": "Look for things in a zone: turn and look around with both cameras, fly over what may fit and check it from above. Report every thing that fits the description.",
    "params": {
     "type": "object",
     "additionalProperties": false,

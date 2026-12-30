@@ -1,7 +1,7 @@
 {
  "skill": "search_area",
  "state": "granted_pending_test",
- "description": "Fly a fixed pattern of hover points over a zone and report every thing that fits the description.",
+ "description": "Look for things in a zone: turn and look around with both cameras, fly over what may fit and check it from above. Report every thing that fits the description.",
  "params": {
   "type": "object",
   "additionalProperties": false,
