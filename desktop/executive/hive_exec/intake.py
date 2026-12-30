@@ -10,7 +10,7 @@ from dataclasses import replace
 
 from hive_common import plans
 
-from . import cards, choose, draft, envelope, planner, predicates, prompt, recovery, repair, worldq
+from . import cards, choose, draft, envelope, planner, predicates, prompt, recovery, repair, resume, worldq
 from .compile import compile_plan, zones_hash
 from .ctx import Ctx
 from .errors import Refused, WorldDown
@@ -218,11 +218,14 @@ async def known_now(ctx: Ctx) -> tuple[list[dict], ValidateFacts]:
     _, boxes = await worldq.find_boxes(ctx.world, 0.0)
     state = ctx.state
     beliefs = _since_the_loss(state, await worldq.relations(ctx.world, state.target, 0.0)) if state.target else []
+    place, closed_on = _box_place(beliefs), None
+    if state.target and place == "floor":
+        place, closed_on = resume.box_by_the_jaws(ctx)
     flying = any(r.gateway and r.gateway.get("drone", {}).get("landed_state") == "in_air" for r in ctx.fleet.robots.values())
     return boxes, ValidateFacts(
         zones=frozenset(_ALWAYS) | _names(ctx.mem.zones), objects=_names(boxes),
         done={task_id: rec.task for task_id, rec in state.tasks.items() if rec.state == "done"}, goal_pins=state.goal_pins,
-        margins=ctx.margins, target_known=_target_known(state, boxes), drone_flying=flying, box_place=_box_place(beliefs),
+        margins=ctx.margins, target_known=_target_known(state, boxes), drone_flying=flying, box_place=place, closed_on=closed_on,
         pilot_used=_pilot_used(state), begun=frozenset(task_id for task_id, rec in state.tasks.items() if rec.attempt_id),
         running=frozenset(task_id for task_id, rec in state.tasks.items() if rec.state == "running"),
         outdated=frozenset(task_id for task_id, rec in state.tasks.items() if rec.state == "done" and _outdated(state, rec)))
@@ -284,12 +287,12 @@ def _since_the_loss(state: MissionView, beliefs: list[dict]) -> list[dict]:
 
 def _seen_now(state: MissionView, boxes: list[dict], known: ValidateFacts) -> list[str]:
     """A line for each box. Where the box of the mission was before a robot lost it is no fact any more."""
-    lines = []
+    lines, lost = [], known.box_place == "unknown" or known.box_place == "floor" and not known.target_known
     for box in boxes:
         ours = box["name"] == state.target
         places = _since_the_loss(state, box["beliefs"]) if ours else box["beliefs"]
         beliefs = [belief for belief in box["beliefs"] if not belief["relation"] or belief in places]
-        lines.append(prompt.box_line(box | {"beliefs": beliefs}, lost=ours and known.box_place == "floor" and not known.target_known))
+        lines.append(prompt.box_line(box | {"beliefs": beliefs}, lost=ours and lost, closed_on=known.closed_on if ours else None))
     return lines
 
 

@@ -329,6 +329,17 @@ def test_the_place_of_a_box_that_was_lost_is_no_fact():
     assert lines == ["The box of this mission is box_17. It is no longer where it was, and no sensor has seen it since."]
 
 
+def test_a_box_that_only_the_jaws_report_is_in_the_jaws():
+    red = belief(property="color", value="red", age_s=300.4, seen_by=["drone-01"])
+    assert prompt.box_line({"name": "box_17", "beliefs": [red]}, closed_on="rover-01") == \
+        "box_17: red, held by rover-01/gripper, seen by drone-01 300 s ago"
+
+
+def test_it_is_said_when_nobody_knows_whether_the_jaws_have_the_box():
+    lines = prompt.true_now(MissionView(target="box_17"), replace(known_facts(), box_place="unknown"))
+    assert lines == ["The box of this mission is box_17. It is not known whether it is in the gripper or on the floor."]
+
+
 def test_a_zone_is_one_line_with_its_kind_and_its_owner():
     assert prompt.zone_line({"name": "home_base", "zone_type": "parking", "robot_id": ""}) == "home_base: parking"
     assert prompt.zone_line({"name": "home_base.slot_mule", "zone_type": "parking", "robot_id": "mule-01"}) == \

@@ -9,7 +9,7 @@ from . import flow, shapes, worldq
 from .ctx import Ctx
 from .errors import MapLost, Refused, WorldDown
 from .margins import Margins
-from .predicates import box_at, still
+from .predicates import box_at, lost_at, still
 from .rules import PRE_WAIT_S
 from .types import Fleet, MissionView, TaskRec
 
@@ -176,10 +176,27 @@ def _reading(ctx: Ctx, robot_id: str) -> dict | None:
 def _may_hold(ctx: Ctx, robot_id: str) -> bool:
     """Open, empty jaws need no look. Without a reading the look decides."""
     gripper = _reading(ctx, robot_id)
-    if gripper is None or gripper["stalled"]:
-        return True
+    return gripper is None or gripper["stalled"] or _as_wide_as_the_box(ctx, robot_id, gripper)
+
+
+def _as_wide_as_the_box(ctx: Ctx, robot_id: str, gripper: dict) -> bool:
     low, high = ctx.margins.span("M-held-gap", robot_id)
     return BOX_WIDTH_M + low <= gripper["gap_m"] <= BOX_WIDTH_M + high
+
+
+def box_by_the_jaws(ctx: Ctx) -> tuple[str, str | None]:
+    """Where the box of the mission is while no look says that a robot or a deck has it, and the robot whose jaws closed on it.
+
+    Jaws that stalled at the width of the box have it. After a grip that was stopped only jaws that are read as open do not.
+    """
+    state, since = ctx.state, lost_at(ctx.state, ctx.state.target)
+    for robot_id in ctx.fleet.robots:
+        gripper = _reading(ctx, robot_id)
+        if gripper and gripper["seen_at"] > since and gripper["stalled"] and _as_wide_as_the_box(ctx, robot_id, gripper):
+            return "gripper", robot_id
+    stopped = [rec.task["robot_id"] for rec in state.tasks.values() if rec.state == "interrupted" and rec.attempt_id
+               and (shape := shapes.shape_of(rec.task)) and shape.name == "pick"]
+    return "unknown" if any(_may_hold(ctx, robot_id) for robot_id in stopped) else "floor", None
 
 
 def _heard(ctx: Ctx) -> list[str]:

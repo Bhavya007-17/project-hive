@@ -421,14 +421,17 @@ def zone_line(zone: dict) -> str:
     return f"{zone['name']}: {zone['zone_type'].replace('_', ' ')}{owner}"
 
 
-def box_line(box: dict, lost: bool = False) -> str:
-    """"box_17: red, on mule-01/deck, seen by drone-01 12 s ago". `lost`: it is no longer where it was, and no sensor has seen it since."""
+def box_line(box: dict, lost: bool = False, closed_on: str | None = None) -> str:
+    """"box_17: red, on mule-01/deck, seen by drone-01 12 s ago". `lost`: it is no longer where it was, and no sensor has seen it since.
+    `closed_on`: the robot whose jaws report it."""
     colors = [_belief(b, b["value"]) for b in box["beliefs"] if b["property"] == "color"]
     places = [_belief(b, f"{b['relation'].replace('_', ' ')} {b['value']}") for b in box["beliefs"] if b["relation"]]
     seen = min((b for b in box["beliefs"] if b["seen_by"]), key=lambda b: b["age_s"], default=None)
     by = [f"seen by {' and '.join(seen['seen_by'])} {seen['age_s']:.0f} s ago"] if seen else []
     if lost:
         places = ["its place is not known any more"]
+    elif closed_on:
+        places = [f"held by {closed_on}/gripper"]
     return f"{box['name']}: {', '.join([*(colors or ['color not known']), *(places or ['on the floor']), *by])}"
 
 
@@ -454,4 +457,5 @@ def true_now(state: MissionView, known: ValidateFacts) -> list[str]:
     return lines
 
 
-_BOX_IS = {"floor": "on the floor", "gripper": "in the gripper", "deck": "on the deck of the mule", "home": "on the mule in the home base"}
+_BOX_IS = {"floor": "on the floor", "gripper": "in the gripper", "deck": "on the deck of the mule", "home": "on the mule in the home base",
+           "unknown": "not known whether it is in the gripper or on the floor"}

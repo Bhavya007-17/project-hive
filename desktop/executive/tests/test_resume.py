@@ -277,6 +277,31 @@ async def test_open_empty_jaws_need_no_picture(gripper, looked):
     assert ctx.mem.replies["not_seen"] == []
 
 
+@pytest.mark.parametrize("gripper, place", [
+    ({"gap_m": 0.126, "stalled": True}, ("gripper", "rover-01")),
+    ({"gap_m": 0.14, "stalled": False}, ("floor", None)),
+    ({"gap_m": 0.0, "stalled": False}, ("floor", None)),
+    ({"gap_m": 0.127, "stalled": False}, ("unknown", None)),  # as wide as the box, but nothing holds the jaws open
+    ({"gap_m": 0.05, "stalled": True}, ("unknown", None)),
+    ({"gap_m": 0.126, "stalled": True, "seen_at": 0.0}, ("unknown", None)),  # read before Resume
+])
+async def test_after_a_grip_that_was_stopped_the_jaws_say_where_the_box_is(gripper, place):
+    ctx = await resumed(suspended(*AT_THE_BOXES, begun="t8"), gripper)
+    assert resume.box_by_the_jaws(ctx) == place
+
+
+async def test_without_a_grip_that_was_stopped_a_missing_reading_raises_no_doubt():
+    ctx = await resumed(suspended(*AT_THE_BOXES), {"seen_at": 0.0})
+    assert resume.box_by_the_jaws(ctx) == ("floor", None)
+
+
+async def test_jaws_that_were_read_before_the_box_was_lost_say_nothing(monkeypatch):
+    ctx = await resumed(suspended(*AT_THE_BOXES))
+    assert resume.box_by_the_jaws(ctx) == ("gripper", "rover-01")
+    monkeypatch.setattr(resume, "lost_at", lambda state, name: ctx.clock.now() + 1)
+    assert resume.box_by_the_jaws(ctx) == ("floor", None)
+
+
 async def test_a_box_on_the_deck_is_looked_up_in_the_store():
     ctx = await resumed(suspended(*AT_THE_BOXES, "t8", "t9", begun="t10"))
     await resume.fresh_looks(ctx)

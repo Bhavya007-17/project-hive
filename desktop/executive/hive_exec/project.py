@@ -16,8 +16,9 @@ class _Floor:
     pilot: bool = False  # the safety pilot said ready since the last landing
     at_box: str | None = None  # the robot that stands at the box
     docked: tuple[str, str] | None = None  # a deck, and the robot that it stands beside
-    box: str = "floor"  # floor | gripper | deck | home
+    box: str = "floor"  # as ValidateFacts.box_place
     holder: str | None = None  # the robot whose jaws hold the box, when a task of the plan says so
+    closed_on: str | None = None  # as in ValidateFacts: this robot may still prove its grip
 
     def leaves(self, robot_id: str | None) -> None:
         """A robot that drives stands at the box no more, and a docking that it was part of is over."""
@@ -89,6 +90,8 @@ def _walk(task: dict, floor: _Floor) -> list[str]:
     kind, robot_id = shape.name, task.get("robot_id") or named(shape, task)
 
     def misplaced(does: str, needed: str) -> None:
+        if floor.box == "unknown" and needed in ("floor", "gripper"):
+            return  # one of the two is right, and the robot looks before it moves
         if floor.box != needed:
             found.append(f"{name} {does}, but the box is {_WHERE[floor.box]}. {name} fits only where the box is {_WHERE[needed]}: "
                          "move it there or leave it out.")
@@ -128,8 +131,9 @@ def _walk(task: dict, floor: _Floor) -> list[str]:
             who = robot_id or "a robot"
             found.append(f"{name} grips the box before {who} stands at it. {who[0].upper()}{who[1:]} must drive to the box before {name} and then "
                          "stand still.")
-        misplaced("grips the box", "floor")
-        floor.box, floor.holder = "gripper", robot_id
+        if floor.box != "gripper" or robot_id != floor.closed_on:
+            misplaced("grips the box", "floor")
+        floor.box, floor.holder, floor.closed_on = "gripper", robot_id, None
     elif kind == "place":
         deck, holder = arg(task, "on", 1), floor.holder or robot_id
         misplaced("sets the box on the deck", "gripper")
@@ -150,7 +154,8 @@ def _walk(task: dict, floor: _Floor) -> list[str]:
     return found
 
 
-_WHERE = {"floor": "on the floor", "gripper": "in the gripper", "deck": "on the deck", "home": "at home base already"}
+_WHERE = {"floor": "on the floor", "gripper": "in the gripper", "deck": "on the deck", "home": "at home base already",
+          "unknown": "in the gripper or on the floor"}
 
 
 def _now(facts: ValidateFacts) -> _Floor:
@@ -165,7 +170,8 @@ def _now(facts: ValidateFacts) -> _Floor:
         floor.flying = floor.pilot = facts.drone_flying
     if facts.pilot_used:  # also when that flight never got to its landing, because the pilot took over
         floor.pilot = False
-    floor.bound, floor.box = facts.target_known, facts.box_place
+    floor.bound, floor.box, floor.closed_on = facts.target_known, facts.box_place, facts.closed_on
+    floor.holder = facts.closed_on or floor.holder
     return floor
 
 

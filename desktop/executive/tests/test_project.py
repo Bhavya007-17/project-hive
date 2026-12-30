@@ -102,6 +102,23 @@ def test_a_task_under_way_is_not_asked_whether_it_may_begin():
     assert project(rest, replace(now, running=frozenset(("t14",)))) == []
 
 
+def test_a_grip_that_no_look_has_proved_may_be_finished_or_counted_on():
+    done = _done("t1", "t2", "t3", "t8", "t9", "t10", "t11", "t12", "t13")
+    now = facts(done=done, target_known=True, box_place="gripper", closed_on="rover-01")
+    assert project(_some("t14", "t15", "t16", "t17", "t18", "t19"), now) == []
+    assert project(_some("t15", "t16", "t17", "t18", "t19"), now) == []
+    twice = [*_some("t14"), {**TASKS["t14"], "task_id": "t24", "after": ["t14"]}]
+    assert first(project(twice, now)) == ["t24 grips the box, but the box is in the gripper."]
+
+
+def test_a_plan_may_go_either_way_while_nobody_knows_whether_the_jaws_have_the_box():
+    done = _done("t1", "t2", "t3", "t8", "t9", "t10", "t11", "t12", "t13")
+    now = facts(done=done, target_known=True, box_place="unknown")
+    assert project(_some("t14", "t15", "t16", "t17", "t18", "t19"), now) == []
+    assert project(_some("t15", "t16", "t17", "t18", "t19"), now) == []
+    assert first(project(_some("t16"), now)) == ["t16 carries the box, but the box is in the gripper or on the floor."]
+
+
 def test_the_word_of_the_pilot_counts_for_one_flight():
     flight = _some("t18", "t19")
     assert project(flight, facts(done=_done("t17"))) == []

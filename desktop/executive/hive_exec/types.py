@@ -260,7 +260,8 @@ class ValidateFacts:
     margins: Margins
     target_known: bool
     drone_flying: bool
-    box_place: str  # floor | gripper | deck | home
+    box_place: str  # floor | gripper | deck | home | unknown: a grip was stopped, and nothing says whether the jaws have the box
+    closed_on: str | None = None  # the robot whose jaws report the box while no look has proved the grip
     pilot_used: bool = False  # a flight has begun since the safety pilot last said ready
     begun: frozenset[str] = frozenset()  # tasks that have an attempt: a check may count from one of them, also when it failed
     running: frozenset[str] = frozenset()  # tasks under way: whether they may begin is no question any more

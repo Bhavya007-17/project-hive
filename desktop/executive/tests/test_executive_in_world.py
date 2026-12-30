@@ -453,7 +453,6 @@ async def test_a_restarted_executive_waits_for_a_person_and_finishes_the_rest(mi
     assert delivered(run)
 
 
-@fails_today("After a restart in the middle of a grip the Executive only looks for the box on the floor, and says it lies there.")
 async def test_a_restarted_executive_knows_that_the_box_is_in_the_jaws(mission):
     run = mission(draft(*MULE_FIRST), draft("place", "carry", *HOME, first=31))
     await run.go(until=lambda: run.world.held() and run.works_on("held_by"))
@@ -489,7 +488,7 @@ async def test_an_end_leaves_the_box_in_the_jaws_and_asks_for_a_person(mission):
     assert points["load_safe"] == points["arena_handed_back"] == "needs_person"
 
 
-@fails_today("After End the Executive closes the mission within seconds while the drone still flies, and nobody follows it to the floor.")
+@fails_today("Open decision: after End the Executive closes the mission within seconds while the drone still flies, and nobody follows it to the floor.")
 async def test_an_end_in_a_flight_waits_until_the_drone_is_down(tmp_path):
     """Not with `mission`: its watch would report the drone in the air a second time."""
     run = Run(tmp_path, [draft(*MULE_FIRST)])

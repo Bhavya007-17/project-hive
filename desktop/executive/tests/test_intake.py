@@ -1294,6 +1294,26 @@ def test_where_the_box_is_comes_from_the_newest_relation(ctx, relations, place):
     assert known.box_place == place and known.target_known and "box_17" in known.objects
 
 
+@pytest.mark.parametrize(("gripper", "place", "line"), [
+    ({"gap_m": 0.126, "stalled": True}, "It is in the gripper.", "box_17: color not known, held by rover-01/gripper"),
+    ({"gap_m": 0.14, "stalled": False}, "It is on the floor.", "box_17: color not known, on the floor"),
+    (None, "It is not known whether it is in the gripper or on the floor.", "box_17: color not known, its place is not known any more"),
+])
+def test_after_a_grip_that_was_stopped_the_question_says_what_the_jaws_report(ctx, gripper, place, line):
+    running(ctx)
+    fail(ctx, "t14", "PREEMPTED")
+    ctx.state.tasks["t14"].state, ctx.state.tasks["t14"].reason = "interrupted", None
+    ctx.world = world((box(),))
+    gateway = ctx.fleet.robots["rover-01"].gateway
+    gateway.pop("gripper", None)
+    if gripper:
+        gateway["gripper"] = gripper | {"seen_at": ctx.clock.now()}
+    ctx.state.state = "planning"
+    do(intake.ask_planner(ctx))
+    asked = question_to_planner(ctx)
+    assert f'"The box of this mission is box_17. {place}"' in asked and f'"{line}' in asked
+
+
 def test_a_drone_in_the_air_is_a_fact(ctx):
     ctx.fleet.robots["drone-01"] = robot("drone-01", landed="in_air")
     assert do(intake.known_now(ctx))[1].drone_flying
