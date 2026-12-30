@@ -3,7 +3,7 @@
 import math
 
 import pytest
-from conftest import pause, set_box, set_place
+from conftest import empty_jaws, pause, set_box, set_place
 from hive_sim_rover.bench import DECK_HEIGHT_M
 from hive_sim_rover.loader import Loader
 from hive_sim_rover.picker import FREE_POSE_M, Box
@@ -18,9 +18,7 @@ NODE = Loader
 def test_drives_up_to_a_box_and_picks_it(rover, truth, ahead_m, left_m, turned_deg):
     set_place("block", 0.0, 3.0, DECK_HEIGHT_M / 2)
     pause(rover, 0.1)
-    rover.open_jaws()
-    rover.show_box_in_jaws()  # MoveIt refuses to forget a box that it does not know
-    rover.forget_box()
+    empty_jaws(rover)
     rover.fold_arm()
     stands = truth.of("rover_01")
     set_box(Box(*in_odometry((stands.x_m, stands.y_m, stands.yaw_rad), (ahead_m, left_m, math.radians(turned_deg)))))

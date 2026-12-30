@@ -2,7 +2,9 @@
 <!-- What Gazebo needs on top of the real rover: the motor plug-in, tire grip and the simulated sensors. -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
   <xacro:property name="tire_grip"    value="0.8"/>     <!-- GUESS, rubber on a hall floor -->
-  <xacro:property name="jaw_grip"     value="0.8"/>     <!-- GUESS, rubber on cardboard -->
+  <!-- Nearly nothing, on purpose: only the grip helper of sim/rover holds a box. With 0.8 (rubber on cardboard) the closed
+       jaws kept a box in the air that the helper had let go. -->
+  <xacro:property name="jaw_grip"     value="0.01"/>
   <!-- LiDAR: 217 x 24 = 5208 points a cloud, close to the L2's 64 000 points a second at 12.3 clouds a second -->
   <xacro:property name="lidar_rate"   value="12.3"/>
   <xacro:property name="lidar_around" value="217"/>

@@ -70,6 +70,12 @@ def set_box(box):
     set_place("red_box", box.x_m, box.y_m, BOX_M / 2, box.yaw_rad)
 
 
+def empty_jaws(rover):
+    rover.open_jaws()
+    rover.show_box_in_jaws()  # MoveIt refuses to forget a box that it does not know
+    rover.forget_box()
+
+
 def pause(rover, time_s):
     end_s = rover.now_s() + time_s
     rover.wait(lambda: rover.now_s() > end_s, time_s + 5)

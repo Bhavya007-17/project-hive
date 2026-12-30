@@ -1,5 +1,6 @@
-"""When the helper holds the box and when it lets go, and what it lets the rover see."""
+"""When the helper holds the box, when it lets go and when it drops it, and what it lets the rover see."""
 
+import json
 import math
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -9,40 +10,66 @@ import xacro
 from action_msgs.msg import GoalStatus
 from ament_index_python.packages import get_package_share_directory
 from hive_sim_arena.true_places import Place
+from hive_sim_rover import grip_helper
 from hive_sim_rover.grip_helper import (
     BOX,
     BOX_IN_GRIPPER_M,
     DECK_FRONT_M,
     DECK_HEIGHT_M,
+    STILL_MPS,
+    STILL_RADPS,
     GripHelper,
     deck_edge,
     decide,
+    drives,
     has_ended,
     seen_from,
     sight,
+    speed,
 )
 from hive_sim_rover.rover import NAME
 from rclpy.time import Time
+from std_msgs.msg import String
 
 GOOD = BOX_IN_GRIPPER_M
+LISTS = Path(__file__).resolve().parents[3] / "contracts" / "executive" / "lists.json"
 
 
 @pytest.mark.parametrize(
-    "held, ended, gap_m, box, order",
+    "held, may_hold, ended, gap_m, box, order",
     [
-        (False, True, 0.127, GOOD, "attach"),
-        (False, False, 0.127, GOOD, None),  # held now, the pressing jaws would tremble and the grip might never end
-        (False, True, 0.140, GOOD, None),  # jaws still open around the box
-        (False, True, 0.117, GOOD, None),  # jaws closed further than a box allows
-        (False, True, 0.127, (GOOD[0] + 0.05, 0.0, 0.0), None),  # box is somewhere else
-        (False, True, 0.127, (GOOD[0], 0.0, -0.05), None),  # box is too low
-        (True, True, 0.127, GOOD, None),
-        (True, False, 0.1295, GOOD, None),
-        (True, False, 0.131, GOOD, "detach"),
+        (False, True, True, 0.127, GOOD, "attach"),
+        (False, True, False, 0.127, GOOD, None),  # held now, the pressing jaws would tremble and the grip might never end
+        (False, True, True, 0.140, GOOD, None),  # jaws still open around the box
+        (False, True, True, 0.117, GOOD, None),  # jaws closed further than a box allows
+        (False, True, True, 0.127, (GOOD[0] + 0.05, 0.0, 0.0), None),  # box is somewhere else
+        (False, True, True, 0.127, (GOOD[0], 0.0, -0.05), None),  # box is too low
+        (True, True, True, 0.127, GOOD, None),
+        (True, True, False, 0.1295, GOOD, None),
+        (True, True, False, 0.131, GOOD, "detach"),
+        (True, False, True, 0.127, GOOD, "detach"),  # the rover drives with the box
+        (False, False, True, 0.127, GOOD, None),  # it drives, or the jaws have not been open since it dropped the box
     ],
 )
-def test_decide(held, ended, gap_m, box, order):
-    assert decide(held, ended, gap_m, box) == order
+def test_decide(held, may_hold, ended, gap_m, box, order):
+    assert decide(held, may_hold, ended, gap_m, box) == order
+
+
+def test_standing_still_is_what_the_contract_says():
+    starts = {}
+    json.loads(LISTS.read_text(), object_hook=lambda row: starts.update({row.get("value"): row["start"]}) if "start" in row else row)
+    assert (starts["M-still"], starts["M-still-yaw"]) == (STILL_MPS, STILL_RADPS)
+
+
+@pytest.mark.parametrize(
+    "way_m, turned_rad, driven",
+    [(0.0, 0.0, False), (0.00008, 0.0003, False), (0.00011, 0.0, True), (-0.00011, 0.0, True), (0.0, -0.00035, True)],
+)
+def test_the_rover_drives_when_its_base_moves_or_turns_on_the_spot(way_m, turned_rad, driven):
+    """Between two of Gazebo's messages, 0.02 s apart. The heading goes over the jump from pi to -pi."""
+    before = Place(2.0, 1.0, 0.0, math.pi, 0.0)
+    now = Place(2.0 - way_m, 1.0, 0.0, math.remainder(math.pi + turned_rad, math.tau), 0.0)
+    assert drives(*speed(before, now, 0.02)) is driven
 
 
 def goal(at_s, status):
@@ -82,8 +109,8 @@ def test_the_rover_sees_nothing_that_is_farther_away_than_one_meter():
     assert sight(rover, Place(3.1, 1.0, 0.0, 0.0, 0.0)) is None
 
 
-def test_the_deck_of_the_mule_at_the_handoff_place():
-    """The rover at (2.2, -0.5) looks at the mule, with 70 mm between its front and the mule's deck."""
+def test_the_rover_sees_the_deck_of_a_mule_that_stands_before_it():
+    """With 70 mm between the front of the rover and the deck."""
     mule = Place(2.2 - 0.181 - 0.07 - 0.254, -0.5, 0.0, 0.0, 0.0)
     rover = Place(2.2, -0.5, 0.0, math.pi, 0.0)
     assert sight(rover, deck_edge(mule)) == pytest.approx((0.251, 0.0, 0.2179, 0.0))
@@ -106,14 +133,23 @@ def test_the_deck_is_as_large_as_in_the_description_of_the_mule():
 
 
 class Pretend(GripHelper):
-    """The helper without ROS. It is its own clock, its own true places and its own topics."""
+    """The helper without ROS. It is its own clock, its own true places, its own topics and its own log. The box is well
+    gripped between the jaws, wherever the rover stands."""
 
     def __init__(self):
-        self.truth, self.number, self.gap_m, self.looked_at_s = self, "8", None, None
-        self.seen, self.sent_s, self.at_s, self.clock_s = {"box": self}, [], 5.0, 5.0
+        self.truth, self.world, self.number, self.looked_at_s, self.at_s, self.clock_s = self, "", "8", None, 5.0, 5.0
+        self.seen, self.sent_s, self.said, self.told = {"box": self}, [], [], []
+        self.gap_m, self.ended, self.held, self.dropped, self.rover_before = 0.141, True, False, False, None
+        self.joint_added = self.joint_ready = True
+        self.rover = Place(0.0, 0.0, 0.0, 0.0, 0.0)
+        self.orders = {name: Told(self, name) for name in ("attach", "detach")}
 
     def of(self, name):
-        return {NAME: Place(0.0, 0.0, 0.0, 0.0, 0.0), BOX: Place(0.4, 0.0, 0.0, 0.0, 0.0)}.get(name)
+        jaws = Place(0.3, 0.0, 0.0, 0.0, 0.0)  # as seen from the rover
+        x_m, y_m, yaw_rad = self.rover.x_m, self.rover.y_m, self.rover.yaw_rad
+        ahead_m = jaws.x_m + GOOD[0]
+        box = Place(x_m + ahead_m * math.cos(yaw_rad), y_m + ahead_m * math.sin(yaw_rad), 0.0, yaw_rad, 0.0)
+        return {NAME: self.rover, "gripper_body": jaws, BOX: box}.get(name)
 
     def get_clock(self):
         return self
@@ -124,6 +160,31 @@ class Pretend(GripHelper):
     def publish(self, message):
         self.sent_s.append(Time.from_msg(message.header.stamp).nanoseconds / 1e9)
 
+    def get_logger(self):
+        return self
+
+    def error(self, text):
+        self.said.append(text)
+
+    def info(self, text):
+        pass
+
+    def after(self, rover=None, gap_m=None):
+        """What the helper orders when it looks again 0.02 s later. Gazebo obeys at once."""
+        self.told.clear()
+        self.at_s, self.rover, self.gap_m = self.at_s + 0.02, rover or self.rover, gap_m or self.gap_m
+        self.look()
+        return self.told[:]
+
+
+class Told:
+    def __init__(self, helper, order):
+        self.helper, self.order = helper, order
+
+    def publish(self, _):
+        self.helper.told.append(self.order)
+        self.helper.held = self.order == "attach"
+
 
 def test_a_place_carries_its_own_time_and_is_sent_once():
     """When Gazebo's places stand still, the clock runs on. An old place with a new stamp would pass for a new look."""
@@ -131,3 +192,41 @@ def test_a_place_carries_its_own_time_and_is_sent_once():
     for helper.at_s, helper.clock_s in ((5.0, 5.0), (5.02, 5.05), (5.02, 5.1), (5.02, 9.0), (9.04, 9.05)):
         helper.look()
     assert helper.sent_s == pytest.approx([5.0, 5.02, 9.04])
+
+
+@pytest.mark.parametrize("moved", [Place(0.001, 0.0, 0.0, 0.0, 0.0), Place(0.0, 0.0, 0.0, 0.01, 0.0)])
+def test_drops_the_box_when_the_rover_drives_and_holds_it_again_only_after_a_new_grip(moved):
+    helper = Pretend()
+    helper.look()
+    assert helper.after(gap_m=0.127) == ["attach"]
+    assert helper.after() == [] and not helper.said  # it stands still with the box
+    assert helper.after(rover=moved) == ["detach"]
+    assert len(helper.said) == 1 and "DROPPED" in helper.said[0] and "drives while it holds the box" in helper.said[0]
+    assert helper.after() == []  # it stands again, and the jaws are still closed around the box
+    assert helper.after(gap_m=0.140) == []
+    assert helper.after(gap_m=0.127) == ["attach"]
+    assert len(helper.said) == 1
+
+
+def test_the_joint_is_ready_before_the_first_grip_has_ended(monkeypatch):
+    """Gazebo's new joint holds the box from the moment it is added, and the jaws still have to close."""
+    added = []
+    monkeypatch.setattr(grip_helper, "add_joint", lambda *where: added.append(where))
+    helper = Pretend()
+    helper.joint_added = helper.joint_ready = helper.ended = False
+    helper.look()
+    assert helper.after() == [] and not added  # the jaws are open
+    assert helper.after(gap_m=0.129) == [] and len(added) == 1
+    helper.on_state(String(data="attached"))
+    assert helper.told == ["detach"] and not helper.held
+    helper.ended = True
+    assert helper.after(gap_m=0.127) == []  # the joint has not let go yet
+    helper.on_state(String(data="detached"))
+    assert helper.after() == ["attach"] and len(added) == 1
+
+
+def test_does_not_take_hold_of_a_box_while_the_rover_drives():
+    helper = Pretend()
+    helper.look()
+    assert helper.after(rover=Place(0.001, 0.0, 0.0, 0.0, 0.0), gap_m=0.127) == []
+    assert helper.after() == ["attach"] and not helper.said

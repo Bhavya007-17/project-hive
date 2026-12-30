@@ -4,7 +4,7 @@ import math
 import random
 
 import pytest
-from conftest import pause, set_box, set_place
+from conftest import empty_jaws, pause, set_box, set_place
 from hive_sim_rover.bench import BLOCK_START_M, BOX_START, DECK, DECK_HEIGHT_M
 from hive_sim_rover.grip_helper import seen_from
 from hive_sim_rover.loader import Loader
@@ -37,9 +37,7 @@ def empty_jaws_up(rover, truth):
     where the arm has room beside it."""
     set_place("block", *BLOCK_START_M)
     pause(rover, 0.1)  # nobody listened meanwhile: the clock jumps with the next message, and that must not count as waiting
-    rover.open_jaws()
-    rover.show_box_in_jaws()  # MoveIt refuses to forget a box that it does not know
-    rover.forget_box()
+    empty_jaws(rover)
     rover.move_arm(rover.geometry.joints_at(*FREE_POSE_M, rover.position["joint_1"]))
     pause(rover, 0.5)
 
