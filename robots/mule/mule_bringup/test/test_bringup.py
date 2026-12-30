@@ -9,6 +9,7 @@ import yaml
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchContext
 from launch.actions import DeclareLaunchArgument, OpaqueFunction
+from launch.utilities import perform_substitutions
 from launch_ros.actions import Node
 from launch_ros.utilities import evaluate_parameters
 
@@ -56,6 +57,15 @@ def test_filter_takes_speed_from_the_wheels_and_turning_from_the_motion_sensor(s
     assert len(settings["odom0_config"]) == len(settings["imu0_config"]) == 15
     assert settings["odom0"] == "diff_drive_controller/odom"
     assert settings["imu0"] == "imu/data"
+
+
+@pytest.mark.parametrize("sim, goes_to", [("true", "cmd_vel_checked"), ("false", None)])
+def test_only_in_the_simulation_a_pretend_wheel_board_stands_before_the_wheels(sim, goes_to):
+    context, found = nodes(sim=sim)
+    assert ("wheel_board" in found) is (sim == "true")
+    names = found["collision_monitor"]._Node__remappings
+    renamed = {perform_substitutions(context, old): perform_substitutions(context, new) for old, new in names}
+    assert renamed.get("diff_drive_controller/cmd_vel") == goes_to
 
 
 def test_wheel_controller_and_filter_use_the_same_frames():

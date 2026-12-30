@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from hive_sim_rover.rover import NAME
 from nav_msgs.msg import Odometry
-from rclpy.qos import qos_profile_sensor_data
+from rclpy.qos import QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from rclpy.time import Time
 from sensor_msgs.msg import Imu
 from tf2_msgs.msg import TFMessage
@@ -15,6 +15,7 @@ from tf2_msgs.msg import TFMessage
 DOMAIN = 80
 START = (-3.0, -3.0)
 SIDE_M = 0.6
+EVERY_ONE = QoSProfile(depth=50, reliability=ReliabilityPolicy.BEST_EFFORT)
 FORWARD_MPS, TURN_RADPS = 0.3, 0.75
 
 
@@ -34,8 +35,8 @@ def row(message):
 def test_square_gives_one_smooth_path(rover):
     path, wheels, gyro, frames = [], [], [], []
     keep = [
-        rover.create_subscription(Odometry, "odometry/filtered", lambda m: path.append(row(m)), 50),
-        rover.create_subscription(Odometry, "diff_drive_controller/odom", lambda m: wheels.append(row(m)), 50),
+        rover.create_subscription(Odometry, "odometry/filtered", lambda m: path.append(row(m)), EVERY_ONE),
+        rover.create_subscription(Odometry, "diff_drive_controller/odom", lambda m: wheels.append(row(m)), EVERY_ONE),
         rover.create_subscription(
             Imu, "imu/data", lambda m: gyro.append((stamp_s(m.header), m.angular_velocity.z)), qos_profile_sensor_data
         ),

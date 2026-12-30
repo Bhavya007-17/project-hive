@@ -1,6 +1,7 @@
 """Did the red box reach the home square, and did the drone hover and land? Plain functions on true positions.
 
-A position is a Place of hive_sim_arena.true_places.
+A position is a Place of hive_sim_arena.true_places. The first question has a command, for the simulation that runs now:
+    ros2 run hive_sim_bringup score
 
 The rules are the checks in_zone, on and still of contracts/executive/lists.json, with the start values of their
 margins, and the drone's numbers of task s9 (site/data/tasks.json). The lists have no limit for a tilt, so that one is ours.
@@ -8,9 +9,11 @@ margins, and the drone's numbers of task s9 (site/data/tasks.json). The lists ha
 
 import cmath
 import math
+import time
 from typing import NamedTuple
 
 from hive_sim_arena.rooms import BOX_SIZE_M, DRONE_START, HOME_SIZE_M
+from hive_sim_arena.true_places import TruePlaces
 from hive_sim_drone.drone import HEIGHT_ON_GROUND_M, WORK_HEIGHT_M
 from hive_sim_drone.drone import NAME as DRONE
 
@@ -27,6 +30,8 @@ STILL_RADPS = 0.017  # M-still-yaw
 STILL_TIME_S = 1.0  # M-still-time
 STILL_GAP_S = 0.1  # guess: places further apart could hide a box that rocks
 FLAT_RAD = 0.1  # guess: about 6 degrees. A box that leans on the edge of the deck or on the gripper is tilted more
+WATCH_S = STILL_TIME_S + 0.2  # guess: a little more than the scorer needs
+PATIENCE_S = 60.0  # guess, real seconds: the simulation may run slower than the clock on the wall
 
 HOVER_TIME_S = 20.0  # these three from task s9
 HOVER_ERROR_M = 0.2
@@ -169,3 +174,31 @@ def score_hover(track, begin_s, end_s):
     side = max(math.dist(place[:2], hover[0][1][:2]) for _, place in hover)
     text = f"{length:.3f} s, at most {error:.3f} m from {WORK_HEIGHT_M} m and {side:.2f} m to the side"
     return Check(f"{DRONE} keeps its height", length >= HOVER_TIME_S and error <= HOVER_ERROR_M, text)
+
+
+def watch(patience_s):
+    """A track for score, from the simulation that runs now."""
+    track, end_s = [], time.monotonic() + patience_s
+    with TruePlaces(on_places=lambda at_s, places: track.append((at_s, places))):
+        while not track or track[-1][0] - track[0][0] < WATCH_S:
+            if time.monotonic() > end_s:
+                raise RuntimeError(
+                    f"Gazebo sent less than {WATCH_S} s of true places in {patience_s:.0f} s. Does the simulation run, "
+                    "and has this terminal the same GZ_PARTITION?"
+                )
+            time.sleep(0.05)
+    return track
+
+
+def main(patience_s=PATIENCE_S):
+    """Ends with 0 when the red box is delivered, with 1 when it is not, and with 2 when that cannot be said."""
+    try:
+        checks = score(watch(patience_s))
+    except (RuntimeError, ValueError) as problem:
+        print(f"no verdict: {problem}")
+        return 2
+    for check in checks:
+        print(f"{'ok' if check.ok else 'NOT OK'}: {check.name}, {check.text}")
+    delivered = all(check.ok for check in checks)
+    print(f"{RED_BOX}: {'delivered' if delivered else 'NOT DELIVERED'}")
+    return 0 if delivered else 1

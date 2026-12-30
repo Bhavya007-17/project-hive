@@ -1,7 +1,7 @@
 """The way of a command through twist_mux and collision_monitor, with a pretend clock and pretend scans.
 
-Only these programs run, started as the mule's launch file does it. No Gazebo, no wheels: the test reads what would go
-to the wheel controller. That the wheels then stop is not tested here."""
+Only these programs run, started as the mule's launch file does it for the simulation. No Gazebo, no wheels: the test reads
+what comes out of the collision monitor. That the wheels then stop is not tested here."""
 
 import math
 import os
@@ -38,7 +38,7 @@ class Pretend:
         self.tf = node.create_publisher(TFMessage, "tf", 10)
         self.scan = node.create_publisher(LaserScan, "scan", 10)
         self.command = node.create_publisher(TwistStamped, "autonomous/cmd_vel", 10)
-        node.create_subscription(TwistStamped, "diff_drive_controller/cmd_vel", self.hear, 10)
+        node.create_subscription(TwistStamped, "cmd_vel_checked", self.hear, 10)
         self.said = []  # what the collision monitor says about itself
         node.create_subscription(CollisionMonitorState, "collision_monitor_state", self.said.append, 10)
 
@@ -125,9 +125,10 @@ def last_moving_s(sent):
     return max((at_s for at_s, speed in sent if speed != 0), default=0.0)
 
 
-def test_a_near_wall_stops_the_mule(pretend):
+def test_a_near_wall_stops_the_mule(pretend, record_property):
     sent = pretend.run(2.0, SPEED_MPS, NEAR_M)
     print("wall near: last moving command after", last_moving_s(sent))
+    record_property("last_moving_command_after_s", round(last_moving_s(sent), 3))
     assert last_moving_s(sent) <= 0.2  # the LiDAR sends 10 times a second
     assert sent[-1][1] == 0
 
@@ -145,17 +146,19 @@ def test_the_collision_monitor_says_when_it_stops_and_lets_go(pretend):
     assert said[-1][0] == CollisionMonitorState.DO_NOTHING
 
 
-def test_a_silent_scan_stops_the_mule(pretend):
+def test_a_silent_scan_stops_the_mule(pretend, record_property):
     sent = pretend.run(2.0, SPEED_MPS, None)
     print("scan silent: last moving command after", last_moving_s(sent))
+    record_property("last_moving_command_after_s", round(last_moving_s(sent), 3))
     assert last_moving_s(sent) <= 0.4  # source_timeout 0.3
     assert sent[-1][1] == 0
 
 
-def test_nothing_moves_the_mule_after_the_last_command(pretend):
+def test_nothing_moves_the_mule_after_the_last_command(pretend, record_property):
     """The wheel controller brakes when it has heard nothing for its own timeout. Task s9 allows 0.6 s in all."""
     sent = pretend.run(2.0, None, FREE_M)
     print("commands end: last moving command after", last_moving_s(sent))
+    record_property("last_moving_command_after_s", round(last_moving_s(sent), 3))
     settings = yaml.safe_load((PACKAGE / "config" / "controllers.yaml").read_text())
     timeout_s = settings["/mule_01/diff_drive_controller"]["ros__parameters"]["cmd_vel_timeout"]
     assert last_moving_s(sent) + timeout_s <= 0.6

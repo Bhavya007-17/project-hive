@@ -11,6 +11,7 @@ setup(
         (f"share/{name}", ["package.xml"]),
         (f"share/{name}/launch", ["launch/everything.launch.py"]),
     ],
+    entry_points={"console_scripts": ["score = hive_sim_bringup.scorer:main"]},
     install_requires=["setuptools"],
     extras_require={"test": ["pytest"]},
     zip_safe=True,

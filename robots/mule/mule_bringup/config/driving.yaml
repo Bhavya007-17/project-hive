@@ -76,6 +76,9 @@
 # The wheels skid in a turn, so their turning rate is wrong and stays out.
 /mule_01/position_filter:
   ros__parameters:
+    qos_overrides:  # as in contracts/gateway/topics.json
+      /mule_01/odometry/filtered:
+        publisher: {reliability: best_effort, history: keep_last, depth: 1}
     frequency: 50.0
     two_d_mode: true
     odom_frame: mule_01/odom

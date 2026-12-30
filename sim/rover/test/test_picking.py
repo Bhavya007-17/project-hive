@@ -1,34 +1,20 @@
 """Five boxes at random places in reach have to end on the deck. The judge is Gazebo's true place of the box."""
 
 import math
-import random
 
 import pytest
-from conftest import empty_jaws, pause, set_box, set_place
+from conftest import ARM_AXIS_X_M, DECKS_LEFT_M, empty_jaws, pause, random_places, set_box, set_place
 from hive_sim_rover.bench import BLOCK_START_M, BOX_START, DECK, DECK_HEIGHT_M
 from hive_sim_rover.grip_helper import seen_from
 from hive_sim_rover.loader import Loader
-from hive_sim_rover.picker import BOX_M, FREE_POSE_M, SQUARE_RAD, Box, Deck
+from hive_sim_rover.picker import BOX_M, FREE_POSE_M, HELD_GAP_M, Box, Deck
 from hive_sim_rover.rover import ARM
 from moveit_msgs.msg import PlanningSceneComponents
 from moveit_msgs.srv import GetPlanningScene
 
 DOMAIN = 90
 NODE = Loader
-ARM_AXIS_X_M = 0.131
 ASIDE_M = (0.0, 3.0, DECK_HEIGHT_M / 2)
-DECKS_LEFT_M = (0.0, 0.12, -0.12, 0.06, -0.06)  # so far beside the rover the deck may stand, one for each box
-
-
-def random_places(count, seed=1):
-    """In reach of the arm and with one side toward it, as the rover stands after it has lined up."""
-    dice = random.Random(seed)
-    places = []
-    for _ in range(count):
-        reach, bearing = dice.uniform(0.365, 0.42), math.radians(dice.uniform(-50, 25))
-        yaw = bearing + dice.randrange(4) * math.pi / 2 + dice.uniform(-0.98, 0.98) * SQUARE_RAD
-        places.append(Box(ARM_AXIS_X_M + reach * math.cos(bearing), reach * math.sin(bearing), yaw))
-    return places
 
 
 @pytest.fixture(autouse=True)
@@ -93,6 +79,37 @@ def test_says_so_when_there_is_no_box(rover, truth):
     pause(rover, 0.5)
     assert truth.of("red_box") == pytest.approx(before, abs=0.001)  # nobody pulled it in
     rover.open_jaws()
+
+
+def test_a_program_that_has_not_closed_the_jaws_itself_presses_once(rover, truth):
+    """It does not know whether something stopped them. A box has to stay where it is, and jaws that only stand as far apart
+    as a box is wide have to turn out empty."""
+    box = box_start()
+    set_box(box)
+    pause(rover, 0.5)
+    rover.pick(box)
+    pause(rover, 0.5)
+    other = Loader("other_program", sim=True)
+    try:
+        other.wait_until_ready()
+        before, heights_m = truth.of("red_box"), []
+        truth.on_places = lambda _, places: heights_m.append(places["red_box"].z_m)
+        assert other.stalled is None and other.holds()
+        pause(rover, 1.0)
+        truth.on_places = None
+        print(f"pressed on a held box: it moved {1000 * math.dist(truth.of('red_box')[:3], before[:3]):.2f} mm, "
+              f"up and down by {1000 * (max(heights_m) - min(heights_m)):.2f} mm")
+        assert max(heights_m) - min(heights_m) < 0.002  # guess
+        rover.open_jaws()
+        rover.move_gripper(sum(HELD_GAP_M) / 2)
+        pause(other, 0.5)  # it did not listen meanwhile
+        other.stalled = None
+        print(f"empty jaws stand {1000 * other.position['gripper_joint']:.1f} mm apart")
+        assert other.gap_fits_a_box()
+        assert not other.holds()
+    finally:
+        truth.on_places = None
+        other.destroy_node()
 
 
 def test_refuses_to_move_into_the_deck(rover, truth):

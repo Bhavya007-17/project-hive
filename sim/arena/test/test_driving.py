@@ -68,6 +68,7 @@ def world(tmp_path_factory):
                     mule.wait_until_ready()
                     mule.wait(lambda: witness.place and witness.wheel_odometry and witness.rims, 60)
                     mule.pause(2)
+                    mule.re_arm()
                 except TimeoutError as error:
                     pytest.fail(f"{error}\n{sim.logs()}")
                 yield mule, witness
@@ -132,7 +133,7 @@ def off(a, b):
 
 
 @pytest.mark.parametrize(("speed", "turn", "limit"), [(0.4, 0.0, 1.0), (-0.1, 0.0, 1.0), (0.4, 1.0, 1.3)])
-def test_stops_after_the_last_command(world, speed, turn, limit):
+def test_stops_after_the_last_command(world, record_property, speed, turn, limit):
     mule, witness = world
     end = mule.now() + 2.5
     while mule.now() < end:
@@ -148,12 +149,14 @@ def test_stops_after_the_last_command(world, speed, turn, limit):
         f"{speed} m/s {turn} rad/s: rims {[round(rim, 2) for rim in steady]}, brakes after {braking:.2f} s, still "
         f"after {still:.2f} s"
     )
+    record_property("brakes_after_s", round(braking, 3))
+    record_property("still_after_s", round(still, 3))
     assert max(map(abs, steady)) > 0.87 * abs(speed)
     assert 0.4 < braking <= 0.6
     assert still <= limit
 
 
-def test_stops_at_a_wall(world):
+def test_stops_at_a_wall(world, record_property):
     mule, witness = world
     mule.turn_to(-math.pi / 2)
     limit = time.monotonic() + 180
@@ -168,6 +171,8 @@ def test_stops_at_a_wall(world):
         mule.pause(0.05)
     gap = witness.place[1] - FRONT - WALL_Y
     print(f"fastest {fast:.2f} m/s, gap to the wall {gap:.3f} m")
+    record_property("fastest_mps", round(fast, 3))
+    record_property("gap_to_the_wall_m", round(gap, 3))
     assert fast > 0.38
     assert 0.02 < gap < 0.10
     mule.drive_to(mule.place[0], mule.place[1] + 0.5, speed_mps=0.1, backward=True)  # it may back off

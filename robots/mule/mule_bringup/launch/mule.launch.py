@@ -51,6 +51,8 @@ def start(context):
         return program("controller_manager", "spawner", controller_domain, name=f"start_{name}", arguments=arguments)
 
     frames = [("/tf", "tf"), ("/tf_static", "tf_static")]
+    # The simulated wheel board stands between the obstacle stop and the wheels. The real one is behind the wheel controller.
+    to_board = [("diff_drive_controller/cmd_vel", "cmd_vel_checked")] if sim else []
     programs = [
         program(
             "robot_state_publisher",
@@ -70,7 +72,7 @@ def start(context):
             "collision_monitor",
             name="collision_monitor",
             parameters=[driving],
-            remappings=frames,
+            remappings=[*frames, *to_board],
         ),
         program("nav2_lifecycle_manager", "lifecycle_manager", name="collision_monitor_starter", parameters=[driving]),
         program(
@@ -109,18 +111,17 @@ def start(context):
             ),
         ]
 
-    bridged = [
-        f"/{ROBOT}/imu/data@sensor_msgs/msg/Imu[gz.msgs.IMU",
-        f"/{ROBOT}/scan_raw@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan",
-    ]
-    if controller_domain != domain:
-        bridged.append(CLOCK)  # in the domain of the Gazebo server the clock is there already, and two are one too many
+    sensors = {"config_file": str(config / "bridge.yaml")}
     place = ["-x", value("x"), "-y", value("y"), "-Y", value("yaw")]
     programs += [
-        program("ros_gz_bridge", "parameter_bridge", name="gazebo_bridge", arguments=bridged),
+        program("hive_sim_arena", "wheel_board", name="wheel_board"),
+        program("ros_gz_bridge", "parameter_bridge", name="gazebo_bridge", parameters=[sensors]),
         program("ros_gz_sim", "create", arguments=["-topic", f"/{ROBOT}/robot_description", "-name", ROBOT, *place]),
     ]
     if controller_domain != domain:
+        # In the domain of the Gazebo server the clock is there already, and two are one too many. A program of its own,
+        # because the bridge does not read its file when it also gets a topic as an argument.
+        programs.append(program("ros_gz_bridge", "parameter_bridge", name="clock_bridge", arguments=[CLOCK]))
         for file, source, target in (("to_mule", controller_domain, domain), ("from_mule", domain, controller_domain)):
             arguments = ["--from", source, "--to", target, str(config / f"{file}.yaml")]
             programs.append(Node(package="domain_bridge", executable="domain_bridge", name=file, arguments=arguments))

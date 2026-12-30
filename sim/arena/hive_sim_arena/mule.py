@@ -1,4 +1,5 @@
-"""Drives the mule as our own programs will: commands on autonomous/cmd_vel, position only from the mule's own filter."""
+"""A helper for tests and measurements, not the brain of the robot: nothing here decides where the mule goes.
+It drives as a robot's program would: commands on autonomous/cmd_vel, position only from the mule's own filter."""
 
 import math
 import time
@@ -9,6 +10,7 @@ from rclpy.node import Node
 from rclpy.parameter import Parameter
 from rclpy.qos import qos_profile_sensor_data
 from rclpy.executors import SingleThreadedExecutor
+from std_srvs.srv import Trigger
 
 COMMAND_PERIOD_S = 0.05
 SPEED_MPS = 0.3
@@ -18,6 +20,7 @@ BRAKING_RADPS2 = 0.75
 # When a program joins, the filter's positions skip for a while. Measured in the simulation in 75 starts: by up to 0.54 s, and
 # the last skip ended 1.6 s after the first position. A drive that begins in that time ends with "no fresh position".
 SETTLE_S = 2.0
+ZEROS_S = 0.3  # speed zero for so long before a re-arm, site/notes/software/rover.md
 
 
 def seconds(stamp):
@@ -40,6 +43,7 @@ class Mule(Node):
         self.executor_.add_node(self)
         self.commands = self.create_publisher(TwistStamped, "autonomous/cmd_vel", 1)
         self.create_subscription(Odometry, "odometry/filtered", self.on_position, qos_profile_sensor_data)
+        self.board = {what: self.create_client(Trigger, f"hardware/e_stop_{what}") for what in ("trigger", "reset")}
         self.place = None  # x_m, y_m, yaw_rad from the mule's own filter, zero where it started
         self.speed = (0.0, 0.0)
         self.position_at = -math.inf
@@ -77,6 +81,23 @@ class Mule(Node):
         self.wait(lambda: self.place and self.commands.get_subscription_count() and self.now() > 0, limit_s)
         self.pause(SETTLE_S, limit_s)
 
+    def ask_board(self, what):
+        """"trigger" locks the wheels, "reset" opens the lock. Returns the wheel board's answer."""
+        self.wait(self.board[what].service_is_ready, 30)
+        answer = self.board[what].call_async(Trigger.Request())
+        self.wait(answer.done, 30)
+        return answer.result()
+
+    def re_arm(self):
+        """The board starts locked and locks after every stop. Opening it is up to a person, so nothing here does it alone."""
+        end = self.now() + ZEROS_S
+        while self.now() < end:
+            self.command(0, 0)
+            self.pause(COMMAND_PERIOD_S)
+        answer = self.ask_board("reset")
+        if not answer.success:
+            raise RuntimeError(answer.message)
+
     def command(self, speed_mps, turn_radps):
         message = TwistStamped()
         message.header.stamp = self.get_clock().now().to_msg()
@@ -90,7 +111,7 @@ class Mule(Node):
         end = self.now() + limit_s
         while (wanted := rule()) is not None:
             if self.now() > end:
-                raise TimeoutError(f"the mule did not get there within {limit_s} s. Its obstacle stop may hold it")
+                raise TimeoutError(f"the mule did not get there within {limit_s} s. Its obstacle stop or wheel board may hold it")
             if self.now() - self.position_at > 0.5:
                 raise RuntimeError("no fresh position from the mule's filter")
             self.command(*wanted)

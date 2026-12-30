@@ -1,6 +1,8 @@
 # Simulation only: from the domain of the Gazebo server to the mule's. --from and --to of the launch file win over the
-# domains here, but domain_bridge aborts without them.
+# domains here, but domain_bridge aborts without them. qos: as in contracts/gateway/topics.json.
 name: to_mule
 topics:
-  /mule_01/joint_states: {type: sensor_msgs/msg/JointState, from_domain: 11, to_domain: 12}
-  /mule_01/diff_drive_controller/odom: {type: nav_msgs/msg/Odometry, from_domain: 11, to_domain: 12}
+  /mule_01/joint_states:
+    {type: sensor_msgs/msg/JointState, from_domain: 11, to_domain: 12, qos: {reliability: best_effort, durability: volatile, history: keep_last, depth: 1}}
+  /mule_01/diff_drive_controller/odom:
+    {type: nav_msgs/msg/Odometry, from_domain: 11, to_domain: 12, qos: {reliability: best_effort, durability: volatile, history: keep_last, depth: 1}}

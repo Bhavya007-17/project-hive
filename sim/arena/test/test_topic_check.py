@@ -12,7 +12,7 @@ from geometry_msgs.msg import TransformStamped, TwistStamped
 from hive_sim_arena import topic_check
 from hive_sim_arena.topic_check import check_topics, rate_hz, rate_is_right
 from rclpy.executors import SingleThreadedExecutor
-from rclpy.qos import DurabilityPolicy, QoSProfile
+from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
 from rosgraph_msgs.msg import Clock
 from sensor_msgs.msg import Imu, JointState
 from std_msgs.msg import Bool, String
@@ -22,6 +22,7 @@ from tf2_msgs.msg import TFMessage
 DOMAIN = 83
 FRAMES = ["base_link", "wheel"]
 LAST_ONE = "reliable, transient local, keep last 1"  # as in the list: a late listener still gets the last message
+NEWEST = "best effort, keep last 1"
 
 
 def row(name, kind="topic", type_="sensor_msgs/msg/JointState", **more):
@@ -29,7 +30,7 @@ def row(name, kind="topic", type_="sensor_msgs/msg/JointState", **more):
 
 
 ROWS = [
-    row("/mule_01/joint_states", rate_hz=50),
+    row("/mule_01/joint_states", rate_hz=50, qos=NEWEST),
     row("/mule_01/imu/data", type_="sensor_msgs/msg/Imu", rate_hz=50),
     row("/mule_01/tf", type_="tf2_msgs/msg/TFMessage", rate_hz=50),
     row("/mule_01/hardware/e_stop", type_="std_msgs/msg/Bool", rate_hz=50),
@@ -42,6 +43,10 @@ ROWS = [
     row("/mule_01/changes", type_="std_msgs/msg/String", qos="reliable, keep last 10"),
     row("/mule_01/never_changes", type_="std_msgs/msg/String", qos="reliable, keep last 10"),
     row("/mule_01/two_types", rate_hz=50),
+    row("/mule_01/reliable_by_mistake", rate_hz=50, qos=NEWEST),
+    row("/mule_01/one_of_two_reliable", rate_hz=100, qos=NEWEST),
+    row("/mule_01/best_effort_by_mistake", type_="std_msgs/msg/String", qos="reliable, keep last 10"),
+    row("/mule_01/kept_by_mistake", type_="std_msgs/msg/String", qos="reliable, keep last 10"),
     row("/mule_01/pressure", type_="sensor_msgs/msg/FluidPressure", rate_hz=1),
     row("/mule_01/scan", type_="sensor_msgs/msg/LaserScan", rate_hz=10),
     row("/mule_01/autonomous/cmd_vel", type_="geometry_msgs/msg/TwistStamped", rate_hz=20)
@@ -60,10 +65,14 @@ def pretend_robot(node, while_measuring):
     in_bursts comes 25 messages at a time, as after a hiccup of the computer.
     never_speaks, robot_description and never_changes have a sender that says nothing.
     not_kept is sent all the time, but not kept for late listeners.
+    The names with by_mistake and one_of_two_reliable have a sender with another delivery setting than the list.
 
     while_measuring: functions that are called 2.5 s after somebody listens. The check listens for 2 s before it measures."""
     clock = node.create_publisher(Clock, "/clock", 10)
-    joints = node.create_publisher(JointState, "joint_states", 10)
+    joints = node.create_publisher(JointState, "joint_states", qos_profile_sensor_data)
+    mistakes = [node.create_publisher(JointState, "reliable_by_mistake", 10)]
+    mistakes += [node.create_publisher(JointState, "one_of_two_reliable", how) for how in (qos_profile_sensor_data, 10)]
+    node.create_publisher(String, "best_effort_by_mistake", qos_profile_sensor_data)
     imu = node.create_publisher(Imu, "imu/data", 10)
     tf = node.create_publisher(TFMessage, "tf", 10)
     stop = node.create_publisher(Bool, "hardware/e_stop", 10)
@@ -73,6 +82,7 @@ def pretend_robot(node, while_measuring):
         TFMessage(transforms=[TransformStamped(child_frame_id="laser")])
     )
     node.create_publisher(String, "robot_description", kept)
+    node.create_publisher(String, "kept_by_mistake", kept)
     node.create_publisher(JointState, "never_speaks", 10)
     node.create_publisher(String, "never_changes", 10)
     not_kept, changes = (node.create_publisher(String, name, 10) for name in ("not_kept", "changes"))
@@ -93,6 +103,8 @@ def pretend_robot(node, while_measuring):
             message = JointState()
             message.header.stamp = now.clock
             joints.publish(message)
+            for sender in mistakes:
+                sender.publish(message)
             two_types.publish(message)
             waiting.append(message)
             if len(waiting) == 25:
@@ -186,6 +198,10 @@ def test_finds_what_is_wrong(robot, topics_file, capsys, monkeypatch):
         "changes": "ok",
         "never_changes": "silent",
         "two_types": "wrong",
+        "reliable_by_mistake": "delivery",
+        "one_of_two_reliable": "delivery",
+        "best_effort_by_mistake": "delivery",
+        "kept_by_mistake": "delivery",
         "pressure": "wrong",
         "scan": "wrong",
         "autonomous/cmd_vel": "ok",
@@ -198,12 +214,19 @@ def test_finds_what_is_wrong(robot, topics_file, capsys, monkeypatch):
     assert found["pressure"][1] == "not there"
     assert "JointState instead of sensor_msgs/msg/LaserScan" in found["scan"][1]
     assert "Imu, sensor_msgs/msg/JointState instead of sensor_msgs/msg/JointState" in found["two_types"][1]
+    assert {name: text.partition("; ")[0] for name, (state, text) in found.items() if state == "delivery"} == {
+        "reliable_by_mistake": "pretend_robot sends reliable, the list says best effort",
+        "one_of_two_reliable": "pretend_robot sends reliable, the list says best effort",
+        "best_effort_by_mistake": "pretend_robot sends best effort, the list says reliable",
+        "kept_by_mistake": "pretend_robot sends reliable, transient local, the list says reliable",
+    }
+    assert "50.0 Hz" in found["reliable_by_mistake"][1]
     assert found["never_speaks"][1] == "no message came"
-    for name in ("robot_description", "not_kept"):
-        assert "no message was kept for a late listener" in found[name][1]
+    assert "no message was kept for a late listener" in found["robot_description"][1]
+    assert "no message was kept for a late listener" in found["not_kept"][1]
     assert "nothing came, so only its name and type are checked" in found["never_changes"][1]
     printed = capsys.readouterr().out
-    assert "skipped /mule_01/hardware/e_stop: no wheel board" in printed
+    assert "skipped  /mule_01/hardware/e_stop: no wheel board" in printed
 
 
 def test_measures_messages_without_a_time_stamp(robot, quick_file):
