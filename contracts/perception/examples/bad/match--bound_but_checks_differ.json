@@ -1,7 +1,7 @@
 {
  "schema": "hive.match/v1",
  "match_id": "o8846",
- "method": "two_checks",
+ "method": "red_spot",
  "result": "bound",
  "object": "box_17",
  "layout": "passed",

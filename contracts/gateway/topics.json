@@ -915,20 +915,6 @@
   "src": "https://raw.githubusercontent.com/PX4/PX4-Autopilot/v1.18.0/src/modules/mavlink/mavlink_main.cpp"
  },
  {
-  "name": "/mavlink/DISTANCE_SENSOR",
-  "kind": "mavlink",
-  "type": "MAVLink 2 common",
-  "bus": "UDP 14550",
-  "what": "Height over the floor.",
-  "direction": "robot to desktop",
-  "rate_hz": 10,
-  "readers": [
-   "the drone's gateway"
-  ],
-  "label": "draft",
-  "src": "https://raw.githubusercontent.com/PX4/PX4-Autopilot/v1.18.0/src/modules/mavlink/mavlink_main.cpp"
- },
- {
   "name": "/mavlink/SYS_STATUS",
   "kind": "mavlink",
   "type": "MAVLink 2 common",

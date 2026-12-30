@@ -715,7 +715,7 @@
         "task_id": "t3",
         "stage": 2,
         "kind": "task",
-        "words": "Search for the red box and hover where the rover and all boxes are in one picture.",
+        "words": "Search this room for the red box and hover where you see it from above.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -792,7 +792,7 @@
         "task_id": "t4",
         "stage": 2,
         "kind": "observe",
-        "words": "Look again from another side and take one picture of the rover and all boxes.",
+        "words": "Look again from another side and take one picture of the red box.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -820,7 +820,7 @@
         "task_id": "t5",
         "stage": 2,
         "kind": "observe",
-        "words": "Look again from a third side and take one picture of the rover and all boxes.",
+        "words": "Look again from a third side and take one picture of the red box.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -1129,7 +1129,7 @@
         "task_id": "t13",
         "stage": 3,
         "kind": "task",
-        "words": "Park beside the rover, then close the gap to its left side.",
+        "words": "Drive to the rover, then close the gap to it.",
         "robot_id": "mule-01",
         "why_robot": "The only one with a deck.",
         "after": [
@@ -1526,7 +1526,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
+      "digest": "2d1e474c7e3c2c036093c00327098c830bbc75207227cb19cdeb9f910f83acc7"
      }
     },
     "note": "The app shows a banner: the mission is suspended by STOP ALL. The tasks that were not done are marked as interrupted. Nothing starts again by itself."
@@ -2082,7 +2082,7 @@
         "task_id": "t13",
         "stage": 3,
         "kind": "task",
-        "words": "Park beside the rover, then close the gap to its left side.",
+        "words": "Drive to the rover, then close the gap to it.",
         "robot_id": "mule-01",
         "why_robot": "The only one with a deck.",
         "handoff_id": "h1",
@@ -2476,7 +2476,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "f2d47218200ae3ed81f0d1c4186690079c4940aebbf1a06d820551834f36b1e6"
+      "digest": "732940186aab736f5288525156f07e63dab5648783e8b86e2271a211bbfe2f65"
      }
     },
     "note": "The planner makes plan version 2 for what is left of the same goal. Tasks that stay the same keep their ids, t13 to t19. The plan has its own digest."
@@ -2656,7 +2656,7 @@
         "task_id": "t13",
         "stage": 3,
         "kind": "task",
-        "words": "Park beside the rover, then close the gap to its left side.",
+        "words": "Drive to the rover, then close the gap to it.",
         "robot_id": "mule-01",
         "why_robot": "The only one with a deck.",
         "handoff_id": "h1",
@@ -3050,7 +3050,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "f2d47218200ae3ed81f0d1c4186690079c4940aebbf1a06d820551834f36b1e6"
+      "digest": "732940186aab736f5288525156f07e63dab5648783e8b86e2271a211bbfe2f65"
      }
     },
     "note": "The app shows the new plan and waits for the lead. After a suspend the lead always approves; code alone may not."
@@ -3065,7 +3065,7 @@
     "body": {
      "schema": "hive.approval/v1",
      "plan_version": 2,
-     "digest": "f2d47218200ae3ed81f0d1c4186690079c4940aebbf1a06d820551834f36b1e6",
+     "digest": "732940186aab736f5288525156f07e63dab5648783e8b86e2271a211bbfe2f65",
      "decision": "approve",
      "operator_name": "Sam",
      "watcher_name": "Alex",
@@ -3096,7 +3096,7 @@
      "message": {
       "schema": "hive.approval/v1",
       "plan_version": 2,
-      "digest": "f2d47218200ae3ed81f0d1c4186690079c4940aebbf1a06d820551834f36b1e6",
+      "digest": "732940186aab736f5288525156f07e63dab5648783e8b86e2271a211bbfe2f65",
       "decision": "approve",
       "operator_name": "Sam",
       "watcher_name": "Alex",
@@ -3291,7 +3291,7 @@
      "handoff_id": "h1",
      "robot_id": "mule-01",
      "kind": "task",
-     "words": "Park beside the rover, then close the gap to its left side.",
+     "words": "Drive to the rover, then close the gap to it.",
      "mission_epoch": 2,
      "targets": {
       "parts": [
@@ -3380,7 +3380,7 @@
      "versions": {
       "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28",
       "margins_version": "margins@4",
-      "digest": "f2d47218200ae3ed81f0d1c4186690079c4940aebbf1a06d820551834f36b1e6"
+      "digest": "732940186aab736f5288525156f07e63dab5648783e8b86e2271a211bbfe2f65"
      }
     },
     "note": "The mule gets the docking again as a new attempt: m12.r2 stands for plan version 2. The goal carries mission epoch 2 and the digest of the new plan."
@@ -4454,7 +4454,7 @@
         "task_id": "t3",
         "stage": 2,
         "kind": "task",
-        "words": "Search for the red box and hover where the rover and all boxes are in one picture.",
+        "words": "Search this room for the red box and hover where you see it from above.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -4531,7 +4531,7 @@
         "task_id": "t4",
         "stage": 2,
         "kind": "observe",
-        "words": "Look again from another side and take one picture of the rover and all boxes.",
+        "words": "Look again from another side and take one picture of the red box.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -4559,7 +4559,7 @@
         "task_id": "t5",
         "stage": 2,
         "kind": "observe",
-        "words": "Look again from a third side and take one picture of the rover and all boxes.",
+        "words": "Look again from a third side and take one picture of the red box.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -4868,7 +4868,7 @@
         "task_id": "t13",
         "stage": 3,
         "kind": "task",
-        "words": "Park beside the rover, then close the gap to its left side.",
+        "words": "Drive to the rover, then close the gap to it.",
         "robot_id": "mule-01",
         "why_robot": "The only one with a deck.",
         "after": [
@@ -5265,7 +5265,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
+      "digest": "2d1e474c7e3c2c036093c00327098c830bbc75207227cb19cdeb9f910f83acc7"
      }
     },
     "note": "The app shows the cause, the robot, and that the deck is still held by the rover."
@@ -7498,7 +7498,7 @@
         "task_id": "t3",
         "stage": 2,
         "kind": "task",
-        "words": "Search for the red box and hover where the rover and all boxes are in one picture.",
+        "words": "Search this room for the red box and hover where you see it from above.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -7575,7 +7575,7 @@
         "task_id": "t4",
         "stage": 2,
         "kind": "observe",
-        "words": "Look again from another side and take one picture of the rover and all boxes.",
+        "words": "Look again from another side and take one picture of the red box.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -7603,7 +7603,7 @@
         "task_id": "t5",
         "stage": 2,
         "kind": "observe",
-        "words": "Look again from a third side and take one picture of the rover and all boxes.",
+        "words": "Look again from a third side and take one picture of the red box.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -7912,7 +7912,7 @@
         "task_id": "t13",
         "stage": 3,
         "kind": "task",
-        "words": "Park beside the rover, then close the gap to its left side.",
+        "words": "Drive to the rover, then close the gap to it.",
         "robot_id": "mule-01",
         "why_robot": "The only one with a deck.",
         "after": [
@@ -8309,7 +8309,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
+      "digest": "2d1e474c7e3c2c036093c00327098c830bbc75207227cb19cdeb9f910f83acc7"
      }
     },
     "note": "The app shows the cause. The grip attempt is now \"unknown\" and not \"failed\", because nobody can say how it ended. The right motion-8 stays listed with the rover: a robot whose agent is gone has not given anything back. The agent of the rover gets the session message as soon as it is there again."
@@ -8737,7 +8737,7 @@
         "task_id": "t3",
         "stage": 2,
         "kind": "task",
-        "words": "Search for the red box and hover where the rover and all boxes are in one picture.",
+        "words": "Search this room for the red box and hover where you see it from above.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -8814,7 +8814,7 @@
         "task_id": "t4",
         "stage": 2,
         "kind": "observe",
-        "words": "Look again from another side and take one picture of the rover and all boxes.",
+        "words": "Look again from another side and take one picture of the red box.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -8842,7 +8842,7 @@
         "task_id": "t5",
         "stage": 2,
         "kind": "observe",
-        "words": "Look again from a third side and take one picture of the rover and all boxes.",
+        "words": "Look again from a third side and take one picture of the red box.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -9151,7 +9151,7 @@
         "task_id": "t13",
         "stage": 3,
         "kind": "task",
-        "words": "Park beside the rover, then close the gap to its left side.",
+        "words": "Drive to the rover, then close the gap to it.",
         "robot_id": "mule-01",
         "why_robot": "The only one with a deck.",
         "after": [
@@ -9548,7 +9548,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
+      "digest": "2d1e474c7e3c2c036093c00327098c830bbc75207227cb19cdeb9f910f83acc7"
      }
     },
     "note": "The mission stays suspended, now with no right to move open. No gateway has latched, so there is nothing to re-arm."
@@ -12388,7 +12388,7 @@
         "task_id": "t3",
         "stage": 2,
         "kind": "task",
-        "words": "Search for the red box and hover where the rover and all boxes are in one picture.",
+        "words": "Search this room for the red box and hover where you see it from above.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -12465,7 +12465,7 @@
         "task_id": "t4",
         "stage": 2,
         "kind": "observe",
-        "words": "Look again from another side and take one picture of the rover and all boxes.",
+        "words": "Look again from another side and take one picture of the red box.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -12493,7 +12493,7 @@
         "task_id": "t5",
         "stage": 2,
         "kind": "observe",
-        "words": "Look again from a third side and take one picture of the rover and all boxes.",
+        "words": "Look again from a third side and take one picture of the red box.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -12802,7 +12802,7 @@
         "task_id": "t13",
         "stage": 3,
         "kind": "task",
-        "words": "Park beside the rover, then close the gap to its left side.",
+        "words": "Drive to the rover, then close the gap to it.",
         "robot_id": "mule-01",
         "why_robot": "The only one with a deck.",
         "after": [
@@ -13199,7 +13199,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
+      "digest": "2d1e474c7e3c2c036093c00327098c830bbc75207227cb19cdeb9f910f83acc7"
      }
     },
     "note": "The app connects again and asks for the whole state. It shows the banner: the Executive restarted, the mission waits for Resume or End."
@@ -15247,7 +15247,7 @@
         "task_id": "t21",
         "stage": 2,
         "kind": "observe",
-        "words": "Look for the red box again and take one picture of the rover, the likely box and the boxes around it.",
+        "words": "Look for the red box again and take one picture of it.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -15368,7 +15368,7 @@
         "task_id": "t24",
         "stage": 3,
         "kind": "task",
-        "words": "Come to the rover again and close the gap to its left side.",
+        "words": "Come to the rover again and close the gap to it.",
         "robot_id": "mule-01",
         "why_robot": "The only one with a deck.",
         "after": [
@@ -15769,7 +15769,7 @@
        "class": "repeat_after_look",
        "words": "The rover could not grip the box. The rest of the mission is planned again."
       },
-      "digest": "7d2400ee4bbcf3204c9ad65d722035d56835886c7d2b75f8ec8e29ec9d3f8b7d"
+      "digest": "06506da7aa5759630e7af1162cc12b741a45f50b12381c34f7c5e12f3702ad42"
      }
     },
     "note": "The planner model wrote plan version 2, and code checked it like the first one. The goal, the robots, the skills and the area stay the same. Five tasks are new: pilot ready, one look, one landing, and the drive and the docking at the new place. The tasks that are still open keep their ids, t14 to t19."
@@ -15791,7 +15791,7 @@
      "message": {
       "schema": "hive.approval/v1",
       "plan_version": 2,
-      "digest": "7d2400ee4bbcf3204c9ad65d722035d56835886c7d2b75f8ec8e29ec9d3f8b7d",
+      "digest": "06506da7aa5759630e7af1162cc12b741a45f50b12381c34f7c5e12f3702ad42",
       "decision": "approve",
       "operator_name": "envelope",
       "allow": [
@@ -16033,7 +16033,7 @@
         "task_id": "t21",
         "stage": 2,
         "kind": "observe",
-        "words": "Look for the red box again and take one picture of the rover, the likely box and the boxes around it.",
+        "words": "Look for the red box again and take one picture of it.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -16154,7 +16154,7 @@
         "task_id": "t24",
         "stage": 3,
         "kind": "task",
-        "words": "Come to the rover again and close the gap to its left side.",
+        "words": "Come to the rover again and close the gap to it.",
         "robot_id": "mule-01",
         "why_robot": "The only one with a deck.",
         "after": [
@@ -16555,7 +16555,7 @@
        "class": "repeat_after_look",
        "words": "The rover could not grip the box. The rest of the mission is planned again."
       },
-      "digest": "7d2400ee4bbcf3204c9ad65d722035d56835886c7d2b75f8ec8e29ec9d3f8b7d"
+      "digest": "06506da7aa5759630e7af1162cc12b741a45f50b12381c34f7c5e12f3702ad42"
      }
     },
     "note": "The app shows the new plan and that only 1 of the 2 repeats is left."
@@ -16891,7 +16891,7 @@
      "attempt_id": "m12.r2.t21.a1",
      "robot_id": "drone-01",
      "kind": "observe",
-     "words": "Look for the red box again and take one picture of the rover, the likely box and the boxes around it.",
+     "words": "Look for the red box again and take one picture of it.",
      "mission_epoch": 1,
      "targets": {
       "find": {
@@ -16930,7 +16930,7 @@
      "versions": {
       "package_hash": "sha256:5930fe42e8806e5124c19d1d42c50d98075298e93a5d89d1aae2b23ff194cc5c",
       "margins_version": "margins@4",
-      "digest": "7d2400ee4bbcf3204c9ad65d722035d56835886c7d2b75f8ec8e29ec9d3f8b7d"
+      "digest": "06506da7aa5759630e7af1162cc12b741a45f50b12381c34f7c5e12f3702ad42"
      }
     },
     "note": "The drone gets the look. It has a color camera; the rover, which stands next to the box, has none."
@@ -17203,7 +17203,7 @@
      "runtime_epoch": "rt-9b3d",
      "at": 1798114707.9,
      "mode": "agent",
-     "step": "Hovering where all boxes are in view",
+     "step": "Hovering where the red box is in view",
      "holding_still": true,
      "model_state": "ok",
      "yield_state": "none",
@@ -17257,7 +17257,7 @@
       "match": {
        "schema": "hive.match/v1",
        "match_id": "o763",
-       "method": "two_checks",
+       "method": "red_spot",
        "result": "bound",
        "object": "box_23",
        "layout": "waiting",
@@ -17376,7 +17376,7 @@
       "match": {
        "schema": "hive.match/v1",
        "match_id": "o763",
-       "method": "two_checks",
+       "method": "red_spot",
        "result": "bound",
        "object": "box_23",
        "layout": "passed",
@@ -17566,7 +17566,7 @@
      "versions": {
       "package_hash": "sha256:5930fe42e8806e5124c19d1d42c50d98075298e93a5d89d1aae2b23ff194cc5c",
       "margins_version": "margins@4",
-      "digest": "7d2400ee4bbcf3204c9ad65d722035d56835886c7d2b75f8ec8e29ec9d3f8b7d"
+      "digest": "06506da7aa5759630e7af1162cc12b741a45f50b12381c34f7c5e12f3702ad42"
      }
     },
     "note": "The drone has to land before anybody drives under it."
@@ -18088,7 +18088,7 @@
      "versions": {
       "package_hash": "sha256:93d7c75348cd0ec7426bfb038fe5bc9e2c8c93dd3e5f216191ab06016053e558",
       "margins_version": "margins@4",
-      "digest": "7d2400ee4bbcf3204c9ad65d722035d56835886c7d2b75f8ec8e29ec9d3f8b7d"
+      "digest": "06506da7aa5759630e7af1162cc12b741a45f50b12381c34f7c5e12f3702ad42"
      }
     },
     "note": "The rover gets the new drive, now to box_23. The place lies straight ahead, so the rover rolls out of the dock without touching the mule."
@@ -18272,7 +18272,7 @@
       "match": {
        "schema": "hive.match/v1",
        "match_id": "o510",
-       "method": "two_checks",
+       "method": "red_spot",
        "result": "ambiguous",
        "layout": "waiting",
        "map_session": "m12.s1",
@@ -18463,7 +18463,7 @@
      "attempt_id": "m12.r1.t5.a1",
      "robot_id": "drone-01",
      "kind": "observe",
-     "words": "Look again from a third side and take one picture of the rover and all boxes.",
+     "words": "Look again from a third side and take one picture of the red box.",
      "mission_epoch": 1,
      "targets": {
       "find": {
@@ -18501,7 +18501,7 @@
      "versions": {
       "package_hash": "sha256:5930fe42e8806e5124c19d1d42c50d98075298e93a5d89d1aae2b23ff194cc5c",
       "margins_version": "margins@4",
-      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
+      "digest": "2d1e474c7e3c2c036093c00327098c830bbc75207227cb19cdeb9f910f83acc7"
      }
     },
     "note": "The second extra look, from a third side. Code picked the place from the offer in the match."
@@ -18794,7 +18794,7 @@
       "match": {
        "schema": "hive.match/v1",
        "match_id": "o543",
-       "method": "two_checks",
+       "method": "red_spot",
        "result": "ambiguous",
        "layout": "waiting",
        "map_session": "m12.s1",
@@ -19200,7 +19200,7 @@
         "task_id": "t3",
         "stage": 2,
         "kind": "task",
-        "words": "Search for the red box and hover where the rover and all boxes are in one picture.",
+        "words": "Search this room for the red box and hover where you see it from above.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -19277,7 +19277,7 @@
         "task_id": "t4",
         "stage": 2,
         "kind": "observe",
-        "words": "Look again from another side and take one picture of the rover and all boxes.",
+        "words": "Look again from another side and take one picture of the red box.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -19305,7 +19305,7 @@
         "task_id": "t5",
         "stage": 2,
         "kind": "observe",
-        "words": "Look again from a third side and take one picture of the rover and all boxes.",
+        "words": "Look again from a third side and take one picture of the red box.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -19614,7 +19614,7 @@
         "task_id": "t13",
         "stage": 3,
         "kind": "task",
-        "words": "Park beside the rover, then close the gap to its left side.",
+        "words": "Drive to the rover, then close the gap to it.",
         "robot_id": "mule-01",
         "why_robot": "The only one with a deck.",
         "after": [
@@ -20011,7 +20011,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
+      "digest": "2d1e474c7e3c2c036093c00327098c830bbc75207227cb19cdeb9f910f83acc7"
      }
     },
     "note": "The app shows that both looks ended unproven and that the pointing step comes next. The plan is still version 1."
@@ -20186,7 +20186,7 @@
      "versions": {
       "package_hash": "sha256:93d7c75348cd0ec7426bfb038fe5bc9e2c8c93dd3e5f216191ab06016053e558",
       "margins_version": "margins@4",
-      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
+      "digest": "2d1e474c7e3c2c036093c00327098c830bbc75207227cb19cdeb9f910f83acc7"
      },
      "pose_goal": {
       "pose": {
@@ -20642,7 +20642,7 @@
      "versions": {
       "package_hash": "sha256:5930fe42e8806e5124c19d1d42c50d98075298e93a5d89d1aae2b23ff194cc5c",
       "margins_version": "margins@4",
-      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
+      "digest": "2d1e474c7e3c2c036093c00327098c830bbc75207227cb19cdeb9f910f83acc7"
      }
     },
     "note": "The drone gets the second part: hover 1.5 m beside the box, on the side away from the rover, 1.5 m high."
@@ -21125,7 +21125,7 @@
      "versions": {
       "package_hash": "sha256:5930fe42e8806e5124c19d1d42c50d98075298e93a5d89d1aae2b23ff194cc5c",
       "margins_version": "margins@4",
-      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
+      "digest": "2d1e474c7e3c2c036093c00327098c830bbc75207227cb19cdeb9f910f83acc7"
      }
     },
     "note": "The drone's work is done for now: land on the pad."
@@ -21681,7 +21681,7 @@
         "task_id": "t3",
         "stage": 2,
         "kind": "task",
-        "words": "Search for the red box and hover where the rover and all boxes are in one picture.",
+        "words": "Search this room for the red box and hover where you see it from above.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -21758,7 +21758,7 @@
         "task_id": "t4",
         "stage": 2,
         "kind": "observe",
-        "words": "Look again from another side and take one picture of the rover and all boxes.",
+        "words": "Look again from another side and take one picture of the red box.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -21786,7 +21786,7 @@
         "task_id": "t5",
         "stage": 2,
         "kind": "observe",
-        "words": "Look again from a third side and take one picture of the rover and all boxes.",
+        "words": "Look again from a third side and take one picture of the red box.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -22095,7 +22095,7 @@
         "task_id": "t13",
         "stage": 3,
         "kind": "task",
-        "words": "Park beside the rover, then close the gap to its left side.",
+        "words": "Drive to the rover, then close the gap to it.",
         "robot_id": "mule-01",
         "why_robot": "The only one with a deck.",
         "after": [
@@ -22492,7 +22492,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
+      "digest": "2d1e474c7e3c2c036093c00327098c830bbc75207227cb19cdeb9f910f83acc7"
      }
     },
     "note": "The app shows that the safety pilot has the drone. Resume is refused as long as the drone is not handed back."
@@ -24883,7 +24883,7 @@
         "task_id": "t3",
         "stage": 2,
         "kind": "task",
-        "words": "Search for the red box and hover where the rover and all boxes are in one picture.",
+        "words": "Search this room for the red box and hover where you see it from above.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -24960,7 +24960,7 @@
         "task_id": "t4",
         "stage": 2,
         "kind": "observe",
-        "words": "Look again from another side and take one picture of the rover and all boxes.",
+        "words": "Look again from another side and take one picture of the red box.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -24988,7 +24988,7 @@
         "task_id": "t5",
         "stage": 2,
         "kind": "observe",
-        "words": "Look again from a third side and take one picture of the rover and all boxes.",
+        "words": "Look again from a third side and take one picture of the red box.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -25297,7 +25297,7 @@
         "task_id": "t13",
         "stage": 3,
         "kind": "task",
-        "words": "Park beside the rover, then close the gap to its left side.",
+        "words": "Drive to the rover, then close the gap to it.",
         "robot_id": "mule-01",
         "why_robot": "The only one with a deck.",
         "after": [
@@ -25694,7 +25694,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
+      "digest": "2d1e474c7e3c2c036093c00327098c830bbc75207227cb19cdeb9f910f83acc7"
      }
     },
     "note": "The app says that the model has to answer again before Resume makes sense. All robots stand still and none holds a right to move, so a person may walk in now."
@@ -31875,7 +31875,7 @@
         "task_id": "t3",
         "stage": 2,
         "kind": "task",
-        "words": "Search for the red box and hover where the rover and all boxes are in one picture.",
+        "words": "Search this room for the red box and hover where you see it from above.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -31952,7 +31952,7 @@
         "task_id": "t4",
         "stage": 2,
         "kind": "observe",
-        "words": "Look again from another side and take one picture of the rover and all boxes.",
+        "words": "Look again from another side and take one picture of the red box.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -31980,7 +31980,7 @@
         "task_id": "t5",
         "stage": 2,
         "kind": "observe",
-        "words": "Look again from a third side and take one picture of the rover and all boxes.",
+        "words": "Look again from a third side and take one picture of the red box.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -32289,7 +32289,7 @@
         "task_id": "t13",
         "stage": 3,
         "kind": "task",
-        "words": "Park beside the rover, then close the gap to its left side.",
+        "words": "Drive to the rover, then close the gap to it.",
         "robot_id": "mule-01",
         "why_robot": "The only one with a deck.",
         "after": [
@@ -32686,7 +32686,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
+      "digest": "2d1e474c7e3c2c036093c00327098c830bbc75207227cb19cdeb9f910f83acc7"
      }
     },
     "note": "The app shows the question. All robots stand still and none holds a right to move, so nothing has to be stopped, and the mission is not suspended."
@@ -33395,7 +33395,7 @@
         "task_id": "t3",
         "stage": 2,
         "kind": "task",
-        "words": "Search for the red box and hover where the rover and all boxes are in one picture.",
+        "words": "Search this room for the red box and hover where you see it from above.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -33472,7 +33472,7 @@
         "task_id": "t4",
         "stage": 2,
         "kind": "observe",
-        "words": "Look again from another side and take one picture of the rover and all boxes.",
+        "words": "Look again from another side and take one picture of the red box.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -33500,7 +33500,7 @@
         "task_id": "t5",
         "stage": 2,
         "kind": "observe",
-        "words": "Look again from a third side and take one picture of the rover and all boxes.",
+        "words": "Look again from a third side and take one picture of the red box.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -33809,7 +33809,7 @@
         "task_id": "t13",
         "stage": 3,
         "kind": "task",
-        "words": "Park beside the rover, then close the gap to its left side.",
+        "words": "Drive to the rover, then close the gap to it.",
         "robot_id": "mule-01",
         "why_robot": "The only one with a deck.",
         "after": [
@@ -34206,7 +34206,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
+      "digest": "2d1e474c7e3c2c036093c00327098c830bbc75207227cb19cdeb9f910f83acc7"
      }
     },
     "note": "The app shows the end and the open points."
@@ -34947,7 +34947,7 @@
      "versions": {
       "package_hash": "sha256:5930fe42e8806e5124c19d1d42c50d98075298e93a5d89d1aae2b23ff194cc5c",
       "margins_version": "margins@4",
-      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
+      "digest": "2d1e474c7e3c2c036093c00327098c830bbc75207227cb19cdeb9f910f83acc7"
      }
     },
     "note": "The landing is part of the approved plan, so it needs no new plan. It keeps plan version 1."
@@ -35885,7 +35885,7 @@
         "task_id": "t3",
         "stage": 2,
         "kind": "task",
-        "words": "Search for the red box and hover where the rover and all boxes are in one picture.",
+        "words": "Search this room for the red box and hover where you see it from above.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -35962,7 +35962,7 @@
         "task_id": "t4",
         "stage": 2,
         "kind": "observe",
-        "words": "Look again from another side and take one picture of the rover and all boxes.",
+        "words": "Look again from another side and take one picture of the red box.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -35990,7 +35990,7 @@
         "task_id": "t5",
         "stage": 2,
         "kind": "observe",
-        "words": "Look again from a third side and take one picture of the rover and all boxes.",
+        "words": "Look again from a third side and take one picture of the red box.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -36299,7 +36299,7 @@
         "task_id": "t13",
         "stage": 3,
         "kind": "task",
-        "words": "Park beside the rover, then close the gap to its left side.",
+        "words": "Drive to the rover, then close the gap to it.",
         "robot_id": "mule-01",
         "why_robot": "The only one with a deck.",
         "after": [
@@ -36696,7 +36696,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
+      "digest": "2d1e474c7e3c2c036093c00327098c830bbc75207227cb19cdeb9f910f83acc7"
      }
     },
     "note": "The app shows the end, the reason in words and the open points."
@@ -37109,7 +37109,7 @@
         "task_id": "t3",
         "stage": 2,
         "kind": "task",
-        "words": "Search for the red box and hover where the rover and all boxes are in one picture.",
+        "words": "Search this room for the red box and hover where you see it from above.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -37186,7 +37186,7 @@
         "task_id": "t4",
         "stage": 2,
         "kind": "observe",
-        "words": "Look again from another side and take one picture of the rover and all boxes.",
+        "words": "Look again from another side and take one picture of the red box.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -37214,7 +37214,7 @@
         "task_id": "t5",
         "stage": 2,
         "kind": "observe",
-        "words": "Look again from a third side and take one picture of the rover and all boxes.",
+        "words": "Look again from a third side and take one picture of the red box.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -37523,7 +37523,7 @@
         "task_id": "t13",
         "stage": 3,
         "kind": "task",
-        "words": "Park beside the rover, then close the gap to its left side.",
+        "words": "Drive to the rover, then close the gap to it.",
         "robot_id": "mule-01",
         "why_robot": "The only one with a deck.",
         "after": [
@@ -37920,7 +37920,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
+      "digest": "2d1e474c7e3c2c036093c00327098c830bbc75207227cb19cdeb9f910f83acc7"
      }
     },
     "note": "The state of the mission is still \"executing\". A short obstacle does not suspend it, and no try is used up."
@@ -38652,7 +38652,7 @@
         "task_id": "t3",
         "stage": 2,
         "kind": "task",
-        "words": "Search for the red box and hover where the rover and all boxes are in one picture.",
+        "words": "Search this room for the red box and hover where you see it from above.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -38729,7 +38729,7 @@
         "task_id": "t4",
         "stage": 2,
         "kind": "observe",
-        "words": "Look again from another side and take one picture of the rover and all boxes.",
+        "words": "Look again from another side and take one picture of the red box.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -38757,7 +38757,7 @@
         "task_id": "t5",
         "stage": 2,
         "kind": "observe",
-        "words": "Look again from a third side and take one picture of the rover and all boxes.",
+        "words": "Look again from a third side and take one picture of the red box.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -39066,7 +39066,7 @@
         "task_id": "t13",
         "stage": 3,
         "kind": "task",
-        "words": "Park beside the rover, then close the gap to its left side.",
+        "words": "Drive to the rover, then close the gap to it.",
         "robot_id": "mule-01",
         "why_robot": "The only one with a deck.",
         "after": [
@@ -39463,7 +39463,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "b8c8043b7385a735d2bf3ab2db916f139aeb6f5d86c863c6834a79523d26256c",
+      "digest": "9d06742987669497904f753800f3da315cb3235f1a55e0ef482c3541eb977821",
       "change": {
        "class": "repeat_after_look",
        "words": "Change the drone battery, then search only the parts that were not seen yet."
@@ -39489,7 +39489,7 @@
      "message": {
       "schema": "hive.approval/v1",
       "plan_version": 2,
-      "digest": "b8c8043b7385a735d2bf3ab2db916f139aeb6f5d86c863c6834a79523d26256c",
+      "digest": "9d06742987669497904f753800f3da315cb3235f1a55e0ef482c3541eb977821",
       "decision": "approve",
       "operator_name": "envelope",
       "allow": [
@@ -39733,7 +39733,7 @@
         "task_id": "t3",
         "stage": 2,
         "kind": "task",
-        "words": "Search for the red box and hover where the rover and all boxes are in one picture.",
+        "words": "Search this room for the red box and hover where you see it from above.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -39810,7 +39810,7 @@
         "task_id": "t4",
         "stage": 2,
         "kind": "observe",
-        "words": "Look again from another side and take one picture of the rover and all boxes.",
+        "words": "Look again from another side and take one picture of the red box.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -39838,7 +39838,7 @@
         "task_id": "t5",
         "stage": 2,
         "kind": "observe",
-        "words": "Look again from a third side and take one picture of the rover and all boxes.",
+        "words": "Look again from a third side and take one picture of the red box.",
         "robot_id": "drone-01",
         "why_robot": "The only one with a color camera.",
         "after": [
@@ -40147,7 +40147,7 @@
         "task_id": "t13",
         "stage": 3,
         "kind": "task",
-        "words": "Park beside the rover, then close the gap to its left side.",
+        "words": "Drive to the rover, then close the gap to it.",
         "robot_id": "mule-01",
         "why_robot": "The only one with a deck.",
         "after": [
@@ -40544,7 +40544,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "b8c8043b7385a735d2bf3ab2db916f139aeb6f5d86c863c6834a79523d26256c",
+      "digest": "9d06742987669497904f753800f3da315cb3235f1a55e0ef482c3541eb977821",
       "change": {
        "class": "repeat_after_look",
        "words": "Change the drone battery, then search only the parts that were not seen yet."
@@ -41258,7 +41258,7 @@
      "attempt_id": "m12.r2.t3.a1",
      "robot_id": "drone-01",
      "kind": "task",
-     "words": "Search for the red box and hover where the rover and all boxes are in one picture.",
+     "words": "Search this room for the red box and hover where you see it from above.",
      "mission_epoch": 1,
      "targets": {
       "find": {
@@ -41345,7 +41345,7 @@
      "versions": {
       "package_hash": "sha256:5930fe42e8806e5124c19d1d42c50d98075298e93a5d89d1aae2b23ff194cc5c",
       "margins_version": "margins@4",
-      "digest": "b8c8043b7385a735d2bf3ab2db916f139aeb6f5d86c863c6834a79523d26256c"
+      "digest": "9d06742987669497904f753800f3da315cb3235f1a55e0ef482c3541eb977821"
      },
      "tried": [
       {

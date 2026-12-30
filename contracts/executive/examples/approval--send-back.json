@@ -1,7 +1,7 @@
 {
  "schema": "hive.approval/v1",
  "plan_version": 3,
- "digest": "40804fb907e0ec81313ada497931c7383734f141a266d0ef0a48ff9e390e3820",
+ "digest": "ab5684fc32a1cf284051ce6c84295937217a32a1a37492949835a22394c293c9",
  "decision": "edit",
  "operator_name": "Sam",
  "words": "Place the mule before the battery is changed."
