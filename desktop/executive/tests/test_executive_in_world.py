@@ -386,12 +386,32 @@ async def test_nothing_red_on_the_floor_ends_without_a_success(mission):
     assert "pick" not in sent(run)
 
 
-@fails_today("The Executive reads only the newest match, so it takes one of two red boxes and asks nobody which one is meant.")
 async def test_two_red_boxes_bring_a_question(mission):
     boxes = six_boxes()
     boxes[1].color = "red"
     run = await mission(draft(*MULE_FIRST), boxes=boxes).go()
     assert "Grip" not in " ".join(goal["words"] for goal in run.goals())
+    assert run.state.state == "recovering" and "Which one is meant?" in run.state.ask["words"]
+
+
+@pytest.mark.parametrize("answer", ["the lead names one", "the other one is taken away"])
+async def test_after_the_question_about_two_red_boxes_the_right_one_comes_home(mission, answer):
+    boxes = [Box("box_1", 2.9, 1.1, "red"), Box(RED, 2.41, -0.63, "red")]
+    again = draft("battery", "pilot", "search", "land", "put_mule", "look_mule", *LOAD, first=31)
+    if answer == "the lead names one":
+        tie = next(check for task in again["tasks"] for check in task["success"] if check["pred"] == "bound")
+        tie["args"] = [RED]
+    run = mission(draft(*MULE_FIRST), again, boxes=boxes)
+
+    def lead(ask):
+        if answer == "the other one is taken away":
+            run.world.boxes.pop("box_1", None)
+        return ev.Message(build.example("executive", "operator_message--hint") | {"words": f"I mean {RED}."})
+
+    run.lead = lead
+    await run.go()
+    assert delivered(run)
+    assert "Two red boxes stand on the floor" in run.planner.questions()[1]
 
 
 async def test_of_two_boxes_the_red_one_comes_home(mission):

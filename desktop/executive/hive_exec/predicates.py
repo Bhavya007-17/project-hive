@@ -676,7 +676,11 @@ def _world_answer(service: str, head: dict, job: Job, captured_at: float) -> dic
 # ---- the tie between red and one box, the floor, the end
 
 async def bound(c: CheckCtx, check: dict, anchor: float, job: Job = Job()) -> dict:
-    """Whether red is tied to one box. After an accept or a confirm the same match is not asked again."""
+    """Whether red is tied to one box. After an accept or a confirm the same match is not asked again.
+
+    Two red boxes make it "failed", and nothing else does: no further look can say which one is meant. A check that names a box
+    instead of "target" says it.
+    """
     attempt = c.state.attempts.get(job.attempt_id)
     observe = attempt is not None and attempt.kind == "observe"
     settled = c.mem.replies.get(f"match_of:{job.attempt_id}")
@@ -693,6 +697,13 @@ async def bound(c: CheckCtx, check: dict, anchor: float, job: Job = Job()) -> di
     c.mem.last_match = match
     c.mem.last_looks = [look | {"store_version": reply["answer"]["store_version"]} for look in reply["looks"]]
     c.mem.replies[f"match:{match['match_id']}"] = job.attempt_id
+    named = check["args"][0]
+    if named == "target" and (two := _two_red(c, attempt, anchor)):
+        places = " and ".join(f"at x {o['pose']['x_m']:.2f}, y {o['pose']['y_m']:.2f}" for o in two)
+        return entry(check, "failed", anchor, [evidence(c.mem, o["observation_id"], o["observer"], o["captured_at"]) for o in two],
+                     f"Two red boxes stand on the floor: {places}.")
+    if named != "target" and match.get("object", named) != named:
+        return entry(check, "unproven", anchor, _red(c, match), f"The newest match names {match['object']}, not {named}.")
     if match["result"] != "bound":
         return entry(check, "unproven", anchor, _red(c, match) if observe else (), _match_words(match))
     broken = [r for r in arena.from_match(match, c.state.arena, c.margins) if r["verdict"] != "proved"]
@@ -702,6 +713,16 @@ async def bound(c: CheckCtx, check: dict, anchor: float, job: Job = Job()) -> di
         rule = f": rule {broken[0]['rule']}. {broken[0]['words']}" if broken else "."
         return entry(check, "unproven", anchor, _red(c, match), f"The floor in that picture does not fit the rules{rule}")
     return await _settle(c, check, anchor, job, "accept", match["match_id"])
+
+
+def _two_red(c: CheckCtx, attempt: AttemptRec | None, anchor: float) -> tuple[dict, dict] | None:
+    """Two red things that the looks of this attempt show too far apart to be one box, or None. The newest look comes first."""
+    since = attempt.sent_at if attempt else anchor
+    seen = sorted((o for o in c.mem.observations.values() if o.get("property") == "color" and o.get("value") == "red" and "pose" in o
+                   and o["captured_at"] >= since), key=lambda o: o["captured_at"], reverse=True)
+    one_box = c.margins.number("M-gate-map")
+    return next(((a, b) for i, a in enumerate(seen) for b in seen[i + 1:]
+                 if math.dist((a["pose"]["x_m"], a["pose"]["y_m"]), (b["pose"]["x_m"], b["pose"]["y_m"])) > one_box), None)
 
 
 async def _confirm(c: CheckCtx, check: dict, anchor: float, job: Job) -> dict:

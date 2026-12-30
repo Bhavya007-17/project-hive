@@ -18,7 +18,7 @@ from .rules import CHARS_PER_TOKEN, MAX_GOAL_CHECKS, OBJECT_WORDS, PLAN_TOKENS
 from .shapes import SHAPES, check
 from .types import Card, MissionView, TaskRec, ValidateFacts
 
-PROMPT_VERSION = "prompt@4"
+PROMPT_VERSION = "prompt@5"
 
 
 class TooBig(Exception):

@@ -170,8 +170,8 @@ def fail(ctx, task_id: str, reason: str, words: str | None = None) -> None:
 def no_proof(attempt_id: str, *seen: str) -> dict:
     """A proof whose first check is not proved, after the looks that are named. Its second check is proved with another one."""
     return {"attempt_id": attempt_id, "verdict": "unproven", "checks": [
-        {"verdict": "unproven", "evidence": [{"observation_id": o} for o in seen]},
-        {"verdict": "proved", "evidence": [{"observation_id": "o9"}, {"state_read": "measured.v_mps"}]}]}
+        {"check": {"pred": "on"}, "verdict": "unproven", "words": "The deck is empty.", "evidence": [{"observation_id": o} for o in seen]},
+        {"check": {"pred": "still"}, "verdict": "proved", "evidence": [{"observation_id": "o9"}, {"state_read": "measured.v_mps"}]}]}
 
 
 def case_rows(case_id: str) -> list[tuple]:

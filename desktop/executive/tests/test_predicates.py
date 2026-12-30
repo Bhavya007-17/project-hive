@@ -602,6 +602,41 @@ async def test_a_match_that_fits_is_accepted_once():
     assert ctx.world.asked == [("read", "", ""), ("accept", "o510", "")]
 
 
+def red_seen(ctx, number, x, y, age=3.0):
+    """The drone's color filter sees red at this place."""
+    seen = {**LINES[126]["body"], "observation_id": f"o{number}", "captured_at": ctx.clock.now() - age}
+    ctx.mem.observations[seen["observation_id"]] = seen | {"pose": seen["pose"] | {"x_m": x, "y_m": y}}
+
+
+@pytest.mark.parametrize("apart, verdict", [(0.03, "proved"), (0.42, "proved"), (0.44, "failed")])
+async def test_red_at_two_places_is_one_box_only_within_the_gate_for_a_known_object(apart, verdict):
+    ctx = match_ctx()
+    red_seen(ctx, 509, 2.41 + apart, -0.62)
+    red_seen(ctx, 508, 2.41, -0.62)
+    entry = await run(ctx, BOUND, job=LOOK)
+    assert entry["verdict"] == verdict
+    if verdict == "failed":
+        assert {e["observation_id"] for e in entry["evidence"]} == {"o508", "o509"}
+        assert ctx.world.asked == [("read", "", "")]  # nothing is accepted
+
+
+async def test_red_that_was_seen_before_this_attempt_makes_no_second_box():
+    ctx = match_ctx()
+    red_seen(ctx, 400, 0.5, 0.5, age=ctx.clock.now() - ctx.state.attempts[ATTEMPT].sent_at + 1)
+    red_seen(ctx, 508, 2.41, -0.62)
+    assert (await run(ctx, BOUND, job=LOOK))["verdict"] == "proved"
+
+
+@pytest.mark.parametrize("name, verdict", [("box_17", "proved"), ("box_14", "unproven")])
+async def test_a_check_that_names_the_box_takes_only_the_match_of_that_box(name, verdict):
+    ctx = match_ctx()
+    red_seen(ctx, 509, 0.5, 0.5)
+    red_seen(ctx, 508, 2.41, -0.62)
+    entry = await run(ctx, check_("bound", name, after="hover_start"), job=LOOK)
+    assert entry["verdict"] == verdict
+    assert len(ctx.world.asked) == (2 if verdict == "proved" else 1)
+
+
 async def test_red_that_a_camera_without_color_saw_ties_nothing():
     entry = await run(match_ctx(color_seen_by="rover-01"), BOUND, job=LOOK)
     assert entry["verdict"] == "unproven"

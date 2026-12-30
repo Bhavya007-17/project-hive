@@ -546,11 +546,14 @@ def _what_failed(state: MissionView, rec: TaskRec) -> tuple[str, str, str]:
 
 
 def _failure(state: MissionView, rec: TaskRec) -> tuple[str, str, str]:
-    """The same for the planner, with all that is known: the task, what the agent says, tried and is sure of, and where the box
-    was right before. What to do next is not said: the planner works it out."""
+    """The same for the planner, with all that is known: the task, what the checks say, what the agent says, tried and is sure of,
+    and where the box was right before. What to do next is not said: the planner works it out."""
     klass, reason, _ = _what_failed(state, rec)
     task, attempt = rec.task, state.attempts.get(rec.attempt_id or "")
     said = [f"{task['task_id']} of {task.get('robot_id', 'a person')} {'cannot start' if rec.state == 'waiting' else 'failed'}: {task['words']}"]
+    proof = rec.proof if rec.proof and rec.proof["attempt_id"] == rec.attempt_id else {"checks": []}
+    unmet = [entry["words"] for entry in proof["checks"] if entry["verdict"] != "proved"]
+    said += [f"The check says: {words}" for words in dict.fromkeys(unmet)]
     asked = attempt.hand_up if attempt else None
     if asked:
         said.append(f"The robot says: {asked['words']}")

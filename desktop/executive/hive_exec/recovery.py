@@ -57,6 +57,8 @@ def decide(state: MissionView, task: TaskRec, attempt: AttemptRec | None, other_
         return ask("The person's step is not proved.", entry["means"])
     if floor_unfit(state, task.task, reason):
         return out("replan", f"The floor does not fit the rules. {_floor(state)} A person changes it, then the check runs again.")
+    if two := _two_fit(task):
+        return ask(two, "Which one is meant?")
     if reason == "OBJECT_NOT_FOUND" and kind == "search":
         return out("end", f"No {thing_of(state)} after two rounds. The drone lands, then the mission ends.")
     if klass == "cannot_here":
@@ -115,6 +117,12 @@ def floor_unfit(state: MissionView, task: dict, reason: str) -> bool:
     """True when the task may not start because the newest check of the floor is not proved."""
     asks = any(check["pred"] == "arena_ok" for check in task.get("pre", []))
     return reason == "PRECONDITION_MISSING" and asks and state.arena is not None and state.arena["verdict"] != "proved"
+
+
+def _two_fit(task: TaskRec) -> str | None:
+    """What the check of the tie says when two boxes fit the description: it fails for that alone (predicates.bound)."""
+    entries = task.proof["checks"] if task.proof else []
+    return next((e["words"] for e in entries if e["check"]["pred"] == "bound" and e["verdict"] == "failed"), None)
 
 
 def thing_of(state: MissionView) -> str:
