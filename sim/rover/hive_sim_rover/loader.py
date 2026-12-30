@@ -75,6 +75,7 @@ class Loader(Driver, Picker):
 
     def load(self):
         """Sets the held box on the deck of the mule beside the standing rover."""
+        self.empty_scene(jaws_too=False)
         seen = self.look_for("deck")
         if not seen:
             raise RuntimeError("no mule in sight")

@@ -46,6 +46,13 @@ class Others:
         context = rclpy.Context()
         rclpy.init(context=context, domain_id=DOMAIN)
         node = rclpy.create_node("others", namespace=NAME, context=context)
+        try:
+            self.send(node)
+        finally:
+            node.destroy_node()
+            rclpy.shutdown(context=context)
+
+    def send(self, node):
         clock, actions, topics = node.create_publisher(Clock, "/clock", 1), [], {}
         while not self.stop.wait(0.01):
             stamp = Time(seconds=self.now_s()).to_msg()
@@ -67,8 +74,6 @@ class Others:
                 topics[name].publish(message)
         for action in actions:
             action.destroy()
-        node.destroy_node()
-        rclpy.shutdown(context=context)
 
 
 @pytest.fixture

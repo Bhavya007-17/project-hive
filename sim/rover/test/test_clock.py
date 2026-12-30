@@ -16,17 +16,25 @@ DOMAIN = 93
 
 
 @pytest.fixture
-def ros(monkeypatch):
+def new_rover(monkeypatch):
     monkeypatch.setattr(client, "CLOCK_STANDS_S", 1.0, raising=False)
     rclpy.init(domain_id=DOMAIN)
-    yield
+    nodes = []
+
+    def new(sim):
+        nodes.append(client.Rover("rover_test", sim=sim))
+        return nodes[-1]
+
+    yield new
+    for node in nodes:
+        node.destroy_node()
     rclpy.shutdown()
 
 
 @pytest.mark.parametrize("what", ["wait", "drive"])
 @pytest.mark.parametrize("ticked_before", [False, True])
-def test_a_clock_that_stands_ends_with_an_error(ros, what, ticked_before):
-    node = client.Rover("no_clock", sim=True)
+def test_a_clock_that_stands_ends_with_an_error(new_rover, what, ticked_before):
+    node = new_rover(sim=True)
     clock = node.create_publisher(Clock, "/clock", 1)
     end_s = time.monotonic() + 10
     while ticked_before and node.now_s() == 0.0 and time.monotonic() < end_s:
@@ -39,17 +47,15 @@ def test_a_clock_that_stands_ends_with_an_error(ros, what, ticked_before):
     with pytest.raises(RuntimeError, match="/clock"):
         node.wait(lambda: False, 5) if what == "wait" else node.drive(0.1, 0, 5)
     assert time.monotonic() - began_s < 3
-    node.destroy_node()
 
 
-def test_the_real_rover_needs_no_clock_topic(ros):
-    node = client.Rover("real", sim=False)
+def test_the_real_rover_needs_no_clock_topic(new_rover):
+    node = new_rover(sim=False)
     began_s = time.monotonic()
     assert not node.wait(lambda: False, 1.5)
     sent_s = node.drive(0, 0, 0.5)
     assert abs(time.time() - sent_s) < 60  # it is the wall clock, which may be corrected in between
     assert 2.0 <= time.monotonic() - began_s < 3
-    node.destroy_node()
 
 
 class CorrectedClock:
@@ -65,15 +71,14 @@ class CorrectedClock:
 
 @pytest.mark.parametrize("what", ["wait", "drive"])
 @pytest.mark.parametrize("jump_s", [-2.0, 0.6])
-def test_a_corrected_wall_clock_does_not_change_how_long_the_real_rover_drives(ros, what, jump_s):
-    node = client.Rover("real", sim=False)
+def test_a_corrected_wall_clock_does_not_change_how_long_the_real_rover_drives(new_rover, what, jump_s):
+    node = new_rover(sim=False)
     clock = CorrectedClock(jump_s)
     node.get_clock = lambda: clock
     began_s = time.monotonic()
     node.wait(lambda: False, 1.5) if what == "wait" else node.drive(0.1, 0, 1.5)
     assert 1.5 <= time.monotonic() - began_s < 2.0
     assert node.now_s() - 1000 > 1.5 + jump_s  # the clock did jump
-    node.destroy_node()
 
 
 def test_the_bench_ends_with_gazebo(tmp_path):

@@ -178,6 +178,9 @@ def main():
             rclpy.spin(helper)
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
+    finally:
+        helper.destroy_node()
+        rclpy.try_shutdown()  # Ctrl+C has done it already
 
 
 if __name__ == "__main__":

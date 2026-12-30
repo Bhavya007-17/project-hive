@@ -3,10 +3,9 @@
 import math
 
 from hive_sim_arena import rooms, world
+from hive_sim_arena.trips import HANDOFF_GAP_M, ROVER_LEFT_SIDE_M
 
 NAME = "rover_bench"
-HANDOFF_GAP_M = 0.05  # between the rover's left side and the front edge of the deck, TASK.md
-ROVER_LEFT_SIDE_M = 0.275
 DECK_HEIGHT_M = 0.2179
 DECK = (0.0, ROVER_LEFT_SIDE_M + HANDOFF_GAP_M, DECK_HEIGHT_M, math.pi / 2)  # middle of its front edge and the way over it
 DECK_SIZE_M = (0.60, 0.40)  # along the rover, away from the rover. Only has to be larger than the box

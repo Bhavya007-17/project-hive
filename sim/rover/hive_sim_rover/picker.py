@@ -96,6 +96,15 @@ class Picker(PlannedArm):
         if not self.wait(answer.done, 10) or not answer.result().success:
             raise RuntimeError("MoveIt did not take the change of its scene")
 
+    def empty_scene(self, jaws_too):
+        """A script that ended with an error may have left the deck or the box behind. An empty id means all things."""
+        everything = CollisionObject(operation=CollisionObject.REMOVE)
+        scene = PlanningScene()
+        scene.world.collision_objects = [everything]
+        if jaws_too:
+            scene.robot_state.attached_collision_objects = [AttachedCollisionObject(object=everything)]
+        self.change_scene(scene)
+
     def show_deck(self, deck):
         long, deep = DECK_SIZE_M
         x, y = deck.behind_edge(deep / 2)
@@ -151,6 +160,7 @@ class Picker(PlannedArm):
             arm.joints_over(box.x_m, box.y_m, z, box.yaw_rad)
             for z in (FLANGE_ABOVE_BOX_M, (FLANGE_ABOVE_BOX_M + FLANGE_OVER_BOX_BOTTOM_M) / 2, FLANGE_OVER_BOX_BOTTOM_M)
         )
+        self.empty_scene(jaws_too=True)
         self.open_jaws()
         self.swing(above["joint_1"], above["joint_4"])
         self.move_arm(above)
