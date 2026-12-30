@@ -15,7 +15,7 @@ The arena and the three robots in Gazebo Harmonic with ROS 2 Jazzy. The twin run
 
 ## Before the first start
 
-1. Install ROS 2, Gazebo and PX4 v1.18.0 as the [setup guide](../docs/setup.md) says. Also install `ros-jazzy-laser-filters`, `ros-jazzy-pcl-ros` and `ros-jazzy-depth-image-proc`: `tools/setup-ros.sh` does not install them yet.
+1. Install ROS 2, Gazebo and PX4 v1.18.0 as the [setup guide](../docs/setup.md) says. Also install `ros-jazzy-laser-filters`, `ros-jazzy-pcl-ros`, `ros-jazzy-depth-image-proc` and, for the tests, `liburdfdom-tools`: `tools/setup-ros.sh` does not install them yet.
 2. Set `PX4_DIR` to the folder of the built PX4. Without it the programs look in `~/PX4-Autopilot`.
 3. In WSL run this line in every terminal before anything else, otherwise the robots appear and never move:
 
