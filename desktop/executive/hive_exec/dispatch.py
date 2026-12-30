@@ -196,7 +196,7 @@ def build_goal(state: MissionView, task: dict, attempt_id: str, place: dict | No
         goal["handoff_id"] = task["handoff_id"]
     if place is not None:
         goal["pose_goal"] = poses.pose_goal(place, place["store_version"])
-    if shape.name == "look_home":
+    if shape.name in ("look_home", "fly"):
         goal["keep_out"] = [shapes.HOME_ZONE]
     for part in ("pre", "hold", "success"):
         checks = [_fill(check, state.target) for check in task.get(part, [])]

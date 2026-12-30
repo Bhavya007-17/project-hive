@@ -18,14 +18,13 @@ from .events import PlannerDone
 from .fold import BUDGET_OF, failed_task_of_look
 from .project import step_of
 from .rules import ARENA_RULES, CHECKS_VERSION, ENVELOPE_NAME, ENVELOPE_RULES
-from .shapes import DRIVING, FLYING, HOME_ZONE, SEARCH_ZONE, arg, shape_of
+from .shapes import DRIVING, FLYING, HOME_ZONE, PAD_ZONE, SEARCH_ZONE, arg, shape_of
 from .types import AttemptRec, Card, Fleet, GrantRec, MissionView, Outcome, PlanFrame, PlannerResult, TaskRec, ValidateFacts
 from .validate import check_plan
 
 ORDER = ("rover", "mule", "drone")  # of the robots in contracts/mission/mission.jsonl; the digest of a plan depends on it
 ROUNDS = 3  # hive.question/v1: round is at most 3
 ROW_WORDS, CHOICE_WORDS = 300, 80  # hive.log_event/v1 and hive.question/v1
-PAD = "landing_pad"
 APPROVER, NEWEST_PLAN = "approver", "newest_plan"  # notes in mem.replies: who approved last, and the newest plan that was shown
 
 # Goals
@@ -231,7 +230,7 @@ async def known_now(ctx: Ctx) -> tuple[list[dict], ValidateFacts]:
 
 # The first plan names these two before the world has them: the search area comes from the mapping lap (list perception:zone_type),
 # and nothing says when the pad is entered.
-_ALWAYS = {SEARCH_ZONE: "the floor inside the walls; the mapping finds it", PAD: "where the drone stands and lands"}
+_ALWAYS = {SEARCH_ZONE: "the floor inside the walls; the mapping finds it", PAD_ZONE: "where the drone stands and lands"}
 
 
 def _names(things: Iterable[dict]) -> frozenset[str]:
@@ -559,7 +558,10 @@ def _failure(state: MissionView, rec: TaskRec) -> tuple[str, str, str]:
         said += [f"It is sure of: {fact}" for fact in asked.get("known", [])]
     holder, deck = predicates.box_at(state, but=rec.attempt_id)
     if holder or deck:
-        said.append(f"Right before, the box was {f'in the jaws of {holder}' if holder else f'on {deck}'}.")
+        said.append(f"The box was {f'in the jaws of {holder}' if holder else f'on {deck}'} when {task['task_id']} began.")
+        shape = shape_of(task)
+        if reason == "OBJECT_LOST" and shape and shape.name in ("bring", "carry"):
+            said.append(f"{task['robot_id']} lost it while it drove.")
     return klass, reason, " ".join(said)
 
 

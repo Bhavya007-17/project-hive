@@ -7,16 +7,18 @@ leaves, from what each robot says about itself in its package, and from what is 
 import json
 import math
 from dataclasses import dataclass
+from typing import NamedTuple
 
 from hive_common import model_wire, pages
 
 from .cards import has_color, is_drone, part
+from .choose import cannot
 from .project import state_now
-from .rules import CHARS_PER_TOKEN, MAX_GOAL_CHECKS, MAX_STAGE_TASKS, OBJECT_WORDS, PLAN_TOKENS
+from .rules import CHARS_PER_TOKEN, MAX_GOAL_CHECKS, OBJECT_WORDS, PLAN_TOKENS
 from .shapes import SHAPES, check
 from .types import Card, MissionView, TaskRec, ValidateFacts
 
-PROMPT_VERSION = "prompt@3"
+PROMPT_VERSION = "prompt@4"
 
 
 class TooBig(Exception):
@@ -42,17 +44,16 @@ class Facts:
 
 ROLE = """You plan the work of a small team of indoor robots.
 You turn the goal of the operator into tasks and work out yourself which tasks are needed and in which order. Code checks
-your plan, picks the robots for the tasks and adds stages and before-checks. A person approves the plan. You never choose a
-robot for a task, never write a number, a distance or a place in meters, and never say how a robot moves."""
+your plan and adds the safety checks. A person approves the plan. You never write a number, a distance or a place in meters,
+and never say how a robot moves."""
 
 ANSWER = """ANSWER
 Answer with one JSON object and nothing else, on one line, without spaces or line breaks between its parts. It begins with
 "schema":"hive.plan_draft/v1" and "disposition". Go through this list from the top and take the first one that fits.
 - answer: the operator only asks something about the robots or the floor. Answer in "words", from the facts below, in
   one to three plain sentences.
-- reject: some part of the goal is work that no robot in the facts has a skill for (a door, a stair, water), or needs a color
-  or a kind that is not in the lists of CHECKS, so that no check can prove it. Say why in "words", in one or two plain
-  sentences.
+- reject: some part of the goal is work that none of the TASKS does or that no robot can do now (a door, a stair, water), or
+  needs a color or a kind that is not in the lists of CHECKS. Say why in "words", in one or two plain sentences.
 - clarify: the goal names no object ("the thing", "it"); or it needs a place and names none, or one that is no zone of the
   facts ("here", "me"); or KNOWN OBJECTS lists boxes and none of them fits the goal; or two readings lead to different
   plans. Say in "words" what is missing and ask one short question. "choices" holds two, three or four short answers, never
@@ -80,40 +81,50 @@ The goal
    ask. A box of the list whose place is not known any more may be looked for again.
 5. The object of the goal is called "target". Its kind and color are the checks class and color, only with the words of
    the lists in CHECKS. At most {OBJECT_WORDS} words describe an object.
-6. Do only what the goal asks for, and stop when its checks are proved.
+6. Do only what the goal asks for.
 The tasks
-7. "kind" is task (a robot changes something), observe (a robot only looks) or person (a person does a step). Hive
-   recognizes a task by its kind and by the names of its checks. Use only the sorts of tasks in FORMS, with those checks.
-8. Ids are t1, t2 and so on, each used once. Never use the id of a finished task again. An open task that stays the same
+7. Every task is one of the sorts in TASKS and is written as the example there: the same "kind", and the same checks with
+   their arguments, margins (M-...), event in "fresh" and prover. Only the names, the ids and the words are yours. A skill of a
+   robot is no task: a robot uses its skills by itself within a task.
+8. The robot of a task is the one that its checks name. Code picks one where they name none.
+9. Ids are t1, t2 and so on, each used once. Never use the id of a finished task again. An open task that stays the same
    keeps its id. "words" is one short sentence that tells the lead what happens, without a number.
-9. "after" names the tasks that must be over first. No circles. Only one robot moves at a time, so write one chain. Hive
-   sorts the tasks into four parts: the map; the looks for the box; the work on the floor; the look at the goal. A part
-   holds at most {MAX_STAGE_TASKS} tasks.
-10. "only_if_unproven" is only for looks: the look runs only if the named task ended unproven. That task must also be over
-   first.
-11. Plan only what is still to do from the state in the facts. Leave out finished work.
-12. A robot does a task only if its lines in the facts show the skill, the part and the sensor. Only a robot that sees color
-   can prove a color.
-The checks
-13. Use only the checks in CHECKS, with exactly their arguments. A bound is always the id of a margin (M-...).
-14. "after" in "fresh" is the event the evidence must be newer than. "after_task" names the task of that event when it is
-   not this task. Use the event, margin and prover that the list of checks and the forms give.
-15. {{pose}} stands for a place that code works out. Use it only where the forms show it.
+10. Only one robot moves at a time, so the tasks are one chain: "after" names the task right before.
+11. "only_if_unproven" is only for looks: the look runs only if the named task before it ended unproven. So a plan can say what
+   to do when a search stays open.
+12. "after_task" in "fresh" names the task of the event when it is not this task. {{pose}} stands for a place that code works
+   out. Use both only where the examples do.
 The order
-16. Nobody tells you the order, and there is no usual one. Work it out for this goal, these robots and this state.
-17. Go backwards from the goal checks. Ask of each task what must be true right before it and while it runs. FORMS says it
-   for each sort of task. The lines of each robot say it for its skills, and they say what the robot cannot do. What is not
-   true yet needs a task before it that makes it true.
-18. Then go through your plan from the first task to the last. Note after each task where every robot stands, what the jaws
-   hold and where the box is. A robot that has driven no longer stands where it stood. Change the plan when a task would
-   not find what it needs, or when a robot would do what its lines say it cannot do.
-19. When something went wrong, work out from the facts why, before you plan. The same work in the same state can end the
-   same way again.
+13. Nobody tells you the order, and there is no usual one. Work it out for this goal, these robots and what is true now. Leave
+   out what is finished.
+14. Work backwards from the goal checks. Which sort of task makes this true (After)? What must be true for that task
+   (Before)? What is not true now needs a task that makes it true, and that one has a Before of its own. Go on until all is
+   true now. Then turn the list round.
+15. What a task has made true can end again: a robot that has driven no longer stands where it stood.
+16. What a robot says that it cannot do holds for the whole plan, also where TASKS or the list of who can do what would allow it.
+   When a task would need that, find another way to the same state.
+17. When something went wrong, work out from the facts why, and what has to be different this time, before you plan. The same work
+   in the same state can end the same way again.
 Safety
-20. While the drone is in the air no robot moves on the floor, except one that points at a box. The plan never ends with the
-   drone in the air.
-21. A pilot_ready step comes before every flight, again after each landing. A drone that has flown gets a fresh battery from
+18. While the drone is in the air no robot moves on the floor, except one that points at a box, and no person walks there. The
+   plan never ends with the drone in the air.
+19. A pilot_ready step comes before every flight, again after each landing. A drone that has flown gets a fresh battery from
    a person before it flies again."""
+
+# Another world on purpose: other robots, another goal and other work, so that nothing of it can be copied into a plan.
+EXAMPLE = """EXAMPLE
+This shows only the way to an order, with other robots, another goal and other tasks. Nothing of it belongs to your plan.
+Goal: the lamp in the greenhouse shines. True now: the lamp has no bulb, the door is shut, it is night.
+- lamp shines: switch on. Before: a bulb in the lamp. Not true.
+- bulb in the lamp: screw in. Before: the ladder robot inside. Not true.
+- ladder robot inside: go in. Before: door open. Not true. It says that it cannot find its way in the dark: light, too. Not true.
+- light: the torch robot shines through the door. Before: door open. Not true.
+- door open: a person opens it. Before: nothing.
+Turned round: open, shine, go in, screw in, switch on. Now write it."""
+
+SHORT = """HOW TO WORK
+Think in notes as short as those of the example. Write no JSON while you think, and do not go through the plan a second time:
+code checks every task, tells you what is wrong, and you may correct it once."""
 
 
 def _task(task_id: str, kind: str, words: str, success: list[dict], *, after: str | None = None, only_if: str | None = None,
@@ -138,78 +149,125 @@ def _seen(pred: str, *args: str, after: str = "hover_start", prover: str = "exec
     return check(pred, *args, after=after, max_age="M-age-relation", prover=prover, after_task=after_task)
 
 
+def _airborne() -> dict:
+    return check("airborne", "drone-01", after="take_off_end", max_age="M-age-telemetry", prover="self")
+
+
 def _at(robot: str, place: str, prover: str = "self") -> dict:
     return check("at", robot, place, "M-at-tol", after="move_end", max_age="M-age-telemetry", prover=prover)
 
 
-# One task of each sort, by the alphabet: how it is written, what it does, and what must be true for it. The conditions are
-# those of the plan check (project.py). The ids stand for any tasks: t1 is the example, t8 and t9 are others that it names.
+class Form(NamedTuple):
+    """One sort of task for the planner: what it does, what must be true before, what is true after, and how it is written."""
+
+    does: str
+    before: str
+    after: str
+    task: dict
+
+
+_FLIGHT = "The safety pilot is ready, or the drone is in the air."
+_HOVERS = "The drone is in the air."
+
+# By the alphabet. What must be true before and what is true after are those of the plan check (project.py). The ids stand for
+# any tasks: t1 is the example, t8 and t9 are others that it names.
 GOAL_EXAMPLE = [_seen("color", "target", "blue", after="move_end")]
-FORMS: dict[str, tuple[str, str, dict]] = {
-    "bring": ("Drive to a zone with the box in the jaws.", "The box is in the jaws of this robot.",
-              _task("t1", "task", "Drive to the zone with the box in the jaws.",
-                    [_at("rover-01", "home_base.slot_rover"), _seen("held_by", "target", "rover-01/gripper", after="move_end", prover="self")])),
-    "carry": ("Drive to a zone with the box on the deck.", "The box lies on the deck of this robot.",
-              _task("t1", "task", "Drive to the zone with the box on the deck.",
-                    [_at("mule-01", "home_base.slot_mule"), _still("mule-01")])),
-    "dock": ("A robot with a deck drives to a robot with an arm and stops with the deck in reach of that arm.",
-             "The place of the driving robot is known, and the other robot stands still. The docking is over as soon as one of the two drives.",
-             _task("t1", "task", "Drive to the rover and close the gap to it.", [
-                 check("docked", "mule-01/deck", "rover-01", "M-deck-gap", after="move_end", max_age="M-age-telemetry", prover="self"),
-                 _still("mule-01")])),
-    "drive": ("Drive to the box and stop where the arm reaches it.", "The target is bound to one box, and that box stands on the floor.",
-              _task("t1", "task", "Drive to the box and stop where the arm reaches it.", [
-                  _at("rover-01", "{pose}"), _seen("refound", "target", "rover-01", after="move_end", prover="self"), _still("rover-01")])),
-    "land": ("Fly to the pad and land.", "The drone is in the air.",
-             _task("t1", "task", "Fly to the pad and land.",
-                   [check("landed", "drone-01", "landing_pad", after="move_end", max_age="M-age-telemetry", prover="self")])),
-    "look_bound": ("Look at the floor from the air once more, to find out which box is the target. It stays open when the picture shows fewer than "
-                   "3 boxes that the rover sees too.", "The safety pilot is ready, or the drone is in the air.",
-                   _task("t1", "observe", "Look from another side and take one picture of the rover, the likely box and the boxes around it.",
-                         [_seen("bound", "target")], after="t9", only_if="t9")),
-    "look_confirm": ("Look from the air at the box that a robot on the floor points at.",
-                     "A robot points at the box now: \"after\" names that look_point, \"only_if_unproven\" names the look before it that left "
-                     "the target open.",
-                     _task("t1", "observe", "Take one picture of the box and the rover in front of it.", [_seen("bound", "target")], after="t9", only_if="t8")),
-    "look_deck": ("Look from the air whether the box is on the deck.", "The safety pilot is ready, or the drone is in the air.",
-                  _task("t1", "observe", "Take one picture of the deck.", [_seen("on", "target", "mule-01/deck")])),
-    "look_home": ("Look from the air at the zone and at what stands in it, and prove all goal checks in one picture. \"after_task\" names the "
-                  "task that moved the box last.", "The safety pilot is ready, or the drone is in the air.",
-                  _task("t1", "observe", "Take one picture of the zone.", [
-                      _seen("in_zone", "target", "home_base", after="move_end", after_task="t9"),
-                      _seen("color", "target", "blue", after="move_end", after_task="t9")])),
-    "look_point": ("Drive to the likelier box and point at it, so that the drone can say whether it is the target. The drone may hover meanwhile.",
-                   "The box stands on the floor.",
-                   _task("t1", "observe", "Drive to the likelier box and stop in front of it.", [
-                       _at("rover-01", "{pose}", "executive"), _seen("refound", "target", "rover-01", after="move_end"),
-                       _still("rover-01", "executive")], after="t9", only_if="t9")),
-    "look_robot": ("Turn or drive a few steps and look at another robot, as a second witness of its place.",
-                   "A person has just put that robot down. Until a second robot has seen it, its own word on its place does not count.",
-                   _task("t1", "observe", "Turn and look at the mule with the LiDAR.", [
-                       _place("mule-01", "person_done", bounds="M-mule-place M-mule-place-yaw", age="M-age-relation", after_task="t9")])),
-    "map": ("Drive a lap and map the floor.", "Nothing. One map is enough for a mission.",
-            _task("t1", "task", "Drive a lap and map the floor.", [
-                check("mapped", "search_area", "M-coverage", after="move_end", max_age="M-age-box", prover="self"), _still("rover-01")])),
-    "person": ("A person does one of the steps for people. The check names the robot that the step is about: for pilot_ready and "
-               "swap_battery the one that flies. place_robot is for a robot whose place nobody knows.", "Nothing.",
-               _task("t1", "person", "Put the mule on its square, twist its red button out and re-arm it.",
-                     [_place("mule-01", "person_done")], person="place_robot")),
-    "pick": ("Grip the box that this robot stands at, lift it and hold it.",
-             "This robot stands at the box and has not driven since. Its jaws are empty. The box stands on the floor.",
-             _task("t1", "task", "Grip the box and hold it.", [
-                 _seen("held_by", "target", "rover-01/gripper", after="grasp_end", prover="self"),
-                 _seen("empty", "target.last_spot", after="grasp_end", prover="self")])),
-    "place": ("Set the box on a deck and let go. There is no task that sets a box on the floor.",
-              "The box is in the jaws of this robot. The deck is docked at this robot, and nobody of the two has driven since.",
-              _task("t1", "task", "Set the box on the deck, let go and move the arm clear.", [
-                  _seen("on", "target", "mule-01/deck", after="release_end"),
-                  _seen("held_by", "target", "rover-01/gripper", after="release_end", prover="self") | {"negate": True}])),
-    "search": ("Search the floor from the air for the target and bind it to one box that the rover sees too.",
-               "The floor is mapped, and the safety pilot is ready. It can end with the target found but not bound, and it does when the "
-               "picture shows fewer than 3 boxes that the rover sees too.",
-               _task("t1", "task", "Search for the blue box and hover where it, the boxes around it and the rover are in one picture.", [
-                   _seen("located", "target", "M-sigma-object", prover="self"), _seen("color", "target", "blue", prover="self"),
-                   _seen("class", "target", "box", prover="self"), _seen("bound", "target")])),
+FORMS: dict[str, Form] = {
+    "bring": Form(
+        "Drive to a zone with the box in the jaws.",
+        "The box is in the jaws of this robot, and the robot does not say that it cannot drive with it.",
+        "This robot stands in the zone. The box is still in its jaws.",
+        _task("t1", "task", "Drive to the zone with the box in the jaws.",
+              [_at("rover-01", "home_base.slot_rover"), _seen("held_by", "target", "rover-01/gripper", after="move_end", prover="self")])),
+    "carry": Form(
+        "Drive to a zone with the box on the deck.", "The box lies on the deck of this robot.",
+        "This robot stands in the zone. The box is still on its deck.",
+        _task("t1", "task", "Drive to the zone with the box on the deck.", [_at("mule-01", "home_base.slot_mule"), _still("mule-01")])),
+    "dock": Form(
+        "A robot with a deck drives to a robot with an arm and stops with the deck in reach of that arm.",
+        "The place of this robot is known. The other robot stands still.",
+        "The deck is in reach of the arm, until one of the two robots drives.",
+        _task("t1", "task", "Drive to the rover and close the gap to it.", [
+            check("docked", "mule-01/deck", "rover-01", "M-deck-gap", after="move_end", max_age="M-age-telemetry", prover="self"),
+            _still("mule-01")])),
+    "drive": Form(
+        "Drive to the box and stop where the arm reaches it.", "The target is bound to one box. That box stands on the floor.",
+        "This robot stands at the box, until it drives.",
+        _task("t1", "task", "Drive to the box and stop where the arm reaches it.", [
+            _at("rover-01", "{pose}"), _seen("refound", "target", "rover-01", after="move_end", prover="self"), _still("rover-01")])),
+    "fly": Form(
+        "Fly to a zone and hover there. Only for a goal that wants the drone there: every other flight finds its place by itself.",
+        _FLIGHT, "The drone is in the air, over that zone.",
+        _task("t1", "task", "Fly to the zone and hover there.", [_airborne(), _at("drone-01", "search_area"), _still("drone-01")])),
+    "land": Form(
+        "Fly to the pad and land.", _HOVERS, "The drone stands on its pad. The word of the safety pilot is used up.",
+        _task("t1", "task", "Fly to the pad and land.",
+              [check("landed", "drone-01", "landing_pad", after="move_end", max_age="M-age-telemetry", prover="self")])),
+    "look_bound": Form(
+        "The drone flies to another view of the floor and takes one picture, to find out which box is the target.", _FLIGHT,
+        "The target is bound to one box. It stays open when the picture shows fewer than 3 boxes that the rover sees too. " + _HOVERS,
+        _task("t1", "observe", "Look from another side and take one picture of the rover, the likely box and the boxes around it.",
+              [_seen("bound", "target")], after="t9", only_if="t9")),
+    "look_confirm": Form(
+        "The drone flies to a view of the box that a robot on the floor points at, and takes one picture.",
+        'A robot points at the box: "after" names that look_point, "only_if_unproven" the look before it that left the target open.',
+        "The target is bound to that box. " + _HOVERS,
+        _task("t1", "observe", "Take one picture of the box and the rover in front of it.", [_seen("bound", "target")], after="t9", only_if="t8")),
+    "look_deck": Form(
+        "The drone flies to a view of the deck and takes one picture, to see whether the box is on it.", _FLIGHT, "It is proved that the box is on the deck. " + _HOVERS,
+        _task("t1", "observe", "Take one picture of the deck.", [_seen("on", "target", "mule-01/deck")])),
+    "look_home": Form(
+        'The drone flies to a view of the zone and takes one picture of what stands in it. "after_task" names the task that moved the '
+        "box last.", _FLIGHT,
+        "All goal checks are proved in one picture. " + _HOVERS,
+        _task("t1", "observe", "Take one picture of the zone.", [
+            _seen("in_zone", "target", "home_base", after="move_end", after_task="t9"),
+            _seen("color", "target", "blue", after="move_end", after_task="t9")])),
+    "look_point": Form(
+        "Drive to the likelier box and point at it, so that the drone can say whether it is the target.",
+        "The box stands on the floor. The drone may be in the air.", "This robot points at the box, until it drives.",
+        _task("t1", "observe", "Drive to the likelier box and stop in front of it.", [
+            _at("rover-01", "{pose}", "executive"), _seen("refound", "target", "rover-01", after="move_end"),
+            _still("rover-01", "executive")], after="t9", only_if="t9")),
+    "look_robot": Form(
+        "Turn or drive a few steps and look at another robot, as a second witness of its place: a robot that a person has put down can be wrong "
+        "about where it stands.", "A person has put that robot down.", "Two robots agree on the place of that robot.",
+        _task("t1", "observe", "Turn and look at the mule with the LiDAR.", [
+            _place("mule-01", "person_done", bounds="M-mule-place M-mule-place-yaw", age="M-age-relation", after_task="t9")])),
+    "map": Form(
+        "Drive a lap and map the floor.", "Nothing.", "The floor is mapped for the whole mission, and the place of this robot is known.",
+        _task("t1", "task", "Drive a lap and map the floor.", [
+            check("mapped", "search_area", "M-coverage", after="move_end", max_age="M-age-box", prover="self"), _still("rover-01")])),
+    "person": Form(
+        'A person does one of the STEPS FOR A PERSON. Every step, whichever it is, has the one check of the example. It names the robot that '
+        "the step is about: for pilot_ready and swap_battery the drone. place_robot is for a robot that has to move and whose place "
+        "nobody knows.", "The drone is on the ground.", "What the step says. After place_robot the place of that robot is known.",
+        _task("t1", "person", "Put the mule on its square, twist its red button out and re-arm it.",
+              [_place("mule-01", "person_done")], person="place_robot")),
+    "pick": Form(
+        "Grip the box that this robot stands at, lift it and hold it.",
+        "This robot stands at the box and has not driven since. Its jaws are empty. The box stands on the floor.",
+        "The box is in the jaws of this robot.",
+        _task("t1", "task", "Grip the box and hold it.", [
+            _seen("held_by", "target", "rover-01/gripper", after="grasp_end", prover="self"),
+            _seen("empty", "target.last_spot", after="grasp_end", prover="self")])),
+    "place": Form(
+        "Set the box on a deck and let go. No task sets a box on the floor.",
+        "The box is in the jaws of this robot. The deck is docked at this robot, and neither of the two has driven since.",
+        "The box lies on the deck. The jaws are empty.",
+        _task("t1", "task", "Set the box on the deck, let go and move the arm clear.", [
+            _seen("on", "target", "mule-01/deck", after="release_end"),
+            _seen("held_by", "target", "rover-01/gripper", after="release_end", prover="self") | {"negate": True}])),
+    "search": Form(
+        "Search the floor from the air for the target.", "The floor is mapped. " + _FLIGHT,
+        "The target is found and bound to one box. It stays open when the picture shows fewer than 3 boxes that the rover sees too. " + _HOVERS,
+        _task("t1", "task", "Search for the blue box and hover where it, the boxes around it and the rover are in one picture.", [
+            _seen("located", "target", "M-sigma-object", prover="self"), _seen("color", "target", "blue", prover="self"),
+            _seen("class", "target", "box", prover="self"), _seen("bound", "target")])),
+    "take_off": Form(
+        "Take off and hover over the pad. Only for a goal that wants no more than that: every other flight takes off by itself when the drone "
+        "is on the ground.", "The safety pilot is ready. The drone is on the ground.", _HOVERS,
+        _task("t1", "task", "Take off and hover over the pad.", [_airborne(), _still("drone-01")])),
 }
 
 
@@ -228,19 +286,18 @@ def _checks() -> str:
             f'\nWords for a color: {", ".join(colors)}. Words for a class: {", ".join(classes)}.\n"negate": true asks for the opposite.')
 
 
-def _forms() -> str:
-    lines = ["FORMS", "One example for each sort of task, by the alphabet. They show how a task is written and what it needs, and they are not "
-             "a plan: their order means nothing, and their ids only stand for any tasks. The name in front is only for this list. In the "
-             "examples rover-01 is a robot with an arm, mule-01 one with a deck and drone-01 one that flies. Take the real names of robots, "
-             "parts and zones from the facts.",
+def _tasks() -> str:
+    lines = ["TASKS", "All sorts of tasks there are, by the alphabet, each with an example of how it is written. Before: what must be true when it "
+             "begins. After: what is true when it has ended well. This list is not a plan: the place in it means nothing, and the ids in the "
+             "examples stand for any tasks. In the examples rover-01 is a robot with an arm, mule-01 one with a deck and drone-01 one that flies. "
+             "Take the real names of robots, parts and zones from the facts.",
              f'"goal_checks" look like this: {_short(GOAL_EXAMPLE)}']
-    for name, (does, needs, task) in FORMS.items():
-        skill = f" Skill {SHAPES[name].robot_skill}." if name in SHAPES else ""
-        lines += [f"- {name}: {does}{skill} It needs: {needs}", _short(task)]
+    for name, form in FORMS.items():
+        lines += [f"- {name}: {form.does}", f"  Before: {form.before}", f"  After: {form.after}", _short(form.task)]
     return "\n".join(lines)
 
 
-SYSTEM = "\n\n".join((ROLE, ANSWER, _checks(), RULES, _forms(), PERSONS, DATA))
+SYSTEM = "\n\n".join((ROLE, ANSWER, _checks(), _tasks(), PERSONS, RULES, EXAMPLE, SHORT, DATA))
 
 
 def messages(facts: Facts) -> list[dict]:
@@ -253,9 +310,16 @@ def repair_messages(before: list[dict], answer: str, findings: list[str]) -> lis
     # A model may answer with half of a surrogate pair, which no request can carry.
     answer = answer.encode("utf-8", "replace").decode() or "(no text)"
     wrong = "\n".join(f"- {_quoted(finding)}" for finding in findings)
-    ask = (f"The plan check found mistakes in your answer:\n<data>\n{wrong}\n</data>\nPut them right and keep the rest. Answer with the "
-           "whole corrected JSON object and nothing else.")
+    ask = (f"The plan check found mistakes in your answer:\n<data>\n{wrong}\n</data>\nPut them right, think only about them and keep the "
+           "rest. Answer with the whole corrected JSON object and nothing else.")
     return _fits([*before, {"role": "assistant", "content": answer}, {"role": "user", "content": ask}])
+
+
+def shorter_messages(before: list[dict], reason: str) -> list[dict]:
+    """The same question once more, after an answer that never came to its end. What there is of that one helps nobody, so it is not shown."""
+    ask = (f"You were asked this before, and your answer had no end. {reason} What you think counts as part of the answer. Begin again and work "
+           "much shorter: for each task one note of a few words, no JSON in the notes, no second look at the plan. Then write the JSON object.")
+    return _fits([*before[:-1], before[-1] | {"content": f"{before[-1]['content']}\n\n{ask}"}])
 
 
 def tokens(messages: list[dict]) -> int:
@@ -274,8 +338,8 @@ def _quoted(value: object) -> str:
     return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e").encode("utf-8", "replace").decode()
 
 
-_LAST = """First choose the disposition with the list in ANSWER. For a plan, work out the tasks and their order as the rules under
-"The order" say. Answer with the JSON object only, on one line."""
+_LAST = """First choose the disposition with the list in ANSWER. For a plan, work backwards in short notes as in EXAMPLE. Then answer
+with the JSON object only, on one line."""
 
 
 def _facts(facts: Facts) -> str:
@@ -285,6 +349,7 @@ def _facts(facts: Facts) -> str:
         ("GOAL", [_quoted(facts.goal_words)], ""),
         ("APPROVED GOAL CHECKS (repeat them exactly)", pins, "None yet. You write them."),
         ("LIVE ROBOTS (what each says about itself in its package)", [line for card in facts.robots for line in _robot(card)], "None."),
+        ("WHO CAN DO WHICH TASK NOW, by skills, parts and sensors (what a robot says that it cannot do comes on top)", _who(facts.robots), ""),
         ("ZONES", [_quoted(line) for line in facts.zones], "None."),
         ("KNOWN OBJECTS (what the sensors have seen so far)", [_quoted(line) for line in facts.objects],
          "None. Nobody has looked yet."),
@@ -309,10 +374,22 @@ def _failure(klass: str, reason: str, words: str) -> str:
     return f"class {klass}, reason {reason}{means}: {_quoted(words)}"
 
 
+def _who(cards: list[Card]) -> list[str]:
+    """The robots for each sort of task, by the alphabet. Code works it out with the same rule that later picks the robot."""
+    able = {name: [card.robot_id for card in cards if cannot(SHAPES[name], card) is None] for name in sorted(SHAPES)}
+    return [_quoted(f"{name}: {', '.join(robots) or 'none'}") for name, robots in able.items()]
+
+
+# Steps that a robot's agent takes by itself within a task. As a skill of the robot they would look like something to plan.
+_INNER_STEPS = frozenset(("arm_step", "drive_step", "fly_step", "hold", "move_aside", "move_arm"))
+
+
 def _robot(card: Card) -> list[str]:
-    """One robot: a line with what it is, its tested skills, its parts and what its sensors can show. Then its package in
-    plain lines: each of these skills, the limits that decide what it can reach, and what it says that it cannot do."""
-    said = [f"skills: {', '.join(sorted(card.skills)) or 'none is tested yet'}", f"parts: {', '.join(p['id'] for p in card.package['parts'])}"]
+    """One robot: a line with what it is, its tested skills, its parts and what its sensors can show. Then its package in plain
+    lines: what it cannot do, each of these skills, and the limits that decide what it can reach."""
+    skills = [skill for skill in card.package["skills"] if skill["skill"] in card.skills - _INNER_STEPS]
+    said = [f"skills: {', '.join(sorted(skill['skill'] for skill in skills)) or 'none is tested yet'}",
+            f"parts: {', '.join(p['id'] for p in card.package['parts'])}"]
     if is_drone(card):
         said.append("it flies")
     if part(card, "gripper"):
@@ -321,26 +398,14 @@ def _robot(card: Card) -> list[str]:
         said.append("it can carry a box on its deck")
     said.append("it sees color" if has_color(card) else "it sees no color")
     lines = [f"{card.robot_id} ({card.body}): {'; '.join(said)}"]
-    lines += [f"{card.robot_id}, skill {skill['skill']}: {_skill(skill)}" for skill in card.package["skills"] if skill["skill"] in card.skills]
-    lines += [f"{card.robot_id}, limit: {_limit(limit)}" for limit in card.package["limits"] if limit["quantity"] in _LIMITS]
     lines += [f"{card.robot_id} cannot: {words}" for words in card.package["cannot"]]
+    lines += [f"{card.robot_id}, skill {skill['skill']}: {skill['description']}" for skill in skills]
+    lines += [f"{card.robot_id}, limit: {_limit(limit)}" for limit in card.package["limits"] if limit["quantity"] in _LIMITS]
     return [_quoted(line) for line in lines]
 
 
 # The limits that can decide whether a plan works at all. The others say how fast or how close, and code keeps them.
 _LIMITS = ("reach", "grip_width", "hover_time")
-
-
-def _skill(skill: dict) -> str:
-    body = [pages.entry("package:body_condition", name)["means"].rstrip(".") for name in skill["body_conditions"]]
-    parts = (("Before", [*map(_condition, skill["before"]), *body]), ("While it runs", [*map(_condition, skill["during"])]),
-             ("After", [*map(_condition, skill["after"])]))
-    return " ".join([skill["description"], *(f"{when}: {'; '.join(what)}." for when, what in parts if what)])
-
-
-def _condition(check: dict) -> str:
-    """A check of a package without its margins, for example "still(rover-01)"."""
-    return f"{'not ' if check.get('negate') else ''}{check['pred']}({', '.join(arg for arg in check['args'] if not arg.startswith('M-'))})"
 
 
 def _limit(limit: dict) -> str:

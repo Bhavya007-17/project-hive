@@ -23,9 +23,9 @@ _SPENT = {"world_changed": "The plan was already repeated as often as the budget
 # The work that comes to nothing when the box stands somewhere else than it was seen.
 TO_THE_BOX = {"drive": ("the drive", "drive to it"), "dock": ("the docking", "dock"), "pick": ("the grip", "grip")}
 _DOES = {"map": "map the floor", "search": "search the floor", "look_bound": "look at the boxes", "look_point": "point at a box",
-         "look_confirm": "look at the boxes", "land": "land", "look_robot": "look at the mule", "drive": "drive to the box", "dock": "dock",
-         "pick": "grip the box", "place": "set the box down", "carry": "carry the box", "bring": "drive with the box", "look_home": "look at home base",
-         "look_deck": "look at the deck"}
+         "look_confirm": "look at the boxes", "take_off": "take off", "fly": "fly to the zone", "land": "land", "look_robot": "look at the mule",
+         "drive": "drive to the box", "dock": "dock", "pick": "grip the box", "place": "set the box down", "carry": "carry the box",
+         "bring": "drive with the box", "look_home": "look at home base", "look_deck": "look at the deck"}
 
 
 def classify(reason: str) -> dict:
@@ -89,7 +89,7 @@ def decide(state: MissionView, task: TaskRec, attempt: AttemptRec | None, other_
     return out(*_repeat(state, task.task["task_id"], kind, reason, robot), envelope_class)
 
 
-_FLIGHTS = ("search", "look_bound", "look_confirm", "look_home", "look_deck", "land")
+_FLIGHTS = ("take_off", "fly", "search", "look_bound", "look_confirm", "look_home", "look_deck", "land")
 _LOOKS_AGAIN = ("place", "look_bound", "look_home")
 _SUSPENDS = {
     "LINK_LOST": "{robot} lost its Wi-Fi link. The mission is suspended.",

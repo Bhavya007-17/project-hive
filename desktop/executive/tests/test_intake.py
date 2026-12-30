@@ -19,7 +19,7 @@ from hive_exec.testing.fakes import FakeAgents, FakeComposer, FakeGateways, Fake
 from hive_exec.types import AttemptRec, Fleet, GrantRec, PlannerResult, RobotNow, TaskRec
 
 sys.path.append(str(Path(__file__).parent))  # pytest's import mode "importlib" does not add it
-from test_cards import ROBOTS, ZONES, case_plan, cases, package_of, plan_1, script
+from test_cards import ROBOTS, ZONES, case_plan, cases, first, package_of, plan_1, script
 
 BUDGETS = {"M-budget-look-again": 1, "M-budget-look-repeat": 1, "M-budget-reorder": 2}
 REQUEST = next(r["body"]["message"] for r in script() if isinstance(r.get("body"), dict) and r["body"].get("event") == "mission_created")
@@ -860,7 +860,7 @@ def test_after_a_loss_nobody_drives_to_the_box_before_a_sensor_saw_it_again(ctx,
     again = json.loads(re.sub(r'"t(1[2-9])"', lambda task: f'"t{int(task[1]) + 20}"', json.dumps(rest_of_the_plan("t12"))))
     del again["tasks"][0]["after"]
     plan, findings = intake.compile_plan(again, intake._frame(ctx, intake.live_cards(ctx.fleet)), intake.live_cards(ctx.fleet), facts)
-    assert findings == ([] if known else ["t32 drives to the box before the box is tied to one LiDAR box."])
+    assert first(findings) == ([] if known else ["t32 drives to the box before the box is tied to one LiDAR box."])
 
 
 def _bring_home(ctx, **over) -> None:
@@ -1033,7 +1033,7 @@ def test_the_planner_gets_all_facts_of_a_box_that_fell_on_the_way(ctx):
     asked = question_to_planner(ctx)
     failed = next(line for line in asked.splitlines() if line.startswith("class world_changed, reason OBJECT_LOST"))
     for fact in ("t40 of rover-01 failed: Drive home with the box.", "The robot says: The box is gone.", "It tried: I drove slower. (OBJECT_LOST).",
-                 "It is sure of: The jaws are empty since the second turn.", "Right before, the box was in the jaws of rover-01."):
+                 "It is sure of: The jaws are empty since the second turn.", "The box was in the jaws of rover-01 when t40 began. rover-01 lost it while it drove."):
         assert fact in failed
     assert '"box_17: red, on the floor, ' in asked and "held by" not in asked
     assert '"The box of this mission is box_17. It is on the floor."' in asked

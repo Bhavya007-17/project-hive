@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 from hive_common import pages
 
-from hive_exec import flow
+from hive_exec import flow, prompt
 from hive_exec.margins import Margins
 from hive_exec.testing import build
 from hive_exec.types import AttemptRec, Fleet, GrantRec, Memory, MissionView, RobotNow, TaskRec
@@ -396,6 +396,20 @@ def test_row_11_the_floor_is_checked_after_the_map_and_before_the_search():
     assert step(state) == flow.CheckArena()
     state.arena = {"made_at": NOW - 30}
     assert step(state) == flow.SendTask("t3")
+
+
+@pytest.mark.parametrize("sort", ["take_off", "fly"])
+def test_row_11_no_flight_of_its_own_starts_before_the_floor_is_checked(sort):
+    """A person may have to move boxes after the check, and not under a drone in the air."""
+    flight = {**TASKS["t3"], **prompt.FORMS[sort].task, "task_id": "t50", "after": ["t2"]}
+    plan = PLAN | {"tasks": [flight if task["task_id"] == "t3" else {**task, "after": ["t50"]} if task["task_id"] == "t8" else task
+                             for task in PLAN["tasks"] if task["task_id"] in ("t1", "t2", "t3", "t8")]}
+    state = done_up_to("t3")
+    state.plan, state.tasks = plan, {k: rec for k, rec in state.tasks.items() if k in ("t1", "t2", "t8")} | {"t50": TaskRec(flight, "waiting")}
+    state.arena = None
+    assert every_step(state) == [flow.CheckArena()]
+    state.arena = {"made_at": NOW - 30}
+    assert step(state) == flow.SendTask("t50")
 
 
 def test_row_11_not_while_a_right_to_move_is_still_open():

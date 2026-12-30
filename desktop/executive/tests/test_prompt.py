@@ -60,8 +60,8 @@ def test_there_is_one_form_for_each_sort_of_task():
 
 @pytest.mark.parametrize("name", prompt.FORMS)
 def test_a_form_is_a_task_that_hive_recognizes(name):
-    task = prompt.FORMS[name][2]
-    others = [prompt.FORMS["person"][2] | {"task_id": other} for other in ("t8", "t9")]
+    task = prompt.FORMS[name].task
+    others = [prompt.FORMS["person"].task | {"task_id": other} for other in ("t8", "t9")]
     made = {"schema": draft.PAGE, "disposition": "plan", "goal_checks": prompt.GOAL_EXAMPLE, "tasks": [task, *others]}
     assert draft.parse(json.dumps(made)) == (made, [])
     shape = shape_of(task)
@@ -69,7 +69,7 @@ def test_a_form_is_a_task_that_hive_recognizes(name):
 
 
 def test_the_forms_describe_a_box_only_with_the_words_of_the_lists():
-    said = {check["pred"]: check["args"][1] for _, _, task in prompt.FORMS.values() for check in [*prompt.GOAL_EXAMPLE, *task["success"]]
+    said = {check["pred"]: check["args"][1] for form in prompt.FORMS.values() for check in [*prompt.GOAL_EXAMPLE, *form.task["success"]]
             if check["pred"] in ("color", "class")}
     assert said["color"] in pages.values("perception:color_name") and said["class"] in pages.values("perception:object_class")
 
@@ -77,15 +77,15 @@ def test_the_forms_describe_a_box_only_with_the_words_of_the_lists():
 def test_the_forms_in_their_order_are_no_plan():
     assert list(prompt.FORMS) == sorted(prompt.FORMS)
     tasks = []
-    for number, (_, _, task) in enumerate(prompt.FORMS.values(), 1):
-        chained = {key: value for key, value in task.items() if key not in ("after", "only_if_unproven")}
+    for number, form in enumerate(prompt.FORMS.values(), 1):
+        chained = {key: value for key, value in form.task.items() if key not in ("after", "only_if_unproven")}
         tasks.append(chained | {"task_id": f"t{number}"} | ({"after": [f"t{number - 1}"]} if number > 1 else {}))
     made = {"schema": draft.PAGE, "disposition": "plan", "goal_checks": prompt.GOAL_EXAMPLE, "tasks": tasks}
     assert compile_plan(made, frame_of(plan_1()), fleet(), known_facts())[1]
 
 
 def _step(step: str, robot_id: str = "drone-01") -> dict:
-    task = json.dumps(prompt.FORMS["person"][2] | {"person": step})
+    task = json.dumps(prompt.FORMS["person"].task | {"person": step})
     return json.loads(task.replace("mule-01", robot_id))
 
 
@@ -93,7 +93,7 @@ def _written(*names: str | dict) -> dict:
     """A draft from the forms in an order that this test gives, each task after the one before."""
     tasks, moved = [], "t0"
     for number, name in enumerate(names, 1):
-        task = name if isinstance(name, dict) else prompt.FORMS[name][2]
+        task = name if isinstance(name, dict) else prompt.FORMS[name].task
         real = {"t9": moved if name == "look_home" else f"t{number - 1}", "t8": f"t{number - 2}"}
         task = json.loads(re.sub(r'"(t[89])"', lambda found: f'"{real[found[1]]}"', json.dumps(task)))
         tasks.append(task | {"task_id": f"t{number}"} | ({"after": [f"t{number - 1}"]} if number > 1 else {}))
@@ -116,6 +116,15 @@ def test_the_forms_are_enough_to_write_a_delivery_in_every_order_that_works(orde
     assert findings == [] and len(plan["tasks"]) == len(order)
 
 
+@pytest.mark.parametrize("flight", [("take_off",), ("fly",), ("take_off", "fly")])
+def test_a_flight_can_be_a_task_of_its_own(flight):
+    made = _written(_step("pilot_ready"), *flight, "land") | {"goal_checks": [prompt.FORMS[flight[-1]].task["success"][0] | {"prover": "executive"}]}
+    assert draft.parse(json.dumps(made)) == (made, [])
+    plan, findings = compile_plan(made, frame_of(plan_1()), fleet(), known_facts())
+    assert findings == [] and [task.get("robot_id") for task in plan["tasks"]] == [None, *["drone-01"] * (len(flight) + 1)]
+    assert [stage["words"] for stage in plan["stages"]] == ["Fly and land again."] and plan["cannot_prove"] == []
+
+
 @pytest.mark.parametrize("last", [("bring",), ("dock", "place", _step("pilot_ready"), "look_deck", "land")])
 def test_the_other_forms_pass_the_plan_check_too(last):
     made = _written(*FIND, *MULE, "drive", "pick", *last, *(LOOK[1:] if last == ("bring",) else LOOK))
@@ -128,9 +137,35 @@ def test_the_prompt_shows_no_two_tasks_of_one_plan():
     assert [task["task_id"] for task in shown] == ["t1"] * len(prompt.FORMS)
 
 
-def test_the_rules_name_no_robot_and_no_work_of_one_mission():
+def test_the_rules_and_the_example_name_no_robot_and_no_work_of_one_mission():
     for word in ("rover", "mule", "dock", "deck", "grip", "load", "carry", "home_base"):
-        assert not re.search(rf"\b{word}", prompt.ROLE + prompt.RULES + prompt._LAST), word
+        assert not re.search(rf"\b{word}", prompt.ROLE + prompt.RULES + prompt.EXAMPLE + prompt.SHORT + prompt._LAST), word
+
+
+def test_the_worked_example_is_about_another_world():
+    """Nothing of it can be copied into a plan: no robot, no zone, no sort of task and no box of ours."""
+    words = set(re.findall(r"[a-z_]+", prompt.EXAMPLE.lower()))
+    ours = {"box", "drone", "pilot", "floor", "zone", "fly", "drive", "pick", "place", "search", "map", "land", "bring", "home", "arm", "jaws"}
+    assert not words & (ours | set(SHAPES))
+
+
+def test_no_sentence_of_the_question_gives_an_order_of_our_tasks():
+    """The forms and the list of who can do what stand by the alphabet. Outside of them only the plan so far names sorts of tasks."""
+    text = prompt.SYSTEM + user_text()
+    able = [line.split(":")[0] for line in _block(text, "WHO CAN DO", "ZONES")]
+    assert able == sorted(able)
+    sorts = "|".join(sorted(set(prompt.FORMS) - {"person", "place", "map", "land", "drive", "fly", "search"}))  # plain English words, too
+    for line in text.splitlines():
+        named = re.findall(rf"\b({sorts})\b", line)
+        assert len(set(named)) < 2 or "skills:" in line, line
+
+
+def test_the_question_says_who_can_do_which_task_and_code_works_it_out():
+    rover, mule, drone = fleet()
+    now = [replace(rover, skills=rover.skills - {"pick"}), mule, drone]
+    able = _block(user_text(robots=now), "WHO CAN DO", "ZONES")
+    assert "pick: none" in able and "bring: rover-01" in able and "look_robot: rover-01, mule-01" in able
+    assert len(able) == len(SHAPES)
 
 
 def test_every_fact_is_in_the_question():
@@ -153,25 +188,27 @@ def test_a_robot_is_described_by_its_tested_skills_and_its_sensors():
     assert "on its deck" in lines["mule-01"] and "it can grip" not in lines["mule-01"]
 
 
+def _block(text: str, begin: str, end: str) -> list[str]:
+    """The lines of facts between two headings, without the quotation marks."""
+    block = text[text.index(f"\n{begin}"):]
+    return [json.loads(line) for line in block[:block.index(f"\n{end}")].splitlines() if line.startswith('"')]
+
+
 def lines_of(package: dict) -> list[str]:
-    """What the question says about the only robot, without the quotation marks."""
-    text = user_text(robots=[card_of(package)])
-    block = text[text.index("LIVE ROBOTS"):text.index("ZONES")]
-    return [json.loads(line) for line in block.splitlines() if line.startswith('"')]
+    """What the question says about the only robot."""
+    return _block(user_text(robots=[card_of(package)]), "LIVE ROBOTS", "WHO CAN DO")
 
 
 @pytest.mark.parametrize("robot_id", ["rover-01", "mule-01", "drone-01"])
 def test_the_planner_reads_what_the_package_says_about_each_skill_and_what_the_robot_cannot_do(robot_id):
     package = package_of(robot_id)
     said = lines_of(package)
+    inner = {"arm_step", "drive_step", "fly_step", "hold", "move_aside", "move_arm"}  # steps that code or the robot takes inside a task
     for skill in package["skills"]:
-        line = next(line for line in said if line.startswith(f"{robot_id}, skill {skill['skill']}: "))
-        assert skill["description"] in line
-        for when, checks in (("Before", skill["before"]), ("While it runs", skill["during"]), ("After", skill["after"])):
-            assert not checks or when in line
-            assert all(check["pred"] in line for check in checks)
-        assert "M-" not in line  # a margin says how exact, and that is for code
-    assert [line for line in said if " cannot: " in line] == [f"{robot_id} cannot: {words}" for words in package["cannot"]]
+        lines = [line for line in said if line.startswith(f"{robot_id}, skill {skill['skill']}: ")]
+        assert lines == ([] if skill["skill"] in inner else [f"{robot_id}, skill {skill['skill']}: {skill['description']}"])
+    # What it cannot do stands right behind the robot's name, before its skills.
+    assert said[1:len(package["cannot"]) + 1] == [f"{robot_id} cannot: {words}" for words in package["cannot"]]
 
 
 def test_the_planner_reads_how_far_an_arm_reaches():

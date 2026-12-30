@@ -4,7 +4,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from .choose import named
-from .shapes import BINDING, DRIVING, FLYING, ON_FLOOR, arg, shape_of
+from .shapes import BINDING, DRIVING, FLYING, ON_FLOOR, TO_PLACE, arg, shape_of
 from .types import ValidateFacts
 
 
@@ -53,18 +53,19 @@ def in_order(tasks: list[dict]) -> list[dict]:
 
 
 def stages_of(tasks: list[dict], done: Iterable[dict] = ()) -> dict[str, int]:
-    """The stage of each task. A person's step belongs to the robot's task it makes possible, a landing to the flight before it.
+    """The stage of each task. A person's step and a flight that only goes somewhere belong to the task they make possible, a landing
+    to the flight before it.
 
     `done` holds the finished tasks in the order they ended: the flight before a landing may be one of them.
     """
     ordered = in_order(tasks)
     shapes = [shape_of(task) for task in ordered]
     own: list[int | None] = []
-    flight = next((s.stage for task in reversed(list(done)) if (s := shape_of(task)) and s.name in FLYING), 2)
+    flight = next((s.stage for task in reversed(list(done)) if (s := shape_of(task)) and s.name in FLYING - TO_PLACE), 2)
     for shape in shapes:
-        if shape and shape.name in FLYING:
+        if shape and shape.name in FLYING - TO_PLACE:
             flight = shape.stage
-        own.append(None if shape is None else flight if shape.name == "land" else shape.stage)
+        own.append(None if shape is None or shape.name in TO_PLACE else flight if shape.name == "land" else shape.stage)
     stages: dict[str, int] = {}
     for i, task in enumerate(ordered):
         stage = next((s for s in own[i:] if s), None) or next((s for s in reversed(own[:i]) if s), 2)
@@ -76,19 +77,30 @@ def _walk(task: dict, floor: _Floor) -> list[str]:
     """What is wrong with starting this task now. Then changes the facts as if the task had gone well.
 
     Each finding is about what the tasks before have left behind, never about an order: every order in which each task
-    finds what it needs is a good one.
+    finds what it needs is a good one. It also says what the task needs, because the planner model reads nothing else.
     """
     name, shape, found = task["task_id"], shape_of(task), []
     if shape is None:
-        floor.pilot = floor.pilot or step_of(task) == "pilot_ready"
+        if step_of(task) == "pilot_ready":
+            floor.pilot = True
+        elif task["kind"] == "person" and floor.flying:
+            found.append(f"{name} sends a person onto the floor while the drone is in the air. Land the drone before {name}.")
         return found
     kind, robot_id = shape.name, task.get("robot_id") or named(shape, task)
+
+    def misplaced(does: str, needed: str) -> None:
+        if floor.box != needed:
+            found.append(f"{name} {does}, but the box is {_WHERE[floor.box]}. {name} fits only where the box is {_WHERE[needed]}: "
+                         "move it there or leave it out.")
+
     if kind in FLYING:
         if not floor.flying and not floor.pilot:
-            found.append(f"{name} flies before the safety pilot has said ready.")
+            found.append(f"{name} flies before the safety pilot has said ready. Each flight needs its own pilot_ready step before it.")
+        if kind == "take_off" and floor.flying:
+            found.append(f"{name} takes off, but the drone is in the air already. Leave {name} out.")
         floor.flying = True
     elif kind in ON_FLOOR and floor.flying:
-        found.append(f"{name} moves a robot on the floor while the drone is in the air.")
+        found.append(f"{name} moves a robot on the floor while the drone is in the air. Land the drone before {name}.")
     if kind in DRIVING:
         floor.leaves(robot_id)
 
@@ -96,40 +108,41 @@ def _walk(task: dict, floor: _Floor) -> list[str]:
         floor.mapped = True
     elif kind == "search":
         if not floor.mapped:
-            found.append(f"{name} searches before the floor is mapped.")
+            found.append(f"{name} searches before the floor is mapped. A task must map the floor before {name}.")
         if floor.box == "home":
             floor.box = "floor"  # the next box
     elif kind == "land":
         floor.flying = floor.pilot = False
     elif kind in ("drive", "look_point"):
         if kind == "drive" and not floor.bound:
-            found.append(f"{name} drives to the box before the box is tied to one LiDAR box.")
+            found.append(f"{name} drives to the box before the box is tied to one LiDAR box. A task or a look with the check bound must come "
+                         f"before {name}.")
         if floor.box == "gripper":
-            found.append(f"{name} drives to the box, but the box is {_WHERE[floor.box]}.")
+            misplaced("drives to the box", "floor")
         if kind == "drive":  # a look that points is left out when the look before it is proved
             floor.at_box = robot_id
     elif kind == "dock":
         floor.docked = arg(task, "docked", 0), arg(task, "docked", 1)
     elif kind == "pick":
         if robot_id is None or floor.at_box != robot_id:
-            found.append(f"{name} grips the box before {robot_id or 'a robot'} stands at it.")
-        if floor.box != "floor":
-            found.append(f"{name} grips the box, but the box is {_WHERE[floor.box]}.")
+            who = robot_id or "a robot"
+            found.append(f"{name} grips the box before {who} stands at it. {who[0].upper()}{who[1:]} must drive to the box before {name} and then "
+                         "stand still.")
+        misplaced("grips the box", "floor")
         floor.box, floor.holder = "gripper", robot_id
     elif kind == "place":
         deck, holder = arg(task, "on", 1), floor.holder or robot_id
-        if floor.box != "gripper":
-            found.append(f"{name} sets the box on the deck, but the box is {_WHERE[floor.box]}.")
-        elif floor.docked is None or floor.docked[0] != deck or holder not in (None, floor.docked[1]):
-            found.append(f"{name} sets the box on {deck}, but that deck does not stand beside {holder or 'the robot that holds the box'}.")
+        misplaced("sets the box on the deck", "gripper")
+        if floor.box == "gripper" and (floor.docked is None or floor.docked[0] != deck or holder not in (None, floor.docked[1])):
+            beside = holder or "the robot that holds the box"
+            found.append(f"{name} sets the box on {deck}, but that deck does not stand beside {beside}. A docking at {beside} must come before "
+                         f"{name}, and neither of the two may drive after it.")
         floor.box, floor.holder, floor.at_box = "deck", None, None
     elif kind == "carry":
-        if floor.box != "deck":
-            found.append(f"{name} carries the box, but the box is {_WHERE[floor.box]}.")
+        misplaced("carries the box", "deck")
         floor.box = "home"
     elif kind == "bring":
-        if floor.box != "gripper":
-            found.append(f"{name} drives with the box in the gripper, but the box is {_WHERE[floor.box]}.")
+        misplaced("drives with the box in the gripper", "gripper")
     elif kind == "look_deck":
         floor.box = "deck"
     if kind in BINDING:
@@ -137,7 +150,7 @@ def _walk(task: dict, floor: _Floor) -> list[str]:
     return found
 
 
-_WHERE = {"floor": "still on the floor", "gripper": "in the gripper", "deck": "on the deck", "home": "at home base already"}
+_WHERE = {"floor": "on the floor", "gripper": "in the gripper", "deck": "on the deck", "home": "at home base already"}
 
 
 def _now(facts: ValidateFacts) -> _Floor:

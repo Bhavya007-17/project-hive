@@ -84,9 +84,11 @@ _ARM = "The only one with an arm."
 
 _DRIVE = ("navigate_to", "drive_step", "hold")
 _LOOK = ("fly_to", "give_view", "hold")
+_FLY = "The only one that flies."
 _ARM_WORK = ("give_view", "arm_step", "hold")
 
-# The slow limits and the skills are those of the goals in contracts/mission/mission.jsonl and cases.json.
+# The slow limits and the skills are those of the goals in contracts/mission/mission.jsonl and cases.json. No goal there is only
+# a take-off or a flight to a zone: these two have the limit of a look, which is guessed.
 SHAPES: dict[str, Shape] = {
     shape.name: shape
     for shape in (
@@ -96,6 +98,8 @@ SHAPES: dict[str, Shape] = {
         Shape("look_point", "navigate_to", _DRIVE, 60, _pose_known, _none, pose="reach",
               why="The only one that can point at a box on the floor."),
         Shape("look_confirm", "give_view", _LOOK, 60, _none, _none, pose="hover_view", why=_COLOR),
+        Shape("take_off", "take_off", ("take_off", "hold"), 60, _pose_known, _none, why=_FLY),
+        Shape("fly", "fly_to", ("fly_to", "hold"), 60, _pose_known, _none, why=_FLY),
         Shape("land", "land", ("fly_to", "land", "hold"), 90, _none, _none),
         Shape("look_robot", "drive_step", ("drive_step", "hold"), 60, _none, _none, stage=3,
               why="The second witness of the mule's place."),
@@ -113,9 +117,10 @@ SHAPES: dict[str, Shape] = {
     )
 }
 
-FLYING = frozenset(("search", "look_bound", "look_confirm", "look_home", "look_deck"))
+FLYING = frozenset(("take_off", "fly", "search", "look_bound", "look_confirm", "look_home", "look_deck"))
 ON_FLOOR = frozenset(("map", "look_robot", "drive", "dock", "pick", "place", "carry", "bring"))  # look_point may drive under the hovering drone
 DRIVING = frozenset(("map", "look_point", "look_robot", "drive", "dock", "carry", "bring"))  # the wheels of the robot turn
+TO_PLACE = frozenset(("take_off", "fly"))  # flights that only bring the drone somewhere
 BINDING = frozenset(("search", "look_bound", "look_confirm"))
 
 
@@ -135,6 +140,8 @@ def shape_of(task: dict) -> Shape | None:
             name = "search"
         elif "landed" in found:
             name = "land"
+        elif "airborne" in found:
+            name = "fly" if "at" in found else "take_off"
         elif "docked" in found:
             name = "dock"
         elif "on" in found:
@@ -178,6 +185,7 @@ def arg(task: dict, pred: str, number: int) -> str | None:
 
 SEARCH_ZONE = "search_area"  # list perception:zone_type
 HOME_ZONE = "home_base"  # the same
+PAD_ZONE = "landing_pad"  # the same
 
 
 def targets_of(shape: Shape, task: dict, state: MissionView) -> dict:
@@ -189,6 +197,10 @@ def targets_of(shape: Shape, task: dict, state: MissionView) -> dict:
         return {"zones": [arg(task, "mapped", 0)]}
     if name == "land":
         return {"zones": [arg(task, "landed", 1)]}
+    if name == "take_off":
+        return {"zones": [PAD_ZONE]}
+    if name == "fly":
+        return {"zones": [arg(task, "at", 1)]}
     if name == "look_robot":
         return {"parts": [f"{arg(task, 'pose_known', 0)}/deck"], "zones": [HOME_ZONE]}
     if name == "dock":

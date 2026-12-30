@@ -54,6 +54,12 @@ def test_a_drone_that_may_not_fly_takes_no_look():
     assert (card, dropped) == (None, {"drone-01": "Its skill fly_to is paused."})
 
 
+def test_a_take_off_needs_no_skill_to_fly_somewhere():
+    drone = _without(fleet("drone-01")[0], "fly_to")
+    assert choose.cannot(SHAPES["take_off"], drone) is None
+    assert choose.cannot(SHAPES["fly"], drone) == "Its skill fly_to is paused."
+
+
 def test_the_robot_that_the_checks_name_does_it():
     card, dropped = _pick("t12", fleet("rover-02", "rover-01"))
     assert card.robot_id == "rover-01"

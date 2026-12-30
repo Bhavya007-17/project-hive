@@ -104,7 +104,7 @@ def test_a_robot_task_with_a_person_step_gives_a_finding_and_no_error():
     draft["tasks"][2]["person"] = "pilot_ready"
     plan, findings = compile_plan(draft, frame_of(plan_1()), fleet(), facts())
     assert plan is None
-    assert findings == ["t3 is a robot's task, so it may not name a step for a person."]
+    assert findings == ["t3 is a robot's task, so it may not name a step for a person. Take \"person\" out of t3."]
 
 
 def test_a_plan_of_person_steps_without_any_robot_is_a_finding_and_no_error():

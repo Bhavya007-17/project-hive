@@ -1,7 +1,7 @@
 """Turns a checked draft into the plan that a person approves: robots, before-checks, stages, versions and digest."""
 
 import hashlib
-from collections.abc import Collection
+from collections.abc import Set
 from dataclasses import replace
 
 import rfc8785
@@ -10,7 +10,7 @@ from hive_common import pages, plans
 from .choose import FLIGHT, pick, why
 from .project import in_order, stages_of, step_of
 from .rules import ARENA_RULES, CHECKS_VERSION, ENVELOPE_RULES
-from .shapes import DRIVING, FLYING, Links, arg, shape_of
+from .shapes import DRIVING, FLYING, TO_PLACE, Links, arg, shape_of
 from .types import Card, PlanFrame, ValidateFacts
 from .validate import check_draft, check_plan
 
@@ -168,13 +168,13 @@ _FLOOR_WORK = (("carry", "Load it on the mule and bring it home."), ("place", "L
                ("bring", "Drive with it in the gripper."), ("pick", "Grip it and hold it."))
 
 
-def _stage_words(stage: int, goal_checks: list[dict], kinds: Collection[str]) -> str:
+def _stage_words(stage: int, goal_checks: list[dict], kinds: Set[str]) -> str:
     """What the stage is for. The work with the box is named by what the tasks of the stage do, because plans differ in it."""
     said = {c["pred"]: c["args"][1] for c in goal_checks if c["pred"] in ("color", "class") and not c.get("negate")}
     thing = f"{said.get('color', '')} {said.get('class', 'box')}".strip().replace("_", " ")
     floor_work = next((words for kind, words in _FLOOR_WORK if kind in kinds), "Move the robots into place.")
-    return {1: "Map the floor and check the layout.", 2: f"Find the {thing} and tie it to one LiDAR box.",
-            3: floor_work}.get(stage, "Prove from the air that it is there.")
+    find = "Fly and land again." if kinds & TO_PLACE and kinds <= TO_PLACE | {"land"} else f"Find the {thing} and tie it to one LiDAR box."
+    return {1: "Map the floor and check the layout.", 2: find, 3: floor_work}.get(stage, "Prove from the air that it is there.")
 
 
 def _claim(check: dict) -> tuple:

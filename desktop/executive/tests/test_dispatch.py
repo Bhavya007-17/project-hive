@@ -7,7 +7,7 @@ import json
 import pytest
 from hive_common import pages
 
-from hive_exec import compile, dispatch, flow, fold, resend, rules, shapes
+from hive_exec import compile, dispatch, flow, fold, prompt, resend, rules, shapes
 from hive_exec.errors import AgentUnreachable, WorldDown
 from hive_exec.margins import Margins
 from hive_exec.restart import BUDGETS
@@ -81,6 +81,17 @@ def test_every_goal_of_the_good_mission_is_rebuilt_from_the_state():
         assert pages.check(made) == goal, f"line {n}"  # the place carries the script's store_version; a goal holds no time
         seen.append(task_id)
     assert seen == ["t1", "t3", "t4", "t8", "t11", "t12", "t13", "t14", "t15", "t16", "t18", "t19"]
+
+
+@pytest.mark.parametrize(("sort", "zone", "kept_out"), [("take_off", "landing_pad", None), ("fly", "search_area", ["home_base"])])
+def test_the_goal_of_a_flight_of_its_own_fits_its_format(sort, zone, kept_out):
+    ctx = mission()
+    search = ctx.state.tasks["t3"].task
+    ctx.state.tasks["t3"].task = search | prompt.FORMS[sort].task | {"task_id": "t3"}  # what code adds to a flight stays that of the search
+    card = Card(**{f.name: None for f in dataclasses.fields(Card)} | {"package_hash": "sha256:" + "0" * 64})
+    made = pages.check(dispatch.build_goal(ctx.state, ctx.state.tasks["t3"].task, "m12.r1.t3.a1", None, card, ctx.margins, drone_on_ground=True))
+    assert (made["robot_id"], made["targets"], made.get("keep_out")) == ("drone-01", {"zones": [zone]}, kept_out)
+    assert "take_off" in made["skills_allowed"] and made["skills_allowed"].count("take_off") == 1
 
 
 def test_a_goal_names_what_earlier_attempts_tried():

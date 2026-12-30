@@ -14,10 +14,9 @@ from .predicates import box_at
 from .project import step_of
 from .recovery import TO_THE_BOX, and_words, came_to_nothing, floor_unfit, thing_of
 from .rules import ARENA_RULES
-from .shapes import ON_FLOOR, arg, check, shape_of
+from .shapes import ON_FLOOR, PAD_ZONE, arg, check, shape_of
 from .types import AttemptRec, Card, MissionView, Outcome, PlanFrame
 
-LANDING_ZONE = "landing_pad"  # list perception:zone_type
 _OPEN = ("waiting", "running", "interrupted")
 
 _PILOT = "Safety pilot: take the remote and say that you are ready for {}."
@@ -142,7 +141,7 @@ def _fix_layout() -> dict:
 
 def _flight(drone: str, purpose: str, look: dict) -> list[dict]:
     """The pilot's step, the look and the landing: the drone never looks without the other two."""
-    landed = check("landed", drone, LANDING_ZONE, after="move_end", max_age="M-age-telemetry", prover="self")
+    landed = check("landed", drone, PAD_ZONE, after="move_end", max_age="M-age-telemetry", prover="self")
     return [_person("pilot_ready", _PILOT.format(purpose), drone), look, {"kind": "task", "words": _LAND, "success": [landed]}]
 
 

@@ -451,4 +451,6 @@ def _may_send(state: MissionView, fleet: Fleet, mem: Memory, margins: Margins, m
     robot, shape = fleet.robots[robot_id], shapes.shape_of(rec.task)
     if robot.package is None or shape is None:
         return False
+    if shape.name in shapes.TO_PLACE and _arena_due(state):  # a person may have to move boxes, and not under a drone in the air
+        return False
     return shape.robot_skill in cards.card(robot.record, robot.package, robot.heartbeat).skills

@@ -123,8 +123,8 @@ def _seems_to_repeat(twin: dict, task: dict, old: dict, new: dict) -> bool:
 
 
 def _is_work(task: dict) -> bool:
-    """Everything but a look, a person's step and a landing."""
-    return task["kind"] == "task" and preds(task) != {"landed"}
+    """Everything but a look, a person's step and a flight that only takes off, goes somewhere or lands."""
+    return task["kind"] == "task" and not preds(task) & {"landed", "airborne"}
 
 
 def _goal(plan: dict) -> list[tuple]:
