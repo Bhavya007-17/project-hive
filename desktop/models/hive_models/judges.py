@@ -22,13 +22,13 @@ MOST_LOOKS = 2  # a second no on a fresh view blocks; that a second unsure ends 
 @dataclass(frozen=True)
 class Check:
     version: str
-    question: str  # yes always means that it worked
+    question: str  # yes always means that it worked; {thing} and {place} come from the caller
 
 
 CHECKS = {
-    "grasp": Check("held question@1", "Is the gripper holding a box?"),
+    "grasp": Check("held question@1", "Is the gripper holding {thing}?"),
     "release": Check("released question@1", "Is the gripper open and empty?"),
-    "placing": Check("placed question@1", "Is a box lying on the robot's flat deck?"),
+    "placing": Check("placed question@1", "Is {thing} lying on {place}?"),
     "done": Check("done question@1", "Do the pictures show that the goal is reached?"),
 }
 
@@ -57,15 +57,25 @@ class Ruling:
     answer: ModelAnswer | None = None
 
 
+def question_of(check: str, thing: str = "", place: str = "") -> str:
+    """The words of a check about this thing and this place, such as "a box" and "the robot's flat deck"."""
+    words = CHECKS[check].question
+    for name, given in (("thing", thing), ("place", place)):
+        if (f"{{{name}}}" in words) != bool(given):
+            raise ValueError(f"The check {check} takes no {name}." if given else f"The check {check} needs a {name}.")
+    return words.format(thing=thing, place=place)
+
+
 def veto_question(check: str, pictures: tuple[Picture, ...], goal: str = "", robot_id: str | None = None,
-                  attempt_id: str | None = None, step: int | None = None, calls_file: Path | None = None) -> ModelAsk:
+                  attempt_id: str | None = None, step: int | None = None, calls_file: Path | None = None, *,
+                  thing: str = "", place: str = "") -> ModelAsk:
     if not pictures:
         raise ValueError("A judge needs at least one picture.")
     if (check == "done") != bool(goal):
         raise ValueError("The goal belongs to the check done, and to no other.")
     facts = [f"GOAL: {goal}"] if goal else []
     facts += [f"PICTURE {number}: {picture.words}" for number, picture in enumerate(pictures, 1)]
-    ask = [{"type": "text", "text": CHECKS[check].question}, *(part(picture.url) for picture in pictures)]
+    ask = [{"type": "text", "text": question_of(check, thing, place)}, *(part(picture.url) for picture in pictures)]
     return ModelAsk(
         job="veto", messages=[{"role": "user", "content": "\n".join(facts)}, {"role": "user", "content": ask}],
         prompt_version=CHECKS[check].version, robot_id=robot_id, attempt_id=attempt_id, step=step,
@@ -89,6 +99,8 @@ class Veto:
     robot_id: str | None = None
     attempt_id: str | None = None
     calls_file: Path | None = None
+    thing: str = ""  # what the claim is about, for the checks grasp and placing: "a box"
+    place: str = ""  # where it should lie now, for the check placing: "the robot's flat deck"
     _bands: list[str] = field(default_factory=list)
     _seen: set[str] = field(default_factory=set)
     _ended: bool = False
@@ -96,7 +108,8 @@ class Veto:
     async def look(self, pictures: tuple[Picture, ...], step: int | None = None) -> Ruling:
         if self._ended:
             raise ValueError("This claim already has its ruling. A new claim starts anew.")
-        ask = veto_question(self.check, pictures, self.goal, self.robot_id, self.attempt_id, step, self.calls_file)
+        ask = veto_question(self.check, pictures, self.goal, self.robot_id, self.attempt_id, step, self.calls_file,
+                            thing=self.thing, place=self.place)
         if self._seen & _marks(pictures):
             raise ValueError("The second look needs fresh pictures, not the ones from before.")
         self._seen |= _marks(pictures)
@@ -110,7 +123,7 @@ class Veto:
         if answer.result != "answered":
             return ruling(UNPROVEN, f"The judge gave no answer: {answer.reason}")
         self._bands.append(band(answer.data))
-        words = f"{CHECKS[self.check].question} Number for yes: {answer.data['yes_score']:.2f}."
+        words = f"{question_of(self.check, self.thing, self.place)} Number for yes: {answer.data['yes_score']:.2f}."
         if self._bands[-1] == NO_OBJECTION:
             return ruling(NO_OBJECTION, words)
         if len(self._bands) < MOST_LOOKS:

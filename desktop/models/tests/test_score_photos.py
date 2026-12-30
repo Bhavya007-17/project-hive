@@ -11,7 +11,13 @@ from hive_models.scenes import mule_view
 from hive_models.score_photos import BadLabels, read_folder, summary
 
 SCENES = {"a.png": "held", "b.png": "beside", "c.png": "gone", "d.png": "on_deck"}
-GOOD = "file,check,worked,goal\na.png,grasp,yes,\nb.png,grasp,no,\nc.png,placing,no,\nd.png,done,yes,\"The box is on the deck, and nobody moves.\"\n"
+HEAD = "file,check,worked,goal,thing,place"
+GOOD = f"""{HEAD}
+a.png,grasp,yes,,a box,
+b.png,grasp,no,,a box,
+c.png,placing,no,,a wooden block,the shelf
+d.png,done,yes,"The box is on the deck, and nobody moves.",,
+"""
 
 
 @pytest.fixture
@@ -28,23 +34,27 @@ def test_a_good_folder(folder):
     assert [(photo.file, photo.check, photo.worked) for photo in photos] == [
         ("a.png", "grasp", True), ("b.png", "grasp", False), ("c.png", "placing", False), ("d.png", "done", True)]
     assert photos[3].goal == "The box is on the deck, and nobody moves."
+    assert (photos[2].thing, photos[2].place) == ("a wooden block", "the shelf")
 
 
 @pytest.mark.parametrize(("line", "words"), [
-    ("a.png,grip,yes,", "line 2: check is 'grip'"),
-    ("a.png,grasp,true,", "line 2: worked is 'true'"),
-    ("a.png,done,yes,", "needs a goal"),
-    ("a.png,grasp,yes,Hold it.", "needs a goal"),
-    ("../a.png,grasp,yes,", "not the name of a file in this folder"),
-    ("text.png,grasp,yes,", "neither a PNG nor a JPEG"),
-    ("z.png,grasp,yes,", "line 2"),
-    ("a.png,grasp,yes", "4 values are needed"),
-    ("a.png,done,yes,The box is on the deck, still.", "4 values are needed"),
-    ("a.png,grasp,yes,\na.png,grasp,no,", "a.png twice"),
+    ("a.png,grip,yes,,a box,", "line 2: check is 'grip'"),
+    ("a.png,grasp,true,,a box,", "line 2: worked is 'true'"),
+    ("a.png,done,yes,,,", "needs a goal"),
+    ("a.png,grasp,yes,Hold it.,a box,", "needs a goal"),
+    ("a.png,grasp,yes,,,", "line 2: The check grasp needs a thing"),
+    ("a.png,placing,yes,,a box,", "line 2: The check placing needs a place"),
+    ("a.png,release,yes,,a box,", "line 2: The check release takes no thing"),
+    ("../a.png,grasp,yes,,a box,", "not the name of a file in this folder"),
+    ("text.png,grasp,yes,,a box,", "neither a PNG nor a JPEG"),
+    ("z.png,grasp,yes,,a box,", "line 2"),
+    ("a.png,grasp,yes,,a box", "6 values are needed"),
+    ("a.png,done,yes,The box is on the deck, still.,,", "6 values are needed"),
+    ("a.png,grasp,yes,,a box,\na.png,grasp,no,,a box,", "a.png twice"),
     ("", "names no photo"),
 ])
 def test_a_bad_line_is_named(folder, line, words):
-    (folder / "labels.csv").write_text(f"file,check,worked,goal\n{line}\n", "utf-8")
+    (folder / "labels.csv").write_text(f"{HEAD}\n{line}\n", "utf-8")
     with pytest.raises(BadLabels, match=words):
         read_folder(folder)
 
