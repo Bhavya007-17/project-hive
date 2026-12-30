@@ -1,9 +1,6 @@
 """The simulated drone's topics against contracts/gateway/topics.json: name, type and rate, then what is in them."""
 
 import math
-import os
-import signal
-import subprocess
 import time
 from pathlib import Path
 
@@ -11,6 +8,7 @@ import cv2
 import numpy as np
 import pytest
 import rclpy
+from hive_sim_arena.simulation import Simulation
 from hive_sim_arena.topic_check import check_topics
 from rclpy.executors import SingleThreadedExecutor
 from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
@@ -26,21 +24,10 @@ TOPICS_FILE = HERE.parents[2] / "contracts" / "gateway" / "topics.json"
 
 @pytest.fixture(scope="module", autouse=True)
 def standing_drone(tmp_path_factory):
-    log = tmp_path_factory.mktemp("standing_drone") / "launch.log"
-    env = os.environ | {"ROS_DOMAIN_ID": str(DOMAIN), "GZ_PARTITION": f"hive_test_{DOMAIN}"}
-    command = ["ros2", "launch", str(HERE / "standing_drone.launch.py")]
-    with log.open("w") as out:
-        process = subprocess.Popen(command, env=env, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
-    yield
-    for sent, seconds in ((signal.SIGINT, 15), (signal.SIGKILL, 5)):
-        try:
-            os.killpg(process.pid, sent)
-            process.wait(timeout=seconds)
-        except ProcessLookupError:
-            break
-        except subprocess.TimeoutExpired:
-            continue
-    print(log.read_text(errors="replace")[-3000:])
+    with Simulation(DOMAIN, tmp_path_factory.mktemp("standing_drone")) as sim:
+        sim.start("ros2", "launch", HERE / "standing_drone.launch.py")
+        yield
+    print(sim.logs())
 
 
 def test_names_types_and_rates():
@@ -61,22 +48,24 @@ def newest(wanted, ready=lambda heard: True, limit_s=30):
     """
     context = rclpy.Context()
     rclpy.init(context=context, domain_id=DOMAIN)
+    node, executor = rclpy.create_node("topic_reader", context=context), SingleThreadedExecutor(context=context)
+    heard, done = {}, []
+
+    def hear(topic, message):
+        heard[topic] = message
+        if ready(heard) and len(heard) == len(wanted):
+            done.append(True)
+
     try:
-        node, heard, done = rclpy.create_node("topic_reader", context=context), {}, []
-
-        def hear(topic, message):
-            heard[topic] = message
-            if ready(heard) and len(heard) == len(wanted):
-                done.append(True)
-
         for topic, (kind, how) in wanted.items():
             node.create_subscription(kind, topic, lambda message, topic=topic: hear(topic, message), how)
-        executor = SingleThreadedExecutor(context=context)
         executor.add_node(node)
         end = time.monotonic() + limit_s
         while not done and time.monotonic() < end:
             executor.spin_once(timeout_sec=0.1)
     finally:
+        executor.shutdown()
+        node.destroy_node()
         rclpy.shutdown(context=context)
     assert set(heard) == set(wanted)
     assert done, f"all topics came, but they were not ready within {limit_s} s"
