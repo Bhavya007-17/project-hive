@@ -1,4 +1,7 @@
-"""New plan versions made by code. They follow the mission script; what has no template here goes to the planner or to the lead."""
+"""New plan versions made by code: the same tasks again, a person's step, or one more look. They follow the mission script.
+
+Whatever asks for other work than the plan already holds goes to the planner or to the lead.
+"""
 
 from collections.abc import Callable
 
@@ -7,14 +10,14 @@ from hive_common import pages
 from .cards import is_drone
 from .compile import finish
 from .ids import parse_attempt_id
+from .predicates import box_at
 from .project import step_of
-from .recovery import WAY, and_words, floor_unfit, thing_of
+from .recovery import TO_THE_BOX, and_words, came_to_nothing, floor_unfit, thing_of
 from .rules import ARENA_RULES
-from .shapes import arg, check, shape_of
+from .shapes import ON_FLOOR, arg, check, shape_of
 from .types import AttemptRec, Card, MissionView, Outcome, PlanFrame
 
 LANDING_ZONE = "landing_pad"  # list perception:zone_type
-_ON_THE_FLOOR = ("map", "look_point", "look_robot", *WAY)
 _OPEN = ("waiting", "running", "interrupted")
 
 _PILOT = "Safety pilot: take the remote and say that you are ready for {}."
@@ -48,7 +51,7 @@ def plan_for(state: MissionView, task_id: str, outcome: Outcome, frame: PlanFram
         return _made(state, [_fix_layout()], rest, None, frame, cards)
     if outcome.action == "reorder":
         return _made(state, [], _others_first(rest, task_id), ("reorder", "The same tasks, after the other goal of the robot."), frame, cards)
-    if reason in ("PATH_BLOCKED", "PRECONDITION_MISSING") and kind in _ON_THE_FLOOR:
+    if reason in ("PATH_BLOCKED", "PRECONDITION_MISSING") and kind in (*ON_FLOOR, "look_point"):
         return _made(state, [], rest, ("repeat_after_look", "The same task again, on the newest map."), frame, cards)
     if drone is None:
         return None  # every other template needs a flight
@@ -56,8 +59,8 @@ def plan_for(state: MissionView, task_id: str, outcome: Outcome, frame: PlanFram
         first = _before(state, task_id, lambda t: step_of(t) == "pilot_ready") or task_id
         change = ("repeat_after_look", "Change the drone battery, then search only the parts that were not seen yet.")
         return _made(state, [_person("swap_battery", _SWAP, drone)], remaining(state, first), change, frame, cards)
-    if reason in ("OBJECT_LOST", "OBJECT_NOT_FOUND") and kind in WAY and (drive := _before(state, task_id, _is("drive"))):
-        steps = [verb for _, verb in list(WAY.values())[:list(WAY).index(kind) + 1]]
+    if again := came_to_nothing(state, task_id, reason):
+        steps, drive = [TO_THE_BOX[name][1] for name in again], _before(state, task_id, _is("drive"))
         change = ("repeat_after_look", f"Find the {thing_of(state)} again from the air, then {and_words(steps)} again.")
         flight = _flight(drone, "one more search flight", _look_bound())
         return _made(state, flight, remaining(state, drive), change, frame, cards)
@@ -82,7 +85,7 @@ def look_plan(state: MissionView, attempt: AttemptRec, frame: PlanFrame, cards: 
     drone = next((card.robot_id for card in cards if is_drone(card)), None)
     if shape is None or state.plan is None or drone in (None, attempt.robot_id):
         return None
-    if shape.name in ("drive", "dock", "pick"):
+    if shape.name in TO_THE_BOX and box_at(state)[0] is None:  # a box in the jaws stands nowhere on the floor
         look, words = _look_bound(), "The drone takes one picture of the rover and all boxes, and then lands."
     elif shape.name in ("place", "carry") and (place := _before(state, attempt.task_id, _is("place"))):
         look, words = _look_deck(state.tasks[place].task), "The drone looks at the mule's deck once, and then lands."
@@ -105,12 +108,12 @@ def stage_plan(state: MissionView, frame: PlanFrame, cards: list[Card]) -> dict 
 
 
 def remaining(state: MissionView, from_task: str) -> list[dict]:
-    """What is still to be done when the work starts again at `from_task`: that task, the search and the work on the box
-    after it, and every task that is not over. The tasks keep their ids and their order."""
+    """What is still to be done when the work starts again at `from_task`: that task, the search and the way to the box after
+    it, and every task that is not over. The tasks keep their ids and their order."""
     found, reached = [], False
     for task_id, rec in state.tasks.items():
         reached = reached or task_id == from_task
-        again = task_id == from_task or (reached and any(_is(name)(rec.task) for name in ("search", *WAY)))
+        again = task_id == from_task or (reached and any(_is(name)(rec.task) for name in ("search", *TO_THE_BOX)))
         if again or rec.state in _OPEN:
             found.append(dict(rec.task))
     return found if reached else []

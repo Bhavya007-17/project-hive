@@ -10,7 +10,7 @@ from typing import Any
 
 from hive_common import pages, plans
 
-from . import arena, cards, compile, flow, leases, poses, predicates, proof, rules, shapes, suspend, worldq
+from . import arena, cards, compile, flow, leases, poses, predicates, proof, resume, rules, shapes, suspend, worldq
 from .ctx import Ctx
 from .errors import AgentUnreachable, MapLost
 from .ids import attempt_id as make_attempt_id
@@ -230,6 +230,9 @@ async def check_before(ctx: Ctx, attempt_id: str) -> None:
     made = await proof.run(ctx.check(), attempt_id, attempt.robot_id, checks, {})
     if made["verdict"] == "unproven" and ctx.clock.now() - attempt.sent_at < rules.PRE_WAIT_S:
         flow.note_try(ctx.mem, flow.CheckBefore(attempt_id), ctx.clock.mono())
+        if any(check["pred"] == "empty" for check in checks):
+            # The arm may have done nothing since the mule came, and then nobody has looked at the deck. The next try hears it.
+            await worldq.run_filter(ctx.world, "deck_view", attempt.robot_id, resume.WRIST, ctx.margins.number("M-delay-stream", attempt.robot_id))
         return
     words = proof.words_of(task, made)
     ctx.write("proof", words, message=made, **_ids(ctx, attempt_id))

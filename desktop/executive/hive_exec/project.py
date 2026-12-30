@@ -143,9 +143,9 @@ _WHERE = {"floor": "still on the floor", "gripper": "in the gripper", "deck": "o
 def project(tasks: list[dict], facts: ValidateFacts) -> list[str]:
     """What cannot work in this order, as sentences that name the task. Empty when the plan fits together."""
     floor = _Floor()
-    for task_id, task in facts.done.items():
+    for task in in_order(list(facts.done.values())):
         _walk(task, floor)
-        if task_id in facts.outdated:
+        if task["task_id"] in facts.outdated:
             floor.at_box = floor.docked = None
     # What is seen now wins over what the finished tasks should have left behind.
     if floor.flying != facts.drone_flying:

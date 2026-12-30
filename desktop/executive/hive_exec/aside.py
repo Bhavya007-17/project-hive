@@ -7,6 +7,7 @@ Executive takes its right, gives the other one a right with the holder "yield:<r
 from . import dispatch, flow, fold, leases, rules
 from .ctx import Ctx
 from .margins import Margins
+from .predicates import box_at
 from .types import AttemptRec, Fleet, GrantRec, Memory, MissionView
 
 HOLDER = "yield:"  # hive.grant/v1, holder
@@ -26,6 +27,8 @@ def may_step(state: MissionView, fleet: Fleet, margins: Margins, mono: float, ro
         return False
     if fleet.ready(robot_id, mono, margins) is not None or "drone" in robot.gateway or robot_id in _at_the_deck(state):
         return False
+    if robot_id == box_at(state)[0]:
+        return False  # whether to drive with a box in the jaws is a question for the plan
     return not any(attempt.robot_id == robot_id and flow.is_live(fleet, attempt) for attempt in state.attempts.values())
 
 

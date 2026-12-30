@@ -18,8 +18,8 @@ from .events import PlannerDone
 from .fold import BUDGET_OF, failed_task_of_look
 from .project import step_of
 from .rules import ARENA_RULES, CHECKS_VERSION, ENVELOPE_NAME, ENVELOPE_RULES
-from .shapes import FLYING, HOME_ZONE, SEARCH_ZONE, shape_of
-from .types import AttemptRec, Card, Fleet, MissionView, Outcome, PlanFrame, PlannerResult, TaskRec, ValidateFacts
+from .shapes import DRIVING, FLYING, HOME_ZONE, SEARCH_ZONE, arg, shape_of
+from .types import AttemptRec, Card, Fleet, GrantRec, MissionView, Outcome, PlanFrame, PlannerResult, TaskRec, ValidateFacts
 from .validate import check_plan
 
 ORDER = ("rover", "mule", "drone")  # of the robots in contracts/mission/mission.jsonl; the digest of a plan depends on it
@@ -223,9 +223,10 @@ async def known_now(ctx: Ctx) -> tuple[list[dict], ValidateFacts]:
     return boxes, ValidateFacts(
         zones=frozenset(_ALWAYS) | _names(ctx.mem.zones), objects=_names(boxes),
         done={task_id: rec.task for task_id, rec in state.tasks.items() if rec.state == "done"}, goal_pins=state.goal_pins,
-        margins=ctx.margins, target_known=state.target is not None, drone_flying=flying, box_place=_box_place(beliefs),
+        margins=ctx.margins, target_known=_target_known(state, boxes), drone_flying=flying, box_place=_box_place(beliefs),
         pilot_used=_pilot_used(state), begun=frozenset(task_id for task_id, rec in state.tasks.items() if rec.attempt_id),
-        running=frozenset(task_id for task_id, rec in state.tasks.items() if rec.state == "running"))
+        running=frozenset(task_id for task_id, rec in state.tasks.items() if rec.state == "running"),
+        outdated=frozenset(task_id for task_id, rec in state.tasks.items() if rec.state == "done" and _outdated(state, rec)))
 
 
 # The first plan names these two before the world has them: the search area comes from the mapping lap (list perception:zone_type),
@@ -243,6 +244,37 @@ def _pilot_used(state: MissionView) -> bool:
     flights = [attempt.sent_at for attempt in state.attempts.values() if attempt.state != "rejected" and attempt.task_id in state.tasks
                and (shape := shape_of(state.tasks[attempt.task_id].task)) and shape.name in FLYING]
     return bool(ready and flights) and max(flights) > max(ready)
+
+
+def _target_known(state: MissionView, boxes: list[dict]) -> bool:
+    """Whether somebody may drive to the box. After a robot lost it, only when a sensor has seen this very box again."""
+    lost = predicates.lost_at(state, state.target) if state.target else 0.0
+    seen = [belief for box in boxes if box["name"] == state.target for belief in box["beliefs"] if belief["property"]]
+    return state.target is not None and (not lost or any(b["captured_at"] > lost and b["state"] in _SEEN for b in seen))
+
+
+_SEEN = ("observed", "stale")  # list perception:belief_state; the others are worked out, declared or in doubt
+
+
+def _outdated(state: MissionView, rec: TaskRec) -> bool:
+    """Whether the finished task says no more where its robots stand: the box was lost since, or one of them had the right to
+    drive since and did not end where a finished task says."""
+    attempt = state.attempts.get(rec.attempt_id or "")
+    if attempt is None:
+        return False
+    lost = predicates.lost_at(state, state.target) if state.target else 0.0
+    if lost and attempt.state_at <= lost:
+        return True
+    stood = {attempt.robot_id, arg(rec.task, "docked", 1)}
+    return any(grant.resource == "motion" and grant.given_at > attempt.state_at and grant.robot_id in stood and _drove_off(state, grant)
+               for grant in state.grants.values())
+
+
+def _drove_off(state: MissionView, grant: GrantRec) -> bool:
+    attempt = state.attempts.get(grant.holder)
+    rec = state.tasks.get(attempt.task_id) if attempt else None
+    shape = shape_of(rec.task) if rec else None
+    return shape is None or shape.name in DRIVING and rec.state != "done"  # without a task the robot stepped aside
 
 
 def _since_the_loss(state: MissionView, beliefs: list[dict]) -> list[dict]:

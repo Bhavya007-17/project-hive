@@ -16,7 +16,7 @@ from hive_exec.errors import Refused
 from hive_exec.margins import Margins
 from hive_exec.testing import build
 from hive_exec.testing.fakes import FakeAgents, FakeComposer, FakeGateways, FakeModels, FakeSlots, FakeWorld
-from hive_exec.types import AttemptRec, Fleet, PlannerResult, RobotNow
+from hive_exec.types import AttemptRec, Fleet, GrantRec, PlannerResult, RobotNow, TaskRec
 
 sys.path.append(str(Path(__file__).parent))  # pytest's import mode "importlib" does not add it
 from test_cards import ROBOTS, ZONES, case_plan, cases, package_of, plan_1, script
@@ -814,24 +814,94 @@ def test_a_repair_that_does_not_pass_the_check_of_a_plan_asks_the_lead(ctx):
     ctx.world = world((box(),), relations=(belief("held_by", "rover-01/gripper", captured_at=3.0),))  # seen after the task had failed
     do(intake.recover(ctx, "t14"))
     assert ctx.state.state == "recovering" and ctx.state.proposed is None and ctx.state.plan["plan_version"] == 1
-    assert ctx.state.ask["words"].startswith("t14 grips the box, but the box is in the gripper.")
+    assert ctx.state.ask["words"].startswith("t12 drives to the box, but the box is in the gripper.")
 
 
-@pytest.mark.parametrize("reason", ["OBJECT_LOST", "OBJECT_NOT_FOUND"])
-@pytest.mark.parametrize(("task_id", "relation", "value", "state"), [
-    ("t14", "held_by", "rover-01/gripper", "predicted"), ("t15", "held_by", "rover-01/gripper", "stale"), ("t16", "on", "mule-01/deck", "stale")])
-def test_where_the_box_was_before_it_got_lost_does_not_stop_the_repair(ctx, task_id, relation, value, state, reason):
+LOST = pytest.mark.parametrize("reason", ["OBJECT_LOST", "OBJECT_NOT_FOUND"])
+
+
+@LOST
+def test_where_the_box_was_before_it_got_lost_does_not_stop_the_repair(ctx, reason):
     """The world keeps the old relation, because nobody saw the box fall."""
     running(ctx)
-    fail(ctx, task_id, reason)
-    ctx.world = world((box(),), relations=(belief(relation, value, state=state, captured_at=1.5),))
+    fail(ctx, "t14", reason)
+    ctx.world = world((box(),), relations=(belief("held_by", "rover-01/gripper", state="predicted", captured_at=1.5),))
     assert do(intake.known_now(ctx))[1].box_place == "floor"
-    do(intake.recover(ctx, task_id))
+    do(intake.recover(ctx, "t14"))
     assert (ctx.state.state, ctx.state.plan["plan_version"], ctx.rows[-1]["event"]) == ("executing", 2, "plan_approved")
 
 
+@LOST
+@pytest.mark.parametrize(("task_id", "relation", "value"), [("t15", "held_by", "rover-01/gripper"), ("t16", "on", "mule-01/deck")])
+def test_a_box_that_a_robot_had_and_lost_is_a_question_for_the_planner(ctx, task_id, relation, value, reason):
+    """Code does not know what to do instead, and the same tasks again would lose the box the same way."""
+    running(ctx)
+    fail(ctx, task_id, reason)
+    ctx.world = world((box(),), relations=(belief(relation, value, state="stale", captured_at=1.5),))
+    assert do(intake.known_now(ctx))[1].box_place == "floor"
+    do(intake.recover(ctx, task_id))
+    assert (ctx.state.plan["plan_version"], ctx.state.proposed, ctx.mem.planning_for) == (1, None, task_id)
+    assert f"reason {reason}" in question_to_planner(ctx)
+
+
+def seen(name: str = "box_17", **over) -> dict:
+    return box(name, (belief("", "box", property="class") | over,))
+
+
+@pytest.mark.parametrize(("found", "known"), [
+    ((), False), ((seen(captured_at=1.5),), False), ((seen("box_23", captured_at=3.0),), False),
+    ((seen(captured_at=3.0),), True), ((seen(captured_at=3.0, state="predicted"),), False)])
+def test_after_a_loss_nobody_drives_to_the_box_before_a_sensor_saw_it_again(ctx, found, known):
+    running(ctx)
+    fail(ctx, "t16", "OBJECT_LOST")  # at 2.0
+    ctx.world = world(found)
+    facts = do(intake.known_now(ctx))[1]
+    assert facts.target_known is known
+    again = json.loads(re.sub(r'"t(1[2-9])"', lambda task: f'"t{int(task[1]) + 20}"', json.dumps(rest_of_the_plan("t12"))))
+    del again["tasks"][0]["after"]
+    plan, findings = intake.compile_plan(again, intake._frame(ctx, intake.live_cards(ctx.fleet)), intake.live_cards(ctx.fleet), facts)
+    assert findings == ([] if known else ["t32 drives to the box before the box is tied to one LiDAR box."])
+
+
+def _bring_home(ctx, **over) -> None:
+    """The rover drove off with the box, but that attempt has not ended well."""
+    page = {"task_id": "t40", "kind": "task", "robot_id": "rover-01", "words": "Drive home with the box.", "success": [
+        {"pred": pred, "args": args, "fresh": {"after": "move_end", "max_age": "M-age-relation"}, "prover": "self"}
+        for pred, args in (("at", ["rover-01", "home_base", "M-at-tol"]), ("held_by", ["target", "rover-01/gripper"]))]}
+    ctx.state.tasks["t40"] = TaskRec(page, "failed", "m12.r1.t40.a1")
+    ctx.state.attempts["m12.r1.t40.a1"] = AttemptRec("m12.r1.t40.a1", "t40", "rover-01", 1, "task", {}, 3.0, state="failed", state_at=5.0, **over)
+    ctx.state.grants["motion-9"] = GrantRec("motion-9", "motion", "rover-01", "m12.r1.t40.a1", 4.0)
+
+
+def _way_is_blocked(ctx):
+    _bring_home(ctx, reason="PATH_BLOCKED")
+
+
+def _box_falls(ctx):
+    _bring_home(ctx, reason="OBJECT_LOST")
+
+
+def _steps_aside(ctx):
+    ctx.state.grants["motion-9"] = GrantRec("motion-9", "motion", "mule-01", "yield:mule-01", 4.0)
+
+
+def _arm_stops(ctx):
+    ctx.state.tasks["t15"].state = "failed"
+    ctx.state.grants["motion-9"] = GrantRec("motion-9", "motion", "rover-01", "m12.r1.t15.a1", 4.0)
+
+
+@pytest.mark.parametrize(("change", "still_there"), [
+    (None, {"t12", "t13"}), (_arm_stops, {"t12", "t13"}), (_steps_aside, {"t12"}), (_way_is_blocked, set()), (_box_falls, set())])
+def test_a_robot_that_drove_off_does_not_stand_where_a_finished_task_says(ctx, change, still_there):
+    running(ctx)
+    fail(ctx, "t15", "TIMEOUT")
+    if change:
+        change(ctx)
+    assert {"t12", "t13"} - do(intake.known_now(ctx))[1].outdated == still_there
+
+
 @pytest.mark.parametrize(("task_id", "seen", "place", "words"), [
-    ("t13", [("held_by", "rover-01/gripper")], "gripper", "t14 grips the box, but the box is in the gripper."),
+    ("t13", [("held_by", "rover-01/gripper")], "gripper", "t12 drives to the box, but the box is in the gripper."),
     ("t18", [("on", "mule-01/deck"), ("in", "home_base")], "home", "")])
 def test_a_robot_that_moves_no_box_and_does_not_find_a_thing_says_nothing_about_the_place_of_the_box(ctx, task_id, seen, place, words):
     """The mule does not find the rover, or the last look misses the box: the box is still where a sensor saw it."""
@@ -875,30 +945,33 @@ def rest_of_the_plan(first: str) -> dict:
     return page
 
 
-def test_a_failure_without_a_template_goes_to_the_planner_and_then_through_the_envelope(ctx):
+def _second_witness_is_out(ctx) -> None:
+    """The rover that should look at the parked mule may not turn towards it any more; the other one still may."""
     _add_rover(ctx)
     running(ctx)
-    fail(ctx, "t14", "SKILL_PAUSED", "My gripper is paused.")
-    ctx.fleet.robots["rover-01"].record["paused"] = [{"skill": "pick", "by": "Test", "at": 1798111000, "why": "It slips."}]
-    do(intake.recover(ctx, "t14"))
-    assert ctx.mem.planning_for == "t14" and ctx.mem.planner_busy and ctx.state.state == "executing"
-    let_planner_answer(ctx, json.loads(json.dumps(rest_of_the_plan("t14")).replace("rover-01", "rover-02")))
+    fail(ctx, "t11", "SKILL_PAUSED", "My base is paused.")
+    assert ctx.state.tasks["t11"].task["robot_id"] == "rover-02"
+    ctx.fleet.robots["rover-02"].record["paused"] = [{"skill": "drive_step", "by": "Test", "at": 1798111000, "why": "It drifts."}]
+
+
+def test_a_failure_without_a_template_goes_to_the_planner_and_then_through_the_envelope(ctx):
+    _second_witness_is_out(ctx)
+    do(intake.recover(ctx, "t11"))
+    assert ctx.mem.planning_for == "t11" and ctx.mem.planner_busy and ctx.state.state == "executing"
+    let_planner_answer(ctx, rest_of_the_plan("t11"))
     rows = [(r["event"], r.get("decided_by"), r.get("class"), r.get("task_id")) for r in ctx.rows[-3:]]
-    assert rows[0] == ("recovery", "envelope", "cannot_here", "t14")
-    assert ctx.state.plan["plan_version"] == 2 and ctx.state.plan["change"]["class"] == "reorder"
-    assert next(t for t in ctx.state.plan["tasks"] if t["task_id"] == "t14")["robot_id"] == "rover-02"
-    assert ctx.state.budgets["M-budget-reorder"] == BUDGETS["M-budget-reorder"] - 1
+    assert rows[0] == ("recovery", "envelope", "cannot_here", "t11")
+    assert ctx.state.plan["plan_version"] == 2 and ctx.state.plan["change"]["class"] == "other_robot_looks"
+    assert next(t for t in ctx.state.plan["tasks"] if t["task_id"] == "t11")["robot_id"] == "rover-01"
+    assert ctx.state.budgets["M-budget-look-again"] == BUDGETS["M-budget-look-again"] - 1
     assert ctx.state.plan["digest"] == plans.digest(ctx.state.plan) and ctx.mem.planning_for is None
 
 
 def test_a_repair_of_the_planner_whose_budget_is_spent_asks_the_lead(ctx):
-    _add_rover(ctx)
-    running(ctx)
-    fail(ctx, "t14", "SKILL_PAUSED", "My gripper is paused.")
-    ctx.fleet.robots["rover-01"].record["paused"] = [{"skill": "pick", "by": "Test", "at": 1798111000, "why": "It slips."}]
-    do(intake.recover(ctx, "t14"))
-    ctx.state.budgets["M-budget-reorder"] = 0
-    let_planner_answer(ctx, json.loads(json.dumps(rest_of_the_plan("t14")).replace("rover-01", "rover-02")))
+    _second_witness_is_out(ctx)
+    do(intake.recover(ctx, "t11"))
+    ctx.state.budgets["M-budget-look-again"] = 0
+    let_planner_answer(ctx, rest_of_the_plan("t11"))
     assert ctx.state.state == "recovering" and ctx.state.proposed is None and ctx.state.plan["plan_version"] == 1
     assert "The budget for this kind of repair is used up." in ctx.state.ask["words"]
 
@@ -926,10 +999,12 @@ def test_a_waiting_task_that_lost_its_skill_is_repaired_with_that_reason(ctx):
     ctx.fleet.robots["rover-01"].record["paused"] = [{"skill": "pick", "by": "Test", "at": 1798111000, "why": "It slips."}]
     do(intake.ask_planner(ctx, recovery=("cannot_here", "SKILL_PAUSED", "The rover may not grip any more.")))
     ctx.mem.planning_for = "t14"
-    let_planner_answer(ctx, json.loads(json.dumps(rest_of_the_plan("t14")).replace("rover-01", "rover-02")))
+    # The other rover has to come to the box itself, and the mule to it. Nobody has approved that yet.
+    again = json.dumps(rest_of_the_plan("t12")).replace("rover-01", "rover-02").replace('"t12"', '"t32"').replace('"t13"', '"t33"')
+    let_planner_answer(ctx, json.loads(again))
     row = next(r for r in ctx.rows if r["event"] == "recovery")
-    assert (row["reason"], row["class"], row["task_id"], row["decided_by"]) == ("SKILL_PAUSED", "cannot_here", "t14", "envelope")
-    assert "attempt_id" not in row and ctx.state.plan["plan_version"] == 2
+    assert (row["reason"], row["class"], row["task_id"], row["decided_by"]) == ("SKILL_PAUSED", "cannot_here", "t14", "code")
+    assert "attempt_id" not in row and ctx.state.proposed["plan_version"] == 2
 
 
 def test_the_planner_gets_the_class_the_reason_and_the_words_of_the_agent(ctx):

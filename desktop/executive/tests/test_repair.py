@@ -85,6 +85,44 @@ def test_a_lost_box_in_a_drive_repeats_only_the_drive():
                                 ("t12", "drive", ["t22"]), ("t13", "dock", ["t12"])]
 
 
+def grip_first(failed: str, reason: str) -> MissionView:
+    """The rover grips the box before the mule comes. That task of the two is the one that has just failed."""
+    state = failed_state("t14", reason)
+    grip, dock = state.tasks.pop("t14"), state.tasks.pop("t13")
+    late = {name: state.tasks.pop(name) for name in list(state.tasks) if int(name[1:]) > 14}
+    state.tasks |= {"t14": grip, "t13": dock, **late}
+    attempt = state.attempts.pop(dock.attempt_id)  # the mule goes after the grip
+    if failed == "t13":
+        grip.state, grip.reason = "done", None
+        state.attempts[grip.attempt_id].state, state.attempts[grip.attempt_id].reason = "completed", None
+        at = state.attempts[grip.attempt_id].state_at + 60
+        state.attempts[attempt.attempt_id] = replace(attempt, state="failed", reason=reason, state_at=at)
+        dock.state, dock.reason = "failed", reason
+    else:
+        dock.state, dock.attempt_id, dock.proof = "waiting", None, None
+    return state
+
+
+def test_only_the_work_that_came_to_nothing_is_done_again():
+    """The mule has not moved yet, so its docking is no part of what the missing box made useless."""
+    state = grip_first("t14", "OBJECT_LOST")
+    outcome, plan = repaired(state, "t14")
+    assert outcome.words == "The box moved. The drone looks for the red box, then the drive and the grip are done again."
+    assert plan["change"]["words"] == "Find the red box again from the air, then drive to it and grip again."
+    assert [t["task_id"] for t in plan["tasks"]] == ["t20", "t21", "t22", "t12", "t14", "t13", "t15", "t16", "t17", "t18", "t19"]
+    good(plan, state)
+
+
+@pytest.mark.parametrize("reason", ["OBJECT_LOST", "OBJECT_NOT_FOUND"])
+@pytest.mark.parametrize("task_id", ["t13", "t15", "t16"])
+def test_a_box_that_a_robot_had_already_is_a_question_for_the_planner(task_id, reason):
+    """The same tasks again would only lose the box the same way."""
+    state = grip_first("t13", reason) if task_id == "t13" else failed_state(task_id, reason)
+    outcome, plan = repaired(state, task_id)
+    assert (outcome.action, outcome.klass, plan) == ("replan", "world_changed", None)
+    assert outcome.words.endswith("The rest of the mission is planned again.")
+
+
 def test_a_blocked_way_gets_the_same_task_again_and_no_flight():
     state = failed_state("t12", "PATH_BLOCKED")
     outcome, plan = repaired(state, "t12")
@@ -184,6 +222,13 @@ def test_a_question_about_the_deck_gets_a_look_at_the_deck():
     look = plan["tasks"][2]
     assert shape_of(look).name == "look_deck"
     assert look["success"][0]["fresh"]["after_task"] == "t15"
+
+
+def test_nobody_looks_on_the_floor_for_a_box_in_the_jaws():
+    state = grip_first("t13", "OBJECT_NOT_FOUND")
+    attempt = state.attempts[state.tasks["t13"].attempt_id]
+    state.tasks["t13"].state, attempt.state, attempt.reason = "running", "input_required", None
+    assert repair.look_plan(state, attempt, frame(state), fleet()) is None
 
 
 def test_the_drone_does_not_look_for_itself_and_a_fleet_without_a_drone_not_at_all():

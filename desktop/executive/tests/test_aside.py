@@ -187,7 +187,11 @@ def _deck(ctx):
         "schema": "hive.grant/v1", "grant_id": "mule_deck-1", "resource": "mule_deck", "robot_id": "rover-01", "holder": CARRY})
 
 
-@pytest.mark.parametrize("change", [_latched, _by_hand, _drone, _no_app, _no_stream, _works, _person, _deck])
+def _box_in_the_jaws(ctx):
+    ctx.state.tasks["t9"].state = "waiting"  # gripped, and not set down yet
+
+
+@pytest.mark.parametrize("change", [_latched, _by_hand, _drone, _no_app, _no_stream, _works, _person, _deck, _box_in_the_jaws])
 async def test_a_robot_that_must_not_move_gets_nothing(change):
     ctx = await carrying()
     ctx.fleet.robots["mule-01"].heartbeat = build.heartbeat("mule-01", yield_state="paused", grants_held=["motion-1"])

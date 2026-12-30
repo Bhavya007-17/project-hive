@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 
 from hive_common import pages
 
-from . import arena, rules, worldq
+from . import arena, rules, shapes, worldq
 from .ctx import CheckCtx
 from .ids import parse_attempt_id
 from .margins import Margins
@@ -155,9 +155,10 @@ def _moves_object(attempt: AttemptRec, name: str) -> bool:
                for part in ("pre", "hold") for check in goal.get(part, ()))
 
 
-def lost_at(state: MissionView, name: str) -> float:
-    """When a robot last lost the object, 0.0 when none did. What was seen of its place before that says nothing any more."""
-    ended = (a for a in state.attempts.values() if a.state not in LIVE_ATTEMPT_STATES)
+def lost_at(state: MissionView, name: str, but: str | None = None) -> float:
+    """When a robot last lost the object, 0.0 when none did. What was seen of its place before that says nothing any more.
+    `but`: an attempt whose loss does not count, to ask how things stood right before it."""
+    ended = (a for a in state.attempts.values() if a.state not in LIVE_ATTEMPT_STATES and a.attempt_id != but)
     return max((a.state_at for a in ended if _lost(a, name)), default=0.0)
 
 
@@ -165,6 +166,25 @@ def _lost(attempt: AttemptRec, name: str) -> bool:
     """Whether the object is gone from where the robot had it or came to grip it. A look or a drive that missed it says nothing."""
     reasons = {attempt.reason, attempt.cancel_reason}
     return "OBJECT_LOST" in reasons or "OBJECT_NOT_FOUND" in reasons and _moves_object(attempt, name)
+
+
+def box_at(state: MissionView, but: str | None = None) -> tuple[str | None, str | None]:
+    """The robot whose jaws hold the box of the mission, or the deck that it stands on, as the proved tasks say. Both None: on
+    the floor, or nobody knows, because a robot has lost it since. `but`: as in `lost_at`."""
+    lost = lost_at(state, state.target, but) if state.target else 0.0
+    moved = []
+    for rec in state.tasks.values():
+        shape = shapes.shape_of(rec.task) if rec.state == "done" else None
+        attempt = state.attempts.get(rec.attempt_id or "")
+        about = attempt.goal.get("targets", {}).get("objects") if attempt else None
+        if shape and shape.name in ("pick", "place", "look_deck") and (not about or state.target in about):  # not the box before this one
+            moved.append((attempt.state_at if attempt else 0.0, shape.name, rec.task))
+    if not moved:
+        return None, None
+    at, name, task = max(reversed(moved), key=lambda move: move[0])  # of two at the same time the later one in the plan
+    if lost and at <= lost:
+        return None, None
+    return (task["robot_id"], None) if name == "pick" else (None, shapes.arg(task, "on", 1))
 
 
 def moved_later(state: MissionView, name: str, captured_at: float) -> str | None:

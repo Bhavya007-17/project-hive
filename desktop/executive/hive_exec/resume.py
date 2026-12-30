@@ -9,7 +9,7 @@ from . import flow, shapes, worldq
 from .ctx import Ctx
 from .errors import MapLost, Refused, WorldDown
 from .margins import Margins
-from .predicates import still
+from .predicates import box_at, still
 from .rules import PRE_WAIT_S
 from .types import Fleet, MissionView, TaskRec
 
@@ -54,25 +54,13 @@ def _robots(state: MissionView) -> list[str]:
     return [robot_id for robot_id in named if not covered(state, robot_id)]
 
 
-def _box_at(state: MissionView) -> tuple[str | None, str | None]:
-    """The robot whose jaws hold the box, or the deck that it stands on, as the proved tasks say. Both None: on the floor."""
-    holder = deck = None
-    for rec in state.tasks.values():
-        shape = shapes.shape_of(rec.task) if rec.state == "done" else None
-        if shape and shape.name == "pick":
-            holder, deck = rec.task["robot_id"], None
-        elif shape and shape.name == "place":
-            holder, deck = None, shapes.arg(rec.task, "on", 1)
-    return holder, deck
-
-
 def box_on_deck(state: MissionView) -> str | None:
-    return _box_at(state)[1] if state.target else None
+    return box_at(state)[1] if state.target else None
 
 
 def looks_needed(state: MissionView) -> list[tuple[str, str, str]]:
     """(filter_id, robot_id, stream) of every picture that says where the box is now."""
-    holder, _ = _box_at(state)
+    holder, _ = box_at(state)
     coming = [(shape.name, rec) for rec in _unfinished(state) if (shape := shapes.shape_of(rec.task))]
     if holder:
         looks = [("relations", holder, WRIST)]

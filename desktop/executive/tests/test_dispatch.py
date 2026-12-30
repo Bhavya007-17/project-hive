@@ -276,6 +276,17 @@ async def test_a_before_check_that_proves_writes_its_proof_and_cancels_nothing()
     assert ctx.state.attempts[FIRST].pre == "proved" and not calls(ctx.agents, "cancel")
 
 
+async def test_a_deck_that_nobody_looked_at_is_looked_at_before_the_box_is_set_down():
+    """When the rover grips before the mule comes, its arm has shown nobody the deck."""
+    ctx = mission()
+    attempt = run_to(ctx, "t15")
+    ctx.mem.observations.clear()
+    await dispatch.check_before(ctx, attempt)
+    asked = [call[2] for call in calls(ctx.world, "call") if call[1] == "run_filter"]
+    assert [(a["filter_id"], a["robot_id"], a["stream"]) for a in asked] == [("deck_view", "rover-01", "wrist_camera")]
+    assert ctx.state.attempts[attempt].pre is None and not calls(ctx.agents, "cancel")  # the next try hears what was seen
+
+
 async def test_an_unproven_before_check_waits_then_cancels_and_the_task_fails():
     box = {}
     ctx = box["ctx"] = mission(agents=Watching(lambda: box["ctx"]))
