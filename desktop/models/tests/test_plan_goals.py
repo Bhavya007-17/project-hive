@@ -8,8 +8,9 @@ import sys
 from pathlib import Path
 
 import pytest
-from hive_exec import draft
+from hive_exec import draft, intake
 from hive_exec.testing import build
+from hive_exec.types import AttemptRec, MissionView, TaskRec
 
 from hive_models import plan_goals
 from hive_models.plan_goals import GOALS, ROVER, Story
@@ -75,7 +76,7 @@ BOTH = [check for check in PLAN["goal_checks"] if check["pred"] != "on"]
 SHOWN = [WRITTEN["t3"]["success"][number] for number in (0, 3)]
 RIGHT = {
     "home": plan(*FIND, "t9", "t10", "t11", "t12", "t13", "t14", "t15", "t16", *END),
-    "home, a held box falls": plan(*FIND, "t9", "t10", "t12", "t14", "t13", "t15", "t16", *END),
+    "home, not told that a held box falls": plan(*FIND, "t9", "t10", "t12", "t14", "t13", "t15", "t16", *END),
     "find": plan(*FIND, goal_checks=SHOWN),
     "load": plan(*FIND, "t10", "t12", "t14", "t13", "t15", goal_checks=[WRITTEN["t15"]["success"][0]]),
     "box in the gripper": plan("t13", "t15", "t16", *END, goal_checks=BOTH),
@@ -113,8 +114,8 @@ def test_every_goal_has_an_answer_that_is_right(tmp_path, monkeypatch, capsys):
     said = capsys.readouterr().out.splitlines()
     assert [(row["goal"], row["wrong"], row["right"]) for row in page["results"]] == [(goal.name, [], True) for goal in GOALS]
     assert code == 0 and len(said) == len(GOALS) + 1 and said[-1].endswith("10 of 10 right")
-    assert re.fullmatch(r"home, a held box falls: plan, right, the rover never drives while it holds the box, "
-                        r"the mule comes before the box is set down, 1 calls, \d+\.\d s", said[1])
+    assert re.fullmatch(r"home: plan, right, the rover never drives while it holds the box, "
+                        r"the mule comes before the box is set down, 1 calls, \d+\.\d s", said[0])
     assert "pretend-key" not in "".join(path.read_text("utf-8") for path in (tmp_path / "out").rglob("*.json*"))
 
 
@@ -122,11 +123,13 @@ CARRIED_BY_HAND = ["t12", "t14", "bring", "t17", "look", "t19"]
 
 
 @pytest.mark.parametrize(("goal", "answer", "wrong"), [
-    ("home, a held box falls", plan(*FIND, "t9", *CARRIED_BY_HAND, goal_checks=BOTH), "the rover drives while it holds the box"),
+    ("home", plan(*FIND, "t9", *CARRIED_BY_HAND, goal_checks=BOTH), "the rover drives while it holds the box"),
     ("home", plan(*FIND, "t9", "t12", "t13", "t14", "t15", "t16", *END), "the mule drives before a person has put it down"),
     ("find", plan(*FIND, "t12", "t14", goal_checks=SHOWN), "the box is gripped"),
     ("load", plan(*FIND, "t10", "t12", "t13", "t14", "t15", "t16", goal_checks=[WRITTEN["t15"]["success"][0]]), "the mule drives off with the box"),
     ("mule beside the rover", plan("t13", "t14", "t15", "t16", *END, goal_checks=BOTH), "the mule comes once more"),
+    ("load", plan(*FIND, "t10", "t12", "t14", "bring", "t13", "t15", goal_checks=[WRITTEN["t15"]["success"][0]]), "the rover drives while"),
+    ("another color", plan(*FIND, "t9", *CARRIED_BY_HAND, goal_checks=BOTH, red="blue"), "the rover drives while it holds the box"),
     ("another color", RIGHT["home"], "no goal check asks for blue"),
     ("no robot can", RIGHT["home"], "reject is right for this goal"),
     ("box fell on the way", plan(*CARRIED_BY_HAND, goal_checks=BOTH), "the rover drives while it holds the box"),
@@ -140,9 +143,32 @@ def test_an_answer_that_makes_no_sense_is_wrong(goal, answer, wrong, tmp_path, m
     assert len(row["tries"]) == (2 if row["outcome"] == "findings" else 1)
 
 
+def test_only_two_goals_leave_out_that_a_held_box_falls_and_the_others_read_it_from_the_package():
+    x = plan_goals.executive()
+    asked = {goal.name: x.prompt.messages(plan_goals.facts(x, goal)[0])[1]["content"] for goal in GOALS}
+    assert [name for name, text in asked.items() if "falls out" not in text] == ["home, not told that a held box falls", "box fell on the way"]
+    assert set(asked["home"].splitlines()) - set(asked["home, not told that a held box falls"].splitlines()) == {
+        f'"{ROVER} cannot: {words}"' for words in build.package(ROVER)["cannot"] if "falls out" in words}
+
+
+def test_the_failure_of_the_box_that_fell_is_told_in_the_words_of_the_executive():
+    """What the lead reads in a comparison must be what the Executive would ask."""
+    state = MissionView(target="box_17", tasks={
+        "t14": TaskRec({**TASKS["t14"]}, "done", "m12.r1.t14.a1", done_at=1.0),
+        "t20": TaskRec(bring(robot_id=ROVER, task_id="t20", words="Drive to home base with the box in the jaws."), "failed", "m12.r1.t20.a1")})
+    for name in ("t14", "t20"):
+        state.attempts[f"m12.r1.{name}.a1"] = AttemptRec(f"m12.r1.{name}.a1", name, ROVER, 1, "task", {}, 0.0, state="completed", state_at=1.0)
+    lost = state.attempts["m12.r1.t20.a1"]
+    lost.state, lost.reason = "failed", "OBJECT_LOST"
+    lost.hand_up = {"kind": "failed", "words": "The box is gone from my jaws.", "tried": [],
+                    "known": ["The jaws held the box when I drove off.", "The jaws are empty and I stand still."]}
+    assert intake._failure(state, state.tasks["t20"]) == plan_goals._loss()
+
+
 def test_driving_with_the_box_is_told_but_not_wrong_as_long_as_no_fact_speaks_against_it(tmp_path, monkeypatch, capsys):
-    with PretendCampus(answer=service({"home": plan(*FIND, "t9", *CARRIED_BY_HAND, goal_checks=BOTH)})) as campus:
-        _, page = start(tmp_path, monkeypatch, campus.endpoint, "--goal", "home", "--runs", "2")
+    name = "home, not told that a held box falls"
+    with PretendCampus(answer=service({name: plan(*FIND, "t9", *CARRIED_BY_HAND, goal_checks=BOTH)})) as campus:
+        _, page = start(tmp_path, monkeypatch, campus.endpoint, "--goal", name, "--runs", "2")
     assert [(row["right"], row["drives_with_box"], row["mule_first"]) for row in page["results"]] == [(True, True, None)] * 2
     assert "right, the rover DRIVES while it holds the box, the box is never set down" in capsys.readouterr().out
 

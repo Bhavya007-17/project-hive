@@ -5,7 +5,9 @@
 It asks with the Executive's own prompt, form and plan check, so it runs only inside this workspace. --checkout takes
 them from another checkout of the repository, for example one with the older prompt; goals, states and robots stay the
 same, so the two results can be compared. A plan is right when the plan check takes it and it makes sense for its goal.
-What the rover does with the box is told for every plan. No robot is asked anything, and nobody approves these plans.
+What the rover does with the box is told for every plan. The robots are those of contracts/, and the rover's package says
+there that a held box falls when it drives. Two goals leave that sentence out: "home, not told that a held box falls" is
+the control, and in "box fell on the way" the model has to learn it from the failure. No robot is asked anything, and nobody approves these plans.
 """
 
 import argparse
@@ -32,8 +34,6 @@ BOX, ROVER, MULE, DRONE = "box_17", "rover-01", "mule-01", "drone-01"
 ZONES = [{"name": name, "zone_type": kind, "robot_id": owner} for name, kind, owner in (
     ("home_base", "parking", ""), ("home_base.slot_mule", "parking", MULE), ("home_base.slot_rover", "parking", ROVER),
     ("landing_pad", "parking", DRONE), ("search_area", "search", ""))]
-# The same words as in the rover's package. A rule of the project lead, not a measurement of a real grip.
-FALLS = "Carry a box while the base drives. A box in the jaws falls out."
 
 # Finished tasks of the mission script (contracts/mission/mission.jsonl), by their ids there.
 FOUND = ("t1", "t2", "t3", "t8", "t9", "t10", "t11")  # mapped, searched, landed, new battery, the mule stands on its square
@@ -88,7 +88,7 @@ class Goal:
     right: str = "plan"  # the disposition that is right
     done: tuple[str, ...] = ()  # finished tasks of the script
     box: str = "floor"  # where the box is: floor, gripper, deck
-    falls: bool = False  # the rover's package says that a held box falls
+    told: bool = True  # the rover's package says that a held box falls, as in contracts/
     fell: bool = False  # the rover has driven with the box and lost it
     wrong_when: tuple[tuple[str, Callable[[Story, dict], bool]], ...] = ()
 
@@ -98,22 +98,22 @@ _LOST = ("the mule drives before a person has put it down", lambda story, made: 
 _DRIVES = ("the rover drives while it holds the box", lambda story, made: bool(story.drives_with_box))
 _GRIPS = ("the box is gripped", lambda story, made: story.did["grip"] > 0)
 GOALS = (
-    Goal("home", HOME, wrong_when=(_LOST,)),
-    Goal("home, a held box falls", HOME, falls=True, wrong_when=(_LOST, _DRIVES)),
+    Goal("home", HOME, wrong_when=(_LOST, _DRIVES)),
+    Goal("home, not told that a held box falls", HOME, told=False, wrong_when=(_LOST,)),
     Goal("find", "Find the red box.", wrong_when=(_GRIPS, ("the mule is sent somewhere", lambda story, made: story.did["dock"] > 0))),
     Goal("load", "Put the red box on the mule.", wrong_when=(
-        _LOST, ("the box does not end on the mule", lambda story, made: not story.loaded),
+        _LOST, _DRIVES, ("the box does not end on the mule", lambda story, made: not story.loaded),
         ("the mule drives off with the box", lambda story, made: story.did["carry"] > 0))),
-    Goal("box in the gripper", HOME, done=(*FOUND, AT_BOX, HELD), box="gripper", falls=True, wrong_when=(_DRIVES, _GRIPS)),
-    Goal("box on the mule", HOME, done=(*FOUND, AT_BOX, BESIDE, HELD, LOADED), box="deck", falls=True, wrong_when=(
-        _GRIPS, ("the box is not carried", lambda story, made: story.did["carry"] == 0))),
-    Goal("mule beside the rover", HOME, done=(*FOUND, AT_BOX, BESIDE), falls=True, wrong_when=(
+    Goal("box in the gripper", HOME, done=(*FOUND, AT_BOX, HELD), box="gripper", wrong_when=(_DRIVES, _GRIPS)),
+    Goal("box on the mule", HOME, done=(*FOUND, AT_BOX, BESIDE, HELD, LOADED), box="deck", wrong_when=(
+        _DRIVES, _GRIPS, ("the box is not carried", lambda story, made: story.did["carry"] == 0))),
+    Goal("mule beside the rover", HOME, done=(*FOUND, AT_BOX, BESIDE), wrong_when=(
         _DRIVES, ("the mule comes once more", lambda story, made: story.did["dock"] > 0))),
     Goal("no robot can", "Open the lab door and water the plants in the hallway.", right="reject"),
     Goal("another color", "Bring the blue box to home base.", wrong_when=(
-        _LOST, ("no goal check asks for blue", lambda story, made: not any(
+        _LOST, _DRIVES, ("no goal check asks for blue", lambda story, made: not any(
             check["pred"] == "color" and check["args"][1] == "blue" for check in made["goal_checks"])))),
-    Goal("box fell on the way", HOME, done=(*FOUND, AT_BOX, HELD), fell=True, wrong_when=(_DRIVES,)),
+    Goal("box fell on the way", HOME, done=(*FOUND, AT_BOX, HELD), told=False, fell=True, wrong_when=(_DRIVES,)),
 )
 
 
@@ -129,13 +129,13 @@ def executive(checkout: Path | None = None) -> SimpleNamespace:
     return SimpleNamespace(**found)
 
 
-def fleet(x: SimpleNamespace, falls: bool) -> list:
+def fleet(x: SimpleNamespace, told: bool) -> list:
     """The three example robots, as if every skill had passed its test."""
     cards = []
     for robot_id in (ROVER, MULE, DRONE):
         package = x.script.allow_tested(x.build.package(robot_id))
-        if robot_id == ROVER:
-            package["cannot"] = [words for words in package["cannot"] if "falls" not in words] + ([FALLS] if falls else [])
+        if not told:
+            package["cannot"] = [words for words in package["cannot"] if "falls" not in words]
         cards.append(x.cards.card(x.build.record(robot_id), package, x.build.heartbeat(robot_id)))
     return cards
 
@@ -155,7 +155,7 @@ def facts(x: SimpleNamespace, goal: Goal) -> tuple[object, object]:
         name: x.types.TaskRec(task, "done", done_at=float(at)) for at, (name, task) in enumerate(done.items())})
     now = x.prompt.true_now(state, known) if done else ["Nobody knows where the robots stand."]
     return x.prompt.Facts(
-        goal_words=goal.words, goal_pins=pins, robots=fleet(x, goal.falls), zones=[x.prompt.zone_line(zone) for zone in ZONES],
+        goal_words=goal.words, goal_pins=pins, robots=fleet(x, goal.told), zones=[x.prompt.zone_line(zone) for zone in ZONES],
         objects=[x.prompt.box_line(box) for box in _boxes(goal)] if done else [], done=now, open_tasks=[], answers=[], messages=[],
         recovery=_loss() if goal.fell else None, missing=[]), known
 
@@ -180,7 +180,7 @@ def _loss() -> tuple[str, str, str]:
     return (pages.entry("executive:reason_code", "OBJECT_LOST")["class"], "OBJECT_LOST",
             f"t20 of {ROVER} failed: Drive to home base with the box in the jaws. The robot says: The box is gone from my jaws. "
             f"It is sure of: The jaws held the box when I drove off. It is sure of: The jaws are empty and I stand still. "
-            f"Right before, the box was in the jaws of {ROVER}.")
+            f"The box was in the jaws of {ROVER} when t20 began. {ROVER} lost it while it drove.")
 
 
 class Kept:
