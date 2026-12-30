@@ -89,9 +89,10 @@ def open_goals(state: MissionView) -> list[dict]:
 
 
 def _planned(state: MissionView, check: dict) -> bool:
-    """False for a check that no task proves. The plan names those in `cannot_prove`, and the lead has approved them."""
+    """False for a check that the Executive proves after no task. The plan names those in `cannot_prove`, and the lead has approved them."""
     claim = _claim(state, check)
-    return not state.plan["cannot_prove"] or any(_claim(state, c) == claim for rec in state.tasks.values() for c in rec.task["success"])
+    return not state.plan["cannot_prove"] or any(
+        predicates.by_the_executive(c) and _claim(state, c) == claim for rec in state.tasks.values() for c in rec.task["success"])
 
 
 def _entries(proofs: Iterable[dict | None]) -> list[tuple[float, dict]]:

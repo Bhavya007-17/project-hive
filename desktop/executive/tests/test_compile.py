@@ -232,6 +232,15 @@ def test_a_goal_check_that_no_task_proves_is_said_in_the_plan():
     assert plan["cannot_prove"] == ["No task proves that search_area is empty."]
 
 
+def test_a_goal_that_only_the_agent_proves_is_said_in_the_plan():
+    """The lead reads it before the approval: the Executive cannot say at the end that the goal is reached."""
+    draft = _draft_of("t12", "t14")
+    draft["goal_checks"] = [TASKS["t14"]["success"][0] | {"prover": "executive"}]
+    plan, findings = compile_plan(draft, frame_of(plan_1()), fleet(), facts(target_known=True))
+    assert findings == []
+    assert plan["cannot_prove"] == ["Only the agent of a robot proves that rover-01/gripper holds target."]
+
+
 def test_the_stage_words_name_the_thing_of_the_goal():
     draft = build.derive_draft(plan_1())
     for check in (*draft["goal_checks"], *(c for t in draft["tasks"] for c in t["success"])):

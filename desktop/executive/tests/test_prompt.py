@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from hive_common import pages
 
-from hive_exec import cards, draft, prompt
+from hive_exec import cards, draft, predicates, prompt
 from hive_exec.compile import compile_plan
 from hive_exec.rules import CHARS_PER_TOKEN, PLAN_TOKENS
 from hive_exec.shapes import SHAPES, shape_of
@@ -122,7 +122,13 @@ def test_a_flight_can_be_a_task_of_its_own(flight):
     assert draft.parse(json.dumps(made)) == (made, [])
     plan, findings = compile_plan(made, frame_of(plan_1()), fleet(), known_facts())
     assert findings == [] and [task.get("robot_id") for task in plan["tasks"]] == [None, *["drone-01"] * (len(flight) + 1)]
-    assert [stage["words"] for stage in plan["stages"]] == ["Fly and land again."] and plan["cannot_prove"] == []
+    assert [stage["words"] for stage in plan["stages"]] == ["Fly and land again."]
+    assert [words.split(" proves ")[0] for words in plan["cannot_prove"]] == ["Only the agent of a robot"]
+
+
+def test_the_list_of_checks_says_what_only_an_agent_can_prove():
+    lines = {line[2:].split("(")[0]: line for line in prompt.SYSTEM.splitlines() if re.match(r"- \w+\(", line)}
+    assert {name for name, line in lines.items() if "Only the agent of a robot can prove it." in line} == predicates.AGENT_ONLY
 
 
 @pytest.mark.parametrize("last", [("bring",), ("dock", "place", _step("pilot_ready"), "look_deck", "land")])

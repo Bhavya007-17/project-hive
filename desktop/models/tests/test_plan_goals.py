@@ -73,7 +73,7 @@ def plan(*order: str, goal_checks: list[dict] = PLAN["goal_checks"], red: str = 
 FIND = "t1 t2 t3 t4 t5 t6 t7 t8".split()
 END = "t17 t18 t19".split()
 BOTH = [check for check in PLAN["goal_checks"] if check["pred"] != "on"]
-SHOWN = [WRITTEN["t3"]["success"][number] for number in (0, 3)]
+SHOWN = WRITTEN["t3"]["success"][3:]  # that the target is one box of the map; the other checks of a search count only for the agent
 RIGHT = {
     "home": plan(*FIND, "t9", "t10", "t11", "t12", "t13", "t14", "t15", "t16", *END),
     "home, not told that a held box falls": plan(*FIND, "t9", "t10", "t12", "t14", "t13", "t15", "t16", *END),

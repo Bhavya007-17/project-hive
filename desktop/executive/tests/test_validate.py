@@ -13,6 +13,7 @@ sys.path.append(str(Path(__file__).parent))  # pytest's import mode "importlib" 
 from test_cards import facts, first, fleet, flight, frame_of, plan_1
 
 TASKS = {task["task_id"]: task for task in plan_1()["tasks"]}
+CLASS = {"pred": "class", "args": ["target", "box"], "fresh": {"after": "move_end", "max_age": "M-age-relation"}, "prover": "executive"}
 
 
 def _draft():
@@ -107,6 +108,11 @@ FINDINGS = [
      "t11 looks at drone-01 as a second witness of its place. Hive does that only for a robot with a deck."),
     (_check_of("t13", 0, args=["mule-01/deck", "mule-01", "M-deck-gap"]), "t13 docks mule-01 beside itself."),
     (_check_of("t15", 0, args=["target", "rover-01/gripper"]), "t15 sets the box on rover-01/gripper, and that is no deck."),
+    # what only the agent of a robot can prove
+    (lambda draft: _task(draft, "t18")["success"].append(CLASS), "t18 asks the Executive to prove class, and only the agent of a robot can do that."),
+    (_check_of("t14", 0, prover="executive"), "t14 asks the Executive to prove held_by, and only the agent of a robot can do that."),
+    (lambda draft: draft["goal_checks"].append(CLASS), "The goal: only the agent of a robot can prove class, and that does not count for the goal."),
+    (lambda draft: _task(draft, "t18")["success"].pop(1), "The goal: only the agent proves color, in t3, and that does not count for the goal."),
     # a person's step
     (lambda draft: _task(draft, "t9").pop("person"), "t9 is a person's step, but it does not say which one."),
     (_set("t9", success=[TASKS["t8"]["success"][0]]), "t9 is a person's step, and nothing can prove landed after it with the prover self."),
@@ -280,6 +286,20 @@ def test_the_robot_of_a_task_must_be_ready_and_able():
     assert "t3 is for drone-01, but that robot is not ready." in found
     found = check_plan(plan_1(), [rover, replace(mule, skills=mule.skills - {"dock_to"}), drone], facts())
     assert "t13 is for mule-01, but that robot cannot do it now. Its skill dock_to is paused." in found
+
+
+def test_a_goal_that_was_approved_with_a_check_of_the_agent_can_still_be_planned():
+    """It may not change any more, so the finding would leave no plan at all."""
+    pins = [*plan_1()["goal_checks"], CLASS]
+    assert check_draft(_draft() | {"goal_checks": pins}, fleet(), facts(goal_pins=pins)) == []
+
+
+def test_a_goal_that_only_the_agent_can_prove_is_no_mistake():
+    """Such a goal has no better check. The plan says so in `cannot_prove`, and the lead decides."""
+    draft = _draft()
+    draft["tasks"] = draft["tasks"][:14]
+    held = _task(draft, "t14")["success"][0] | {"prover": "executive"}
+    assert check_draft(draft | {"goal_checks": [held]}, fleet(), facts()) == []
 
 
 def test_a_plan_is_checked_again_for_its_goal_and_its_order():

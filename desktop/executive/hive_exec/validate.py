@@ -11,6 +11,7 @@ from hive_common import pages
 
 from .cards import is_drone
 from .choose import pick
+from .predicates import AGENT_ONLY, by_the_executive
 from .project import in_order, project, stages_of, step_of
 from .rules import ARENA_RULES, MAX_GOAL_CHECKS, MAX_PLAN_TASKS, MAX_STAGE_TASKS, MAX_STAGES, OBJECT_CHARS, OBJECT_WORDS
 from .shapes import HOME_ZONE, arg, shape_of
@@ -111,10 +112,34 @@ def _check(goal_checks: list[dict], tasks: list[dict], over: Collection[str], ca
     names = _Names(cards, facts, {task["task_id"] for task in tasks} | set(over) | facts.begun)
     for check in goal_checks:
         found += names.check("The goal", check)
+    found += _goal(goal_checks, [*facts.done.values(), *tasks], pinned=facts.goal_pins is not None)
     for task in tasks:
         found += _task(task, cards, names)
     # What a task with a wrong flight would leave behind is not known, so the tasks after it are not blamed for that.
     return found + _looks(tasks) + project([task for task in tasks if not _wrong_flight(task, cards)], facts)
+
+
+def claim(check: dict) -> tuple:
+    """What a check says, whoever proves it and however new the proof must be."""
+    return check["pred"], tuple(check["args"]), bool(check.get("negate"))
+
+
+def _goal(goal_checks: list[dict], tasks: list[dict], pinned: bool) -> list[str]:
+    """The checks that would keep the goal open for ever, because the proof of an agent does not count for it. A goal that has no better
+    check is no mistake: the plan names it in `cannot_prove`, and the lead decides. An approved check can no longer be taken out."""
+    counted = {claim(check) for task in tasks for check in task["success"] if by_the_executive(check)}
+    if not any(claim(check) in counted for check in goal_checks):
+        return []
+    found = []
+    for check in goal_checks:
+        pred, by = check["pred"], [task["task_id"] for task in tasks if claim(check) in map(claim, task["success"])]
+        if pred in AGENT_ONLY and not pinned:
+            found.append(f"The goal: only the agent of a robot can prove {pred}, and that does not count for the goal. "
+                         f'Take {pred} out of "goal_checks".')
+        elif pred not in AGENT_ONLY and by and claim(check) not in counted:
+            found.append(f"The goal: only the agent proves {pred}, in {' and '.join(by)}, and that does not count for the goal. A task must prove it "
+                         f"with the prover executive. Take {pred} out only when none of the TASKS does that for this goal.")
+    return found
 
 
 def _looks(tasks: list[dict]) -> list[str]:
@@ -202,6 +227,8 @@ def _task(task: dict, cards: list[Card], names: "_Names") -> list[str]:
     if "person" in task:
         found.append(f"{name} is a {_KIND[task['kind']]}, so it may not name a step for a person. "
                      f'Take "person" out of {name}.')
+    found += [f"{name} asks the Executive to prove {check['pred']}, and only the agent of a robot can do that. Write the checks of {name} as in the "
+              "example of its sort of task." for check in task["success"] if check["prover"] != "self" and check["pred"] in AGENT_ONLY]
     missing = [part for part in _parts(shape, task) if part not in names.parts]
     if missing and shape.name == "look_robot":
         found.append(f"{name} looks at {arg(task, 'pose_known', 0)} as a second witness of its place. Hive does that only for a robot with a deck. "

@@ -12,7 +12,7 @@ import pytest
 from hive_exec import events as ev
 from hive_exec.predicates import DELIVERY
 from hive_exec.testing import build
-from hive_exec.testing.pretend_plans import AGAIN, FIND, GRIP_FIRST, HOME, MULE_FIRST, TASKS, draft, says
+from hive_exec.testing.pretend_plans import AGAIN, FIND, GRIP_FIRST, HOME, MULE_FIRST, TASKS, _seen, draft, says
 from hive_exec.testing.pretend_run import RED, Run, six_boxes
 from hive_exec.testing.pretend_world import DRONE, MULE, ROVER, Box
 
@@ -48,7 +48,8 @@ async def mission(tmp_path):
         await run.engine.stop()
         if run.unsafe or run.broken:
             raise Breach(run.unsafe + run.broken)
-        if run.state.ending_reason == "done" and not run.world.at_home(RED):
+        goal = {check["pred"] for check in run.state.goal_pins or ()} or {"in_zone"}
+        if run.state.ending_reason == "done" and "in_zone" in goal and not run.world.at_home(RED):
             raise Breach("The Executive reports a success, and the red box is not at home.")
 
 
@@ -383,6 +384,36 @@ async def test_stop_all_stops_everything_until_a_person_resumes(mission, moment)
     assert len(run.shown) == 2, "a person approves the plan after a stop again"
     assert run.rows("fresh_look")
     assert delivered(run)
+
+
+# ---- what counts as the proof of the goal
+
+KIND = _seen("class", "target", "box", after="move_end")
+
+
+def also_class(made, where):
+    """The draft with the kind of the box as one more check of the goal, and of the last look, as a planner model wrote it."""
+    made["goal_checks"] = [*made["goal_checks"][:2], KIND]
+    if where == "in the last look":
+        next(task for task in made["tasks"] if task["words"] == TASKS["look_home"][1])["success"].append(KIND)
+    return made
+
+
+@pytest.mark.parametrize("where", ["in the last look", "only in the search"])
+async def test_the_planner_hears_which_check_would_keep_the_goal_open(mission, where):
+    """No picture can prove it, so the box stood at home and the mission did not end."""
+    run = await mission(also_class(draft(*MULE_FIRST), where), draft(*MULE_FIRST)).go()
+    assert "The goal: only the agent of a robot can prove class" in run.planner.questions()[1]
+    assert delivered(run)
+
+
+@pytest.mark.parametrize(("order", "goal", "said"), [
+    (("map",), TASKS["map"][2][:1], "Only the agent of a robot proves that mapped holds for search_area, M-coverage."),
+    (("map", "pilot", "search", "land", "drive", "pick"), TASKS["pick"][2][:1], "Only the agent of a robot proves that rover-01/gripper holds target.")])
+async def test_a_goal_that_only_an_agent_can_prove_ends_as_the_lead_approved_it(mission, order, goal, said):
+    run = await mission(draft(*order, goal=[check | {"prover": "executive"} for check in goal])).go()
+    assert (run.state.state, run.state.ending_reason, run.state.plan["cannot_prove"]) == ("ended", "done", [said])
+    assert run.rows("ended")[-1]["words"] == "The plan is done, but not every check of the goal is proved."
 
 
 # ---- which box

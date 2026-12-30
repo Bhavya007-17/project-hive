@@ -8,11 +8,12 @@ import rfc8785
 from hive_common import pages, plans
 
 from .choose import FLIGHT, pick, why
+from .predicates import by_the_executive
 from .project import in_order, stages_of, step_of
 from .rules import ARENA_RULES, CHECKS_VERSION, ENVELOPE_RULES
 from .shapes import DRIVING, FLYING, TO_PLACE, Links, arg, shape_of
 from .types import Card, PlanFrame, ValidateFacts
-from .validate import check_draft, check_plan
+from .validate import check_draft, check_plan, claim
 
 _KEYS = ("task_id", "stage", "kind", "words", "robot_id", "why_robot", "person", "after", "only_if_unproven",
          "handoff_id", "needs", "pre", "hold", "success")
@@ -177,13 +178,12 @@ def _stage_words(stage: int, goal_checks: list[dict], kinds: Set[str]) -> str:
     return {1: "Map the floor and check the layout.", 2: find, 3: floor_work}.get(stage, "Prove from the air that it is there.")
 
 
-def _claim(check: dict) -> tuple:
-    return check["pred"], tuple(check["args"]), bool(check.get("negate"))
-
-
 def _cannot_prove(goal_checks: list[dict], tasks: list[dict]) -> list[str]:
-    proved = {_claim(check) for task in tasks for check in task["success"]}
-    return [f"No task proves that {_in_words(check)}." for check in goal_checks if _claim(check) not in proved]
+    """What stays open at the end. The proof of an agent about its own work does not count for the goal."""
+    checks = [check for task in tasks for check in task["success"]]
+    named, counted = {claim(check) for check in checks}, {claim(check) for check in checks if by_the_executive(check)}
+    return [f"{'Only the agent of a robot' if claim(check) in named else 'No task'} proves that {_in_words(check)}."
+            for check in goal_checks if claim(check) not in counted]
 
 
 def _in_words(check: dict) -> str:

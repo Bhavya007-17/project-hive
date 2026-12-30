@@ -859,3 +859,9 @@ TABLE: dict[str, Predicate] = {
     "saved": saved, "docked": only_the_agent, "held_by": only_the_agent, "located": only_the_agent, "class": only_the_agent,
     "airborne": only_the_agent, "landed": only_the_agent,
 }
+AGENT_ONLY = frozenset(pred for pred, test in TABLE.items() if test is only_the_agent)
+
+
+def by_the_executive(check: dict) -> bool:
+    """Whether the Executive itself proves this check of a task. Only such a proof counts for the goal of the mission."""
+    return check["prover"] != "self" and check["pred"] not in AGENT_ONLY
