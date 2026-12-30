@@ -665,6 +665,7 @@ version = "0.1.0"
 source = { editable = "desktop/models" }
 dependencies = [
     { name = "hive-common" },
+    { name = "hive-executive" },
     { name = "httpx" },
     { name = "httpx2" },
     { name = "jsonschema" },
@@ -675,6 +676,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "hive-common", editable = "desktop/common" },
+    { name = "hive-executive", editable = "desktop/executive" },
     { name = "httpx", specifier = "==0.29.0" },
     { name = "httpx2", specifier = "==2.18.2" },
     { name = "jsonschema", specifier = "==4.26.0" },
