@@ -2,6 +2,7 @@
 A test file names its DOMAIN, the class of its rover in NODE when Rover is not enough, its START when it drives, and its
 LAUNCH files with their arguments when it does not use the bench, and what else to RUN."""
 
+import gc
 import time
 
 import pytest
@@ -32,6 +33,7 @@ def controllers_run(rover):
 
 @pytest.fixture(scope="module")
 def rover(request, tmp_path_factory, monkeypatch_module):
+    gc.collect()  # the ROS nodes of the files before go now, and not in the middle of a message
     domain = request.module.DOMAIN
     with Simulation(domain, tmp_path_factory.mktemp("bench")) as simulation:
         for name in ("ROS_DOMAIN_ID", "GZ_PARTITION"):
