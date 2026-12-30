@@ -2,13 +2,13 @@
 
 The folder holds the photos (PNG or JPEG) and labels.csv with these columns:
 
-    file,check,worked,goal
-    grip-01.jpg,grasp,yes,
-    deck-03.jpg,placing,no,
-    end-02.jpg,done,yes,The red box lies on the mule's deck.
+    file,check,worked,goal,thing,place
+    grip-01.jpg,grasp,yes,,a box,
+    deck-03.jpg,placing,no,,a box,the robot's flat deck
+    end-02.jpg,done,yes,The red box lies on the mule's deck.,,
 
 check is grasp, release, placing or done. worked is yes or no: what really happened, as the person saw it. The goal is
-needed for done only. Run it with: python -m hive_models.score_photos FOLDER --out scores.json
+needed for done only, the thing for grasp and placing, the place for placing only. Run it with: python -m hive_models.score_photos FOLDER --out scores.json
 """
 
 import argparse
@@ -22,14 +22,14 @@ from pathlib import Path
 
 from hive_common.models import ModelClient
 
-from .judges import CHECKS, NO, NO_OBJECTION, UNSURE, band, veto_question
+from .judges import CHECKS, NO, NO_OBJECTION, UNSURE, band, question_of, veto_question
 from .live import ready
 from .pictures import Picture, file_url
 from .pretend_campus import VETO_MODEL
 from .slots import CALLER, CAMPUS, FixedSlots, slot
 
-COLUMNS = ["file", "check", "worked", "goal"]
-ENOUGH = 50  # labeled photos per check before the cutoffs mean something, docs/notes/software/models.md
+COLUMNS = ["file", "check", "worked", "goal", "thing", "place"]
+ENOUGH = 50  # labeled photos per check before the cutoffs mean something, site/notes/software/models.md
 PHOTO_WORDS = "a photo of the robot after the step."
 
 
@@ -43,6 +43,8 @@ class Photo:
     check: str
     worked: bool
     goal: str
+    thing: str
+    place: str
     url: str
 
 
@@ -75,19 +77,24 @@ def _photo(folder: Path, row: dict, line: int) -> Photo:
         raise BadLabels(f"{where}: worked is {row['worked']!r}, it has to be yes or no")
     if (row["check"] == "done") != bool(row["goal"]):
         raise BadLabels(f"{where}: the check done needs a goal, and the others take none")
+    try:
+        question_of(row["check"], row["thing"], row["place"])
+    except ValueError as wrong:
+        raise BadLabels(f"{where}: {wrong}") from wrong
     if not row["file"] or Path(row["file"]).name != row["file"]:
         raise BadLabels(f"{where}: {row['file']!r} is not the name of a file in this folder")
     try:
         url = file_url(folder / row["file"])
     except (OSError, ValueError) as wrong:
         raise BadLabels(f"{where}: {wrong}") from wrong
-    return Photo(row["file"], row["check"], row["worked"] == "yes", row["goal"], url)
+    return Photo(row["file"], row["check"], row["worked"] == "yes", row["goal"], row["thing"], row["place"], url)
 
 
 async def score(client: ModelClient, photos: list[Photo], say=lambda row: None) -> list[dict]:
     rows = []
     for photo in photos:
-        answer = await client.ask(veto_question(photo.check, (Picture(photo.url, PHOTO_WORDS),), photo.goal))
+        answer = await client.ask(veto_question(photo.check, (Picture(photo.url, PHOTO_WORDS),), photo.goal,
+                                                thing=photo.thing, place=photo.place))
         row = {"file": photo.file, "check": photo.check, "worked": photo.worked, "result": answer.result}
         if answer.result == "answered":
             row |= {"yes_score": answer.data["yes_score"], "band": band(answer.data)}

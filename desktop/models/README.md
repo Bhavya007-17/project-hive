@@ -12,8 +12,120 @@ The programs that find out which AI model fits which job, and the questions that
 | `hive_models/judges.py`, `score_photos.py` | The two judges that can only say no, and the scores of d3-mini on labeled photos |
 | `hive_models/clean_copy.py`, `code_readers.py`, `body_prompt.py`, `read_robot.py` | Robot code without its secrets, two models that read it, a program that checks every quote, and the draft of the robot's prompt |
 | `hive_models/points.py` | Gemini's points, turned into pixels |
-| `hive_models/pretend_campus.py` | A pretend campus service for the tests. It counts calls and refuses what the real one refuses |
+| `hive_models/start_check.py` | What a robot's brain does before it works: is each model still listed, and does it pass its three fixed steps |
+| `hive_models/pretend_campus.py`, `right_answers.py` | A pretend campus service for the tests. It counts calls and refuses what the real one refuses. The second file lets it pass the fixed steps |
 | `filters/` | Cards for OmDet-Turbo and SAM 2.1-small. No program loads them before the demo |
+
+## How to call it
+
+### For the robots' brain
+
+One robot, from its start to the last judge. A test runs this block against a pretend campus, so it cannot go stale. The words, names and pictures come from your robot; the ones here are made up.
+
+```python
+import os
+from pathlib import Path
+
+from hive_common.model_services import CAMPUS_URL, hokieai_url
+from hive_common.model_slots import Keys, SlotReader
+from hive_common.models import ModelClient
+
+from hive_models import look
+from hive_models.decide import Situation, decide
+from hive_models.judges import NO_OBJECTION, Veto, after_ruling, judge_done
+from hive_models.pictures import Picture, file_url
+from hive_models.start_check import check_models
+
+
+def connect(robot_id, slots_file):
+    """The client: one for the whole program, with the robot's id as its name. `await client.aclose()` at the end."""
+    keys = Keys.load(Path(os.environ["CREDENTIALS_DIRECTORY"]), {"arc": CAMPUS_URL, "hokieai": hokieai_url(Path.home())})
+    slots = SlotReader(slots_file)
+    return ModelClient(robot_id, slots, keys), slots, keys
+
+
+async def brain(client, slots, keys, package, calls_file, photo, goal, proof, before, after):
+    # At the start. The checks go into the heartbeat as `model_checks`. A reason to hold means: hold and report "degraded".
+    robot_id = package["robot_id"]
+    start = await check_models(client, slots, keys, robot_id)
+    if start.hold:
+        return start.hold
+
+    # One situation. `names` are the only things a step may name.
+    now = Situation(
+        text="TASK: Grip the box and hold it.\nGRIPPER: open. [arm state, 0.1 s old]\n"
+             "BOX_17: x 2.412 m, y -0.631 m, turn 0.30 rad. [wrist camera, 0.3 s old, o721]",
+        names=("box_17", "mule-01/deck"),
+        pictures=(Picture(file_url(photo), "wrist camera, GRAY, looks straight down. [0.3 s old, o721]", "o721"),),
+        attempt_id=proof["attempt_id"], step=4)
+
+    # One step. Without one, `reason` says why. Asking a second time and holding are the job of your program.
+    decided = await decide(client, package, now, calls_file)
+    if decided.step is None:
+        return decided.reason
+    print(decided.step.tool, decided.step.args, decided.step.caps)
+
+    # One look. `read_look` raises look.NoLook when there is no answer. The model may also say "cannot_tell".
+    ask = look.question("Is anything under the gripper?", ("yes", "no"), now.pictures, robot_id, calls_file)
+    print(look.read_look(await client.ask(ask), ask))
+
+    # The veto after a grasp. After "look_again", call `look` once more on the same Veto with a fresh picture.
+    grasp = Veto(client, "grasp", robot_id=robot_id, attempt_id=now.attempt_id, calls_file=calls_file, thing="a box")
+    print((await grasp.look(now.pictures, now.step)).outcome)
+
+    # At done: the sensors have proved it, then the veto, then the done judge. Neither can prove anything, only object.
+    done = Veto(client, "done", goal, robot_id, proof["attempt_id"], calls_file)
+    ruling = await done.look(after)
+    if ruling.outcome == NO_OBJECTION:
+        ruling = await judge_done(client, goal, proof, ruling, before, after, in_the_air=False, calls_file=calls_file)
+    return after_ruling(proof, ruling)
+```
+
+- `slots_file` is `/var/hive/model-slots.json`. The Executive writes it when a person picks a model, and the client reads it again after every change.
+- Only skills with the state `tested` are offered to the model, beside `look_again`, `unsure` and `claim_done`. In the three example packages in `contracts/package/examples/` no skill is `tested`, so with them the model can pick only those three.
+- `thing` and `place` are your words, such as "a box" and "the robot's flat deck". `grasp` needs the thing, `placing` needs both, `release` and `done` take neither. The first scores were measured with these two.
+- systemd gives your program its own private copy of the keys. These two lines go into the `[Service]` part of its unit, as in `../executive/systemd/hive-executive.service`:
+
+```ini
+LoadCredential=arc:%h/.config/hive/arc.env
+LoadCredential=hokieai:%h/.config/hive/hokieai.env
+```
+
+### For the code reader: the list of unclear spots
+
+`read_robot --spots FILE` takes one JSON file. `read_spots` in `code_readers.py` checks it and stops at the first thing that is wrong. The whole list for the AgileX Bunker is `hive_models/spots/bunker.json`.
+
+```json
+{
+  "robot": "AgileX Bunker",
+  "repository": "https://github.com/agilexrobotics/bunker_ros2",
+  "commit": "f24f722b245eb1d2572c47d091fc847d9fd68cf4",
+  "known": [{"id": "cmd_vel.topic", "value": "/cmd_vel"}],
+  "spots": [
+    {
+      "id": "odom.stream_rate",
+      "package": "bunker_base",
+      "type": "number",
+      "files": ["bunker_base/src/bunker_base_ros.cpp"],
+      "question": "How many times per second does the node publish the odometry of the real robot?"
+    }
+  ]
+}
+```
+
+| Field | What stands in it |
+|---|---|
+| `robot` | The name of the robot, for the report |
+| `repository`, `commit` | Where the code is, and the full 40 signs of the commit |
+| `known` | What your program settled already, as `id` and `value`. The models see it. May be empty, but has to be there |
+| `spots` | At least one spot. Every field below is needed |
+| `id` | The id of the fact: small letters, digits and `_`, with dots between the words. The last word is one of the list `fact_kind` in `contracts/package/lists.json`. No id stands there twice |
+| `package` | The ROS package. All spots of one package go into one question |
+| `type` | `text`, `number` or `yes_no` |
+| `files` | At least one file to read, as a path from the top of the repository. The files of one package may have 300,000 characters together |
+| `question` | One question in plain words. For a number the program adds the unit of the `fact_kind` |
+
+Two models that agree give a fact the status `confirmed`: a real source, and none that disagrees. It still goes into the package that a person approves.
 
 ## Rules
 

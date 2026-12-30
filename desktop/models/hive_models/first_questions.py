@@ -168,7 +168,8 @@ def _form(name: str, ask: ModelAsk, field: str, right: tuple[str, ...]) -> Quest
 
 
 def _veto() -> list[Question]:
-    goal = "The red box stands on the deck of the mule."
+    about = {"grasp": {"thing": "a box"}, "placing": {"thing": "a box", "place": "the robot's flat deck"},
+             "done": {"goal": "The red box stands on the deck of the mule."}}
     rows = [("grasp", "held", True), ("grasp", "gone", False), ("placing", "on_deck", True), ("placing", "beside", False),
             ("placing", "gone", False), ("done", "on_deck", True), ("done", "beside", False), ("done", "held", False)]
 
@@ -178,7 +179,7 @@ def _veto() -> list[Question]:
         def wrong(answer: ModelAnswer) -> list[str]:
             band = judges.band(answer.data)
             return [] if band == right else [f"{answer.data['yes_score']:.2f} is {band} instead of {right}"]
-        ask = judges.veto_question(check, (_drawn(where, seed),), goal if check == "done" else "")
+        ask = judges.veto_question(check, (_drawn(where, seed),), **about[check])
         return Question(f"{check}, box {where}", ask, wrong)
     return [question(seed, *row) for seed, row in enumerate(rows, 11)]
 

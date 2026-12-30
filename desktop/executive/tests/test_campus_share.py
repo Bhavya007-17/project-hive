@@ -11,19 +11,17 @@ from pathlib import Path
 
 import httpx
 import pytest
-from hive_common import model_services
+from hive_common import model_check, model_services
 from hive_common.model_slots import Keys, SlotReader
 from hive_common.model_types import ModelAsk
 from hive_common.models import ModelClient
 from hive_models.pretend_campus import PretendCampus, Reply
 
-from hive_exec import slots as slot_tests
-
 FLASH, THINKING = "DeepSeek-V4.1-Flash", "DeepSeek-V4.1-Flash-thinking-max"
 ROBOTS = ("rover-01", "mule-01", "drone-01")
 QUESTION = [{"role": "user", "content": "Answer with the word OK."}]
 PICTURE = [{"role": "user", "content": [{"type": "text", "text": "Is there a red square in the picture?"},
-                                        {"type": "image_url", "image_url": {"url": slot_tests._png(None)}}]}]
+                                        {"type": "image_url", "image_url": {"url": model_check._png(None)}}]}]
 
 
 def slots_file(folder: Path, endpoint: str) -> Path:

@@ -150,6 +150,14 @@ class Fleet:
         robot = self.robots.get(robot_id)
         return bool(robot and robot.gateway and robot.gateway.get("latched"))
 
+    def failed_check(self, robot_id: str) -> str | None:
+        """What the robot's own agent says about a model that did not pass its check; None when it names none."""
+        beat = self.robots[robot_id].heartbeat or {}
+        for check in beat.get("model_checks", []):
+            if not check["passed"]:
+                return f"The newest model check of {robot_id} failed: {check.get('words', 'no reason given')}"
+        return None
+
     def ready(self, robot_id: str, now_mono: float, margins: Margins) -> str | None:
         """None when the robot may get a task; else one plain sentence that says why not."""
         robot = self.robots.get(robot_id)
@@ -176,9 +184,8 @@ class Fleet:
         silent_s = now_mono - robot.heartbeat_mono
         if silent_s >= margins.number("M-agent-silent", robot_id):
             return f"The agent of {robot_id} has been silent for {silent_s:.0f} s."
-        for check in beat.get("model_checks", []):
-            if not check["passed"]:
-                return f"The newest model check of {robot_id} failed: {check.get('words', 'no reason given')}"
+        if failed := self.failed_check(robot_id):
+            return failed
         if beat["model_state"] == "quiet":
             return f"The model of {robot_id} does not answer."
         drone = gateway.get("drone")
@@ -200,7 +207,7 @@ class Memory:
     executive_epoch: str = ""
     planner_gen: int = 0
     planner_busy: bool = False
-    planner_test_due: bool = False  # the mission started or goes on: the planner gets the test steps before its next question
+    planner_test_due: bool = False  # the mission started or goes on: the models get their test steps before the planner's next question
     planning_for: str | None = None  # task whose failure the running planning job repairs, or THE_GOAL; None: a normal plan
     draft: dict | None = None  # newest accepted plan_draft, for the preview comparison
     findings: list[str] = field(default_factory=list)  # what the last failed plan check said
@@ -285,7 +292,7 @@ class PlanFrame:
 
 @dataclass(frozen=True)
 class PlannerResult:
-    kind: str  # draft | quiet | findings | too_big | check_failed
+    kind: str  # draft | quiet | findings | too_big | check_failed | robot_check_failed
     draft: dict | None = None
     plan: dict | None = None
     findings: tuple[str, ...] = ()

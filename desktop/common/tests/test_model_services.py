@@ -106,3 +106,22 @@ def test_an_address_that_must_not_get_the_hokieai_key_is_refused(tmp_path, addre
     file.write_text(json.dumps({"endpoint": address}), "utf-8")
     with pytest.raises(ValueError, match="hokieai.json"):
         model_services.hokieai_url(tmp_path)
+
+
+async def model_list(answer):
+    http = httpx.AsyncClient(transport=httpx.MockTransport(lambda request: answer))
+    return await model_services.model_list(http, Keys({ARC: SECRET}), ARC)
+
+
+async def test_the_names_of_the_list_are_read():
+    listed = await model_list(httpx.Response(200, json={"data": [{"id": "GLM-5.3"}, {"id": "DeepSeek-V4.1-Flash"}]}))
+    assert listed == model_services.ModelList(names=frozenset({"GLM-5.3", "DeepSeek-V4.1-Flash"}))
+
+
+@pytest.mark.parametrize("answer", [
+    httpx.Response(200, text="<html>Sign in</html>"), httpx.Response(200, json={"data": [{"name": "GLM-5.3"}]}),
+    httpx.Response(200, json=["GLM-5.3"]), httpx.Response(403), httpx.Response(503, text="closed"),
+])
+async def test_an_answer_that_is_no_list_says_nothing_about_a_name(answer, caplog):
+    assert await model_list(answer) == model_services.ModelList()
+    assert "model list" in caplog.text

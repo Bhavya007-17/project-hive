@@ -39,7 +39,8 @@ def looks(*scores, check="grasp"):
     left = iter(scores)
 
     async def work(client):
-        veto = Veto(client, check, "The box is on the deck." if check == "done" else "", "rover-01", PROVED["attempt_id"])
+        goal, thing = ("The box is on the deck.", "") if check == "done" else ("", "a box")
+        veto = Veto(client, check, goal, "rover-01", PROVED["attempt_id"], thing=thing)
         return [await veto.look((VIEWS[number],)) for number in range(len(scores))]
 
     return ask(work, lambda body: Reply(score=next(left)))[0]
@@ -67,7 +68,7 @@ def test_a_claim_with_a_ruling_takes_no_more_looks():
 
 def test_the_same_picture_is_no_fresh_look():
     async def work(client):
-        veto = Veto(client, "grasp")
+        veto = Veto(client, "grasp", thing="a box")
         await veto.look((VIEWS[0],))
         await veto.look((VIEWS[0],))
 
@@ -77,7 +78,7 @@ def test_the_same_picture_is_no_fresh_look():
 
 def test_no_answer_is_unproven_and_not_a_yes():
     async def work(client):
-        return await Veto(client, "grasp", attempt_id=PROVED["attempt_id"]).look((VIEWS[0],))
+        return await Veto(client, "grasp", attempt_id=PROVED["attempt_id"], thing="a box").look((VIEWS[0],))
 
     ruling, campus = ask(work, lambda body: Reply(score=0.9, delay_s=5), quiet_s=0.3)
     assert ruling.outcome == "unproven" and ruling.objection is None and "no answer" in ruling.words
@@ -88,7 +89,7 @@ def test_a_no_and_then_silence_is_unproven():
     replies = [Reply(score=0.1), Reply(score=0.9, delay_s=5)]
 
     async def work(client):
-        veto = Veto(client, "grasp", attempt_id=PROVED["attempt_id"])
+        veto = Veto(client, "grasp", attempt_id=PROVED["attempt_id"], thing="a box")
         first, second = await veto.look((VIEWS[0],)), await veto.look((VIEWS[1],))
         with pytest.raises(ValueError, match="already has its ruling"):
             await veto.look((VIEWS[2],))
@@ -109,6 +110,36 @@ def test_what_d3_mini_is_sent():
     assert path.endswith("/systemone") and len(body["images"]) == 2
     assert body["questions"]["check"]["instructions"] == CHECKS["done"].question
     assert body["state"].startswith("GOAL: The box is on the deck.") and "PICTURE 2: wrist camera, GRAY" in body["state"]
+
+
+@pytest.mark.parametrize(("check", "about", "words"), [
+    ("grasp", {"thing": "a box"}, "Is the gripper holding a box?"),
+    ("placing", {"thing": "a box", "place": "the robot's flat deck"}, "Is a box lying on the robot's flat deck?"),
+    ("release", {}, "Is the gripper open and empty?"),
+])
+def test_for_a_box_on_a_deck_the_words_are_the_ones_that_were_measured(check, about, words):
+    """The scores and the version names belong to exactly these words."""
+    asked = veto_question(check, (VIEWS[0],), **about)
+    assert asked.messages[-1]["content"][0]["text"] == words
+    assert asked.prompt_version == {"grasp": "held", "placing": "placed", "release": "released"}[check] + " question@1"
+
+
+def test_the_thing_and_the_place_come_from_the_caller():
+    async def work(client):
+        return await Veto(client, "placing", thing="the blue crate", place="the shelf").look((VIEWS[0],))
+
+    ruling, campus = ask(work, lambda body: Reply(score=0.9))
+    asked = campus.calls[0][1]["questions"]["check"]["instructions"]
+    assert asked == "Is the blue crate lying on the shelf?" and ruling.words.startswith(asked)
+
+
+@pytest.mark.parametrize(("check", "about", "words"), [
+    ("grasp", {}, "needs a thing"), ("placing", {"thing": "a box"}, "needs a place"),
+    ("release", {"thing": "a box"}, "takes no thing"), ("grasp", {"thing": "a box", "place": "the shelf"}, "takes no place"),
+])
+def test_a_missing_or_a_needless_word_is_refused(check, about, words):
+    with pytest.raises(ValueError, match=words):
+        veto_question(check, (VIEWS[0],), **about)
 
 
 def test_only_done_has_a_goal():
