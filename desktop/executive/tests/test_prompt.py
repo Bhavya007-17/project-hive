@@ -192,12 +192,13 @@ def test_the_planner_reads_a_robot_with_other_skills_the_same_way():
     assert not any("wax" in line for line in said)  # what did not pass its test is no skill
 
 
-FALLS = "Drive while the jaws hold a box. The box falls out. This is Bhavya's rule, not a measurement of a real grip."
+FALLS = "Carry a box while the base drives. A box in the jaws falls out."  # a rule of the project lead, not a measurement of a real grip
 
 
 def test_only_the_package_says_that_a_held_box_falls():
     """The prompt must be right for a robot whose grip holds, too."""
     package = package_of("rover-01")
+    package["cannot"] = [words for words in package["cannot"] if "fall" not in words]
     asked = prompt.SYSTEM + user_text(robots=[card_of(package)])
     assert not re.search(r"\b(fall|slip|drops?\b)", asked, re.IGNORECASE)
     package["cannot"].append(FALLS)

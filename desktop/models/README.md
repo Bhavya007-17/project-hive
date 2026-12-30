@@ -7,6 +7,7 @@ The programs that find out which AI model fits which job, and the questions that
 | `candidates.json` | Every candidate for every job: address, score, cost, license. A score stands only there when somebody measured it, and `test` names the test |
 | `hive_models/nine_calls.py` | The nine small campus calls: model list, speed, pictures, asking again, a long answer, a second turn, the other address, d3-mini, Pydantic AI |
 | `hive_models/score_models.py`, `first_questions.py` | The first test for each job, with right answers and a score. It fills `candidates.json` |
+| `hive_models/plan_goals.py` | Asks the planner for plans, with the Executive's own prompt and plan check, and tells what each plan does with the box |
 | `hive_models/decide.py`, `look.py` | The question for the robot's next step, and the check that the answer is exactly one allowed step |
 | `hive_models/judges.py`, `score_photos.py` | The two judges that can only say no, and the scores of d3-mini on labeled photos |
 | `hive_models/clean_copy.py`, `code_readers.py`, `body_prompt.py`, `read_robot.py` | Robot code without its secrets, two models that read it, a program that checks every quote, and the draft of the robot's prompt |
@@ -35,6 +36,7 @@ Off campus, turn on the VT Campus VPN first. `$CREDENTIALS_DIRECTORY` holds the 
 | `hive_models.nine_calls --out nine.json` | The nine small calls |
 | `hive_models.score_models --out FOLDER` | Every campus candidate, 56 calls. `--job decide` asks only for that job and writes down the time of each call |
 | `hive_models.score_models --out FOLDER --job done_judge` | GPT-6 Sol (HokieAI calls it `gpt-6-sol-2`), 3 questions with two pictures each. This one costs money, and needs the address in `~/.config/hive/hokieai.json` |
+| `hive_models.plan_goals --out FOLDER` | The picked planner, ten goals that need different orders, at most two calls each. `--checkout FOLDER` asks with the Executive of another checkout, to compare two prompts. `--runs 3` asks each goal three times, `--goal home` only that one |
 | `hive_models.score_photos PHOTOS --out photos.json` | d3-mini, one call for each labeled photo |
 | `hive_models.read_robot --betterleaks PROGRAM --place FOLDER` | Reads the AgileX Bunker code twice and compares the facts |
 
