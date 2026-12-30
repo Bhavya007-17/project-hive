@@ -1,6 +1,6 @@
-# The demo room
+# The room
 
-The room of the demo in Gazebo Harmonic: floor, four walls, the taped home square (2.0 m), the taped spot where the drone starts and lands (1.0 m), one red box and five gray boxes.
+The room in Gazebo Harmonic: floor, four walls, the taped home square (2.0 m), the taped spot where the drone starts and lands (1.0 m), one red box and five gray boxes.
 
 ```
 ros2 run hive_sim_arena make_room --seed 7 --out <folder>
@@ -22,11 +22,12 @@ With its window (`gui:=true`) it has been run only as a part of `everything.laun
 
 ## Rules for the boxes
 
-- Centers are at least 0.65 m apart, and a box is at least 0.5 m from the walls, the home square, the drone's spot, and the rover at its parking spot and at the handoff place.
+A box may stand anywhere on the floor inside the walls that keeps these rules:
+
+- Centers are at least 0.65 m apart, and a box is at least 0.5 m from the walls, the home square and the drone's spot. Rover and mule start inside the home square.
 - No three boxes stand in one line within 0.10 m with gaps that are equal within 0.10 m.
-- The drone sees all boxes and the parking spot in one picture from (1.0, 0, 2.25), and each box is at least 12 pixels wide.
-- The rover cannot turn the hand of its arm, so it has to stand square to a side of the box. Its ways are free, with 0.16 m on each side of the rover: from the parking spot straight toward the red box, from 0.80 m before the box to the place 0.75 m straight before a side of it, from there up to the box and back to the parking spot. Where two sides look nearly the same from the parking spot, this holds for both. Its obstacle stop reaches 0.05 m beyond its side and 0.006 m more when the rover is turned a little, and 0.10 m is for driving beside its lane. The simulated rover drove at most 0.042 m beside it (measured in 8 drives in 8 rooms).
-- These lanes do not keep the rover's wider stop zone for turning free, which reaches 0.4 m from its middle. A test in `sim/rover` drives all ways of 200 rooms by calculation, and no box gets into a zone.
+
+Nothing keeps a way free for a robot. Worked out for the rooms 1 to 200, with the robots at their start places: from its start the rover always finds a way to at least one side of the red box, in 151 rooms to all four, in the worst one to only one. For this the rover was a disc of 0.35 m radius, as much as its wheels need for a turn.
 
 ## Colors
 
@@ -54,19 +55,6 @@ with TruePlaces(env={"GZ_PARTITION": "..."}) as truth:
 ```
 
 A box may lie on any of its six sides: its tilt counts from the nearest side, and its yaw is the direction of a side that points sideways. When Gazebo's program that tells the places has ended, `of` raises an error and does not give the last place again.
-
-## The mule's two trips
-
-Two programs, in the mule's ROS domain, while the simulated mule runs. Each drives only by the mule's own sensors and ends with exit code 0 only when these confirm the place.
-
-```
-ROS_DOMAIN_ID=12 ros2 run hive_sim_arena mule_to_rover
-ROS_DOMAIN_ID=12 ros2 run hive_sim_arena mule_home
-```
-
-- `mule_to_rover`: from the start place straight to the rover at the handoff place. The mule stops 0.30 m before it, measures the gap with its LiDAR, goes on at 0.04 m/s and measures again, until the gap between deck and rover is 0.07 m (0.01 m more or less).
-- `mule_home`: backward at 0.1 m/s to the place where the mule started.
-- The rover looks at the mule. The mule's LiDAR sees the flat front of the rover's frame, 0.109 m over the floor. Nothing of the rover reaches farther to the front, except the LiDAR above the mule's deck.
 
 ## Topic check
 

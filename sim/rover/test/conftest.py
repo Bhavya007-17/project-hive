@@ -1,4 +1,4 @@
-"""One rover on its bench for all tests of a file. Every file has a ROS domain of its own, 76 to 80 and 88 to 93.
+"""One rover on its bench for all tests of a file. Every file has a ROS domain of its own, 74, 76 to 80 and 88 to 93.
 A test file names its DOMAIN, the class of its rover in NODE when Rover is not enough, its START when it drives, and its
 LAUNCH files with their arguments when it does not use the bench, and what else to RUN."""
 
@@ -7,7 +7,10 @@ import time
 import pytest
 import rclpy
 from controller_manager_msgs.srv import ListControllers
-from hive_sim_arena.simulation import Simulation
+from hive_sim_arena.simulation import Simulation, set_pose
+from hive_sim_arena.true_places import TruePlaces
+from hive_sim_rover import bench
+from hive_sim_rover.picker import BOX_M
 from hive_sim_rover.rover import NAME, Rover
 
 CONTROLLERS = {"joint_state_broadcaster", "diff_drive_controller", "arm_controller", "gripper_controller"}
@@ -48,6 +51,28 @@ def rover(request, tmp_path_factory, monkeypatch_module):
         finally:
             node.destroy_node()
             rclpy.shutdown()
+
+
+@pytest.fixture(scope="module")
+def truth(rover):
+    """Gazebo's true places on the bench."""
+    rover.wait_until_ready()
+    with TruePlaces(bench.NAME) as places:
+        assert rover.wait(lambda: places.of("red_box"), 20)
+        yield places
+
+
+def set_place(name, x_m, y_m, z_m, yaw_rad=0.0):
+    set_pose(bench.NAME, name, x_m, y_m, z_m, yaw_rad)
+
+
+def set_box(box):
+    set_place("red_box", box.x_m, box.y_m, BOX_M / 2, box.yaw_rad)
+
+
+def pause(rover, time_s):
+    end_s = rover.now_s() + time_s
+    rover.wait(lambda: rover.now_s() > end_s, time_s + 5)
 
 
 @pytest.fixture(scope="module")

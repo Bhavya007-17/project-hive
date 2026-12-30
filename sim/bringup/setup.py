@@ -18,5 +18,4 @@ setup(
     maintainer_email="noreply@github.com",
     description="The launch file for everything and the scorer of the simulation",
     license="Apache-2.0",
-    entry_points={"console_scripts": ["scripted_run = hive_sim_bringup.scripted_run:main"]},
 )

@@ -11,15 +11,7 @@ from hive_sim_arena.make_room import write_room
 
 SEEDS = range(1, 201)
 BOX = 0.127
-ROVER_LENGTH, ROVER_WIDTH = 0.50, 0.65
-LOOKS_FROM, LINES_UP_AT = 0.80, 0.75  # the rover's two places before the red box, from its middle
-STOP_ZONE = 0.05  # so far beyond its side the rover's obstacle stop reaches
-TURNED = 0.006  # so much further its front corner reaches when the rover is turned by 0.022 rad
-BESIDE_LANE = 0.10  # so far beside its lane the rover may drive
-VIEW_POINT = (1.0, 0.0, 2.25)
-PICTURE = (848, 480)
-FOCAL_PX = PICTURE[0] / 2  # assumption: 90 degrees across. The team has not read yet which camera it has
-CAMERA_DOWN = math.radians(30)
+ROBOT = 0.7  # rover and mule are at most 0.66 m wide, over the wheels
 
 
 def corners(x, y, yaw, length, width):
@@ -40,19 +32,6 @@ def outline_distance(a, b):
 
     edges = lambda q: zip(q, q[1:] + q[:1])  # noqa: E731
     return min(min(to_edge(p, *e) for p in one for e in edges(other)) for one, other in ((a, b), (b, a)))
-
-
-def pixel(point):
-    """Where the drone's front camera sees a point, and how deep it is."""
-    x, y, z = (p - v for p, v in zip(point, VIEW_POINT))
-    depth = x * math.cos(CAMERA_DOWN) - z * math.sin(CAMERA_DOWN)
-    down = -x * math.sin(CAMERA_DOWN) - z * math.cos(CAMERA_DOWN)
-    return PICTURE[0] / 2 - FOCAL_PX * y / depth, PICTURE[1] / 2 + FOCAL_PX * down / depth, depth
-
-
-def in_picture(point, margin=5):
-    u, v, depth = pixel(point)
-    return depth > 0 and margin <= u <= PICTURE[0] - margin and margin <= v <= PICTURE[1] - margin
 
 
 @pytest.fixture(scope="module")
@@ -88,15 +67,17 @@ def test_box_centers_are_at_least_650_mm_apart(rooms):
     assert closest >= 0.65
 
 
+THINGS = {
+    "home square": corners(0, 0, 0, 2, 2),
+    "taped spot of the drone": corners(0, 2.75, 0, 1, 1),
+    "rover at its start": corners(0, 0.5, 0, ROBOT, ROBOT),
+    "mule at its start": corners(0, -0.5, 0, ROBOT, ROBOT),
+}
+
+
 def test_boxes_keep_500_mm_to_walls_and_other_things(rooms):
-    things = {
-        "home square": corners(0, 0, 0, 2, 2),
-        "taped spot of the drone": corners(0, 2.75, 0, 1, 1),
-        "parked rover": corners(2.8, 0, 0, ROVER_LENGTH, ROVER_WIDTH),
-        "rover at the handoff": corners(2.2, -0.5, math.pi, ROVER_LENGTH, ROVER_WIDTH),
-    }
     for seed, (_, poses, models) in rooms.items():
-        room_things = dict(things)
+        room_things = dict(THINGS)
         for model in models:
             if model.get("name").startswith("wall_"):
                 x, y = poses[model.get("name")][:2]
@@ -105,6 +86,17 @@ def test_boxes_keep_500_mm_to_walls_and_other_things(rooms):
         assert len(room_things) == 8
         for box, (thing, outline) in itertools.product(boxes(poses).values(), room_things.items()):
             assert outline_distance(corners(*box, BOX, BOX), outline) >= 0.5, (seed, thing)
+
+
+def test_the_red_box_and_the_others_stand_anywhere_on_the_floor(rooms):
+    """Around every point of the floor that is 0.6 m or more from walls, home square and drone, a box stands in some room.
+    The red one is only a sixth of them, so it has to come near only one point in each quarter of the floor."""
+    stood = [box[:2] for _, poses, _ in rooms.values() for box in boxes(poses).values()]
+    for x, y in itertools.product([-0.9 + 0.5 * i for i in range(14)], [-2.9 + 0.5 * i for i in range(14)]):
+        if max(abs(x), abs(y)) > 1.6 and max(abs(x), abs(y - 2.75)) > 1.1:
+            assert min(math.dist((x, y), box) for box in stood) < 0.5, (x, y)
+    red = [poses["red_box"][:2] for _, poses, _ in rooms.values()]
+    assert {(x > 2.5, y > 0.375) for x, y in red} == set(itertools.product((False, True), repeat=2))
 
 
 def test_no_three_boxes_in_a_line_with_equal_gaps(rooms):
@@ -118,34 +110,6 @@ def test_no_three_boxes_in_a_line_with_equal_gaps(rooms):
             assert not (between and off_line <= 0.10 and gaps_differ <= 0.10), seed
 
 
-def test_the_drone_sees_all_boxes_and_the_parking_spot_in_one_picture(rooms):
-    assert all(in_picture((x, y, 0)) for x, y in corners(2.8, 0, 0, ROVER_LENGTH, ROVER_WIDTH))
-    for seed, (_, poses, _) in rooms.items():
-        for x, y, yaw in boxes(poses).values():
-            assert all(in_picture((cx, cy, z)) for cx, cy in corners(x, y, yaw, BOX, BOX) for z in (0, BOX)), seed
-            assert BOX * FOCAL_PX / pixel((x, y, BOX / 2))[2] >= 12, seed
-
-
-def lane(start, end):
-    """What the rover covers on a straight way between two places of its middle."""
-    (x, y), (to_x, to_y) = start, end
-    return corners((x + to_x) / 2, (y + to_y) / 2, math.atan2(to_y - y, to_x - x), math.dist(start, end), ROVER_WIDTH)
-
-
-def test_the_rover_has_free_straight_ways_to_the_red_box_and_back(rooms):
-    """Toward the box until it sees it, then to the place straight before the side that it sees best, up to it and back."""
-    for seed, (_, poses, _) in rooms.items():
-        places, parked = boxes(poses), (2.8, 0.0)
-        x, y, yaw = places.pop("red_box")
-        toward = math.atan2(-y, 2.8 - x)
-        away = lambda angle, far: (x + far * math.cos(angle), y + far * math.sin(angle))  # noqa: E731
-        side = min((yaw + n * math.pi / 2 for n in range(4)), key=lambda angle: abs(math.remainder(angle - toward, math.tau)))
-        looks, before = away(toward, LOOKS_FROM), away(side, LINES_UP_AT)
-        for way in ((parked, (x, y)), (looks, before), (before, (x, y)), (before, parked)):
-            free = min(outline_distance(corners(*gray, BOX, BOX), lane(*way)) for gray in places.values())
-            assert free >= STOP_ZONE + TURNED + BESIDE_LANE, seed
-
-
 def test_the_drones_spot_is_only_tape_like_the_home_square(rooms):
     def looks(model):
         return {(part.findtext("material/diffuse"), part.find("geometry/box") is not None) for part in model.iter("visual")}
@@ -155,10 +119,10 @@ def test_the_drones_spot_is_only_tape_like_the_home_square(rooms):
     assert not list(tape["landing_pad"].iter("collision"))
 
 
-def test_the_drones_spot_is_1500_mm_from_the_home_square_and_walls_are_near(rooms):
+def test_the_drones_spot_is_1500_mm_from_the_home_square_and_a_wall_is_near_everywhere(rooms):
     _, poses, _ = rooms[1]
     assert math.dist(poses["landing_pad"][:2], (0, 1.0)) >= 1.5
-    assert poses["wall_front"][0] - 4.8 <= 4 and poses["wall_right"][1] + 1.9 >= -4 and poses["wall_left"][1] - 1.9 <= 4
+    assert (poses["wall_left"][1] - poses["wall_right"][1]) / 2 <= 4
 
 
 def test_a_seed_always_gives_the_same_files_and_another_seed_another_room(rooms, tmp_path):
@@ -167,4 +131,4 @@ def test_a_seed_always_gives_the_same_files_and_another_seed_another_room(rooms,
     assert len({json.dumps(room["boxes"]) for room, _, _ in rooms.values()}) == len(SEEDS)
     # A change of these numbers gives everybody other rooms, so it must be on purpose.
     red = json.loads(first[1].read_text())["boxes"][0]
-    assert (red["x_m"], red["y_m"], red["yaw_rad"]) == (2.754, -1.555, 0.509)
+    assert (red["x_m"], red["y_m"], red["yaw_rad"]) == (1.896, 2.908, 0.509)

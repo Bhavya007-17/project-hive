@@ -40,11 +40,11 @@ GAP_ERROR_M = 0.001  # goal_tolerance of the gripper in controllers.yaml, a gues
 FOLDED_ERROR_RAD = 0.05  # guess
 
 
-def places_for_driving():
-    """{"folded": joints, "folded_with_box": joints}. They stand in one place, next to what may touch what."""
+def folded_arm():
+    """The joints of the folded arm. They stand in one place, next to what may touch what."""
     file = Path(get_package_share_directory("rover_bringup")) / "config" / "rover.srdf"
-    states = ET.parse(file).getroot().findall("group_state")
-    return {state.get("name"): {joint.get("name"): float(joint.get("value")) for joint in state} for state in states}
+    joints = ET.parse(file).getroot().find("group_state[@name='folded']")
+    return {joint.get("name"): float(joint.get("value")) for joint in joints}
 
 
 @dataclass(frozen=True)
@@ -74,7 +74,7 @@ class Picker(PlannedArm):
     def __init__(self, node_name="pick_box", *, sim):
         super().__init__(node_name, sim=sim)
         self.scene = self.create_client(ApplyPlanningScene, "apply_planning_scene")
-        self.for_driving = places_for_driving()
+        self.folded = folded_arm()
 
     def wait_until_ready(self, limit_s=60):
         super().wait_until_ready(limit_s)
@@ -159,17 +159,15 @@ class Picker(PlannedArm):
         self.move_arm(self.geometry.joints_at(*FREE_POSE_M, joint_1))
 
     def fold_arm(self):
-        """For driving. The arm ends over the rover's own deck, a held box a little higher than the empty jaws."""
-        place = self.for_driving["folded_with_box" if self.holds() else "folded"]
-        self.swing(place["joint_1"])
-        self.move_arm(place)
+        """The arm ends low over the rover's own deck, where a held box has no room."""
+        if self.holds():
+            raise RuntimeError("the jaws hold a box, and with a box the arm cannot fold")
+        self.swing(self.folded["joint_1"])
+        self.move_arm(self.folded)
 
     def is_folded(self):
         self.new_joints()
-        return any(
-            all(abs(self.position[joint] - goal) <= FOLDED_ERROR_RAD for joint, goal in place.items())
-            for place in self.for_driving.values()
-        )
+        return all(abs(self.position[joint] - goal) <= FOLDED_ERROR_RAD for joint, goal in self.folded.items())
 
     def pick(self, box):
         """Ends with the box held up where the arm can turn."""

@@ -31,6 +31,5 @@ The simulated mule (`sim:=true`) is tested in `sim`:
 |---|---|---|
 | `sim/arena/test/test_mule_topics.py` | the topics of the standing mule against `contracts/gateway/topics.json`. Without the rows of the wheel board, which the simulation does not have | run |
 | `sim/arena/test/test_driving.py` | it drives a square, stops after the last command (forward, backward and in a turn) and stops before a wall | run |
-| `sim/bringup/test/test_mule_trips.py` | it drives to the standing rover and brings a box home on its deck. The test sets the box on the deck | run |
 
 Not run yet: `sim:=false`. It needs the wheel board, the LiDAR, and the packages `rosbot_hardware_interfaces` and `rplidar_ros`.

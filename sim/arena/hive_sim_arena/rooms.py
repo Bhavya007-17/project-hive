@@ -1,4 +1,4 @@
-"""Where everything stands in the demo room. A seed number decides the places of the six boxes.
+"""Where everything stands in the room. A seed number decides the places of the six boxes.
 
 World frame: x forward, y left, z up, zero in the middle of the home square. Meters and radians.
 """
@@ -25,49 +25,22 @@ WALL_HEIGHT_M = 1.0
 MULE_START = (0.0, -0.5, 0.0)
 ROVER_START = (0.0, 0.5, 0.0)
 DRONE_START = (*PAD_CENTER_M, 0.0)
-ROVER_PARKED = (2.8, 0.0, 0.0)  # guess
-ROVER_HANDOFF = (2.2, -0.5, math.pi)  # guess. It looks at the mule, because its arm reaches only forward
 
-ROVER_LENGTH_M = 0.50  # guess, only used to keep boxes away from the rover
-ROVER_WIDTH_M = 0.65  # over the wheels
-# The rover cannot turn the hand of its arm, so it has to stand square to a side of the box. It first drives toward the
-# box and looks at it from here, and then goes to a place straight before the side that it sees best.
-ROVER_LOOKS_FROM_M = 0.80  # guess, both from the middle of the rover to the middle of the box
-ROVER_LINES_UP_AT_M = 0.75  # guess: the rover can turn on the spot there, and its LiDAR's zone stays free of the box
-SIDE_WITHIN_RAD = math.radians(55)  # guess: 45 degrees, and 10 more because two sides can look nearly the same
-
-BOX_AREA_X_M = (2.6, 4.8)
-BOX_AREA_Y_M = (-1.9, 1.9)
+# The rules of the arena: a box may stand anywhere on the floor that keeps them.
 BOX_SPACING_M = 0.65
 BOX_CLEARANCE_M = 0.5
 LINE_WIDTH_M = 0.10
 LINE_GAP_M = 0.10
-# Free space on each side of the rover on its ways near the red box, 0.156 m rounded up:
-# 0.050 m: so far its obstacle stop reaches beyond its side
-# 0.006 m: so much further the front corner of that zone reaches when the rover is turned by 0.022 rad
-# 0.100 m: so far beside its lane it may drive
-# Simulated rover, measured in 8 drives in 8 rooms: at most 0.042 m beside the lane and 0.009 rad.
-ROVER_LANE_MARGIN_M = 0.16
 
 BOX_HALF_DIAGONAL_M = BOX_SIZE_M / math.sqrt(2)
-
-
-def rover_outline(pose):
-    """x and y range of the rover at a pose that is turned by 0 or 90 degrees."""
-    x, y, yaw = pose
-    along_x, along_y = ROVER_LENGTH_M / 2, ROVER_WIDTH_M / 2
-    if abs(math.sin(yaw)) > 0.5:
-        along_x, along_y = along_y, along_x
-    return (x - along_x, x + along_x), (y - along_y, y + along_y)
 
 
 def square_outline(center, size):
     return tuple((c - size / 2, c + size / 2) for c in center)
 
 
+# The rover and the mule start inside the home square, the drone on its spot.
 KEEP_AWAY_FROM = [
-    rover_outline(ROVER_PARKED),
-    rover_outline(ROVER_HANDOFF),
     square_outline((0.0, 0.0), HOME_SIZE_M),
     square_outline(PAD_CENTER_M, PAD_SIZE_M),
 ]
@@ -93,29 +66,8 @@ def in_a_line(a, b, c):
     return equal_gaps and distance_to_segment(middle, first, last) <= LINE_WIDTH_M
 
 
-def before_a_side(box, side_rad):
-    """The place where the rover lines up with the side of the box that looks into this direction."""
-    x, y = box
-    return x + ROVER_LINES_UP_AT_M * math.cos(side_rad), y + ROVER_LINES_UP_AT_M * math.sin(side_rad)
-
-
-def rover_ways(red, red_yaw):
-    """The straight ways of the rover near the red box, as pairs of places: from the parking spot toward the box, from
-    there to the place before a side, up to the box, and back to the parking spot. Two sides when it may take either."""
-    parked = ROVER_PARKED[:2]
-    toward = math.atan2(parked[1] - red[1], parked[0] - red[0])
-    looks = tuple(b + ROVER_LOOKS_FROM_M * part for b, part in zip(red, (math.cos(toward), math.sin(toward))))
-    ways = [(parked, red)]
-    for quarter in range(4):
-        side = red_yaw + quarter * math.pi / 2
-        if abs(math.remainder(side - toward, math.tau)) <= SIDE_WITHIN_RAD:
-            before = before_a_side(red, side)
-            ways += [(looks, before), (before, red), (before, parked)]
-    return ways
-
-
-def place_is_free(point, placed, ways):
-    """Checks a new box against the room, the boxes that already stand and the ways of the rover."""
+def place_is_free(point, placed):
+    """Checks a new box against the room and the boxes that already stand."""
     keep = BOX_CLEARANCE_M + BOX_HALF_DIAGONAL_M
     x, y = point
     if min(x - WALL_X_M[0], WALL_X_M[1] - x, y - WALL_Y_M[0], WALL_Y_M[1] - y) < keep:
@@ -124,21 +76,17 @@ def place_is_free(point, placed, ways):
         return False
     if any(math.dist(point, other) < BOX_SPACING_M for other in placed):
         return False
-    lane = ROVER_WIDTH_M / 2 + ROVER_LANE_MARGIN_M + BOX_HALF_DIAGONAL_M
-    if any(distance_to_segment(point, *way) < lane for way in ways):
-        return False
     return not any(in_a_line(point, a, b) for i, a in enumerate(placed) for b in placed[:i])
 
 
-def scatter(rng, red_yaw):
-    """Six places that keep every rule, the red box first. Starts again when the boxes placed so far leave no room for the
-    next one."""
+def scatter(rng):
+    """Six places that keep every rule. Starts again when the boxes placed so far leave no room for the next one."""
     placed = []
     tries = 0
     while len(placed) < len(BOX_NAMES):
-        point = (round(rng.uniform(*BOX_AREA_X_M), 3), round(rng.uniform(*BOX_AREA_Y_M), 3))
+        point = (round(rng.uniform(*WALL_X_M), 3), round(rng.uniform(*WALL_Y_M), 3))
         tries += 1
-        if place_is_free(point, placed, rover_ways(placed[0], red_yaw) if placed else []):
+        if place_is_free(point, placed):
             placed.append(point)
         elif tries >= 500:
             placed, tries = [], 0
@@ -150,6 +98,6 @@ def make_room(seed):
     yaws = [round(rng.uniform(0, math.pi / 2), 3) for _ in BOX_NAMES]
     boxes = [
         {"name": name, "x_m": x, "y_m": y, "z_m": BOX_SIZE_M / 2, "yaw_rad": yaw}
-        for name, (x, y), yaw in zip(BOX_NAMES, scatter(rng, yaws[0]), yaws)
+        for name, (x, y), yaw in zip(BOX_NAMES, scatter(rng), yaws)
     ]
     return {"seed": seed, "world": WORLD, "boxes": boxes}

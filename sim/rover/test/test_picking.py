@@ -4,9 +4,8 @@ import math
 import random
 
 import pytest
-from hive_sim_arena.simulation import set_pose
-from hive_sim_arena.true_places import TruePlaces
-from hive_sim_rover.bench import BLOCK_START_M, BOX_START, DECK, DECK_HEIGHT_M, NAME
+from conftest import pause, set_box, set_place
+from hive_sim_rover.bench import BLOCK_START_M, BOX_START, DECK, DECK_HEIGHT_M
 from hive_sim_rover.grip_helper import seen_from
 from hive_sim_rover.loader import Loader
 from hive_sim_rover.picker import BOX_M, FREE_POSE_M, SQUARE_RAD, Box, Deck
@@ -32,27 +31,6 @@ def random_places(count, seed=1):
     return places
 
 
-def set_place(name, x_m, y_m, z_m, yaw_rad=0.0):
-    set_pose(NAME, name, x_m, y_m, z_m, yaw_rad)
-
-
-def set_box(box):
-    set_place("red_box", box.x_m, box.y_m, BOX_M / 2, box.yaw_rad)
-
-
-@pytest.fixture(scope="module")
-def truth(rover):
-    rover.wait_until_ready()
-    with TruePlaces(NAME) as places:
-        assert rover.wait(lambda: places.of("red_box"), 20)
-        yield places
-
-
-def pause(rover, time_s):
-    end_s = rover.now_s() + time_s
-    rover.wait(lambda: rover.now_s() > end_s, time_s + 5)
-
-
 @pytest.fixture(autouse=True)
 def empty_jaws_up(rover, truth):
     """After a pick that failed the jaws may still hold the box, or stand where the next test puts it. The block goes back to
@@ -68,7 +46,7 @@ def empty_jaws_up(rover, truth):
 
 @pytest.mark.parametrize("box, left_m", zip(random_places(5), DECKS_LEFT_M))
 def test_box_ends_on_the_deck(rover, truth, box, left_m):
-    """The block comes after the pick, like the mule. Before that it would stand where some of the boxes are. Its middle is the
+    """The block comes after the pick. Before that it would stand where some of the boxes are. Its middle is the
     middle of the deck."""
     set_place("block", *ASIDE_M)
     set_box(box)

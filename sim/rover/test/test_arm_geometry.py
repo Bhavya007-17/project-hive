@@ -9,7 +9,8 @@ import numpy as np
 import pytest
 from ament_index_python.packages import get_package_share_directory
 from hive_sim_rover.arm_geometry import Arm, OutOfReach
-from hive_sim_rover.picker import DOWN_TO_BOX_M, FREE_POSE_M, places_for_driving
+from hive_sim_rover.bench import ROVER_FRONT_M
+from hive_sim_rover.picker import DOWN_TO_BOX_M, FREE_POSE_M, folded_arm
 
 
 @pytest.fixture(scope="module")
@@ -85,10 +86,7 @@ def test_the_rover_starts_with_the_folded_arm(arm, model):
     for joint in ElementTree.fromstring(model).findall("ros2_control/joint"):
         if joint.get("name") in arm.limits_rad:
             starts[joint.get("name")] = float(joint.find("state_interface[@name='position']/param").text)
-    places = places_for_driving()
-    assert starts == pytest.approx(places["folded"], abs=1e-6)
-    for place in places.values():
-        assert all(arm.limits_rad[name][0] <= value <= arm.limits_rad[name][1] for name, value in place.items())
+    assert starts == pytest.approx(folded_arm(), abs=1e-6)
 
 
 @pytest.mark.parametrize("reach_m", [0.365, 0.375, 0.395, 0.420])
@@ -113,3 +111,13 @@ def test_refuses_what_a_joint_cannot_do(arm):
 def test_names_a_missing_joint():
     with pytest.raises(ValueError, match="arm_base_joint"):
         Arm.from_urdf('<robot name="x"/>')
+
+
+def test_the_front_of_the_frame_is_where_the_gap_to_the_deck_begins(model):
+    body = ElementTree.fromstring(model).find("link[@name='body']")
+    at, _ = place_of("body", model, {})
+    fronts = [
+        at[0] + numbers(part.find("origin"), "xyz", "0 0 0")[0] + numbers(part.find("geometry/box"), "size", "")[0] / 2
+        for part in body.iter("collision")
+    ]
+    assert max(fronts) == pytest.approx(ROVER_FRONT_M)

@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 from hive_sim_rover.arm_geometry import FARTHEST_M
-from hive_sim_rover.picker import FREE_POSE_M, places_for_driving
+from hive_sim_rover.picker import FREE_POSE_M, folded_arm
 from hive_sim_rover.planned_arm import PlannedArm
 from hive_sim_rover.rover import ARM, WHEELS
 from nav_msgs.msg import Odometry
@@ -24,7 +24,7 @@ HALF_TRACK_M = 0.61 * 1.34 / 2  # with the turning factor
 
 def test_starts_with_the_folded_arm_and_open_jaws(rover):
     """Has to be the first test here. A kick when the rover is placed has turned the arm by 0.17 rad."""
-    assert {joint: rover.position[joint] for joint in ARM} == pytest.approx(places_for_driving()["folded"], abs=0.005)
+    assert {joint: rover.position[joint] for joint in ARM} == pytest.approx(folded_arm(), abs=0.005)
     assert rover.position["gripper_joint"] == pytest.approx(0.141, abs=0.001)
 
 
