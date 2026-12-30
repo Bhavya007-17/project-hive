@@ -52,7 +52,7 @@ def stands(rover):
     return all(abs(rover.velocity[wheel]) < 0.02 for wheel in WHEELS)
 
 
-def test_box_ahead_stops_the_rover_and_it_backs_away(rover):
+def test_box_ahead_stops_the_rover_and_it_backs_away(rover, record_property):
     watch = Watch(rover)
     rover.drive(0.3, 0, 8)  # goes on asking for full speed all the time
     print(f"sees the box first {watch.gaps[0]:.3f} m ahead, {len(watch.gaps)} clouds")
@@ -64,6 +64,9 @@ def test_box_ahead_stops_the_rover_and_it_backs_away(rover):
     print(f"fastest command {fastest:.2f} m/s, zero command {took_s:.3f} s after the box is in the zone")
     print(f"stands {np.median(watch.gaps[-5:]):.3f} m before the box, nearest {min(watch.gaps):.3f} m")
     print("states", [(s.action_type, s.polygon_name) for s in watch.states])
+    record_property("zero_command_after_s", round(took_s, 3))
+    record_property("stands_before_the_box_m", round(float(np.median(watch.gaps[-5:])), 3))
+    record_property("nearest_to_the_box_m", round(float(min(watch.gaps)), 3))
     assert fastest == pytest.approx(0.3)
     assert stands(rover)
     assert min(watch.gaps) >= 0.05

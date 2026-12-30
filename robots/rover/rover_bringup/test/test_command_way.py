@@ -119,10 +119,11 @@ def last_moving_s(sent):
 
 
 @pytest.mark.parametrize("speed_mps, box_m", [(SPEED_MPS, NEAR_M), (-0.1, BEHIND_M)])
-def test_a_box_in_the_way_stops_the_rover(pretend, speed_mps, box_m):
+def test_a_box_in_the_way_stops_the_rover(pretend, record_property, speed_mps, box_m):
     drives(pretend, speed_mps)
     sent = pretend.run(2.0, speed_mps, box_m)
     print(f"box at {box_m} m: last moving command after {last_moving_s(sent):.2f} s")
+    record_property("last_moving_command_after_s", round(last_moving_s(sent), 3))
     assert last_moving_s(sent) <= 0.2
     assert sent[-1][1] == 0
 
@@ -132,19 +133,21 @@ def test_it_can_back_away_from_a_box(pretend):
     assert pretend.run(1.0, -0.1, NEAR_M)[-1][1] == pytest.approx(-0.1)
 
 
-def test_a_silent_lidar_stops_the_rover(pretend):
+def test_a_silent_lidar_stops_the_rover(pretend, record_property):
     drives(pretend, SPEED_MPS)
     sent = pretend.run(2.0, SPEED_MPS, None)
     print(f"LiDAR silent: last moving command after {last_moving_s(sent):.2f} s")
+    record_property("last_moving_command_after_s", round(last_moving_s(sent), 3))
     assert last_moving_s(sent) <= 0.6  # source_timeout 0.5
     assert sent[-1][1] == 0
 
 
-def test_nothing_moves_the_rover_after_the_last_command(pretend):
+def test_nothing_moves_the_rover_after_the_last_command(pretend, record_property):
     """The wheel controller brakes when it has heard nothing for its own timeout. The task allows 0.6 s in all."""
     drives(pretend, SPEED_MPS)
     sent = pretend.run(2.0, None, FAR_M)
     print(f"commands end: last moving command after {last_moving_s(sent):.2f} s")
+    record_property("last_moving_command_after_s", round(last_moving_s(sent), 3))
     settings = yaml.safe_load((LAUNCH.parent / "config" / "controllers.yaml").read_text())
     timeout_s = settings["/rover_01/diff_drive_controller"]["ros__parameters"]["cmd_vel_timeout"]
     assert last_moving_s(sent) + timeout_s <= 0.6

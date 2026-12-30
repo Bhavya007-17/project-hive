@@ -74,9 +74,11 @@ def drive_and_stop(rover, forward_mps, turn_radps):
 @pytest.mark.parametrize(
     "forward_mps, turn_radps, limit_s", [(0.3, 0, 1.0), (-0.1, 0, 1.0), (0, 0.75, 1.3), (0, -0.75, 1.3)]
 )
-def test_drives_as_told_and_stops_after_the_last_command(rover, forward_mps, turn_radps, limit_s):
+def test_drives_as_told_and_stops_after_the_last_command(rover, record_property, forward_mps, turn_radps, limit_s):
     speeds, brakes_after_s, stopped_after_s, slip = drive_and_stop(rover, forward_mps, turn_radps)
     print(f"brakes after {brakes_after_s:.2f} s, stands after {stopped_after_s:.2f} s, arm moved {slip:.4f} rad, {speeds}")
+    record_property("brakes_after_s", round(brakes_after_s, 3))
+    record_property("stands_after_s", round(stopped_after_s, 3))
     assert speeds["wheels"] == pytest.approx(wheel_speeds(forward_mps, turn_radps), rel=0.05)
     assert speeds["odom"] == pytest.approx((forward_mps, turn_radps), abs=0.02)
     # How far the tires slip in a turn is a guess of the simulation, so only the direction of the true turn counts.
