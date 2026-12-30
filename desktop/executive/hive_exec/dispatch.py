@@ -51,7 +51,7 @@ async def send_task(ctx: Ctx, task_id: str) -> None:
     task = ctx.state.tasks[task_id].task
     robot_id = task["robot_id"]
     if changed := changed_inputs(ctx):
-        if (ctx.state.ask or {}).get("reason") == "package_mismatch":  # the lead is asked already; this is the landing's turn
+        if ctx.state.state == "ending" or (ctx.state.ask or {}).get("reason") == "package_mismatch":  # nobody to ask, or asked already
             flow.note_try(ctx.mem, flow.SendTask(task_id), ctx.clock.mono())
             return
         words = f"{no_longer_holds(changed)} The robots hold. Write a message, or press End."
@@ -120,12 +120,12 @@ def _wait_name(task_id: str) -> str:
 
 async def _wait_or_fail(ctx: Ctx, task: dict) -> None:
     """No place yet: wait. After PRE_WAIT_S the planner hears it, because another order may free the place. A landing that the
-    lead waits for changes no plan, so the lead is asked."""
+    lead waits for changes no plan, so the lead is asked. At the end of a mission it is only tried again (ending.py)."""
     from . import intake
 
     task_id, mono = task["task_id"], ctx.clock.mono()
     since = ctx.mem.waits.setdefault(_wait_name(task_id), mono)
-    if mono - since < rules.PRE_WAIT_S or ctx.mem.planner_busy:
+    if mono - since < rules.PRE_WAIT_S or ctx.mem.planner_busy or ctx.state.state == "ending":
         flow.note_try(ctx.mem, flow.SendTask(task_id), mono)
         return
     del ctx.mem.waits[_wait_name(task_id)]

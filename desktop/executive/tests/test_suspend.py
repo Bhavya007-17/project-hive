@@ -3,7 +3,7 @@
 import pytest
 
 from hive_common import pages
-from hive_exec import fold, leases, suspend, track
+from hive_exec import flow, fold, leases, suspend, track
 from hive_exec.testing import build
 from hive_exec.types import RobotNow
 
@@ -273,3 +273,14 @@ async def test_when_the_mission_ends_the_goal_is_taken_back_with_other_words():
     ctx.write("ending", "Sam ends the mission.", end_reason="ended_by_lead")
     await suspend.clean_up(ctx)
     assert calls(ctx, "cancel")[0][2]["words"] == "The mission ends."
+
+
+async def test_the_last_landing_is_not_taken_back_when_its_agent_connects_again():
+    ctx = mission("t1", "t2", "t3")
+    landing = await start(ctx, "t5")
+    ctx.write("ending", "Sam ends the mission.", end_reason="ended_by_lead", robot_id="drone-01", task_id="t5")
+    await suspend.clean_up(ctx, "drone-01")
+    assert calls(ctx, "cancel") == calls(ctx, "revoke") == []
+    ctx.mem.waits[flow.CHECKLIST] = ctx.clock.mono()
+    await suspend.clean_up(ctx, "drone-01")
+    assert [call[2]["attempt_id"] for call in calls(ctx, "cancel")] == [landing] and len(calls(ctx, "revoke")) == 1

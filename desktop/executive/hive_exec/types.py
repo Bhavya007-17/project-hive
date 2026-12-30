@@ -97,6 +97,7 @@ class MissionView:
     looked: bool = False  # row fresh_look seen since Resume
     resumed_at: float = 0.0  # `at` of the newest row resume_requested; evidence must be newer
     ending_reason: str | None = None
+    landing: str | None = None  # task that still brings the drone down after the row `ending`
     end: dict | None = None
 
     def live_attempt(self, robot_id: str | None = None) -> AttemptRec | None:

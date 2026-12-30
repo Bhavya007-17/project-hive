@@ -134,6 +134,34 @@ def test_row_2_an_ending_mission_goes_on_with_its_checklist():
     assert every_step(view("ending")) == [flow.CloseMission()]
 
 
+def test_row_2_the_drone_comes_down_before_the_checklist():
+    """Only the landing that the row `ending` names goes out, and no question of it gets an answer."""
+    state = view("ending", t3="interrupted", t8="waiting", t12="waiting")
+    assert every_step(state, flying(fleet())) == [flow.CloseMission()]
+    state.landing = "t8"
+    for name, rec in state.tasks.items():
+        rec.state = "skipped" if rec.state == "waiting" and name != "t8" else rec.state
+    assert every_step(state, flying(fleet())) == [flow.SendTask("t8"), flow.CloseMission()]
+    assert every_step(state) == [flow.CloseMission()], "it is on the ground"
+    assert every_step(state, flying(fleet()), Memory(waits={flow.CHECKLIST: MONO})) == [flow.CloseMission()], "the checklist began"
+    landing = attempt(state, "t8")
+    assert every_step(state, flying(fleet())) == [flow.GiveGrants(landing.attempt_id), flow.CloseMission()]
+    landing.state, landing.hand_up = "input_required", {"kind": "unsure"}
+    assert every_step(state, flying(fleet())) == [flow.CloseMission()]
+
+
+def test_the_last_landing_waits_until_the_work_before_it_has_ended():
+    state = view("ending", t8="waiting")
+    search = attempt(state, "t3", "working", cancel_asked=True)
+    state.tasks["t3"].state, state.landing = "interrupted", "t8"
+    right = grant(state, search)
+    assert flow.SendTask("t8") not in every_step(state, flying(fleet()))
+    search.state = "canceled"
+    assert flow.SendTask("t8") not in every_step(state, flying(fleet()))
+    right.state = "back"
+    assert flow.SendTask("t8") in every_step(state, flying(fleet()))
+
+
 def test_row_3_after_resume_the_fresh_looks_come_first():
     assert every_step(view("fresh_look")) == [flow.FreshLooks()]
 
@@ -775,6 +803,38 @@ def test_a_look_runs_only_while_its_task_is_unproven():
 def test_a_drone_is_in_the_air_until_its_gateway_says_on_ground():
     assert not flow.in_air(fleet(), "drone-01") and not flow.in_air(fleet(), "rover-01") and not flow.in_air(Fleet(), "drone-01")
     assert flow.in_air(flying(fleet()), "drone-01")
+
+
+def test_whether_a_drone_may_still_fly():
+    """Its gateway says it. Without one the log does: only a landing that is done brings it down."""
+    state = view()
+    assert flow.may_fly(state, flying(fleet()), "drone-01") and not flow.may_fly(state, fleet(), "drone-01")
+    by_hand = flying(fleet())
+    by_hand.robots["drone-01"].gateway["mode"] = "pilot"
+    assert not flow.may_fly(state, by_hand, "drone-01")
+    assert not flow.may_fly(state, Fleet(), "drone-01"), "it got no goal"
+    drive = attempt(state, "t1", "working")
+    assert not flow.may_fly(state, Fleet(), drive.robot_id)
+    search = attempt(state, "t3", "rejected")
+    assert not flow.may_fly(state, Fleet(), "drone-01")
+    for status in ("submitted", "working", "completed", "failed", "canceled", "unknown"):
+        search.state = status
+        assert flow.may_fly(state, Fleet(), "drone-01")
+    landing = attempt(state, "t8", "failed")
+    assert flow.may_fly(state, Fleet(), "drone-01")
+    landing.state = "completed"
+    assert not flow.may_fly(state, Fleet(), "drone-01")
+
+
+def test_the_landing_that_can_still_bring_the_drone_down():
+    state = done_up_to("t8")
+    assert (flow.landing_of(state, "drone-01"), flow.landing_of(state, "rover-01")) == ("t8", None)
+    landing = attempt(state, "t8", "working")
+    assert flow.landing_of(state, "drone-01") == "t8"
+    landing.cancel_asked = True
+    assert flow.landing_of(state, "drone-01") == "t19"
+    state.tasks["t19"].state = "skipped"
+    assert flow.landing_of(state, "drone-01") is None
 
 
 def test_a_right_to_move_is_open_until_it_is_back():

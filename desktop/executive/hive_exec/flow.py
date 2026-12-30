@@ -14,6 +14,8 @@ from .types import LIVE_ATTEMPT_STATES, THE_GOAL, AttemptRec, Fleet, Memory, Mis
 RETRY_S = 0.9  # how long a step that changed nothing is left out; below rules.TICK_S, so every tick tries again
 COVERING = ("place_robot", "swap_battery")  # rule R: person steps that bring a robot back, so it need not be ready before
 CLOSED = ("done", "failed", "skipped", "interrupted")
+FLIGHT = frozenset({"take_off", "fly_to", "land"})
+CHECKLIST = "ending"  # note in mem.waits: the end checklist began, so no landing is waited for any more
 
 
 @dataclass(frozen=True)
@@ -181,12 +183,41 @@ def in_air(fleet: Fleet, robot_id: str) -> bool:
     return bool(drone) and drone["landed_state"] != "on_ground"
 
 
+def may_fly(state: MissionView, fleet: Fleet, robot_id: str) -> bool:
+    """Whether the end of the mission has to wait for this drone. One that the safety pilot flies is the pilot's.
+    Without a state of its gateway the log answers: it flies after any flight that is not a finished landing."""
+    robot = fleet.robots.get(robot_id)
+    if robot and robot.gateway:
+        return in_air(fleet, robot_id) and robot.gateway["mode"] != "pilot"
+    flights = [a for a in state.attempts.values()
+               if a.robot_id == robot_id and a.state != "rejected" and FLIGHT & set(a.goal["skills_allowed"])]
+    return bool(flights) and not (flights[-1].state == "completed" and _proves(flights[-1].goal, "landed"))
+
+
+def landing_of(state: MissionView, robot_id: str) -> str | None:
+    """The task that can still bring this drone down: the landing that runs, else the first one that waits."""
+    landings = [(task_id, rec) for task_id, rec in state.tasks.items()
+                if rec.task["kind"] != "person" and rec.task["robot_id"] == robot_id and _proves(rec.task, "landed")]
+    for task_id, rec in landings:
+        attempt = state.attempts.get(rec.attempt_id or "")
+        if rec.state == "running" and attempt and attempt.state in LIVE_ATTEMPT_STATES and not attempt.cancel_asked:
+            return task_id
+    return next((task_id for task_id, rec in landings if rec.state == "waiting"), None)
+
+
+def final_landing(state: MissionView, mem: Memory) -> str | None:
+    """The one task that may still go on after the row `ending`, until the checklist begins."""
+    return state.landing if state.state == "ending" and CHECKLIST not in mem.waits else None
+
+
 def _steps(state: MissionView, fleet: Fleet, mem: Memory, margins: Margins, mono: float) -> Iterator[Step]:
     wanted = wanted_session(state, mem)
     for robot_id, robot in fleet.robots.items():
         if robot.stream_open and robot.runtime_epoch is not None and robot.session_sent != wanted:
             yield SendSession(robot_id)
     if state.state == "ending":
+        if final_landing(state, mem):
+            yield from _land(state, fleet, mem, margins, mono, questions=False)
         yield CloseMission()
     if state.state == "fresh_look" and not state.looked:
         yield FreshLooks()
@@ -207,14 +238,19 @@ def _steps(state: MissionView, fleet: Fleet, mem: Memory, margins: Margins, mono
             yield from _show_stage(state, fleet, mem)
         yield from _end(state, fleet, mem)
     elif state.state == "recovering":  # rule L: the robots hold, but a flying drone still lands
-        yield from _attempts(state, mem, landings=True)
-        yield from _after(state, mem, landings=True)
-        landing = _landing(state, fleet)
-        if landing and _may_send(state, fleet, mem, margins, mono, state.tasks[landing]):
-            yield SendTask(landing)
+        yield from _land(state, fleet, mem, margins, mono, questions=True)
 
 
-def _attempts(state: MissionView, mem: Memory, landings: bool, rights: bool = True) -> Iterator[Step]:
+def _land(state: MissionView, fleet: Fleet, mem: Memory, margins: Margins, mono: float, questions: bool) -> Iterator[Step]:
+    """All that still happens while only a flying drone may move. Without `questions` nobody answers it any more."""
+    yield from _attempts(state, mem, landings=True, questions=questions)
+    yield from _after(state, mem, landings=True)
+    landing = _landing(state, fleet)
+    if landing and _may_send(state, fleet, mem, margins, mono, state.tasks[landing]):
+        yield SendTask(landing)
+
+
+def _attempts(state: MissionView, mem: Memory, landings: bool, rights: bool = True, questions: bool = True) -> Iterator[Step]:
     """Rows 5, 6 and 6a: what a live attempt waits for. Without `rights` another robot is next to move."""
     live = [a for a in state.attempts.values() if a.state in ("submitted", "working", "input_required") and a.receipt
             and not a.cancel_asked and _current(state, a) and (not landings or _proves(state.tasks[a.task_id].task, "landed"))]
@@ -224,7 +260,7 @@ def _attempts(state: MissionView, mem: Memory, landings: bool, rights: bool = Tr
     for attempt in live:
         if rights and _wants_grant(state, mem, attempt):
             yield GiveGrants(attempt.attempt_id)
-    for attempt in live:
+    for attempt in live if questions else ():
         asked = attempt.state == "input_required" and attempt.hand_up and attempt.hand_up["kind"] in ("retriable", "unsure")
         look = state.tasks.get(mem.hand_looks.get(attempt.attempt_id, ""))
         looking = look is not None and look.state in ("waiting", "running", "interrupted")

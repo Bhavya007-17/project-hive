@@ -181,6 +181,27 @@ describe("the other states", () => {
     expect(screen.getAllByRole("status")[0].textContent).toBe(words);
   });
 
+  describe("a mission that ends while the drone flies", () => {
+    const ENDS = { mission_id: missionStateAt(77).mission_id, seq: 999, at: 1, event: "ending", operator_name: "Sam", robot_id: "drone-01" };
+    const headline = (row, landing) => {
+      const tasks = missionStateAt(77).tasks.map((line) => (line.task_id === "t8" ? { ...line, state: landing } : line));
+      show(stateOf(77, { state: "ending", tasks }), { log: [row] });
+      return screen.getAllByRole("status")[0].textContent;
+    };
+
+    it.each([
+      ["waiting", true], ["running", true], ["failed", true], ["done", false],
+    ])("says that the drone lands first while its landing is %s", (landing, waits) => {
+      const words = "Sam ends the mission. The drone lands first, then the checklist runs.";
+      expect(headline({ ...ENDS, task_id: "t8", words }, landing)).toBe(waits ? words : "The end checklist runs.");
+    });
+
+    it("says it too when the drone lands by itself", () => {
+      const words = "Sam ends the mission. The drone lands by itself, then the checklist runs.";
+      expect(headline({ ...ENDS, words }, "skipped")).toBe(words);
+    });
+  });
+
   it("has a line for a repair that code makes, from the log", () => {
     const row = { mission_id: missionStateAt(77).mission_id, seq: 999, at: 1, event: "recovery", words: "The box moved. The drone looks again." };
     show(stateOf(77, { state: "recovering" }), { log: [row] });

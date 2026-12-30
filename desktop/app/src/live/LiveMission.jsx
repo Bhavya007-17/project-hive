@@ -28,7 +28,12 @@ function Headline({ mission, log }) {
   let words = means("executive:mission_state", state);
   if (state === "executing") return null;
   if (state === "fresh_look") words = "Looking again before going on.";
-  if (state === "ending") words = "The end checklist runs.";
+  if (state === "ending") {
+    const row = log.findLast((event) => event.event === "ending");
+    const landing = mission.tasks?.find((line) => line.task_id === row?.task_id);
+    // The row names a robot only when a drone still flies. Nothing reports when one that lands by itself is down.
+    words = row?.robot_id && landing?.state !== "done" ? row.words : "The end checklist runs.";
+  }
   if (state === "recovering") {
     if (ask) return null;
     words = log.findLast((event) => event.event === "recovery")?.words ?? words;

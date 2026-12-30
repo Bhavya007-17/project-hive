@@ -372,4 +372,5 @@ class Renewer:
         attempt = ctx.state.attempts.get(grant.holder)  # a holder that is over gives the right back and needs no later end
         return (grant.state == "held" and attempt is not None and attempt.state in LIVE_ATTEMPT_STATES
                 and ctx.fleet.app_streams > 0 and not ctx.fleet.latched(grant.robot_id)
-                and not ctx.state.agents_suspended and ctx.state.state not in (None, "ending", "ended"))
+                and not ctx.state.agents_suspended and (ctx.state.state not in (None, "ending", "ended")
+                                                        or attempt.task_id == flow.final_landing(ctx.state, ctx.mem)))

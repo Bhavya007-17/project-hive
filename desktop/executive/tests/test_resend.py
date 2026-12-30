@@ -85,6 +85,18 @@ async def test_a_goal_waits_for_the_session_and_does_not_go_out_while_the_missio
     assert "put_attempt" not in names(ctx)
 
 
+@pytest.mark.parametrize(("landing", "sent"), [("t1", True), ("t8", False)])
+async def test_after_the_row_ending_only_the_last_landing_is_asked_for_and_nobody_gets_a_question(landing, sent):
+    """The one lost goal is that of t1, whatever it does: only the name in the row counts here."""
+    ctx = await lost_goal()
+    ctx.agents.fix(ROVER)
+    ctx.agents.attempts[ROVER, FIRST] = (build.status(FIRST, "failed", robot_id=ROVER, reason="MOTOR_FAULT", hand_up=build.example("executive", "hand_up--grasp-failed")), None)
+    ctx.write("ending", "Sam ends the mission.", end_reason="ended_by_lead", task_id=landing)
+    await resend.on_tick(ctx)
+    assert events(ctx) == ["dispatch_intent", "ending", *(["dispatch_receipt"] if sent else [])]
+    assert ctx.state.state == "ending"
+
+
 # ---- cancels
 
 async def test_a_lost_cancel_is_sent_again_under_its_id():

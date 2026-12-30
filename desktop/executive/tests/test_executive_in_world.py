@@ -4,7 +4,7 @@ The planner's answers are written here; no model is asked. A green test shows th
 made-up world. It shows nothing about real robots, and nothing about how well a real planner model plans.
 
 The world watches every second of every run. A breach of a safety rule, a bug that the engine survived, or a success that the
-world does not confirm raises `Breach`. The marks for known failures name only AssertionError, so they never hide a breach.
+world does not confirm raises `Breach`.
 """
 
 import pytest
@@ -29,10 +29,6 @@ ORDERS = {
 
 class Breach(Exception):
     """The world saw something that may never happen."""
-
-
-def fails_today(reason):
-    return pytest.mark.xfail(strict=True, raises=AssertionError, reason=reason)
 
 
 @pytest.fixture
@@ -562,12 +558,128 @@ async def test_an_end_leaves_the_box_in_the_jaws_and_asks_for_a_person(mission):
     assert points["load_safe"] == points["arena_handed_back"] == "needs_person"
 
 
-@fails_today("Open decision: after End the Executive closes the mission within seconds while the drone still flies, and nobody follows it to the floor.")
-async def test_an_end_in_a_flight_waits_until_the_drone_is_down(tmp_path):
-    """Not with `mission`: its watch would report the drone in the air a second time."""
-    run = Run(tmp_path, [draft(*MULE_FIRST)])
-    await run.go(until=lambda: run.world.bodies[DRONE].flying)
+LANDS_FIRST = "Sam ends the mission. The drone lands first, then the checklist runs."
+LANDS_ALONE = "Sam ends the mission. The drone lands by itself, then the checklist runs."
+FLIGHTS = {"the drone searches": lambda run: run.works_on("bound") and run.world.bodies[DRONE].z_m > 1.9,
+           "the drone hangs there and waits for its next task": lambda run: run.world.bodies[DRONE].flying and not run.robots[DRONE].live,
+           "the drone lands": lambda run: run.works_on("landed"),
+           "the drone looks at the box at home": lambda run: run.world.at_home(RED) and run.world.bodies[DRONE].flying}
+
+
+async def ended_in_a_flight(run, so=FLIGHTS["the drone searches"]):
+    """The lead presses End in the first second in which `so` holds. Gives the number of goals that were sent before."""
+    await run.go(until=lambda: so(run))
+    assert run.world.bodies[DRONE].flying
+    before = len(run.goals())
     await run.ask(ev.End(run.act()))
+    return before
+
+
+def page_of(run, name):
+    return next(point for point in run.rows("ended")[-1]["points"] if point["point"] == name)
+
+
+def in_the_air_at_the_end(run):
+    """Takes the note of the watch away: here the mission has to close although the drone did not come down."""
+    noted = [words for words in run.unsafe if "the mission is over and" in words]
+    run.unsafe = [words for words in run.unsafe if words not in noted]
+    return bool(noted)
+
+
+@pytest.mark.parametrize("moment", FLIGHTS)
+async def test_an_end_in_a_flight_waits_until_the_drone_is_down(mission, moment):
+    run = mission(draft(*MULE_FIRST))
+    before = await ended_in_a_flight(run, FLIGHTS[moment])
+    assert run.state.state == "ending" and run.rows("ending")[-1]["words"] == LANDS_FIRST
+    others = {body.robot_id: body.pose() for body in run.world.bodies.values() if body.robot_id != DRONE}
+    calls = len(run.agents.calls)
     await run.go()
-    await run.engine.stop()
-    assert run.unsafe == []
+    assert (run.state.state, run.state.ending_reason) == ("ended", "ended_by_lead")
+    assert sent(run)[before:] == ([] if moment == "the drone lands" else ["land"])
+    assert run.state.tasks[run.state.landing].state == "done"
+    assert page_of(run, "drone_down") == {"point": "drone_down", "result": "done"}
+    assert {point["result"] for point in run.rows("ended")[-1]["points"] if point["point"] in ("tasks_closed", "attempts_closed", "rights_back")} == {"done"}
+    assert {robot_id: run.world.bodies[robot_id].pose() for robot_id in others} == others, "nobody else moves"
+    assert {call[0] for call in run.agents.calls[calls:] if call[1] != DRONE} <= {"put_session"}
+
+
+async def test_no_gripper_opens_while_the_drone_lands_at_the_end(mission):
+    """The drone is up while the box is in the jaws, which no plan of today does."""
+    run = mission(draft(*MULE_FIRST))
+    await run.go(until=lambda: run.world.held() is not None)
+    run._cleared = True
+    run.world.bodies[DRONE].z_m, run.world.bodies[DRONE].flying = 2.0, True
+    await run.second()
+    before = await ended_in_a_flight(run, lambda run: True)
+    await run.go()
+    assert run.state.state == "ended" and run.world.held().name == RED
+    assert [goal["robot_id"] for goal in run.goals()[before:]] == [DRONE]
+    assert page_of(run, "load_safe")["result"] == "needs_person"
+
+
+async def test_an_end_of_a_suspended_mission_sends_nothing_and_waits_until_the_drone_came_down_by_itself(mission):
+    run = mission(draft(*MULE_FIRST))
+    await run.go(until=lambda: FLIGHTS["the drone searches"](run))
+    await run.ask(ev.Suspend(run.act()))
+    before = await ended_in_a_flight(run, lambda run: True)
+    assert run.rows("ending")[-1]["words"] == LANDS_ALONE and "task_id" not in run.rows("ending")[-1]
+    await run.go()
+    assert (run.state.state, len(run.goals())) == ("ended", before)
+    assert told(run, "has hung in the air for too long and lands where it is")
+    assert page_of(run, "drone_down")["result"] == "done"
+
+
+async def test_an_end_after_a_landing_that_failed_waits_until_the_drone_came_down_by_itself(mission):
+    run = mission(draft(*MULE_FIRST))
+    before = await ended_in_a_flight(run, FLIGHTS["the drone hangs there and waits for its next task"])  # away from its pad
+    run.robots[DRONE].blocked = 99
+    await run.go()
+    assert (run.state.state, sent(run)[before:]) == ("ended", ["land"]), "nothing says how often the Executive may try again"
+    assert run.state.tasks[run.state.landing].state == "failed"
+    assert run.rows("recovery") == [] and page_of(run, "drone_down")["result"] == "done"
+
+
+@pytest.mark.parametrize("fault", ["the drone does not come down", "its gateway is gone too"])
+async def test_a_drone_that_nobody_can_bring_down_is_left_to_the_pilot_out_loud(mission, fault):
+    """Its agent falls silent, and here its own rule to land after a long hover does not work either."""
+    run = mission(draft(*MULE_FIRST))
+    await ended_in_a_flight(run)
+    drone, gone = run.robots[DRONE], fault == "its gateway is gone too"
+    drone.silent, drone.idle_s = True, float("-inf")
+    pressed = run.clock.t
+    if gone:
+        drone.report = lambda: []
+        run.engine.put(ev.GatewayStream(DRONE, False))
+    await run.go()
+    assert run.state.state == "ended" and in_the_air_at_the_end(run)
+    assert run.clock.t - pressed >= run.margins.number("M-hover-cap")
+    page = page_of(run, "drone_down")
+    assert (page["result"], page["words"]) == ("needs_person", "drone-01 does not report whether it flies. The safety pilot looks and lands it."
+                                               if gone else "drone-01 still flies. The safety pilot lands it.")
+    assert page_of(run, "arena_handed_back")["words"].startswith("Wait until the safety pilot has landed the drone.")
+
+
+@pytest.mark.parametrize("moment", ["before the landing is sent", "while the drone lands"])
+async def test_a_restart_in_between_does_not_forget_the_drone(mission, moment):
+    run = mission(draft(*MULE_FIRST))
+    before = await ended_in_a_flight(run)
+    if moment == "while the drone lands":
+        await run.go(until=lambda: run.works_on("landed"))
+    assert run.state.state == "ending" and run.world.bodies[DRONE].flying
+    await run.restart()
+    await run.go()
+    assert (run.state.state, run.state.ending_reason) == ("ended", "ended_by_lead")
+    assert sent(run)[before:] == ["land"]
+    assert run.state.tasks[run.state.landing].state == "done"
+    assert run.rows("suspended") == [] and page_of(run, "drone_down")["result"] == "done"
+
+
+async def test_a_second_press_on_end_changes_nothing(mission):
+    run = mission(draft(*MULE_FIRST))
+    before = await ended_in_a_flight(run)
+    await run.go(until=lambda: run.works_on("landed"))
+    await run.ask(ev.End(run.act()))
+    assert run.refused == ["No mission is open that can be ended."]
+    await run.go()
+    assert (run.state.state, sent(run)[before:]) == ("ended", ["land"])
+    assert len(run.rows("ending")) == 1 and run.state.tasks[run.state.landing].state == "done"

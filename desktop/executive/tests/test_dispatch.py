@@ -570,6 +570,23 @@ async def test_send_task_writes_the_expected_result_of_a_place():
     assert calls(ctx.agents, "put_attempt")[0][2]["attempt_id"] == "m12.r1.t15.a1"
 
 
+@pytest.mark.parametrize("why", ["no place", "other margins"])
+async def test_a_landing_that_cannot_go_out_at_the_end_is_tried_again_and_asks_nobody(why):
+    ctx = mission()
+    ctx.write("ending", "Sam ends the mission.", end_reason="ended_by_lead", robot_id="drone-01", task_id="t8")
+    if why == "no place":
+        at = {"pred": "at", "args": ["drone-01", "landing_pad"], "prover": "self", "fresh": {"after": "move_end"}}
+        ctx.state.tasks["t8"].task["success"] = [*ctx.state.tasks["t8"].task["success"], at]  # and nobody knows where the drone is
+    else:
+        ctx.margins = Margins(build.margins(version="margins@5"))
+    for _ in range(3):
+        await dispatch.send_task(ctx, "t8")
+        assert flow.name_of(flow.SendTask("t8")) in ctx.mem.tried
+        later(ctx, rules.PRE_WAIT_S)
+        ctx.mem.tried.clear()
+    assert events(ctx) == ["ending"] and ctx.state.state == "ending" and not calls(ctx.agents, "put_attempt")
+
+
 @pytest.mark.parametrize("left, decided_by, state", [(1, "model", "executing"), (0, "code", "recovering")])
 async def test_a_task_without_a_free_place_waits_and_then_goes_to_the_planner_and_after_the_budget_to_the_lead(left, decided_by, state):
     ctx = mission()

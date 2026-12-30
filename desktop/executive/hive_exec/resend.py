@@ -38,14 +38,15 @@ def _hears(ctx: Ctx, robot_id: str) -> bool:
 
 
 def _goal_is_due(ctx: Ctx, attempt: AttemptRec) -> bool:
-    """A goal without a receipt. While the robots hold, only a landing counts, as in the flow."""
+    """A goal without a receipt. While the robots hold or the mission ends, only a landing counts, as in the flow."""
     state = ctx.state
     if attempt.state != "submitted" or attempt.receipt:
         return False
     if ctx.fleet.robots[attempt.robot_id].session_sent != flow.wanted_session(state, ctx.mem):
         return False  # an agent refuses a goal whose session it does not have yet
     lands = any(check["pred"] == "landed" for check in attempt.goal.get("success", []))
-    return state.state == "executing" or state.state == "recovering" and lands
+    return (state.state == "executing" or state.state == "recovering" and lands
+            or attempt.task_id == flow.final_landing(state, ctx.mem))
 
 
 async def _goal(ctx: Ctx, attempt: AttemptRec) -> None:
@@ -62,7 +63,7 @@ async def _goal(ctx: Ctx, attempt: AttemptRec) -> None:
     elif proof:
         await track.on_proof(ctx, robot_id, proof)  # first: a completed attempt without its proof counts as failed
     dispatch.take_receipt(ctx, attempt_id, status)
-    if status["state"] in ("failed", "rejected"):
+    if status["state"] in ("failed", "rejected") and ctx.state.state not in suspend.NOT_OPEN:
         await track.after_failure(ctx, attempt, status.get("reason"))
 
 
