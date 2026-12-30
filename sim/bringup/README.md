@@ -35,6 +35,14 @@ Mule and rover stand side by side in the home square, the mule at the right, and
 
 ## Scorer
 
+In the simulation that runs now, in the same Gazebo partition (`GZ_PARTITION`, normally not set):
+
+```
+ros2 run hive_sim_bringup score
+```
+
+It watches the true places for 1.2 s, prints four checks and the verdict, and ends with 0 when the red box is delivered, with 1 when it is not, and with 2 when it cannot say. It changes nothing.
+
 `hive_sim_bringup.scorer` looks only at the end: does the red box stand on the mule in the home square? It does not know how it got there. `score(track)` takes the true positions of at least the last second and returns four checks. The box is delivered when all four are ok:
 
 | Check | Rule |
@@ -58,13 +66,14 @@ Mule and rover stand side by side in the home square, the mule at the right, and
 - A box may lie on any of its sides. Its tilt is the angle to the nearest side.
 - The scorer uses the simulator's true positions. No robot program may read its output.
 
-`hive_sim_arena.true_places` reads the positions from Gazebo. The rules have their own tests on made-up positions. The flight tests of [`sim/drone`](../drone/) use them on the places in Gazebo.
+`hive_sim_arena.true_places` reads the positions from Gazebo. The rules have their own tests on made-up positions. `test/test_score_command.py` and the flight tests of [`sim/drone`](../drone/) use them on the places in Gazebo.
 
 ## Test
 
 | Check | What it shows | State |
 |---|---|---|
 | `test/test_scorer.py` | the rules of the scorer on made-up positions | run |
+| `test/test_score_command.py` | the command in a real simulation, in ROS domain 99: the test puts the red box on the standing mule, beside it on the floor, and a gray one in its place. No robot brings a box here | run |
 | `test/test_launch_everything.py` | one Gazebo server, one clock per ROS domain, every robot in its own domain and at its own start place, with and without a window, and a clear error when PX4 is missing. Starts no program | run |
 | `test/test_everything.py` | starts it without a window, in the ROS domains 85 to 87: all three robots stand at their start places, one clock and only its own topics in every domain, the grip helper runs. Needs PX4: without `PX4_DIR` it is skipped and says so | run |
 
