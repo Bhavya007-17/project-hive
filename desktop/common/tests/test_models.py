@@ -116,7 +116,7 @@ async def test_an_answer_in_pieces(tmp_path):
     assert (answer.result, answer.data, answer.text) == ("answered", {"tool": "pick"}, '{"tool": "pick"}')
     assert str(service.requests[0].url) == ARC + "/chat/completions"
     assert service.requests[0].headers["Authorization"] == f"Bearer {SECRET}"
-    assert service.bodies[0]["response_format"]["type"] == "json_schema"
+    assert service.bodies[0]["response_format"] == {"type": "json_object"}
     assert pieces.closed
 
 
@@ -360,12 +360,12 @@ async def test_nothing_is_sent_without_a_slot_a_key_or_with_too_many_pictures(tm
     assert service.requests == []
 
 
-async def test_a_model_that_takes_only_plain_json(tmp_path):
-    no = httpx.Response(400, json={"error": {"message": "response_format json_schema is not supported"}})
-    client, service, _ = make(tmp_path, no, good, good)
-    assert (await client.ask(ask())).result == "answered"
-    assert (await client.ask(ask())).result == "answered"
-    assert [b["response_format"]["type"] for b in service.bodies] == ["json_schema", "json_object", "json_object"]
+async def test_a_refused_request_is_not_sent_in_another_form(tmp_path):
+    no = httpx.Response(400, json={"error": {"message": "response_format is not supported"}})
+    client, service, _ = make(tmp_path, no, good)
+    refused = await client.ask(ask())
+    assert (refused.result, refused.reason) == ("refused", "HTTP 400: response_format is not supported")
+    assert len(service.bodies) == 1
 
 
 async def test_thinking_goes_out_only_where_it_is_not_in_the_name(tmp_path):

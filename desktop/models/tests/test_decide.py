@@ -171,7 +171,8 @@ def test_one_question_gives_one_step_and_the_time_it_took(tmp_path):
     assert record["saw"]["pictures"][0]["observation_id"] == "o721" and record["reason"] == "Because."
     [(path, body)] = campus.calls
     assert path.endswith("/chat/completions") and body["stream"] is True and body["max_tokens"] == 16000
-    assert body["response_format"]["json_schema"]["schema"] == answer_form(ROVER)
+    assert body["response_format"] == {"type": "json_object"}
+    assert json.dumps(answer_form(ROVER)) in body["messages"][0]["content"]
 
 
 def test_a_silent_model_gives_no_step_and_nobody_else_is_asked():

@@ -25,31 +25,30 @@ def read(*lines):
     return reader
 
 
-def test_chat_body_asks_for_a_stream_and_the_form():
+def test_chat_body_asks_for_a_stream():
     ask = ModelAsk("planner", MESSAGES, FORM, temperature=0.2, max_output=16000)
-    body = wire.chat_body("example-model", ask, None, json_schema=True)
+    body = wire.chat_body("example-model", ask, None)
     assert body["model"] == "example-model" and body["stream"] is True
     assert body["temperature"] == 0.2 and body["max_tokens"] == 16000
-    assert body["response_format"]["json_schema"]["schema"] == FORM
-    assert body["messages"] == MESSAGES
     assert "reasoning_effort" not in body
-    assert wire.chat_body("m", ask, "high", json_schema=True)["reasoning_effort"] == "high"
+    assert wire.chat_body("m", ask, "high")["reasoning_effort"] == "high"
 
 
-def test_without_json_schema_the_form_stands_in_the_prompt():
+def test_the_form_stands_in_the_prompt():
     ask = ModelAsk("planner", MESSAGES, FORM)
-    body = wire.chat_body("m", ask, None, json_schema=False)
+    body = wire.chat_body("m", ask, None)
     assert body["response_format"] == {"type": "json_object"}
     assert body["messages"][0]["content"].startswith("RULES")
     assert json.dumps(FORM) in body["messages"][0]["content"]
     assert body["messages"][1] == MESSAGES[1]
     assert MESSAGES[0]["content"] == "RULES"  # the question of the caller is untouched
-    alone = wire.chat_body("m", ModelAsk("planner", MESSAGES[1:], FORM), None, json_schema=False)
+    alone = wire.chat_body("m", ModelAsk("planner", MESSAGES[1:], FORM), None)
     assert [m["role"] for m in alone["messages"]] == ["system", "user"]
 
 
 def test_free_text_asks_for_no_form():
-    assert "response_format" not in wire.chat_body("m", ModelAsk("look", MESSAGES), None, json_schema=True)
+    body = wire.chat_body("m", ModelAsk("look", MESSAGES), None)
+    assert "response_format" not in body and body["messages"] == MESSAGES
 
 
 def test_decision_body_has_the_question_and_the_pictures():

@@ -20,6 +20,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
 from hive_common.model_slots import Keys
+from hive_common.model_wire import FORM_WORDS, texts
 
 PRETEND_KEY = "pretend-key"  # the only key it takes, so nobody has a reason to give it a real one
 VETO_MODEL = "decision.vllm-sr/d3-mini"
@@ -74,7 +75,8 @@ def plain_answer(body: dict) -> Reply:
         tool = body["tools"][0]
         tool = tool.get("function", tool)  # the /messages address has no "function" around it
         return Reply(tool=(tool["name"], fitting(tool.get("parameters") or tool.get("input_schema") or {})))
-    form = (body.get("response_format") or {}).get("json_schema", {}).get("schema")
+    _, asked, form = next(iter(texts(body.get("messages", []))), "").rpartition(FORM_WORDS)
+    form = json.loads(form) if asked else None
     return Reply(json.dumps(fitting(form)) if form else "OK")
 
 

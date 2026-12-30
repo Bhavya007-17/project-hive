@@ -122,7 +122,6 @@ class ModelClient:
         self._slow_s, self._quiet_s = slow_s, quiet_s
         self._gates = _Gates(shares)
         self._numbers = _Numbers()
-        self._plain_json: set[tuple[str, str]] = set()  # models that refused `json_schema`
 
     def with_slots(self, slots: SlotReader) -> "ModelClient":
         """The same client with other slots, to test a choice. It counts against the same shares."""
@@ -187,11 +186,9 @@ class ModelClient:
     async def _send(self, call: _Call) -> ModelAnswer:
         slot, veto = call.slot, call.ask.job == "veto"
         url = slot["endpoint"].removesuffix("/") + ("/systemone" if veto else "/chat/completions")
-        name = (slot["endpoint"].removesuffix("/"), slot["model_id"])
         busy, was_down = 0, False
         while True:
-            with_schema = not veto and call.ask.schema is not None and name not in self._plain_json
-            body = self._body(call, with_schema)
+            body = self._body(call)
             if veto and len(json.dumps(body)) > VETO_BODY_BYTES:
                 return ModelAnswer("refused", reason="The pictures are too big for one request; ARC takes 8 MiB.")
             async with self._http.stream("POST", url, json=body, headers=self._keys.header(slot["endpoint"]),
@@ -209,8 +206,6 @@ class ModelClient:
                 busy += 1
             elif veto and status == 502 and not was_down:
                 was_down = True  # this copy of the veto model is down, so the question may reach another one; once
-            elif with_schema and status in (400, 422) and re.search(r"response_format|schema", text):
-                self._plain_json.add(name)  # the request was turned down before any model ran
             elif status in (401, 403):
                 said_text = model_wire.error_text(said) or text
                 return ModelAnswer("refused", reason=self._keys.clean(
@@ -218,13 +213,13 @@ class ModelClient:
             else:
                 return ModelAnswer("quiet" if status >= 500 else "refused", reason=words)
 
-    def _body(self, call: _Call, with_schema: bool) -> dict:
+    def _body(self, call: _Call) -> dict:
         model_id = call.slot["model_id"]
         if call.ask.job == "veto":
             return model_wire.decision_body(model_id, call.ask)
         # The campus service has the thinking level in the model's name (hive.model_slot/v1, thinking).
         thinking = None if call.slot["runs_on"] == "campus" else call.slot.get("thinking")
-        return model_wire.chat_body(model_id, call.ask, thinking, with_schema)
+        return model_wire.chat_body(model_id, call.ask, thinking)
 
     async def _pause(self, seconds: float) -> None:
         until = self._clock.monotonic() + seconds

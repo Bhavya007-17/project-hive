@@ -9,6 +9,7 @@ import pytest
 from hive_common import pages
 from hive_common.model_slots import Keys, SlotReader
 from hive_common.model_types import ModelAnswer
+from hive_common.model_wire import chat_body
 from hive_common.models import ModelClient
 from hive_exec import slots
 from hive_exec.clock import FakeClock
@@ -58,7 +59,7 @@ class Service:
         self.down = False
         self.version = "example-model-1017"
         self.requests = []
-        by_words = {json.dumps(ask.messages, sort_keys=True): answer for job in JOBS if job != "veto"
+        by_words = {json.dumps(chat_body("m", ask, None)["messages"], sort_keys=True): answer for job in JOBS if job != "veto"
                     for ask, answer in zip(test_steps(job), RIGHT[job], strict=True)}
         self.by_words = by_words
 
