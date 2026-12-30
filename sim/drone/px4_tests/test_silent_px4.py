@@ -6,15 +6,15 @@ Only the last check needs PX4 and Gazebo. For the others the reports are made he
 import asyncio
 import math
 import re
-import subprocess
 import time
 from types import SimpleNamespace
 
 import pytest
+from inside_px4 import ask_px4
 from mavsdk.plugins.telemetry.telemetry import LandedState
 
 from hive_sim_drone import flight as flight_module
-from hive_sim_drone import hover_flight, px4
+from hive_sim_drone import hover_flight
 from hive_sim_drone.drone import TURN_SPEED_RADPS
 from hive_sim_drone.flight import Flight, FlightError
 from hive_sim_drone.route import StartFrame
@@ -220,11 +220,6 @@ def test_a_start_without_px4_leaves_nothing_behind(monkeypatch):
     for _ in range(2):  # what the first start leaves behind breaks the second one
         with pytest.raises(FlightError, match="no PX4 heard"):
             asyncio.run(start())
-
-
-def ask_px4(program, *words):
-    program = px4.build_folder(px4.default_folder()) / "bin" / f"px4-{program}"
-    return subprocess.run([str(program), *words], capture_output=True, text=True, timeout=20, check=True).stdout
 
 
 def test_px4_itself_goes_silent_in_the_air(simulation):

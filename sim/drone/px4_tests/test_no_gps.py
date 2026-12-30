@@ -3,12 +3,12 @@
 import asyncio
 import json
 import re
-import subprocess
 import time
 from pathlib import Path
 
 import pytest
 from ament_index_python.packages import get_package_share_directory
+from inside_px4 import field, listen
 from mavsdk.asyncio import ComponentType, Configuration, Mavsdk
 from mavsdk.asyncio.plugins.param.param import ParamAsync
 
@@ -26,12 +26,6 @@ KEPT = {
 LOSSES = ("COM_OBL_RC_ACT", "NAV_DLL_ACT", "NAV_RCL_ACT", "GF_ACTION", "COM_LOW_BAT_ACT")
 
 
-def listen(topic):
-    """The newest message of a PX4 topic, as text."""
-    program = px4.build_folder(px4.default_folder()) / "bin" / "px4-listener"
-    return subprocess.run([str(program), topic, "-n", "1"], capture_output=True, text=True, timeout=20).stdout
-
-
 def with_parameters(use):
     async def connect():
         async with Mavsdk(Configuration.create_with_component_type(ComponentType.GROUND_STATION)) as mavsdk:
@@ -42,7 +36,7 @@ def with_parameters(use):
 
 
 def position_is_valid():
-    return re.search(r"xy_valid: (\w+)", listen("vehicle_local_position"))[1] == "True"
+    return field("vehicle_local_position", "xy_valid") == "True"
 
 
 @pytest.fixture(scope="module")
