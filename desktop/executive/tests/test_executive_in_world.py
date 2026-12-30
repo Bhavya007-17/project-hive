@@ -416,6 +416,12 @@ async def test_a_goal_that_only_an_agent_can_prove_ends_as_the_lead_approved_it(
     assert run.rows("ended")[-1]["words"] == "The plan is done, but not every check of the goal is proved."
 
 
+async def test_the_search_proves_the_goal_to_find_the_box(mission):
+    run = await mission(draft("map", "pilot", "search", "land", goal=[_seen("bound", "target")])).go()
+    assert (run.state.state, run.state.ending_reason) == ("ended", "done")
+    assert run.rows("ended")[-1]["words"] == "The goal is reached."
+
+
 # ---- which box
 
 async def test_nothing_red_on_the_floor_ends_without_a_success(mission):

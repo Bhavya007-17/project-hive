@@ -107,7 +107,8 @@ def _filled(state: MissionView, check: dict) -> tuple[str, ...]:
 
 
 def _claim(state: MissionView, check: dict) -> tuple:
-    return check["pred"], _filled(state, check), bool(check.get("negate"))
+    args = _filled(state, check)
+    return check["pred"], args[:1] if check["pred"] == "bound" else args, bool(check.get("negate"))  # its proof also names the box
 
 
 def _in_words(check: dict) -> str:
