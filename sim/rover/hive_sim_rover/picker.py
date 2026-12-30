@@ -93,7 +93,7 @@ class Picker(PlannedArm):
         scene.is_diff = True
         scene.robot_state.is_diff = True
         answer = self.scene.call_async(ApplyPlanningScene.Request(scene=scene))
-        if not self.wait(answer.done, 10) or not answer.result().success:
+        if not self.wait(answer.done, 10) or not answer.result().success:  # guess
             raise RuntimeError("MoveIt did not take the change of its scene")
 
     def empty_scene(self, jaws_too):

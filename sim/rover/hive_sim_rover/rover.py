@@ -109,10 +109,10 @@ class Rover(Node):
 
     def ask(self, action, goal, limit_s):
         """Sends a goal to an action and returns its result, or raises when it is refused or takes too long."""
-        if not self.wait(action.server_is_ready, 30):
+        if not self.wait(action.server_is_ready, 30):  # guess
             raise RuntimeError(f"nobody offers {action._action_name}")
         sent = action.send_goal_async(goal)
-        if not self.wait(sent.done, 10) or not sent.result().accepted:
+        if not self.wait(sent.done, 10) or not sent.result().accepted:  # guess
             raise RuntimeError(f"{action._action_name} refused the goal")
         result = sent.result().get_result_async()
         if not self.wait(result.done, limit_s):
