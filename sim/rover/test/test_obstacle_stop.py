@@ -34,7 +34,7 @@ class Watch:
     def on_cloud(self, cloud):
         points = read_points_numpy(cloud, ("x", "y", "z"), skip_nans=True)
         x, y, z = in_base_link(points[np.isfinite(points).all(axis=1)], cloud.header.frame_id, self.frames).T
-        ahead = np.sort(x[(x > FRONT_M) & (x < 1.5) & (abs(y) < HALF_WIDTH_M) & (z > 0.05) & (z < 0.52)])
+        ahead = np.sort(x[(x > FRONT_M) & (x < 1.5) & (abs(y) < HALF_WIDTH_M) & (z > 0.05) & (z < 0.48)])
         if len(ahead) >= MIN_POINTS:
             self.gaps.append(np.median(ahead) - FRONT_M)
             if ahead[MIN_POINTS - 1] < STOP_ZONE_M and self.in_zone_since_s is None:

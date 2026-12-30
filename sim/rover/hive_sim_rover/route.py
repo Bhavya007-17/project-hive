@@ -1,31 +1,22 @@
-"""Drives the rover from its start to the red box and from there to the handoff place.
+"""Drives the rover: straight lines, turns on the spot, and up to a box that it sees.
 
-The rough way goes by odometry/filtered alone. Its goals come from the written room and the agreed places in
-hive_sim_arena.rooms. The rover turns on the spot and drives straight lines. The odometry is off by 2 to 8 cm after the
-turns, so the last part goes by the place of the box as seen from the rover: first to a place straight before one side of
-it, because the arm cannot turn its hand, and then straight up to it. At the handoff place the rover is the first: the
-mule comes afterwards and measures the gap to the rover itself."""
+All places are poses of odometry/filtered or come from what the rover sees. Nothing here knows a place in the room. The
+odometry is off by 2 to 8 cm after some turns, so the way to a box goes by the place of the box as seen from the rover:
+first to a place straight before one side of it, because the arm cannot turn its hand, and then straight up to it."""
 
 import math
 
-from hive_sim_arena.rooms import (
-    ROVER_HANDOFF,
-    ROVER_LINES_UP_AT_M,
-    ROVER_LOOKS_FROM_M,
-    ROVER_PARKED,
-    ROVER_START,
-    before_a_side,
-)
 from hive_sim_rover.rover import WHEELS, Rover
 from nav_msgs.msg import Odometry
 from rclpy.time import Time
 
-FORWARD_MPS, BACKWARD_MPS, TURN_RADPS = 0.3, 0.1, 0.75  # site/notes/rover.md and the limits of the wheel controller
+FORWARD_MPS, TURN_RADPS = 0.3, 0.75  # site/notes/rover.md and the limits of the wheel controller
 SLOWEST_MPS = 0.06  # guess: under 0.05 the obstacle stop takes its wider zone for turning
 SLOWEST_RADPS = 0.1  # guess
 SLOW_DOWN_S = 1.0  # guess: this long before the end the rover starts to slow down
 TURN_GAIN_PER_S = 2.0  # guess
 BESIDE_GAIN_RADPM = 1.5  # guess: how much the rover aims back at its line for each meter beside it
+LINES_UP_AT_M = 0.75  # guess: before a side of the box. The rover can turn on the spot there, the box stays out of its stop zone
 # How far ahead of base_link the middle of the box is when the rover stands ready to pick. The rover stops up to NEAR_M
 # early, so the arm reaches 0.375 to 0.385 m from its axis, of the 0.360 to 0.420 m that it can.
 BOX_AHEAD_M = 0.506  # guess
@@ -47,10 +38,10 @@ def limited(value, most):
     return max(-most, min(most, value))
 
 
-def in_room(start, pose):
-    """A pose of odometry/filtered, which begins with zero at the start place, as a pose in the room."""
-    x, y, yaw = start
-    ahead, left, turned = pose
+def in_odometry(pose, seen):
+    """What is seen from this pose of odometry/filtered as x, y and yaw, as a pose of odometry/filtered itself."""
+    x, y, yaw = pose
+    ahead, left, turned = seen
     cos, sin = math.cos(yaw), math.sin(yaw)
     return x + cos * ahead - sin * left, y + sin * ahead + cos * left, difference(yaw + turned, 0)
 
@@ -64,14 +55,7 @@ def pose_of(odometry):
     return at.x, at.y, math.atan2(2 * (turn.w * turn.z + turn.x * turn.y), 1 - 2 * (turn.y**2 + turn.z**2))
 
 
-def before_box(box):
-    """The place on the free lane from the parking spot to the red box from where the rover looks at it."""
-    x, y = ROVER_PARKED[:2]
-    share = 1 - ROVER_LOOKS_FROM_M / math.dist((x, y), box)
-    return x + share * (box[0] - x), y + share * (box[1] - y)
-
-
-# A step takes the rover's pose in the room and gives the next (forward speed, turning rate), or None at its end.
+# A step takes the rover's pose and gives the next (forward speed, turning rate), or None at its end.
 def turn_to(goal_rad):
     def step(pose):
         left = difference(goal_rad, pose[2])
@@ -83,11 +67,10 @@ def turn_to(goal_rad):
     return step
 
 
-def line(begin, goal, backward=False):
+def line(begin, goal):
     """Two steps: turn on the spot, then drive the straight line between two places."""
     (x, y), (goal_x, goal_y) = begin[:2], goal[:2]
     toward = math.atan2(goal_y - y, goal_x - x)
-    facing = toward + math.pi if backward else toward
     cos, sin = math.cos(toward), math.sin(toward)
 
     def step(pose):
@@ -95,22 +78,11 @@ def line(begin, goal, backward=False):
         if left <= NEAR_M:
             return None
         beside = (pose[1] - y) * cos - (pose[0] - x) * sin
-        aim = facing - math.atan(BESIDE_GAIN_RADPM * beside)
-        speed = max(SLOWEST_MPS, min(BACKWARD_MPS if backward else FORWARD_MPS, left / SLOW_DOWN_S))
-        return -speed if backward else speed, limited(TURN_GAIN_PER_S * difference(aim, pose[2]), TURN_RADPS)
+        aim = toward - math.atan(BESIDE_GAIN_RADPM * beside)
+        speed = max(SLOWEST_MPS, min(FORWARD_MPS, left / SLOW_DOWN_S))
+        return speed, limited(TURN_GAIN_PER_S * difference(aim, pose[2]), TURN_RADPS)
 
-    return [turn_to(facing), step]
-
-
-def way_to_box(box):
-    return [*line(ROVER_START, ROVER_PARKED), *line(ROVER_PARKED, before_box(box))]
-
-
-def way_to_handoff(pose):
-    """Straight back from where the box stood, then over the parking spot, and there a turn toward the mule."""
-    free = in_room(pose, (BOX_AHEAD_M - ROVER_LINES_UP_AT_M, 0, 0))
-    ways = *line(pose, free, backward=True), *line(free, ROVER_PARKED), *line(ROVER_PARKED, ROVER_HANDOFF)
-    return [*ways, turn_to(ROVER_HANDOFF[2])]
+    return [turn_to(toward), step]
 
 
 def best_side(box):
@@ -124,7 +96,8 @@ def best_side(box):
 def before_box_side(pose, box):
     """The pose straight before the side of the box that faces the rover best, for a box seen from this pose."""
     side_rad, _ = best_side(box)
-    return in_room(pose, (*before_a_side((box.x_m, box.y_m), side_rad), side_rad + math.pi))
+    x, y = box.x_m + LINES_UP_AT_M * math.cos(side_rad), box.y_m + LINES_UP_AT_M * math.sin(side_rad)
+    return in_odometry(pose, (x, y, side_rad + math.pi))
 
 
 def up_to_box(pose, box):
@@ -133,42 +106,18 @@ def up_to_box(pose, box):
     run = math.hypot(box.x_m, box.y_m) - BOX_AHEAD_M
     if run < 0:
         raise RuntimeError(f"the box is too near: {box.x_m:.2f} m ahead and {box.y_m:.2f} m to the left")
-    return in_room(pose, (run * math.cos(toward), run * math.sin(toward), toward))
+    return in_odometry(pose, (run * math.cos(toward), run * math.sin(toward), toward))
 
 
 class Driver(Rover):
-    def __init__(self, node_name="driver", *, sim, start=ROVER_START):
+    def __init__(self, node_name="driver", *, sim):
         super().__init__(node_name, sim=sim)
-        self.start = start
-        self.odometry, self.pose, self.pose_at_s = None, None, None
+        self.pose, self.pose_at_s = None, None
         self.create_subscription(Odometry, "odometry/filtered", self.on_pose, 10)
 
     def on_pose(self, message):
-        self.odometry = pose_of(message)
-        self.pose = in_room(self.start, self.odometry)
+        self.pose = pose_of(message)
         self.pose_at_s = stamp_s(message)
-
-    def stands_at(self, place):
-        """From now on odometry/filtered counts from this place, where the rover stands. While it stands, the drift of its
-        motion sensor turns odometry/filtered, by 0.01 to 0.03 rad in 90 s in the simulation. The wheels do not drift, so
-        this raises when they say that the rover is away from where its programs began. They cannot tell whether it has
-        driven and come back."""
-        asked_s = self.now_s()
-        if not self.wait(
-            lambda: self.pose and self.pose_at_s > asked_s and self.odom and stamp_s(self.odom) > asked_s,
-            ODOMETRY_LIMIT_S,
-        ):
-            raise RuntimeError("odometry/filtered or the wheel odometry is silent")
-        x, y, turned = pose_of(self.odom)
-        if math.hypot(x, y) > NEAR_M or abs(turned) > NEAR_RAD:
-            raise RuntimeError(
-                f"the rover has already driven, its wheels say {math.hypot(x, y):.2f} m and {turned:.2f} rad. "
-                "Put it on its start place and start its programs again"
-            )
-        x, y, turned = self.odometry
-        yaw = difference(place[2], turned)
-        self.start = in_room((*place[:2], yaw), (-x, -y, 0))
-        self.pose = in_room(self.start, self.odometry)
 
     def follow(self, way):
         """Drives all steps of a way. Raises when the rover is held or no longer knows its place."""

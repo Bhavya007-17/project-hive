@@ -1,14 +1,13 @@
-"""Fetches the red box and loads it on the mule. Drives, picks and sets down.
+"""What the rover can do with a box and a deck that it sees: drive up to the box, and set a held box on the deck of a mule
+that stands before it. Picking is in picker.py. Every ability stands for itself, and none knows a place in the room.
 
-The rough way goes by odometry. For the last centimeters to the box and for loading the scripts need the places of box and
-deck as seen from the rover: PoseStamped in base_link on seen/box and seen/deck. In the simulation the grip helper sends
-them."""
+They need the places of box and deck as seen from the rover: PoseStamped in base_link on seen/box and seen/deck. In the
+simulation the grip helper sends them."""
 
 import math
 
 from geometry_msgs.msg import PoseStamped
-from hive_sim_arena.rooms import ROVER_START
-from hive_sim_arena.trips import ROVER_FRONT_M
+from hive_sim_rover.bench import ROVER_FRONT_M
 from hive_sim_rover.picker import BOX_M, Box, Deck, Picker
 from hive_sim_rover.planned_arm import rounded
 from hive_sim_rover.route import (
@@ -19,8 +18,6 @@ from hive_sim_rover.route import (
     line,
     turn_to,
     up_to_box,
-    way_to_box,
-    way_to_handoff,
 )
 from rclpy.time import Time
 
@@ -73,7 +70,7 @@ class Loader(Driver, Picker):
 
     def follow(self, way):
         if not self.is_folded():
-            stands = rounded({joint: self.position[joint] for joint in self.for_driving["folded"]})
+            stands = rounded({joint: self.position[joint] for joint in self.folded})
             raise RuntimeError(f"the arm is not folded, so the rover does not drive. It stands at {stands}")
         super().follow(way)
 
@@ -89,17 +86,11 @@ class Loader(Driver, Picker):
                 return box
         raise RuntimeError(f"the rover does not get square to the box, its side still looks {past_rad:+.2f} rad past the rover")
 
-    def fetch(self, rough_box):
-        """From the start to the box, and with the box to the agreed handoff place. The rover has to stand at its start and
-        must not have driven before. The mule is not there yet. It comes to the rover, so the rover does not look for it."""
-        self.stands_at(ROVER_START)
-        self.follow(way_to_box(rough_box))
+    def drive_up_to_box(self):
+        """Ends where the arm reaches the box. Returns the box as seen from there."""
         box = self.line_up()
         self.follow(line(self.pose, up_to_box(self.pose, box)))
-        self.pick(self.look_for_box())
-        self.fold_arm()
-        self.follow(way_to_handoff(self.pose))
-        self.check_held("at the handoff place")
+        return self.look_for_box()
 
     def load(self):
         """Sets the held box on the deck of the mule that stands before the rover."""

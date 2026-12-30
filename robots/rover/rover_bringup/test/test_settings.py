@@ -15,7 +15,6 @@ from ament_index_python.packages import get_package_share_directory
 from urdf_parser_py.urdf import URDF, Box
 
 CONFIG = Path(__file__).parents[1] / "config"
-BOX_M = 0.127
 ARM = ["joint_1", "joint_2", "joint_3", "joint_4", "joint_5"]
 FORWARD_SPEED, SIDEWAYS_SPEED, TURNING_RATE = 6, 7, 11  # places in the lists of robot_localization
 
@@ -67,22 +66,22 @@ def edge_points(shape):
     return np.array([(x, y, z) for x, y in circle for z in (-shape.length / 2, shape.length / 2)])
 
 
-def arm_places():
-    states = ET.parse(CONFIG / "rover.srdf").getroot().findall("group_state")
-    return {state.get("name"): {joint.get("name"): float(joint.get("value")) for joint in state} for state in states}
+def folded_arm():
+    state = ET.parse(CONFIG / "rover.srdf").getroot().find("group_state[@name='folded']")
+    return {joint.get("name"): float(joint.get("value")) for joint in state}
 
 
 @pytest.fixture(scope="module")
 def edges(robot):
-    """Edge points of the rover in base_link: with the arm folded, and with a box in the folded arm."""
-    points = []
-    for name, gap_m in (("folded", 0.141), ("folded_with_box", BOX_M)):
-        joints = arm_places()[name] | {"gripper_joint": gap_m}
-        for link in robot.links:
-            for part in link.collisions:
-                points.append(in_base_link(robot, link.name, seen_from_parent(edge_points(part.geometry), part.origin), joints))
-    points.append(in_base_link(robot, "gripper", edge_points(Box((BOX_M,) * 3)), joints))
-    return np.vstack(points)
+    """Edge points of the rover with the folded arm and open jaws, in base_link."""
+    joints = folded_arm() | {"gripper_joint": 0.141}
+    return np.vstack(
+        [
+            in_base_link(robot, link.name, seen_from_parent(edge_points(part.geometry), part.origin), joints)
+            for link in robot.links
+            for part in link.collisions
+        ]
+    )
 
 
 @pytest.fixture(scope="module")
@@ -144,18 +143,16 @@ def test_the_filter_and_the_zones_reach_over_the_whole_rover(edges):
 
 
 def test_the_folded_arm_stays_near_the_rover_and_starts_there(robot, outline):
-    """Behind the deck, which ends at -0.181, the held box is the farthest part. The simulation starts with the arm folded."""
-    assert outline[:, 0].min() == pytest.approx(-0.196, abs=0.001)
+    """Behind the deck, which ends at -0.181, the wrist camera is the farthest part. The simulation starts with the arm folded."""
+    assert outline[:, 0].min() == pytest.approx(-0.192, abs=0.001)
     model = Path(get_package_share_directory("rover_description")) / "urdf" / "rover.urdf.xacro"
     simulated = subprocess.run(["xacro", str(model), "sim:=true", "controllers_file:=/none.yaml"], capture_output=True, text=True)
     arm = ET.fromstring(simulated.stdout.encode()).find("ros2_control[@name='rover_arm']")
     start = {joint.get("name"): float(joint.findtext("state_interface/param")) for joint in arm.findall("joint")}
-    places = arm_places()
-    assert {joint: start[joint] for joint in ARM} == places["folded"]
+    folded = folded_arm()
+    assert {joint: start[joint] for joint in ARM} == folded
     limits = {joint.name: joint.limit for joint in robot.joints if joint.limit}
-    for name, joints in places.items():
-        assert list(joints) == ARM, name
-        assert all(limits[joint].lower <= value <= limits[joint].upper for joint, value in joints.items()), name
+    assert all(limits[joint].lower <= value <= limits[joint].upper for joint, value in folded.items())
 
 
 def test_numbers_of_the_wheel_controller():

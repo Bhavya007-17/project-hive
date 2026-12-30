@@ -3,14 +3,15 @@
 import math
 
 from hive_sim_arena import rooms, world
-from hive_sim_arena.trips import HANDOFF_GAP_M, ROVER_FRONT_M
 
 NAME = "rover_bench"
+ROVER_FRONT_M = 0.181  # from base_link to its frame, which the LiDAR sees
+DECK_GAP_M = 0.07  # site/notes/rover.md, between the rover and the front edge of a deck
 DECK_HEIGHT_M = 0.2179
-DECK = (ROVER_FRONT_M + HANDOFF_GAP_M, 0.0, DECK_HEIGHT_M, 0.0)  # its front edge before the arm, and the way over it
+DECK = (ROVER_FRONT_M + DECK_GAP_M, 0.0, DECK_HEIGHT_M, 0.0)  # its front edge before the arm, and the way over it
 # Away from the rover and along its front. Not over 0.5 m: a block of 0.508 or 0.60 m that stands on the floor within 1 m of the
 # room's zero point let boxes fall through it in Gazebo, only where x and y are positive. Boxes on boxes and on a plate as high
-# and as wide as the mule's deck stayed on top at 930 places of the demo room.
+# and as wide as the mule's deck stayed on top at 930 places of the room.
 BLOCK_SIZE_M = (0.40, 0.49)
 BLOCK_LEFT_M = 0.17  # guess: its middle stands so far left of DECK. On the right the arm needs room to reach the box
 BLOCK_START_M = (DECK[0] + BLOCK_SIZE_M[0] / 2, BLOCK_LEFT_M, DECK_HEIGHT_M / 2)

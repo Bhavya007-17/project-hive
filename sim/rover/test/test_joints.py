@@ -2,7 +2,7 @@
 
 import pytest
 from hive_sim_rover.loader import Loader
-from hive_sim_rover.picker import BOX_M, places_for_driving
+from hive_sim_rover.picker import BOX_M, folded_arm
 from hive_sim_rover.rover import WHEELS
 from rclpy.time import Time
 
@@ -11,7 +11,7 @@ BEGAN_S = 100.0
 STANDS, TURNS = dict.fromkeys(WHEELS, 0.0), dict.fromkeys(WHEELS, 5.0)
 HOLDS = {"position": {"gripper_joint": BOX_M}, "effort": {"gripper_joint": 5.0}}
 EMPTY = {"position": {"gripper_joint": 0.117}, "effort": {"gripper_joint": 0.0}}
-FOLDED, FOLDED_WITH_BOX = places_for_driving().values()
+FOLDED = folded_arm()
 
 
 class Pretend(Loader):
@@ -20,7 +20,7 @@ class Pretend(Loader):
     def __init__(self, old, news):
         self.sim, self.time_s, self.news, self.sent = True, BEGAN_S, news, []
         self.position, self.velocity, self.effort = {}, {}, {}
-        self.for_driving = places_for_driving()
+        self.folded = FOLDED
         self.hear(old, BEGAN_S - 1)
 
     def hear(self, state, at_s):
@@ -98,9 +98,14 @@ def test_a_box_lost_since_the_last_look_is_not_held():
 
 def test_an_arm_moved_since_the_last_look_is_not_folded():
     up = {"position": FOLDED | {"joint_2": 0.9}}
-    for folded in ({"position": FOLDED}, {"position": FOLDED_WITH_BOX}):
-        assert not Pretend(folded, lambda _: up).is_folded()
-        assert Pretend(up, lambda _, folded=folded: folded).is_folded()
+    folded = {"position": FOLDED}
+    assert not Pretend(folded, lambda _: up).is_folded()
+    assert Pretend(up, lambda _: folded).is_folded()
+
+
+def test_the_arm_does_not_fold_with_a_box():
+    with pytest.raises(RuntimeError, match="with a box the arm cannot fold"):
+        Pretend(HOLDS, lambda _: HOLDS).fold_arm()
 
 
 def test_the_rover_does_not_drive_with_an_arm_that_is_not_folded():

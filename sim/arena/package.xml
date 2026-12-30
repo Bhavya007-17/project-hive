@@ -2,7 +2,7 @@
 <package format="3">
   <name>hive_sim_arena</name>
   <version>0.1.0</version>
-  <description>The demo room of Project Hive in Gazebo Harmonic, with one red and five gray boxes placed by a seed number.</description>
+  <description>The room of Project Hive in Gazebo Harmonic, with one red and five gray boxes placed by a seed number.</description>
   <maintainer email="noreply@github.com">CRO Labs</maintainer>
   <license>Apache-2.0</license>
 

@@ -1,5 +1,8 @@
 """Simulation only: holds the red box in the gripper, because Gazebo cannot judge a grip, and stands in for seeing.
 
+While the rover drives, it holds nothing: a box in the jaws falls out. This is a rule that Bhavya set for the simulation,
+not a measurement of a real grip.
+
 It reads Gazebo's true places. In place of the wrist camera it tells the rover's scripts where the red box and the front
 edge of the mule's deck are, only as seen from the rover and only near it, never a place in the room. Whether the box is
 held the scripts learn from the jaws alone.
@@ -30,6 +33,7 @@ BOX_IN_GRIPPER_M = (0.138, 0.0, 0.0)  # middle of a well gripped box ahead of jo
 OFF_M = (0.015, 0.005, 0.015)  # guess: how far off it may be along the jaws, across them and in height
 GRIPPED_GAP_M = (0.124, 0.128)  # the box is 0.127 m wide
 OPEN_GAP_M = 0.130  # from here on the jaws have let go
+STILL_MPS, STILL_RADPS = 0.005, 0.017  # M-still and M-still-yaw in contracts/executive/lists.json: below both the rover stands
 JOINT = (
     f"<parent_link>gripper_body</parent_link><child_model>{BOX}</child_model><child_link>link</child_link>"
     f"<attach_topic>/{NAME}/grip/attach</attach_topic><detach_topic>/{NAME}/grip/detach</detach_topic>"
@@ -43,15 +47,30 @@ def has_ended(goals):
     return newest is not None and newest.status == GoalStatus.STATUS_SUCCEEDED
 
 
-def decide(held, ended, gap_m, box_in_gripper):
+def speed(before, now, time_s):
+    """How fast something drives and turns between two of its Places."""
+    way_m, turned_rad = math.dist(now[:2], before[:2]), math.remainder(now.yaw_rad - before.yaw_rad, math.tau)
+    return way_m / time_s, abs(turned_rad) / time_s
+
+
+def drives(forward_mps, turn_radps):
+    return forward_mps >= STILL_MPS or turn_radps >= STILL_RADPS
+
+
+def is_between_jaws(box_in_gripper):
+    return all(abs(is_m - should_m) <= off_m for is_m, should_m, off_m in zip(box_in_gripper, BOX_IN_GRIPPER_M, OFF_M))
+
+
+def decide(held, may_hold, ended, gap_m, box_in_gripper):
     """"attach", "detach" or None for a gap between the jaws and the place of the box seen from the gripper.
+    may_hold: the rover stands, and since it last dropped the box the jaws have been open.
 
     The controller ends a grip when the jaws stand still at the box. Only then the box may be attached: jaws that press on
     a box that is already fixed to the gripper can tremble without end in Gazebo, and the grip counts as failed."""
     if held:
-        return "detach" if gap_m > OPEN_GAP_M else None
-    between = all(abs(is_m - should_m) <= off_m for is_m, should_m, off_m in zip(box_in_gripper, BOX_IN_GRIPPER_M, OFF_M))
-    return "attach" if ended and between and GRIPPED_GAP_M[0] <= gap_m <= GRIPPED_GAP_M[1] else None
+        return "detach" if gap_m > OPEN_GAP_M or not may_hold else None
+    gripped = ended and GRIPPED_GAP_M[0] <= gap_m <= GRIPPED_GAP_M[1]
+    return "attach" if may_hold and gripped and is_between_jaws(box_in_gripper) else None
 
 
 def seen_from(place, x_m, y_m, z_m):
@@ -90,7 +109,9 @@ def rover_number():
 
 def add_joint(world, number):
     """Gazebo's detachable joint holds the box from the moment it is added. In the model of the rover it would
-    already do that at the start, and drag the box through the room while the arm goes to its first pose."""
+    already do that at the start, and drag the box through the room while the arm goes to its first pose. Adding it takes
+    about 0.4 s, and the arm lifts sooner than that after the end of a grip. So the helper adds it while the jaws close for
+    the first time, when box and arm rest, and lets go at once."""
     plugin = f'name: "gz::sim::systems::DetachableJoint", filename: "gz-sim-detachable-joint-system", innerxml: "{JOINT}"'
     said = gazebo(
         *("service", "-s", f"/world/{world}/entity/system/add", "--timeout", "10000"),
@@ -111,7 +132,10 @@ class GripHelper(Node):
         self.gap_m = None
         self.ended = False
         self.joint_added = False
+        self.joint_ready = False  # it has let go once after it was added
         self.held = False
+        self.dropped = False  # the rover has driven with the box, and the jaws have not been open since
+        self.rover_before = None  # its last place
         self.orders = {name: self.create_publisher(Empty, f"grip/{name}", 1) for name in ("attach", "detach")}
         self.seen = {}  # the topics for the scripts, made when the rover's number is known
         self.create_subscription(String, "grip/state", self.on_state, 10)
@@ -121,6 +145,11 @@ class GripHelper(Node):
         self.create_timer(0.05, self.look)
 
     def on_state(self, message):
+        if not self.joint_ready:
+            self.joint_ready = message.data == "detached"
+            if not self.joint_ready:
+                self.orders["detach"].publish(Empty())
+            return
         self.held = message.data == "attached"
         self.get_logger().info(f"{BOX}: {message.data}")
 
@@ -148,7 +177,7 @@ class GripHelper(Node):
         rover, gripper, box, mule = (self.truth.of(name) for name in (NAME, "gripper_body", BOX, MULE))
         if at_s == self.looked_at_s:
             return
-        self.looked_at_s = at_s
+        time_s, self.looked_at_s = at_s - (self.looked_at_s or 0.0), at_s
         if rover and not self.number:
             self.number = rover_number()
             # A script takes these topics for the sign that somebody sends, and the question above stops this program.
@@ -157,16 +186,26 @@ class GripHelper(Node):
             self.show("box", sight(rover, box), at_s)
         if rover and mule:
             self.show("deck", sight(rover, deck_edge(mule)), at_s)
-        if None in (rover, gripper, box, self.gap_m):
+        before, self.rover_before = self.rover_before, rover
+        if None in (rover, before, gripper, box, self.gap_m):
             return
+        forward_mps, turn_radps = speed(before, rover, time_s)
+        moves = drives(forward_mps, turn_radps)
+        if self.gap_m > OPEN_GAP_M:
+            self.dropped = False
+        elif self.held and moves and not self.dropped:
+            self.dropped = True
+            self.get_logger().error(
+                f"{BOX}: DROPPED. The rover drives while it holds the box ({forward_mps:.3f} m/s, {turn_radps:.3f} rad/s), "
+                "so the box falls. The jaws can hold it again after they have opened and gripped again"
+            )
         # a link's place is given as seen from its model
         box_in_gripper = seen_from(gripper, *seen_from(rover, box.x_m, box.y_m, box.z_m))
-        order = decide(self.held, self.ended, self.gap_m, box_in_gripper)
-        if order == "attach" and not self.joint_added:
+        if not self.joint_added and not moves and self.gap_m <= OPEN_GAP_M and is_between_jaws(box_in_gripper):
             add_joint(self.world, self.number)
-            self.joint_added = self.held = True
-            self.get_logger().info(f"{BOX}: held for the first time")
-        elif order:
+            self.joint_added = True
+        order = decide(self.held, not (moves or self.dropped), self.ended, self.gap_m, box_in_gripper)
+        if order and self.joint_ready:
             self.orders[order].publish(Empty())
 
 
