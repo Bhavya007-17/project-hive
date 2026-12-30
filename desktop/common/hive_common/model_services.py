@@ -11,7 +11,7 @@ from .model_slots import Keys
 
 log = logging.getLogger(__name__)
 
-CAMPUS_URL = "https://llm-api.arc.vt.edu/api/v1"  # desktop/executive/TASK.md, "Campus address"
+CAMPUS_URL = "https://llm-api.arc.vt.edu/api/v1"  # the same address as in contracts/executive/examples/model_call--rover-picks.json
 HOKIEAI_FILE = Path(".config/hive/hokieai.json")  # in the home folder: {"endpoint": "https://..."}
 HOKIEAI_PATH = "/openai/v1"  # tried on December 30, 2026: /models and /v1/models do not exist there
 CHECK_S = 15.0  # chosen; the model list is a short answer

@@ -1,4 +1,4 @@
-"""Lab pictures go to Google only with consent: its address is allowed only for cloud perception (TASK.md, step 6)."""
+"""Lab pictures go to Google only with consent: its address is allowed only for cloud perception (`consent` in contracts/executive/model_slot.schema.json)."""
 
 import json
 
