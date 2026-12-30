@@ -9,7 +9,7 @@ import pytest
 from hive_common import pages, plans
 from hive_common.model_types import ModelAnswer
 
-from hive_exec import cards, dispatch, draft, fold, intake
+from hive_exec import cards, dispatch, draft, fold, intake, prompt
 from hive_exec.engine import Engine
 from hive_exec.settings import Settings
 from hive_exec.errors import Refused
@@ -263,7 +263,7 @@ def test_the_first_plan_waits_for_the_lead(ctx):
     assert plan["tasks"] == plan_1()["tasks"]
     versions = plan_1()["versions"]
     assert {k: plan["versions"][k] for k in ("packages", "agent_models", "planner")} == {
-        "packages": versions["packages"], "planner": f"{build.slot('planner')['model_id']}, prompt@1",
+        "packages": versions["packages"], "planner": f"{build.slot('planner')['model_id']}, {prompt.PROMPT_VERSION}",
         "agent_models": [f"{r} decide {build.slot('decide')['model_id']}" for r in ROBOTS]}
     assert plan["digest"] == plans.digest(plan)
     assert ctx.mem.draft == build.derive_draft(plan_1()) and not ctx.mem.planner_busy
@@ -752,7 +752,7 @@ def test_a_message_answers_the_question_to_the_lead(ctx):
     do(intake.ask_planner(ctx))
     asked = question_to_planner(ctx)
     assert "I put the box back." in asked and "class world_changed, reason OBJECT_LOST" in asked and "The jaws closed empty." in asked
-    assert '"The box of this mission is box_17. It is on the floor."' in asked
+    assert '"The box of this mission is box_17. It is no longer where it was, and no sensor has seen it since."' in asked
 
 
 def test_without_a_mission_nobody_reads_a_message(ctx):
@@ -1013,7 +1013,42 @@ def test_the_planner_gets_the_class_the_reason_and_the_words_of_the_agent(ctx):
     fail(ctx, "t14", "SKILL_PAUSED", "My gripper is paused.")
     do(intake.recover(ctx, "t14"))
     asked = question_to_planner(ctx)
-    assert "class cannot_here, reason SKILL_PAUSED" in asked and "t14 failed. My gripper is paused." in asked
+    assert "class cannot_here, reason SKILL_PAUSED" in asked and "The robot says: My gripper is paused." in asked
+    assert f"t14 of rover-01 failed: {ctx.state.tasks['t14'].task['words']}" in asked
+
+
+def test_the_planner_gets_all_facts_of_a_box_that_fell_on_the_way(ctx):
+    """What the agent tried and is sure of, where the box was right before, and where it was seen since. No word on what to do."""
+    running(ctx)
+    fail(ctx, "t15", "TIMEOUT")
+    ctx.state.tasks["t15"].state = "waiting"
+    ctx.state.attempts.pop("m12.r1.t15.a1")
+    ctx.state.tasks["t15"].attempt_id = None
+    _bring_home(ctx, reason="OBJECT_LOST", hand_up={
+        "kind": "failed", "words": "The box is gone.", "tried": [{"approach": "I drove slower.", "reason": "OBJECT_LOST"}],
+        "known": ["The jaws are empty since the second turn."]})
+    red = belief("", "red", property="color", captured_at=1.0)
+    ctx.world = world((box("box_17", (red, belief("held_by", "rover-01/gripper", state="stale", captured_at=4.0), belief("", "box", property="class", captured_at=6.0))),))
+    do(intake.recover(ctx, "t40"))
+    asked = question_to_planner(ctx)
+    failed = next(line for line in asked.splitlines() if line.startswith("class world_changed, reason OBJECT_LOST"))
+    for fact in ("t40 of rover-01 failed: Drive home with the box.", "The robot says: The box is gone.", "It tried: I drove slower. (OBJECT_LOST).",
+                 "It is sure of: The jaws are empty since the second turn.", "Right before, the box was in the jaws of rover-01."):
+        assert fact in failed
+    assert '"box_17: red, on the floor, ' in asked and "held by" not in asked
+    assert '"The box of this mission is box_17. It is on the floor."' in asked
+
+
+def test_the_planner_reads_which_robots_have_no_place(ctx):
+    do(intake.on_start(ctx, REQUEST))
+    do(intake.ask_planner(ctx))
+    assert '"Nobody knows where the robots stand."' in question_to_planner(ctx)
+    good = {"state": "good", "captured_at": ctx.clock.now()}
+    ctx.fleet.robots["rover-01"].pose = good
+    ctx.fleet.robots["drone-01"].pose = good | {"captured_at": ctx.clock.now() - 60.0}
+    do(intake.ask_planner(ctx))
+    asked = question_to_planner(ctx)
+    assert "where mule-01 stands" in asked and "where drone-01 stands" in asked and "where rover-01 stands" not in asked
 
 
 def test_when_the_planner_finds_no_repair_the_lead_is_asked(ctx):

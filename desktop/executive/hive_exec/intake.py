@@ -183,11 +183,11 @@ async def ask_planner(ctx: Ctx, recovery: tuple[str, str, str] | None = None) ->
     state, live = ctx.state, live_cards(ctx.fleet)
     boxes, known = await known_now(ctx)
     if recovery is None and (failed := _failed(state)):
-        recovery = _what_failed(state, failed)
+        recovery = _failure(state, failed)
     facts = prompt.Facts(
         goal_words=state.words, goal_pins=state.goal_pins, robots=live,
         zones=[*map(prompt.zone_line, ctx.mem.zones), *(f"{z}: {why}" for z, why in _ALWAYS.items() if z not in _names(ctx.mem.zones))],
-        objects=[prompt.box_line(box) for box in boxes], done=prompt.true_now(state, known), open_tasks=_open_tasks(ctx),
+        objects=_seen_now(state, boxes, known), done=[*prompt.true_now(state, known), *_nowhere(ctx, live)], open_tasks=_open_tasks(ctx),
         answers=[{"question": ctx.mem.replies.get(asked_note(a["question_id"]), "(not kept)"), "words": a["words"]} for a in state.answers],
         messages=state.messages, recovery=recovery, missing=ctx.mem.replies.get("not_seen", []) if state.agents_suspended else [])
     frame = _frame(ctx, live)
@@ -281,6 +281,29 @@ def _since_the_loss(state: MissionView, beliefs: list[dict]) -> list[dict]:
     """The relations that were seen after a robot last lost the box. The world keeps an older one, marked as stale."""
     lost = predicates.lost_at(state, state.target)
     return [b for b in beliefs if not lost or b["captured_at"] > lost]
+
+
+def _seen_now(state: MissionView, boxes: list[dict], known: ValidateFacts) -> list[str]:
+    """A line for each box. Where the box of the mission was before a robot lost it is no fact any more."""
+    lines = []
+    for box in boxes:
+        ours = box["name"] == state.target
+        places = _since_the_loss(state, box["beliefs"]) if ours else box["beliefs"]
+        beliefs = [belief for belief in box["beliefs"] if not belief["relation"] or belief in places]
+        lines.append(prompt.box_line(box | {"beliefs": beliefs}, lost=ours and known.box_place == "floor" and not known.target_known))
+    return lines
+
+
+def _nowhere(ctx: Ctx, live: list[Card]) -> list[str]:
+    """The robots that cannot drive yet, because nobody knows where they stand."""
+    now, lost = ctx.clock.now(), []
+    for robot_id in (card.robot_id for card in live):
+        pose = ctx.fleet.robots[robot_id].pose
+        if not (pose and pose["state"] == "good" and now - pose["captured_at"] <= ctx.margins.number("M-age-telemetry", robot_id)):
+            lost.append(robot_id)
+    if len(lost) == len(live) > 0:  # so it is before the first lap
+        return ["Nobody knows where the robots stand."]
+    return [f"Nobody knows where {robot_id} stands." for robot_id in lost]
 
 
 def _box_place(beliefs: list[dict]) -> str:
@@ -445,7 +468,7 @@ async def recover(ctx: Ctx, task_id: str) -> None:
         elif plan:
             await _offer(ctx, rec, outcome, plan)
         elif outcome.klass in ("world_changed", "cannot_here"):
-            await ask_planner(ctx, _what_failed(state, rec))
+            await ask_planner(ctx, _failure(state, rec))
             ctx.mem.planning_for = task_id
         else:
             _ask_lead(ctx, outcome.reason, _what_failed(state, rec)[2], rec=rec)
@@ -521,6 +544,23 @@ def _what_failed(state: MissionView, rec: TaskRec) -> tuple[str, str, str]:
     entry = recovery.classify(reason)
     said = attempt.hand_up["words"] if attempt and attempt.hand_up else entry["means"]
     return entry["class"], reason, f"{rec.task['task_id']} {'cannot start' if rec.state == 'waiting' else 'failed'}. {said}"
+
+
+def _failure(state: MissionView, rec: TaskRec) -> tuple[str, str, str]:
+    """The same for the planner, with all that is known: the task, what the agent says, tried and is sure of, and where the box
+    was right before. What to do next is not said: the planner works it out."""
+    klass, reason, _ = _what_failed(state, rec)
+    task, attempt = rec.task, state.attempts.get(rec.attempt_id or "")
+    said = [f"{task['task_id']} of {task.get('robot_id', 'a person')} {'cannot start' if rec.state == 'waiting' else 'failed'}: {task['words']}"]
+    asked = attempt.hand_up if attempt else None
+    if asked:
+        said.append(f"The robot says: {asked['words']}")
+        said += [f"It tried: {one['approach']} ({one['reason']})." for one in asked.get("tried", [])]
+        said += [f"It is sure of: {fact}" for fact in asked.get("known", [])]
+    holder, deck = predicates.box_at(state, but=rec.attempt_id)
+    if holder or deck:
+        said.append(f"Right before, the box was {f'in the jaws of {holder}' if holder else f'on {deck}'}.")
+    return klass, reason, " ".join(said)
 
 
 def _about(state: MissionView, rec: TaskRec | None) -> dict:

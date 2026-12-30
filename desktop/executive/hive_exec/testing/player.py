@@ -9,13 +9,14 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 import httpx
 from hive_common import pages
 from hive_common.model_types import ModelAnswer, ModelAsk
 
 from .. import events as ev
-from .. import fold, leases, view
+from .. import fold, leases, prompt, view
 from ..clock import FakeClock
 from ..engine import Engine
 from ..http.app import create_app
@@ -35,6 +36,7 @@ BROWSER = {"host": "localhost:8780", "sec-fetch-site": "same-origin"}
 POSTING = BROWSER | {"origin": "http://localhost:8780"}
 READ = ("GET /api/exec/state", "GET /api/exec/missions")  # the player asks the app at the moment of such a line
 MODEL = "example-model"  # the script's model for every job
+PROMPT = "prompt@1"  # the version that the plans of the script name: they are a recording, whatever the planner is asked today
 FEED_S = 10.0  # the Executive learns of a re-arm from the feed: with the script's next feed line when one follows this soon
 REST_S = 5.0  # real seconds that the engine gets to come to rest; it needs milliseconds
 FOOTPRINTS = {  # width and length in m. The example packages have no outline yet; the script's floor check counts with one
@@ -219,6 +221,7 @@ class Player:
 
     # Playing
 
+    @patch.object(prompt, "PROMPT_VERSION", PROMPT)
     async def play(self) -> "Result":
         self._prepare()
         await self._start(self._epoch(0.0))

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from hive_exec.project import in_order, project, stages_of
+from hive_exec.project import in_order, project, stages_of, state_now
 
 sys.path.append(str(Path(__file__).parent))  # pytest's import mode "importlib" does not add it
 from test_cards import case_plan, facts, plan_1
@@ -139,6 +139,16 @@ def test_a_finished_drive_counts_until_the_robot_moved_or_the_box_was_lost():
     assert project(_some("t14", "t15"), replace(now, outdated=frozenset(("t12", "t13")))) == [
         "t14 grips the box before rover-01 stands at it.", f"t15 {NOT_BESIDE}"]
     assert project(_some("t12", "t14"), replace(now, outdated=frozenset(("t12", "t13")))) == []
+
+
+def test_a_new_plan_starts_from_what_the_finished_tasks_left_behind():
+    assert state_now(facts()) == []
+    assert state_now(facts(done=_done("t1", "t2"))) == ["The floor is mapped.", "The safety pilot is ready for the next flight."]
+    there = facts(done=_done("t1", "t12", "t13"), target_known=True)
+    beside = ["The floor is mapped.", "rover-01 stands at the box.", "mule-01/deck is docked at rover-01."]
+    assert state_now(there) == beside
+    assert state_now(replace(there, box_place="gripper")) == [beside[0], beside[2]]
+    assert state_now(replace(there, outdated=frozenset(("t12", "t13")))) == beside[:1]
 
 
 def test_a_second_box_needs_its_own_drive_and_its_own_docking():

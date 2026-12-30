@@ -140,8 +140,8 @@ def _walk(task: dict, floor: _Floor) -> list[str]:
 _WHERE = {"floor": "still on the floor", "gripper": "in the gripper", "deck": "on the deck", "home": "at home base already"}
 
 
-def project(tasks: list[dict], facts: ValidateFacts) -> list[str]:
-    """What cannot work in this order, as sentences that name the task. Empty when the plan fits together."""
+def _now(facts: ValidateFacts) -> _Floor:
+    """What the finished tasks have left behind and what is seen now."""
     floor = _Floor()
     for task in in_order(list(facts.done.values())):
         _walk(task, floor)
@@ -153,7 +153,23 @@ def project(tasks: list[dict], facts: ValidateFacts) -> list[str]:
     if facts.pilot_used:  # also when that flight never got to its landing, because the pilot took over
         floor.pilot = False
     floor.bound, floor.box = facts.target_known, facts.box_place
-    ordered = in_order(tasks)
+    return floor
+
+
+def state_now(facts: ValidateFacts) -> list[str]:
+    """The facts that a new plan starts from, as sentences for the planner: the same that `project` starts from."""
+    floor = _now(facts)
+    return [words for holds, words in (
+        (floor.mapped, "The floor is mapped."),
+        (floor.at_box and floor.box == "floor", f"{floor.at_box} stands at the box."),
+        (floor.docked, "{0} is docked at {1}.".format(*floor.docked or ("", ""))),
+        (floor.pilot and not floor.flying, "The safety pilot is ready for the next flight."),
+    ) if holds]
+
+
+def project(tasks: list[dict], facts: ValidateFacts) -> list[str]:
+    """What cannot work in this order, as sentences that name the task. Empty when the plan fits together."""
+    floor, ordered = _now(facts), in_order(tasks)
     found = [finding for task in ordered for finding in _walk(task, floor) if task["task_id"] not in facts.running]
     if floor.flying:
         last = next((t["task_id"] for t in reversed(ordered) if (s := shape_of(t)) and s.name in FLYING), None)
