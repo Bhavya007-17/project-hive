@@ -24,6 +24,8 @@ from hive_sim_drone.drone import HEIGHT_ON_GROUND_M, WORK_HEIGHT_M
 ADDRESS = "udpin://0.0.0.0:14540"
 STEP_S = 0.05
 LANDING_ERROR_M = 0.3  # task s9: the drone lands at most this far from its start
+LIFT_OFF_GOAL_M = 0.3  # guess: PX4 climbs with 1 m/s for each meter that the goal is away (MPC_Z_P), so 0.3 m/s here
+OFF_THE_FLOOR_M = 0.05  # guess
 ON_THE_FLOOR_M = 0.1  # guess: how far the height may be off on the ground
 CLOCK_STANDS_S = 20  # real seconds without a tick of the simulator's clock
 SILENT_S = 0.5  # guess: PX4 reports its place 30 times a second. After so long without a report nobody knows the place
@@ -190,6 +192,10 @@ class Flight:
         await self._aim(start, self.yaw_rad)
         await self.offboard.start()
         await self._arm()
+        # The motors take time to speed up. A goal that already climbs meanwhile runs away from the drone, and the drone
+        # then chases it with 0.46 m/s (measured). So the climb begins when the drone has left the floor.
+        await self._aim((*start[:2], start[2] + LIFT_OFF_GOAL_M), self.target_yaw_rad)
+        await self._until(lambda: self.place[2] > start[2] + OFF_THE_FLOOR_M, 20, "leaving the floor")
         await self.fly_to((*start[:2], height_m))
 
     async def _arm(self):

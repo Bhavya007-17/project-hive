@@ -14,7 +14,7 @@ from rclpy.time import Time
 from tf2_msgs.msg import TFMessage
 from truth import Truth, product, quaternion, told
 
-from hive_sim_drone.drone import SPEED_ACROSS_MPS, WORK_HEIGHT_M
+from hive_sim_drone.drone import SPEED_ACROSS_MPS, SPEED_UP_DOWN_MPS, WORK_HEIGHT_M
 from hive_sim_drone.flight import Flight
 from hive_sim_drone.route import Arrival, longest_silence_s
 
@@ -105,7 +105,8 @@ def test_flies_to_points_turns_on_the_spot_and_lands_where_it_started(simulation
     landing = score_landing(truth.track)
     print(f"TRUE LANDING: {told(landing)}")
     assert camera < CAMERA_TILT_RAD and tf_off < CAMERA_TF_RAD
-    assert fastest <= SPEED_ACROSS_MPS and to_a_wall > WALL_DISTANCE_M and most < TILT_RAD
+    assert fastest <= SPEED_ACROSS_MPS and climb <= SPEED_UP_DOWN_MPS
+    assert to_a_wall > WALL_DISTANCE_M and most < TILT_RAD
     assert len(believed) > 1000 and off_m < ARRIVAL_M
     assert max(passed) < ARRIVAL_M and beside < ARRIVAL_M and wrong_yaw < Arrival.NEAR_RAD
     assert flight.landed == LandedState.ON_GROUND and flight.armed is False

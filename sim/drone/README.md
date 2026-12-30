@@ -51,7 +51,7 @@ PX4 v1.18.0 also arms in Offboard mode when there has never been a radio, and th
 - PX4 calls its position valid too early: after some starts its height sags by up to 0.2 m for 3 to 4 s. The script waits until the position has stood still for 3 s, then takes its start place.
 - For the landing it flies back over the start place by this position. It does not look for a mark on the floor.
 - Offboard mode comes before arming. Hold and Return are never used, the way out is always Land.
-- It flies at most 0.8 m/s to the side. The goal that it follows moves at 0.68 m/s, because the drone gets about 15 % faster than the goal while it catches up. A bridge that moves its goal at 0.8 m/s flies at 0.92 m/s.
+- It flies at most 0.8 m/s to the side and climbs with at most 0.4 m/s. The goal that it follows moves at 0.68 and 0.34 m/s, because the drone gets about 15 % faster than the goal while it catches up. A bridge that moves its goal at 0.8 m/s flies at 0.92 m/s. After arming, the goal climbs only once the drone has left the floor: the motors take time to speed up, and a goal that runs ahead makes the drone climb at 0.46 m/s.
 - It turns with at most 0.5 rad/s. That is a guess, no limit for turning is written down yet.
 
 ## What the simulation cannot show

@@ -5,6 +5,7 @@ import pytest
 
 from hive_sim_drone.drone import (
     GOAL_SPEED_ACROSS_MPS,
+    GOAL_SPEED_UP_DOWN_MPS,
     SPEED_ACROSS_MPS,
     SPEED_UP_DOWN_MPS,
     TURN_SPEED_RADPS,
@@ -25,12 +26,12 @@ from hive_sim_drone.route import (
 def test_numbers_of_the_task():
     """Task s9: 0.8 m/s to the side, 0.4 m/s up and down, and work at 2.25 m.
 
-    The goal moves slower than 0.8 m/s, so that the drone keeps to it. px4_tests/test_points.py measures the drone.
+    The goal moves slower than that, so that the drone keeps to it. px4_tests/test_points.py measures the drone.
     """
-    assert WORK_HEIGHT_M == 2.25 and SPEED_ACROSS_MPS == 0.8
+    assert WORK_HEIGHT_M == 2.25 and SPEED_ACROSS_MPS == 0.8 and SPEED_UP_DOWN_MPS == 0.4
     assert travel_time_s((0, 0, 2.25), (0, 0.68, 2.25)) == pytest.approx(1.0)
-    assert travel_time_s((0, 0, 1.0), (0, 0, 1.4)) == pytest.approx(1.0)
-    assert travel_time_s((0, 0, 1.4), (0, 0, 1.0)) == pytest.approx(1.0)
+    assert travel_time_s((0, 0, 1.0), (0, 0, 1.34)) == pytest.approx(1.0)
+    assert travel_time_s((0, 0, 1.34), (0, 0, 1.0)) == pytest.approx(1.0)
 
 
 def test_route_keeps_both_speed_limits():
@@ -42,7 +43,7 @@ def test_route_keeps_both_speed_limits():
         assert places[0] == pytest.approx(start) and places[-1] == pytest.approx(goal)
         for a, b in zip(places, places[1:], strict=False):
             assert math.dist(a[:2], b[:2]) <= GOAL_SPEED_ACROSS_MPS * step * 1.0001
-            assert abs(a[2] - b[2]) <= SPEED_UP_DOWN_MPS * step * 1.0001
+            assert abs(a[2] - b[2]) <= GOAL_SPEED_UP_DOWN_MPS * step * 1.0001
 
 
 def test_route_stands_still_after_the_end_and_with_no_way_to_go():
