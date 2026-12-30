@@ -1753,7 +1753,7 @@
    },
    {
     "value": "M-walls",
-    "means": "Some wall or fixed object must stand within this distance of the search area.",
+    "means": "Some wall or fixed object must stand within this distance of the mapped floor of the room.",
     "label": "decided",
     "src": "07-executive/report.md:828",
     "unit": "m",
@@ -1795,7 +1795,7 @@
    },
    {
     "value": "walls",
-    "means": "A wall or fixed object is near the search area.",
+    "means": "A wall or fixed object is near the mapped floor of the room.",
     "label": "decided",
     "src": "07-executive/report.md:828",
     "margin": "M-walls"
@@ -1961,7 +1961,7 @@
    },
    {
     "value": "model_outage",
-    "means": "The planner gave no answer for 3 minutes, or an agent's model gave none for 3 minutes and again none after the one repeat.",
+    "means": "The planner or an agent's model gave no answer for 3 minutes and again none after the one repeat, or a robot's model failed its test.",
     "label": "decided",
     "src": "07-executive/report.md:626",
     "seen_in": "agent status failed with MODEL_OUTAGE, or the planner call",
@@ -2414,7 +2414,7 @@
    },
    {
     "value": "robot_not_ready",
-    "means": "A robot the plan needs is not re-armed, not live or not in agent mode.",
+    "means": "A robot the plan needs is not re-armed, not live, not in agent mode or has no working model.",
     "label": "proposed",
     "why": "The Executive's routes refuse for these reasons in the chart; the drafts give only an HTTP code."
    },

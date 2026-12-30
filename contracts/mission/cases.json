@@ -18233,7 +18233,7 @@
  {
   "id": "two-boxes-fit",
   "title": "The red match stays unclear, so the rover points",
-  "what": "The drone sees the red patch, but after both extra looks the two checks still name two different LiDAR boxes. The Executive reads this from the match. It may not guess, because the grip of a wrong box cannot be taken back.",
+  "what": "The drone sees the red patch, but after both extra looks the red spot and the pattern of the boxes still name two different LiDAR boxes. The Executive reads this from the match. It may not guess, because the grip of a wrong box cannot be taken back.",
   "ends": "The rover drives to the likelier box and stops in front of it, and the drone sees the red box right beside the gripper. Red is tied to box_17 without a question to the operator. The drone lands and the mission runs on normally.",
   "after": 130,
   "blocks": [
@@ -18814,7 +18814,7 @@
       "looks": []
      }
     },
-    "note": "The Executive reads the match after the second look. The two checks still name two boxes: box_17 is nearest, and the pattern fits box_14 better."
+    "note": "The Executive reads the match after the second look. The red spot and the pattern still name two boxes: box_17 is nearest, and the pattern fits box_14 better."
    },
    {
     "t": 571.1,

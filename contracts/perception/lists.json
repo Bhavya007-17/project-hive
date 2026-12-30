@@ -497,13 +497,13 @@
   "values": [
    {
     "value": "bound",
-    "means": "Both checks name the same box group. The box is red.",
+    "means": "Exactly one box group stands at the red spot. The box is red.",
     "label": "decided",
     "src": "05-shared-perception/report.md:1262-1268"
    },
    {
     "value": "ambiguous",
-    "means": "The checks disagree or two groups are too close. Look again.",
+    "means": "Two groups are too close to the red spot, or the pattern of the boxes names another box. Look again.",
     "label": "decided",
     "src": "05-shared-perception/report.md:1262-1268"
    },
