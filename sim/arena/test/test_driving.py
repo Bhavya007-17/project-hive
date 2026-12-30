@@ -16,6 +16,8 @@ from sensor_msgs.msg import JointState
 
 DOMAIN = 97
 WHEEL_RADIUS = 0.0965
+TURNING_TRACK = 0.610 * 1.34  # distance of the wheels times the turning factor of a skid drive
+RIM_MPS = 4.97 * WHEEL_RADIUS  # no wheel turns faster, site/notes/software/mule.md
 FRONT = 0.2743  # front end of the tyres
 WALL_Y = -3.5
 
@@ -132,10 +134,15 @@ def off(a, b):
     return math.dist(a[:2], b[:2]), abs(angle_between(a[2], b[2]))
 
 
-@pytest.mark.parametrize(("speed", "turn", "limit"), [(0.4, 0.0, 1.0), (-0.1, 0.0, 1.0), (0.4, 1.0, 1.3)])
-def test_stops_after_the_last_command(world, record_property, speed, turn, limit):
+@pytest.mark.parametrize(
+    ("speed", "turn", "limit"), [(0.4, 0.0, 1.0), (-0.1, 0.0, 1.0), (0.0, 1.0, 1.3), (0.4, 1.0, 1.3)]
+)
+def test_drives_as_told_and_stops_after_the_last_command(world, record_property, speed, turn, limit):
+    """The last case asks for more than the outer wheels can do, so the mule drives and turns slower than told."""
     mule, witness = world
-    end = mule.now() + 2.5
+    left, right = (max(-RIM_MPS, min(RIM_MPS, speed + side * turn * TURNING_TRACK / 2)) for side in (-1, 1))
+    began = mule.now()
+    end = began + 2.5
     while mule.now() < end:
         mule.command(speed, turn)
         mule.pause(0.05)
@@ -143,15 +150,20 @@ def test_stops_after_the_last_command(world, record_property, speed, turn, limit
     mule.pause(2)
     steady = [rims for at, rims in witness.rims if at <= last][-1]
     after = [(at - last, rims) for at, rims in witness.rims if at > last]
+    speeding_up = [at - began for at, rims in witness.rims if began < at <= last and max(map(abs, rims)) < 0.95 * max(map(abs, steady))]
     braking = next(at for at, rims in after if max(abs(a - b) for a, b in zip(rims, steady, strict=True)) > 0.012)
     still = max((at for at, rims in after if max(map(abs, rims)) > 0.01), default=0) + 0.02
     print(
+        f"full speed after {max(speeding_up):.2f} s, "
         f"{speed} m/s {turn} rad/s: rims {[round(rim, 2) for rim in steady]}, brakes after {braking:.2f} s, still "
         f"after {still:.2f} s"
     )
+    record_property("full_speed_after_s", round(max(speeding_up), 3))
     record_property("brakes_after_s", round(braking, 3))
     record_property("still_after_s", round(still, 3))
-    assert max(map(abs, steady)) > 0.87 * abs(speed)
+    assert sorted(steady) == pytest.approx(sorted([left, left, right, right]), abs=0.02)
+    if speed >= 0 and not (speed and turn):  # 0.5 m/s2 and 1.5 rad/s2, to 95 % of the speed
+        assert max(speeding_up) == pytest.approx(0.95 * (speed / 0.5 + turn / 1.5), abs=0.1)
     assert 0.4 < braking <= 0.6
     assert still <= limit
 

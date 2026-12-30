@@ -99,6 +99,19 @@ def test_the_red_box_and_the_others_stand_anywhere_on_the_floor(rooms):
     assert {(x > 2.5, y > 0.375) for x, y in red} == set(itertools.product((False, True), repeat=2))
 
 
+def test_the_home_square_is_2_m_wide_from_tape_edge_to_tape_edge(rooms):
+    _, poses, models = rooms[1]
+    tape = next(model for model in models if model.get("name") == "home_square")
+    strips = [
+        ([float(n) for n in part.findtext("pose").split()], [float(n) for n in part.findtext("geometry/box/size").split()])
+        for part in tape.iter("visual")
+    ]
+    assert len(strips) == 4 and poses["home_square"][:2] == [0, 0]
+    for axis in (0, 1):
+        assert max(place[axis] + size[axis] / 2 for place, size in strips) == pytest.approx(1.0)
+        assert min(place[axis] - size[axis] / 2 for place, size in strips) == pytest.approx(-1.0)
+
+
 def test_the_drones_spot_is_only_tape_like_the_home_square(rooms):
     def looks(model):
         return {(part.findtext("material/diffuse"), part.find("geometry/box") is not None) for part in model.iter("visual")}

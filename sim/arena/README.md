@@ -43,6 +43,8 @@ In a gray picture made from a color picture (0.299 red + 0.587 green + 0.114 blu
 | `test_mule_topics.py` | 75 for Gazebo and the controllers, 98 for the mule |
 | `test_wheel_board.py` | 100 |
 
+The mule drives at most 0.4 m/s straight and turns at most 1.0 rad/s on the spot. Told to do both at once it does about 0.24 m/s and 0.6 rad/s, because no wheel turns faster than 4.97 rad/s (`site/notes/software/mule.md`).
+
 ## True places
 
 `hive_sim_arena.true_places` reads where Gazebo really has the boxes and robots. Only the tests, the scorer and the rover's grip helper may use it, never a program of a robot.
