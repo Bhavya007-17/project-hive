@@ -86,17 +86,32 @@ def test_an_answer_cut_at_its_limit_is_a_finding():
     assert "The answer was cut at 16000 tokens." in models.calls[1][1].messages[3]["content"]
 
 
-@pytest.mark.parametrize("how", ["quiet", "refused", "dropped"])
-def test_a_model_that_gives_no_answer_is_asked_only_once(how):
-    models = FakeModels([ModelAnswer(how, reason="No answer within 180 s."), *answers(good())])
+@pytest.mark.parametrize("how", ["refused", "dropped"])
+def test_a_question_that_the_service_does_not_take_is_not_repeated(how):
+    models = FakeModels([ModelAnswer(how, reason="The key is not valid."), *answers(good())])
     result = run(models)
-    assert (result.kind, result.findings) == ("quiet", ("No answer within 180 s.",))
+    assert (result.kind, result.findings) == ("quiet", ("The key is not valid.",))
     assert len(models.calls) == 1
 
 
-def test_a_model_that_falls_silent_in_the_repair_is_quiet_too():
-    models = FakeModels([*answers("{}"), ModelAnswer("quiet")])
-    assert run(models).kind == "quiet"
+def test_a_silent_model_is_asked_the_same_once_more():
+    models = FakeModels([ModelAnswer("quiet", reason="No answer within 180 s."), *answers(good())])
+    assert run(models).kind == "draft"
+    (_, first), (_, again) = models.calls
+    assert first == again
+
+
+def test_a_model_that_stays_silent_ends_the_job_after_its_one_repeat():
+    models = FakeModels([ModelAnswer("quiet"), ModelAnswer("quiet", reason="No answer within 180 s."), *answers(good())])
+    result = run(models)
+    assert (result.kind, result.findings) == ("quiet", ("No answer within 180 s.",))
+    assert len(models.calls) == 2
+
+
+def test_a_model_that_falls_silent_in_the_repair_is_asked_once_more_too():
+    silent = ModelAnswer("quiet")
+    assert run(FakeModels([*answers("{}"), silent, *answers(good())])).kind == "draft"
+    assert run(FakeModels([*answers("{}"), silent, silent])).kind == "quiet"
 
 
 @pytest.mark.parametrize("disposition", ["clarify", "reject", "answer"])

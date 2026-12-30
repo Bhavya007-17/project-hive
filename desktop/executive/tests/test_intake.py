@@ -117,7 +117,7 @@ def let_planner_answer(ctx, *pages_: dict) -> None:
 
 def question_to_planner(ctx) -> str:
     """The facts that the waiting job sends."""
-    ctx.models = FakeModels([ModelAnswer("quiet")])
+    ctx.models = FakeModels([ModelAnswer("refused")])
     do(ctx.jobs.pop("planner"))
     return ctx.models.calls[0][1].messages[1]["content"]
 
@@ -1125,7 +1125,7 @@ def test_a_question_that_is_dropped_does_not_bring_the_test_again(ctx):
     ran = checking(ctx, None, None)
     do(intake.on_start(ctx, REQUEST))
     do(intake.ask_planner(ctx))
-    ctx.models = FakeModels([ModelAnswer("quiet")])
+    ctx.models = FakeModels([ModelAnswer("refused")])
     do(ctx.jobs.pop("planner"))  # the test passed; a message then drops the question before its answer counts
     do(intake.ask_planner(ctx))
     let_planner_answer(ctx, build.derive_draft(plan_1()))

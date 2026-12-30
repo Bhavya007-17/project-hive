@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from pathlib import Path
 
-from hive_common.model_types import ModelAsk
+from hive_common.model_types import ModelAnswer, ModelAsk
 
 from . import draft, prompt
 from .ports import ModelsPort, SlotsPort
@@ -14,11 +14,17 @@ from .types import PlannerResult
 Compile = Callable[[dict], tuple[dict | None, list[str]]]  # draft -> plan, or what must be put right
 
 
+async def ask(models: ModelsPort, question: ModelAsk) -> ModelAnswer:
+    """Asks the planner's model. A silent model gets the same question once more; after that the mission is suspended."""
+    answer = await models.ask(question)
+    return await models.ask(question) if answer.result == "quiet" else answer
+
+
 async def plan(models: ModelsPort, slots: SlotsPort, facts: Facts, compile_: Compile, *, calls_file: Path) -> PlannerResult:
     """At most two questions to the model: the plan, and one repair when the answer has mistakes.
 
-    A model that gives no answer ends the job as "quiet" after one question; the mission is suspended then, and the lead
-    decides when to try again. That includes a service that refuses the question: a repair cannot help there.
+    A model that stays silent ends the job as "quiet"; the mission is suspended then, and the lead decides when to try
+    again. That includes a service that refuses the question: neither a repeat nor a repair can help there.
     """
     slot = slots.slot("planner")
     model_id = slot["model_id"] if slot else ""
@@ -26,7 +32,7 @@ async def plan(models: ModelsPort, slots: SlotsPort, facts: Facts, compile_: Com
     try:
         asked = prompt.messages(facts)
         for last_try in (False, True):
-            answer = await models.ask(ModelAsk(
+            answer = await ask(models, ModelAsk(
                 job="planner", messages=asked, schema=draft.schema(), temperature=PLAN_TEMPERATURE,
                 max_output=PLAN_OUTPUT_TOKENS, prompt_version=prompt.PROMPT_VERSION, calls_file=calls_file))
             if answer.record:
