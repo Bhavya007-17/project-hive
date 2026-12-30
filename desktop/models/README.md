@@ -11,7 +11,8 @@ The programs that find out which AI model fits which job, and the questions that
 | `hive_models/judges.py`, `score_photos.py` | The two judges that can only say no, and the scores of d3-mini on labeled photos |
 | `hive_models/clean_copy.py`, `code_readers.py`, `body_prompt.py`, `read_robot.py` | Robot code without its secrets, two models that read it, a program that checks every quote, and the draft of the robot's prompt |
 | `hive_models/points.py` | Gemini's points, turned into pixels |
-| `hive_models/pretend_campus.py` | A pretend campus service for the tests. It counts calls and refuses what the real one refuses |
+| `hive_models/start_check.py` | What a robot's brain does before it works: is each model still listed, and does it pass its three fixed steps |
+| `hive_models/pretend_campus.py`, `right_answers.py` | A pretend campus service for the tests. It counts calls and refuses what the real one refuses. The second file lets it pass the fixed steps |
 | `filters/` | Cards for OmDet-Turbo and SAM 2.1-small. No program loads them before the demo |
 
 ## Rules

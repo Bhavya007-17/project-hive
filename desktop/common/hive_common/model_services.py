@@ -1,7 +1,8 @@
-"""Where the model services answer, the one place for both addresses, and the free check of a key."""
+"""Where the model services answer, the one place for both addresses, and the free check of a key and of a name."""
 
 import json
 import logging
+from dataclasses import dataclass
 from pathlib import Path
 
 import httpx
@@ -50,26 +51,44 @@ def _check_hokieai_address(address: str) -> None:
         raise ValueError(f"the address must end after the name of the computer, Hive adds {HOKIEAI_PATH} itself")
 
 
-async def key_problem(http: httpx.AsyncClient, keys: Keys, endpoint: str) -> str | None:
-    """Asks for the model list, which costs nothing. A sentence only when the service refuses the key (401, 403).
+@dataclass(frozen=True)
+class ModelList:
+    """What a service said to the free question for its model list."""
 
-    Every other answer says nothing about the key, so it goes to the log. So does a 403 without a word: HokieAI
-    answers so to a good key, because it does not give out its model list.
+    key_problem: str | None = None  # a sentence only when the service refuses the key (401, 403)
+    names: frozenset[str] | None = None  # None: it gave no list, which says nothing about any model
+
+
+async def key_problem(http: httpx.AsyncClient, keys: Keys, endpoint: str) -> str | None:
+    """The free check of a key. A sentence only when the service refuses it."""
+    return (await model_list(http, keys, endpoint)).key_problem
+
+
+async def model_list(http: httpx.AsyncClient, keys: Keys, endpoint: str) -> ModelList:
+    """Asks for the model list, which costs nothing.
+
+    An answer that says nothing about the key goes to the log. So does a 403 without a word: HokieAI answers so to a
+    good key, because it does not give out its model list.
     """
     if not keys.has(endpoint):
-        return None
+        return ModelList()
     try:
         answer = await http.get(f"{endpoint.removesuffix('/')}/models", headers=keys.header(endpoint),
                                 timeout=CHECK_S, follow_redirects=False)
     except httpx.HTTPError as wrong:
         log.error("The key for %s was not checked: %s", endpoint, keys.clean(f"{type(wrong).__name__}: {wrong}"))
-        return None
+        return ModelList()
     if answer.status_code == 401 or (answer.status_code == 403 and answer.text.strip()):
         try:
             said = model_wire.error_text(answer.json())
         except ValueError:
             said = ""
-        return keys.clean(model_wire.key_refusal(endpoint, answer.status_code, said or answer.text))
+        return ModelList(keys.clean(model_wire.key_refusal(endpoint, answer.status_code, said or answer.text)))
     if answer.status_code != 200:
         log.error("The key for %s was not checked: the model list answered HTTP %s.", endpoint, answer.status_code)
-    return None
+        return ModelList()
+    try:
+        return ModelList(names=frozenset(row["id"] for row in answer.json()["data"]))
+    except (ValueError, KeyError, TypeError):
+        log.error("The model list of %s has a form that Hive does not know, so no name was looked up in it.", endpoint)
+        return ModelList()

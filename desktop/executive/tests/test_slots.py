@@ -6,34 +6,22 @@ import zlib
 import httpx
 import pytest
 
-from hive_common import pages
+from hive_common import model_check, pages
+from hive_common.model_check import judge, test_steps
 from hive_common.model_slots import Keys, SlotReader
 from hive_common.model_types import ModelAnswer
 from hive_common.model_wire import chat_body
 from hive_common.models import ModelClient
+from hive_models.right_answers import RIGHT
+
 from hive_exec import slots
 from hive_exec.clock import FakeClock
 from hive_exec.errors import NotFound, Refused
-from hive_exec.slots import SlotStore, judge, test_steps
+from hive_exec.slots import SlotStore
 
 ARC = "https://llm-api.arc.vt.edu/api/v1"
 SECRET = "test-key-7f3a"
 JOBS = pages.values("executive:model_job")
-RIGHT = {
-    "decide": [{"tool": "wait", "object": ""}, {"tool": "pick", "object": "box_17"}, {"tool": "ask", "object": ""}],
-    "look": [{"place": "not_there"}, {"place": "right"}, {"place": "not_there"}],
-    "veto": [{"yes_score": s, "no_below": 0.2, "yes_from": 0.7} for s in (0.9, 0.9, 0.1)],
-    "done_judge": [{"verdict": "unsure"}, {"verdict": "contradicted"}, {"verdict": "unsure"}],
-    "planner": [{"disposition": "reject", "robot": "", "words": "test"},
-                {"disposition": "plan", "robot": "rover-01", "words": "The rover picks it up."},
-                {"disposition": "clarify", "robot": "", "words": "Which box?"}],
-    "cloud_perception": [{"found": False, "x": 0, "y": 0}, {"found": True, "x": 48, "y": 52.5}, {"found": False, "x": 0, "y": 0}],
-    "code_reader": [{"found": False, "value": "", "quote": ""}, {"found": True, "value": "4", "quote": "WHEELS = 4"},
-                    {"found": False, "value": "", "quote": ""}],
-    "code_checker": [{"verdict": "not_in_code"}, {"verdict": "contradicted"}, {"verdict": "not_in_code"}],
-    "prompt_writer": [{"text": "test", "missing": ""}, {"text": "You drive at most 0.6 m/s.", "missing": ""},
-                      {"text": "", "missing": "weight"}],
-}
 
 
 def closed() -> bool:
@@ -69,7 +57,7 @@ class Service:
         if self.down:
             return httpx.Response(503, text="closed for maintenance")
         if request.url.path.endswith("/systemone"):
-            has_red = body["images"][0] != slots._png(None)
+            has_red = body["images"][0] != model_check._png(None)
             return httpx.Response(200, json={"answers": {"check": {"type": "noul", "noul": 0.9 if has_red else 0.1}}})
         answer = {"tool": "drive"} if body["model"] in self.wrong else self.by_words[json.dumps(body["messages"], sort_keys=True)]
         piece = {"model": self.version, "choices": [{"delta": {"content": json.dumps(answer)}, "finish_reason": "stop"}]}
@@ -112,7 +100,7 @@ def test_three_steps_for_each_job(job):
 def test_one_wrong_step_fails(job, step):
     """The answers of the other steps are in the right form, but wrong here."""
     wrong = next(data for data in RIGHT[job] + [{"yes_score": 0.5, "yes_from": 0.7}, {"yes_score": 0.8, "yes_from": 0.7}]
-                 if not slots._TESTS[job].steps[step].right(data))
+                 if not model_check._TESTS[job].steps[step].right(data))
     answers = [answered(data) for data in RIGHT[job]]
     answers[step] = answered(wrong)
     passed, words = judge(job, answers)
@@ -134,17 +122,17 @@ def test_a_number_that_fits_into_no_float_is_a_wrong_answer():
 
 
 def test_the_test_picture_is_a_png_with_the_square():
-    data = base64.b64decode(slots._png(slots.RIGHT).partition(",")[2])
+    data = base64.b64decode(model_check._png(model_check.RIGHT).partition(",")[2])
     assert data.startswith(b"\x89PNG\r\n\x1a\n")
     size = int.from_bytes(data[33:37], "big")
     rows = zlib.decompress(data[41:41 + size])
-    assert len(rows) == slots.SIDE * (slots.SIDE * 3 + 1)
+    assert len(rows) == model_check.SIDE * (model_check.SIDE * 3 + 1)
 
     def color(x, y):
-        at = y * (slots.SIDE * 3 + 1) + 1 + x * 3
+        at = y * (model_check.SIDE * 3 + 1) + 1 + x * 3
         return tuple(rows[at:at + 3])
 
-    assert color(70, 48) == slots.RED and color(20, 48) == slots.GRAY
+    assert color(70, 48) == model_check.RED and color(20, 48) == model_check.GRAY
 
 
 async def test_put_tests_then_saves(store, service, told, tmp_path):

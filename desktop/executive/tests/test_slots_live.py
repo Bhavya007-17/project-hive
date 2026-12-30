@@ -9,22 +9,17 @@ The test without a mark runs the same steps against the pretend campus service, 
 
 import json
 import os
-import sys
 from pathlib import Path
 
 import pytest
 from hive_common import model_services, pages
 from hive_common.model_slots import Keys
-from hive_common.model_wire import chat_body
 from hive_common.models import ModelClient
-from hive_models.pretend_campus import PretendCampus, Reply
+from hive_models.pretend_campus import PretendCampus
+from hive_models.right_answers import passing
 
-from hive_exec import slots
 from hive_exec.clock import RealClock
-from hive_exec.slots import SlotStore, test_steps
-
-sys.path.append(str(Path(__file__).parent))  # pytest's import mode "importlib" does not add it
-from test_slots import RIGHT
+from hive_exec.slots import SlotStore
 
 TABLE = json.loads((Path(__file__).parents[2] / "models" / "candidates.json").read_text("utf-8"))
 PICKED = {row["job"]: row["model"] for row in TABLE if row["picked"]}
@@ -47,14 +42,7 @@ async def press_test(job: str, model: str, endpoint: str, runs_on: str, keys: Ke
 
 @pytest.mark.parametrize("job", CAMPUS_MODELS)
 async def test_the_button_against_the_pretend_campus(job, tmp_path):
-    right = {json.dumps(chat_body("m", ask, None)["messages"]): answer for ask, answer in zip(test_steps(job), RIGHT[job], strict=True)}
-
-    def answer(body: dict) -> Reply:
-        if job == "veto":
-            return Reply(score=0.9 if body["images"][0] != slots._png(None) else 0.1)
-        return Reply(json.dumps(right[json.dumps(body["messages"])]))
-
-    with PretendCampus(answer=answer, models=(*CAMPUS_MODELS.values(),)) as campus:
+    with PretendCampus(answer=passing, models=(*CAMPUS_MODELS.values(),)) as campus:
         check = await press_test(job, CAMPUS_MODELS[job], campus.endpoint, "campus", campus.keys(), tmp_path)
     assert check["passed"], check.get("words")
 

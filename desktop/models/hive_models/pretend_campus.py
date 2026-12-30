@@ -108,6 +108,7 @@ class PretendCampus:
     limits: Limits = field(default_factory=Limits)
     models: tuple[str, ...] = MODELS
     port: int = 0  # 0: any free port
+    hides_list: bool = False  # as HokieAI does: a 403 without a word to the question for the model list
     refuse: str | None = None  # "vpn", "wrong_key" or "switched_off"; may change while it runs
     calls: list[tuple[str, dict]] = field(default_factory=list)  # address and body of every call that was let in
     most: Counter = field(default_factory=Counter)  # highest number of calls at once: "total" and each model
@@ -186,7 +187,11 @@ class _Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         if self._let_in():
-            if self.path == "/api/v1/models":
+            if self.path == "/api/v1/models" and self.campus.hides_list:
+                self.send_response(403)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+            elif self.path == "/api/v1/models":
                 self._json({"object": "list", "data": [
                     {"id": name, "object": "model", "owned_by": "pretend"} for name in self.campus.models]})
             else:
