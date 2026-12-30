@@ -10,8 +10,8 @@ from std_msgs.msg import String
 
 PLANNER = {"arm": ("pilz_industrial_motion_planner", "PTP"), "gripper": ("ompl", "RRTConnect")}
 SPEED_SCALE = 0.8  # guess: leaves the controllers some room
-ARM_ERROR_RAD = 0.01
-STILL_RADPS = 0.02
+ARM_ERROR_RAD = 0.01  # goal of each arm joint in controllers.yaml, a guess there
+STILL_RADPS = 0.02  # stopped_velocity_tolerance in controllers.yaml, a guess there
 DONE = 1  # MoveIt's error code for success
 
 
@@ -72,9 +72,7 @@ class PlannedArm(Rover):
         code = self.ask(self.driver, ExecuteTrajectory.Goal(trajectory=trajectory), limit_s).error_code
         if code.val != DONE:
             raise RuntimeError(f"MoveIt error {code.val} on the way of {group} to {rounded(goal)}")
-        ended_s = self.now_s()
-        if not self.wait(lambda: self.joints_at_s > ended_s, 5):
-            raise RuntimeError("no joint states after the motion")
+        self.new_joints()
 
     def move_arm(self, goal):
         self.plan_and_move("arm", goal)

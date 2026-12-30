@@ -7,7 +7,7 @@ from nav_msgs.msg import Odometry
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Imu
 
-DOMAIN = 88
+DOMAIN = 78
 START = (-3.0, -3.0)  # free on all sides
 STANDS_STILL_RADPS = 0.02  # 1 mm/s at the edge of a wheel
 BRAKES_BELOW = 0.95  # share of the speed before

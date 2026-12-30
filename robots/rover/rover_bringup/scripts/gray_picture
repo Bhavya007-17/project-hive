@@ -34,10 +34,14 @@ class GrayPicture(Node):
 
 def main():
     rclpy.init()
+    node = GrayPicture()
     try:
-        rclpy.spin(GrayPicture())
+        rclpy.spin(node)
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()  # Ctrl+C has done it already
 
 
 if __name__ == "__main__":

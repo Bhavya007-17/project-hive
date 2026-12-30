@@ -1,0 +1,100 @@
+"""The rover believes only joint states from after its question or its command. No ROS program runs here."""
+
+import pytest
+from hive_sim_rover.loader import Loader
+from hive_sim_rover.picker import BOX_M, FOLDED
+from hive_sim_rover.rover import WHEELS
+from rclpy.time import Time
+
+TICK_S = 0.01
+BEGAN_S = 100.0
+STANDS, TURNS = dict.fromkeys(WHEELS, 0.0), dict.fromkeys(WHEELS, 5.0)
+HOLDS = {"position": {"gripper_joint": BOX_M}, "effort": {"gripper_joint": 5.0}}
+EMPTY = {"position": {"gripper_joint": 0.117}, "effort": {"gripper_joint": 0.0}}
+
+
+class Pretend(Loader):
+    """Takes the place of ROS below the rover. What it has heard is old, and then come the joint states of news(time)."""
+
+    def __init__(self, old, news):
+        self.sim, self.time_s, self.news, self.sent = True, BEGAN_S, news, []
+        self.position, self.velocity, self.effort = {}, {}, {}
+        self.hear(old, BEGAN_S - 1)
+
+    def hear(self, state, at_s):
+        for kind, values in state.items():
+            getattr(self, kind).update(values)
+        self.joints_at_s = at_s
+
+    def now_s(self):
+        return self.time_s
+
+    def get_clock(self):
+        return self
+
+    def now(self):
+        return Time(seconds=self.time_s)
+
+    def let_messages_in(self, longest_s):
+        self.time_s += TICK_S
+        assert self.time_s < BEGAN_S + 60, "waits without an end"
+        if state := self.news(self.time_s):
+            self.hear(state, self.time_s)
+
+    def send(self, forward_mps, turn_radps):
+        sent, next_s = self.now(), self.time_s + 0.05
+        self.sent.append((forward_mps, turn_radps))
+        while self.time_s < next_s:
+            self.let_messages_in(TICK_S)
+        return sent
+
+
+def silence(_):
+    return None
+
+
+def test_stop_sends_zero_also_when_the_wheels_stand():
+    """The last speed stays valid for 0.5 s. Without a zero the rover would start after the stop."""
+    rover = Pretend({"velocity": STANDS}, lambda _: {"velocity": STANDS})
+    rover.stop()
+    assert rover.sent and set(rover.sent) == {(0, 0)}
+
+
+def test_stop_does_not_believe_what_was_heard_before():
+    rover = Pretend({"velocity": STANDS}, lambda at_s: {"velocity": TURNS if at_s < BEGAN_S + 1 else STANDS})
+    rover.stop()
+    assert rover.time_s == pytest.approx(BEGAN_S + 1, abs=0.1)
+    assert set(rover.sent) == {(0, 0)} and len(rover.sent) >= 19
+
+
+def test_stop_says_so_when_the_wheels_still_turn():
+    rover = Pretend({"velocity": TURNS}, lambda _: {"velocity": TURNS})
+    with pytest.raises(RuntimeError, match="still turn"):
+        rover.stop()
+
+
+def test_stop_says_so_when_nobody_tells_whether_the_wheels_stand():
+    rover = Pretend({"velocity": STANDS}, silence)
+    with pytest.raises(RuntimeError, match="joint states"):
+        rover.stop()
+    assert set(rover.sent) == {(0, 0)}
+
+
+@pytest.mark.parametrize(
+    "ask, old",
+    [("holds", HOLDS), ("is_folded", {"position": FOLDED}), ("open_jaws", {"position": {"gripper_joint": 0.146}})],
+)
+def test_without_new_joint_states_there_is_no_answer(ask, old):
+    with pytest.raises(RuntimeError, match="joint states"):
+        getattr(Pretend(old, silence), ask)()
+
+
+def test_a_box_lost_since_the_last_look_is_not_held():
+    assert not Pretend(HOLDS, lambda _: EMPTY).holds()
+    assert Pretend(EMPTY, lambda _: HOLDS).holds()
+
+
+def test_an_arm_moved_since_the_last_look_is_not_folded():
+    folded, up = {"position": FOLDED}, {"position": FOLDED | {"joint_2": 0.9}}
+    assert not Pretend(folded, lambda _: up).is_folded()
+    assert Pretend(up, lambda _: folded).is_folded()

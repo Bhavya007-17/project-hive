@@ -18,6 +18,7 @@ from hive_sim_rover.rover import NAME
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import qos_profile_action_status_default
+from rclpy.time import Time
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Empty, String
 
@@ -105,6 +106,7 @@ class GripHelper(Node):
         super().__init__("grip_helper", namespace=NAME)
         self.world = self.declare_parameter("world", "hive_arena").value
         self.truth = TruePlaces(self.world)
+        self.looked_at_s = None  # the time of the places that were used last
         self.number = None  # of the rover in Gazebo, asked for before the first grip, because it takes a while
         self.gap_m = None
         self.ended = False
@@ -129,11 +131,11 @@ class GripHelper(Node):
         if "gripper_joint" in message.name:
             self.gap_m = message.position[message.name.index("gripper_joint")]
 
-    def show(self, name, seen):
+    def show(self, name, seen, at_s):
         if not seen:
             return
         message = PoseStamped()
-        message.header.stamp = self.get_clock().now().to_msg()
+        message.header.stamp = Time(seconds=at_s).to_msg()
         message.header.frame_id = f"{NAME}/base_link"
         at, turn = message.pose.position, message.pose.orientation
         at.x, at.y, at.z, yaw_rad = seen
@@ -141,15 +143,20 @@ class GripHelper(Node):
         self.seen[name].publish(message)
 
     def look(self):
+        """Uses each of Gazebo's messages once. A place carries the time at which it was true, not the time of sending."""
+        at_s = self.truth.at_s  # before the places, so that it is never newer than they are
         rover, gripper, box, mule = (self.truth.of(name) for name in (NAME, "gripper_body", BOX, MULE))
+        if at_s == self.looked_at_s:
+            return
+        self.looked_at_s = at_s
         if rover and not self.number:
             self.number = rover_number()
             # A script takes these topics for the sign that somebody sends, and the question above stops this program.
             self.seen = {name: self.create_publisher(PoseStamped, f"seen/{name}", 1) for name in ("box", "deck")}
         if rover and box:
-            self.show("box", sight(rover, box))
+            self.show("box", sight(rover, box), at_s)
         if rover and mule:
-            self.show("deck", sight(rover, deck_edge(mule)))
+            self.show("deck", sight(rover, deck_edge(mule)), at_s)
         if None in (rover, gripper, box, self.gap_m):
             return
         # a link's place is given as seen from its model
@@ -171,6 +178,9 @@ def main():
             rclpy.spin(helper)
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
+    finally:
+        helper.destroy_node()
+        rclpy.try_shutdown()  # Ctrl+C has done it already
 
 
 if __name__ == "__main__":

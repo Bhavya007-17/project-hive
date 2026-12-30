@@ -93,6 +93,9 @@ def pretend(tmp_path_factory):
             assert running.poll() is None and time.monotonic() < end, (folder / "programs.txt").read_text()[-3000:]
         yield pretend
     finally:
+        # the node goes first: after the programs, rclpy would clean it up at any later line and may hang there
+        executor.shutdown()
+        node.destroy_node()
         rclpy.shutdown(context=context)
         if running.poll() is None:
             os.killpg(running.pid, signal.SIGINT)

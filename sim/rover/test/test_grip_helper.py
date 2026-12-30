@@ -9,7 +9,20 @@ import xacro
 from action_msgs.msg import GoalStatus
 from ament_index_python.packages import get_package_share_directory
 from hive_sim_arena.true_places import Place
-from hive_sim_rover.grip_helper import BOX_IN_GRIPPER_M, DECK_FRONT_M, DECK_HEIGHT_M, deck_edge, decide, has_ended, seen_from, sight
+from hive_sim_rover.grip_helper import (
+    BOX,
+    BOX_IN_GRIPPER_M,
+    DECK_FRONT_M,
+    DECK_HEIGHT_M,
+    GripHelper,
+    deck_edge,
+    decide,
+    has_ended,
+    seen_from,
+    sight,
+)
+from hive_sim_rover.rover import NAME
+from rclpy.time import Time
 
 GOOD = BOX_IN_GRIPPER_M
 
@@ -82,3 +95,31 @@ def test_the_deck_is_as_large_as_in_the_description_of_the_mule():
     size = robot.find("link[@name='deck']/collision/geometry/box").get("size").split()
     height = robot.find("joint[@name='deck_joint']/origin").get("xyz").split()[2]
     assert (float(size[0]) / 2, float(height)) == (DECK_FRONT_M, DECK_HEIGHT_M)
+
+
+class Pretend(GripHelper):
+    """The helper without ROS. It is its own clock, its own true places and its own topics."""
+
+    def __init__(self):
+        self.truth, self.number, self.gap_m, self.looked_at_s = self, "8", None, None
+        self.seen, self.sent_s, self.at_s, self.clock_s = {"box": self}, [], 5.0, 5.0
+
+    def of(self, name):
+        return {NAME: Place(0.0, 0.0, 0.0, 0.0, 0.0), BOX: Place(0.4, 0.0, 0.0, 0.0, 0.0)}.get(name)
+
+    def get_clock(self):
+        return self
+
+    def now(self):
+        return Time(seconds=self.clock_s)
+
+    def publish(self, message):
+        self.sent_s.append(Time.from_msg(message.header.stamp).nanoseconds / 1e9)
+
+
+def test_a_place_carries_its_own_time_and_is_sent_once():
+    """When Gazebo's places stand still, the clock runs on. An old place with a new stamp would pass for a new look."""
+    helper = Pretend()
+    for helper.at_s, helper.clock_s in ((5.0, 5.0), (5.02, 5.05), (5.02, 5.1), (5.02, 9.0), (9.04, 9.05)):
+        helper.look()
+    assert helper.sent_s == pytest.approx([5.0, 5.02, 9.04])

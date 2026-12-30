@@ -8,10 +8,13 @@ import pytest
 from hive_sim_arena.true_places import TruePlaces
 from hive_sim_rover.bench import DECK, DECK_HEIGHT_M, NAME
 from hive_sim_rover.grip_helper import seen_from
-from hive_sim_rover.picker import BOX_M, Box, Deck, Picker
+from hive_sim_rover.loader import Loader
+from hive_sim_rover.picker import BOX_M, Box, Deck
+from moveit_msgs.msg import PlanningSceneComponents
+from moveit_msgs.srv import GetPlanningScene
 
 DOMAIN = 90
-NODE = Picker
+NODE = Loader
 ARM_AXIS_Y_M = 0.1125
 
 
@@ -102,6 +105,34 @@ def test_refuses_to_move_into_the_deck(rover, truth):
     with pytest.raises(RuntimeError, match="MoveIt error"):
         rover.move_arm(rover.geometry.joints_over(x, y, 0.30, DECK[3]))
     assert all(abs(rover.position[j] - before[j]) < 0.001 for j in ("joint_1", "joint_2", "joint_3", "joint_4"))
+
+
+def known_things(rover):
+    """The names of the obstacles that MoveIt knows, and of the things that it takes for held."""
+    parts = PlanningSceneComponents.WORLD_OBJECT_NAMES | PlanningSceneComponents.ROBOT_STATE_ATTACHED_OBJECTS
+    service = rover.create_client(GetPlanningScene, "get_planning_scene")
+    assert rover.wait(service.service_is_ready, 10)
+    answer = service.call_async(GetPlanningScene.Request(components=PlanningSceneComponents(components=parts)))
+    assert rover.wait(answer.done, 10)
+    rover.destroy_client(service)
+    scene = answer.result().scene
+    return {thing.id for thing in scene.world.collision_objects}, {
+        held.object.id for held in scene.robot_state.attached_collision_objects
+    }
+
+
+def test_forgets_what_a_failed_script_has_left_in_the_scene(rover, truth):
+    set_box(Box(1.5, -1.0))
+    rover.show_deck(Deck(*DECK))
+    rover.show_box_in_jaws()
+    assert known_things(rover) == ({"deck"}, {"box"})
+    with pytest.raises(RuntimeError, match="no mule in sight"):
+        rover.load()
+    assert known_things(rover) == (set(), {"box"})  # loading begins with a held box
+    rover.show_deck(Deck(*DECK))
+    with pytest.raises(RuntimeError, match="no box between the jaws"):
+        rover.pick(Box(0.38, ARM_AXIS_Y_M))
+    assert known_things(rover) == (set(), set())
 
 
 def test_flange_stays_level_when_the_jaws_hold_the_box_square(rover, truth):

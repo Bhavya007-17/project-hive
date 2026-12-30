@@ -1,5 +1,6 @@
 """ros2 run hive_sim_rover fetch_box --box 4.70 1.70: drives from its start to the red box, picks it up and brings it to
-the handoff place. There it waits, with the box in the folded arm."""
+the handoff place. There it waits, with the box in the folded arm. The rover has to stand at its start place, and it must
+not have driven since its programs began."""
 
 import argparse
 import sys

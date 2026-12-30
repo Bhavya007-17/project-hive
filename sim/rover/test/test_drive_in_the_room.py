@@ -78,6 +78,7 @@ def test_drives_to_the_box_and_to_the_handoff_place(rover):
     rover.create_subscription(CollisionMonitorState, "collision_monitor_state", states.append, 10)
 
     began_s = rover.now_s()
+    rover.stands_at(ROVER_START)
     rover.follow(way_to_box(box))
     print(f"room {SEED}: {rover.now_s() - began_s:.0f} s to the red box at {box}, believes to be at {np.round(rover.pose, 3)}")
     assert math.dist(rover.pose[:2], box) == pytest.approx(BEFORE_BOX_M, abs=0.03)

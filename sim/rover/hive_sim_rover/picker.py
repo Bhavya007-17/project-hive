@@ -23,11 +23,11 @@ CARGO_ZONE_BEHIND_EDGE_M = 0.0508
 BOX_INSIDE_ZONE_M = 0.015
 DECK_SIZE_M = (0.60, 0.40)  # along the front edge and behind it, for the collision check
 # Jaws
-OPEN_GAP_M = 0.146
-GRIP_GAP_M = 0.117  # 10 mm less than the box, so the jaws press and stop at the box
-HELD_GAP_M = (BOX_M - 0.003, BOX_M + 0.001)
+OPEN_GAP_M = 0.146  # guess: 1 mm less than fully open, which is 147 mm in docs/notes/rover.md
+GRIP_GAP_M = 0.117  # guess: 10 mm less than the box, so the jaws press and stop at the box
+HELD_GAP_M = (BOX_M - 0.003, BOX_M + 0.001)  # docs/notes/rover.md, gap window
 HELD_EFFORT_N = 2.5  # guess: half of the jaws' force
-GAP_ERROR_M = 0.001
+GAP_ERROR_M = 0.001  # goal_tolerance of the gripper in controllers.yaml, a guess there
 FOLDED_ERROR_RAD = 0.05  # guess
 
 
@@ -67,6 +67,7 @@ class Picker(PlannedArm):
     # ----- jaws -----
 
     def open_jaws(self):
+        self.new_joints()
         if self.position["gripper_joint"] < OPEN_GAP_M - GAP_ERROR_M:
             self.plan_and_move("gripper", {"gripper_joint": OPEN_GAP_M})
         if self.position["gripper_joint"] < OPEN_GAP_M - GAP_ERROR_M:
@@ -77,6 +78,7 @@ class Picker(PlannedArm):
         self.check_held("after closing the jaws")
 
     def holds(self):
+        self.new_joints()
         gap_m, effort_n = self.position["gripper_joint"], abs(self.effort["gripper_joint"])
         return HELD_GAP_M[0] <= gap_m <= HELD_GAP_M[1] and effort_n >= HELD_EFFORT_N
 
@@ -93,6 +95,15 @@ class Picker(PlannedArm):
         answer = self.scene.call_async(ApplyPlanningScene.Request(scene=scene))
         if not self.wait(answer.done, 10) or not answer.result().success:
             raise RuntimeError("MoveIt did not take the change of its scene")
+
+    def empty_scene(self, jaws_too):
+        """A script that ended with an error may have left the deck or the box behind. An empty id means all things."""
+        everything = CollisionObject(operation=CollisionObject.REMOVE)
+        scene = PlanningScene()
+        scene.world.collision_objects = [everything]
+        if jaws_too:
+            scene.robot_state.attached_collision_objects = [AttachedCollisionObject(object=everything)]
+        self.change_scene(scene)
 
     def show_deck(self, deck):
         long, deep = DECK_SIZE_M
@@ -139,6 +150,7 @@ class Picker(PlannedArm):
         self.move_arm(FOLDED)
 
     def is_folded(self):
+        self.new_joints()
         return all(abs(self.position[joint] - goal) <= FOLDED_ERROR_RAD for joint, goal in FOLDED.items())
 
     def pick(self, box):
@@ -148,6 +160,7 @@ class Picker(PlannedArm):
             arm.joints_over(box.x_m, box.y_m, z, box.yaw_rad)
             for z in (FLANGE_ABOVE_BOX_M, (FLANGE_ABOVE_BOX_M + FLANGE_OVER_BOX_BOTTOM_M) / 2, FLANGE_OVER_BOX_BOTTOM_M)
         )
+        self.empty_scene(jaws_too=True)
         self.open_jaws()
         self.swing(above["joint_1"], above["joint_4"])
         self.move_arm(above)
@@ -197,5 +210,5 @@ def run(node, work):
         return 1
     finally:
         node.destroy_node()
-        rclpy.shutdown()
+        rclpy.try_shutdown()  # Ctrl+C has done it already
     return 0
