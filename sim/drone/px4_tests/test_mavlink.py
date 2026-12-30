@@ -20,7 +20,7 @@ from mavsdk.asyncio.plugins.mavlink_direct.mavlink_direct import MavlinkDirectAs
 from mavsdk.asyncio.plugins.param.param import ParamAsync
 
 from hive_sim_drone import px4
-from hive_sim_drone.flight import ADDRESS, Eyes, Flight
+from hive_sim_drone.flight import ADDRESS, Clock, Flight
 from hive_sim_drone.route import longest_silence_s
 
 ROWS = {
@@ -28,7 +28,7 @@ ROWS = {
     for row in json.loads(
         (Path(__file__).resolve().parents[3] / "contracts" / "gateway" / "topics.json").read_text(encoding="utf-8")
     )
-    if row["kind"] == "mavlink" and row["name"] != "/mavlink/BATTERY_STATUS"  # no program of ours reads battery data
+    if row["kind"] == "mavlink"
 }
 NOT_IN_THE_SIMULATION = {
     "DISTANCE_SENSOR": "the notes on the drone name no height sensor",
@@ -73,21 +73,21 @@ def test_px4_sends_the_rates_of_the_list(simulation):
     heard = defaultdict(list)
 
     async def listen():
-        eyes = Eyes()
+        clock = Clock()
         try:
             async with Mavsdk(Configuration.create_with_component_type(ComponentType.GROUND_STATION)) as mavsdk:
                 await mavsdk.add_any_connection(ADDRESS)
                 system = await mavsdk.first_autopilot(timeout_s=30.0)
                 await asyncio.sleep(3)  # PX4 first answers MAVSDK's questions
-                await wait_until(lambda: eyes.now_s() > 0, "the simulator's clock")
-                listening = asyncio.create_task(gather(system, eyes.now_s, heard))
-                begin = eyes.now_s()
-                await wait_until(lambda: listening.done() or eyes.now_s() - begin >= MEASURE_S, "the measurement")
+                await wait_until(lambda: clock.now_s() > 0, "the simulator's clock")
+                listening = asyncio.create_task(gather(system, clock.now_s, heard))
+                begin = clock.now_s()
+                await wait_until(lambda: listening.done() or clock.now_s() - begin >= MEASURE_S, "the measurement")
                 assert not listening.done()
                 listening.cancel()
-                return begin, eyes.now_s()
+                return begin, clock.now_s()
         finally:
-            eyes.close()
+            clock.close()
 
     window = asyncio.run(listen())
     wrong = []
@@ -118,14 +118,14 @@ def test_px4_gets_and_answers_what_the_desktop_sends(simulation):
 
     async def fly():
         async with Flight() as flight:
-            listening = asyncio.create_task(gather(flight.system, flight.eyes.now_s, heard))
+            listening = asyncio.create_task(gather(flight.system, flight.clock.now_s, heard))
             mavlink_status()
             await flight.take_off()
             await flight.wait(12)
             value = await ParamAsync(flight.system).get_param_int("EKF2_EV_CTRL")
             assert value == 11
             mavlink_status()
-            await flight.land_on_pad()
+            await flight.land_at_start()
             listening.cancel()
 
     asyncio.run(fly())

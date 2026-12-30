@@ -14,10 +14,10 @@ REACH_M = 0.5  # more than from the middle of the drone to the tip of a propelle
 
 
 @pytest.mark.parametrize("simulation", [2, 3], indirect=True, ids=lambda seed: f"seed{seed}")
-def test_search_flight_stays_inside_and_lands_on_the_pad(simulation):
+def test_search_flight_stays_inside_and_lands_where_it_started(simulation):
     async def fly():
         async with Flight() as flight:
-            await search_flight.plan(flight)  # an error when the down camera does not see the pad
+            await search_flight.plan(flight)  # an error when it lands somewhere else
             print(f"the simulation ran at {flight.simulator_speed():.2f} of real time")
             return flight
 

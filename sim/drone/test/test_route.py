@@ -16,7 +16,7 @@ from hive_sim_drone.route import (
 
 
 def test_numbers_of_the_task():
-    """sim/TASK.md: 0.8 m/s to the side, 0.4 m/s up and down, and work at 2.25 m."""
+    """Task s9: 0.8 m/s to the side, 0.4 m/s up and down, and work at 2.25 m."""
     assert WORK_HEIGHT_M == 2.25
     assert travel_time_s((0, 0, 2.25), (0, 0.8, 2.25)) == pytest.approx(1.0)
     assert travel_time_s((0, 0, 1.0), (0, 0, 1.4)) == pytest.approx(1.0)
@@ -80,7 +80,7 @@ def test_start_that_is_turned_in_the_room():
 
 @pytest.mark.parametrize("room_yaw, ned_yaw", [(0.0, math.pi / 2), (math.pi / 2, 0.0), (0.3, 2.0)])
 def test_drone_flies_with_its_front_along_the_rooms_x_axis(room_yaw, ned_yaw):
-    """The pad finder takes front and left of the drone for the room's x and y, however the drone stood at the start."""
+    """The rows of search_points.py count on it, however the drone stood at the start."""
     frame = StartFrame((0, 0, 0), room_yaw, (0, 0, 0), ned_yaw)
     north, east, _ = frame.to_ned((1.0, 0.0, 0.0))
     assert (math.cos(frame.heading), math.sin(frame.heading)) == pytest.approx((north, east))

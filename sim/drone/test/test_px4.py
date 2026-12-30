@@ -31,7 +31,7 @@ def origin(model, joint):
 
 def test_px4_knows_the_motor_places_of_the_model(model):
     settings = px4.read_settings(FILES)
-    assert settings["CA_ROTOR0_PY"] - settings["CA_ROTOR2_PY"] == pytest.approx(0.438)  # side by side, from TASK.md
+    assert settings["CA_ROTOR0_PY"] - settings["CA_ROTOR2_PY"] == pytest.approx(0.438)  # side by side, from task s9
     for i in range(4):
         x, y, _ = origin(model, f"rotor_{i}_joint")
         assert (settings[f"CA_ROTOR{i}_PX"], settings[f"CA_ROTOR{i}_PY"]) == pytest.approx((x, -y))
@@ -50,7 +50,7 @@ def test_flight_numbers_agree_with_the_model(model):
 
 
 NOTES = {
-    # docs/notes/drone.md, "PX4 settings for flying with no GPS and no compass"
+    # site/notes/drone.md, "PX4 settings for flying with no GPS and no compass"
     **{"EKF2_EV_CTRL": 11, "EKF2_HGT_REF": 3, "EKF2_OF_CTRL": 0, "SYS_HAS_MAG": 0, "SYS_HAS_GPS": 0, "COM_HOME_EN": 0},
     # "PX4 settings for losses and the kill switch"
     **{"COM_OBL_RC_ACT": 4, "COM_OF_LOSS_T": 1.0, "NAV_DLL_ACT": 3, "COM_DL_LOSS_T": 5, "NAV_RCL_ACT": 3},
@@ -75,12 +75,12 @@ def test_flight_settings_are_those_of_the_notes():
 
 @pytest.mark.parametrize("name", HOLD_OR_RETURN)
 def test_no_loss_ends_in_hold_or_return(name):
-    """TASK.md: we never use Hold and Return."""
+    """Task s9: we never use Hold and Return."""
     assert px4.read_settings(FILES)[name] not in HOLD_OR_RETURN[name]
 
 
 def test_hover_throttle_fits_weight_and_thrust():
-    """2.8 kg is from TASK.md, 22.55 N per motor from docs/notes/drone.md. Thrust grows with the square of the speed.
+    """2.8 kg is from task s9, 22.55 N per motor from site/notes/drone.md. Thrust grows with the square of the speed.
 
     PX4's example drone x500 turns a throttle of 0 to 1 into 150 to 1000 rad/s.
     """

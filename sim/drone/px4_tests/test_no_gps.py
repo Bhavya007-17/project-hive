@@ -14,7 +14,7 @@ from mavsdk.asyncio.plugins.param.param import ParamAsync
 
 from hive_sim_drone import px4
 
-# docs/notes/drone.md keeps these at PX4's defaults and wants them checked
+# site/notes/drone.md keeps these at PX4's defaults and wants them checked
 KEPT = {
     "EKF2_NOAID_TOUT": 5_000_000,  # microseconds
     "COM_RCL_EXCEPT": 0,

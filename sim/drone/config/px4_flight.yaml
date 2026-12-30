@@ -1,4 +1,4 @@
-# PX4 settings for our way of flying, copied from docs/notes/drone.md.
+# PX4 settings for our way of flying, copied from site/notes/drone.md.
 # They stand in for robots/drone/px4/hive.params until that file exists. Then this file goes away.
 #
 # Settings of the notes that are left out here:
