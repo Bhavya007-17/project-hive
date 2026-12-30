@@ -1,6 +1,7 @@
 <?xml version="1.0"?>
 <!--
-  What only Gazebo needs: propellers, motion sensor and air pressure sensor for PX4, both cameras, and the plug-ins.
+  What only Gazebo needs: propellers, motion sensor and air pressure sensor for PX4, both cameras, the gimbal's motors, and
+  the plug-ins.
   There is no GPS and no compass in here, because our drone flies without them.
 
   Motor model, propellers and sensor noise are those of PX4's example drone x500, the odometry plug-in is that of x500_vision
@@ -56,6 +57,29 @@
       <dimensions>3</dimensions>
       <odom_frame>${name}/odom</odom_frame>
       <robot_base_frame>${name}/base_link</robot_base_frame>
+    </plugin>
+  </gazebo>
+
+  <!-- The gimbal's two motors. Each turns to the angle that hive_sim_drone/gimbal.py asks for, as fast as it may -->
+  <xacro:macro name="gimbal_motor" params="axis">
+    <gazebo>
+      <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController">
+        <joint_name>gimbal_${axis}_joint</joint_name>
+        <sub_topic>gimbal/${axis}</sub_topic>
+        <use_velocity_commands>true</use_velocity_commands>
+        <cmd_max>${gimbal_speed}</cmd_max>
+      </plugin>
+    </gazebo>
+  </xacro:macro>
+  <xacro:gimbal_motor axis="roll"/>
+  <xacro:gimbal_motor axis="pitch"/>
+  <!-- The measured angles. The camera's place in tf comes from them -->
+  <gazebo>
+    <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+      <topic>${name}/joint_states</topic>
+      <update_rate>60</update_rate>
+      <joint_name>gimbal_roll_joint</joint_name>
+      <joint_name>gimbal_pitch_joint</joint_name>
     </plugin>
   </gazebo>
 

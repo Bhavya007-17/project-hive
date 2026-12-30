@@ -12,6 +12,9 @@ from launch_ros.actions import Node
 from hive_sim_drone.drone import HEIGHT_ON_GROUND_M, NAME
 
 FRONT, DOWN = f"/{NAME}/front", f"/{NAME}/down"
+# Gazebo's own names. They exist in the simulation only
+BODY_SENSOR = f"/world/{WORLD}/model/{NAME}/link/base_link/sensor/imu_sensor/imu"
+GIMBAL = f"/model/{NAME}/gimbal"
 
 
 def model_and_bridges(domain, then=None):
@@ -50,6 +53,10 @@ def model_and_bridges(domain, then=None):
                 f"{FRONT}/color/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo",
                 f"{DOWN}/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo",
                 f"{FRONT}/depth/image_rect_raw@sensor_msgs/msg/Image[gz.msgs.Image",
+                f"{BODY_SENSOR}@sensor_msgs/msg/Imu[gz.msgs.IMU",
+                f"{GIMBAL}/roll@std_msgs/msg/Float64]gz.msgs.Double",
+                f"{GIMBAL}/pitch@std_msgs/msg/Float64]gz.msgs.Double",
+                f"/{NAME}/joint_states@sensor_msgs/msg/JointState[gz.msgs.Model",
             ],
             remappings=[(f"{FRONT}/depth/image_rect_raw", f"{FRONT}/depth/meters")],
         ),
@@ -59,6 +66,14 @@ def model_and_bridges(domain, then=None):
             "drone_pictures",
             arguments=[f"{FRONT}/color/image_raw", f"{DOWN}/image_raw"],
             parameters={"qos": "sensor_data"},
+        ),
+        node(
+            "hive_sim_drone",
+            "gimbal",
+            "gimbal",
+            output="screen",
+            remappings=[("body_sensor", BODY_SENSOR), ("roll", f"{GIMBAL}/roll"), ("pitch", f"{GIMBAL}/pitch")],
+            on_exit=Shutdown(reason="the gimbal's program has ended"),
         ),
         # Gazebo gives the distance in meters. The RealSense gives whole millimeters, and so does our list of topics
         node(

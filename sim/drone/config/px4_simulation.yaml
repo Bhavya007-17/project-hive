@@ -14,5 +14,11 @@ CA_ROTOR3_PY: 0.219
 # 2.8 kg on four motors of 22.55 N, worked out. The real value comes from the first real hover.
 MPC_THR_HOVER: 0.47
 
-# There is no pilot and no radio in the simulation. On the real drone this is 0, and a lost radio makes it land.
-COM_RC_IN_MODE: 4
+# The channels of the simulated radio (pilot_radio.py). Guesses of task s7, for the simulator only: the real numbers come
+# from the real transmitter.
+RC_CHAN_CNT: 8
+RC_MAP_ROLL: 1
+RC_MAP_PITCH: 2
+RC_MAP_THROTTLE: 3
+RC_MAP_YAW: 4
+RC_MAP_KILL_SW: 5

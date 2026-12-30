@@ -23,7 +23,9 @@ setup(
     license="Apache-2.0",
     entry_points={
         "console_scripts": [
+            "gimbal = hive_sim_drone.gimbal:main",
             "hover_flight = hive_sim_drone.hover_flight:main",
+            "pilot_radio = hive_sim_drone.pilot_radio:main",
         ]
     },
 )

@@ -5,13 +5,13 @@ A yaw in the room is 0 along x and grows to the left.
 
 import math
 
-from hive_sim_drone.drone import SPEED_ACROSS_MPS, SPEED_UP_DOWN_MPS, TURN_SPEED_RADPS
+from hive_sim_drone.drone import GOAL_SPEED_ACROSS_MPS, SPEED_UP_DOWN_MPS, TURN_SPEED_RADPS
 
 
 def travel_time_s(start, goal):
     """Shortest time for a straight line that keeps both speed limits."""
     across = math.dist(start[:2], goal[:2])
-    return max(across / SPEED_ACROSS_MPS, abs(goal[2] - start[2]) / SPEED_UP_DOWN_MPS)
+    return max(across / GOAL_SPEED_ACROSS_MPS, abs(goal[2] - start[2]) / SPEED_UP_DOWN_MPS)
 
 
 def place_at(start, goal, elapsed_s):

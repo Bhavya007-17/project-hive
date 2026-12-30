@@ -8,18 +8,17 @@ import asyncio
 import json
 import math
 import re
-import subprocess
 import time
 from collections import defaultdict
 from pathlib import Path
 
 import pytest
 from hive_sim_arena.topic_check import RATE_TOLERANCE, SILENCE_S, rate_hz
+from inside_px4 import ask_px4
 from mavsdk.asyncio import ComponentType, Configuration, Mavsdk
 from mavsdk.asyncio.plugins.mavlink_direct.mavlink_direct import MavlinkDirectAsync
 from mavsdk.asyncio.plugins.param.param import ParamAsync
 
-from hive_sim_drone import px4
 from hive_sim_drone.flight import ADDRESS, Clock, Flight
 from hive_sim_drone.route import longest_silence_s
 
@@ -30,10 +29,7 @@ ROWS = {
     )
     if row["kind"] == "mavlink"
 }
-NOT_IN_THE_SIMULATION = {
-    "DISTANCE_SENSOR": "the notes on the drone name no height sensor",
-    "RC_CHANNELS": "nobody holds a pilot's radio",
-}
+NOT_IN_THE_SIMULATION = {"DISTANCE_SENSOR": "the notes on the drone name no height sensor"}
 TO_PX4 = {"HEARTBEAT": 0, "SET_POSITION_TARGET_LOCAL_NED": 84}  # with a rate in the list, and their MAVLink numbers
 MEASURE_S = 30  # the slowest rows come every 2 s
 LIMIT_S = 120  # real seconds for that, as in topic_check.py
@@ -108,9 +104,7 @@ def test_px4_sends_the_rates_of_the_list(simulation):
 
 def mavlink_status():
     """PX4 counts what it gets from the first call on, and prints the counts into its own output, not into ours."""
-    subprocess.run(
-        [str(px4.build_folder(px4.default_folder()) / "bin" / "px4-mavlink"), "status"], timeout=20, check=True
-    )
+    ask_px4("mavlink", "status")
 
 
 def test_px4_gets_and_answers_what_the_desktop_sends(simulation):

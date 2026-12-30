@@ -47,9 +47,10 @@ def test_height_on_the_ground_agrees_with_the_model(model):
 NOTES = {
     # site/notes/drone.md, "PX4 settings for flying with no GPS and no compass"
     **{"EKF2_EV_CTRL": 11, "EKF2_HGT_REF": 3, "EKF2_OF_CTRL": 0, "SYS_HAS_MAG": 0, "SYS_HAS_GPS": 0, "COM_HOME_EN": 0},
+    "EKF2_GPS_CTRL": 0,  # task s7
     # "PX4 settings for losses and the kill switch"
     **{"COM_OBL_RC_ACT": 4, "COM_OF_LOSS_T": 1.0, "NAV_DLL_ACT": 3, "COM_DL_LOSS_T": 5, "NAV_RCL_ACT": 3},
-    **{"COM_RC_LOSS_T": 0.5, "GF_ACTION": 5, "COM_LOW_BAT_ACT": 2},
+    **{"COM_RC_LOSS_T": 0.5, "COM_RC_IN_MODE": 0, "GF_ACTION": 5, "COM_LOW_BAT_ACT": 2},
     # "PX4 speed and tilt limits"
     **{"MPC_XY_VEL_MAX": 1.0, "MPC_VEL_MANUAL": 1.0, "MPC_XY_CRUISE": 1.0, "MPC_Z_VEL_MAX_UP": 0.5},
     **{"MPC_Z_VEL_MAX_DN": 0.5, "MPC_TILTMAX_AIR": 20, "MPC_ACC_HOR": 2, "MPC_LAND_SPEED": 0.6},

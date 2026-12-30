@@ -1,14 +1,20 @@
-"""A flight to points all over the marked floor, measured with Gazebo's true places on Gazebo's clock."""
+"""A flight to points all over the room, measured with Gazebo's true places on Gazebo's clock.
+
+Only this test knows where the walls are, because it has to check the flight. No program of the drone is told.
+"""
 
 import asyncio
 import math
+from bisect import bisect
 
 from hive_sim_arena.rooms import DRONE_START, WALL_X_M, WALL_Y_M
 from hive_sim_bringup.scorer import score_landing
 from mavsdk.plugins.telemetry.telemetry import LandedState
-from truth import Truth, told
+from rclpy.time import Time
+from tf2_msgs.msg import TFMessage
+from truth import Truth, product, quaternion, told
 
-from hive_sim_drone.drone import WORK_HEIGHT_M
+from hive_sim_drone.drone import SPEED_ACROSS_MPS, WORK_HEIGHT_M
 from hive_sim_drone.flight import Flight
 from hive_sim_drone.route import Arrival, longest_silence_s
 
@@ -22,14 +28,18 @@ CORNERS = [(BACK, LEFT), (FRONT, LEFT), (FRONT, RIGHT), (BACK, RIGHT)]
 MIDDLE = (sum(WALL_X_M) / 2, sum(WALL_Y_M) / 2)
 TURNS_RAD = [math.pi / 2, math.pi, -math.pi / 2, 0.0]  # once around, so that the front camera sees every side
 ARRIVAL_M = 0.25  # M-at-tol-drone of contracts/executive/lists.json
+CAMERA_TILT_RAD = math.radians(1)  # guess. site/notes/software/drone.md wants the camera within 3 degrees
+CAMERA_TF_RAD = 0.01  # guess: 2 cm on the floor from 2.25 m up
 SPEEDING_UP_M = 1.5  # guess: further than this from every stop, the drone neither speeds up nor brakes
 
 
 def test_flies_to_points_turns_on_the_spot_and_lands_where_it_started(simulation):
     stood = []  # (yaw it should have, begin, end) at the middle
+    in_tf = []  # messages of the gimbal's joints
 
     async def fly():
         async with Flight() as flight:
+            flight.clock.node.create_subscription(TFMessage, "/drone_01/tf", in_tf.append, 100)
             await flight.take_off()
             for x, y in [*CORNERS, MIDDLE]:
                 await flight.fly_to((x, y, WORK_HEIGHT_M))
@@ -50,11 +60,14 @@ def test_flies_to_points_turns_on_the_spot_and_lands_where_it_started(simulation
     air = [(when, place) for when, place in truth.drone() if place.z_m > 2.0]
     # Half a second between two places, so that the times of single messages do not count
     fastest = max(math.dist(a[:2], b[:2]) / (t1 - t0) for (t0, a), (t1, b) in zip(air, air[30:], strict=False))
+    climb = max(
+        (b.z_m - a.z_m) / (t1 - t0) for (t0, a), (t1, b) in zip(truth.drone(), truth.drone()[30:], strict=False)
+    )
     to_a_wall = min(wall_distance(*place[:2]) for places in (believed, [p for _, p in air]) for place in places)
     in_the_air = [(when, place) for when, place in flight.track if air[0][0] <= when <= air[-1][0]]
     off_m, off = furthest_off(in_the_air, truth.drone())
     print(
-        f"TRUE FLIGHT TO POINTS: at most {fastest:.2f} m/s, at least {to_a_wall:.2f} m from a wall; "
+        f"TRUE FLIGHT TO POINTS: at most {fastest:.3f} m/s to the side and {climb:.3f} m/s up, at least {to_a_wall:.2f} m from a wall; "
         f"{len(believed)} reports, silent for {silent_s:.2f} s\n"
         f"ESTIMATOR: PX4's own place at most {off}; with start and landing {furthest_off(flight.track, truth.drone())[1]}"
     )
@@ -79,13 +92,49 @@ def test_flies_to_points_turns_on_the_spot_and_lands_where_it_started(simulation
     most = max(place.tilt_rad for _, place in air)
     print(f"TRUE TILT: {in_words(hover)} in hover, {in_words(cruise)} at full speed, {in_words(most)} at most")
 
+    began_s, ended_s = air[0][0], air[-1][0]
+    plate = [(when, on_body, tilt) for when, on_body, tilt in truth.plate if began_s <= when <= ended_s]
+    camera = max(tilt for _, _, tilt in plate)
+    turned = [(when, turn) for when, turn in map(camera_turn, in_tf) if began_s <= when <= ended_s]
+    tf_off = max(angle_between(turn, on_body) for turn, on_body in same_time(turned, plate))
+    print(
+        f"DOWN CAMERA: {in_words(camera)} from level at most; its frame in tf {in_words(tf_off)} from the true one at most, "
+        f"{len(turned) / (ended_s - began_s):.0f} times a second"
+    )
+
     landing = score_landing(truth.track)
     print(f"TRUE LANDING: {told(landing)}")
-    assert fastest < 1.0 and to_a_wall > WALL_DISTANCE_M and most < TILT_RAD
+    assert camera < CAMERA_TILT_RAD and tf_off < CAMERA_TF_RAD
+    assert fastest <= SPEED_ACROSS_MPS and to_a_wall > WALL_DISTANCE_M and most < TILT_RAD
     assert len(believed) > 1000 and off_m < ARRIVAL_M
     assert max(passed) < ARRIVAL_M and beside < ARRIVAL_M and wrong_yaw < Arrival.NEAR_RAD
     assert flight.landed == LandedState.ON_GROUND and flight.armed is False
     assert all(check.ok for check in landing)
+
+
+def camera_turn(message):
+    """Time and turn of the camera's plate on the body, from the two joints in a tf message."""
+    roll, pitch = (
+        next(one for one in message.transforms if one.child_frame_id == f"drone_01/gimbal_{axis}_link")
+        for axis in ("roll", "pitch")
+    )
+    turn = product(quaternion(roll.transform.rotation), quaternion(pitch.transform.rotation))
+    return Time.from_msg(roll.header.stamp).nanoseconds / 1e9, turn
+
+
+def same_time(turned, plate):
+    """Pairs of turns, one from tf and one from Gazebo, not more than 5 ms apart."""
+    times = [when for when, _, _ in plate]
+    for when, turn in turned:
+        at = min(
+            range(max(0, (i := bisect(times, when)) - 1), min(len(times), i + 1)), key=lambda k: abs(times[k] - when)
+        )
+        if abs(times[at] - when) <= 0.005:
+            yield turn, plate[at][1]
+
+
+def angle_between(p, q):
+    return 2 * math.acos(min(1.0, abs(sum(a * b for a, b in zip(p, q, strict=True)))))
 
 
 def wall_distance(x, y):
