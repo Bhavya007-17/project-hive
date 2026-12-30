@@ -401,11 +401,10 @@ async def test_two_red_boxes_bring_a_question(mission):
     assert "Grip" not in " ".join(goal["words"] for goal in run.goals())
 
 
-async def test_two_boxes_of_which_one_is_red_stop_at_the_rule_of_six(mission):
-    """contracts/executive/lists.json, arena_rule count: "Exactly 6 boxes." So the Executive asks the lead before the drone flies."""
+@fails_today("The floor rule wants exactly six boxes, so the lead is asked before the drone flies. Boxes may stand anywhere since December 30.")
+async def test_of_two_boxes_the_red_one_comes_home(mission):
     run = await mission(draft(*MULE_FIRST), boxes=[Box("box_1", 2.9, 1.1), Box(RED, 2.41, -0.63, "red")]).go()
-    assert "The floor needs 6 boxes, the map shows 2." in run.state.ask["words"]
-    assert sent(run) == ["map"]
+    assert delivered(run)
 
 
 # ---- the program of the Executive starts again

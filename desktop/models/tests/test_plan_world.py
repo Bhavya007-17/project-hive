@@ -7,7 +7,6 @@ import pytest
 from hive_exec.testing.pretend_plans import HOME, MULE_FIRST, draft
 
 from hive_models import plan_world
-from hive_models.plan_world import FALLS
 from hive_models.pretend_campus import PretendCampus, Reply
 
 
@@ -59,8 +58,8 @@ def test_the_model_gets_its_first_question_when_the_box_is_in_the_jaws(tmp_path,
 
 
 def test_only_one_goal_leaves_out_that_a_held_box_falls():
-    told = {goal.name: FALLS in plan_world.packages(goal)["rover-01"]["cannot"] for goal in plan_world.GOALS}
-    assert [name for name, said in told.items() if not said] == ["fall-not-said"]
+    told = {goal.name: sum("falls" in line for line in plan_world.packages(goal)["rover-01"]["cannot"]) for goal in plan_world.GOALS}
+    assert told == {"nothing-known": 1, "fall-not-said": 0, "box-in-the-jaws": 1, "grip-fails-twice": 1}
 
 
 def test_without_the_vpn_nothing_runs(tmp_path, monkeypatch, capsys):

@@ -29,7 +29,7 @@ from .score_models import TABLE
 from .slots import CALLER, FixedSlots, slot
 
 JOB = "planner"
-FALLS = "Drive while a box is in the jaws. The box falls to the floor."  # a rule of the project, not measured; no package says it yet
+FALLS = "Drive while a box is in the jaws. The box falls to the floor."  # a rule of the project, not measured
 BY = "the script, no person looked"
 SHOWN = ("dispatch_intent", "recovery", "plan_proposed", "suspended", "resume_requested", "ending", "ended")  # rows of the log
 
@@ -52,8 +52,12 @@ GOALS = (
 
 
 def packages(goal: Goal) -> dict[str, dict]:
+    """The line that a held box falls is added while no package says it itself. One goal is played without any such line."""
     made = {robot_id: ready_package(robot_id) for robot_id in (ROVER, MULE, DRONE)}
-    if goal.falls:
+    silent = [line for line in made[ROVER]["cannot"] if "falls" not in line]
+    if not goal.falls:
+        made[ROVER]["cannot"] = silent
+    elif silent == made[ROVER]["cannot"]:
         made[ROVER]["cannot"].append(FALLS)
     return made
 
