@@ -63,8 +63,8 @@ class Flight:
         self.ned = self.speed = self.heading = self.landed = self.armed = self.health = None
         self.reported_s = -math.inf  # when PX4 reported its place the last time
         self.track = []  # (time, place in the room), all that PX4 reported since the start
-        self.frame = self.target = None
-        self.search, self.found = route.Settled(), False  # PX4 looks for its position after the start
+        self.frame = self.target = self.target_yaw_rad = None
+        self.settled, self.found = route.Settled(), False  # PX4 finds its position some time after the start
         self.followers = []
 
     async def __aenter__(self):
@@ -122,7 +122,7 @@ class Flight:
         self.speed = (speed.north_m_s**2 + speed.east_m_s**2 + speed.down_m_s**2) ** 0.5
         self.reported_s = now = self.clock.now_s()
         if now > 0 and not self.found:  # 0 means that the clock has not come yet
-            self.found = self.search.hear(now, self.ned)
+            self.found = self.settled.hear(now, self.ned)
         if self.frame:
             self.track.append((now, self.frame.to_room(self.ned)))
 
@@ -166,10 +166,15 @@ class Flight:
     def place(self):
         return self.frame.to_room(self.ned)
 
-    async def _aim(self, place):
-        self.target = place
+    @property
+    def yaw_rad(self):
+        return self.frame.to_room_yaw(self.heading)
+
+    async def _aim(self, place, yaw_rad):
+        self.target, self.target_yaw_rad = place, yaw_rad
         north, east, down = self.frame.to_ned(place)
-        await self.offboard.set_position_ned(PositionNedYaw(north, east, down, math.degrees(self.frame.heading)))
+        heading = math.degrees(self.frame.to_ned_yaw(yaw_rad))
+        await self.offboard.set_position_ned(PositionNedYaw(north, east, down, heading))
 
     def _knows_its_place(self):
         valid = self.health and self.health.is_local_position_ok and self.heading is not None
@@ -182,7 +187,7 @@ class Flight:
             self.frame = route.StartFrame((x, y, HEIGHT_ON_GROUND_M), yaw, self.ned, self.heading)
         start = self.place
         # Offboard comes first. PX4 starts in Hold, and with no GPS it does not arm in Hold
-        await self._aim(start)
+        await self._aim(start, self.yaw_rad)
         await self.offboard.start()
         await self._arm()
         await self.fly_to((*start[:2], height_m))
@@ -197,28 +202,37 @@ class Flight:
                     raise FlightError(f"PX4 does not arm: {error}") from error
                 await self.wait(1)
 
-    async def fly_to(self, goal):
-        """Flies a straight line and waits until PX4 reports that the drone stands still there."""
+    async def fly_to(self, goal, yaw_rad=None):
+        """Flies a straight line and waits until PX4 reports that the drone stands still there.
+
+        On the way it turns to the yaw, the short way around. Without a yaw it keeps the one it has.
+        """
+        yaw_rad = self.target_yaw_rad if yaw_rad is None else yaw_rad
         began, began_real = self.clock.now_s(), time.monotonic()
         try:
-            await self._fly_line(goal, began)
+            await self._fly_line(goal, yaw_rad, began)
         except FlightError as error:
             share = (self.clock.now_s() - began) / (time.monotonic() - began_real)
             place = ", ".join(f"{one:.2f}" for one in self.place)
             raise FlightError(
                 f"{error}; last place ({place}) by PX4's own estimate, last speed {self.speed:.2f} m/s, "
+                f"last yaw {self.yaw_rad:.2f} rad, "
                 f"since the start of this line the simulation ran at {share:.2f} of real time"
             ) from error
 
-    async def _fly_line(self, goal, began):
-        start = self.target
-        total = route.travel_time_s(start, goal)
+    async def _fly_line(self, goal, yaw_rad, began):
+        start, start_yaw = self.target, self.target_yaw_rad
+        total = max(route.travel_time_s(start, goal), route.turn_time_s(start_yaw, yaw_rad))
         while (elapsed := self.clock.now_s() - began) < total:
-            await self._aim(route.place_at(start, goal, elapsed))
+            await self._aim(route.place_at(start, goal, elapsed), route.yaw_at(start_yaw, yaw_rad, elapsed))
             await self.wait(STEP_S)
-        await self._aim(goal)
-        arrival = route.Arrival(goal)
-        await self._until(lambda: arrival.reached(self.reported_s, self.place, self.speed), 20, f"arriving at {goal}")
+        await self._aim(goal, yaw_rad)
+        arrival = route.Arrival(goal, yaw_rad)
+        await self._until(
+            lambda: arrival.reached(self.reported_s, self.place, self.yaw_rad, self.speed),
+            20,
+            f"arriving at {goal} with a yaw of {yaw_rad:.2f} rad",
+        )
 
     async def land_at_start(self):
         """Flies over the place where the drone first took off and lands. Returns how far from it PX4 says it stands."""

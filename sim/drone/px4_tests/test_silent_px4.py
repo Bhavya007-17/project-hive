@@ -4,6 +4,7 @@ Only the last check needs PX4 and Gazebo. For the others the reports are made he
 """
 
 import asyncio
+import math
 import re
 import subprocess
 import time
@@ -14,6 +15,7 @@ from mavsdk.plugins.telemetry.telemetry import LandedState
 
 from hive_sim_drone import flight as flight_module
 from hive_sim_drone import hover_flight, px4
+from hive_sim_drone.drone import TURN_SPEED_RADPS
 from hive_sim_drone.flight import Flight, FlightError
 from hive_sim_drone.route import StartFrame
 
@@ -42,6 +44,7 @@ def flight():
 
     flight.offboard = SimpleNamespace(set_position_ned=set_position_ned)
     flight.frame, flight.target = StartFrame((0, 0, 0), 0.0, (0, 0, 0), 0.0), (0, 0, 2.25)
+    flight.heading = flight.target_yaw_rad = 0.0
     return flight
 
 
@@ -149,12 +152,29 @@ class DroneThatMoves:
 
     async def follow(self, target):
         self.north_m, self.height_m = target.north_m, -target.down_m
+        self.flight.heading = math.radians(target.yaw_deg)
 
     async def land(self):
         self.called_land_at = self.north_m, self.height_m
         self.north_m, self.height_m = self.north_m + self.beside_m, self.landed_height_m
         report(self.flight, *self.reported())
         self.flight.landed, self.flight.armed = LandedState.ON_GROUND, False
+
+
+def test_turns_on_the_spot_and_keeps_its_yaw_until_the_next_one(flight):
+    drone = DroneThatMoves(flight, beside_m=0.0, height_m=0.0)
+    began_s = flight.clock.now_s()
+    fly(flight, flight.fly_to((2.0, 0, 2.25), math.pi / 2), drone=drone)
+    assert flight.clock.now_s() - began_s > math.pi / 2 / TURN_SPEED_RADPS
+    assert flight.heading == pytest.approx(-math.pi / 2)  # left in the room is less for PX4
+    fly(flight, flight.fly_to((1.0, 0, 2.25)), drone=drone)
+    assert flight.yaw_rad == pytest.approx(math.pi / 2) and flight.place == pytest.approx((1.0, 0, 2.25))
+
+
+def test_a_drone_that_does_not_turn_has_not_arrived(flight):
+    report(flight, 2.25)
+    with pytest.raises(FlightError, match="with a yaw of 1.57 rad.*last yaw 0.00 rad"):
+        fly(flight, flight.fly_to((0, 0, 2.25), math.pi / 2))
 
 
 def test_lands_where_it_started(flight, capsys):
@@ -174,7 +194,7 @@ def test_a_landing_somewhere_else_is_an_error(flight, capsys, beside_m, height_m
 
 def test_no_start_without_a_heading(flight):
     """An attitude that never comes must not hold the script up forever, and must not count as a heading."""
-    flight.frame, flight.found = None, True
+    flight.frame, flight.heading, flight.found = None, None, True
     flight.health = SimpleNamespace(is_local_position_ok=True)
     flight.telemetry = SimpleNamespace(attitude_euler=lambda: asyncio.sleep(3600))
     with pytest.raises(FlightError, match="waited 60 s for PX4's position and heading"):

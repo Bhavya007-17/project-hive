@@ -1,4 +1,4 @@
-"""The demo room with only the drone in it: ros2 launch hive_sim_drone flight.launch.py"""
+"""The room with only the drone in it: ros2 launch hive_sim_drone flight.launch.py"""
 
 import tempfile
 from pathlib import Path

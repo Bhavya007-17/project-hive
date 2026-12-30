@@ -1,4 +1,4 @@
-"""For test_topics.py: the drone stands in the demo room. No PX4, because GitHub's machine does not have it."""
+"""For test_topics.py: the drone stands in the room. No PX4, because GitHub's machine does not have it."""
 
 import os
 import tempfile

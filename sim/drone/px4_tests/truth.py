@@ -1,4 +1,4 @@
-"""Where the drone really is in Gazebo. Only test_hover, test_landings and test_search use this, never a flight script."""
+"""Where the drone really is in Gazebo. Only test_hover, test_landings and test_points use this, never a flight script."""
 
 import threading
 
