@@ -4124,7 +4124,8 @@
     "Take off, go to a point, hold and land with position targets.",
     [
      "Send targets from your own loop with `MavlinkDirect`. The Offboard plugin repeats old ones by itself",
-     "Start the targets first, then switch to Offboard, then arm and climb",
+     "Start the targets first, then switch to Offboard, then arm",
+     "Let the target climb only once the drone has left the floor. If it runs ahead, the drone climbs too fast",
      "To hold, keep sending the present position. Never use PX4's Hold mode or its own Takeoff",
      "If the brain stops renewing its permit: hold, and land after 120 s"
     ]
