@@ -23,7 +23,6 @@ from .shadow import PAD
 
 GRIP_S = PLACE_S = 8  # guess: how long the arm works
 SETTLE_S = 3  # a look counts from one second after the robot stands (hive_exec.predicates); the sensors look at the second one
-SEEN_S = 7  # longest wait for the next look of a robot that stands: pretend_world.LOOK_EVERY_S and a little more
 FLY_M = 2.0  # contracts/mission/mission.jsonl, height of the search
 OPEN_M, CLOSED_M = 0.141, 0.056  # limit gripper.width of the rover's package
 NO_USE = ("PRECONDITION_MISSING", "LIMIT_WOULD_BE_EXCEEDED")  # another try by the same robot meets the same facts
@@ -58,14 +57,15 @@ class Robot:
         self.work: Work | None = None
         self.step = ""
         self.over_s: int | None = None  # seconds since the attempt ended whose right to move goes back now
-        self.idle_s = 0  # seconds that a drone has hung in the air without a task
+        self.idle_s = 0  # seconds that a drone has hung in the air and could not work
         self.events: list[ev.Event] = []
         self.feed: dict = {"latched": False, "latch_epoch": 1, "stop_state": "none"}
         self.gripped: str | None = None  # the box that the jaws took and have not set down
         self.drove = False  # since then
+        self.stuck = False  # it stands where the last way ended
         # What a test can switch on
         self.silent = False
-        self.blocked = 0  # so many of the next drives or flights end halfway
+        self.blocked = 0  # so many of the next drives or flights find no way through: the first ends halfway, the others there
         self.slips = 0  # so many of the next grips close empty
         self.pilot_ready = True
 
@@ -108,7 +108,7 @@ class Robot:
         self.events.append(ev.AgentStatus(self.robot_id, self._status(attempt_id, state, **over)))
         if state not in LIVE_ATTEMPT_STATES:
             self.live = self.work = None
-            self.step, self.over_s, self.idle_s = "", 0, 0
+            self.step, self.over_s = "", 0
 
     def cancel(self, page: dict) -> dict:
         if page["cancel_id"] not in self.cancels:
@@ -132,15 +132,14 @@ class Robot:
     def second(self) -> None:
         now = self.world.clock.mono()
         rights = {_resource(grant_id) for grant_id, end in self.leases.items() if end >= now}
-        if self.feed["latched"]:
-            pass
-        elif self.live and rights >= set(self.goals[self.live].get("needs", ())):
+        if not self.feed["latched"] and self.live and rights >= set(self.goals[self.live].get("needs", ())):
+            self.idle_s = 0
             next(self.work, None)
-        elif not self.live and self.body.flying:
+        elif self.body.flying:
             self.idle_s += 1
             if self.idle_s > limit(self.package, "flight.hover_time"):
-                self.world.tell(f"{self.robot_id} has hung in the air for too long without a task and lands where it is.")
-                self.body.z_m, self.body.flying = 0.0, False
+                self.world.tell(f"{self.robot_id} has hung in the air for too long and lands where it is.")
+                self.body.z_m, self.body.flying, self.idle_s = 0.0, False, 0
 
     def report(self) -> list[ev.Event]:
         """The feed of the gateway and the heartbeat of the agent, after the news of this second."""
@@ -243,6 +242,10 @@ class Robot:
         if place := self._place_of(goal, checks):
             yield from self._go(*place)
             self._still_there()
+        if "held_by" in checks and box:
+            yield
+            yield
+            self.seen = [self.world.look_at_jaws(box)["observation_id"]]
         if "docked" in checks:
             yield from self._close_in()
         if "on" in checks and box:
@@ -285,11 +288,12 @@ class Robot:
         ends = [(x, y, z)]
         if self.blocked and far > 0.1:
             self.blocked -= 1
-            ends = [tuple((a + b) / 2 for a, b in zip(body.pose()[:3], (x, y, z), strict=True))]
+            ends = [body.pose()[:3] if self.stuck else tuple((a + b) / 2 for a, b in zip(body.pose()[:3], (x, y, z), strict=True))]
+        self.stuck = ends != [(x, y, z)]
         if not body.flying and far > 0.01:
             yield from self._turn(math.atan2(y - body.y_m, x - body.x_m))
         yield from self._straight(*ends[0], speed)
-        if ends != [(x, y, z)]:
+        if self.stuck:
             raise Miss(skill, "PATH_BLOCKED", f"Something stands on my way to {x:.2f}, {y:.2f}.",
                        f"I stand at {body.x_m:.2f}, {body.y_m:.2f}.", "The way in front of me is not free.")
         yield from self._turn(yaw)
@@ -359,13 +363,7 @@ class Robot:
         self.gripped, self.drove = box.name, False
         self.world.tell(f"{ROVER} holds {box.name}.")
         yield
-        yield
-        self.seen = [self.world.relate(box, "held_by", GRIPPER, ROVER, stream="wrist_camera", filter_id="relations", calibration_id="wrist_held_01",
-                                       evidence={"picture_id": self.world.picture()})["observation_id"]]
-        for _ in range(SEEN_S):  # until the LiDAR has seen that the floor is empty there
-            if box.name not in self.world.known:
-                return
-            yield
+        self.world.look_at_jaws(box)
 
     def _place(self, box: Box) -> Work:
         self.step = f"Setting {box.name} on the deck"

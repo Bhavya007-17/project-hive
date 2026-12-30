@@ -91,6 +91,7 @@ class PretendWorld(FakeWorld):
                  side_reach: bool = True) -> None:
         super().__init__(clock=clock)
         self.missions_dir, self.packages, self.side_reach = missions_dir, packages, side_reach
+        self.sides = ("left", "right", "front")  # where shared perception offers the mule a place at the rover, the first one first
         self.boxes = {box.name: box for box in boxes}
         self.bodies = {ROVER: Body(ROVER), MULE: Body(MULE, y_m=-1.0, placed=False), DRONE: Body(DRONE, y_m=2.5)}
         self.story: list[tuple[float, str]] = []  # what really happened, for a person who reads the run
@@ -253,9 +254,7 @@ class PretendWorld(FakeWorld):
             spot = (old["pose"]["x_m"], old["pose"]["y_m"]) if old else None
             here = box.where == "floor" and (spot is None or math.dist(spot, (box.x_m, box.y_m)) <= MOVED_M)
             if spot and not here and rested and near(*spot):
-                self.observe("absence", ROVER, "lidar", "box_groups", subject=box.name, evidence={"cloud_file": "clouds/pretend.pcd"},
-                             looked_at={"corners": _around(*spot, 0.2), "recall": 0.95})
-                del self.known[box.name]
+                self._gone(box.name, *spot)
                 old = None
             if box.where == "floor" and near(box.x_m, box.y_m) and (rested or old is None):
                 self.known[box.name] = self.observe(
@@ -270,6 +269,9 @@ class PretendWorld(FakeWorld):
             self.observe("pose", ROVER, "lidar", "robot_outlines", subject=MULE, pose=self.in_hive(mule.x_m, mule.y_m, 0.0, mule.yaw_rad))
             if self.gap() <= DECK_SEEN_M:
                 self.look_at_deck()
+            if box := self.loaded():
+                self.relate(box, "on", DECK, ROVER, stream="lidar", filter_id="relations_lidar", calibration_id="rover_deck_lidar_01",
+                            evidence={"lidar_points": LIDAR_POINTS, "cloud_file": "clouds/pretend.pcd"})
 
     def look_at_deck(self) -> None:
         """The wrist camera of the rover shows what lies on the deck of the mule that stands at it."""
@@ -280,6 +282,17 @@ class PretendWorld(FakeWorld):
         mule = self.bodies[MULE]
         self.observe("absence", filter_id="deck_view", subject=DECK, calibration_id="wrist_surface_01",
                      looked_at={"corners": _around(mule.x_m, mule.y_m, 0.15), "recall": 0.95}, **frame)
+
+    def look_at_jaws(self, box: Box) -> dict:
+        """The wrist camera shows the box in the jaws, and the LiDAR that the place where it stood is empty."""
+        self._gone(box.name, box.x_m, box.y_m)
+        return self.relate(box, "held_by", GRIPPER, ROVER, stream="wrist_camera", filter_id="relations", calibration_id="wrist_held_01",
+                           evidence={"picture_id": self.picture()})
+
+    def _gone(self, name: str, x: float, y: float) -> None:
+        self.observe("absence", ROVER, "lidar", "box_groups", subject=name, evidence={"cloud_file": "clouds/pretend.pcd"},
+                     looked_at={"corners": _around(x, y, 0.2), "recall": 0.95})
+        self.known.pop(name, None)
 
     def relate(self, box: Box, relation: str, other: str, observer: str, **over: object) -> dict:
         seen = self.observe("relation", observer, subject=box.name, relation=relation, other=other, **over)
@@ -407,8 +420,15 @@ class PretendWorld(FakeWorld):
         return {"name": name, "object_class": "box", "pose": copy.deepcopy(pose), "length_m": BOX_M, "width_m": BOX_M, "height_m": BOX_M,
                 "lidar_points": seen["evidence"]["lidar_points"] if seen else 0, "unmet": [], "picture_id": "",
                 "beliefs": [{"subject": name, "property": prop, "relation": relation, "value": value, "state": "observed", "confidence": 0.95,
-                             "captured_at": b["captured_at"], "age_s": self.clock.now() - b["captured_at"], "seen_by": [b["observer"]],
-                             "observation_ids": [b["observation_id"]], "derived_by": ""} for b, prop, relation, value in beliefs]}
+                             "captured_at": b["captured_at"], "age_s": self.clock.now() - b["captured_at"], "derived_by": "",
+                             "seen_by": [o["observer"] for o in looks], "observation_ids": [o["observation_id"] for o in looks]}
+                            for b, prop, relation, value in beliefs for looks in [self._support(b)]]}
+
+    def _support(self, belief: dict) -> list[dict]:
+        """The newest look of every robot that says the same, newest first: a belief names all that it rests on."""
+        said = ("subject", "property", "value", "relation", "other")
+        looks = {o["observer"]: o for o in self.observations.values() if all(o.get(key) == belief.get(key) for key in said)}
+        return sorted(looks.values(), key=lambda o: int(o["observation_id"][1:]), reverse=True)
 
     def share(self, zone: str, seen_after: float = 0.0) -> float:
         corners = ZONES[zone][3]
@@ -478,12 +498,12 @@ class PretendWorld(FakeWorld):
         if request["filter_id"] == "deck_view" and self.gap() <= DECK_SEEN_M:
             self.look_at_deck()
         elif request["filter_id"] == "relations" and held:
-            self.relate(held, "held_by", GRIPPER, ROVER, stream="wrist_camera", filter_id="relations", calibration_id="wrist_held_01",
-                        evidence={"picture_id": self.picture()})
+            self.look_at_jaws(held)
         elif request["filter_id"] == "wrist_box" and (box := held or next((b for b in self.boxes.values() if self.box_in_reach(b)), None)):
             self.observe("detection", ROVER, "wrist_camera", "wrist_box", subject=box.name, track="wrist_box:1", property="class", value="box",
                          pose=self.in_hive(*self.spot(box)), evidence={"picture_id": self.picture()})
-        return {"observations": [copy.deepcopy(o) for o in list(self.observations.values())[before:]]}
+        found = [o for o in list(self.observations.values())[before:] if o["filter"]["filter_id"] in (request["filter_id"], "relations")]
+        return {"observations": copy.deepcopy(found)}
 
     def _propose_pose(self, request: dict) -> dict:
         names = [target["name"] for target in request["targets"]]
@@ -525,11 +545,12 @@ class PretendWorld(FakeWorld):
         return sorted(found, key=lambda place: math.dist((place["pose"]["x_m"], place["pose"]["y_m"]), (rover.x_m, rover.y_m)))
 
     def _beside(self, name: str) -> list[dict]:
-        """Where the mule can stop before it closes the gap to a robot, nose first: left of it, right of it, in front of it."""
+        """Where the mule can stop before it closes the gap to a robot, nose first, on the sides that this world offers."""
         robot = self.bodies[name.split("/")[0]]
         length, width = HALF[robot.robot_id]
         found = []
-        for side, turned, half in (("left", math.pi / 2, width), ("right", -math.pi / 2, width), ("front", 0.0, length)):
+        for side in self.sides:
+            turned, half = {"left": (math.pi / 2, width), "right": (-math.pi / 2, width), "front": (0.0, length)}[side]
             way = robot.yaw_rad + turned
             apart = half + GAP_M + HALF[MULE][0]
             spot = robot.x_m + apart * math.cos(way), robot.y_m + apart * math.sin(way)

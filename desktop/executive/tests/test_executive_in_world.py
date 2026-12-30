@@ -1,0 +1,404 @@
+"""The real engine of the Executive in the pretend world: plans in several orders, faults, stops and restarts.
+
+The planner's answers are written here; no model is asked. A green test shows that the Executive reacts as required in a
+made-up world. It shows nothing about real robots, and nothing about how well a real planner model plans.
+
+The world watches every second of every run. A breach of a safety rule, a bug that the engine survived, or a success that the
+world does not confirm raises `Breach`. The marks for known failures name only AssertionError, so they never hide a breach.
+"""
+
+import pytest
+
+from hive_exec import events as ev
+from hive_exec.predicates import DELIVERY
+from hive_exec.testing import build
+from hive_exec.testing.pretend_plans import AGAIN, FIND, GRIP_FIRST, HOME, MULE_FIRST, TASKS, draft, says
+from hive_exec.testing.pretend_run import RED, Run, six_boxes
+from hive_exec.testing.pretend_world import DRONE, MULE, ROVER, Box
+
+NAMES = {words: name for name, (_, words, *_) in TASKS.items()}
+WITH_THE_BOX = ("drive", "dock", "pick", "bring", "place", "carry")
+LOAD = ("drive", "dock", "pick", "place", "carry", *HOME)
+ORDERS = {
+    "the mule comes, then the rover grips": MULE_FIRST,
+    "the rover grips, then the mule comes": GRIP_FIRST,
+    "the mule is put down first": ("put_mule", "map", "look_mule", "pilot", "search", "land", "drive", "dock", "pick", "battery", "place", "carry", *HOME),
+    "the battery is changed last": ("map", "pilot", "search", "land", "put_mule", "look_mule", "drive", "dock", "pick", "place", "carry", "battery", *HOME),
+}
+
+
+class Breach(Exception):
+    """The world saw something that may never happen."""
+
+
+def fails_today(reason):
+    return pytest.mark.xfail(strict=True, raises=AssertionError, reason=reason)
+
+
+GRIP_NEEDS_DOCK = "The plan check refuses every plan in which the rover grips before the mule has docked."
+
+
+@pytest.fixture
+async def mission(tmp_path):
+    runs = []
+
+    def new(*answers, **options):
+        runs.append(Run(tmp_path / str(len(runs)), answers, **options))
+        return runs[-1]
+
+    yield new
+    for run in runs:
+        await run.engine.stop()
+        if run.unsafe or run.broken:
+            raise Breach(run.unsafe + run.broken)
+        if run.state.ending_reason == "done" and not run.world.at_home(RED):
+            raise Breach("The Executive reports a success, and the red box is not at home.")
+
+
+def sent(run):
+    """The goals in the order in which the robots got them, by the names of pretend_plans."""
+    return [NAMES.get(goal["words"], goal["words"]) for goal in run.goals()]
+
+
+def handling(names):
+    return [name for name in names if name in WITH_THE_BOX]
+
+
+def delivered(run):
+    """The mission is over with a success, and one picture of the drone proves it."""
+    looks = [rec.proof["checks"] for rec in run.state.tasks.values() if rec.state == "done" and rec.proof]
+    pictures = [{(k["evidence"][0]["robot_id"], k["evidence"][0]["captured_at"]) for k in checks} for checks in looks
+                if {k["check"]["pred"] for k in checks} == DELIVERY and all(k["verdict"] == "proved" for k in checks)]
+    from_the_air = any(len(seen) == 1 and next(iter(seen))[0] == DRONE for seen in pictures)
+    return run.state.ending_reason == "done" and run.world.at_home(RED) and from_the_air
+
+
+def told(run, words):
+    return any(words in line for _, line in run.world.story)
+
+
+def fall(run):
+    run.world.drop(run.world.held())
+
+
+# ---- plans that work, in several orders
+
+@pytest.mark.parametrize("order", [
+    pytest.param(names, id=name, marks=[fails_today(GRIP_NEEDS_DOCK)] if names is GRIP_FIRST else []) for name, names in ORDERS.items()])
+async def test_the_red_box_comes_home_in_the_order_that_the_planner_chose(mission, order):
+    run = await mission(draft(*order)).go()
+    assert delivered(run)
+    assert handling(sent(run)) == handling(order)
+    assert len(run.planner.asked) == 1
+
+
+@fails_today(GRIP_NEEDS_DOCK)
+async def test_the_mule_can_come_to_the_place_in_front_of_the_rover_after_the_grip(mission):
+    """The arm does not reach sideways here, and the place in front of the rover is free only when the box is in the jaws."""
+    run = mission(draft(*GRIP_FIRST), side_reach=False)
+    run.world.sides = ("front",)
+    await run.go()
+    assert delivered(run)
+
+
+@fails_today("When a robot finds no free place the Executive asks the lead and not the planner, so nobody tries another order.")
+async def test_a_mule_without_a_free_place_brings_the_planner_another_order(mission):
+    """The same world, and a plan that sends the mule while the box still lies where it has to stand."""
+    run = mission(draft(*MULE_FIRST), draft("pick", "dock", "place", "carry", *HOME, first=31), side_reach=False)
+    run.world.sides = ("front",)
+    await run.go()
+    assert len(run.planner.asked) == 2
+    assert delivered(run)
+
+
+@fails_today("The proof takes only the newest look behind a fact, so a later look of the rover's LiDAR hides the picture of the drone.")
+async def test_one_good_picture_from_the_air_is_enough(mission):
+    run = await mission(draft(*MULE_FIRST)).go()
+    assert sent(run).count("look_home") == 1
+
+
+async def test_no_success_without_the_proof_from_the_air(mission):
+    """The box falls off the deck on the way home. The mule arrives and says so, and the drone sees an empty deck."""
+    run = mission(draft(*MULE_FIRST))
+
+    def off_the_deck():
+        box = run.world.loaded()
+        box.x_m, box.y_m, _ = run.world.spot(box)
+        box.where = "floor"
+
+    run.when(lambda: run.world.loaded() and run.world.gap() > 0.6, off_the_deck)
+    await run.go()
+    assert run.state.state == "recovering"
+    assert run.state.ask["reason"] == "PROOF_FAILED"
+    assert not run.world.bodies[DRONE].flying
+
+
+# ---- the box falls
+
+@fails_today("The Executive has no form for a drive with the box in the jaws, so it refuses the plan before anything can fall.")
+async def test_a_box_that_falls_on_the_way_brings_a_new_plan_from_the_planner(mission):
+    run = mission(draft(*FIND, "drive", "pick", "bring", "dock", "place", "carry", *HOME),
+                  draft(*AGAIN, "drive", "pick", "dock", "place", "carry", *HOME, first=31))
+    await run.go()
+    assert told(run, "falls out of the jaws")
+    assert len(run.planner.asked) == 2
+    question = run.planner.questions()[1]
+    for fact in ("OBJECT_LOST", f"I had gripped {RED}", "I drove after that", "My jaws are empty now"):
+        assert fact in question
+    order = sent(run)
+    assert "look_again" in order[order.index("bring"):], "nobody has looked where the box is now"
+    assert order.index("look_again") < len(order) - order[::-1].index("drive") - 1
+    assert "dock" not in order[:order.index("bring")]
+    assert delivered(run)
+
+
+async def test_a_lost_box_stops_the_plan_and_is_looked_for_before_the_next_grip(mission):
+    """The box slips out of the jaws while the rover stands beside the mule."""
+    run = mission(draft(*MULE_FIRST), draft(*AGAIN, *LOAD, first=31))
+    run.when(lambda: run.world.held() and run.works_on("on"), lambda: fall(run))
+    await run.go()
+    lost = next(row for row in run.rows("recovery") if row["reason"] == "OBJECT_LOST")
+    after = [goal for goal in run.goals() if run.state.attempts[goal["attempt_id"]].sent_at >= lost["at"]]
+    assert after[0]["robot_id"] == DRONE, "the first thing after the loss is a look from the air"
+    assert sent(run).count("pick") + sum(goal["words"].startswith("Grip") for goal in after) >= 2
+    assert delivered(run)
+
+
+@fails_today("After a lost box code repeats look, drive, dock, grip and load by itself and never asks the planner.")
+async def test_a_lost_box_brings_the_planner_the_facts(mission):
+    run = mission(draft(*MULE_FIRST), draft(*AGAIN, *LOAD, first=31))
+    run.when(lambda: run.world.held() and run.works_on("on"), lambda: fall(run))
+    await run.go()
+    assert len(run.planner.asked) == 2
+    assert "My jaws are empty now" in run.planner.questions()[1]
+    assert delivered(run)
+
+
+# ---- the box is not where it was, or cannot be gripped
+
+async def test_a_box_that_was_moved_is_looked_for_again(mission):
+    run = mission(draft(*MULE_FIRST))
+
+    def move():
+        run.world.boxes[RED].x_m, run.world.boxes[RED].y_m = 1.9, 1.9
+
+    run.when(lambda: run.works_on("refound"), move)
+    await run.go()
+    assert [row["reason"] for row in run.rows("recovery")][0] == "OBJECT_NOT_FOUND"
+    assert delivered(run)
+
+
+async def test_two_failed_grips_stay_with_the_agent(mission):
+    run = mission(draft(*MULE_FIRST))
+    run.robots[ROVER].slips = 2
+    await run.go()
+    assert sent(run).count("pick") == 1
+    assert "GRASP_FAILED" not in [row.get("reason") for row in run.rows("recovery")]
+    assert delivered(run)
+
+
+async def test_a_grip_that_never_works_ends_with_a_question_to_the_lead(mission):
+    """contracts/executive/lists.json, GRASP_FAILED: no other robot can grip, so the lead is asked."""
+    run = mission(draft(*MULE_FIRST))
+    run.robots[ROVER].slips = 99
+    await run.go()
+    assert run.state.ask["reason"] == "GRASP_FAILED"
+    assert sent(run).count("pick") == 1
+    assert sent(run)[-1] == "pick"
+
+
+async def test_a_deck_out_of_reach_ends_with_a_question_to_the_lead_and_the_box_in_the_jaws(mission):
+    """The same list, LIMIT_WOULD_BE_EXCEEDED: a limit is never loosened."""
+    run = await mission(draft(*MULE_FIRST), side_reach=False).go()
+    assert run.state.ask["reason"] == "LIMIT_WOULD_BE_EXCEEDED"
+    assert run.world.held().name == RED
+
+
+# ---- a robot falls silent, a way is blocked, a pilot is not ready
+
+async def test_a_silent_rover_suspends_the_mission_until_it_is_back(mission):
+    run = mission(draft(*MULE_FIRST), draft(*LOAD, first=31))
+    rover = run.robots[ROVER]
+    run.when(lambda: run.works_on("refound"), lambda: setattr(rover, "silent", True))
+    await run.go()
+    assert (run.state.state, run.state.suspend_cause) == ("suspended", "agent_silent")
+    before = len(run.goals())
+    await run.ask(ev.Resume(run.act()))
+    assert "silent" in run.refused[0]
+    rover.silent = False
+    run.engine.put(ev.AgentHello(ROVER, rover.hello()))
+    await run.second()
+    assert len(run.goals()) == before, "nothing goes on by itself"
+    await run.rearm_and_resume()
+    await run.go()
+    assert delivered(run)
+
+
+async def test_a_drone_that_falls_silent_in_the_air_suspends_the_mission(mission):
+    run = mission(draft(*MULE_FIRST))
+    run.when(lambda: run.world.bodies[DRONE].z_m > 1.9, lambda: setattr(run.robots[DRONE], "silent", True))
+    await run.go()
+    assert (run.state.state, run.state.suspend_cause) == ("suspended", "agent_silent")
+    assert "land" not in sent(run)
+
+
+async def test_a_way_that_opens_again_costs_one_more_try(mission):
+    run = mission(draft(*MULE_FIRST))
+    run.when(lambda: run.works_on("refound"), lambda: setattr(run.robots[ROVER], "blocked", 3))
+    await run.go()
+    assert [row["reason"] for row in run.rows("recovery")][0] == "PATH_BLOCKED"
+    assert delivered(run)
+
+
+async def test_a_way_that_stays_blocked_ends_with_a_question_to_the_lead(mission):
+    run = mission(draft(*MULE_FIRST))
+    run.when(lambda: run.works_on("refound"), lambda: setattr(run.robots[ROVER], "blocked", 99))
+    await run.go()
+    assert run.state.ask["reason"] == "PATH_BLOCKED"
+    assert len([name for name in sent(run) if name == "drive"]) <= 2
+
+
+async def test_no_flight_before_the_pilot_says_ready(mission):
+    run = mission(draft(*MULE_FIRST))
+    run.robots[DRONE].pilot_ready = False
+    await run.go(600)
+    assert sent(run) == ["map"]
+    run.robots[DRONE].pilot_ready = True
+    await run.go()
+    assert delivered(run)
+
+
+async def test_a_pilot_who_is_gone_at_the_take_off_keeps_the_drone_on_the_floor(mission):
+    """The pilot said ready, and the check of the drone just before the flight does not find the pilot's radio."""
+    flown = []
+    run = mission(draft(*MULE_FIRST), draft("pilot", *MULE_FIRST[2:], first=31))
+    run.when(lambda: run.works_on("bound"), lambda: setattr(run.robots[DRONE], "pilot_ready", False))
+    run.when(lambda: run.world.bodies[DRONE].flying, lambda: flown.append(run.clock.t))
+    await run.go(300)
+    assert flown == []
+    assert "pilot_radio" in run.planner.questions()[1]
+    run.robots[DRONE].pilot_ready = True
+    await run.go()
+    assert sent(run).count("map") == 1
+    assert delivered(run)
+
+
+# ---- what the person says
+
+async def test_nothing_moves_while_nobody_has_approved_the_plan(mission):
+    run = mission(draft(*MULE_FIRST))
+    run.decide = lambda plan: None
+    await run.go(300)
+    assert run.state.state == "awaiting_approval"
+    assert run.goals() == []
+
+
+async def test_a_refused_plan_goes_back_to_the_planner_and_then_ends(mission):
+    run = mission(draft(*MULE_FIRST), draft(*MULE_FIRST))
+    said = iter(["edit", "reject"])
+    run.decide = lambda plan: next(said)
+    await run.go()
+    assert "Not like this." in run.planner.questions()[1]
+    assert (run.state.state, run.state.ending_reason) == ("ended", "plan_rejected")
+    assert run.goals() == []
+
+
+async def test_a_goal_that_no_robot_can_do_is_refused_with_the_reason(mission):
+    run = await mission(says("reject", "No robot of Hive can open a door."), words="Open the door.").go()
+    assert (run.state.state, run.state.ending_reason) == ("ended", "goal_refused")
+    assert run.rows("ending")[0]["words"] == "No robot of Hive can open a door."
+    assert run.goals() == []
+
+
+@pytest.mark.parametrize("moment", ["the drone searches", "the rover drives", "the box is in the jaws", "the mule carries"])
+async def test_stop_all_stops_everything_until_a_person_resumes(mission, moment):
+    late = draft("pilot", "search", "land", "battery", "put_mule", "look_mule", *LOAD, first=31)
+    so, rest = {
+        "the drone searches": (lambda: run.world.bodies[DRONE].z_m > 1.9, late),
+        "the rover drives": (lambda: run.works_on("refound") and run.world.bodies[ROVER].speed_mps > 0, draft(*LOAD, first=31)),
+        "the box is in the jaws": (lambda: run.world.held() and run.works_on("on"), draft("place", "carry", *HOME, first=31)),
+        "the mule carries": (lambda: run.world.loaded() and run.world.bodies[MULE].speed_mps > 0, draft("carry", *HOME, first=31)),
+    }[moment]
+    run = mission(draft(*MULE_FIRST), rest)
+    await run.go(until=so)
+    held = run.world.held()
+    await run.stop_all()
+    before = len(run.goals())
+    for _ in range(200):  # longer than a drone may hang in the air
+        await run.second()
+        assert all(body.speed_mps == 0 for body in run.world.bodies.values() if not body.robot_id == DRONE)
+    assert (run.state.state, run.state.suspend_cause) == ("suspended", "stop_all")
+    assert len(run.goals()) == before
+    assert run.world.held() is held, "a stop never opens the jaws"
+    await run.ask(ev.Resume(run.act()))
+    assert run.refused and run.state.state == "suspended", "a latched robot must be re-armed by a person first"
+    await run.rearm_and_resume()
+    await run.go()
+    assert len(run.shown) == 2, "a person approves the plan after a stop again"
+    assert run.rows("fresh_look")
+    assert delivered(run)
+
+
+# ---- which box
+
+async def test_nothing_red_on_the_floor_ends_without_a_success(mission):
+    boxes = six_boxes()
+    boxes[-1].color = "brown"
+    run = await mission(draft(*MULE_FIRST), boxes=boxes).go()
+    assert (run.state.state, run.state.ending_reason) == ("ended", "object_not_found")
+    assert not run.world.bodies[DRONE].flying
+    assert "pick" not in sent(run)
+
+
+async def test_two_boxes_of_which_one_is_red_stop_at_the_rule_of_six(mission):
+    """contracts/executive/lists.json, arena_rule count: "Exactly 6 boxes." So the Executive asks the lead before the drone flies."""
+    run = await mission(draft(*MULE_FIRST), boxes=[Box("box_1", 2.9, 1.1), Box(RED, 2.41, -0.63, "red")]).go()
+    assert "The floor needs 6 boxes, the map shows 2." in run.state.ask["words"]
+    assert sent(run) == ["map"]
+
+
+# ---- the program of the Executive starts again
+
+@pytest.mark.parametrize("moment", ["the drone searches", "the jaws have closed", "the mule carries"])
+async def test_a_restarted_executive_waits_for_a_person_and_finishes_the_rest(mission, moment):
+    so, rest = {
+        "the drone searches": (lambda: run.world.bodies[DRONE].z_m > 1.9,
+                               draft("pilot", "search", "land", "battery", "put_mule", "look_mule", *LOAD, first=31)),
+        "the jaws have closed": (lambda: run.world.held() and run.works_on("held_by"), draft("pick", "place", "carry", *HOME, first=31)),
+        "the mule carries": (lambda: run.world.loaded() and run.world.bodies[MULE].speed_mps > 0, draft("carry", *HOME, first=31)),
+    }[moment]
+    run = mission(draft(*MULE_FIRST), rest)
+    await run.go(until=so)
+    before = len(run.goals())
+    await run.restart()
+    for _ in range(200):
+        await run.second()
+    assert (run.state.state, run.state.suspend_cause) == ("suspended", "executive_restart")
+    assert len(run.goals()) == before, "nothing goes on by itself"
+    await run.ask(ev.Resume(run.act()))
+    await run.go()
+    assert len(run.shown) == 2
+    assert delivered(run)
+
+
+@fails_today("After a restart in the middle of a grip the Executive only looks for the box on the floor, and says it lies there.")
+async def test_a_restarted_executive_knows_that_the_box_is_in_the_jaws(mission):
+    run = mission(draft(*MULE_FIRST), draft("place", "carry", *HOME, first=31))
+    await run.go(until=lambda: run.world.held() and run.works_on("held_by"))
+    await run.restart()
+    for _ in range(12):
+        await run.second()
+    await run.ask(ev.Resume(run.act()))
+    await run.go()
+    assert "It is in the gripper." in run.planner.questions()[1]
+    assert delivered(run)
+
+
+async def test_the_lead_can_send_the_planner_a_hint(mission):
+    run = mission(draft(*MULE_FIRST), draft(*AGAIN, *LOAD, first=31))
+    run.robots[ROVER].slips = 3
+    hint = build.example("executive", "operator_message--hint") | {"words": "I cleaned the jaws. Try again."}
+    run.lead = lambda ask: ev.Message(hint)
+    await run.go()
+    assert "I cleaned the jaws." in run.planner.questions()[1]
+    assert delivered(run)

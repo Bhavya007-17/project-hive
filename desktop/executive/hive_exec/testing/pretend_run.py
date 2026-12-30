@@ -211,7 +211,7 @@ class Run:
         """The mission has ended, or it waits for a person and nothing has moved for LEAD_WAIT_S."""
         if self.state.state == "ended":
             return True
-        busy = any(robot.live or robot.body.flying for robot in self.robots.values()) or self.planner.thinking
+        busy = any(robot.live and not robot.silent or robot.body.flying for robot in self.robots.values()) or self.planner.thinking
         waits = self.state.ask or self.state.question or self.state.proposed or self.state.state == "suspended"
         if busy or not waits:
             self._quiet_since = None
