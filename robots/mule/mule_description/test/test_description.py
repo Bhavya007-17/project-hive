@@ -82,7 +82,7 @@ def test_switch_changes_the_motor_plugin(real, simulated):
 
 
 def test_simulated_gyro_drifts_like_the_real_one(simulated):
-    """About 0.5 degrees a minute, docs/notes/software/mule.md."""
+    """About 0.5 degrees a minute, site/notes/software/mule.md."""
     offset = simulated.findtext("gazebo/sensor[@name='imu']/imu/angular_velocity/z/noise/bias_mean")
     assert math.degrees(float(offset)) * 60 == pytest.approx(0.5)
 

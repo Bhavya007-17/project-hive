@@ -153,7 +153,7 @@ def test_a_silent_scan_stops_the_mule(pretend):
 
 
 def test_nothing_moves_the_mule_after_the_last_command(pretend):
-    """The wheel controller brakes when it has heard nothing for its own timeout. TASK.md allows 0.6 s in all."""
+    """The wheel controller brakes when it has heard nothing for its own timeout. Task s9 allows 0.6 s in all."""
     sent = pretend.run(2.0, None, FREE_M)
     print("commands end: last moving command after", last_moving_s(sent))
     settings = yaml.safe_load((PACKAGE / "config" / "controllers.yaml").read_text())

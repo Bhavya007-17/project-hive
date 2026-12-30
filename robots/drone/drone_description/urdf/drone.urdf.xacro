@@ -5,7 +5,7 @@
   base_link sits in the center of the four motors, halfway up the body. x forward, y left, z up.
   Meters, radians, kilograms. A height called cad_z counts from the bottom of the body, as in the CAD.
 
-  checked     read in a data sheet, in the CAD or in TASK.md
+  checked     read in a data sheet, in the CAD or in task s9
   worked out  follows from checked numbers
   guess       replace it with the CAD value in January, then with the measured one
 -->
@@ -16,7 +16,7 @@
   <xacro:property name="name" value="$(arg name)"/>
 
   <!-- Body -->
-  <xacro:property name="total_mass" value="2.8"/>          <!-- checked, TASK.md: with the gimbal -->
+  <xacro:property name="total_mass" value="2.8"/>          <!-- checked, task s9: with the gimbal -->
   <xacro:property name="motor_xy" value="0.219"/>          <!-- checked, CAD: motors 438 mm apart side by side -->
   <xacro:property name="motor_mass" value="0.125"/>        <!-- checked, data sheet -->
   <xacro:property name="prop_diameter" value="0.2286"/>    <!-- checked, 9 inch -->

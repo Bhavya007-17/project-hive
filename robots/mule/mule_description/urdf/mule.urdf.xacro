@@ -206,7 +206,7 @@
         <update_rate>50</update_rate>
         <always_on>1</always_on>
         <!-- Noise of the ROSbot's simulated motion sensor. The one of the BNO085 is still to measure. The gyro's offset
-             is worked out from docs/notes/software/mule.md: 0.5 degrees a minute. -->
+             is worked out from site/notes/software/mule.md: 0.5 degrees a minute. -->
         <xacro:property name="gyro_offset" value="${radians(0.5)/60}"/>
         <xacro:macro name="noise" params="spread offset">
           <noise type="gaussian"><mean>0</mean><stddev>${spread}</stddev><bias_mean>${offset}</bias_mean></noise>
