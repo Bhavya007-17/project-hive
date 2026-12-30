@@ -21,7 +21,7 @@ BRAIN = {"decide": f"{DEEPSEEK}-thinking-max", "look": DEEPSEEK, "veto": VETO_MO
 def check(campus, chosen=None, keys=None, **more):
     async def work():
         slots = FixedSlots(*(slot(job, model, campus.endpoint, **more) for job, model in (BRAIN if chosen is None else chosen).items()))
-        client = ModelClient("agent:rover-01", slots, keys or campus.keys())
+        client = ModelClient("rover-01", slots, keys or campus.keys())
         try:
             return await check_models(client, slots, keys or campus.keys(), "rover-01")
         finally:
