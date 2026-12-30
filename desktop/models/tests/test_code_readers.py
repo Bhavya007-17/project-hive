@@ -174,7 +174,7 @@ def test_the_code_is_data_and_the_second_model_never_sees_the_first_answer(spots
     ask = reader_question([spot for spot in spots.spots if spot.package == "base"], spots.known, code.folder)
     rules, asked = (message["content"] for message in ask.messages)
     assert "drive.cpp" not in rules and "rate(50)" not in rules
-    assert "    4|   rclcpp::Rate rate(50);" in asked and "cmd_vel.topic = /cmd_vel" in asked and "arm.yaml" not in asked
+    assert "    4|  rclcpp::Rate rate(50);" in asked and "cmd_vel.topic = /cmd_vel" in asked and "arm.yaml" not in asked
     assert "How often? The unit of the value is Hz." in asked
     second = str(checker_question(spots.spots[1], code.folder).messages)
     assert "How often?" in second and "reader" not in second and "quote" not in second
@@ -405,5 +405,13 @@ def test_a_number_inside_a_name_is_no_value(quote, value, stands):
 
 def test_every_line_the_model_sees_has_a_number(tmp_path):
     (tmp_path / "a.cpp").write_bytes(b"one\r\ntwo\rthree\n\nfive\n")
-    assert numbered(tmp_path, ("a.cpp",)) == "FILE a.cpp\n    1| one\n    2| two\n    3| three\n    4| \n    5| five"
+    assert numbered(tmp_path, ("a.cpp",)) == "FILE a.cpp\n    1|one\n    2|two\n    3|three\n    4|\n    5|five"
     assert quote_problem({"file": "a.cpp", "lines": [3, 3], "quote": "three"}, tmp_path) == ""
+
+
+def test_a_line_copied_from_behind_the_bar_stands_in_the_code(tmp_path):
+    """DeepSeek copied the space that once stood behind the bar, and every one of its quotes was refused."""
+    (tmp_path / "a.cpp").write_text('void setup() {\n  rate_ = 40;\n}\n', "utf-8")
+    for number, line in enumerate(numbered(tmp_path, ("a.cpp",)).splitlines()[1:], 1):
+        quote = line.partition("|")[2]
+        assert quote_problem({"file": "a.cpp", "lines": [number, number], "quote": quote}, tmp_path) == ""

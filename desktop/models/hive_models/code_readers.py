@@ -22,7 +22,7 @@ from .clean_copy import HIDDEN, CleanCopy
 from .decide import MAX_OUTPUT, form_error
 
 READER, CHECKER = "code_reader", "code_checker"
-READER_VERSION, CHECKER_VERSION = "code reader@1", "code checker@1"
+READER_VERSION, CHECKER_VERSION = "code reader@2", "code checker@2"
 TYPES = {"text": "string", "number": "number", "yes_no": "boolean"}
 INPUT = "code1"  # the id of the code among the inputs of a package
 QUOTE_CHARS = 400  # hive.source/v1
@@ -122,7 +122,7 @@ def numbered(folder: Path, files: tuple[str, ...]) -> str:
         lines = _lines(folder, name)
         if lines is None:
             raise BadSpots(f"{name} is not in the clean copy.")
-        parts.append(f"FILE {name}\n" + "\n".join(f"{number:5d}| {line}" for number, line in enumerate(lines, 1)))
+        parts.append(f"FILE {name}\n" + "\n".join(f"{number:5d}|{line}" for number, line in enumerate(lines, 1)))
     text = "\n\n".join(parts)
     if len(text) > CODE_CHARS:
         raise BadSpots(f"{', '.join(files)}: {len(text)} characters are too much for one question. Name fewer files.")
