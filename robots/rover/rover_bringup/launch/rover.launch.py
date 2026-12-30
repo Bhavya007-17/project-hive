@@ -38,6 +38,8 @@ def start(context):
             **options,
         )
 
+    # The simulated wheel board stands between the obstacle stop and the wheels. The real one is behind the wheel controller.
+    to_board = [("diff_drive_controller/cmd_vel", "cmd_vel_checked")] if sim else []
     programs = [
         node(
             "robot_state_publisher",
@@ -59,7 +61,13 @@ def start(context):
             parameters=[driving],
             remappings=[*TF, ("input", "unilidar/cloud"), ("output", "unilidar/cloud_filtered")],
         ),
-        node("nav2_collision_monitor", "collision_monitor", name="collision_monitor", parameters=[driving], remappings=TF),
+        node(
+            "nav2_collision_monitor",
+            "collision_monitor",
+            name="collision_monitor",
+            parameters=[driving],
+            remappings=[*TF, *to_board],
+        ),
         node("nav2_lifecycle_manager", "lifecycle_manager", name="collision_monitor_starter", parameters=[driving]),
         node("robot_localization", "ekf_node", name="position_filter", parameters=[driving], remappings=TF),
         node(
@@ -71,6 +79,7 @@ def start(context):
     if sim:
         place = [part for axis, key in (("-x", "x"), ("-y", "y"), ("-Y", "yaw")) for part in (axis, value(key))]
         programs += [
+            node("hive_sim_arena", "wheel_board", name="wheel_board", output="screen"),
             node("ros_gz_sim", "create", arguments=["-topic", f"/{NAME}/robot_description", "-name", NAME, *place]),
             node("ros_gz_bridge", "parameter_bridge", name="bridge", parameters=[{"config_file": str(config / "bridge.yaml")}]),
             node("rover_bringup", "gray_picture"),

@@ -68,6 +68,7 @@ def world(tmp_path_factory):
                     mule.wait_until_ready()
                     mule.wait(lambda: witness.place and witness.wheel_odometry and witness.rims, 60)
                     mule.pause(2)
+                    mule.re_arm()
                 except TimeoutError as error:
                     pytest.fail(f"{error}\n{sim.logs()}")
                 yield mule, witness

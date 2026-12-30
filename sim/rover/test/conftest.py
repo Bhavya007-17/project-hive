@@ -1,6 +1,7 @@
-"""One rover on its bench for all tests of a file. Every file has a ROS domain of its own, 74, 76 to 80 and 88 to 93.
-A test file names its DOMAIN, the class of its rover in NODE when Rover is not enough, its START when it drives, and its
-LAUNCH files with their arguments when it does not use the bench, and what else to RUN."""
+"""One rover on its bench for all tests of a file. Every file has a ROS domain of its own, 74, 76 to 80, 88 to 93 and 101.
+A test file names its DOMAIN, the class of its rover in NODE when Rover is not enough, its START when it drives, its LAUNCH
+files with their arguments when it does not use the bench, and what else to RUN. The rover gets re-armed, as a person would
+do it, unless the file says LOCKED = True."""
 
 import gc
 import math
@@ -64,6 +65,8 @@ def rover(request, tmp_path_factory, monkeypatch_module):
         try:
             assert controllers_run(node), simulation.logs()
             assert node.wait(lambda: node.position and node.odom, 10), f"/{NAME} sends no joint states or odometry"
+            if not getattr(request.module, "LOCKED", False):
+                node.re_arm()
             yield node
         finally:
             node.destroy_node()

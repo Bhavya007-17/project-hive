@@ -12,13 +12,6 @@ from hive_sim_arena.topic_check import check_topics, rows_of
 NAME = "mule_01"
 GAZEBO_DOMAIN, MULE_DOMAIN = 75, 98
 TOPICS = Path(__file__).resolve().parents[3] / "contracts" / "gateway" / "topics.json"
-NO_BOARD = "comes from the wheel board, the simulation has none"
-BOARD_ROWS = {
-    "hardware/e_stop",
-    "hardware/e_stop_trigger",
-    "hardware/e_stop_reset",
-    "base/state",
-}
 # The program has no setting for it, on the real mule neither.
 OTHER_DELIVERY = {"scan": "scan_filter sends reliable, the list says best effort"}
 SILENT = {"collision_monitor_state"}  # speaks only when the obstacle stop acts, and the mule stands on a free floor
@@ -37,13 +30,12 @@ def test_topics_of_the_standing_mule(tmp_path):
             assert time.monotonic() < end_s, simulation.logs()
             time.sleep(0.5)
         rows = {row["name"].removeprefix(f"/{NAME}/") for row in rows_of(TOPICS, NAME)}
-        skip = dict.fromkeys(BOARD_ROWS, NO_BOARD)
         names = {"diagnostics": "/diagnostics"}
-        results = check_topics(TOPICS, NAME, MULE_DOMAIN, FRAMES, skip=skip, renamed=names)
+        results = check_topics(TOPICS, NAME, MULE_DOMAIN, FRAMES, renamed=names)
         states = {name.removeprefix(f"/{NAME}/"): state for name, state, _ in results}
         assert "wrong" not in states.values(), simulation.logs()
         assert {name for name, state in states.items() if state == "silent"} == SILENT
         others = {name: text.partition("; ")[0] for name, state, text in results if state == "delivery"}
         assert others == {f"/{NAME}/{name}": how for name, how in OTHER_DELIVERY.items()}
-        assert {name for name, state in states.items() if state == "skipped"} == {*skip, "<node>/get_parameters"}
+        assert {name for name, state in states.items() if state == "skipped"} == {"<node>/get_parameters"}
         assert states.keys() == rows

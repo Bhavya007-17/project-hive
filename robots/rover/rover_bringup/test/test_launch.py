@@ -68,6 +68,15 @@ def test_motors_are_simulated_or_real_but_never_both(sim, brings_motors, others)
     assert brings_motors in names and others not in names
 
 
+@pytest.mark.parametrize("sim, boards, goes_to", [("true", 1, "cmd_vel_checked"), ("false", 0, None)])
+def test_only_in_the_simulation_a_pretend_wheel_board_stands_before_the_wheels(sim, boards, goes_to):
+    context, found = programs(sim=sim)
+    assert [one.node_executable for one in found].count("wheel_board") == boards
+    names = program(found, "collision_monitor")._Node__remappings
+    renamed = {perform_substitutions(context, old): perform_substitutions(context, new) for old, new in names}
+    assert renamed.get("diff_drive_controller/cmd_vel") == goes_to
+
+
 def test_the_driver_of_the_real_arm_gets_its_three_settings():
     """It refuses to start without them, and only a launch argument can bring them."""
     given = {"arm_port": "/dev/arm", "arm_calibration": "abc123", "arm_bridge": "/opt/servo_bridge.cjs"}

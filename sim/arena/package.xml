@@ -17,6 +17,8 @@
   <exec_depend>ros_gz_sim</exec_depend>
   <exec_depend>rosidl_runtime_py</exec_depend>
   <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
   <exec_depend>tf2_msgs</exec_depend>
 
   <test_depend>mule_bringup</test_depend>
@@ -24,8 +26,6 @@
   <test_depend>python3-numpy</test_depend>
   <test_depend>python3-pytest</test_depend>
   <test_depend>rosgraph_msgs</test_depend>
-  <test_depend>std_msgs</test_depend>
-  <test_depend>std_srvs</test_depend>
 
   <export>
     <build_type>ament_python</build_type>

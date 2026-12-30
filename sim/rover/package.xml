@@ -21,6 +21,7 @@
   <exec_depend>sensor_msgs</exec_depend>
   <exec_depend>shape_msgs</exec_depend>
   <exec_depend>std_msgs</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
   <test_depend>controller_manager_msgs</test_depend>
   <test_depend>mule_bringup</test_depend>
   <test_depend>mule_description</test_depend>

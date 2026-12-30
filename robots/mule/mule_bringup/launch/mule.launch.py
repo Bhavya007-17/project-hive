@@ -51,6 +51,8 @@ def start(context):
         return program("controller_manager", "spawner", controller_domain, name=f"start_{name}", arguments=arguments)
 
     frames = [("/tf", "tf"), ("/tf_static", "tf_static")]
+    # The simulated wheel board stands between the obstacle stop and the wheels. The real one is behind the wheel controller.
+    to_board = [("diff_drive_controller/cmd_vel", "cmd_vel_checked")] if sim else []
     programs = [
         program(
             "robot_state_publisher",
@@ -70,7 +72,7 @@ def start(context):
             "collision_monitor",
             name="collision_monitor",
             parameters=[driving],
-            remappings=frames,
+            remappings=[*frames, *to_board],
         ),
         program("nav2_lifecycle_manager", "lifecycle_manager", name="collision_monitor_starter", parameters=[driving]),
         program(
@@ -112,6 +114,7 @@ def start(context):
     sensors = {"config_file": str(config / "bridge.yaml")}
     place = ["-x", value("x"), "-y", value("y"), "-Y", value("yaw")]
     programs += [
+        program("hive_sim_arena", "wheel_board", name="wheel_board"),
         program("ros_gz_bridge", "parameter_bridge", name="gazebo_bridge", parameters=[sensors]),
         program("ros_gz_sim", "create", arguments=["-topic", f"/{ROBOT}/robot_description", "-name", ROBOT, *place]),
     ]

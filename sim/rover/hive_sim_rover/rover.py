@@ -14,6 +14,7 @@ from rclpy.parameter import Parameter
 from rclpy.qos import qos_profile_sensor_data
 from rclpy.time import Time
 from sensor_msgs.msg import JointState
+from std_srvs.srv import Trigger
 
 NAME = "rover_01"
 WHEELS = ["fl_wheel_joint", "fr_wheel_joint", "rl_wheel_joint", "rr_wheel_joint"]
@@ -21,6 +22,7 @@ ARM = list(arm_geometry.ARM)
 COMMAND_PERIOD_S = 0.05  # 20 commands a second, contracts/gateway/topics.json
 CLOCK_STANDS_S = 20.0  # guess, real seconds without a tick of the simulator's clock
 JOINTS_LIMIT_S = 5.0  # guess, joint states come 50 times a second
+ZEROS_S = 0.3  # speed zero for so long before a re-arm, site/notes/software/rover.md
 
 
 class Rover(Node):
@@ -35,6 +37,7 @@ class Rover(Node):
         self.create_subscription(JointState, "joint_states", self.on_joints, qos_profile_sensor_data)
         self.create_subscription(Odometry, "diff_drive_controller/odom", self.on_odom, qos_profile_sensor_data)
         self.commands = self.create_publisher(TwistStamped, "autonomous/cmd_vel", 10)
+        self.board = {what: self.create_client(Trigger, f"hardware/e_stop_{what}") for what in ("trigger", "reset")}
         self.gripper = ActionClient(self, ParallelGripperCommand, "gripper_controller/gripper_cmd")
 
     def on_joints(self, message):
@@ -107,6 +110,22 @@ class Rover(Node):
         while self.timer_s() < next_s:
             self.let_messages_in(0.01)
         return sent
+
+    def ask_board(self, what):
+        """"trigger" locks the wheels, "reset" opens the lock. Returns the wheel board's answer."""
+        if not self.wait(self.board[what].service_is_ready, 30):  # guess
+            raise RuntimeError(f"nobody offers {self.board[what].srv_name}")
+        answer = self.board[what].call_async(Trigger.Request())
+        if not self.wait(answer.done, 10):  # guess
+            raise RuntimeError(f"no answer from {self.board[what].srv_name}")
+        return answer.result()
+
+    def re_arm(self):
+        """The board starts locked and locks after every stop. Opening it is up to a person, so nothing here does it alone."""
+        self.drive(0, 0, ZEROS_S)
+        answer = self.ask_board("reset")
+        if not answer.success:
+            raise RuntimeError(answer.message)
 
     def ask(self, action, goal, limit_s):
         """Sends a goal to an action and returns its result, or raises when it is refused or takes too long."""

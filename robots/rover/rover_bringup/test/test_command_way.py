@@ -1,7 +1,7 @@
 """The way of a command through twist_mux and collision_monitor, with a pretend clock and pretend clouds.
 
-Only these programs run, started as the rover's launch file does it. No Gazebo, no wheels: the test reads what would go
-to the wheel controller. Made like the mule's test of the same name."""
+Only these programs run, started as the rover's launch file does it for the simulation. No Gazebo, no wheels: the test reads
+what comes out of the collision monitor. Made like the mule's test of the same name."""
 
 import os
 import signal
@@ -40,7 +40,7 @@ class Pretend:
         self.tf = node.create_publisher(TFMessage, "tf", 10)
         self.cloud = node.create_publisher(PointCloud2, "unilidar/cloud", 10)
         self.command = node.create_publisher(TwistStamped, "autonomous/cmd_vel", 10)
-        node.create_subscription(TwistStamped, "diff_drive_controller/cmd_vel", self.hear, 10)
+        node.create_subscription(TwistStamped, "cmd_vel_checked", self.hear, 10)
 
     def hear(self, message):
         self.to_wheels.append((self.now_s, message.twist.linear.x))

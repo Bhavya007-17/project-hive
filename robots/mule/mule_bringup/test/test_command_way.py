@@ -1,7 +1,7 @@
 """The way of a command through twist_mux and collision_monitor, with a pretend clock and pretend scans.
 
-Only these programs run, started as the mule's launch file does it. No Gazebo, no wheels: the test reads what would go
-to the wheel controller. That the wheels then stop is not tested here."""
+Only these programs run, started as the mule's launch file does it for the simulation. No Gazebo, no wheels: the test reads
+what comes out of the collision monitor. That the wheels then stop is not tested here."""
 
 import math
 import os
@@ -38,7 +38,7 @@ class Pretend:
         self.tf = node.create_publisher(TFMessage, "tf", 10)
         self.scan = node.create_publisher(LaserScan, "scan", 10)
         self.command = node.create_publisher(TwistStamped, "autonomous/cmd_vel", 10)
-        node.create_subscription(TwistStamped, "diff_drive_controller/cmd_vel", self.hear, 10)
+        node.create_subscription(TwistStamped, "cmd_vel_checked", self.hear, 10)
         self.said = []  # what the collision monitor says about itself
         node.create_subscription(CollisionMonitorState, "collision_monitor_state", self.said.append, 10)
 

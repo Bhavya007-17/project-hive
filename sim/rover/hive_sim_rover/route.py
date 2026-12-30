@@ -133,7 +133,7 @@ class Driver(Rover):
                     moved, moved_at_s = self.pose, self.timer_s()
                 elif self.timer_s() - moved_at_s > HELD_S:
                     x, y, _ = self.pose
-                    self.give_up(f"the rover does not move at ({x:.2f}, {y:.2f}). Does the obstacle stop hold it?")
+                    self.give_up(f"the rover does not move at ({x:.2f}, {y:.2f}). Does the obstacle stop or the wheel board hold it?")
                 self.send(*command)
             self.stop()
 
