@@ -100,7 +100,11 @@ def check_topics(topics_file, robot, domain, frames, skip=None, renamed=None, me
         )
         executor = SingleThreadedExecutor(context=context)
         executor.add_node(node)
-        results += _compare(node, executor, to_check, set(frames), measure_s, time.monotonic() + limit_s)
+        try:
+            results += _compare(node, executor, to_check, set(frames), measure_s, time.monotonic() + limit_s)
+        finally:
+            executor.shutdown()
+            node.destroy_node()
     finally:
         rclpy.shutdown(context=context)
     for name, state, text in results:

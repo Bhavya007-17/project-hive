@@ -42,6 +42,11 @@ class Mule(Node):
         self.position_at = -math.inf
         self.last_command_at = None
 
+    def close(self):
+        """Before the context is shut down, and before the simulation stops. rclpy may hang on a node that is left."""
+        self.executor_.shutdown()
+        self.destroy_node()
+
     def on_position(self, odometry):
         pose = odometry.pose.pose
         yaw = 2 * math.atan2(pose.orientation.z, pose.orientation.w)

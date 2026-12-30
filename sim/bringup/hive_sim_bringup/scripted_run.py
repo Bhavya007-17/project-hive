@@ -16,6 +16,7 @@ from hive_sim_arena.true_places import TruePlaces
 from hive_sim_bringup.scorer import DRONE, MULE, RED_BOX, score, score_landing
 
 STEP_LIMIT_S = 900  # guess, real time. Every program also has limits of its own
+ENDING_S = 10  # guess, real time: so long a program may take to end after SIGTERM
 SETTLE_S = 2.0  # simulation time, the scorer looks at the last second of it
 
 
@@ -61,6 +62,10 @@ def do(step, file, domain, options):
             code = program.wait(STEP_LIMIT_S)
         except subprocess.TimeoutExpired:
             program.terminate()
+            try:
+                program.wait(ENDING_S)
+            except subprocess.TimeoutExpired:
+                program.kill()
             raise RunError(f"{step.program} was not done after {STEP_LIMIT_S} s") from None
     if code != 0:
         raise RunError(f"{step.program} ended with exit code {code}")
@@ -92,7 +97,12 @@ def scripted_run(domains, seed):
 
         def settled():
             began = truth.at_s
-            wait(lambda: truth.at_s - began > SETTLE_S, 60, "Gazebo's clock stands still")
+
+            def long_enough():
+                truth.of(RED_BOX)  # raises when no more places come, then the clock is not to blame
+                return truth.at_s - began > SETTLE_S
+
+            wait(long_enough, 60, "Gazebo's clock stands still")
             return [moment for moment in track[:] if moment[0] >= began]
 
         landed = False
@@ -113,7 +123,7 @@ def main():
         delivered = scripted_run(
             {robot: getattr(chosen, f"{robot}_domain") for robot in ("rover", "mule", "drone")}, chosen.seed
         )
-    except RunError as error:
+    except (RunError, RuntimeError, ValueError) as error:  # the last two: the true places ended, or have gaps
         raise SystemExit(f"FAILED: {error}") from error
     if not delivered:
         raise SystemExit("FAILED: the scorer says no")

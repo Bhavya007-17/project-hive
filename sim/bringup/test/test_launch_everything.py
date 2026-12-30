@@ -10,7 +10,7 @@ import yaml
 from hive_sim_arena.rooms import DRONE_START, MULE_START, ROVER_START
 from hive_sim_drone import px4
 from launch import LaunchContext
-from launch.actions import ExecuteLocal, RegisterEventHandler
+from launch.actions import ExecuteLocal, RegisterEventHandler, Shutdown
 from launch.events.process import ProcessExited
 from launch.launch_description_sources import get_launch_description_from_python_launch_file
 from launch.utilities import normalize_to_list_of_substitutions, perform_substitutions
@@ -133,6 +133,7 @@ def test_the_grip_helper_runs_in_the_rovers_domain(run):
     (helper,) = (p for p in run.programs if p.what == "hive_sim_rover/grip_helper")
     assert helper.domain == run.server
     assert helper.parameters == {"world": "hive_arena", "use_sim_time": True}
+    assert isinstance(helper.action._ExecuteLocal__on_exit, Shutdown)  # without it the rover would wait for a dead one
 
 
 def test_only_px4_and_the_copies_between_domains_have_no_domain(run):

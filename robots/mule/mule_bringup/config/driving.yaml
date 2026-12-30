@@ -8,6 +8,7 @@
     diagnostic_updater.period: 1000.0
 
 # Outline of the mule on the floor: front and rear ends of the tyres (0.275), outer sides of the tyres (0.311).
+# test/test_zones.py works it out from the model and compares the zones and the scan filter with it.
 /mule_01/collision_monitor:
   ros__parameters:
     base_frame_id: mule_01/base_link

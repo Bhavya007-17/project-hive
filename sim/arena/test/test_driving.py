@@ -61,16 +61,19 @@ def world(tmp_path_factory):
         sim.start("ros2", "launch", "mule_bringup", "mule.launch.py", "sim:=true", f"domain:={DOMAIN}")
         rclpy.init(domain_id=DOMAIN)
         mule = Mule()
-        witness = Witness(mule)
-        with TruePlaces(env=sim.env, on_places=witness.on_places):
-            try:
-                mule.wait_until_ready()
-                mule.wait(lambda: witness.place and witness.wheel_odometry and witness.rims, 60)
-                mule.pause(2)
-            except TimeoutError as error:
-                pytest.fail(f"{error}\n{sim.logs()}")
-            yield mule, witness
-        rclpy.shutdown()
+        try:
+            witness = Witness(mule)
+            with TruePlaces(env=sim.env, on_places=witness.on_places):
+                try:
+                    mule.wait_until_ready()
+                    mule.wait(lambda: witness.place and witness.wheel_odometry and witness.rims, 60)
+                    mule.pause(2)
+                except TimeoutError as error:
+                    pytest.fail(f"{error}\n{sim.logs()}")
+                yield mule, witness
+        finally:
+            mule.close()
+            rclpy.shutdown()
 
 
 def test_stands_on_the_floor(world):

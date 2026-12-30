@@ -21,11 +21,16 @@
 |---|---|---|
 | `test/test_bringup.py` | what the position filter takes from the wheels and the motion sensor, which side of `sim` uses the sensor's heading, that controller and filter name the same frames, and that description and controller have the same wheels. It reads the settings and starts no program | run |
 | `test/test_command_way.py` | `twist_mux` and `collision_monitor` alone, with a pretend clock and pretend scans in ROS domain 82: a near wall and a silent scan stop the mule, and nothing moves it after the last command | run. It reads what goes to the wheel controller, there are no wheels in it |
+| `test/test_zones.py` | the stop zones and the scan filter in `driving.yaml` against the outline of the model, with the margins from `docs/notes`. It starts no program | run |
 
-`tools/test-ros.sh mule_bringup` runs the first two and starts no simulation.
+`tools/test-ros.sh mule_bringup` runs these three and starts no simulation.
 
-Not run yet:
+The simulated mule (`sim:=true`) is tested in `sim`:
 
-- the comparison of its topics with `contracts/gateway/topics.json` in the simulation, in its present form
-- driving in the simulation: the stop at an obstacle and the stop after the last command, also backward
-- `sim:=false`. It needs the wheel board, the LiDAR, and the packages `rosbot_hardware_interfaces` and `rplidar_ros`
+| Check | What it shows | State |
+|---|---|---|
+| `sim/arena/test/test_mule_topics.py` | the topics of the standing mule against `contracts/gateway/topics.json`. Without the rows of the wheel board, which the simulation does not have | run |
+| `sim/arena/test/test_driving.py` | it drives a square, stops after the last command (forward, backward and in a turn) and stops before a wall | run |
+| `sim/bringup/test/test_mule_trips.py` | it drives to the standing rover and brings a box home on its deck. The test sets the box on the deck | run |
+
+Not run yet: `sim:=false`. It needs the wheel board, the LiDAR, and the packages `rosbot_hardware_interfaces` and `rplidar_ros`.

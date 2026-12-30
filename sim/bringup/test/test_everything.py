@@ -67,6 +67,11 @@ class Listener:
             TFMessage, "/tf", lambda m: self.bare_tf.extend(t.child_frame_id for t in m.transforms), 100
         )
 
+    def close(self):
+        self.executor.shutdown()
+        self.node.destroy_node()
+        rclpy.shutdown(context=self.context)
+
     def senders(self, topic):
         return [f"{p.node_namespace}/{p.node_name}" for p in self.node.get_publishers_info_by_topic(topic)]
 
@@ -99,23 +104,25 @@ def run(tmp_path_factory):
                 for one in listeners:
                     one.executor.spin_once(timeout_sec=0.002)
 
-        with TruePlaces(env=sim.env, on_places=lambda *place: places.append(place)):
-            began = time.monotonic()
-            listen(lambda: all(one.alive for one in listeners), START_LIMIT_S)
-            print(f"\nall three robots speak after {time.monotonic() - began:.0f} s")
-            settled = listeners[0].clock[-1] + 10  # MoveIt and the grip helper need a moment longer
-            listen(lambda: listeners[0].clock[-1] > settled, START_LIMIT_S)
+        try:
+            with TruePlaces(env=sim.env, on_places=lambda *place: places.append(place)):
+                began = time.monotonic()
+                listen(lambda: all(one.alive for one in listeners), START_LIMIT_S)
+                print(f"\nall three robots speak after {time.monotonic() - began:.0f} s")
+                settled = listeners[0].clock[-1] + 10  # MoveIt and the grip helper need a moment longer
+                listen(lambda: listeners[0].clock[-1] > settled, START_LIMIT_S)
+                for one in listeners:
+                    one.clock.clear()
+                    one.alive.clear()
+                places.clear()
+                began = time.monotonic()
+                listen(lambda: places and places[-1][0] - places[0][0] > WATCH_S, START_LIMIT_S)
+                print(f"real-time factor {WATCH_S / (time.monotonic() - began):.2f}")
+            heard = {one.robot: one.heard() for one in listeners}
+            print("could send on a bare /tf:", {one.robot: one.senders("/tf") for one in listeners})
+        finally:
             for one in listeners:
-                one.clock.clear()
-                one.alive.clear()
-            places.clear()
-            began = time.monotonic()
-            listen(lambda: places and places[-1][0] - places[0][0] > WATCH_S, START_LIMIT_S)
-            print(f"real-time factor {WATCH_S / (time.monotonic() - began):.2f}")
-        heard = {one.robot: one.heard() for one in listeners}
-        print("could send on a bare /tf:", {one.robot: one.senders("/tf") for one in listeners})
-        for one in listeners:
-            rclpy.shutdown(context=one.context)
+                one.close()
     return heard, places
 
 

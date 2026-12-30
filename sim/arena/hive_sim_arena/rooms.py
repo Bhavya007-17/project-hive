@@ -37,7 +37,13 @@ BOX_SPACING_M = 0.65
 BOX_CLEARANCE_M = 0.5
 LINE_WIDTH_M = 0.10
 LINE_GAP_M = 0.10
-ROVER_LANE_MARGIN_M = 0.10  # guess: free space on each side of the rover on its way to the red box
+# Free space on each side of the rover on its way to the red box, 0.156 m rounded up:
+# 0.050 m: so far its obstacle stop reaches beyond its side
+# 0.006 m: so much further the front corner of that zone reaches when the rover is turned by 0.022 rad
+# 0.100 m: so far beside its lane it may drive
+# Simulated rover, measured in 8 drives in 6 rooms: at most 0.076 m beside the lane and 0.017 rad.
+# Simulated rover, worked out for 200 rooms, not measured: at most 0.094 m and 0.022 rad.
+ROVER_LANE_MARGIN_M = 0.16
 
 BOX_HALF_DIAGONAL_M = BOX_SIZE_M / math.sqrt(2)
 

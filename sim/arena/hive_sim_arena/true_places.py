@@ -36,6 +36,7 @@ class TruePlaces:
         self.on_places = on_places
         self.at_s = None
         self.places = {}
+        self.in_use = False  # inside the with block
 
     def __enter__(self):
         self.reader = subprocess.Popen(
@@ -47,9 +48,11 @@ class TruePlaces:
         )
         self.thread = threading.Thread(target=self._read, daemon=True)
         self.thread.start()
+        self.in_use = True
         return self
 
     def __exit__(self, *_):
+        self.in_use = False
         try:
             os.killpg(self.reader.pid, signal.SIGTERM)
         except ProcessLookupError:
@@ -58,12 +61,17 @@ class TruePlaces:
         self.thread.join(timeout=10)
 
     def of(self, name):
-        """The Place of a model, or None as long as it is not there."""
+        """The Place of a model, or None as long as it is not there. After the with block it is the last one.
+
+        RuntimeError when no more places come although the with block still runs: then the last one is old."""
+        if self.in_use and not self.thread.is_alive():
+            raise RuntimeError(f"gz topic has ended, so there are no new true places. The last are from {self.at_s} s")
         return self.places.get(name)
 
     def _read(self):
         for line in self.reader.stdout:
-            self.at_s, self.places = read(json.loads(line))
+            at_s, self.places = read(json.loads(line))
+            self.at_s = at_s  # after the places: who reads at_s and then of() never gets a time newer than them
             if self.on_places:
                 self.on_places(self.at_s, self.places)
 

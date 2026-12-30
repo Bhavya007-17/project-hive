@@ -15,7 +15,7 @@ from hive_sim_arena.simulation import Simulation
 from hive_sim_arena.true_places import TruePlaces
 from hive_sim_bringup.scorer import DECK_HEIGHT_M, DECK_SIZE_M, score
 
-ROVER_DOMAIN, MULE_DOMAIN = 86, 87
+ROVER_DOMAIN, MULE_DOMAIN = 73, 74
 BOX_ON_DECK_M = 0.254 - 0.0508 - 0.015 - BOX_SIZE_M / 2  # docs/notes/mule.md, "Handoff reach with the rover"
 
 
