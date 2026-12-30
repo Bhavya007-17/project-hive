@@ -1238,7 +1238,7 @@
    },
    {
     "value": "box_held",
-    "means": "The jaws hold the box: gap, stall and force agree.",
+    "means": "The jaws hold the box: gap and stall agree.",
     "label": "draft",
     "src": "../plan/flow/_text/rover.md:158-181"
    },

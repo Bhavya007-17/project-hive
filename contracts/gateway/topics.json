@@ -84,7 +84,7 @@
   "kind": "topic",
   "type": "sensor_msgs/msg/JointState",
   "bus": "11 > 42",
-  "what": "Wheels, arm joints and gripper, with effort.",
+  "what": "Wheels, arm joints and gripper, with position and speed. The arm's driver sends no effort.",
   "direction": "robot to desktop",
   "rate_hz": 50,
   "qos": "best effort, keep last 1",
