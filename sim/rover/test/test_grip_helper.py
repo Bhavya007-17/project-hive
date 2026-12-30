@@ -32,10 +32,10 @@ GOOD = BOX_IN_GRIPPER_M
     [
         (False, True, 0.127, GOOD, "attach"),
         (False, False, 0.127, GOOD, None),  # held now, the pressing jaws would tremble and the grip might never end
-        (False, True, 0.146, GOOD, None),  # jaws still open around the box
+        (False, True, 0.140, GOOD, None),  # jaws still open around the box
         (False, True, 0.117, GOOD, None),  # jaws closed further than a box allows
-        (False, True, 0.127, (0.05, 0.0, GOOD[2]), None),  # box is somewhere else
-        (False, True, 0.127, (0.0, 0.0, GOOD[2] - 0.05), None),  # box is too low
+        (False, True, 0.127, (GOOD[0] + 0.05, 0.0, 0.0), None),  # box is somewhere else
+        (False, True, 0.127, (GOOD[0], 0.0, -0.05), None),  # box is too low
         (True, True, 0.127, GOOD, None),
         (True, False, 0.1295, GOOD, None),
         (True, False, 0.131, GOOD, "detach"),
@@ -83,10 +83,18 @@ def test_the_rover_sees_nothing_that_is_farther_away_than_one_meter():
 
 
 def test_the_deck_of_the_mule_at_the_handoff_place():
-    """The rover at (2.2, -0.5) with yaw 90 degrees, the mule with yaw 0 and 50 mm between its deck and the rover's side."""
-    mule = Place(2.2 - 0.275 - 0.05 - 0.254, -0.5, 0.0, 0.0, 0.0)
-    rover = Place(2.2, -0.5, 0.0, math.pi / 2, 0.0)
-    assert sight(rover, deck_edge(mule)) == pytest.approx((0.0, 0.325, 0.2179, math.pi / 2))
+    """The rover at (2.2, -0.5) looks at the mule, with 70 mm between its front and the mule's deck."""
+    mule = Place(2.2 - 0.181 - 0.07 - 0.254, -0.5, 0.0, 0.0, 0.0)
+    rover = Place(2.2, -0.5, 0.0, math.pi, 0.0)
+    assert sight(rover, deck_edge(mule)) == pytest.approx((0.251, 0.0, 0.2179, 0.0))
+
+
+def test_the_box_is_held_where_the_model_of_the_rover_has_its_grip_point():
+    file = Path(get_package_share_directory("rover_description")) / "urdf" / "rover.urdf.xacro"
+    robot = ET.fromstring(xacro.process_file(str(file)).toxml())
+    joint = robot.find("joint[@name='grip_point_joint']")
+    assert joint.find("parent").get("link") == "gripper_body"
+    assert tuple(float(part) for part in joint.find("origin").get("xyz").split()) == BOX_IN_GRIPPER_M
 
 
 def test_the_deck_is_as_large_as_in_the_description_of_the_mule():

@@ -1,9 +1,11 @@
-"""The settings against the rover's model and against docs/notes/rover.md."""
+"""The settings against the rover's model and against site/notes/rover.md."""
 
 import ast
 import itertools
+import json
 import math
 import subprocess
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import numpy as np
@@ -13,8 +15,8 @@ from ament_index_python.packages import get_package_share_directory
 from urdf_parser_py.urdf import URDF, Box
 
 CONFIG = Path(__file__).parents[1] / "config"
-BASE_PARTS = ["body", "unilidar_lidar", "fl_wheel", "fr_wheel", "rl_wheel", "rr_wheel"]  # the folded arm stays inside
-ARM = ["joint_1", "joint_2", "joint_3", "joint_4"]
+BOX_M = 0.127
+ARM = ["joint_1", "joint_2", "joint_3", "joint_4", "joint_5"]
 FORWARD_SPEED, SIDEWAYS_SPEED, TURNING_RATE = 6, 7, 11  # places in the lists of robot_localization
 
 
@@ -30,12 +32,32 @@ def robot():
     return URDF.from_xml_string(done.stdout.encode())
 
 
-def turned(points, rpy):
-    roll, pitch, yaw = rpy or (0, 0, 0)
-    about_x = [[1, 0, 0], [0, math.cos(roll), -math.sin(roll)], [0, math.sin(roll), math.cos(roll)]]
-    about_y = [[math.cos(pitch), 0, math.sin(pitch)], [0, 1, 0], [-math.sin(pitch), 0, math.cos(pitch)]]
-    about_z = [[math.cos(yaw), -math.sin(yaw), 0], [math.sin(yaw), math.cos(yaw), 0], [0, 0, 1]]
-    return points @ (np.array(about_z) @ np.array(about_y) @ np.array(about_x)).T
+def turned(axis, angle):
+    x, y, z = axis
+    cross = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]])
+    return np.eye(3) + math.sin(angle) * cross + (1 - math.cos(angle)) * cross @ cross
+
+
+def seen_from_parent(points, origin):
+    """Points in a frame with this origin, given in the frame the origin stands in."""
+    if not origin:
+        return points
+    roll, pitch, yaw = origin.rpy or (0, 0, 0)
+    facing = turned((0, 0, 1), yaw) @ turned((0, 1, 0), pitch) @ turned((1, 0, 0), roll)
+    return points @ facing.T + (origin.xyz or (0, 0, 0))
+
+
+def in_base_link(robot, link, points, joints):
+    while link != "base_link":
+        joint = next(joint for joint in robot.joints if joint.child == link)
+        value = joints.get(joint.name, 0.0)
+        if joint.type in ("revolute", "continuous"):
+            points = points @ turned(joint.axis, value).T
+        elif joint.type == "prismatic":
+            half = joint.mimic.multiplier * joints[joint.mimic.joint] if joint.mimic else value
+            points = points + np.array(joint.axis) * half
+        points, link = seen_from_parent(points, joint.origin), joint.parent
+    return points
 
 
 def edge_points(shape):
@@ -45,23 +67,28 @@ def edge_points(shape):
     return np.array([(x, y, z) for x, y in circle for z in (-shape.length / 2, shape.length / 2)])
 
 
+def arm_places():
+    states = ET.parse(CONFIG / "rover.srdf").getroot().findall("group_state")
+    return {state.get("name"): {joint.get("name"): float(joint.get("value")) for joint in state} for state in states}
+
+
 @pytest.fixture(scope="module")
-def outline(robot):
-    """Edge points of the base in base_link, seen from above."""
+def edges(robot):
+    """Edge points of the rover in base_link: with the arm folded, and with a box in the folded arm."""
     points = []
-    for name in BASE_PARTS:
-        for collision in next(link for link in robot.links if link.name == name).collisions:
-            here, origin = edge_points(collision.geometry), collision.origin
-            link = name
-            while True:
-                if origin:
-                    here = turned(here, origin.rpy) + (origin.xyz or (0, 0, 0))
-                if link == "base_link":
-                    break
-                joint = next(joint for joint in robot.joints if joint.child == link)
-                link, origin = joint.parent, joint.origin
-            points.append(here[:, :2])
+    for name, gap_m in (("folded", 0.141), ("folded_with_box", BOX_M)):
+        joints = arm_places()[name] | {"gripper_joint": gap_m}
+        for link in robot.links:
+            for part in link.collisions:
+                points.append(in_base_link(robot, link.name, seen_from_parent(edge_points(part.geometry), part.origin), joints))
+    points.append(in_base_link(robot, "gripper", edge_points(Box((BOX_M,) * 3)), joints))
     return np.vstack(points)
+
+
+@pytest.fixture(scope="module")
+def outline(edges):
+    """Seen from above."""
+    return edges[:, :2]
 
 
 def test_wheel_controller_knows_the_wheels_of_the_model(robot):
@@ -110,8 +137,28 @@ def test_the_filter_cuts_out_the_rover_and_nothing_of_the_stop_zones(outline):
     assert ((cut["max_x"], cut["max_y"]) <= outline.max(axis=0) + 0.021).all()
 
 
+def test_the_filter_and_the_zones_reach_over_the_whole_rover(edges):
+    cloud = settings("driving.yaml", "collision_monitor")["cloud"]
+    assert cloud["max_height"] == pytest.approx(edges[:, 2].max() + 0.1, abs=0.005)
+    assert settings("driving.yaml", "cloud_filter")["max_z"] >= cloud["max_height"]
+
+
+def test_the_folded_arm_stays_over_the_rover(robot, edges):
+    """It hangs over the deck, touches nothing, and starts there in the simulation."""
+    model = Path(get_package_share_directory("rover_description")) / "urdf" / "rover.urdf.xacro"
+    simulated = subprocess.run(["xacro", str(model), "sim:=true", "controllers_file:=/none.yaml"], capture_output=True, text=True)
+    arm = ET.fromstring(simulated.stdout.encode()).find("ros2_control[@name='rover_arm']")
+    start = {joint.get("name"): float(joint.findtext("state_interface/param")) for joint in arm.findall("joint")}
+    places = arm_places()
+    assert {joint: start[joint] for joint in ARM} == places["folded"]
+    limits = {joint.name: joint.limit for joint in robot.joints if joint.limit}
+    for name, joints in places.items():
+        assert list(joints) == ARM, name
+        assert all(limits[joint].lower <= value <= limits[joint].upper for joint, value in joints.items()), name
+
+
 def test_numbers_of_the_wheel_controller():
-    """sim/TASK.md and docs/notes/rover.md: 100 rounds a second, brakes 0.5 s after the last command, speed limits."""
+    """Task s9 and site/notes/rover.md: 100 rounds a second, brakes 0.5 s after the last command, speed limits."""
     drive, mux = settings("controllers.yaml", "diff_drive_controller"), settings("driving.yaml", "twist_mux")
     assert settings("controllers.yaml", "controller_manager")["update_rate"] == 100
     assert drive["cmd_vel_timeout"] == 0.5
@@ -122,15 +169,18 @@ def test_numbers_of_the_wheel_controller():
 
 
 def test_an_arm_that_leaves_its_path_stops():
-    """docs/notes/rover.md: path tolerance 0.1 rad."""
+    """site/notes/rover.md: path tolerance 0.1 rad."""
     allowed = settings("controllers.yaml", "arm_controller")["constraints"]
     assert {joint: allowed[joint]["trajectory"] for joint in ARM} == dict.fromkeys(ARM, 0.1)
 
 
-def test_the_planner_plans_no_faster_than_the_joints_may_move(robot):
-    limits = settings("arm_planner.yaml", "move_group")["robot_description_planning"]["joint_limits"]
-    assert limits.keys() == {*ARM, "gripper_joint"}
-    for joint in robot.joints:
-        if joint.name in limits:
-            assert limits[joint.name]["has_velocity_limits"] is True
-            assert limits[joint.name]["max_velocity"] <= joint.limit.velocity, joint.name
+def test_the_arm_is_planned_at_the_speed_share_of_its_package(robot):
+    package = Path(__file__).resolve().parents[4] / "contracts" / "package" / "examples" / "package--rover-01.json"
+    limits = {limit["id"]: limit for limit in json.loads(package.read_text(encoding="utf-8"))["limits"]}
+    planned = settings("arm_planner.yaml", "move_group")["robot_description_planning"]["joint_limits"]
+    assert planned.keys() == {*ARM, "gripper_joint"}
+    full = {joint.name: joint.limit.velocity for joint in robot.joints if joint.name in planned}
+    for joint in ARM:
+        assert planned[joint]["has_velocity_limits"] is True
+        assert planned[joint]["max_velocity"] == pytest.approx(limits["arm.speed_share"]["max"] * full[joint], abs=1e-4), joint
+    assert planned["gripper_joint"]["max_velocity"] <= full["gripper_joint"]

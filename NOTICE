@@ -26,6 +26,13 @@ robots/drone/drone_description/urdf/drone.urdf.xacro
   https://github.com/realsenseai/realsense-ros
   Apache License 2.0
 
+robots/rover/rover_description/urdf/rover.urdf.xacro
+  Lengths, joint limits, masses, inertias, speeds and efforts of the arm, from
+  the model of the SO-ARM-102, commit 3ea4f9c
+  https://github.com/roboninecom/SO-ARM102
+  Model: CC BY 4.0, software: Apache License 2.0, Copyright (c) 2026 Robonine.
+  Changed: written as plain values, with own shapes and own jaws
+
 site/js/vendor
   marked, version 18.4.4
   https://github.com/markedjs/marked

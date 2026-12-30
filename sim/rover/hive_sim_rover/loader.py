@@ -7,20 +7,24 @@ them."""
 import math
 
 from geometry_msgs.msg import PoseStamped
-from hive_sim_arena.rooms import ROVER_HANDOFF, ROVER_START
-from hive_sim_rover.picker import BOX_M, CARRY_OVER_DECK_M, Box, Deck, Picker
+from hive_sim_arena.rooms import ROVER_START
+from hive_sim_rover.picker import BOX_M, Box, Deck, Picker
 from hive_sim_rover.route import (
-    BEFORE_HANDOFF,
+    LINED_UP_RAD,
     Driver,
+    before_box_side,
+    best_side,
     line,
+    turn_to,
     up_to_box,
-    way_before_handoff,
     way_to_box,
+    way_to_handoff,
 )
 from rclpy.time import Time
 
 LOOK_S = 1.0  # guess: so long the rover looks before it says that nothing is there
-BOX_OFF_M, BOX_HEIGHT_OFF_M = 0.015, 0.005  # guess: the box has to stand on the deck like this. 15 mm more and it leaves its zone
+LINE_UPS = 3  # guess: so often the rover may drive to the place before the box until it stands square to it
+BOX_OFF_M, BOX_HEIGHT_OFF_M = 0.015, 0.005  # guess: the box has to stand on the deck like this
 
 
 class Loader(Driver, Picker):
@@ -63,28 +67,38 @@ class Loader(Driver, Picker):
             raise RuntimeError("the arm is not folded, so the rover does not drive")
         super().follow(way)
 
+    def line_up(self):
+        """Drives to the place straight before the best side of the box. Returns the box as seen from there."""
+        box = self.look_for_box()
+        for _ in range(LINE_UPS):
+            goal = before_box_side(self.pose, box)
+            self.follow([*line(self.pose, goal), turn_to(goal[2])])
+            box = self.look_for_box()
+            _, past_rad = best_side(box)
+            if abs(past_rad) <= LINED_UP_RAD:
+                return box
+        raise RuntimeError(f"the rover does not get square to the box, its side still looks {past_rad:+.2f} rad past the rover")
+
     def fetch(self, rough_box):
         """From the start to the box, and with the box to the agreed handoff place. The rover has to stand at its start and
         must not have driven before. The mule is not there yet. It comes to the rover, so the rover does not look for it."""
         self.stands_at(ROVER_START)
         self.follow(way_to_box(rough_box))
-        self.follow(line(self.pose, up_to_box(self.pose, self.look_for_box())))
+        box = self.line_up()
+        self.follow(line(self.pose, up_to_box(self.pose, box)))
         self.pick(self.look_for_box())
         self.fold_arm()
-        self.follow([*way_before_handoff(rough_box), *line(BEFORE_HANDOFF, ROVER_HANDOFF, backward=True)])
+        self.follow(way_to_handoff(self.pose))
         self.check_held("at the handoff place")
 
     def load(self):
-        """Sets the held box on the deck of the mule beside the standing rover."""
+        """Sets the held box on the deck of the mule that stands before the rover."""
         self.empty_scene(jaws_too=False)
         seen = self.look_for("deck")
         if not seen:
             raise RuntimeError("no mule in sight")
         deck = Deck(*seen)
         self.check_held("before loading")
-        over = self.over_deck(deck, CARRY_OVER_DECK_M)
-        self.show_deck(deck)
-        self.swing(over["joint_1"], over["joint_4"])
         self.place(deck)
         self.fold_arm()
         self.forget_deck()

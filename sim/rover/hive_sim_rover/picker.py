@@ -1,9 +1,15 @@
-"""Lifts a box off the floor and sets it on a deck, planned by MoveIt. The places of box and deck are given."""
+"""Lifts a box off the floor and sets it on a deck, planned by MoveIt. The places of box and deck are given.
+
+The jaws stay level and come from the front. The arm cannot turn its hand to the side, so a side of the box has to look
+toward the arm. All heights are those of the grip point, which is the middle of a held box."""
 
 import math
+import xml.etree.ElementTree as ET
 from dataclasses import dataclass
+from pathlib import Path
 
 import rclpy
+from ament_index_python.packages import get_package_share_directory
 from geometry_msgs.msg import Pose
 from hive_sim_rover.planned_arm import PlannedArm
 from moveit_msgs.msg import AttachedCollisionObject, CollisionObject, PlanningScene
@@ -11,24 +17,30 @@ from moveit_msgs.srv import ApplyPlanningScene
 from shape_msgs.msg import SolidPrimitive
 
 BOX_M = 0.127
-# Heights of the wrist flange, docs/notes/rover.md
-FLANGE_OVER_BOX_BOTTOM_M = 0.197
-FLANGE_ABOVE_BOX_M = 0.335  # over the floor: the open jaws end 21 mm over the box
-FREE_POSE_M = (0.26, 0.545)  # reach and height where the empty gripper clears the LiDAR and a box on the deck
-FOLDED = {"joint_1": -math.pi / 2, "joint_2": 0.0, "joint_3": -0.17, "joint_4": 0.0}  # as in rover_description, for driving
+FREE_POSE_M = (0.28, 0.38)  # guess: reach and height where the arm can turn, over the wheels and a deck, also with a box
+# From above the box down to its middle. The jaws come down around it, because the arm cannot come level from behind: the
+# rover's own body is in the way. In these steps they sway less than 2 mm, in one straight joint motion it would be 15 mm.
+DOWN_TO_BOX_M = (0.18, 0.15, 0.12, 0.09, BOX_M / 2)  # guess: over the first height the jaws are free of the box
+SQUARE_RAD = 0.07  # guess: so far a side of the box may be turned away from the arm. The open jaws leave 6.5 mm on each side
 CARRY_OVER_DECK_M = 0.030  # guess: free space between box and deck on the way
 RELEASE_OVER_DECK_M = 0.003  # guess: the box falls the last bit instead of being pressed on the deck
-# Where the box goes, docs/notes/mule.md: the cargo zone starts behind the front edge, the box stands inside it
-CARGO_ZONE_BEHIND_EDGE_M = 0.0508
-BOX_INSIDE_ZONE_M = 0.015
+OFF_BOX_M = 0.0985  # guess: so far the open jaws go back from a box that stands, 15 mm more than they need
+BOX_BEHIND_EDGE_M = 0.254  # the middle of the mule's cargo zone, site/notes/mule.md
 DECK_SIZE_M = (0.60, 0.40)  # along the front edge and behind it, for the collision check
 # Jaws
-OPEN_GAP_M = 0.146  # guess: 1 mm less than fully open, which is 147 mm in docs/notes/rover.md
+OPEN_GAP_M = 0.140  # guess: 1 mm less than fully open, which is 141 mm in contracts/package/examples/package--rover-01.json
 GRIP_GAP_M = 0.117  # guess: 10 mm less than the box, so the jaws press and stop at the box
-HELD_GAP_M = (BOX_M - 0.003, BOX_M + 0.001)  # docs/notes/rover.md, gap window
+HELD_GAP_M = (BOX_M - 0.003, BOX_M + 0.001)  # site/notes/rover.md, gap window
 HELD_EFFORT_N = 2.5  # guess: half of the jaws' force
 GAP_ERROR_M = 0.001  # goal_tolerance of the gripper in controllers.yaml, a guess there
 FOLDED_ERROR_RAD = 0.05  # guess
+
+
+def places_for_driving():
+    """{"folded": joints, "folded_with_box": joints}. They stand in one place, next to what may touch what."""
+    file = Path(get_package_share_directory("rover_bringup")) / "config" / "rover.srdf"
+    states = ET.parse(file).getroot().findall("group_state")
+    return {state.get("name"): {joint.get("name"): float(joint.get("value")) for joint in state} for state in states}
 
 
 @dataclass(frozen=True)
@@ -51,13 +63,14 @@ class Deck:
         return self.x_m + distance_m * math.cos(self.yaw_rad), self.y_m + distance_m * math.sin(self.yaw_rad)
 
     def box_place(self):
-        return self.behind_edge(CARGO_ZONE_BEHIND_EDGE_M + BOX_INSIDE_ZONE_M + BOX_M / 2)
+        return self.behind_edge(BOX_BEHIND_EDGE_M)
 
 
 class Picker(PlannedArm):
     def __init__(self, node_name="pick_box", *, sim):
         super().__init__(node_name, sim=sim)
         self.scene = self.create_client(ApplyPlanningScene, "apply_planning_scene")
+        self.for_driving = places_for_driving()
 
     def wait_until_ready(self, limit_s=60):
         super().wait_until_ready(limit_s)
@@ -120,8 +133,7 @@ class Picker(PlannedArm):
         self.change_scene(scene)
 
     def show_box_in_jaws(self):
-        middle_z = BOX_M / 2 - FLANGE_OVER_BOX_BOTTOM_M
-        box = solid("box", "gripper_body", (BOX_M,) * 3, (0.0, 0.0, middle_z))
+        box = solid("box", "gripper", (BOX_M,) * 3, (0.0, 0.0, 0.0))
         scene = PlanningScene()
         scene.robot_state.attached_collision_objects = [
             AttachedCollisionObject(link_name="gripper_body", object=box, touch_links=["gripper_body", "left_jaw", "right_jaw"])
@@ -137,56 +149,63 @@ class Picker(PlannedArm):
 
     # ----- pick and place -----
 
-    def swing(self, joint_1, joint_4):
-        """Turns the arm at the height where also a held box clears the LiDAR."""
-        self.move_arm(self.geometry.joints_at(*FREE_POSE_M, self.position["joint_1"], self.position["joint_4"]))
-        self.move_arm(self.geometry.joints_at(*FREE_POSE_M, joint_1, joint_4))
+    def swing(self, joint_1):
+        """Turns the arm where also a held box clears the wheels, the LiDAR's side and a deck in front of the rover."""
+        self.move_arm(self.geometry.joints_at(*FREE_POSE_M, self.position["joint_1"]))
+        self.move_arm(self.geometry.joints_at(*FREE_POSE_M, joint_1))
 
     def fold_arm(self):
-        """For driving. A held box ends over the rover's own body. It first turns straight to the arm, because a corner of
-        a turned box would touch the forearm when the arm goes up."""
-        self.move_arm({joint: self.position[joint] for joint in FOLDED} | {"joint_4": FOLDED["joint_4"]})
-        self.swing(FOLDED["joint_1"], FOLDED["joint_4"])
-        self.move_arm(FOLDED)
+        """For driving. The arm ends over the rover's own deck, a held box a little higher than the empty jaws."""
+        place = self.for_driving["folded_with_box" if self.holds() else "folded"]
+        self.swing(place["joint_1"])
+        self.move_arm(place)
 
     def is_folded(self):
         self.new_joints()
-        return all(abs(self.position[joint] - goal) <= FOLDED_ERROR_RAD for joint, goal in FOLDED.items())
+        return any(
+            all(abs(self.position[joint] - goal) <= FOLDED_ERROR_RAD for joint, goal in place.items())
+            for place in self.for_driving.values()
+        )
 
     def pick(self, box):
-        """Ends with the box held above its place."""
+        """Ends with the box held up where the arm can turn."""
         arm = self.geometry
-        above, half_way, on_floor = (
-            arm.joints_over(box.x_m, box.y_m, z, box.yaw_rad)
-            for z in (FLANGE_ABOVE_BOX_M, (FLANGE_ABOVE_BOX_M + FLANGE_OVER_BOX_BOTTOM_M) / 2, FLANGE_OVER_BOX_BOTTOM_M)
-        )
+        _, bearing_rad = arm.polar(box.x_m, box.y_m)
+        askew_rad = math.remainder(box.yaw_rad - bearing_rad, math.pi / 2)
+        if abs(askew_rad) > SQUARE_RAD:
+            raise RuntimeError(f"no side of the box looks toward the arm, the best one is turned by {askew_rad:+.2f} rad")
+        down = [arm.joints_over(box.x_m, box.y_m, z_m) for z_m in DOWN_TO_BOX_M]
         self.empty_scene(jaws_too=True)
         self.open_jaws()
-        self.swing(above["joint_1"], above["joint_4"])
-        self.move_arm(above)
-        self.move_arm(half_way)  # two steps, because one straight joint motion would sway 7 mm to the side
-        self.move_arm(on_floor)
+        self.swing(-bearing_rad)
+        for place in down:
+            self.move_arm(place)
         self.close_on_box()
         self.show_box_in_jaws()
-        self.move_arm(above)
+        for place in reversed(down[:-1]):
+            self.move_arm(place)
         self.check_held("after lifting")
+        self.move_arm(arm.joints_at(*FREE_POSE_M, -bearing_rad))
 
-    def over_deck(self, deck, free_m):
-        """The arm with a held box over its place on the deck, with this much free space below the box."""
-        return self.geometry.joints_over(*deck.box_place(), deck.z_m + FLANGE_OVER_BOX_BOTTOM_M + free_m, deck.yaw_rad)
+    def over_deck(self, deck, free_m, back_m=0.0):
+        """The arm with a box over its place on the deck, with this much free space below it, or this far back from there."""
+        reach_m, bearing_rad = self.geometry.polar(*deck.box_place())
+        return self.geometry.joints_at(reach_m - back_m, deck.z_m + free_m + BOX_M / 2, -bearing_rad)
 
     def place(self, deck):
-        """Ends with open jaws above the box on the deck."""
-        over, down = self.over_deck(deck, CARRY_OVER_DECK_M), self.over_deck(deck, RELEASE_OVER_DECK_M)
+        """Ends with open jaws before the box on the deck, up where the arm can turn."""
+        over, down, back = (
+            self.over_deck(deck, *to) for to in ((CARRY_OVER_DECK_M,), (RELEASE_OVER_DECK_M,), (RELEASE_OVER_DECK_M, OFF_BOX_M))
+        )
         self.show_deck(deck)
-        self.move_arm(over | {joint: self.position[joint] for joint in ("joint_1", "joint_4")})
+        self.swing(over["joint_1"])
         self.move_arm(over)
         self.check_held("over the deck")
         self.move_arm(down)
         self.open_jaws()
         self.forget_box()
-        # up and back at once: the jaws slide along the sides of the box, straight up is out of reach
-        self.move_arm(self.geometry.joints_at(*FREE_POSE_M, down["joint_1"], down["joint_4"]))
+        self.move_arm(back)
+        self.move_arm(self.geometry.joints_at(*FREE_POSE_M, back["joint_1"]))
 
 
 def solid(name, frame, size_m, at_m, yaw_rad=0.0):

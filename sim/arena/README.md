@@ -25,8 +25,8 @@ With its window (`gui:=true`) it has been run only as a part of `everything.laun
 - Centers are at least 0.65 m apart, and a box is at least 0.5 m from the walls, the home square, the drone's spot, and the rover at its parking spot and at the handoff place.
 - No three boxes stand in one line within 0.10 m with gaps that are equal within 0.10 m.
 - The drone sees all boxes and the parking spot in one picture from (1.0, 0, 2.25), and each box is at least 12 pixels wide.
-- The straight way from the rover's parking spot to the red box is free, with 0.16 m on each side of the rover. Its obstacle stop reaches 0.05 m beyond its side and 0.006 m more when the rover is turned a little, and 0.10 m is for driving beside its lane. The simulated rover drove at most 0.076 m beside it (measured in 8 drives in 6 rooms). Worked out for 200 rooms, not measured, it is at most 0.094 m.
-- The lane does not keep the rover's wider stop zone for turning free, which reaches 0.104 m beyond its side. Where the rover turns on the spot, 0.55 m before the red box, the nearest gray box is 0.455 m from its middle (room 11, of rooms 1 to 200). It lies in that zone when the rover stands about 0.05 m or more beside its lane. By calculation this does not stop the rover, because its LiDAR leans forward and does not see that place.
+- The rover cannot turn the hand of its arm, so it has to stand square to a side of the box. Its ways are free, with 0.16 m on each side of the rover: from the parking spot straight toward the red box, from 0.80 m before the box to the place 0.75 m straight before a side of it, from there up to the box and back to the parking spot. Where two sides look nearly the same from the parking spot, this holds for both. Its obstacle stop reaches 0.05 m beyond its side and 0.006 m more when the rover is turned a little, and 0.10 m is for driving beside its lane. The simulated rover drove at most 0.076 m beside it (measured in 8 drives in 6 rooms). Worked out for 200 rooms, not measured, it is at most 0.094 m.
+- These lanes do not keep the rover's wider stop zone for turning free, which reaches 0.4 m from its middle. A test in `sim/rover` drives all ways of 200 rooms by calculation, and no box gets into a zone.
 
 ## Colors
 
@@ -64,9 +64,9 @@ ROS_DOMAIN_ID=12 ros2 run hive_sim_arena mule_to_rover
 ROS_DOMAIN_ID=12 ros2 run hive_sim_arena mule_home
 ```
 
-- `mule_to_rover`: from the start place straight to the rover at the handoff place. The mule stops 0.30 m before it, measures the gap with its LiDAR, goes on at 0.04 m/s and measures again, until the gap between deck and rover is 0.05 m (0.01 m more or less).
+- `mule_to_rover`: from the start place straight to the rover at the handoff place. The mule stops 0.30 m before it, measures the gap with its LiDAR, goes on at 0.04 m/s and measures again, until the gap between deck and rover is 0.07 m (0.01 m more or less).
 - `mule_home`: backward at 0.1 m/s to the place where the mule started.
-- The mule's LiDAR looks under the wide top of the rover: it sees the side at 0.23 m from the rover's middle, but the rover is 0.275 m wide there. The program adds the difference. The obstacle stop does not know it.
+- The rover looks at the mule. The mule's LiDAR sees the flat front of the rover's frame, 0.109 m over the floor. Nothing of the rover reaches farther to the front, except the LiDAR above the mule's deck.
 
 ## Topic check
 

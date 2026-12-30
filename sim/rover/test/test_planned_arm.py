@@ -1,38 +1,62 @@
-"""MoveIt moves the arm between poses of a pick, over a free floor, and the elbow stays in its range all the way."""
+"""MoveIt moves the arm between the poses of a pick, over a free floor, at a tenth of the speed that its maker allows."""
 
 import math
 
+import numpy as np
 import pytest
-from hive_sim_rover.arm_geometry import ELBOW_MAX_RAD, ELBOW_MIN_RAD, OutOfReach, elbow_rad
+from hive_sim_rover.picker import DOWN_TO_BOX_M, FREE_POSE_M
 from hive_sim_rover.planned_arm import PlannedArm
 from hive_sim_rover.rover import ARM
 
 DOMAIN = 91
 NODE = PlannedArm
-ASIDE_RAD = -0.44  # beside the box, which stands straight ahead of the arm
+START = (-3.0, -3.0)  # free on all sides
+RIGHT_RAD = math.radians(52)
+REACH_M = 0.385
+FASTEST_RADPS = {"joint_1": 0.4712, "joint_2": 0.7854, "joint_3": 0.7854, "joint_4": 0.4712, "joint_5": 0.9425}
 
 
-def test_elbow_stays_in_its_range_on_the_way_to_a_floor_pick(rover):
+def grip_point(arm, joints):
+    """Reach and height of the grip point and how far the jaws point up, from the joint angles."""
+    upper = joints["joint_2"] + math.pi / 2
+    forearm = joints["joint_2"] + joints["joint_3"]
+    hand = forearm - joints["joint_4"]
+    line = forearm + arm.forearm_rise_rad
+    reach = arm.shoulder_ahead_m + arm.upper_arm_m * math.cos(upper) + arm.forearm_m * math.cos(line) + arm.hand_m * math.cos(hand)
+    height = arm.shoulder_z_m + arm.upper_arm_m * math.sin(upper) + arm.forearm_m * math.sin(line) + arm.hand_m * math.sin(hand)
+    return reach, height, hand
+
+
+def test_the_jaws_come_straight_down_around_a_box_and_slowly(rover):
+    """The box has 6.5 mm free on each side and nothing ahead. A sway would push it, a tilt would press on its edge."""
     rover.wait_until_ready()
-    poses = [rover.geometry.joints_at(reach_m, z_m, ASIDE_RAD) for reach_m, z_m in ((0.26, 0.545), (0.40, 0.335), (0.40, 0.266), (0.40, 0.197))]
-    seen_rad = []
-    watch = rover.create_timer(0.02, lambda: seen_rad.append(elbow_rad(rover.position)))
-    for pose in [*poses, *reversed(poses[:-1])]:
-        rover.move_arm(pose)
+    arm, seen, speeds = rover.geometry, [], []
+    rover.move_arm(arm.joints_at(*FREE_POSE_M, rover.position["joint_1"]))
+    rover.move_arm(arm.joints_at(*FREE_POSE_M, RIGHT_RAD))
+    rover.move_arm(arm.joints_at(REACH_M, DOWN_TO_BOX_M[0], RIGHT_RAD))
+
+    def look():
+        seen.append(grip_point(arm, rover.position))
+        speeds.append([abs(rover.velocity[joint]) for joint in ARM])
+
+    watch = rover.create_timer(0.02, look)
+    for z_m in [*DOWN_TO_BOX_M[1:], *reversed(DOWN_TO_BOX_M[:-1])]:
+        rover.move_arm(arm.joints_at(REACH_M, z_m, RIGHT_RAD))
     rover.destroy_timer(watch)
-    print(f"elbow {math.degrees(min(seen_rad)):.1f} to {math.degrees(max(seen_rad)):.1f} degrees in {len(seen_rad)} looks")
-    assert len(seen_rad) > 100
-    assert ELBOW_MIN_RAD <= min(seen_rad) and max(seen_rad) <= ELBOW_MAX_RAD
+    reach, height, tilt = np.array(seen).T
+    print(f"{len(seen)} looks, reach {reach.min():.4f} to {reach.max():.4f} m, height {height.min():.4f} to {height.max():.4f} m, "
+          f"tilt {tilt.min():+.4f} to {tilt.max():+.4f} rad, fastest {np.round(np.max(speeds, axis=0), 2)} rad/s")
+    assert len(seen) > 100
+    assert abs(reach - REACH_M).max() < 0.005 and abs(tilt).max() < 0.02
+    assert height.min() == pytest.approx(DOWN_TO_BOX_M[-1], abs=0.002)
+    assert all(np.max(speeds, axis=0) < 1.15 * np.array([FASTEST_RADPS[joint] for joint in ARM]))
 
 
-@pytest.mark.parametrize("elbow_deg", [96, 151])
-def test_goal_just_outside_the_elbow_range_does_not_move_the_arm(rover, elbow_deg):
+def test_a_goal_outside_the_limits_does_not_move_the_arm(rover):
     rover.wait_until_ready()
     before = {joint: rover.position[joint] for joint in ARM}
-    goal = {"joint_1": ASIDE_RAD, "joint_2": 0.6, "joint_3": math.pi / 2 + 0.6 - math.radians(elbow_deg), "joint_4": 0.0}
-    for move in (rover.move_arm, lambda place: rover.move_arm_directly(place, 3.0)):
-        with pytest.raises(OutOfReach, match="elbow"):
-            move(goal)
+    with pytest.raises(RuntimeError, match="MoveIt error"):
+        rover.move_arm(before | {"joint_4": -1.8})
     end_s = rover.now_s() + 1.0
     rover.wait(lambda: rover.now_s() > end_s, 5)
     assert all(abs(rover.position[joint] - before[joint]) < 0.002 for joint in ARM)

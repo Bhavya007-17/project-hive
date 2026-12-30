@@ -27,7 +27,7 @@ DOMAIN = 94
 PROGRAMS = "twist_mux", "cloud_filter", "collision_monitor", "collision_monitor_starter"
 STEP_S = 0.01
 SPEED_MPS = 0.3
-FAR_M, NEAR_M, BEHIND_M = 3.0, 0.27, -0.21  # places of a 127 mm box. The stop zones end at 0.288 and -0.231
+FAR_M, NEAR_M, BEHIND_M = 3.0, 0.30, -0.225  # places of a 127 mm box. The stop zones end at 0.317 and -0.246
 OWN_ARM = [(0.10, y, z) for y in (-0.02, 0.0, 0.02) for z in (0.30, 0.35, 0.40)]
 
 
@@ -141,7 +141,7 @@ def test_a_silent_lidar_stops_the_rover(pretend):
 
 
 def test_nothing_moves_the_rover_after_the_last_command(pretend):
-    """The wheel controller brakes when it has heard nothing for its own timeout. TASK.md allows 0.6 s in all."""
+    """The wheel controller brakes when it has heard nothing for its own timeout. The task allows 0.6 s in all."""
     drives(pretend, SPEED_MPS)
     sent = pretend.run(2.0, None, FAR_M)
     print(f"commands end: last moving command after {last_moving_s(sent):.2f} s")

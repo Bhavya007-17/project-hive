@@ -13,7 +13,7 @@ from hive_sim_rover.rover import NAME
 DOMAIN = 77
 TOPICS = Path(__file__).resolve().parents[3] / "contracts" / "gateway" / "topics.json"
 NO_BOARD = "comes from the wheel board or the stop node, the simulation has none"
-BOARD_ROWS = {"hardware/e_stop", "hardware/e_stop_trigger", "hardware/e_stop_reset", "base/state", "battery/battery_status"}
+BOARD_ROWS = {"hardware/e_stop", "hardware/e_stop_trigger", "hardware/e_stop_reset", "base/state"}
 SILENT = {"collision_monitor_state"}  # speaks only when the obstacle stop acts, and the rover stands on a free floor
 
 
@@ -34,7 +34,7 @@ def test_topics_of_the_standing_rover(tmp_path):
             assert time.monotonic() < end_s, simulation.logs()
             time.sleep(0.5)
         rows = {row["name"].removeprefix(f"/{NAME}/") for row in rows_of(TOPICS, NAME)}
-        skip = dict.fromkeys(BOARD_ROWS & rows, NO_BOARD)  # the battery row goes away with the next list
+        skip = dict.fromkeys(BOARD_ROWS & rows, NO_BOARD)
         names = {"diagnostics": "/diagnostics"}
         results = check_topics(TOPICS, NAME, DOMAIN, moving_frames(), skip=skip, renamed=names)
         states = {name.removeprefix(f"/{NAME}/"): state for name, state, _ in results}

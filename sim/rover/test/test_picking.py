@@ -6,34 +6,35 @@ import subprocess
 
 import pytest
 from hive_sim_arena.true_places import TruePlaces
-from hive_sim_rover.bench import DECK, DECK_HEIGHT_M, NAME
+from hive_sim_rover.bench import BLOCK_START_M, BOX_START, DECK, DECK_HEIGHT_M, NAME
 from hive_sim_rover.grip_helper import seen_from
 from hive_sim_rover.loader import Loader
-from hive_sim_rover.picker import BOX_M, Box, Deck
+from hive_sim_rover.picker import BOX_M, FREE_POSE_M, Box, Deck
+from hive_sim_rover.rover import ARM
 from moveit_msgs.msg import PlanningSceneComponents
 from moveit_msgs.srv import GetPlanningScene
 
 DOMAIN = 90
 NODE = Loader
-ARM_AXIS_Y_M = 0.1125
+ARM_AXIS_X_M = 0.131
+ASIDE_M = (0.0, 3.0, DECK_HEIGHT_M / 2)
 
 
 def random_places(count, seed=1):
-    """In reach of the arm, ahead of the rover, beside the deck block and turned any way."""
+    """In reach of the arm and with one side toward it, as the rover stands after it has lined up."""
     dice = random.Random(seed)
     places = []
     for _ in range(count):
-        reach, angle = dice.uniform(0.35, 0.41), math.radians(dice.uniform(-25, 10))
-        yaw = math.radians(dice.uniform(-45, 45))
-        places.append(Box(reach * math.cos(angle), ARM_AXIS_Y_M + reach * math.sin(angle), yaw))
+        reach, bearing = dice.uniform(0.365, 0.42), math.radians(dice.uniform(-50, 25))
+        yaw = bearing + dice.randrange(4) * math.pi / 2 + dice.uniform(-0.05, 0.05)
+        places.append(Box(ARM_AXIS_X_M + reach * math.cos(bearing), reach * math.sin(bearing), yaw))
     return places
 
 
-def set_box(box):
-    half = box.yaw_rad / 2
+def set_place(name, x_m, y_m, z_m, yaw_rad=0.0):
     request = (
-        f'name: "red_box", position: {{x: {box.x_m}, y: {box.y_m}, z: {BOX_M / 2}}}, '
-        f"orientation: {{z: {math.sin(half)}, w: {math.cos(half)}}}"
+        f'name: "{name}", position: {{x: {x_m}, y: {y_m}, z: {z_m}}}, '
+        f"orientation: {{z: {math.sin(yaw_rad / 2)}, w: {math.cos(yaw_rad / 2)}}}"
     )
     done = subprocess.run(
         ["gz", "service", "-s", f"/world/{NAME}/set_pose", "--reqtype", "gz.msgs.Pose", "--reptype", "gz.msgs.Boolean"]
@@ -42,6 +43,10 @@ def set_box(box):
         text=True,
     )
     assert "true" in done.stdout, done.stdout + done.stderr
+
+
+def set_box(box):
+    set_place("red_box", box.x_m, box.y_m, BOX_M / 2, box.yaw_rad)
 
 
 @pytest.fixture(scope="module")
@@ -58,22 +63,27 @@ def pause(rover, time_s):
 
 
 @pytest.fixture(autouse=True)
-def empty_jaws(rover, truth):
-    """After a pick that failed the jaws may still hold the box, and the next test would drag it along."""
+def empty_jaws_up(rover, truth):
+    """After a pick that failed the jaws may still hold the box, or stand where the next test puts it."""
     rover.open_jaws()
     rover.show_box_in_jaws()  # MoveIt refuses to forget a box that it does not know
     rover.forget_box()
+    rover.move_arm(rover.geometry.joints_at(*FREE_POSE_M, rover.position["joint_1"]))
     pause(rover, 0.5)
 
 
 @pytest.mark.parametrize("box", random_places(5), ids=lambda b: f"x{b.x_m:.3f}_y{b.y_m:.3f}_yaw{math.degrees(b.yaw_rad):.0f}")
 def test_box_ends_on_the_deck(rover, truth, box):
+    """The block comes after the pick, like the mule. Before that it would stand where some of the boxes are."""
+    set_place("block", *ASIDE_M)
     set_box(box)
     pause(rover, 0.5)
     began_s = rover.now_s()
     rover.pick(box)
     pause(rover, 0.2)
-    assert truth.of("red_box").z_m == pytest.approx(BOX_M / 2 + 0.138, abs=0.01)
+    assert truth.of("red_box").z_m == pytest.approx(FREE_POSE_M[1], abs=0.01)
+    set_place("block", *BLOCK_START_M)
+    pause(rover, 0.5)
     rover.place(Deck(*DECK))
     took_s = rover.now_s() - began_s
     pause(rover, 1.0)
@@ -87,12 +97,24 @@ def test_box_ends_on_the_deck(rover, truth, box):
     assert math.hypot(off_x, off_y) < 0.010
 
 
+def box_start():
+    return Box(BOX_START["x_m"], BOX_START["y_m"], BOX_START["yaw_rad"])
+
+
+def test_refuses_a_box_with_no_side_toward_the_arm(rover, truth):
+    """The arm cannot turn its hand to the side."""
+    before, box = dict(rover.position), box_start()
+    with pytest.raises(RuntimeError, match=r"no side of the box looks toward the arm, the best one is turned by \+0.15 rad"):
+        rover.pick(Box(box.x_m, box.y_m, box.yaw_rad + 0.15))
+    assert all(abs(rover.position[j] - before[j]) < 0.001 for j in ARM)
+
+
 def test_says_so_when_there_is_no_box(rover, truth):
     set_box(Box(1.5, -1.0))
     pause(rover, 0.5)
     before = truth.of("red_box")
     with pytest.raises(RuntimeError, match="no box between the jaws"):
-        rover.pick(Box(0.38, ARM_AXIS_Y_M))
+        rover.pick(box_start())
     pause(rover, 0.5)
     assert truth.of("red_box") == pytest.approx(before, abs=0.001)  # nobody pulled it in
     rover.open_jaws()
@@ -103,8 +125,8 @@ def test_refuses_to_move_into_the_deck(rover, truth):
     x, y = Deck(*DECK).box_place()
     before = dict(rover.position)
     with pytest.raises(RuntimeError, match="MoveIt error"):
-        rover.move_arm(rover.geometry.joints_over(x, y, 0.30, DECK[3]))
-    assert all(abs(rover.position[j] - before[j]) < 0.001 for j in ("joint_1", "joint_2", "joint_3", "joint_4"))
+        rover.move_arm(rover.geometry.joints_over(x, y, 0.22))
+    assert all(abs(rover.position[j] - before[j]) < 0.001 for j in ARM)
 
 
 def known_things(rover):
@@ -131,18 +153,20 @@ def test_forgets_what_a_failed_script_has_left_in_the_scene(rover, truth):
     assert known_things(rover) == (set(), {"box"})  # loading begins with a held box
     rover.show_deck(Deck(*DECK))
     with pytest.raises(RuntimeError, match="no box between the jaws"):
-        rover.pick(Box(0.38, ARM_AXIS_Y_M))
+        rover.pick(box_start())
     assert known_things(rover) == (set(), set())
 
 
-def test_flange_stays_level_when_the_jaws_hold_the_box_square(rover, truth):
+def test_the_box_stays_level_when_the_jaws_hold_it_square(rover, truth):
     """Exactly parallel to the box, flat jaws in Gazebo once left the arm without force, and it sank with the box."""
-    set_box(Box(0.36, 0.14, 0.41))
+    start = box_start()
+    square = Box(start.x_m, start.y_m, math.atan2(start.y_m, start.x_m - ARM_AXIS_X_M))
+    set_box(square)
     pause(rover, 0.5)
     stands, box, tilts_rad = truth.of("rover_01"), truth.of("red_box"), []
     x, y, _ = seen_from(stands, box.x_m, box.y_m, box.z_m)
-    truth.on_places = lambda _, places: tilts_rad.append(places["gripper_body"].tilt_rad)
+    truth.on_places = lambda _, places: tilts_rad.append(places["red_box"].tilt_rad)
     rover.pick(Box(x, y, box.yaw_rad - stands.yaw_rad))
     rover.place(Deck(*DECK))
-    print(f"largest tilt of the flange {max(tilts_rad):.4f} rad")
-    assert max(tilts_rad) < 0.02  # guess. The linkage keeps it level, the simulated one lags up to 0.01 rad behind
+    print(f"largest tilt of the box {max(tilts_rad):.4f} rad")
+    assert max(tilts_rad) < 0.03  # guess

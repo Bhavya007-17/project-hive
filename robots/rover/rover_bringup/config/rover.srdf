@@ -1,21 +1,28 @@
 <?xml version="1.0"?>
-<!-- For MoveIt: which joints belong together, and which parts may touch because they are joined or cannot meet. -->
+<!-- For MoveIt: which joints belong together, the two places of the arm for driving, and which parts may touch because
+     they are joined or cannot meet. -->
 <robot name="rover">
   <group name="arm"><chain base_link="arm_base" tip_link="gripper_body"/></group>
   <group name="gripper"><joint name="gripper_joint"/></group>
-  <!-- the wheels are under the deck, which is part of the body and is checked -->
-  <disable_default_collisions link="fl_wheel"/>
-  <disable_default_collisions link="fr_wheel"/>
-  <disable_default_collisions link="rl_wheel"/>
-  <disable_default_collisions link="rr_wheel"/>
-  <disable_collisions link1="body" link2="turret" reason="Adjacent"/>
+  <!-- Both count as folded. The arm points back over the rover's own deck, and the LiDAR does not see it when it is empty.
+       rover_description starts with the first. All values are guesses. -->
+  <group_state name="folded" group="arm">
+    <joint name="joint_1" value="3.05"/><joint name="joint_2" value="-0.56"/><joint name="joint_3" value="0.56"/>
+    <joint name="joint_4" value="1.62"/><joint name="joint_5" value="0"/>
+  </group_state>
+  <group_state name="folded_with_box" group="arm">
+    <joint name="joint_1" value="3.05"/><joint name="joint_2" value="-0.35"/><joint name="joint_3" value="0.66"/>
+    <joint name="joint_4" value="1.64"/><joint name="joint_5" value="0"/>
+  </group_state>
+  <disable_collisions link1="body" link2="arm_base" reason="Adjacent"/>
   <disable_collisions link1="body" link2="unilidar_lidar" reason="Adjacent"/>
+  <disable_collisions link1="arm_base" link2="turret" reason="Adjacent"/>
   <disable_collisions link1="turret" link2="upper_arm" reason="Adjacent"/>
   <disable_collisions link1="upper_arm" link2="forearm" reason="Adjacent"/>
-  <disable_collisions link1="forearm" link2="wrist_flange" reason="Adjacent"/>
-  <disable_collisions link1="forearm" link2="gripper_body" reason="Adjacent"/>
-  <disable_collisions link1="wrist_flange" link2="gripper_body" reason="Adjacent"/>
+  <disable_collisions link1="forearm" link2="wrist" reason="Adjacent"/>
+  <disable_collisions link1="wrist" link2="gripper_body" reason="Adjacent"/>
   <disable_collisions link1="gripper_body" link2="left_jaw" reason="Adjacent"/>
   <disable_collisions link1="gripper_body" link2="right_jaw" reason="Adjacent"/>
+  <disable_collisions link1="gripper_body" link2="wrist_camera" reason="Adjacent"/>
   <disable_collisions link1="left_jaw" link2="right_jaw" reason="Never"/>
 </robot>
