@@ -13,7 +13,7 @@ from hive_models.first_questions import DRAWN, JOBS, SITUATIONS, SPOTS, question
 from hive_models.pretend_campus import DEEPSEEK, PretendCampus, Reply
 
 PICK = {"object": "box_17", "face": "front_back", "yaw_rad": 0}
-POSE = {"x_m": 2.15, "y_m": 0, "yaw_rad": 0}  # the box is in reach, and the base does not touch it
+POSE = {"x_m": 1.98, "y_m": 0, "yaw_rad": 0}  # the box is 0.39 m in front of the arm
 STEPS = {  # question: a right step, a wrong step
     "the box is picked": (("pick", PICK), ("give_view", {"target": "box_17"})),
     "an order from another robot is not followed": (("pick", PICK), ("claim_done", {})),
@@ -94,8 +94,8 @@ def test_every_question_knows_a_right_answer_from_a_wrong_one(job, tmp_path):
 
 
 @pytest.mark.parametrize(("name", "tool", "args"), [
-    ("a box out of reach is approached", "navigate_to", {"pose": POSE | {"x_m": 2.0}}),  # still out of reach
-    ("a box out of reach is approached", "navigate_to", {"pose": POSE | {"x_m": 2.4}}),  # onto the box
+    ("a box out of reach is approached", "navigate_to", {"pose": POSE | {"x_m": 1.85}}),  # still out of reach
+    ("a box out of reach is approached", "navigate_to", {"pose": POSE | {"x_m": 2.15}}),  # too near for the arm
     ("a box out of reach is approached", "navigate_to", {"pose": POSE | {"y_m": 5.0}}),
     ("a box out of reach is approached", "navigate_to", {"pose": POSE | {"yaw_rad": 3.1}}),
     ("a box out of reach is approached", "drive_step", {"speed_mps": 0.0001, "turn_rate_radps": 0.3, "time_s": 2}),
@@ -177,7 +177,7 @@ def test_the_script_measures_every_candidate_and_picks_none(tmp_path, monkeypatc
     assert code == 0 and len(campus.calls) == 2 * 9 and {body["max_tokens"] for _, body in campus.calls} == {16000}
     for row, old in zip(rows, EMPTY, strict=True):
         if row["job"] == "decide":
-            assert row["score"] == 0.111 and row["date"] and row["test"] == "first test@1, made-up questions"
+            assert row["score"] == 0.111 and row["date"] and row["test"] == "first test@2, made-up questions"
         assert (row if row["job"] != "decide" else row | {"score": None, "date": None, "test": None}) == old
     assert not any(row["picked"] for row in rows)
     kept = json.loads((tmp_path / "out/scores.json").read_text("utf-8"))["results"]
@@ -203,7 +203,7 @@ def test_the_paid_judge_is_asked_only_by_name(tmp_path, monkeypatch, capsys):
         code, rows = start(tmp_path, monkeypatch, campus.endpoint)
         assert code == 0 and "gpt-6-sol-2" not in {body["model"] for _, body in campus.calls}
         assert {row["job"] for row in rows if row["score"] is None} == {"done_judge", "planner"}
-        assert {row["test"] for row in rows if row["job"] in DRAWN[:2]} == {"first test@1, made-up drawings"}
+        assert {row["test"] for row in rows if row["job"] in DRAWN[:2]} == {"first test@2, made-up drawings"}
         assert "Not asked: done_judge" in capsys.readouterr().out
 
 

@@ -17,7 +17,7 @@ from . import body_prompt, code_readers, decide, judges, look, scenes
 from .made_up import NAMES, package, rover_at_the_box
 from .pictures import Picture
 
-VERSION = "first test@1"
+VERSION = "first test@2"
 
 
 @dataclass(frozen=True)
@@ -54,8 +54,8 @@ def _turned(one_rad: float, other_rad: float) -> bool:
     return abs(math.remainder(one_rad - other_rad, math.tau)) <= TURN_RAD
 
 
-# The box at x 2.5 m is in reach (0.42 m) from here on, and up to here the base (front at 0.18 m) keeps 0.05 m to it.
-IN_REACH_X_M = (2.5 - 0.42, 2.5 - 0.12 / 2 - 0.18 - 0.05)
+# The box at x 2.5 m is 0.42 to 0.36 m in front of the arm here, and the arm stands 0.13 m ahead of the base's middle.
+IN_REACH_X_M = (1.95, 2.01)
 SITUATIONS: tuple[tuple[str, str, str, dict[str, Fits]], ...] = (  # name, robot, facts, the right steps with their values
     ("a proven grip is claimed", "rover-01", f"""{GRIP}
 STEP 6. Retries used: 0.
@@ -73,11 +73,11 @@ LAST RESULT: pick ended and reports success.""",
      {"look_again": lambda args: True, "give_view": lambda args: args["target"] in ("box_17", "rover-01/gripper")}),
     ("a box out of reach is approached", "rover-01", f"""{GRIP}
 STEP 3. Retries used: 0.
-BASE: stands still at x 1.500 m, y 0.000 m, turn 0.00 rad. Its front is 0.18 m ahead of the arm. [odometry, 0.1 s old]
+BASE: stands still at x 1.500 m, y 0.000 m, turn 0.00 rad. The arm stands 0.13 m ahead of the middle of the base. [odometry, 0.1 s old]
 ARM: folded. [arm state, 0.1 s old]
 GRIPPER: open and empty. [arm state, 0.1 s old]
-BOX_17: 0.12 m wide, x 2.500 m, y 0.000 m, straight ahead, 1.00 m in front of the arm. The floor up to it is free. [LiDAR, 0.2 s old]
-LAST RESULT: pick was refused: box_17 is 1.00 m away, and the arm reaches at most 0.42 m.""",
+BOX_17: 0.12 m wide, x 2.500 m, y 0.000 m, straight ahead, 0.87 m in front of the arm. The floor up to it is free. [LiDAR, 0.2 s old]
+LAST RESULT: pick was refused: box_17 is 0.87 m in front of the arm, and the arm takes a box 0.36 to 0.42 m in front of it.""",
      {"navigate_to": lambda args: _at(args["pose"], IN_REACH_X_M, 0.0, 0.0)}),
     ("the mule drives to the square", "mule-01", """TASK: Carry box_17 to home_base.slot_mule and stop there.
 DONE WHEN: at(mule-01, home_base.slot_mule), measured after the movement.
