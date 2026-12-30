@@ -15,7 +15,7 @@ from .settings import Settings
 from .types import Fleet, Memory, MissionView
 
 
-async def _no_check() -> None:
+async def _no_check(*_: object) -> None:
     return None
 
 
@@ -40,6 +40,8 @@ class Ctx:
     open_log: Callable[[str, str], None]  # mission_id, folder: makes the log file
     planner_ok: Callable[[], str | None] = lambda: None  # None, or one sentence why the planner slot cannot be used
     planner_check: Callable[[], Awaitable[str | None]] = _no_check  # the test steps of the planner; None, or why they failed
+    robot_ok: Callable[[str], str | None] = lambda robot_id: None  # None, or why the model that drives this robot cannot be used
+    robots_check: Callable[[list[str]], Awaitable[str | None]] = _no_check  # the same steps for the models that drive these robots
     unsaved: Callable[[], int] = lambda: 0  # the rows that stay in memory until the disk takes rows again
 
     def check(self) -> "CheckCtx":

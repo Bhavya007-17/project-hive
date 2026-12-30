@@ -36,7 +36,7 @@ class SlotStore:
         self._checks_path = path.with_name(f"{path.stem}-checks.json")
         self._tested = self._read_tested()  # the newest test of each choice, also on disk
         self._checks = {choice: row["check"] for choice, row in self._tested.items()}  # and what the free key checks found
-        self._planner_runs: dict[tuple, asyncio.Task] = {}  # the test of the planner that is running now
+        self._runs: dict[tuple, asyncio.Task] = {}  # the tests for a mission that are running now
 
     def answers(self) -> list[dict]:
         """hive.model_slot/v1 of every filled job, with the newest check and whether its key is here."""
@@ -104,13 +104,21 @@ class SlotStore:
 
     async def check_planner(self) -> str | None:
         """The 3 test steps of the planner's model, when a mission starts or goes on. None when it passed."""
-        slot = self._reader.slot("planner")
-        if slot and self._keys.has(slot["endpoint"]):
-            run = self._planner_runs.get(_choice(slot))
-            if run is None or run.done():
-                run = self._planner_runs[_choice(slot)] = asyncio.create_task(self._test_and_keep(slot))
-            await asyncio.shield(run)  # a dropped question leaves the test running; the next one waits for the same
+        await self._run_tests([self._reader.slot("planner")])
         return self.planner_ok()
+
+    async def check_robots(self, robot_ids: list[str]) -> str | None:
+        """The same for the models that drive these robots, all at once. A model that drives several is tested once."""
+        await self._run_tests([self._reader.slot("decide", robot_id) for robot_id in robot_ids])
+        return next(filter(None, map(self.robot_ok, robot_ids)), None)
+
+    async def _run_tests(self, slots: list[dict | None]) -> None:
+        chosen = {_choice(slot): slot for slot in slots if slot and self._keys.has(slot["endpoint"])}
+        for choice, slot in chosen.items():
+            if choice not in self._runs or self._runs[choice].done():
+                self._runs[choice] = asyncio.create_task(self._test_and_keep(slot))
+        # A dropped question leaves the tests running; the next one waits for the same.
+        await asyncio.gather(*(asyncio.shield(self._runs[choice]) for choice in chosen))
 
     async def _test_and_keep(self, slot: dict) -> None:
         self._checked(slot, await self.test(slot))
@@ -125,7 +133,19 @@ class SlotStore:
         check = self._checks.get(_choice(slot))
         if check is None or check["passed"]:  # untested: the test runs when a mission starts
             return None
-        return f"{check['words'][: 299 - len(WAY_OUT)]} {WAY_OUT}"
+        return _and_way_out(check["words"])
+
+    def robot_ok(self, robot_id: str) -> str | None:
+        """None, or one sentence why the model that drives this robot cannot be used."""
+        slot = self._reader.slot("decide", robot_id)
+        if slot is None:
+            return self._reader.problem or f"No model is chosen that drives {robot_id}."
+        if not self._keys.has(slot["endpoint"]):
+            return f"The desktop has no key for {slot['endpoint']}, where the model of {robot_id} runs."
+        check = self._checks.get(_choice(slot))
+        if check is None or check["passed"]:
+            return None
+        return _and_way_out(f"The model of {robot_id} failed its test: {check['words']}")
 
     def _own(self, job: str, robot_id: str | None) -> dict:
         for slot in self._reader.all():
@@ -191,6 +211,10 @@ def _write(path: Path, rows: list[dict]) -> None:
         with contextlib.suppress(OSError):
             beside.unlink()
         raise
+
+
+def _and_way_out(words: str) -> str:
+    return f"{words[: 299 - len(WAY_OUT)]} {WAY_OUT}"
 
 
 def _owner(slot: dict) -> tuple[str, str | None]:

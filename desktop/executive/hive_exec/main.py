@@ -169,7 +169,8 @@ def build(settings: Settings) -> FastAPI:
                     agents=HttpAgents(local_urls(robots, rules.AGENT_PORTS)),
                     gateways=HttpGateways(local_urls(robots, rules.GATEWAY_PORTS)),
                     composer=HttpComposer(rules.COMPOSER_URL), world=RosWorld(), models=models, slots=reader,
-                    planner_ok=slots.planner_ok, planner_check=slots.check_planner)
+                    planner_ok=slots.planner_ok, planner_check=slots.check_planner,
+                    robot_ok=slots.robot_ok, robots_check=slots.check_robots)
     app = create_app(engine, slots, Presence(engine.put))
     app.router.lifespan_context = lambda _: running(engine, slots, clock)
     return app

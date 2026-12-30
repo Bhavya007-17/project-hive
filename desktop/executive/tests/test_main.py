@@ -213,6 +213,12 @@ class Slots:
     async def check_planner(self) -> str | None:
         return None
 
+    def robot_ok(self, robot_id) -> str | None:
+        return None
+
+    async def check_robots(self, robot_ids) -> str | None:
+        return None
+
 
 class Client:
     def __init__(self, caller, slots, keys, **limits) -> None:
@@ -256,9 +262,11 @@ def test_build_joins_the_parts(home, monkeypatch, parts):
     assert parts["HttpAgents args"][0]["mule-01"] == "http://127.0.0.1:8802"
     assert parts["HttpGateways args"][0]["drone-01"] == "http://127.0.0.1:8813"
     assert parts["HttpComposer args"] == ("http://127.0.0.1:8789",)
-    assert set(engine.ports) == {"agents", "gateways", "composer", "world", "models", "slots", "planner_ok", "planner_check"}
+    assert set(engine.ports) == {"agents", "gateways", "composer", "world", "models", "slots", "planner_ok", "planner_check",
+                                 "robot_ok", "robots_check"}
     assert engine.ports["planner_ok"] == slots.planner_ok
     assert engine.ports["planner_check"] == slots.check_planner
+    assert (engine.ports["robot_ok"], engine.ports["robots_check"]) == (slots.robot_ok, slots.check_robots)
     settings, loaded, clock, ids = engine.args
     assert settings == Settings.from_env()
     assert isinstance(loaded, margins.Margins) and isinstance(ids, RealIds)

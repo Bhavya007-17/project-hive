@@ -413,6 +413,41 @@ async def test_a_dropped_question_joins_the_test_that_is_running(store, monkeypa
     assert await store.check_planner() is None and len(runs) == 2  # a later start or resume tests again
 
 
+# The models that drive the robots
+
+DRONE = {"robot_id": "drone-01", "model_id": "quick"}
+
+
+async def test_a_robot_without_a_model_is_named(store, tmp_path):
+    (tmp_path / "model-slots.json").write_text(json.dumps([slot("decide", **DRONE), slot()]), "utf-8")
+    assert store.robot_ok("drone-01") is None  # not tested yet: a mission may start, and its start runs the test
+    assert store.robot_ok("rover-01") == "No model is chosen that drives rover-01."
+
+
+async def test_a_robot_without_the_key_of_its_model_is_named(tmp_path):
+    path = tmp_path / "model-slots.json"
+    path.write_text(json.dumps([slot("decide")]), "utf-8")
+    store = SlotStore(path, Keys(), lambda reader: ModelClient("executive", reader, Keys()), FakeClock())
+    assert store.robot_ok("rover-01") == f"The desktop has no key for {ARC}, where the model of rover-01 runs."
+    assert await store.check_robots(["rover-01"]) == store.robot_ok("rover-01")  # nothing is sent without a key
+
+
+async def test_a_failed_model_closes_only_the_robots_it_drives(store, service, tmp_path):
+    await store.put(slot("decide"), closed)
+    await store.put(slot("decide", **DRONE), closed)
+    service.wrong.add("quick")
+    why = await store.check_robots(["rover-01", "drone-01"])
+    assert why == store.robot_ok("drone-01") and why.startswith("The model of drone-01 failed its test: Test step 1 of 3")
+    assert why.endswith("press Test on the Models page.") and len(why) <= 300
+    assert store.robot_ok("rover-01") is None and await store.check_robots(["rover-01"]) is None
+
+
+async def test_a_model_that_drives_two_robots_is_tested_once(store, service, tmp_path):
+    (tmp_path / "model-slots.json").write_text(json.dumps([slot("decide"), slot("decide", **DRONE), slot()]), "utf-8")
+    assert await store.check_robots(["rover-01", "mule-01", "drone-01"]) is None
+    assert len(service.requests) == 6
+
+
 # After a restart
 
 
