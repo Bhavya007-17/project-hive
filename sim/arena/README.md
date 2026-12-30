@@ -18,7 +18,7 @@ ros2 launch hive_sim_arena room.launch.py seed:=7 gui:=false
 
 This builds the room, starts Gazebo with it and passes on Gazebo's clock. The robots come from their own start files, in a second terminal: `ros2 launch mule_bringup mule.launch.py sim:=true controller_domain:=11`. `domain` is the ROS domain of the Gazebo server (default `11`), `folder` is where the two files go (default: a new temporary folder).
 
-Not run yet: `gui:=true`.
+With its window (`gui:=true`) it has been run only as a part of `everything.launch.py`, see [`sim/bringup`](../bringup/).
 
 ## Rules for the boxes
 
@@ -33,7 +33,7 @@ In a gray picture made from a color picture (0.299 red + 0.587 green + 0.114 blu
 
 ## Test
 
-`tools/test-ros.sh hive_sim_arena` measures 200 rooms in the written files and compares simulated pictures of a red and a gray box. It also tries the topic check on a pretend robot, and with a stand-in for Gazebo whether the launch file removes its temporary folder and what the reader of the true places understands. `test_driving.py` starts Gazebo with the simulated mule and measures it with the true places: it stands, drives a square, stands still within 1.0 s after the last command (1.3 s in a turn) and stops before a wall. `test_mule_topics.py` holds the topics of the standing mule against `contracts/gateway/topics.json`. It must end with `0 errors, 0 failures`.
+`tools/test-ros.sh hive_sim_arena` measures 200 rooms in the written files and compares simulated pictures of a red and a gray box. It also tries the topic check on a pretend robot, and with a stand-in for Gazebo whether the launch file removes its temporary folder and what the reader of the true places understands. `test_simulation.py` checks with small stand-in programs that the tests end everything they have started. `test_driving.py` starts Gazebo with the simulated mule and measures it with the true places: it stands, drives a square, stands still within 1.0 s after the last command (1.3 s in a turn) and stops before a wall. `test_mule_topics.py` holds the topics of the standing mule against `contracts/gateway/topics.json`. It must end with `0 errors, 0 failures`.
 
 | Test | ROS domain |
 |---|---|
@@ -52,7 +52,7 @@ with TruePlaces(env={"GZ_PARTITION": "..."}) as truth:
     place = truth.of("red_box")  # x_m, y_m, z_m, yaw_rad, tilt_rad in the world. None: not there yet
 ```
 
-A box may lie on any of its six sides: its tilt counts from the nearest side, and its yaw is the direction of a side that points sideways.
+A box may lie on any of its six sides: its tilt counts from the nearest side, and its yaw is the direction of a side that points sideways. When Gazebo's program that tells the places has ended, `of` raises an error and does not give the last place again.
 
 ## The mule's two trips
 

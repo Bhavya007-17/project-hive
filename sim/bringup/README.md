@@ -67,7 +67,7 @@ Run once without a window, room 1: `DELIVERED` after 230 s, at a real-time facto
 - A box may lie on any of its sides. Its tilt is the angle to the nearest side.
 - The scorer uses the simulator's true positions. No robot program may read its output.
 
-`hive_sim_arena.true_places` reads the positions from Gazebo. The rules were tested on made-up positions only.
+`hive_sim_arena.true_places` reads the positions from Gazebo. The rules have their own tests on made-up positions. `test/test_mule_trips.py`, the scripted run and the flight tests of [`sim/drone`](../drone/) use them on the places in Gazebo.
 
 ## Test
 
