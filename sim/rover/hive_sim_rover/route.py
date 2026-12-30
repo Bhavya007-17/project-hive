@@ -48,6 +48,15 @@ def in_room(start, pose):
     return x + cos * ahead - sin * left, y + sin * ahead + cos * left, difference(yaw + turned, 0)
 
 
+def stamp_s(message):
+    return Time.from_msg(message.header.stamp).nanoseconds / 1e9
+
+
+def pose_of(odometry):
+    at, turn = odometry.pose.pose.position, odometry.pose.pose.orientation
+    return at.x, at.y, math.atan2(2 * (turn.w * turn.z + turn.x * turn.y), 1 - 2 * (turn.y**2 + turn.z**2))
+
+
 def before_box(box):
     """The place on the free lane from the parking spot to the red box where driving by odometry ends."""
     x, y = ROVER_PARKED[:2]
@@ -110,14 +119,31 @@ class Driver(Rover):
     def __init__(self, node_name="driver", *, sim, start=ROVER_START):
         super().__init__(node_name, sim=sim)
         self.start = start
-        self.pose, self.pose_at_s = None, None
+        self.odometry, self.pose, self.pose_at_s = None, None, None
         self.create_subscription(Odometry, "odometry/filtered", self.on_pose, 10)
 
     def on_pose(self, message):
-        at, turn = message.pose.pose.position, message.pose.pose.orientation
-        yaw = math.atan2(2 * (turn.w * turn.z + turn.x * turn.y), 1 - 2 * (turn.y**2 + turn.z**2))
-        self.pose = in_room(self.start, (at.x, at.y, yaw))
-        self.pose_at_s = Time.from_msg(message.header.stamp).nanoseconds / 1e9
+        self.odometry = pose_of(message)
+        self.pose = in_room(self.start, self.odometry)
+        self.pose_at_s = stamp_s(message)
+
+    def stands_at(self, place):
+        """From now on odometry/filtered counts from this place, where the rover stands. While it stands, the drift of its
+        motion sensor turns odometry/filtered, by 0.01 to 0.03 rad in 90 s in the simulation. The wheels do not drift. When
+        they have turned since the rover's programs began, nobody knows whether it still stands there, so this raises."""
+        asked_s = self.now_s()
+        if not self.wait(lambda: self.pose and self.pose_at_s > asked_s and self.odom and stamp_s(self.odom) > asked_s, 10):
+            raise RuntimeError("odometry/filtered or the wheel odometry is silent")
+        x, y, turned = pose_of(self.odom)
+        if math.hypot(x, y) > NEAR_M or abs(turned) > NEAR_RAD:
+            raise RuntimeError(
+                f"the rover has already driven, its wheels say {math.hypot(x, y):.2f} m and {turned:.2f} rad. "
+                "Put it on its start place and start its programs again"
+            )
+        x, y, turned = self.odometry
+        yaw = difference(place[2], turned)
+        self.start = in_room((*place[:2], yaw), (-x, -y, 0))
+        self.pose = in_room(self.start, self.odometry)
 
     def follow(self, way):
         """Drives all steps of a way. Raises when the rover is held or no longer knows its place."""

@@ -7,7 +7,7 @@ them."""
 import math
 
 from geometry_msgs.msg import PoseStamped
-from hive_sim_arena.rooms import ROVER_HANDOFF
+from hive_sim_arena.rooms import ROVER_HANDOFF, ROVER_START
 from hive_sim_rover.picker import BOX_M, CARRY_OVER_DECK_M, Box, Deck, Picker
 from hive_sim_rover.route import (
     BEFORE_HANDOFF,
@@ -64,8 +64,9 @@ class Loader(Driver, Picker):
         super().follow(way)
 
     def fetch(self, rough_box):
-        """From the start to the box, and with the box to the agreed handoff place. The mule is not there yet. It comes to
-        the rover, so the rover does not look for it."""
+        """From the start to the box, and with the box to the agreed handoff place. The rover has to stand at its start and
+        must not have driven before. The mule is not there yet. It comes to the rover, so the rover does not look for it."""
+        self.stands_at(ROVER_START)
         self.follow(way_to_box(rough_box))
         self.follow(line(self.pose, up_to_box(self.pose, self.look_for_box())))
         self.pick(self.look_for_box())

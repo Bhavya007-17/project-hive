@@ -139,15 +139,22 @@ def places(loader, monkeypatch):
     helper, executor = grip_helper.GripHelper(), SingleThreadedExecutor()
     helper.set_parameters([Parameter("use_sim_time", value=True)])
     executor.add_node(helper)
-    thread = threading.Thread(target=executor.spin)
+    ended = threading.Event()
+
+    def spin():
+        while not ended.is_set():
+            executor.spin_once(timeout_sec=0.1)
+
+    thread = threading.Thread(target=spin)
     with Others(sender_at_s=60) as others:
         helper.truth = Places(others)
         thread.start()
         try:
             yield helper.truth
         finally:
+            ended.set()
+            thread.join(timeout=10)  # first, because shutdown() does not wait for a thread that still spins
             executor.shutdown()
-            thread.join(timeout=10)
             helper.destroy_node()
 
 
