@@ -2,28 +2,34 @@
 
 The rough way goes by odometry/filtered alone. Its goals come from the written room and the agreed places in
 hive_sim_arena.rooms. The rover turns on the spot and drives straight lines. The odometry is off by 5 to 8 cm after the
-turns, so the last part up to the box goes by its place as seen from the rover. At the handoff place the rover is the
-first: the mule comes afterwards and measures the gap to the rover itself."""
+turns, so the last part goes by the place of the box as seen from the rover: first to a place straight before one side of
+it, because the arm cannot turn its hand, and then straight up to it. At the handoff place the rover is the first: the
+mule comes afterwards and measures the gap to the rover itself."""
 
 import math
 
-from hive_sim_arena.rooms import ROVER_HANDOFF, ROVER_PARKED, ROVER_START
+from hive_sim_arena.rooms import (
+    ROVER_HANDOFF,
+    ROVER_LINES_UP_AT_M,
+    ROVER_LOOKS_FROM_M,
+    ROVER_PARKED,
+    ROVER_START,
+    before_a_side,
+)
 from hive_sim_rover.rover import WHEELS, Rover
 from nav_msgs.msg import Odometry
 from rclpy.time import Time
 
-FORWARD_MPS, BACKWARD_MPS, TURN_RADPS = 0.3, 0.1, 0.75  # docs/notes/rover.md and the limits of the wheel controller
+FORWARD_MPS, BACKWARD_MPS, TURN_RADPS = 0.3, 0.1, 0.75  # site/notes/rover.md and the limits of the wheel controller
 SLOWEST_MPS = 0.06  # guess: under 0.05 the obstacle stop takes its wider zone for turning
 SLOWEST_RADPS = 0.1  # guess
 SLOW_DOWN_S = 1.0  # guess: this long before the end the rover starts to slow down
 TURN_GAIN_PER_S = 2.0  # guess
 BESIDE_GAIN_RADPM = 1.5  # guess: how much the rover aims back at its line for each meter beside it
-BEFORE_BOX_M = 0.55  # guess, base_link to the middle of the box: its corner stays 0.17 m ahead of the stop zone
-# Where the box is seen when the rover stands ready to pick. The arm reaches 0.411 m from its axis, and in any turn of
-# the box its corner stays outside the stop zone, which ends 0.288 m ahead. The rover stops up to NEAR_M early.
-BOX_AHEAD_M, BOX_LEFT_M = 0.38, 0.06  # guess
-# At the handoff place the rover has no room to turn. Here it has, and from here it backs straight to that place.
-BEFORE_HANDOFF = (ROVER_HANDOFF[0], ROVER_HANDOFF[1] + 0.75, ROVER_HANDOFF[2])  # guess
+# How far ahead of base_link the middle of the box is when the rover stands ready to pick. The rover stops up to NEAR_M
+# early, so the arm reaches 0.375 to 0.395 m from its axis, of the 0.360 to 0.420 m that it can.
+BOX_AHEAD_M = 0.506  # guess
+LINED_UP_RAD = 0.04  # guess: so well a side of the box has to look toward the rover before it drives up to it
 NEAR_M, NEAR_RAD = 0.02, 0.02  # guess
 HELD_S = 3.0  # guess: so long without moving 0.01 m or 0.01 rad, and something holds the rover
 OLD_POSE_S = 0.5  # guess
@@ -59,9 +65,9 @@ def pose_of(odometry):
 
 
 def before_box(box):
-    """The place on the free lane from the parking spot to the red box where driving by odometry ends."""
+    """The place on the free lane from the parking spot to the red box from where the rover looks at it."""
     x, y = ROVER_PARKED[:2]
-    share = 1 - BEFORE_BOX_M / math.dist((x, y), box)
+    share = 1 - ROVER_LOOKS_FROM_M / math.dist((x, y), box)
     return x + share * (box[0] - x), y + share * (box[1] - y)
 
 
@@ -100,19 +106,33 @@ def way_to_box(box):
     return [*line(ROVER_START, ROVER_PARKED), *line(ROVER_PARKED, before_box(box))]
 
 
-def way_before_handoff(box):
-    """Backward to the parking spot first, because only the lane is free of other boxes."""
-    back = line(before_box(box), ROVER_PARKED, backward=True)
-    return [*back, *line(ROVER_PARKED, BEFORE_HANDOFF), turn_to(BEFORE_HANDOFF[2])]
+def way_to_handoff(pose):
+    """Straight back from where the box stood, then over the parking spot, and there a turn toward the mule."""
+    free = in_room(pose, (BOX_AHEAD_M - ROVER_LINES_UP_AT_M, 0, 0))
+    ways = *line(pose, free, backward=True), *line(free, ROVER_PARKED), *line(ROVER_PARKED, ROVER_HANDOFF)
+    return [*ways, turn_to(ROVER_HANDOFF[2])]
+
+
+def best_side(box):
+    """Where the side of the box looks that faces the rover best, for a box seen from the rover, and how far it looks past
+    the rover."""
+    toward_rover = math.atan2(-box.y_m, -box.x_m)
+    past_rad = math.remainder(box.yaw_rad - toward_rover, math.pi / 2)
+    return toward_rover + past_rad, past_rad
+
+
+def before_box_side(pose, box):
+    """The pose straight before the side of the box that faces the rover best, for a box seen from this pose."""
+    side_rad, _ = best_side(box)
+    return in_room(pose, (*before_a_side((box.x_m, box.y_m), side_rad), side_rad + math.pi))
 
 
 def up_to_box(pose, box):
     """The goal of the straight line that ends ready to pick, for a box seen from this pose."""
-    far = math.hypot(box.x_m, box.y_m)
-    run = math.sqrt(far**2 - BOX_LEFT_M**2) - BOX_AHEAD_M
+    toward = math.atan2(box.y_m, box.x_m)
+    run = math.hypot(box.x_m, box.y_m) - BOX_AHEAD_M
     if run < 0:
         raise RuntimeError(f"the box is too near: {box.x_m:.2f} m ahead and {box.y_m:.2f} m to the left")
-    toward = math.atan2(box.y_m, box.x_m) - math.asin(BOX_LEFT_M / far)
     return in_room(pose, (run * math.cos(toward), run * math.sin(toward), toward))
 
 

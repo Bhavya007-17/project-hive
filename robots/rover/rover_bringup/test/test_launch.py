@@ -50,7 +50,7 @@ def test_every_program_gets_its_domain_and_the_right_clock(file, count, sim):
 
 @pytest.mark.parametrize("sim, more", [("true", set()), ("false", {"imu_sensor_broadcaster"})])
 def test_all_controllers_are_started(sim, more):
-    """docs/notes/rover.md names them. In the simulation a bridge brings the motion sensor."""
+    """site/notes/rover.md names them. In the simulation a bridge brings the motion sensor."""
     context, found = programs(sim=sim)
     words = [perform_substitutions(context, part) for part in program(found, "spawner").cmd]
     started = {word for word in words if word.endswith(("_controller", "_broadcaster"))}

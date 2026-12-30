@@ -2,20 +2,23 @@
 
 import numpy as np
 import pytest
+from hive_sim_rover.picker import FREE_POSE_M
+from hive_sim_rover.planned_arm import PlannedArm
 from hive_sim_rover.rover import ARM, WHEELS
 from nav_msgs.msg import Odometry
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Imu
 
 DOMAIN = 78
+NODE = PlannedArm
 START = (-3.0, -3.0)  # free on all sides
 STANDS_STILL_RADPS = 0.02  # 1 mm/s at the edge of a wheel
 BRAKES_BELOW = 0.95  # share of the speed before
-BRAKING_STARTS_S = (0.4, 0.6)  # after the last command, sim/TASK.md: 0.5, at most 0.6
+BRAKING_STARTS_S = (0.4, 0.6)  # after the last command, controllers.yaml: 0.5
 WATCH_S = 3.0
 ARM_HOLDS_RAD = 0.01
 WHEEL_RADIUS_M = 0.0508
-HALF_TRACK_M = 0.51 * 1.34 / 2  # with the turning factor
+HALF_TRACK_M = 0.61 * 1.34 / 2  # with the turning factor
 
 
 def wheel_speeds(forward_mps, turn_radps):
@@ -86,8 +89,11 @@ def test_one_clock_only(rover):
 
 def test_arm_holds_after_its_last_command(rover):
     """The arm goes to a stretched pose, where gravity pulls most, and must stay there."""
-    goal = {"joint_1": 0.0, "joint_2": 0.9, "joint_3": 0.5, "joint_4": 0.5}
-    rover.move_arm_directly(goal, 4.0)
+    rover.wait_until_ready()
+    goal = rover.geometry.joints_at(0.45, 0.25, 0.0)
+    for place in (rover.geometry.joints_at(*FREE_POSE_M, joint_1) for joint_1 in (rover.position["joint_1"], 0.0)):
+        rover.move_arm(place)
+    rover.move_arm(goal)
     assert rover.wait(lambda: all(abs(rover.position[j] - goal[j]) < ARM_HOLDS_RAD for j in ARM), 8)
     worst = 0.0
     end_s = rover.now_s() + 5.0
@@ -102,7 +108,7 @@ def test_arm_holds_after_its_last_command(rover):
     assert worst < ARM_HOLDS_RAD
 
 
-@pytest.mark.parametrize("gap_m", [0.110, 0.147])
+@pytest.mark.parametrize("gap_m", [0.110, 0.141])
 def test_empty_gripper_reaches_its_gap(rover, gap_m):
     result = rover.move_gripper(gap_m)
     print(f"gap {result.state.position[0]:.4f} m, reached {result.reached_goal}, stalled {result.stalled}")

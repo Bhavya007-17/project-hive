@@ -1,6 +1,6 @@
-"""Moves arm and jaws with MoveIt. A path is planned, checked for the elbow, and only then driven."""
+"""Moves arm and jaws with MoveIt. A path is planned as a whole and only then driven."""
 
-from hive_sim_rover.arm_geometry import Arm, check_elbow
+from hive_sim_rover.arm_geometry import Arm
 from hive_sim_rover.rover import ARM, Rover
 from moveit_msgs.action import ExecuteTrajectory, MoveGroup
 from moveit_msgs.msg import Constraints, JointConstraint
@@ -9,7 +9,6 @@ from rclpy.qos import DurabilityPolicy, QoSProfile
 from std_msgs.msg import String
 
 PLANNER = {"arm": ("pilz_industrial_motion_planner", "PTP"), "gripper": ("ompl", "RRTConnect")}
-SPEED_SCALE = 0.8  # guess: leaves the controllers some room
 ARM_ERROR_RAD = 0.01  # goal of each arm joint in controllers.yaml, a guess there
 STILL_RADPS = 0.02  # stopped_velocity_tolerance in controllers.yaml, a guess there
 DONE = 1  # MoveIt's error code for success
@@ -44,8 +43,8 @@ class PlannedArm(Rover):
         order.request.pipeline_id, order.request.planner_id = PLANNER[group]
         order.request.num_planning_attempts = 1
         order.request.allowed_planning_time = 5.0
-        order.request.max_velocity_scaling_factor = SPEED_SCALE
-        order.request.max_acceleration_scaling_factor = SPEED_SCALE
+        order.request.max_velocity_scaling_factor = 1.0  # of the speeds in arm_planner.yaml, a tenth of the maker's
+        order.request.max_acceleration_scaling_factor = 1.0
         order.request.start_state.is_diff = True
         order.request.goal_constraints = [
             Constraints(
@@ -65,11 +64,7 @@ class PlannedArm(Rover):
 
     def plan_and_move(self, group, goal, limit_s=30):
         """Counts only with error code 1. The caller checks the joint states."""
-        trajectory = self.plan(group, goal)
-        if group == "arm":
-            names = trajectory.joint_trajectory.joint_names
-            check_elbow([dict(zip(names, point.positions)) for point in trajectory.joint_trajectory.points])
-        code = self.ask(self.driver, ExecuteTrajectory.Goal(trajectory=trajectory), limit_s).error_code
+        code = self.ask(self.driver, ExecuteTrajectory.Goal(trajectory=self.plan(group, goal)), limit_s).error_code
         if code.val != DONE:
             raise RuntimeError(f"MoveIt error {code.val} on the way of {group} to {rounded(goal)}")
         self.new_joints()

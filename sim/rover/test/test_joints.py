@@ -2,7 +2,7 @@
 
 import pytest
 from hive_sim_rover.loader import Loader
-from hive_sim_rover.picker import BOX_M, FOLDED
+from hive_sim_rover.picker import BOX_M, places_for_driving
 from hive_sim_rover.rover import WHEELS
 from rclpy.time import Time
 
@@ -11,6 +11,7 @@ BEGAN_S = 100.0
 STANDS, TURNS = dict.fromkeys(WHEELS, 0.0), dict.fromkeys(WHEELS, 5.0)
 HOLDS = {"position": {"gripper_joint": BOX_M}, "effort": {"gripper_joint": 5.0}}
 EMPTY = {"position": {"gripper_joint": 0.117}, "effort": {"gripper_joint": 0.0}}
+FOLDED, FOLDED_WITH_BOX = places_for_driving().values()
 
 
 class Pretend(Loader):
@@ -19,6 +20,7 @@ class Pretend(Loader):
     def __init__(self, old, news):
         self.sim, self.time_s, self.news, self.sent = True, BEGAN_S, news, []
         self.position, self.velocity, self.effort = {}, {}, {}
+        self.for_driving = places_for_driving()
         self.hear(old, BEGAN_S - 1)
 
     def hear(self, state, at_s):
@@ -82,7 +84,7 @@ def test_stop_says_so_when_nobody_tells_whether_the_wheels_stand():
 
 @pytest.mark.parametrize(
     "ask, old",
-    [("holds", HOLDS), ("is_folded", {"position": FOLDED}), ("open_jaws", {"position": {"gripper_joint": 0.146}})],
+    [("holds", HOLDS), ("is_folded", {"position": FOLDED}), ("open_jaws", {"position": {"gripper_joint": 0.140}})],
 )
 def test_without_new_joint_states_there_is_no_answer(ask, old):
     with pytest.raises(RuntimeError, match="joint states"):
@@ -95,6 +97,7 @@ def test_a_box_lost_since_the_last_look_is_not_held():
 
 
 def test_an_arm_moved_since_the_last_look_is_not_folded():
-    folded, up = {"position": FOLDED}, {"position": FOLDED | {"joint_2": 0.9}}
-    assert not Pretend(folded, lambda _: up).is_folded()
-    assert Pretend(up, lambda _: folded).is_folded()
+    up = {"position": FOLDED | {"joint_2": 0.9}}
+    for folded in ({"position": FOLDED}, {"position": FOLDED_WITH_BOX}):
+        assert not Pretend(folded, lambda _: up).is_folded()
+        assert Pretend(up, lambda _, folded=folded: folded).is_folded()

@@ -3,26 +3,32 @@
 import math
 
 from hive_sim_arena import rooms, world
-from hive_sim_arena.trips import HANDOFF_GAP_M, ROVER_LEFT_SIDE_M
+from hive_sim_arena.trips import HANDOFF_GAP_M, ROVER_FRONT_M
 
 NAME = "rover_bench"
 DECK_HEIGHT_M = 0.2179
-DECK = (0.0, ROVER_LEFT_SIDE_M + HANDOFF_GAP_M, DECK_HEIGHT_M, math.pi / 2)  # middle of its front edge and the way over it
-DECK_SIZE_M = (0.60, 0.40)  # along the rover, away from the rover. Only has to be larger than the box
+DECK = (ROVER_FRONT_M + HANDOFF_GAP_M, 0.0, DECK_HEIGHT_M, 0.0)  # its front edge before the arm, and the way over it
+BLOCK_SIZE_M = (0.40, 0.60)  # away from the rover, along its front
+BLOCK_LEFT_M = 0.225  # guess: its middle stands so far left of DECK. On the right the arm needs room to reach the box
+BLOCK_START_M = (DECK[0] + BLOCK_SIZE_M[0] / 2, BLOCK_LEFT_M, DECK_HEIGHT_M / 2)
+BLOCK_MASS_KG = 20  # guess: nothing pushes it. It is no fixed model, so that a test can put it aside
 BLOCK_COLOR = (0.35, 0.40, 0.45)
-BOX_START = {"name": "red_box", "x_m": 0.363, "y_m": 0.1125, "z_m": rooms.BOX_SIZE_M / 2, "yaw_rad": 0.0}
+BOX_YAW_RAD = math.radians(-52)  # guess: right of the block, and a side of it looks toward the arm
+BOX_START = {"name": "red_box", "x_m": 0.372, "y_m": -0.309, "z_m": rooms.BOX_SIZE_M / 2, "yaw_rad": round(BOX_YAW_RAD, 3)}
 
 
 def bench_sdf(box=BOX_START):
-    """The rover starts at (0, 0) and looks along x, so the block is at its left side."""
-    long, deep = DECK_SIZE_M
-    shape = world.box_shape((long, deep, DECK_HEIGHT_M))
-    place = (0, ROVER_LEFT_SIDE_M + HANDOFF_GAP_M + deep / 2, DECK_HEIGHT_M / 2)
-    block = f'<collision name="block">{shape}</collision>' + world.visual("block", shape, BLOCK_COLOR)
+    """The rover starts at (0, 0) and looks along x, toward the block."""
+    shape = world.box_shape((*BLOCK_SIZE_M, DECK_HEIGHT_M))
+    block = (
+        f'<model name="block"><pose>{world.numbers(*BLOCK_START_M)} 0 0 0</pose>'
+        f'<link name="link"><inertial><mass>{BLOCK_MASS_KG}</mass></inertial>'
+        f'<collision name="block">{shape}</collision>{world.visual("block", shape, BLOCK_COLOR)}</link></model>\n'
+    )
     return (
         world.HEAD.replace(f'<world name="{rooms.WORLD}">', f'<world name="{NAME}">')
         + world.floor()
-        + world.fixed_model("block", block, place)
+        + block
         + world.test_box(box)
         + "</world>\n</sdf>\n"
     )

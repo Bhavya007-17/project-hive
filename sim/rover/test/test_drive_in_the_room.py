@@ -1,4 +1,4 @@
-"""The rover alone in the demo room drives to the red box and to the handoff place by odometry/filtered.
+"""The rover alone in the demo room drives to the red box, up to it and to the handoff place by odometry/filtered.
 
 Its true place is not compared. The test looks at where the rover believes it is, and at where its own LiDAR then sees the
 red box and the walls of the written room."""
@@ -7,8 +7,9 @@ import math
 
 import numpy as np
 import pytest
-from hive_sim_arena.rooms import ROVER_HANDOFF, ROVER_START, WALL_X_M, WALL_Y_M, make_room
-from hive_sim_rover.route import BEFORE_BOX_M, BEFORE_HANDOFF, Driver, difference, line, way_before_handoff, way_to_box
+from hive_sim_arena.rooms import ROVER_HANDOFF, ROVER_LOOKS_FROM_M, ROVER_START, WALL_X_M, WALL_Y_M, make_room
+from hive_sim_rover.picker import Box
+from hive_sim_rover.route import Driver, before_box_side, difference, line, turn_to, up_to_box, way_to_box, way_to_handoff
 from nav2_msgs.msg import CollisionMonitorState
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import PointCloud2
@@ -71,6 +72,12 @@ def walls_off(points, pose):
     return math.hypot(np.mean(off["x"]), np.mean(off["y"])), abs(np.mean(turned))
 
 
+def written(box, pose):
+    """The box as the rover would see it from this pose if its odometry were right."""
+    x, y, yaw = box["x_m"] - pose[0], box["y_m"] - pose[1], pose[2]
+    return Box(x * math.cos(yaw) + y * math.sin(yaw), y * math.cos(yaw) - x * math.sin(yaw), box["yaw_rad"] - yaw)
+
+
 def test_drives_to_the_box_and_to_the_handoff_place(rover):
     red = make_room(SEED)["boxes"][0]
     box = red["x_m"], red["y_m"]
@@ -81,14 +88,17 @@ def test_drives_to_the_box_and_to_the_handoff_place(rover):
     rover.stands_at(ROVER_START)
     rover.follow(way_to_box(box))
     print(f"room {SEED}: {rover.now_s() - began_s:.0f} s to the red box at {box}, believes to be at {np.round(rover.pose, 3)}")
-    assert math.dist(rover.pose[:2], box) == pytest.approx(BEFORE_BOX_M, abs=0.03)
+    assert math.dist(rover.pose[:2], box) == pytest.approx(ROVER_LOOKS_FROM_M, abs=0.03)
     points = looks(rover, frames)
     assert box_off_m(points, red) < OFF_M
     walls_off(points, rover.pose)
 
     began_s = rover.now_s()
-    rover.follow([*way_before_handoff(box), *line(BEFORE_HANDOFF, ROVER_HANDOFF, backward=True)])
-    print(f"{rover.now_s() - began_s:.0f} s to the handoff place, believes to be at {np.round(rover.pose, 3)}")
+    goal = before_box_side(rover.pose, written(red, rover.pose))
+    rover.follow([*line(rover.pose, goal), turn_to(goal[2])])
+    rover.follow(line(rover.pose, up_to_box(rover.pose, written(red, rover.pose))))
+    rover.follow(way_to_handoff(rover.pose))
+    print(f"{rover.now_s() - began_s:.0f} s up to the box and to the handoff place, believes to be at {np.round(rover.pose, 3)}")
     assert rover.pose[:2] == pytest.approx(ROVER_HANDOFF[:2], abs=0.03)
     assert difference(rover.pose[2], ROVER_HANDOFF[2]) == pytest.approx(0, abs=0.03)
     off_m, off_rad = walls_off(looks(rover, frames), rover.pose)

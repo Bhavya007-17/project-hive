@@ -7,19 +7,19 @@
     # twist_mux sends its health once a second by itself. At the usual 1.0 its library sends every report a second time.
     diagnostic_updater.period: 1000.0
 
-# Takes the points on the rover itself out of the cloud, the LiDAR sees the folded arm. The box is the outline + 0.01.
+# Takes the points on the rover itself out of the cloud, the LiDAR sees a box in the folded arm. The cut is the outline + 0.01.
 /rover_01/cloud_filter:
   ros__parameters:
     input_frame: rover_01/base_link
     negative: true
-    min_x: -0.191
-    max_x: 0.198
-    min_y: -0.285
-    max_y: 0.285
+    min_x: -0.206
+    max_x: 0.227
+    min_y: -0.335
+    max_y: 0.335
     min_z: 0.0
     max_z: 0.6
 
-# Outline from above: rear end of the body (-0.181), front end of the LiDAR (0.188), sides (0.275).
+# Outline from above: rear end of a box in the folded arm (-0.196), front end of the LiDAR (0.217), wheels (0.325).
 # test/test_settings.py works it out from the model and compares the zones with it.
 /rover_01/collision_monitor:
   ros__parameters:
@@ -34,7 +34,7 @@
     base_shift_correction: true
     stop_pub_timeout: 2.0
     observation_sources: [cloud]
-    cloud: {type: pointcloud, topic: unilidar/cloud_filtered, min_height: 0.05, max_height: 0.58}  # guess: up to the rover's 0.48 + 0.1
+    cloud: {type: pointcloud, topic: unilidar/cloud_filtered, min_height: 0.05, max_height: 0.52}  # guess: up to the rover's 0.42 + 0.1
     polygons: [stop_zone, brake_zone]
     # The first zone whose speed range fits the command counts. The distances to the outline are guesses.
     stop_zone:
@@ -45,20 +45,20 @@
       visualize: true
       polygon_pub_topic: stop_zone
       velocity_polygons: [turning, forward, backward]
-      turning:  # the corners sweep a circle of 0.329, + 0.05
-        points: "[[0.379, 0.157], [0.157, 0.379], [-0.157, 0.379], [-0.379, 0.157], [-0.379, -0.157], [-0.157, -0.379], [0.157, -0.379], [0.379, -0.157]]"
+      turning:  # the wheels sweep a circle of 0.350, + 0.05
+        points: "[[0.400, 0.166], [0.166, 0.400], [-0.166, 0.400], [-0.400, 0.166], [-0.400, -0.166], [-0.166, -0.400], [0.166, -0.400], [0.400, -0.166]]"
         linear_min: -0.05
         linear_max: 0.05
         theta_min: -10.0
         theta_max: 10.0
       forward:  # outline + 0.10 in front, + 0.05 at the sides
-        points: "[[0.288, 0.325], [0.288, -0.325], [-0.181, -0.325], [-0.181, 0.325]]"
+        points: "[[0.317, 0.375], [0.317, -0.375], [-0.196, -0.375], [-0.196, 0.375]]"
         linear_min: 0.05
         linear_max: 10.0
         theta_min: -10.0
         theta_max: 10.0
       backward:  # outline + 0.05 behind and at the sides
-        points: "[[0.188, 0.325], [0.188, -0.325], [-0.231, -0.325], [-0.231, 0.325]]"
+        points: "[[0.217, 0.375], [0.217, -0.375], [-0.246, -0.375], [-0.246, 0.375]]"
         linear_min: -10.0
         linear_max: -0.05
         theta_min: -10.0
@@ -67,7 +67,7 @@
     brake_zone:
       type: polygon
       action_type: approach
-      points: "[[0.188, 0.275], [0.188, -0.275], [-0.181, -0.275], [-0.181, 0.275]]"
+      points: "[[0.217, 0.325], [0.217, -0.325], [-0.196, -0.325], [-0.196, 0.325]]"
       min_points: 4
       time_before_collision: 1.0
       simulation_time_step: 0.05

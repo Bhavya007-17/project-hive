@@ -13,9 +13,9 @@
   - `autonomous/cmd_vel` goes through twist_mux (`cmd_vel_mux`) and the collision monitor to `diff_drive_controller/cmd_vel`. The monitor stops the rover when something is in the zone in front, slows it down before that, and stops it when the LiDAR data is older than 0.5 s.
   - `cloud_filter` takes the points on the rover itself out of `unilidar/cloud`, because the LiDAR sees the folded arm. The result is `unilidar/cloud_filtered`, for the collision monitor only.
   - `position_filter` takes the speed from the wheels and the turning rate from the motion sensor, and writes `odometry/filtered` and the frame `rover_01/odom`. No compass.
-  - The zones fit the rover with the arm folded. `test/test_settings.py` compares them with the model.
+  - The zones fit the rover with the arm folded, also with a box in the jaws. `test/test_settings.py` compares them with the model.
 - `config/bridge.yaml` and `scripts/gray_picture`, simulation only: Gazebo's sensors on the topics of the real drivers. The gray picture is made from a color one, because Gazebo's own gray format takes only the red channel.
 
-`ros2 launch rover_bringup arm_planner.launch.py` starts MoveIt for arm and gripper, on the desktop and not on the rover. `config/rover.srdf` names the parts that may touch, `config/arm_planner.yaml` the planners. The arm makes straight joint motions only. MoveIt knows the limits of each joint but not the range of the elbow (97 to 150 degrees between upper arm and forearm), so the caller has to check the planned path, as `sim/rover/hive_sim_rover/planned_arm.py` does.
+`ros2 launch rover_bringup arm_planner.launch.py` starts MoveIt for arm and gripper, on the desktop and not on the rover. `config/rover.srdf` names the parts that may touch and the two places of the folded arm, with and without a box. `config/arm_planner.yaml` has the planners and the speeds: a tenth of what the arm's maker allows, as `arm.speed_share` in `contracts/package/examples/package--rover-01.json` says. The arm makes straight joint motions only.
 
 `sim:=false` was never run. The motor drivers, the motion sensor of the wheel board (`RosbotImuSensor`, set up like the mule's) and the sensor drivers belong to other tasks.

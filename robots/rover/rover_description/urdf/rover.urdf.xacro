@@ -6,6 +6,11 @@
   <xacro:arg name="sim" default="false"/>
   <xacro:arg name="controllers_file" default=""/>
   <xacro:arg name="namespace" default="rover_01"/>
+  <!-- only for the real arm, see the maker's so_arm_102_hardware: the path of its servo_bridge.cjs, the digest of its
+       calibration and the serial port. The driver refuses to start without them. -->
+  <xacro:arg name="arm_bridge" default=""/>
+  <xacro:arg name="arm_calibration" default=""/>
+  <xacro:arg name="arm_port" default=""/>
   <xacro:property name="sim" value="$(arg sim)"/>
   <xacro:property name="ns" value="$(arg namespace)"/>
 
@@ -15,67 +20,51 @@
   <xacro:property name="wheel_base"        value="0.160"/>   <!-- CAD -->
   <xacro:property name="wheel_radius"      value="0.0508"/>  <!-- MEASURE, from the 101.6 mm wheel -->
   <xacro:property name="wheel_width"       value="0.040"/>   <!-- GUESS -->
-  <xacro:property name="wheel_track"       value="0.510"/>   <!-- GUESS: wheels end flush with the frame. MEASURE -->
+  <xacro:property name="wheel_track"       value="0.610"/>   <!-- task s9, middle to middle, the wheels stand beside the frame. MEASURE -->
   <xacro:property name="body_length"       value="0.362"/>   <!-- CAD, length of the old base -->
-  <xacro:property name="body_width"        value="0.550"/>   <!-- CAD -->
+  <xacro:property name="body_width"        value="0.550"/>   <!-- CAD, task s9 -->
   <xacro:property name="body_bottom_z"     value="0.030"/>   <!-- GUESS, free space under the frame -->
-  <xacro:property name="body_top_z"        value="0.159"/>   <!-- CAD, upper limit over the layout plate -->
+  <xacro:property name="body_top_z"        value="0.126"/>   <!-- CAD, the deck, task s9 -->
   <xacro:property name="base_mass"         value="10.3"/>    <!-- MEASURE, with wheels, without arm -->
   <xacro:property name="wheel_mass"        value="0.45"/>    <!-- GUESS -->
-  <xacro:property name="wheel_effort"      value="9.0"/>     <!-- worked out, N*m steady, docs/notes/rover.md -->
-  <xacro:property name="wheel_speed"       value="7.1"/>     <!-- worked out, rad/s, the clamp of the wheel board, docs/notes/rover.md -->
-  <!-- Arm. joint_1 turns the turret, joint_2 the upper arm, joint_3 the forearm, joint_4 the gripper -->
-  <xacro:property name="arm_x"             value="0.0"/>     <!-- CAD, joint_1 axis -->
-  <xacro:property name="arm_from_left"     value="0.1625"/>  <!-- CAD, joint_1 axis to the left side -->
-  <xacro:property name="turret_z"          value="0.138"/>   <!-- CAD, top of the turret plate -->
-  <xacro:property name="shoulder_ahead"    value="0.020"/>   <!-- CAD, joint_2 ahead of the joint_1 axis -->
-  <xacro:property name="shoulder_z"        value="0.240"/>   <!-- CAD, joint_2 above the floor -->
-  <xacro:property name="upper_arm_length"  value="0.175"/>   <!-- CAD, joint_2 to joint_3 -->
-  <xacro:property name="forearm_length"    value="0.250"/>   <!-- CAD, joint_3 to the wrist flange with joint_4 -->
-  <xacro:property name="joint_1_limit"     value="2.97"/>    <!-- GUESS, both ways -->
-  <xacro:property name="joint_2_min"       value="-0.35"/>   <!-- GUESS, 0 is upright, plus leans forward -->
-  <xacro:property name="joint_2_max"       value="1.40"/>    <!-- GUESS -->
-  <xacro:property name="joint_3_min"       value="-0.60"/>   <!-- GUESS, 0 is level, plus points down -->
-  <xacro:property name="joint_3_max"       value="1.00"/>    <!-- GUESS -->
-  <xacro:property name="joint_4_limit"     value="2.0944"/>  <!-- CAD, 120 degrees both ways -->
-  <xacro:property name="folded_1"          value="${-pi/2}"/> <!-- GUESS, folded for driving: over the deck, to the right -->
-  <xacro:property name="folded_2"          value="0.0"/>     <!-- GUESS -->
-  <xacro:property name="folded_3"          value="-0.17"/>   <!-- GUESS, keeps the elbow at 100 of its 97 to 150 degrees -->
-  <xacro:property name="arm_speed"         value="0.6"/>     <!-- GUESS, rad/s for joint_1 to joint_3 -->
-  <xacro:property name="wrist_speed"       value="1.5"/>     <!-- GUESS, rad/s -->
-  <xacro:property name="arm_effort"        value="20.0"/>    <!-- GUESS, N*m -->
-  <xacro:property name="wrist_effort"      value="2.9"/>     <!-- ST3215 at 12 V, 30 kg*cm -->
-  <xacro:property name="turret_mass"       value="2.0"/>     <!-- GUESS. MEASURE -->
-  <xacro:property name="upper_arm_mass"    value="0.30"/>    <!-- GUESS. MEASURE -->
-  <xacro:property name="elbow_mass"        value="0.05"/>    <!-- GUESS, with its size of 40 mm. MEASURE -->
-  <xacro:property name="forearm_mass"      value="0.30"/>    <!-- GUESS. MEASURE -->
-  <xacro:property name="wrist_mass"        value="0.10"/>    <!-- GUESS. MEASURE -->
-  <!-- Gripper. gripper_joint is the gap between the jaws -->
-  <xacro:property name="gap_closed"        value="0.107"/>   <!-- CAD -->
-  <xacro:property name="gap_open"          value="0.147"/>   <!-- CAD -->
-  <xacro:property name="flange_to_grip"    value="0.120"/>   <!-- CAD, wrist flange to the middle of the grip -->
-  <xacro:property name="flange_to_tips"    value="0.187"/>   <!-- worked out: flange at z 0.197 on a floor pick, tips at 0.010 -->
-  <xacro:property name="jaw_size_x"        value="0.060"/>   <!-- GUESS, along the box -->
-  <xacro:property name="jaw_size_y"        value="0.012"/>   <!-- GUESS, thickness -->
-  <xacro:property name="jaw_top"           value="0.045"/>   <!-- GUESS, upper end of a jaw below the flange -->
-  <xacro:property name="gripper_mass"      value="0.35"/>    <!-- GUESS, without the jaws. MEASURE -->
-  <xacro:property name="jaw_mass"          value="0.06"/>    <!-- GUESS. MEASURE -->
+  <xacro:property name="wheel_effort"      value="9.0"/>     <!-- worked out, N*m steady, site/notes/rover.md -->
+  <xacro:property name="wheel_speed"       value="7.1"/>     <!-- worked out, rad/s, the clamp of the wheel board, site/notes/rover.md -->
+  <!-- Arm: the SO-ARM-102. Its joints, limits, masses and sizes stand in its own part below, taken from the maker's model -->
+  <xacro:property name="arm_front"         value="0.044"/>   <!-- maker, joint_1 side of the base plate to its front end -->
+  <xacro:property name="arm_x"             value="${body_length/2 - arm_front}"/>  <!-- GUESS: the base plate ends flush with the deck. CAD -->
+  <xacro:property name="arm_y"             value="0.0"/>     <!-- task s9, middle of the front edge. CAD -->
+  <xacro:property name="parked_1"          value="3.05"/>    <!-- GUESS, parked for driving: over the deck behind the base plate -->
+  <xacro:property name="parked_2"          value="-0.56"/>   <!-- GUESS -->
+  <xacro:property name="parked_3"          value="0.56"/>    <!-- GUESS -->
+  <xacro:property name="parked_4"          value="1.62"/>    <!-- GUESS -->
+  <!-- Gripper: the maker's, with our longer fingers. gripper_joint is the gap between them -->
+  <xacro:property name="gap_closed"        value="0.056"/>   <!-- contracts/package/examples/package, the rover's example, planned -->
+  <xacro:property name="gap_open"          value="0.141"/>   <!-- the same -->
+  <xacro:property name="grip_ahead"        value="0.138"/>   <!-- GUESS, joint_5 to the middle of a held box: 6.5 mm free behind the box -->
+  <xacro:property name="jaw_from"          value="0.068"/>   <!-- maker, where the palm of the gripper ends -->
+  <xacro:property name="jaw_to"            value="0.158"/>   <!-- GUESS, tips 20 mm past the middle of the box -->
+  <xacro:property name="jaw_height"        value="0.040"/>   <!-- GUESS -->
+  <xacro:property name="jaw_thick"         value="0.012"/>   <!-- GUESS -->
+  <xacro:property name="finger_mass"       value="0.055"/>   <!-- GUESS, fingers and camera together stay under 0.15 kg. MEASURE -->
+  <xacro:property name="clamp_mass"        value="0.0079"/>  <!-- maker -->
   <xacro:property name="gripper_speed"     value="0.040"/>   <!-- GUESS, m/s of the gap -->
-  <xacro:property name="gripper_force"     value="5.0"/>     <!-- worked out, N on each jaw -->
+  <xacro:property name="gripper_force"     value="5.0"/>     <!-- GUESS, N on each jaw -->
   <!-- 3D LiDAR (Unitree L2) and the motion sensor in the base -->
   <xacro:property name="lidar_x"           value="0.145"/>   <!-- GUESS, middle of the mount face. MEASURE -->
-  <xacro:property name="lidar_y"           value="0.0"/>     <!-- GUESS. MEASURE -->
-  <xacro:property name="lidar_z"           value="0.215"/>   <!-- GUESS between 0.20 and 0.25. MEASURE -->
+  <xacro:property name="lidar_y"           value="0.15"/>    <!-- GUESS, left of the arm. MEASURE -->
+  <xacro:property name="lidar_z"           value="0.25"/>    <!-- GUESS: lower, and it sees the parked arm. MEASURE -->
   <xacro:property name="lidar_tilt"        value="${pi/4}"/> <!-- 45 degrees forward -->
   <xacro:property name="lidar_eye"         value="0.0445"/>  <!-- optical center above the mount face -->
   <xacro:property name="lidar_mass"        value="0.23"/>
   <xacro:property name="imu_z"             value="0.129"/>   <!-- GUESS, on the layout plate -->
-  <!-- Wrist camera, beside the gripper on the side away from the shoulder -->
-  <xacro:property name="camera_ahead"      value="0.050"/>   <!-- worked out -->
-  <xacro:property name="camera_below"      value="0.020"/>   <!-- GUESS, lens below the wrist flange -->
+  <!-- Wrist camera, on the gripper in front of its motor -->
+  <xacro:property name="camera_ahead"      value="0.058"/>   <!-- GUESS, lens ahead of joint_5 -->
+  <xacro:property name="camera_up"         value="0.070"/>   <!-- GUESS, lens above the middle line of the gripper -->
+  <xacro:property name="camera_tilt"       value="0.44"/>    <!-- GUESS, 25 degrees down: sees both tips and the far top edge of the box -->
+  <xacro:property name="camera_board"      value="0.038"/>   <!-- square board -->
+  <xacro:property name="camera_mass"       value="0.030"/>   <!-- GUESS. MEASURE -->
   <xacro:property name="camera_view"       value="1.222"/>   <!-- 70 degrees across -->
 
-  <xacro:property name="arm_y"      value="${body_width/2 - arm_from_left}"/>
   <xacro:property name="body_mass"  value="${base_mass - 4*wheel_mass - lidar_mass}"/>
 
   <!-- ===== Building blocks ===== -->
@@ -87,6 +76,16 @@
     <visual><origin xyz="${xyz}"/><geometry><box size="${x} ${y} ${z}"/></geometry><material name="${color}"/></visual>
     <collision><origin xyz="${xyz}"/><geometry><box size="${x} ${y} ${z}"/></geometry></collision>
   </xacro:macro>
+  <!-- a box from one corner to the other, in millimeters as in the maker's drawing -->
+  <xacro:macro name="corner_box" params="low high color">
+    <xacro:property name="a" value="${[float(v)/1000 for v in low.split()]}"/>
+    <xacro:property name="b" value="${[float(v)/1000 for v in high.split()]}"/>
+    <xacro:box_shape x="${b[0]-a[0]}" y="${b[1]-a[1]}" z="${b[2]-a[2]}" xyz="${(a[0]+b[0])/2} ${(a[1]+b[1])/2} ${(a[2]+b[2])/2}" color="${color}"/>
+  </xacro:macro>
+  <xacro:macro name="inertial" params="m xyz xx yy zz xy yz xz">
+    <inertial><origin xyz="${xyz}"/><mass value="${m}"/>
+      <inertia ixx="${xx}" iyy="${yy}" izz="${zz}" ixy="${xy}" iyz="${yz}" ixz="${xz}"/></inertial>
+  </xacro:macro>
   <material name="rail"><color rgba="0.62 0.65 0.68 1"/></material>
   <material name="printed"><color rgba="0.16 0.18 0.22 1"/></material>
   <material name="rubber"><color rgba="0.08 0.08 0.08 1"/></material>
@@ -96,10 +95,10 @@
   <link name="base_link"/>
   <link name="body">
     <xacro:box_inertial m="${body_mass}" x="${body_length}" y="${body_width}" z="${body_top_z - body_bottom_z}"/>
-    <xacro:box_shape x="${body_length}" y="${wheel_track - wheel_width - 0.01}" z="${body_top_z - body_bottom_z}" color="rail"/>
-    <!-- the deck over the wheels gives the full width of the outline -->
-    <xacro:box_shape x="${body_length}" y="${body_width}" z="${body_top_z - 2*wheel_radius - 0.01}" color="rail"
-                     xyz="0 0 ${(2*wheel_radius + 0.01 - body_bottom_z)/2}"/>
+    <xacro:box_shape x="${body_length}" y="${body_width}" z="${body_top_z - body_bottom_z}" color="rail"/>
+    <!-- post under the LiDAR -->
+    <xacro:box_shape x="0.03" y="0.03" z="${lidar_z - 0.028 - body_top_z}" color="rail"
+                     xyz="${lidar_x - 0.01} ${lidar_y} ${(lidar_z - 0.028 + body_top_z)/2 - (body_top_z + body_bottom_z)/2}"/>
   </link>
   <joint name="body_joint" type="fixed">
     <parent link="base_link"/><child link="body"/><origin xyz="0 0 ${(body_top_z + body_bottom_z)/2}"/>
@@ -128,88 +127,90 @@
   <link name="imu_link"/>
   <joint name="imu_joint" type="fixed"><parent link="base_link"/><child link="imu_link"/><origin xyz="0 0 ${imu_z}"/></joint>
 
-  <!-- ===== Arm ===== -->
-  <link name="arm_base"/>
-  <joint name="arm_base_joint" type="fixed"><parent link="base_link"/><child link="arm_base"/><origin xyz="${arm_x} ${arm_y} ${turret_z}"/></joint>
+  <!-- ===== Arm: SO-ARM-102 =====
+       Joint places, axes, limits, masses and inertias are the maker's, from
+       https://github.com/roboninecom/SO-ARM102, commit 3ea4f9c, simulation/ros2/so_arm_102_description, see NOTICE.
+       The boxes are drawn around the maker's shapes. The names are ours, because contracts/ has them.
+       With all joints at zero the upper arm stands up and the forearm points forward. joint_1 plus turns right, joint_2
+       and joint_3 plus lift, joint_4 plus turns the gripper down. -->
+  <link name="arm_base">
+    <xacro:inertial m="0.198650" xyz="-0.0133153 0.0000326 0.0153223" xx="2.12138e-4" yy="2.39302e-4" zz="4.11756e-4" xy="1.782e-7" yz="1.463e-7" xz="1.51795e-5"/>
+    <xacro:corner_box low="-94 -80 0" high="44 80 20" color="printed"/>
+    <xacro:corner_box low="-94 -39 20" high="44 39 30" color="printed"/>
+    <xacro:corner_box low="-94 -20 30" high="-66 20 61" color="printed"/>
+  </link>
+  <joint name="arm_base_joint" type="fixed"><parent link="base_link"/><child link="arm_base"/><origin xyz="${arm_x} ${arm_y} ${body_top_z}"/></joint>
 
   <link name="turret">
-    <xacro:box_inertial m="${turret_mass}" x="0.10" y="0.10" z="${shoulder_z - turret_z}" xyz="0 0 ${(shoulder_z - turret_z)/2}"/>
-    <xacro:box_shape x="0.09" y="0.09" z="${shoulder_z - turret_z + 0.02}" xyz="0 0 ${(shoulder_z - turret_z + 0.02)/2 + 0.002}" color="printed"/>
+    <xacro:inertial m="0.200037" xyz="0.0016556 0.0000239 0.0311858" xx="2.16744e-4" yy="2.65969e-4" zz="2.27348e-4" xy="-9.640e-7" yz="-8.187e-7" xz="-4.72267e-5"/>
+    <xacro:corner_box low="-41 -34 6" high="55 34 90" color="printed"/>
   </link>
   <joint name="joint_1" type="revolute">
-    <parent link="arm_base"/><child link="turret"/><axis xyz="0 0 1"/>
-    <limit lower="${-joint_1_limit}" upper="${joint_1_limit}" effort="${arm_effort}" velocity="${arm_speed}"/>
+    <parent link="arm_base"/><child link="turret"/><origin xyz="-0.006 0 0.025"/><axis xyz="0 0 -1"/>
+    <limit lower="-3.0717794" upper="3.0717794" effort="2.942" velocity="4.712"/>
   </joint>
 
   <link name="upper_arm">
-    <xacro:box_inertial m="${upper_arm_mass}" x="0.03" y="0.04" z="${upper_arm_length}" xyz="0 0 ${upper_arm_length/2}"/>
-    <xacro:box_shape x="0.03" y="0.04" z="${upper_arm_length}" xyz="0 0 ${upper_arm_length/2}" color="accent"/>
+    <xacro:inertial m="0.159553" xyz="-0.0001327 0.0180007 0.0564980" xx="3.00554e-4" yy="2.96155e-4" zz="3.85068e-5" xy="-1.896e-9" yz="1.5749e-6" xz="1.385e-8"/>
+    <xacro:corner_box low="-17 -2 -10" high="17 38 123" color="accent"/>
   </link>
   <joint name="joint_2" type="revolute">
-    <parent link="turret"/><child link="upper_arm"/><origin xyz="${shoulder_ahead} 0 ${shoulder_z - turret_z}"/><axis xyz="0 1 0"/>
-    <limit lower="${joint_2_min}" upper="${joint_2_max}" effort="${arm_effort}" velocity="${arm_speed}"/>
+    <parent link="turret"/><child link="upper_arm"/><origin xyz="0.04 -0.018 0.075"/><axis xyz="0 -1 0"/>
+    <limit lower="-2.3212879" upper="1.5882496" effort="4.903" velocity="7.854"/>
   </joint>
 
-  <!-- The crank and its 175 mm rod turn the forearm from the turret, and the leveling linkage keeps the wrist flange level.
-       So joint_3 is the angle of the forearm against the floor and not against the upper arm. Two passive joints show that. -->
-  <link name="elbow">
-    <xacro:box_inertial m="${elbow_mass}" x="0.04" y="0.04" z="0.04"/>
-  </link>
-  <joint name="elbow_level_joint" type="revolute">
-    <parent link="upper_arm"/><child link="elbow"/><origin xyz="0 0 ${upper_arm_length}"/><axis xyz="0 1 0"/>
-    <limit lower="${-joint_2_max}" upper="${-joint_2_min}" effort="${arm_effort}" velocity="${2*arm_speed}"/>
-    <mimic joint="joint_2" multiplier="-1"/>
-  </joint>
   <link name="forearm">
-    <xacro:box_inertial m="${forearm_mass}" x="${forearm_length}" y="0.035" z="0.03" xyz="${forearm_length/2} 0 0"/>
-    <xacro:box_shape x="${forearm_length}" y="0.035" z="0.03" xyz="${forearm_length/2} 0 0" color="accent"/>
+    <xacro:inertial m="0.120120" xyz="0.0825242 -0.0184675 0.0286910" xx="5.82943e-5" yy="3.14222e-4" zz="3.22892e-4" xy="-1.4431e-6" yz="-3.877e-7" xz="-4.10922e-5"/>
+    <xacro:corner_box low="-13 -55 -13" high="30 19 49" color="accent"/>
+    <xacro:corner_box low="30 -54 4" high="70 18 54" color="accent"/>
+    <xacro:corner_box low="70 -47 17" high="146 11 49" color="accent"/>
   </link>
   <joint name="joint_3" type="revolute">
-    <parent link="elbow"/><child link="forearm"/><axis xyz="0 1 0"/>
-    <limit lower="${joint_3_min}" upper="${joint_3_max}" effort="${arm_effort}" velocity="${arm_speed}"/>
-  </joint>
-  <link name="wrist_flange">
-    <xacro:box_inertial m="${wrist_mass}" x="0.045" y="0.045" z="0.035"/>
-    <xacro:box_shape x="0.045" y="0.045" z="0.035" xyz="0 0 0.005" color="printed"/>
-  </link>
-  <joint name="wrist_level_joint" type="revolute">
-    <parent link="forearm"/><child link="wrist_flange"/><origin xyz="${forearm_length} 0 0"/><axis xyz="0 1 0"/>
-    <limit lower="${-joint_3_max}" upper="${-joint_3_min}" effort="${arm_effort}" velocity="${2*arm_speed}"/>
-    <mimic joint="joint_3" multiplier="-1"/>
+    <parent link="upper_arm"/><child link="forearm"/><origin xyz="0 0.036 0.113"/><axis xyz="0 -1 0"/>
+    <limit lower="-1.5707963" upper="2.6703537" effort="4.903" velocity="7.854"/>
   </joint>
 
-  <!-- ===== Gripper: hangs straight down from the wrist flange ===== -->
-  <link name="gripper_body">
-    <xacro:box_inertial m="${gripper_mass}" x="0.05" y="0.16" z="0.03" xyz="0 0 -0.03"/>
-    <xacro:box_shape x="0.05" y="0.175" z="0.025" xyz="0 0 -0.030" color="printed"/>
+  <link name="wrist">
+    <xacro:inertial m="0.086862" xyz="0.0337274 -0.0073612 -0.0001900" xx="3.39416e-5" yy="3.39823e-5" zz="5.38189e-5" xy="-7.3485e-6" yz="2.555e-7" xz="2.461e-7"/>
+    <xacro:corner_box low="-13 -46 -18" high="64 17 15" color="printed"/>
   </link>
   <joint name="joint_4" type="revolute">
-    <parent link="wrist_flange"/><child link="gripper_body"/><axis xyz="0 0 1"/>
-    <limit lower="${-joint_4_limit}" upper="${joint_4_limit}" effort="${wrist_effort}" velocity="${wrist_speed}"/>
+    <parent link="forearm"/><child link="wrist"/><origin xyz="0.1360845 -0.00005 0.0329458"/><axis xyz="0 1 0"/>
+    <limit lower="-1.7278759" upper="1.6929693" effort="2.942" velocity="4.712"/>
+  </joint>
+
+  <!-- ===== Gripper: the jaws stay level and take the box from the front ===== -->
+  <link name="gripper_body">
+    <xacro:inertial m="0.156877" xyz="0.0423240 0.0000216 0.0086543" xx="1.75909e-4" yy="1.21638e-4" zz="1.74507e-4" xy="-1.214e-7" yz="-1.976e-7" xz="1.74732e-5"/>
+    <xacro:corner_box low="0 -27 -12" high="40 27 36" color="printed"/>
+    <xacro:corner_box low="10 -27 36" high="40 27 86" color="printed"/>
+    <xacro:corner_box low="40 -64 -24" high="68 64 36" color="printed"/>
+  </link>
+  <joint name="joint_5" type="revolute">
+    <parent link="wrist"/><child link="gripper_body"/><origin xyz="0.0593 -0.018 0"/><axis xyz="-1 0 0"/>
+    <limit lower="-2.8797932" upper="2.8448866" effort="1.961" velocity="9.425"/>
   </joint>
   <link name="gripper"/>
-  <joint name="grip_point_joint" type="fixed"><parent link="gripper_body"/><child link="gripper"/><origin xyz="0 0 ${-flange_to_grip}"/></joint>
+  <joint name="grip_point_joint" type="fixed"><parent link="gripper_body"/><child link="gripper"/><origin xyz="${grip_ahead} 0 0"/></joint>
 
   <!-- The simulated jaw has the same outer size, but touches the box with one upright bead in its middle. With flat jaws
        exactly parallel to a held box Gazebo left the motors of the arm without force, and the arm sank. -->
   <xacro:property name="jaw_bead" value="${0.001 if sim else 0.0}"/>  <!-- GUESS, how far the bead stands out -->
   <xacro:macro name="jaw" params="name side">
-    <xacro:property name="jaw_height" value="${flange_to_tips - jaw_top}"/>
-    <xacro:property name="jaw_middle" value="${-(flange_to_tips + jaw_top)/2}"/>
     <link name="${name}">
-      <xacro:box_inertial m="${jaw_mass}" x="${jaw_size_x}" y="${jaw_size_y}" z="${jaw_height}"
-                          xyz="0 ${side*jaw_size_y/2} ${jaw_middle}"/>
-      <xacro:box_shape x="${jaw_size_x}" y="${jaw_size_y - jaw_bead}" z="${jaw_height}"
-                       xyz="0 ${side*(jaw_size_y + jaw_bead)/2} ${jaw_middle}" color="rail"/>
+      <xacro:box_inertial m="${finger_mass + clamp_mass}" x="${jaw_to - jaw_from}" y="${jaw_thick}" z="${jaw_height}"
+                          xyz="${(jaw_from + jaw_to)/2} ${side*jaw_thick/2} 0"/>
+      <xacro:box_shape x="${jaw_to - jaw_from}" y="${jaw_thick - jaw_bead}" z="${jaw_height}"
+                       xyz="${(jaw_from + jaw_to)/2} ${side*(jaw_thick + jaw_bead)/2} 0" color="rail"/>
       <xacro:if value="${sim}">
         <collision>
-          <origin xyz="0 ${side*jaw_size_y/2} ${jaw_middle}"/>
-          <geometry><cylinder radius="${jaw_size_y/2}" length="${jaw_height}"/></geometry>
+          <origin xyz="${grip_ahead} ${side*jaw_thick/2} 0"/>
+          <geometry><cylinder radius="${jaw_thick/2}" length="${jaw_height}"/></geometry>
         </collision>
       </xacro:if>
     </link>
   </xacro:macro>
-  <!-- One servo moves both jaws. The right jaw hangs on the left one, so gripper_joint reads the gap itself. -->
+  <!-- One motor moves both jaws. The right jaw hangs on the left one, so gripper_joint reads the gap itself. -->
   <xacro:jaw name="left_jaw" side="1"/>
   <joint name="left_jaw_joint" type="prismatic">
     <parent link="gripper_body"/><child link="left_jaw"/><axis xyz="0 1 0"/>
@@ -225,7 +226,9 @@
   <!-- ===== Sensors ===== -->
   <link name="unilidar_lidar">
     <xacro:box_inertial m="${lidar_mass}" x="0.075" y="0.075" z="0.065" xyz="0 0 0.0325"/>
-    <xacro:box_shape x="0.075" y="0.075" z="0.024" xyz="0 0 0.012" color="printed"/>
+    <!-- the simulated rays start inside the real housing, so only its lower part is drawn -->
+    <visual><origin xyz="0 0 0.012"/><geometry><box size="0.075 0.075 0.024"/></geometry><material name="printed"/></visual>
+    <collision><origin xyz="0 0 0.0325"/><geometry><box size="0.075 0.075 0.065"/></geometry></collision>
   </link>
   <joint name="lidar_joint" type="fixed">
     <parent link="base_link"/><child link="unilidar_lidar"/><origin xyz="${lidar_x} ${lidar_y} ${lidar_z}" rpy="0 ${lidar_tilt} 0"/>
@@ -236,10 +239,13 @@
   <link name="unilidar_eye"/>
   <joint name="lidar_eye_joint" type="fixed"><parent link="unilidar_lidar"/><child link="unilidar_eye"/><origin xyz="0 0 ${lidar_eye}"/></joint>
 
-  <!-- wrist_camera looks along its x axis, straight down; wrist_camera_optical has z forward and x right, as pictures need it -->
-  <link name="wrist_camera"/>
+  <!-- wrist_camera is the lens and looks along its x axis; wrist_camera_optical has z forward and x right, as pictures need it -->
+  <link name="wrist_camera">
+    <xacro:box_inertial m="${camera_mass}" x="0.01" y="${camera_board}" z="${camera_board}" xyz="-0.007 0 0"/>
+    <xacro:box_shape x="0.01" y="${camera_board}" z="${camera_board}" xyz="-0.007 0 0" color="printed"/>
+  </link>
   <joint name="wrist_camera_joint" type="fixed">
-    <parent link="gripper_body"/><child link="wrist_camera"/><origin xyz="${camera_ahead} 0 ${-camera_below}" rpy="0 ${pi/2} 0"/>
+    <parent link="gripper_body"/><child link="wrist_camera"/><origin xyz="${camera_ahead} 0 ${camera_up}" rpy="0 ${camera_tilt} 0"/>
   </joint>
   <link name="wrist_camera_optical"/>
   <joint name="wrist_camera_optical_joint" type="fixed">
@@ -250,21 +256,16 @@
   <xacro:macro name="states">
     <state_interface name="position"/><state_interface name="velocity"/>
   </xacro:macro>
-  <xacro:macro name="hardware" params="real">
-    <hardware>
-      <xacro:if value="${sim}"><plugin>gz_ros2_control/GazeboSimSystem</plugin></xacro:if>
-      <xacro:unless value="${sim}"><plugin>${real}</plugin></xacro:unless>
-    </hardware>
-  </xacro:macro>
   <xacro:macro name="wheel_motor" params="name">
     <joint name="${name}_wheel_joint"><command_interface name="velocity"/><xacro:states/></joint>
   </xacro:macro>
-  <xacro:macro name="arm_motor" params="name start effort:=false">
+  <!-- the maker's driver gives no effort, Gazebo does -->
+  <xacro:macro name="arm_motor" params="name start">
     <joint name="${name}"><command_interface name="position"/>
       <state_interface name="position"><param name="initial_value">${start}</param></state_interface><state_interface name="velocity"/>
-      <xacro:if value="${effort}"><state_interface name="effort"/></xacro:if></joint>
+      <xacro:if value="${sim}"><state_interface name="effort"/></xacro:if></joint>
   </xacro:macro>
-  <!-- in the simulation nothing but the motor plug-in moves a passive joint; the real driver does not know it -->
+  <!-- in the simulation nothing but the motor plug-in moves the second jaw; the real driver does not know it -->
   <xacro:macro name="passive" params="name start">
     <xacro:if value="${sim}">
       <joint name="${name}"><state_interface name="position"><param name="initial_value">${start}</param></state_interface><state_interface name="velocity"/></joint>
@@ -283,14 +284,20 @@
     </hardware>
     <xacro:wheel_motor name="fl"/><xacro:wheel_motor name="fr"/><xacro:wheel_motor name="rl"/><xacro:wheel_motor name="rr"/>
   </ros2_control>
+  <!-- all six motors of the arm hang on one cable -->
   <ros2_control name="rover_arm" type="system">
-    <xacro:hardware real="annin_ar4_driver/ARHardwareInterface"/>
-    <xacro:arm_motor name="joint_1" start="${folded_1}"/><xacro:arm_motor name="joint_2" start="${folded_2}"/><xacro:arm_motor name="joint_3" start="${folded_3}"/>
-    <xacro:passive name="elbow_level_joint" start="${-folded_2}"/><xacro:passive name="wrist_level_joint" start="${-folded_3}"/>
-  </ros2_control>
-  <ros2_control name="rover_servos" type="system">
-    <xacro:hardware real="feetech_ros2_driver/FeetechHardwareInterface"/>
-    <xacro:arm_motor name="joint_4" start="0" effort="true"/><xacro:arm_motor name="gripper_joint" start="${gap_open}" effort="true"/>
+    <hardware>
+      <xacro:if value="${sim}"><plugin>gz_ros2_control/GazeboSimSystem</plugin></xacro:if>
+      <xacro:unless value="${sim}">
+        <plugin>so_arm_102_hardware/Follower</plugin>
+        <param name="bridge_script">$(arg arm_bridge)</param>
+        <param name="calibration_digest">$(arg arm_calibration)</param>
+        <param name="port">$(arg arm_port)</param>
+      </xacro:unless>
+    </hardware>
+    <xacro:arm_motor name="joint_1" start="${parked_1}"/><xacro:arm_motor name="joint_2" start="${parked_2}"/>
+    <xacro:arm_motor name="joint_3" start="${parked_3}"/><xacro:arm_motor name="joint_4" start="${parked_4}"/>
+    <xacro:arm_motor name="joint_5" start="0"/><xacro:arm_motor name="gripper_joint" start="${gap_open}"/>
     <xacro:passive name="left_jaw_joint" start="${gap_open/2}"/>
   </ros2_control>
 

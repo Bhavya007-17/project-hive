@@ -7,22 +7,23 @@ from pathlib import Path
 import pytest
 import yaml
 from ament_index_python.packages import get_package_share_directory
-from hive_sim_arena.rooms import BOX_SIZE_M, ROVER_HANDOFF, ROVER_START, make_room
+from hive_sim_arena.rooms import BOX_SIZE_M, ROVER_HANDOFF, ROVER_LINES_UP_AT_M, ROVER_LOOKS_FROM_M, ROVER_START, make_room
 from hive_sim_rover.loader import Loader
 from hive_sim_rover.picker import Box
 from hive_sim_rover.route import (
-    BEFORE_BOX_M,
-    BEFORE_HANDOFF,
     HELD_S,
+    LINED_UP_RAD,
     OLD_POSE_S,
     Driver,
+    before_box_side,
+    best_side,
     difference,
     in_room,
     line,
     turn_to,
     up_to_box,
-    way_before_handoff,
     way_to_box,
+    way_to_handoff,
 )
 from nav_msgs.msg import Odometry
 from rclpy.time import Time
@@ -78,24 +79,13 @@ def nothing_in_the_zone(driven, points, stop_zones, where):
         assert not any(inside(seen_from(pose, point), zone) for point in points), f"{where}, {pose}"
 
 
-def test_the_ways_by_odometry_end_at_their_places_and_no_box_gets_into_the_stop_zone():
-    stop_zones = zones()
-    for seed in range(200):
-        boxes = make_room(seed)["boxes"]
-        points = [point for box in boxes for point in outline(box)]
-        red = boxes[0]["x_m"], boxes[0]["y_m"]
-        there, at_box = drive(ROVER_START, way_to_box(red))
-        assert seen_from(at_box, red) == pytest.approx((BEFORE_BOX_M, 0), abs=0.03), seed
-        back, before = drive(at_box, way_before_handoff(red))
-        assert before[:2] == pytest.approx(BEFORE_HANDOFF[:2], abs=0.03), seed
-        last, at_handoff = drive(before, line(BEFORE_HANDOFF, ROVER_HANDOFF, backward=True))
-        assert at_handoff[:2] == pytest.approx(ROVER_HANDOFF[:2], abs=0.03), seed
-        assert difference(at_handoff[2], ROVER_HANDOFF[2]) == pytest.approx(0, abs=0.02), seed
-        nothing_in_the_zone(there + back + last, points, stop_zones, f"room {seed}")
-
-
+ARM_AXIS_X_M = 0.131  # joint_1, a test of the arm compares it with the model
 # What odometry was off by in four rooms, seen by the LiDAR: up to 0.08 m and 0.014 rad
 OFF_M, OFF_RAD = 0.08, 0.03
+
+
+def seen_box(pose, box):
+    return Box(*seen_from(pose, (box["x_m"], box["y_m"])), box["yaw_rad"] - pose[2])
 
 
 def misplaced(dice, pose):
@@ -103,28 +93,50 @@ def misplaced(dice, pose):
     return pose[0] + off * math.cos(angle), pose[1] + off * math.sin(angle), pose[2] + dice.uniform(-OFF_RAD, OFF_RAD)
 
 
-def test_the_last_part_to_the_box():
-    """The arm reaches a box on the floor between 0.340 and 0.411 m from its axis, which is 0.1125 m left of the middle.
-    With the odometry off by OFF_M a neighbor of the box gets into the stop zone in 1 of these rooms. The rover then stops
-    and says so, so the zones are only checked without that error."""
-    stop_zones, dice = zones(), random.Random(1)
+def test_the_ways_to_the_box_and_to_the_handoff_place_in_200_rooms():
+    """No box gets into the stop zone, a side of the box looks toward the arm, and the box is in its reach."""
+    stop_zones = zones()
     for seed in range(200):
         boxes = make_room(seed)["boxes"]
         points = [outline(box) for box in boxes]
         red = boxes[0]["x_m"], boxes[0]["y_m"]
-        before_box = drive(ROVER_START, way_to_box(red))[1]
-        for begin in (misplaced(dice, before_box), before_box):
-            there, at_box = drive(begin, line(begin, up_to_box(begin, Box(*seen_from(begin, red)))))
-            x, y = seen_from(at_box, red)
-            assert 0.35 < math.hypot(x, y - 0.1125) < 0.41, seed
-        nothing_in_the_zone(there, sum(points, []), stop_zones, f"to the box of room {seed}")
-        back, _ = drive(at_box, way_before_handoff(red))
+        there, looks = drive(ROVER_START, way_to_box(red))
+        assert seen_from(looks, red) == pytest.approx((ROVER_LOOKS_FROM_M, 0), abs=0.03), seed
+        goal = before_box_side(looks, seen_box(looks, boxes[0]))
+        over, before = drive(looks, [*line(looks, goal), turn_to(goal[2])])
+        assert seen_from(before, red) == pytest.approx((ROVER_LINES_UP_AT_M, 0), abs=0.03), seed
+        assert abs(best_side(seen_box(before, boxes[0]))[1]) < LINED_UP_RAD, seed
+        up, at_box = drive(before, line(before, up_to_box(before, seen_box(before, boxes[0]))))
+        x, y = seen_from(at_box, red)
+        assert 0.365 < math.hypot(x - ARM_AXIS_X_M, y) < 0.415, seed
+        nothing_in_the_zone(there + over + up, sum(points, []), stop_zones, f"to the box of room {seed}")
+        back, at_handoff = drive(at_box, way_to_handoff(at_box))
+        assert at_handoff[:2] == pytest.approx(ROVER_HANDOFF[:2], abs=0.03), seed
+        assert difference(at_handoff[2], ROVER_HANDOFF[2]) == pytest.approx(0, abs=0.02), seed
         nothing_in_the_zone(back, sum(points[1:], []), stop_zones, f"away with the box of room {seed}")
+
+
+def test_the_rover_gets_square_to_the_box_although_the_odometry_is_off():
+    """It looks at the box from a place that is off by OFF_M. A second look makes up for what is still off then."""
+    dice = random.Random(1)
+    for seed in range(200):
+        red = make_room(seed)["boxes"][0]
+        looks = misplaced(dice, drive(ROVER_START, way_to_box((red["x_m"], red["y_m"])))[1])
+        goal = before_box_side(looks, seen_box(looks, red))
+        before = drive(looks, [*line(looks, goal), turn_to(goal[2])])[1]
+        assert abs(best_side(seen_box(before, red))[1]) < LINED_UP_RAD, seed
+
+
+@pytest.mark.parametrize("yaw_deg, side_deg", [(0, 180), (30, 210), (-30, 150), (50, 140), (100, 190), (185, 185)])
+def test_the_side_that_faces_the_rover_best(yaw_deg, side_deg):
+    side_rad, past_rad = best_side(Box(0.8, 0.0, math.radians(yaw_deg)))
+    assert difference(side_rad, math.radians(side_deg)) == pytest.approx(0)
+    assert past_rad == pytest.approx(math.radians(side_deg - 180))
 
 
 def test_does_not_turn_around_for_a_box_that_is_too_near():
     with pytest.raises(RuntimeError, match="too near"):
-        up_to_box((0.0, 0.0, 0.0), Box(0.30, 0.0))
+        up_to_box((0.0, 0.0, 0.0), Box(0.45, 0.0))
 
 
 @pytest.mark.parametrize("backward", [False, True])
@@ -232,12 +244,13 @@ def odometry(at_s, pose):
 
 class HasStood(Loader):
     """Takes the place of the ROS part of Loader and moves exactly as told. It has stood at its start for a while, and in
-    that time odometry/filtered has turned by drift_rad. wheels: where the wheel odometry says it is before it drives."""
+    that time odometry/filtered has turned by drift_rad. wheels: where the wheel odometry says it is before it drives.
+    turned_box: how the box stands. off_m: so far beside its place the rover ends when it lines up for the first time."""
 
-    def __init__(self, red, drift_rad=0.0, wheels=(0.0, 0.0, 0.0)):
-        self.red, self.drift_rad, self.wheels = red, drift_rad, wheels
+    def __init__(self, red, turned_box=0.0, drift_rad=0.0, wheels=(0.0, 0.0, 0.0), off_m=0.0):
+        self.red, self.turned_box, self.drift_rad, self.wheels, self.off_m = red, turned_box, drift_rad, wheels, off_m
         self.start, self.true, self.time_s, self.sent = ROVER_START, ROVER_START, 100.0, 0
-        self.pose, self.pose_at_s, self.odom, self.looked_from = None, None, None, []
+        self.pose, self.pose_at_s, self.odom, self.looked_from, self.picked = None, None, None, [], None
 
     def now_s(self):
         return self.time_s
@@ -263,7 +276,13 @@ class HasStood(Loader):
 
     def look_for_box(self):
         self.looked_from.append(self.true)
-        return Box(*seen_from(self.true, self.red))
+        if len(self.looked_from) == 2:
+            self.true = in_room(self.true, (0.0, self.off_m, 0.0))
+            self.let_messages_in(0.0)
+        return Box(*seen_from(self.true, self.red), self.turned_box - self.true[2])
+
+    def pick(self, box):
+        self.picked = box
 
     def is_folded(self):
         return True
@@ -271,18 +290,29 @@ class HasStood(Loader):
     def stop(self, *_):
         pass
 
-    pick = fold_arm = check_held = stop
+    fold_arm = check_held = stop
 
 
 @pytest.mark.parametrize("drift_rad", [-0.03, 0.0, 0.03])
 def test_fetch_finds_its_places_although_the_odometry_has_turned_while_the_rover_stood(drift_rad):
-    """In room 2 the rover waited 80 s for the drone. Then it drove 0.1 m beside its lane, until the obstacle stop held it."""
+    """In one room the rover waited 80 s for the drone. Then it drove 0.1 m beside its lane, until the obstacle stop held it."""
     red = make_room(2)["boxes"][0]
-    rover = HasStood((red["x_m"], red["y_m"]), drift_rad)
+    rover = HasStood((red["x_m"], red["y_m"]), red["yaw_rad"], drift_rad)
     rover.fetch(rover.red)
-    assert seen_from(rover.looked_from[0], rover.red) == pytest.approx((BEFORE_BOX_M, 0), abs=0.03)
+    assert seen_from(rover.looked_from[0], rover.red) == pytest.approx((ROVER_LOOKS_FROM_M, 0), abs=0.03)
+    assert abs(best_side(rover.picked)[1]) < LINED_UP_RAD
     assert rover.true[:2] == pytest.approx(ROVER_HANDOFF[:2], abs=0.03)
     assert difference(rover.true[2], ROVER_HANDOFF[2]) == pytest.approx(0, abs=0.02)
+
+
+@pytest.mark.parametrize("off_m, looks", [(0.0, 3), (0.06, 4)])
+def test_fetch_lines_up_again_when_it_stands_beside_its_place(off_m, looks):
+    """The last look is the one for the arm."""
+    red = make_room(2)["boxes"][0]
+    rover = HasStood((red["x_m"], red["y_m"]), red["yaw_rad"], off_m=off_m)
+    rover.fetch(rover.red)
+    assert len(rover.looked_from) == looks
+    assert abs(best_side(rover.picked)[1]) < LINED_UP_RAD
 
 
 @pytest.mark.parametrize("wheels", [(0.5, 0.0, 0.0), (0.0, 0.0, -0.3)])

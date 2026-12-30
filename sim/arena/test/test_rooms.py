@@ -11,7 +11,8 @@ from hive_sim_arena.make_room import write_room
 
 SEEDS = range(1, 201)
 BOX = 0.127
-ROVER_LENGTH, ROVER_WIDTH = 0.50, 0.55
+ROVER_LENGTH, ROVER_WIDTH = 0.50, 0.65
+LOOKS_FROM, LINES_UP_AT = 0.80, 0.75  # the rover's two places before the red box, from its middle
 STOP_ZONE = 0.05  # so far beyond its side the rover's obstacle stop reaches
 TURNED = 0.006  # so much further its front corner reaches when the rover is turned by 0.022 rad
 BESIDE_LANE = 0.10  # so far beside its lane the rover may drive
@@ -92,7 +93,7 @@ def test_boxes_keep_500_mm_to_walls_and_other_things(rooms):
         "home square": corners(0, 0, 0, 2, 2),
         "landing pad": corners(0, 2.75, 0, 1, 1),
         "parked rover": corners(2.8, 0, 0, ROVER_LENGTH, ROVER_WIDTH),
-        "rover at the handoff": corners(2.2, -0.5, math.pi / 2, ROVER_LENGTH, ROVER_WIDTH),
+        "rover at the handoff": corners(2.2, -0.5, math.pi, ROVER_LENGTH, ROVER_WIDTH),
     }
     for seed, (_, poses, models) in rooms.items():
         room_things = dict(things)
@@ -125,14 +126,24 @@ def test_the_drone_sees_all_boxes_and_the_parking_spot_in_one_picture(rooms):
             assert BOX * FOCAL_PX / pixel((x, y, BOX / 2))[2] >= 12, seed
 
 
-def test_the_rover_has_a_free_straight_way_to_the_red_box(rooms):
+def lane(start, end):
+    """What the rover covers on a straight way between two places of its middle."""
+    (x, y), (to_x, to_y) = start, end
+    return corners((x + to_x) / 2, (y + to_y) / 2, math.atan2(to_y - y, to_x - x), math.dist(start, end), ROVER_WIDTH)
+
+
+def test_the_rover_has_free_straight_ways_to_the_red_box_and_back(rooms):
+    """Toward the box until it sees it, then to the place straight before the side that it sees best, up to it and back."""
     for seed, (_, poses, _) in rooms.items():
-        places = boxes(poses)
-        red = places.pop("red_box")
-        length = math.dist((2.8, 0), red[:2])
-        lane = corners((2.8 + red[0]) / 2, red[1] / 2, math.atan2(red[1], red[0] - 2.8), length, ROVER_WIDTH)
-        free = min(outline_distance(corners(*gray, BOX, BOX), lane) for gray in places.values())
-        assert free >= STOP_ZONE + TURNED + BESIDE_LANE, seed
+        places, parked = boxes(poses), (2.8, 0.0)
+        x, y, yaw = places.pop("red_box")
+        toward = math.atan2(-y, 2.8 - x)
+        away = lambda angle, far: (x + far * math.cos(angle), y + far * math.sin(angle))  # noqa: E731
+        side = min((yaw + n * math.pi / 2 for n in range(4)), key=lambda angle: abs(math.remainder(angle - toward, math.tau)))
+        looks, before = away(toward, LOOKS_FROM), away(side, LINES_UP_AT)
+        for way in ((parked, (x, y)), (looks, before), (before, (x, y)), (before, parked)):
+            free = min(outline_distance(corners(*gray, BOX, BOX), lane(*way)) for gray in places.values())
+            assert free >= STOP_ZONE + TURNED + BESIDE_LANE, seed
 
 
 def test_the_pad_is_1500_mm_from_the_home_square_and_walls_are_near(rooms):
@@ -147,4 +158,4 @@ def test_a_seed_always_gives_the_same_files_and_another_seed_another_room(rooms,
     assert len({json.dumps(room["boxes"]) for room, _, _ in rooms.values()}) == len(SEEDS)
     # A change of these numbers gives everybody other rooms, so it must be on purpose.
     red = json.loads(first[1].read_text())["boxes"][0]
-    assert (red["x_m"], red["y_m"], red["yaw_rad"]) == (3.312, -1.327, 0.383)
+    assert (red["x_m"], red["y_m"], red["yaw_rad"]) == (2.754, -1.555, 0.509)

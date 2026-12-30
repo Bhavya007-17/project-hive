@@ -2,13 +2,13 @@
 <!-- What Gazebo needs on top of the real rover: the motor plug-in, tire grip and the simulated sensors. -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
   <xacro:property name="tire_grip"    value="0.8"/>     <!-- GUESS, rubber on a hall floor -->
-  <xacro:property name="jaw_grip"     value="0.8"/>     <!-- GUESS, foam or rubber on cardboard -->
+  <xacro:property name="jaw_grip"     value="0.8"/>     <!-- GUESS, rubber on cardboard -->
   <!-- LiDAR: 217 x 24 = 5208 points a cloud, close to the L2's 64 000 points a second at 12.3 clouds a second -->
   <xacro:property name="lidar_rate"   value="12.3"/>
   <xacro:property name="lidar_around" value="217"/>
   <xacro:property name="lidar_up"     value="24"/>
   <xacro:property name="gyro_noise"   value="0.0052"/>  <!-- GUESS, rad/s, from the ROSbot's BNO055 sheet. The rover has a BNO085 -->
-  <xacro:property name="gyro_offset"  value="${radians(0.5)/60}"/>  <!-- worked out, 0.5 degrees a minute, docs/notes/rover.md -->
+  <xacro:property name="gyro_offset"  value="${radians(0.5)/60}"/>  <!-- worked out, 0.5 degrees a minute, site/notes/rover.md -->
 
   <gazebo>
     <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
@@ -30,7 +30,7 @@
   <xacro:touch link="fl_wheel" bit="0" mu="${tire_grip}"/><xacro:touch link="fr_wheel" bit="0" mu="${tire_grip}"/>
   <xacro:touch link="rl_wheel" bit="0" mu="${tire_grip}"/><xacro:touch link="rr_wheel" bit="0" mu="${tire_grip}"/>
   <xacro:touch link="turret" bit="1"/><xacro:touch link="upper_arm" bit="2"/><xacro:touch link="forearm" bit="3"/>
-  <xacro:touch link="wrist_flange" bit="4"/><xacro:touch link="gripper_body" bit="5"/>
+  <xacro:touch link="wrist" bit="4"/><xacro:touch link="gripper_body" bit="5"/>
   <xacro:touch link="left_jaw" bit="6" mu="${jaw_grip}"/><xacro:touch link="right_jaw" bit="7" mu="${jaw_grip}"/>
 
   <xacro:macro name="motion_sensor" params="link topic rate">

@@ -1,4 +1,4 @@
-"""The joint angles against the model itself, and the limits of the elbow."""
+"""The joint angles against the model itself, and the limits of the joints."""
 
 import math
 import subprocess
@@ -8,11 +8,8 @@ from xml.etree import ElementTree
 import numpy as np
 import pytest
 from ament_index_python.packages import get_package_share_directory
-from hive_sim_rover.arm_geometry import ELBOW_MAX_RAD, ELBOW_MIN_RAD, Arm, OutOfReach, check_elbow, elbow_rad
-from hive_sim_rover.picker import FOLDED
-
-
-FLANGE_TO_GRIP_M = 0.120  # sim/TASK.md
+from hive_sim_rover.arm_geometry import Arm, OutOfReach
+from hive_sim_rover.picker import DOWN_TO_BOX_M, FREE_POSE_M, places_for_driving
 
 
 @pytest.fixture(scope="module")
@@ -60,93 +57,57 @@ def place_of(link, model, joints):
     return at, rotation
 
 
+def level(rotation):
+    """The jaws are level when their own x axis has no height and their z axis points up."""
+    return rotation[2, 0] == pytest.approx(0, abs=1e-6) and rotation[2, 2] == pytest.approx(1)
+
+
 def test_sizes_come_from_the_model(arm):
-    assert (arm.x_m, round(arm.y_m, 4), arm.shoulder_ahead_m, round(arm.shoulder_z_m, 4)) == (0.0, 0.1125, 0.020, 0.240)
-    assert (arm.upper_arm_m, arm.forearm_m) == (0.175, 0.250)
+    assert (arm.x_m, arm.y_m, arm.shoulder_ahead_m, round(arm.shoulder_z_m, 4)) == (0.131, 0.0, 0.040, 0.226)
+    assert (arm.upper_arm_m, round(arm.forearm_m, 4), arm.hand_m) == (0.113, 0.1400, 0.1973)
 
 
-@pytest.mark.parametrize("reach_m, flange_z_m, elbow_deg", [(0.363, 0.197, 107.5), (0.342, 0.415, 118), (0.342, 0.425, 121)])
-def test_elbow_as_in_the_notes(arm, reach_m, flange_z_m, elbow_deg):
-    joints = arm.joints_at(reach_m, flange_z_m, 0.0)
-    assert 90 + math.degrees(joints["joint_2"] - joints["joint_3"]) == pytest.approx(elbow_deg, abs=0.6)
-    assert arm.flange(joints) == pytest.approx((reach_m, flange_z_m), abs=1e-9)
+@pytest.mark.parametrize("x_m, y_m, z_m", [(0.525, 0.0, 0.0635), (0.505, 0.02, 0.2844), (0.372, -0.309, 0.12), (0.381, 0.12, 0.38)])
+def test_level_jaws_of_the_model_are_at_the_place(arm, model, x_m, y_m, z_m):
+    at, rotation = place_of("gripper", model, arm.joints_over(x_m, y_m, z_m))
+    assert at == pytest.approx((x_m, y_m, z_m), abs=1e-4)  # the maker's hand is 0.05 mm beside the middle
+    assert level(rotation)
+    assert math.atan2(rotation[1, 0], rotation[0, 0]) == pytest.approx(math.atan2(y_m, x_m - 0.131), abs=1e-3)
 
 
-def test_box_place_and_yaw(arm):
-    joints = arm.joints_over(0.36, 0.05, 0.197, math.radians(100))
-    reach, _ = arm.flange(joints)
-    assert reach * math.cos(joints["joint_1"]) == pytest.approx(0.36)
-    assert 0.1125 + reach * math.sin(joints["joint_1"]) == pytest.approx(0.05)
-    # 100 degrees looks like 10 for a square box, so the wrist turns the short way
-    assert joints["joint_1"] + joints["joint_4"] == pytest.approx(math.radians(10))
-    assert abs(joints["joint_4"]) <= math.pi / 4
+def test_joint_1_turns_right(arm):
+    assert arm.joints_over(0.40, -0.25, 0.12)["joint_1"] > 0
+    assert arm.polar(0.131, -0.4) == pytest.approx((0.4, -math.pi / 2))
 
 
-@pytest.mark.parametrize("x_m, y_m, flange_z_m, yaw_deg", [(0.36, 0.05, 0.197, 20), (0.10, 0.46, 0.415, -35), (-0.05, -0.25, 0.30, 10)])
-def test_gripper_of_the_model_stands_over_the_box(arm, model, x_m, y_m, flange_z_m, yaw_deg):
-    joints = arm.joints_over(x_m, y_m, flange_z_m, math.radians(yaw_deg))
-    at, rotation = place_of("gripper", model, joints)
-    assert at == pytest.approx((x_m, y_m, flange_z_m - FLANGE_TO_GRIP_M), abs=1e-6)
-    assert rotation[2, 2] == pytest.approx(1), "the gripper does not hang straight down"
-    beside_deg = (math.degrees(math.atan2(rotation[1, 0], rotation[0, 0])) - yaw_deg + 45) % 90 - 45
-    assert beside_deg == pytest.approx(0, abs=1e-4)
-
-
-def test_the_folded_arm_is_inside_its_limits(arm, model):
-    folded = {}
+def test_the_rover_starts_with_the_folded_arm(arm, model):
+    starts = {}
     for joint in ElementTree.fromstring(model).findall("ros2_control/joint"):
         if joint.get("name") in arm.limits_rad:
-            folded[joint.get("name")] = float(joint.find("state_interface[@name='position']/param").text)
-    assert folded == pytest.approx(FOLDED, abs=1e-6)
-    check_elbow([folded])
-    assert all(arm.limits_rad[name][0] <= value <= arm.limits_rad[name][1] for name, value in folded.items())
+            starts[joint.get("name")] = float(joint.find("state_interface[@name='position']/param").text)
+    places = places_for_driving()
+    assert starts == pytest.approx(places["folded"], abs=1e-6)
+    for place in places.values():
+        assert all(arm.limits_rad[name][0] <= value <= arm.limits_rad[name][1] for name, value in place.items())
 
 
-@pytest.mark.parametrize("reach_m, flange_z_m", [(0.32, 0.197), (0.44, 0.197), (0.70, 0.197), (0.342, 0.532)])
-def test_refuses_what_the_elbow_must_not_do(arm, reach_m, flange_z_m):
-    with pytest.raises(OutOfReach, match="elbow"):
-        arm.joints_at(reach_m, flange_z_m, 0.0)
+@pytest.mark.parametrize("reach_m", [0.365, 0.375, 0.395, 0.420])
+def test_reaches_all_heights_of_a_pick(arm, reach_m):
+    """The rover stops where the box is 0.375 to 0.395 m from the arm. 0.420 m is the most that the contract allows."""
+    for z_m in DOWN_TO_BOX_M:
+        arm.joints_at(reach_m, z_m, 0.0)
+    arm.joints_at(*FREE_POSE_M, math.pi - 0.09)
+
+
+@pytest.mark.parametrize("reach_m, z_m, why", [(0.34, 0.0635, "joint_4"), (0.45, 0.0635, "too long"), (0.60, 0.25, "too long")])
+def test_refuses_what_the_arm_cannot_reach(arm, reach_m, z_m, why):
+    with pytest.raises(OutOfReach, match=why):
+        arm.joints_at(reach_m, z_m, 0.0)
 
 
 def test_refuses_what_a_joint_cannot_do(arm):
     with pytest.raises(OutOfReach, match="joint_1"):
-        arm.joints_at(0.363, 0.197, math.pi)
-
-
-def test_elbow_limits():
-    assert (math.degrees(ELBOW_MIN_RAD), math.degrees(ELBOW_MAX_RAD)) == (pytest.approx(97), pytest.approx(150))
-
-
-def bent(elbow_deg, joint_2=0.5):
-    return {"joint_2": joint_2, "joint_3": math.pi / 2 + joint_2 - math.radians(elbow_deg)}
-
-
-def test_longest_reach_is_the_one_of_the_task(arm):
-    """411 mm from joint_2 to the wrist flange at most, sim/TASK.md"""
-    reach, height = arm.flange(bent(150))
-    assert math.hypot(reach - arm.shoulder_ahead_m, height - arm.shoulder_z_m) == pytest.approx(0.411, abs=0.0005)
-
-
-@pytest.mark.parametrize("joint_2", [-0.2, 0.5, 0.9])
-def test_path_inside_the_elbow_range_passes(joint_2):
-    path = [bent(97.5, joint_2), bent(120, joint_2), bent(149.5, joint_2)]
-    assert [math.degrees(elbow_rad(joints)) for joints in path] == pytest.approx([97.5, 120, 149.5])
-    check_elbow(path)
-
-
-@pytest.mark.parametrize("elbow_deg", [96.5, 150.5])
-def test_path_just_outside_is_refused_also_in_its_middle(elbow_deg):
-    for path in ([bent(elbow_deg)], [bent(120), bent(elbow_deg), bent(120)]):
-        with pytest.raises(OutOfReach, match=f"elbow to {elbow_deg} degrees"):
-            check_elbow(path)
-
-
-def test_single_joint_limits_do_not_hold_the_elbow(arm):
-    """Upright upper arm and level forearm are inside the limits of both joints, but the elbow stands at 90 degrees."""
-    joints = {"joint_2": 0.0, "joint_3": 0.0}
-    assert all(arm.limits_rad[name][0] <= value <= arm.limits_rad[name][1] for name, value in joints.items())
-    with pytest.raises(OutOfReach, match="90.0 degrees"):
-        check_elbow([joints])
+        arm.joints_at(0.39, 0.12, math.pi)
 
 
 def test_names_a_missing_joint():

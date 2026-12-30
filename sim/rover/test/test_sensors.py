@@ -1,9 +1,13 @@
 """LiDAR, motion sensors and wrist camera: rates, formats, and that they look where the model says."""
 
+import math
+
 import cv2
 import numpy as np
 import pytest
-from hive_sim_rover.bench import BOX_START, HANDOFF_GAP_M, ROVER_LEFT_SIDE_M
+from hive_sim_rover.bench import BOX_START, DECK
+from hive_sim_rover.picker import FREE_POSE_M
+from hive_sim_rover.planned_arm import PlannedArm
 from hive_sim_rover.rover import ARM
 from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
 from rclpy.time import Time
@@ -12,6 +16,7 @@ from sensor_msgs_py.point_cloud2 import read_points_numpy
 from tf2_msgs.msg import TFMessage
 
 DOMAIN = 89
+NODE = PlannedArm
 NAME = "rover_01"
 BOX_M = 0.127
 
@@ -105,21 +110,28 @@ def test_lidar_sees_floor_box_and_block_where_they_are(rover):
     points = read_points_numpy(cloud, ("x", "y", "z"), skip_nans=True)
     points = points[np.isfinite(points).all(axis=1)]
     x, y, z = in_base_link(points, cloud.header.frame_id, fixed_frames).T
-    floor = (x > 0.6) & (x < 3) & (abs(y) < 0.25)
+    floor = (x > 0.6) & (x < 3) & (y > -1.5) & (y < -0.6)
     print(f"{cloud.width * cloud.height} rays, {len(points)} hits, floor {floor.sum()} points at {z[floor].mean():.4f} m")
-    assert floor.sum() > 50 and abs(z[floor].mean()) < 0.01
-    face = (abs(y - BOX_START["y_m"]) < 0.05) & (z > 0.02) & (z < 0.10) & (x > 0.25) & (x < 0.35)
-    print(f"box front {face.sum()} points at x {np.median(x[face]):.4f} m")
-    assert np.median(x[face]) == pytest.approx(BOX_START["x_m"] - BOX_M / 2, abs=0.015)
-    side = (x > 0.19) & (x < 0.29) & (z > 0.05) & (z < 0.19) & (y > 0.28) & (y < 0.37)
-    print(f"block front {side.sum()} points at y {np.median(y[side]):.4f} m")
-    assert np.median(y[side]) == pytest.approx(ROVER_LEFT_SIDE_M + HANDOFF_GAP_M, abs=0.015)
+    # Worked out: 54 rays point at this piece of floor, and the box hides 20 of them.
+    assert floor.sum() == pytest.approx(34, abs=5) and abs(z[floor].mean()) < 0.01
+    off_x, off_y, yaw = x - BOX_START["x_m"], y - BOX_START["y_m"], BOX_START["yaw_rad"]
+    from_middle = np.maximum(abs(off_x * math.cos(yaw) + off_y * math.sin(yaw)), abs(off_y * math.cos(yaw) - off_x * math.sin(yaw)))
+    sides = (from_middle < 0.1) & (z > 0.02) & (z < 0.10)
+    print(f"box sides {sides.sum()} points, {np.median(from_middle[sides]):.4f} m from its middle")
+    assert np.median(from_middle[sides]) == pytest.approx(BOX_M / 2, abs=0.015)
+    front = (abs(x - DECK[0]) < 0.05) & (z > 0.05) & (z < 0.19) & (y > 0.0) & (y < 0.45)
+    print(f"block front {front.sum()} points at x {np.median(x[front]):.4f} m")
+    assert np.median(x[front]) == pytest.approx(DECK[0], abs=0.015)
 
 
-def test_wrist_camera_sends_gray_and_sees_the_box_under_the_gripper(rover):
-    over_the_box = {"joint_1": 0.0, "joint_2": 0.6, "joint_3": 0.15, "joint_4": 0.0}
-    rover.move_arm_directly(over_the_box, 5.0)
-    assert all(abs(rover.position[j] - over_the_box[j]) < 0.01 for j in ARM)
+def test_wrist_camera_sends_gray_and_sees_the_box_before_the_jaws(rover):
+    rover.wait_until_ready()
+    _, bearing_rad = rover.geometry.polar(BOX_START["x_m"], BOX_START["y_m"])
+    looks_down = rover.geometry.joints_at(0.30, 0.20, -bearing_rad)
+    for place in (rover.geometry.joints_at(*FREE_POSE_M, turn) for turn in (rover.position["joint_1"], -bearing_rad)):
+        rover.move_arm(place)
+    rover.move_arm(looks_down)
+    assert all(abs(rover.position[j] - looks_down[j]) < 0.01 for j in ARM)
     message = collect(rover, CompressedImage, "wrist/image_raw/compressed", 1.0)[-1]
     picture = cv2.imdecode(np.frombuffer(message.data, np.uint8), cv2.IMREAD_UNCHANGED)
     assert message.format == "mono8; jpeg compressed mono8"
@@ -128,10 +140,13 @@ def test_wrist_camera_sends_gray_and_sees_the_box_under_the_gripper(rover):
     assert (lens.width, lens.height) == (640, 400)
     assert lens.k[0] == pytest.approx(457, abs=2)  # 70 degrees across
     dark = picture < 0.6 * np.median(picture[:60, :60])
-    # The lens sits 50 mm ahead of the grip: the box is in the lower half, and the jaws only show below row 250.
-    columns = np.nonzero(dark[190:240])[1]
-    width = len(columns) / 50
-    print(f"box {width:.0f} pixels wide, middle at column {columns.mean():.0f}, top edge at row {np.argmax(dark[:, 320])}")
-    assert not dark[:100].any()
+    # Worked out from the place of the lens in the model: the far edge of the box's top is at row 248, and in the middle of
+    # rows 260 to 300 the top is 237 pixels wide. The jaws show only outside of columns 100 to 540.
+    top_edge = np.argmax(dark[:, 320])
+    columns = np.nonzero(dark[260:300, 100:540])[1] + 100
+    width = len(columns) / 40
+    print(f"box {width:.0f} pixels wide, middle at column {columns.mean():.0f}, top edge at row {top_edge}")
+    assert not dark[:220, 100:540].any()
+    assert top_edge == pytest.approx(248, abs=10)
     assert columns.mean() == pytest.approx(320, abs=20)
-    assert width == pytest.approx(290, abs=20)
+    assert width == pytest.approx(237, abs=20)

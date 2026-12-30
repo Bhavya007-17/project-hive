@@ -10,11 +10,12 @@ from pathlib import Path
 import pytest
 from ament_index_python.packages import get_package_prefix
 from hive_sim_arena.rooms import BOX_SIZE_M, MULE_START, ROVER_HANDOFF, ROVER_START, make_room
+from hive_sim_arena.trips import DECK_FRONT_M, HANDOFF_GAP_M, ROVER_FRONT_M
 from hive_sim_arena.true_places import TruePlaces
 from nav2_msgs.msg import CollisionMonitorState
 
 DOMAIN = 79
-SEED = 3  # the red box stands turned by 0.5 rad to the arm, so its corner would touch the forearm
+SEED = 8  # the red box looks 41 degrees past the way of the rover, which has to drive around its corner
 X_M, Y_M, YAW_RAD = ROVER_START
 LAUNCH = [
     ("hive_sim_arena", "room.launch.py", f"seed:={SEED}", "gui:=false"),
@@ -23,8 +24,6 @@ LAUNCH = [
     ("mule_bringup", "mule.launch.py", "sim:=true", *(f"{k}:={v}" for k, v in zip(("x", "y", "yaw"), MULE_START))),
 ]
 RUN = [("hive_sim_rover", "grip_helper", "--ros-args", "-p", "use_sim_time:=true")]
-# docs/notes/mule.md: the cargo zone starts 50.8 mm behind the front edge and the box stands 15 mm inside it
-BOX_AHEAD_M = 0.254 - 0.0508 - 0.015 - 0.127 / 2
 DECK_HEIGHT_M = 0.2179
 
 
@@ -63,8 +62,9 @@ def test_the_box_ends_on_the_mule(rover):
         assert script(rover, *MULE_TO_ROVER, limit_s=200) == 0
         rover.wait(lambda: False, 1)
         stands, before = truth.of("rover_01"), truth.of("mule_01")
-        gap_m = stands.x_m - 0.275 - before.x_m - 0.254
+        gap_m = stands.x_m - ROVER_FRONT_M - before.x_m - DECK_FRONT_M
         print(f"gap to the deck {1000 * gap_m:.0f} mm, turned {stands.yaw_rad - ROVER_HANDOFF[2]:+.3f} rad to the mule's edge")
+        assert gap_m == pytest.approx(HANDOFF_GAP_M, abs=0.02)  # site/notes/mule.md
         assert script(rover, *LOAD_BOX, limit_s=200) == 0
         rover.wait(lambda: False, 1)
         box, mule = truth.of("red_box"), truth.of("mule_01")
@@ -74,7 +74,7 @@ def test_the_box_ends_on_the_mule(rover):
     assert math.dist(mule[:2], before[:2]) < 0.002, "the rover has pushed the mule"
     x, y, cos, sin = box.x_m - mule.x_m, box.y_m - mule.y_m, math.cos(mule.yaw_rad), math.sin(mule.yaw_rad)
     ahead, left = x * cos + y * sin, y * cos - x * sin
-    print(f"room {SEED}: box {1000 * (ahead - BOX_AHEAD_M):+.1f} and {1000 * left:+.1f} mm off, tilt {box.tilt_rad:.4f}")
+    print(f"room {SEED}: box {1000 * ahead:+.1f} and {1000 * left:+.1f} mm off, tilt {box.tilt_rad:.4f}")
     assert box.z_m == pytest.approx(DECK_HEIGHT_M + BOX_SIZE_M / 2, abs=0.003)
     assert box.tilt_rad < 0.01
-    assert abs(ahead - BOX_AHEAD_M) < 0.015, "the box is outside the cargo zone"
+    assert abs(ahead) < 0.015 and abs(left) < 0.02, "the box is not in the middle of the cargo zone"

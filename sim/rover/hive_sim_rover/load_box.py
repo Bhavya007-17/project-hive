@@ -1,4 +1,4 @@
-"""ros2 run hive_sim_rover load_box: sets the held box on the deck of the mule that stands beside the rover."""
+"""ros2 run hive_sim_rover load_box: sets the held box on the deck of the mule that stands before the rover."""
 
 import sys
 

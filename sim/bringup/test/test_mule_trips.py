@@ -16,7 +16,6 @@ from hive_sim_arena.true_places import TruePlaces
 from hive_sim_bringup.scorer import DECK_HEIGHT_M, DECK_SIZE_M, score
 
 ROVER_DOMAIN, MULE_DOMAIN = 73, 74
-BOX_ON_DECK_M = 0.254 - 0.0508 - 0.015 - BOX_SIZE_M / 2  # docs/notes/mule.md, "Handoff reach with the rover"
 
 
 def model(robot):
@@ -39,14 +38,14 @@ def test_sizes_are_those_of_the_models():
     laser_x, _, laser_z = places(model("mule"))["laser"]
     assert laser_x == trips.LASER_X_M
     rover = model("rover")
-    body_z = places(rover)["body"][2]
-    boxes = []
+    body_x, _, body_z = places(rover)["body"]
+    fronts = []
     for collision in rover.find("link[@name='body']").iter("collision"):
-        _, wide, high = map(float, collision.find("geometry/box").get("size").split())
-        z = body_z + float(collision.find("origin").get("xyz", "0 0 0").split()[2])
-        boxes.append((z - high / 2, z + high / 2, wide / 2))
-    assert max(wide for *_, wide in boxes) == trips.ROVER_LEFT_SIDE_M
-    assert [wide for low, high, wide in boxes if low < laser_z < high] == [trips.SEEN_SIDE_M]
+        long, _, high = map(float, collision.find("geometry/box").get("size").split())
+        x, _, z = map(float, collision.find("origin").get("xyz", "0 0 0").split())
+        fronts.append((body_z + z - high / 2, body_z + z + high / 2, body_x + x + long / 2))
+    assert max(front for *_, front in fronts) == pytest.approx(trips.ROVER_FRONT_M)
+    assert [front for low, high, front in fronts if low < laser_z < high] == [pytest.approx(trips.ROVER_FRONT_M)]
 
 
 def test_mule_fetches_the_box_and_brings_it_home(tmp_path):
@@ -78,12 +77,12 @@ def test_mule_fetches_the_box_and_brings_it_home(tmp_path):
 
             trip("mule_to_rover", 150)
             mule, rover = truth.of("mule_01"), truth.of("rover_01")
-            gap = rover.x_m - trips.ROVER_LEFT_SIDE_M - mule.x_m - trips.DECK_FRONT_M
+            gap = rover.x_m - trips.ROVER_FRONT_M - mule.x_m - trips.DECK_FRONT_M
             print(f"true gap {gap:.4f} m, mule {mule}, rover {rover}")
             assert gap == pytest.approx(trips.HANDOFF_GAP_M, abs=0.015)
             assert mule.y_m == pytest.approx(ROVER_HANDOFF[1], abs=0.02)
 
-            x, y, z = mule.x_m + BOX_ON_DECK_M, mule.y_m, DECK_HEIGHT_M + BOX_SIZE_M / 2 + 0.002
+            x, y, z = mule.x_m, mule.y_m, DECK_HEIGHT_M + BOX_SIZE_M / 2 + 0.002
             request = f'name: "red_box", position: {{x: {x}, y: {y}, z: {z}}}, orientation: {{w: 1}}'
             types = ("--reqtype", "gz.msgs.Pose", "--reptype", "gz.msgs.Boolean", "--timeout", "5000")
             service = ("gz", "service", "-s", f"/world/{WORLD}/set_pose", *types, "--req", request)
