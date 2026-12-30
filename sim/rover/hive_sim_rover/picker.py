@@ -23,11 +23,11 @@ CARGO_ZONE_BEHIND_EDGE_M = 0.0508
 BOX_INSIDE_ZONE_M = 0.015
 DECK_SIZE_M = (0.60, 0.40)  # along the front edge and behind it, for the collision check
 # Jaws
-OPEN_GAP_M = 0.146
-GRIP_GAP_M = 0.117  # 10 mm less than the box, so the jaws press and stop at the box
-HELD_GAP_M = (BOX_M - 0.003, BOX_M + 0.001)
+OPEN_GAP_M = 0.146  # guess: 1 mm less than fully open, which is 147 mm in docs/notes/rover.md
+GRIP_GAP_M = 0.117  # guess: 10 mm less than the box, so the jaws press and stop at the box
+HELD_GAP_M = (BOX_M - 0.003, BOX_M + 0.001)  # docs/notes/rover.md, gap window
 HELD_EFFORT_N = 2.5  # guess: half of the jaws' force
-GAP_ERROR_M = 0.001
+GAP_ERROR_M = 0.001  # goal_tolerance of the gripper in controllers.yaml, a guess there
 FOLDED_ERROR_RAD = 0.05  # guess
 
 

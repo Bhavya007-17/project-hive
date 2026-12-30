@@ -18,7 +18,7 @@ from trajectory_msgs.msg import JointTrajectoryPoint
 NAME = "rover_01"
 WHEELS = ["fl_wheel_joint", "fr_wheel_joint", "rl_wheel_joint", "rr_wheel_joint"]
 ARM = ["joint_1", "joint_2", "joint_3", "joint_4"]
-COMMAND_PERIOD_S = 0.05
+COMMAND_PERIOD_S = 0.05  # 20 commands a second, contracts/gateway/topics.json
 CLOCK_STANDS_S = 20.0  # guess, real seconds without a tick of the simulator's clock
 JOINTS_LIMIT_S = 5.0  # guess, joint states come 50 times a second
 

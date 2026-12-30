@@ -27,7 +27,7 @@ BEFORE_HANDOFF = (ROVER_HANDOFF[0], ROVER_HANDOFF[1] + 0.75, ROVER_HANDOFF[2])  
 NEAR_M, NEAR_RAD = 0.02, 0.02  # guess
 HELD_S = 3.0  # guess: so long without moving 0.01 m or 0.01 rad, and something holds the rover
 OLD_POSE_S = 0.5  # guess
-STOP_LIMIT_S = 2.0
+STOP_LIMIT_S = 2.0  # guess
 STANDS_RADPS = 0.02  # 1 mm/s at the edge of a wheel
 
 

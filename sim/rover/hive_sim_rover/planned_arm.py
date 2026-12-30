@@ -10,8 +10,8 @@ from std_msgs.msg import String
 
 PLANNER = {"arm": ("pilz_industrial_motion_planner", "PTP"), "gripper": ("ompl", "RRTConnect")}
 SPEED_SCALE = 0.8  # guess: leaves the controllers some room
-ARM_ERROR_RAD = 0.01
-STILL_RADPS = 0.02
+ARM_ERROR_RAD = 0.01  # goal of each arm joint in controllers.yaml, a guess there
+STILL_RADPS = 0.02  # stopped_velocity_tolerance in controllers.yaml, a guess there
 DONE = 1  # MoveIt's error code for success
 
 
