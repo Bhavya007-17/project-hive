@@ -3,7 +3,7 @@
  "mission_id": "m12",
  "made_at": 1797600210,
  "tested_in": "map",
- "rules_id": "arena-rules@1",
+ "rules_id": "arena-rules@2",
  "verdict": "proved",
  "rules": [
   {
@@ -27,10 +27,6 @@
   },
   {
    "rule": "no_grid",
-   "verdict": "proved"
-  },
-  {
-   "rule": "one_view",
    "verdict": "proved"
   },
   {

@@ -1,7 +1,7 @@
 {
  "schema": "hive.approval/v1",
  "plan_version": 3,
- "digest": "e91a4ba763802508826be3d19db511feccf4551274e66ac49f0108b9febc64eb",
+ "digest": "40804fb907e0ec81313ada497931c7383734f141a266d0ef0a48ff9e390e3820",
  "decision": "approve",
  "operator_name": "Sam",
  "allow": [

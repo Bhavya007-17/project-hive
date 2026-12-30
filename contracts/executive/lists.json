@@ -513,7 +513,7 @@
      "07-executive/report.md:493-502"
     ],
     "class": "world_changed",
-    "next": "The drone searches; then pick, load and carry again.",
+    "next": "A fresh look finds the box. Then the planner decides what to do next.",
     "asks_person": "after_budget",
     "sent_by": "both",
     "note": "The last fresh look decides: a grasp that failed because the object moved is this, not GRASP_FAILED."
@@ -1794,9 +1794,9 @@
   "values": [
    {
     "value": "count",
-    "means": "Exactly 6 boxes.",
-    "label": "decided",
-    "src": "07-executive/report.md:828",
+    "means": "At least one box, and enough LiDAR points on every box of the map. How many boxes there are is free.",
+    "label": "proposed",
+    "why": "Bhavya decided on 30 December 2026 that boxes may stand anywhere on the floor. The older rule of exactly 6 boxes went with that.",
     "margin": "M-pts-min"
    },
    {
@@ -1826,13 +1826,6 @@
     "label": "decided",
     "src": "07-executive/report.md:828",
     "margin": "M-grid"
-   },
-   {
-    "value": "one_view",
-    "means": "One hover sees all boxes and the rover.",
-    "label": "decided",
-    "src": "07-executive/report.md:828",
-    "margin": "M-px-min"
    },
    {
     "value": "outlines_differ",

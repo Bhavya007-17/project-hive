@@ -728,7 +728,7 @@
          {
           "pred": "arena_ok",
           "args": [
-           "arena-rules@1"
+           "arena-rules@2"
           ],
           "fresh": {
            "after": "goal_sent",
@@ -1517,7 +1517,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -1526,7 +1526,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "d10a3f7cc2a090acd3bc77ca854819b81d23e52130043d1e28574c1c76e2eddc"
+      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
      }
     },
     "note": "The app shows a banner: the mission is suspended by STOP ALL. The tasks that were not done are marked as interrupted. Nothing starts again by itself."
@@ -2467,7 +2467,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -2476,7 +2476,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "d4c12be61a69317a801339032544b163b37ef5fa0a0563fb0cb7c1ca74d231ac"
+      "digest": "f2d47218200ae3ed81f0d1c4186690079c4940aebbf1a06d820551834f36b1e6"
      }
     },
     "note": "The planner makes plan version 2 for what is left of the same goal. Tasks that stay the same keep their ids, t13 to t19. The plan has its own digest."
@@ -3041,7 +3041,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -3050,7 +3050,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "d4c12be61a69317a801339032544b163b37ef5fa0a0563fb0cb7c1ca74d231ac"
+      "digest": "f2d47218200ae3ed81f0d1c4186690079c4940aebbf1a06d820551834f36b1e6"
      }
     },
     "note": "The app shows the new plan and waits for the lead. After a suspend the lead always approves; code alone may not."
@@ -3065,7 +3065,7 @@
     "body": {
      "schema": "hive.approval/v1",
      "plan_version": 2,
-     "digest": "d4c12be61a69317a801339032544b163b37ef5fa0a0563fb0cb7c1ca74d231ac",
+     "digest": "f2d47218200ae3ed81f0d1c4186690079c4940aebbf1a06d820551834f36b1e6",
      "decision": "approve",
      "operator_name": "Sam",
      "watcher_name": "Alex",
@@ -3096,7 +3096,7 @@
      "message": {
       "schema": "hive.approval/v1",
       "plan_version": 2,
-      "digest": "d4c12be61a69317a801339032544b163b37ef5fa0a0563fb0cb7c1ca74d231ac",
+      "digest": "f2d47218200ae3ed81f0d1c4186690079c4940aebbf1a06d820551834f36b1e6",
       "decision": "approve",
       "operator_name": "Sam",
       "watcher_name": "Alex",
@@ -3380,7 +3380,7 @@
      "versions": {
       "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28",
       "margins_version": "margins@4",
-      "digest": "d4c12be61a69317a801339032544b163b37ef5fa0a0563fb0cb7c1ca74d231ac"
+      "digest": "f2d47218200ae3ed81f0d1c4186690079c4940aebbf1a06d820551834f36b1e6"
      }
     },
     "note": "The mule gets the docking again as a new attempt: m12.r2 stands for plan version 2. The goal carries mission epoch 2 and the digest of the new plan."
@@ -4467,7 +4467,7 @@
          {
           "pred": "arena_ok",
           "args": [
-           "arena-rules@1"
+           "arena-rules@2"
           ],
           "fresh": {
            "after": "goal_sent",
@@ -5256,7 +5256,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -5265,7 +5265,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "d10a3f7cc2a090acd3bc77ca854819b81d23e52130043d1e28574c1c76e2eddc"
+      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
      }
     },
     "note": "The app shows the cause, the robot, and that the deck is still held by the rover."
@@ -6133,7 +6133,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -6142,7 +6142,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "845df39adae762aff4bbd148ef9bbbf60e941d4c6dd96bcbb7876c2ccb380023"
+      "digest": "dfebe2151c7540565a3603f97529f5879863943b646e2f93e3f7ab664985df93"
      }
     },
     "note": "Plan version 2 begins with t15, because the grip of t14 is still true on fresh data. The check \"deck empty\" still names t13, the docking of version 1, as its event."
@@ -6583,7 +6583,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -6592,7 +6592,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "845df39adae762aff4bbd148ef9bbbf60e941d4c6dd96bcbb7876c2ccb380023"
+      "digest": "dfebe2151c7540565a3603f97529f5879863943b646e2f93e3f7ab664985df93"
      }
     },
     "note": "The app shows the new plan and waits for the lead. After a suspend the lead always approves; code alone may not."
@@ -6607,7 +6607,7 @@
     "body": {
      "schema": "hive.approval/v1",
      "plan_version": 2,
-     "digest": "845df39adae762aff4bbd148ef9bbbf60e941d4c6dd96bcbb7876c2ccb380023",
+     "digest": "dfebe2151c7540565a3603f97529f5879863943b646e2f93e3f7ab664985df93",
      "decision": "approve",
      "operator_name": "Sam",
      "watcher_name": "Alex",
@@ -6638,7 +6638,7 @@
      "message": {
       "schema": "hive.approval/v1",
       "plan_version": 2,
-      "digest": "845df39adae762aff4bbd148ef9bbbf60e941d4c6dd96bcbb7876c2ccb380023",
+      "digest": "dfebe2151c7540565a3603f97529f5879863943b646e2f93e3f7ab664985df93",
       "decision": "approve",
       "operator_name": "Sam",
       "watcher_name": "Alex",
@@ -6960,7 +6960,7 @@
      "versions": {
       "package_hash": "sha256:93d7c75348cd0ec7426bfb038fe5bc9e2c8c93dd3e5f216191ab06016053e558",
       "margins_version": "margins@4",
-      "digest": "845df39adae762aff4bbd148ef9bbbf60e941d4c6dd96bcbb7876c2ccb380023"
+      "digest": "dfebe2151c7540565a3603f97529f5879863943b646e2f93e3f7ab664985df93"
      }
     },
     "note": "The rover gets the placing again as a new attempt with mission epoch 2."
@@ -7511,7 +7511,7 @@
          {
           "pred": "arena_ok",
           "args": [
-           "arena-rules@1"
+           "arena-rules@2"
           ],
           "fresh": {
            "after": "goal_sent",
@@ -8300,7 +8300,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -8309,7 +8309,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "d10a3f7cc2a090acd3bc77ca854819b81d23e52130043d1e28574c1c76e2eddc"
+      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
      }
     },
     "note": "The app shows the cause. The grip attempt is now \"unknown\" and not \"failed\", because nobody can say how it ended. The right motion-8 stays listed with the rover: a robot whose agent is gone has not given anything back. The agent of the rover gets the session message as soon as it is there again."
@@ -8750,7 +8750,7 @@
          {
           "pred": "arena_ok",
           "args": [
-           "arena-rules@1"
+           "arena-rules@2"
           ],
           "fresh": {
            "after": "goal_sent",
@@ -9539,7 +9539,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -9548,7 +9548,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "d10a3f7cc2a090acd3bc77ca854819b81d23e52130043d1e28574c1c76e2eddc"
+      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
      }
     },
     "note": "The mission stays suspended, now with no right to move open. No gateway has latched, so there is nothing to re-arm."
@@ -10280,7 +10280,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -10289,7 +10289,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "995daf95363621c1846bb232959f4cbdf485a59e238e6373580e990d6ee70eee"
+      "digest": "c72a6a9734d2d33acaf5a88ae4fd4ee52d9450097de43653c52dfdfe7cb223bc"
      }
     },
     "note": "Plan version 2 begins with t14, the same grip task as before, because \"held\" was never proved."
@@ -10787,7 +10787,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -10796,7 +10796,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "995daf95363621c1846bb232959f4cbdf485a59e238e6373580e990d6ee70eee"
+      "digest": "c72a6a9734d2d33acaf5a88ae4fd4ee52d9450097de43653c52dfdfe7cb223bc"
      }
     },
     "note": "The app shows the new plan and waits for the lead. After a suspend the lead always approves; code alone may not."
@@ -10811,7 +10811,7 @@
     "body": {
      "schema": "hive.approval/v1",
      "plan_version": 2,
-     "digest": "995daf95363621c1846bb232959f4cbdf485a59e238e6373580e990d6ee70eee",
+     "digest": "c72a6a9734d2d33acaf5a88ae4fd4ee52d9450097de43653c52dfdfe7cb223bc",
      "decision": "approve",
      "operator_name": "Sam",
      "watcher_name": "Alex",
@@ -10842,7 +10842,7 @@
      "message": {
       "schema": "hive.approval/v1",
       "plan_version": 2,
-      "digest": "995daf95363621c1846bb232959f4cbdf485a59e238e6373580e990d6ee70eee",
+      "digest": "c72a6a9734d2d33acaf5a88ae4fd4ee52d9450097de43653c52dfdfe7cb223bc",
       "decision": "approve",
       "operator_name": "Sam",
       "watcher_name": "Alex",
@@ -11116,7 +11116,7 @@
      "versions": {
       "package_hash": "sha256:93d7c75348cd0ec7426bfb038fe5bc9e2c8c93dd3e5f216191ab06016053e558",
       "margins_version": "margins@4",
-      "digest": "995daf95363621c1846bb232959f4cbdf485a59e238e6373580e990d6ee70eee"
+      "digest": "c72a6a9734d2d33acaf5a88ae4fd4ee52d9450097de43653c52dfdfe7cb223bc"
      }
     },
     "note": "The rover gets the grip again as a new attempt with mission epoch 2."
@@ -12401,7 +12401,7 @@
          {
           "pred": "arena_ok",
           "args": [
-           "arena-rules@1"
+           "arena-rules@2"
           ],
           "fresh": {
            "after": "goal_sent",
@@ -13190,7 +13190,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -13199,7 +13199,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "d10a3f7cc2a090acd3bc77ca854819b81d23e52130043d1e28574c1c76e2eddc"
+      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
      }
     },
     "note": "The app connects again and asks for the whole state. It shows the banner: the Executive restarted, the mission waits for Resume or End."
@@ -13819,7 +13819,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -13828,7 +13828,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "e69edadc36a1bd8ea5ce6ac78a3b0d10a2cea066fa274e4cba2e5d62a43cf4c5"
+      "digest": "6c21267c74ae2957627ea0df99b605f15fd0717ff50fad545ca7f49551d9d238"
      }
     },
     "note": "Plan version 2 holds only what is left: the drive home, the pilot's word before the flight, the last look and the landing."
@@ -14194,7 +14194,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -14203,7 +14203,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "e69edadc36a1bd8ea5ce6ac78a3b0d10a2cea066fa274e4cba2e5d62a43cf4c5"
+      "digest": "6c21267c74ae2957627ea0df99b605f15fd0717ff50fad545ca7f49551d9d238"
      }
     },
     "note": "The app shows the new plan and waits for the lead. After a suspend the lead always approves; code alone may not."
@@ -14218,7 +14218,7 @@
     "body": {
      "schema": "hive.approval/v1",
      "plan_version": 2,
-     "digest": "e69edadc36a1bd8ea5ce6ac78a3b0d10a2cea066fa274e4cba2e5d62a43cf4c5",
+     "digest": "6c21267c74ae2957627ea0df99b605f15fd0717ff50fad545ca7f49551d9d238",
      "decision": "approve",
      "operator_name": "Sam",
      "watcher_name": "Alex",
@@ -14249,7 +14249,7 @@
      "message": {
       "schema": "hive.approval/v1",
       "plan_version": 2,
-      "digest": "e69edadc36a1bd8ea5ce6ac78a3b0d10a2cea066fa274e4cba2e5d62a43cf4c5",
+      "digest": "6c21267c74ae2957627ea0df99b605f15fd0717ff50fad545ca7f49551d9d238",
       "decision": "approve",
       "operator_name": "Sam",
       "watcher_name": "Alex",
@@ -14572,7 +14572,7 @@
      "versions": {
       "package_hash": "sha256:1eb7b634bf42775f43e70ed522c580c981cfa75fc284f7136f3161e822b06c28",
       "margins_version": "margins@4",
-      "digest": "e69edadc36a1bd8ea5ce6ac78a3b0d10a2cea066fa274e4cba2e5d62a43cf4c5"
+      "digest": "6c21267c74ae2957627ea0df99b605f15fd0717ff50fad545ca7f49551d9d238"
      }
     },
     "note": "The mule gets the drive home again as a new attempt with mission epoch 2."
@@ -15755,7 +15755,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -15764,7 +15764,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "fe18237d5d3ceb18a8132ac1dbbe2bfd9ee6b914512af28fb640fd6a5886b98a",
+      "digest": "5d783ff21178e435272c24b33f1c2e0a4d57015c39f40295dfc46ad6c9adfafa",
       "change": {
        "class": "repeat_after_look",
        "words": "Find the red box again from the air, then drive to it, dock and grip again."
@@ -15790,7 +15790,7 @@
      "message": {
       "schema": "hive.approval/v1",
       "plan_version": 2,
-      "digest": "fe18237d5d3ceb18a8132ac1dbbe2bfd9ee6b914512af28fb640fd6a5886b98a",
+      "digest": "5d783ff21178e435272c24b33f1c2e0a4d57015c39f40295dfc46ad6c9adfafa",
       "decision": "approve",
       "operator_name": "envelope",
       "allow": [
@@ -16529,7 +16529,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -16538,7 +16538,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "fe18237d5d3ceb18a8132ac1dbbe2bfd9ee6b914512af28fb640fd6a5886b98a",
+      "digest": "5d783ff21178e435272c24b33f1c2e0a4d57015c39f40295dfc46ad6c9adfafa",
       "change": {
        "class": "repeat_after_look",
        "words": "Find the red box again from the air, then drive to it, dock and grip again."
@@ -16905,7 +16905,7 @@
      "versions": {
       "package_hash": "sha256:5930fe42e8806e5124c19d1d42c50d98075298e93a5d89d1aae2b23ff194cc5c",
       "margins_version": "margins@4",
-      "digest": "fe18237d5d3ceb18a8132ac1dbbe2bfd9ee6b914512af28fb640fd6a5886b98a"
+      "digest": "5d783ff21178e435272c24b33f1c2e0a4d57015c39f40295dfc46ad6c9adfafa"
      }
     },
     "note": "The drone gets the look. It has a color camera; the rover, which stands next to the box, has none."
@@ -17286,7 +17286,7 @@
       "mission_id": "m12",
       "made_at": 1798114686.4,
       "tested_in": "picture",
-      "rules_id": "arena-rules@1",
+      "rules_id": "arena-rules@2",
       "verdict": "proved",
       "rules": [
        {
@@ -17310,10 +17310,6 @@
        },
        {
         "rule": "no_grid",
-        "verdict": "proved"
-       },
-       {
-        "rule": "one_view",
         "verdict": "proved"
        },
        {
@@ -17545,7 +17541,7 @@
      "versions": {
       "package_hash": "sha256:5930fe42e8806e5124c19d1d42c50d98075298e93a5d89d1aae2b23ff194cc5c",
       "margins_version": "margins@4",
-      "digest": "fe18237d5d3ceb18a8132ac1dbbe2bfd9ee6b914512af28fb640fd6a5886b98a"
+      "digest": "5d783ff21178e435272c24b33f1c2e0a4d57015c39f40295dfc46ad6c9adfafa"
      }
     },
     "note": "The drone has to land before anybody drives under it."
@@ -18067,7 +18063,7 @@
      "versions": {
       "package_hash": "sha256:93d7c75348cd0ec7426bfb038fe5bc9e2c8c93dd3e5f216191ab06016053e558",
       "margins_version": "margins@4",
-      "digest": "fe18237d5d3ceb18a8132ac1dbbe2bfd9ee6b914512af28fb640fd6a5886b98a"
+      "digest": "5d783ff21178e435272c24b33f1c2e0a4d57015c39f40295dfc46ad6c9adfafa"
      }
     },
     "note": "The rover gets the drive again, now to box_23. The place lies straight ahead, so the rover rolls out of the dock without touching the mule."
@@ -18337,7 +18333,7 @@
       "mission_id": "m12",
       "made_at": 1798114152.2,
       "tested_in": "picture",
-      "rules_id": "arena-rules@1",
+      "rules_id": "arena-rules@2",
       "verdict": "proved",
       "rules": [
        {
@@ -18361,10 +18357,6 @@
        },
        {
         "rule": "no_grid",
-        "verdict": "proved"
-       },
-       {
-        "rule": "one_view",
         "verdict": "proved"
        },
        {
@@ -18484,7 +18476,7 @@
      "versions": {
       "package_hash": "sha256:5930fe42e8806e5124c19d1d42c50d98075298e93a5d89d1aae2b23ff194cc5c",
       "margins_version": "margins@4",
-      "digest": "d10a3f7cc2a090acd3bc77ca854819b81d23e52130043d1e28574c1c76e2eddc"
+      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
      }
     },
     "note": "The second extra look, from a third side. Code picked the place from the offer in the match."
@@ -18830,7 +18822,7 @@
       "mission_id": "m12",
       "made_at": 1798114171.1,
       "tested_in": "picture",
-      "rules_id": "arena-rules@1",
+      "rules_id": "arena-rules@2",
       "verdict": "proved",
       "rules": [
        {
@@ -18854,10 +18846,6 @@
        },
        {
         "rule": "no_grid",
-        "verdict": "proved"
-       },
-       {
-        "rule": "one_view",
         "verdict": "proved"
        },
        {
@@ -19200,7 +19188,7 @@
          {
           "pred": "arena_ok",
           "args": [
-           "arena-rules@1"
+           "arena-rules@2"
           ],
           "fresh": {
            "after": "goal_sent",
@@ -19989,7 +19977,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -19998,7 +19986,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "d10a3f7cc2a090acd3bc77ca854819b81d23e52130043d1e28574c1c76e2eddc"
+      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
      }
     },
     "note": "The app shows that both looks ended unproven and that the pointing step comes next. The plan is still version 1."
@@ -20173,7 +20161,7 @@
      "versions": {
       "package_hash": "sha256:93d7c75348cd0ec7426bfb038fe5bc9e2c8c93dd3e5f216191ab06016053e558",
       "margins_version": "margins@4",
-      "digest": "d10a3f7cc2a090acd3bc77ca854819b81d23e52130043d1e28574c1c76e2eddc"
+      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
      },
      "pose_goal": {
       "pose": {
@@ -20629,7 +20617,7 @@
      "versions": {
       "package_hash": "sha256:5930fe42e8806e5124c19d1d42c50d98075298e93a5d89d1aae2b23ff194cc5c",
       "margins_version": "margins@4",
-      "digest": "d10a3f7cc2a090acd3bc77ca854819b81d23e52130043d1e28574c1c76e2eddc"
+      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
      }
     },
     "note": "The drone gets the second part: hover 1.5 m beside the box, on the side away from the rover, 1.5 m high."
@@ -21112,7 +21100,7 @@
      "versions": {
       "package_hash": "sha256:5930fe42e8806e5124c19d1d42c50d98075298e93a5d89d1aae2b23ff194cc5c",
       "margins_version": "margins@4",
-      "digest": "d10a3f7cc2a090acd3bc77ca854819b81d23e52130043d1e28574c1c76e2eddc"
+      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
      }
     },
     "note": "The drone's work is done for now: land on the pad."
@@ -21681,7 +21669,7 @@
          {
           "pred": "arena_ok",
           "args": [
-           "arena-rules@1"
+           "arena-rules@2"
           ],
           "fresh": {
            "after": "goal_sent",
@@ -22470,7 +22458,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -22479,7 +22467,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "d10a3f7cc2a090acd3bc77ca854819b81d23e52130043d1e28574c1c76e2eddc"
+      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
      }
     },
     "note": "The app shows that the safety pilot has the drone. Resume is refused as long as the drone is not handed back."
@@ -23092,7 +23080,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -23101,7 +23089,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "692ac24956cf24569f08da85ad4ba46849d97c5824b0981b0835e43c197e5c85"
+      "digest": "01e69ff320e84f53486559791cd3ef21275f65102ddae99810532e91cb1fd752"
      }
     },
     "note": "Plan version 2 starts with a new step t20, because every flight needs the pilot's word anew and the id of a finished task is never used again. The last look t18 and the landing t19 follow."
@@ -23413,7 +23401,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -23422,7 +23410,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "692ac24956cf24569f08da85ad4ba46849d97c5824b0981b0835e43c197e5c85"
+      "digest": "01e69ff320e84f53486559791cd3ef21275f65102ddae99810532e91cb1fd752"
      }
     },
     "note": "The app shows the new plan and waits for the lead. After a suspend the lead always approves; code alone may not."
@@ -23437,7 +23425,7 @@
     "body": {
      "schema": "hive.approval/v1",
      "plan_version": 2,
-     "digest": "692ac24956cf24569f08da85ad4ba46849d97c5824b0981b0835e43c197e5c85",
+     "digest": "01e69ff320e84f53486559791cd3ef21275f65102ddae99810532e91cb1fd752",
      "decision": "approve",
      "operator_name": "Sam",
      "watcher_name": "Alex",
@@ -23468,7 +23456,7 @@
      "message": {
       "schema": "hive.approval/v1",
       "plan_version": 2,
-      "digest": "692ac24956cf24569f08da85ad4ba46849d97c5824b0981b0835e43c197e5c85",
+      "digest": "01e69ff320e84f53486559791cd3ef21275f65102ddae99810532e91cb1fd752",
       "decision": "approve",
       "operator_name": "Sam",
       "watcher_name": "Alex",
@@ -24108,7 +24096,7 @@
      "versions": {
       "package_hash": "sha256:5930fe42e8806e5124c19d1d42c50d98075298e93a5d89d1aae2b23ff194cc5c",
       "margins_version": "margins@4",
-      "digest": "692ac24956cf24569f08da85ad4ba46849d97c5824b0981b0835e43c197e5c85"
+      "digest": "01e69ff320e84f53486559791cd3ef21275f65102ddae99810532e91cb1fd752"
      }
     },
     "note": "The drone gets the last look again as a new attempt with mission epoch 2."
@@ -24883,7 +24871,7 @@
          {
           "pred": "arena_ok",
           "args": [
-           "arena-rules@1"
+           "arena-rules@2"
           ],
           "fresh": {
            "after": "goal_sent",
@@ -25672,7 +25660,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -25681,7 +25669,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "d10a3f7cc2a090acd3bc77ca854819b81d23e52130043d1e28574c1c76e2eddc"
+      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
      }
     },
     "note": "The app says that the model has to answer again before Resume makes sense. All robots stand still and none holds a right to move, so a person may walk in now."
@@ -26397,7 +26385,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -26406,7 +26394,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "ab5042a3569cfdfa624b1ca415a69f7b45dd70363ab296d6a83923fb0a359694"
+      "digest": "4cabe347299fa9f6eb5665988ede1582053b7a08b89ade0484ba849f44b91bf9"
      }
     },
     "note": "Plan version 2 begins with t14, the same grip task as before."
@@ -26904,7 +26892,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -26913,7 +26901,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "ab5042a3569cfdfa624b1ca415a69f7b45dd70363ab296d6a83923fb0a359694"
+      "digest": "4cabe347299fa9f6eb5665988ede1582053b7a08b89ade0484ba849f44b91bf9"
      }
     },
     "note": "The app shows the new plan and waits for the lead. After a suspend the lead always approves; code alone may not."
@@ -26928,7 +26916,7 @@
     "body": {
      "schema": "hive.approval/v1",
      "plan_version": 2,
-     "digest": "ab5042a3569cfdfa624b1ca415a69f7b45dd70363ab296d6a83923fb0a359694",
+     "digest": "4cabe347299fa9f6eb5665988ede1582053b7a08b89ade0484ba849f44b91bf9",
      "decision": "approve",
      "operator_name": "Sam",
      "watcher_name": "Alex",
@@ -26959,7 +26947,7 @@
      "message": {
       "schema": "hive.approval/v1",
       "plan_version": 2,
-      "digest": "ab5042a3569cfdfa624b1ca415a69f7b45dd70363ab296d6a83923fb0a359694",
+      "digest": "4cabe347299fa9f6eb5665988ede1582053b7a08b89ade0484ba849f44b91bf9",
       "decision": "approve",
       "operator_name": "Sam",
       "watcher_name": "Alex",
@@ -27233,7 +27221,7 @@
      "versions": {
       "package_hash": "sha256:93d7c75348cd0ec7426bfb038fe5bc9e2c8c93dd3e5f216191ab06016053e558",
       "margins_version": "margins@4",
-      "digest": "ab5042a3569cfdfa624b1ca415a69f7b45dd70363ab296d6a83923fb0a359694"
+      "digest": "4cabe347299fa9f6eb5665988ede1582053b7a08b89ade0484ba849f44b91bf9"
      },
      "tried": [
       {
@@ -28120,7 +28108,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -28129,7 +28117,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "0b150a22db277612b2bc8a90b7f8f93a3a3360293cccb8c5e8ec6c60242c4403",
+      "digest": "5dea9bcc5a97f2cabea363fe469ac78d2f8cc46cbabb1fb86b720c2438631f91",
       "change": {
        "class": "extra_look",
        "words": "The drone looks at the mule's deck once, and then lands."
@@ -28155,7 +28143,7 @@
      "message": {
       "schema": "hive.approval/v1",
       "plan_version": 2,
-      "digest": "0b150a22db277612b2bc8a90b7f8f93a3a3360293cccb8c5e8ec6c60242c4403",
+      "digest": "5dea9bcc5a97f2cabea363fe469ac78d2f8cc46cbabb1fb86b720c2438631f91",
       "decision": "approve",
       "operator_name": "envelope",
       "allow": [
@@ -28636,7 +28624,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -28645,7 +28633,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "0b150a22db277612b2bc8a90b7f8f93a3a3360293cccb8c5e8ec6c60242c4403",
+      "digest": "5dea9bcc5a97f2cabea363fe469ac78d2f8cc46cbabb1fb86b720c2438631f91",
       "change": {
        "class": "extra_look",
        "words": "The drone looks at the mule's deck once, and then lands."
@@ -29028,7 +29016,7 @@
      "versions": {
       "package_hash": "sha256:5930fe42e8806e5124c19d1d42c50d98075298e93a5d89d1aae2b23ff194cc5c",
       "margins_version": "margins@4",
-      "digest": "0b150a22db277612b2bc8a90b7f8f93a3a3360293cccb8c5e8ec6c60242c4403"
+      "digest": "5dea9bcc5a97f2cabea363fe469ac78d2f8cc46cbabb1fb86b720c2438631f91"
      }
     },
     "note": "The drone gets the look at the deck. The hover point lies beside the mule, not over it."
@@ -29440,7 +29428,7 @@
      "versions": {
       "package_hash": "sha256:5930fe42e8806e5124c19d1d42c50d98075298e93a5d89d1aae2b23ff194cc5c",
       "margins_version": "margins@4",
-      "digest": "0b150a22db277612b2bc8a90b7f8f93a3a3360293cccb8c5e8ec6c60242c4403"
+      "digest": "5dea9bcc5a97f2cabea363fe469ac78d2f8cc46cbabb1fb86b720c2438631f91"
      }
     },
     "note": "First the drone comes down. A question to a person may take minutes, and the drone cannot hover that long."
@@ -30315,7 +30303,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -30324,7 +30312,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "0b150a22db277612b2bc8a90b7f8f93a3a3360293cccb8c5e8ec6c60242c4403",
+      "digest": "5dea9bcc5a97f2cabea363fe469ac78d2f8cc46cbabb1fb86b720c2438631f91",
       "change": {
        "class": "extra_look",
        "words": "The drone looks at the mule's deck once, and then lands."
@@ -31325,7 +31313,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -31334,7 +31322,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "0b150a22db277612b2bc8a90b7f8f93a3a3360293cccb8c5e8ec6c60242c4403",
+      "digest": "5dea9bcc5a97f2cabea363fe469ac78d2f8cc46cbabb1fb86b720c2438631f91",
       "change": {
        "class": "extra_look",
        "words": "The drone looks at the mule's deck once, and then lands."
@@ -31875,7 +31863,7 @@
          {
           "pred": "arena_ok",
           "args": [
-           "arena-rules@1"
+           "arena-rules@2"
           ],
           "fresh": {
            "after": "goal_sent",
@@ -32664,7 +32652,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -32673,7 +32661,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "d10a3f7cc2a090acd3bc77ca854819b81d23e52130043d1e28574c1c76e2eddc"
+      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
      }
     },
     "note": "The app shows the question. All robots stand still and none holds a right to move, so nothing has to be stopped, and the mission is not suspended."
@@ -33395,7 +33383,7 @@
          {
           "pred": "arena_ok",
           "args": [
-           "arena-rules@1"
+           "arena-rules@2"
           ],
           "fresh": {
            "after": "goal_sent",
@@ -34184,7 +34172,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -34193,7 +34181,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "d10a3f7cc2a090acd3bc77ca854819b81d23e52130043d1e28574c1c76e2eddc"
+      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
      }
     },
     "note": "The app shows the end and the open points."
@@ -34934,7 +34922,7 @@
      "versions": {
       "package_hash": "sha256:5930fe42e8806e5124c19d1d42c50d98075298e93a5d89d1aae2b23ff194cc5c",
       "margins_version": "margins@4",
-      "digest": "d10a3f7cc2a090acd3bc77ca854819b81d23e52130043d1e28574c1c76e2eddc"
+      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
      }
     },
     "note": "The landing is part of the approved plan, so it needs no new plan. It keeps plan version 1."
@@ -35885,7 +35873,7 @@
          {
           "pred": "arena_ok",
           "args": [
-           "arena-rules@1"
+           "arena-rules@2"
           ],
           "fresh": {
            "after": "goal_sent",
@@ -36674,7 +36662,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -36683,7 +36671,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "d10a3f7cc2a090acd3bc77ca854819b81d23e52130043d1e28574c1c76e2eddc"
+      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
      }
     },
     "note": "The app shows the end, the reason in words and the open points."
@@ -37109,7 +37097,7 @@
          {
           "pred": "arena_ok",
           "args": [
-           "arena-rules@1"
+           "arena-rules@2"
           ],
           "fresh": {
            "after": "goal_sent",
@@ -37898,7 +37886,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -37907,7 +37895,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "d10a3f7cc2a090acd3bc77ca854819b81d23e52130043d1e28574c1c76e2eddc"
+      "digest": "96ef237481c595bc95735be82018c19268d18b1beb57438ece8f70c52cb7d9b3"
      }
     },
     "note": "The state of the mission is still \"executing\". A short obstacle does not suspend it, and no try is used up."
@@ -38652,7 +38640,7 @@
          {
           "pred": "arena_ok",
           "args": [
-           "arena-rules@1"
+           "arena-rules@2"
           ],
           "fresh": {
            "after": "goal_sent",
@@ -39441,7 +39429,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -39450,7 +39438,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "24667b230656a5aeb1d501636339230b48e570ab973c8a1b4dc7300b9b1b693f",
+      "digest": "b8c8043b7385a735d2bf3ab2db916f139aeb6f5d86c863c6834a79523d26256c",
       "change": {
        "class": "repeat_after_look",
        "words": "Change the drone battery, then search only the parts that were not seen yet."
@@ -39476,7 +39464,7 @@
      "message": {
       "schema": "hive.approval/v1",
       "plan_version": 2,
-      "digest": "24667b230656a5aeb1d501636339230b48e570ab973c8a1b4dc7300b9b1b693f",
+      "digest": "b8c8043b7385a735d2bf3ab2db916f139aeb6f5d86c863c6834a79523d26256c",
       "decision": "approve",
       "operator_name": "envelope",
       "allow": [
@@ -39733,7 +39721,7 @@
          {
           "pred": "arena_ok",
           "args": [
-           "arena-rules@1"
+           "arena-rules@2"
           ],
           "fresh": {
            "after": "goal_sent",
@@ -40522,7 +40510,7 @@
        "margins_version": "margins@4",
        "checks_version": "checks@1",
        "zones_hash": "sha256:2b1e72c123d62b5b56ae31bd52dc5a46ced97a8c7d7d319927fbb5e567d34df5",
-       "arena_rules": "arena-rules@1",
+       "arena_rules": "arena-rules@2",
        "envelope_rules": "envelope@1",
        "planner": "example-model, prompt@1",
        "agent_models": [
@@ -40531,7 +40519,7 @@
         "drone-01 decide example-model"
        ]
       },
-      "digest": "24667b230656a5aeb1d501636339230b48e570ab973c8a1b4dc7300b9b1b693f",
+      "digest": "b8c8043b7385a735d2bf3ab2db916f139aeb6f5d86c863c6834a79523d26256c",
       "change": {
        "class": "repeat_after_look",
        "words": "Change the drone battery, then search only the parts that were not seen yet."
@@ -41260,7 +41248,7 @@
       {
        "pred": "arena_ok",
        "args": [
-        "arena-rules@1"
+        "arena-rules@2"
        ],
        "fresh": {
         "after": "goal_sent",
@@ -41332,7 +41320,7 @@
      "versions": {
       "package_hash": "sha256:5930fe42e8806e5124c19d1d42c50d98075298e93a5d89d1aae2b23ff194cc5c",
       "margins_version": "margins@4",
-      "digest": "24667b230656a5aeb1d501636339230b48e570ab973c8a1b4dc7300b9b1b693f"
+      "digest": "b8c8043b7385a735d2bf3ab2db916f139aeb6f5d86c863c6834a79523d26256c"
      },
      "tried": [
       {
@@ -41386,7 +41374,7 @@
         "check": {
          "pred": "arena_ok",
          "args": [
-          "arena-rules@1"
+          "arena-rules@2"
          ],
          "fresh": {
           "after": "goal_sent",

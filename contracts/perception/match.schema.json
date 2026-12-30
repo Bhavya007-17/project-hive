@@ -112,7 +112,7 @@
   },
   "boxes_in_picture": {
    "type": "integer",
-   "description": "Box-sized pieces in the picture. The second floor check asks for 6.",
+   "description": "Box-sized pieces in the picture. It need not show every box of the floor.",
    "minimum": 0,
    "x-label": "decided",
    "x-src": "07-executive/report.md:787"
