@@ -1,7 +1,7 @@
 // The colors of the site: green is done, orange is assigned, red is left.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { address, anchor, connect, count, namesOf, pieces, sectionOf, stateOf, taskState, voice } from '../js/data.js'
+import { address, anchor, connect, count, nameOf, namesOf, pieces, sectionOf, stateOf, taskState, voice } from '../js/data.js'
 import { statusOf, updatesOf } from '../tools/read-issues.mjs'
 
 const task = (id, more = {}) => ({ id, who: 'Anna', jobs: [], blocks: [], ...more })
@@ -21,6 +21,18 @@ test('a thing with two tasks is done when both are done', () => {
   assert.equal(stateOf(both, { issues: { e1: closed } }), 'assigned')
   assert.equal(stateOf(both, { issues: { e1: closed, e2: closed } }), 'done')
   assert.equal(stateOf([], { issues: {} }), 'left')
+})
+
+test('a task that nobody has is left, names nobody and has no date', () => {
+  const open = task('s1', { who: '' }), taken = task('s2'), status = { issues: {} }
+  assert.equal(stateOf([open], status), 'left')
+  assert.equal(stateOf([open, taken], status), 'assigned')
+  assert.equal(nameOf(open), 'Open')
+  assert.equal(nameOf(taken), 'Anna')
+  assert.deepEqual(namesOf([{ owners: [open, taken] }]), ['Anna'])
+  const say = voice(open, [open, taken], 'Bhavya D.')
+  assert.equal(say.due, '')
+  assert.equal(say.ask, 'Want this one? Tell me on Discord.')
 })
 
 const small = (more = {}) => connect({

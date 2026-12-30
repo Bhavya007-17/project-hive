@@ -1,10 +1,10 @@
 // One robot: what is left to do, the parts we have and what to buy. Every line opens in a sheet.
 import { h, mark, share, legend, link, sheet, sizes, bullets, listed, facts } from '../dom.js'
-import { load, count, once } from '../data.js'
+import { load, count, nameOf, once } from '../data.js'
 import { note } from '../notes.js'
 import { drawing } from '../drawing.js'
 
-const person = (t) => h('a', { href: `#tasks/${t.id}` }, t.who)
+const person = (t) => h('a', { href: `#tasks/${t.id}` }, nameOf(t))
 const people = (tasks) => h('p', { class: 'people' }, once(tasks).map(person))
 
 /** One line of the list: what to do and what is pending. The sizes stay folded. */

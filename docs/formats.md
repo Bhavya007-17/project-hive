@@ -107,7 +107,7 @@ A field without a reader goes away. The description of a field says what it is a
 
 ## The mission as messages
 
-`mission/mission.jsonl` has one message per line, in order:
+`mission/mission.jsonl` has one message per line, in order. It is one example. No program may take its order from here:
 
 ```json
 {"n": 1, "t": 0.0, "step": "mission.goal", "from": "app.mission", "to": "executive.goal", "carrier": "POST /api/exec/missions", "schema": "hive.mission_request/v1", "body": {}, "note": "one plain sentence"}

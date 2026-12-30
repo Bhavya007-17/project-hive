@@ -125,17 +125,14 @@ A key is the secret text that lets Hive use a model service. ARC gives one key t
 
 **It is done when:** Every Hive service starts with the key from its private copy, the model list loads, and a test with all four callers busy gets no 429.
 
-**Still open**
-
-- Whether the ARC address itself needs the VPN from off campus. ARC's pages say so for coding tools; Hive has not tried it.
-- No call has reached either model service yet. The project lead has both keys, so the test calls can run now.
+**Checked on 27 December 2026:** From off campus the ARC address answers only with the VT VPN on. Without it comes status 403.
 
 **Code and tools**
 
 | Name | For | Version | License | Needs | What we change |
 | --- | --- | --- | --- | --- | --- |
 | ARC LLM API | The free campus model service | page updated 2026-12-15 | Free for Virginia Tech users; personal key, no sharing | A Virginia Tech account, and the campus network or the VPN | Set the address, the shares and the 30-minute timeout in Hive's settings. |
-| [systemd LoadCredential](https://github.com/systemd/systemd) | Hands the key to a service without putting it in the environment | the one that comes with Ubuntu 24.04 | LGPL-2.1 or later, with some GPL-2.0 parts; it does not affect Hive's code | Ubuntu | Add a LoadCredential line for arc_key to each Hive service file, and read the file in \$CREDENTIALS_DIRECTORY. |
+| [systemd LoadCredential](https://github.com/systemd/systemd) | Hands the key to a service without putting it in the environment | the one that comes with Ubuntu 24.04 | LGPL-2.1 or later, with some GPL-2.0 parts; it does not affect Hive's code | Ubuntu | Add a LoadCredential line for arc to each Hive service file, and read the file in \$CREDENTIALS_DIRECTORY. |
 | [Python asyncio](https://github.com/python/cpython) | Counts the calls that are running, so that nobody passes the share | part of Python 3.12, which Ubuntu 24.04 ships | PSF-2.0 | Python on the Hive desktop | In each program, make one semaphore of 4 for all calls and one of 2 for each model. |
 
 ### One model per job, limits in code
@@ -169,27 +166,24 @@ The Executive has its own model slot, separate from the robots. This model reads
 4. Program code checks the plan. If it is wrong, the errors go back to the model once for a repair.
 5. A valid plan goes to the person for approval.
 6. During the mission, the same model may suggest a harmless choice when a robot asks for help.
-7. If the model gives no answer for 3 minutes, the mission is suspended and the person decides.
+7. If the model gives no answer for 3 minutes, it is asked once more. If it stays silent, the mission is suspended and the person decides.
 
 **Rules**
 
-- One model in the slot. The built failover to other models must go.
+- One model in the slot. No other model takes over.
 - The model proposes; code checks and a person approves.
 - It never answers a question where a choice is irreversible. A person does.
-- Picked to fill a gap: DeepSeek-V4.1-Flash plans, at its normal high thinking level, until the test shows a better one. GLM-5.3 can wait up to 9 minutes in ARC's queue, but a planner that is silent for 3 minutes suspends the mission. gpt-oss-120b scored 0.002 on the published tool-use test.
-- Picked to fill a gap: the planner's answer is streamed, with room for 16,000 tokens, thinking included, as for the robots' model. The built 3,072 tokens and 60 s leave no room for thinking.
+- Picked to fill a gap: DeepSeek-V4.1-Flash plans, at its normal high thinking level, until the test shows a better one. GLM-5.3 can wait up to 9 minutes in ARC's queue, but a planner that stays silent for 3 minutes twice suspends the mission. gpt-oss-120b scored 0.002 on the published tool-use test.
+- Picked to fill a gap: the planner's answer is streamed, with room for 16,000 tokens, thinking included, as for the robots' model.
 
 **Numbers**
 
 | What | Value | How sure |
 | --- | --- | --- |
 | Temperature | 0.2 | checked |
-| Answer size limit in the built code | 3,072 tokens | checked |
 | First test | 4 commands, 5 runs each, 20 calls for each model |  |
 | Pass mark | about 90% correct plans | guess |
 | Cost | free on ARC | checked |
-| Time limit for one call in the built code | 60 s | checked |
-| Prompt limit in the built code | 9,216 of 12,288 tokens, sized for a small model | checked |
 | Full command test | 40 to 60 commands |  |
 | Answer size limit to start with | 16,000 tokens, streamed | worked out |
 | Prompt limit to start with | 32,000 tokens; the model reads up to 1 million | guess |
@@ -199,7 +193,7 @@ The Executive has its own model slot, separate from the robots. This model reads
 | If | Then |
 | --- | --- |
 | The plan breaks a rule | Send the exact errors back once. If the repair also fails, show the person what is wrong. |
-| The model is silent for 3 minutes | Suspend the mission. The robots hold. |
+| The model is silent for 3 minutes | Ask the same model once more. Still silent: suspend the mission. The robots hold. |
 | ARC refuses the fixed JSON format | Ask for plain JSON and let the checker reject bad plans. |
 | The prompt is longer than the limit set for this model | Set the limit for each model. The built limit cannot hold cards for four robots. |
 

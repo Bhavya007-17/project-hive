@@ -9,7 +9,6 @@
    "todo": [
     "Build walls, home base, one red and five gray boxes",
     "Keep 0.65 m between box centers, 0.5 m to walls",
-    "Keep all boxes in one drone view",
     "Use a seed to get the same random room again"
    ],
    "tools": [{"name": "Gazebo with ros_gz", "repo": "https://github.com/gazebosim/ros_gz"}]
@@ -32,11 +31,11 @@
    "id": "twin.rover",
    "kind": "step",
    "title": "The rover with its arm in the simulation",
-   "line": "A simulated rover that drives to a box, picks it up and sets it on the mule.",
+   "line": "A simulated rover with its arm. It takes the same commands and sends the same data as the real one.",
    "todo": [
     "Model wheels, 3D LiDAR, wrist camera, arm, gripper",
     "Plan the arm with MoveIt 2",
-    "Drive to a box, pick it, set it on the mule",
+    "Test each move alone: drive, pick up, set down",
     "Reach five picks out of five"
    ],
    "pending": ["Arena in the simulation", "Mule in the simulation"],
@@ -65,9 +64,9 @@
    "id": "twin.run",
    "kind": "step",
    "title": "One goal through the whole simulation",
-   "line": "One command starts all robots in the arena, and one typed goal brings the red box home.",
+   "line": "One command starts all robots. Once brains and Executive are ready, one typed goal brings the red box home.",
    "todo": ["Start all three robots with one command", "Run the same programs as on the real robots", "Type one goal and bring the red box home"],
-   "pending": ["Simulated mule, rover and drone", "Gateways, agents, Executive and app"],
+   "pending": ["Simulated mule, rover and drone", "Gateways, agents, Executive, app, shared map"],
    "tools": [
     {"name": "rosbot_ros", "repo": "https://github.com/husarion/rosbot_ros"},
     {"name": "Gazebo with ros_gz", "repo": "https://github.com/gazebosim/ros_gz"},

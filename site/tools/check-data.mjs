@@ -8,7 +8,7 @@ const STATES = ['verified', 'inferred', 'guessed', 'measure', 'decided']
 const SHAPES = ['body', 'boss', 'shaft', 'cutout', 'connector', 'keepout']
 const LINKS = ['data sheet', 'drawing', 'manual', '3D model', 'shop page', 'pinout']
 const BLOCKS = ['step', 'service', 'decision', 'person', 'store', 'part', 'output', 'input', 'state']
-const TASK = ['id', 'who', 'group', 'team', 'title', 'goal', 'facts', 'steps', 'result', 'links', 'blocks', 'jobs', 'numbers']
+const TASK = ['id', 'group', 'team', 'title', 'goal', 'facts', 'steps', 'result', 'links', 'blocks', 'jobs', 'numbers']
 
 const problems = []
 const wrong = (where, what) => problems.push(`${where}: ${what}`)
@@ -195,7 +195,7 @@ function checkTasks(project, jobs, blocks) {
   for (const t of tasks) {
     const at = `task ${t.id}`
     need(at, t, TASK); oneOf(at, 'team', t.team, teams)
-    if (!/^[A-Z][a-z]+( [A-Z]\.)?$/.test(t.who)) wrong(at, `"${t.who}": write only a first name and one initial`)
+    if (t.who !== '' && !/^[A-Z][a-z]+( [A-Z]\.)?$/.test(t.who)) wrong(at, `"${t.who}": write only a first name and one initial, or "" for an open task`)
     short(at, t.title, 48); short(at, t.goal, 150); facts(at, t.facts, 2, 8); links(at, t)
     points(at, 'result', t.result, 1, 4, 90); points(at, 'check', t.check, t.check ? 3 : 0, 5, 110); points(at, 'wait', t.wait, 0, 3, 130); points(at, 'skip', t.skip, 1, 4, 110)
     if (t.steps.length < 4 || t.steps.length > 7) wrong(at, `has ${t.steps.length} steps, not 4 to 7`)

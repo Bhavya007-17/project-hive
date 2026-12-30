@@ -411,11 +411,11 @@ A skill is a tested piece of code that does one whole job. The model chooses the
 6. Rover pick: compare the short side plus twice the clearance with the gripper opening. Then line the rover up with one side of the box (within about 6 degrees and 7 mm), reach in from the front with level jaws, look with the wrist camera, correct, and close.
 7. Rover place: plan to the mule's deck, open the gripper, move back, and leave the arm still for the look.
 8. Drone take-off: check the pilot and failsafe settings, stream the current position, switch to Offboard mode, arm, then climb in capped steps. PX4's own Takeoff mode is not used, because it ends in Hold.
-9. Drone search: code flies a fixed pattern of hover points. The model is asked only about candidates. After two rounds with nothing, report no box.
+9. Drone search: the drone gets a marked area, never the place of a box. The model looks around with both cameras, flies over what looks red and checks it from above. Code only keeps the record of what was seen. When the whole area was seen without a find, report no box.
 10. Drone landing: fly to its start spot and command Land.
 11. Watch the action in code all the time. Stop it on a timeout, a tripped monitor, a lost lease or a cancel.
 12. Report how it ended. This is only a claim; the look that follows decides.
-13. Mule docking: from about 0.3 m, creep nose first until the gap to the rover's side is about 70 mm, measured with the mule's own LiDAR.
+13. Mule docking: from about 0.3 m, creep nose first toward the rover's front, where its arm is, until the gap is about 70 mm, measured with the mule's own LiDAR.
 
 **Rules**
 
@@ -472,7 +472,6 @@ A skill is a tested piece of code that does one whole job. The model chooses the
 | [MoveIt Task Constructor](https://github.com/moveit/moveit_task_constructor) | Builds the pick and place sequence for a reach from the front with level jaws. | 0.1.8 | BSD-3-Clause | Desktop CPU | Write one pick task and one place task for the fitted box. |
 | [ros2_controllers](https://github.com/ros-controls/ros2_controllers) | Run the arm path and the gripper. They are part of the rover's own stack. | 4.43.1 | Apache-2.0 | Rover's own computer | Turn on the command timeout, which is off by default for arm paths. Send segments of about 0.5 s. |
 | [MAVSDK](https://github.com/mavlink/MAVSDK) | Sends drone position setpoints, take-off, arm and Land. | 4.7.0 | BSD-3-Clause | Desktop CPU | Write the drone gateway around it: our setpoint loop at 20 Hz, our limits and our stop latch. |
-| [Fields2Cover](https://github.com/Fields2Cover/Fields2Cover) | Can lay out the drone's search pattern. | 2.1.1 | BSD-3-Clause | Desktop CPU | Try it against a plain grid of hover points. It was made for ground vehicles, so the grid may win. |
 | [py_trees_ros](https://github.com/splintered-reality/py_trees_ros) | Runs skills made of several parts, such as pick. | 2.6.0 | BSD-3-Clause | Desktop CPU | Write one small tree per composite skill. |
 | [rclpy](https://github.com/ros2/rclpy) | Starts, watches and cancels single robot actions. | 7.1.13 | Apache-2.0 | Desktop CPU, ROS 2 Jazzy | Write one action client per granted skill, generated from the package. |
 | [Floor removal (Open3D segment_plane, RANSAC)](https://github.com/isl-org/Open3D) | Finds the floor plane in the LiDAR points and removes it. | 0.20.0 | MIT | Desktop CPU | Set the distance tolerance from recorded lab scans. |
@@ -788,7 +787,7 @@ When something fails, the agent may try again, but not forever. Code offers a sh
 
 1. Name the reason: path blocked, grasp failed, object not found, object lost, and so on.
 2. Turn the failed try into a signature: the kind of approach plus rough bins, such as the face gripped, the yaw range and the side.
-3. Count it. A signature is spent after 2 failures. A kind of approach is spent after 3 failed signatures in a row.
+3. Count it. A signature is spent after 2 failures. After the third failed try of one step the task goes back to the Executive, with the list of what was tried.
 4. Path blocked: plan around the failed spot, take a detour, come from the other side, make short moves, or ask for a fresh view.
 5. Grasp failed: take another face or angle, move the base, or look first. If that look shows the box gone, report "object lost", not "grasp failed".
 6. Object not found: take a new viewpoint, or ask for another robot's view.
@@ -809,7 +808,7 @@ When something fails, the agent may try again, but not forever. Code offers a sh
 | What | Value | How sure |
 | --- | --- | --- |
 | Same thing | spent after 2 failures |  |
-| Same kind of thing | spent after 3 failed signatures in a row |  |
+| Failed tries of one step | 3, then back to the Executive |  |
 | Time limit | none |  |
 | Same grasp: gripper turn within | 45 degrees | guess |
 | Same path failure: within | 0.5 m | guess |

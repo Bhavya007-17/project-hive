@@ -630,7 +630,7 @@ An observation is one thing one sensor saw at one moment. The rest of Hive is bu
 - An AI model's opinion is stored as method = model_judgement. It never proves a relation and never overrules geometry.
 - An absence counts only where the sensor could really have seen the object.
 - The mule's flat LiDAR may not report "box on the mule deck".
-- A finding counts as proof only with a calibration record from the real robot. One made in simulation never counts.
+- On a real robot, a finding counts as proof only with a calibration record from the real robot. One made in simulation never counts there. A mission in the simulation proves only that the programs work together.
 
 **Numbers**
 
@@ -869,28 +869,28 @@ The world store is one Python program on the desktop. It keeps every observation
 
 ### Is red tied to exactly one box?
 
-The rover sees six equal boxes with its LiDAR and cannot see color. The drone sees which one is red. This step joins the two. It works inside one drone picture that shows the rover and all the boxes, so the drone's own position error drops out. It finds the red box's place measured from the rover, then asks which LiDAR cluster sits there. A second check compares the pattern of all the boxes. If both name the same cluster, red is tied to it. If not, the answer is "look again", never the nearest box.
+The rover sees equal boxes with its LiDAR and cannot see color. The drone sees which one is red. This step joins the two on the rover's map. The drone's place on that map is known (see "Place the drone in the map"), and its depth picture says how far away the red patch is. So the patch gets a place on the map, like a red spot. Red is tied to a box only if exactly one box stands there. If not, the answer is "look again", never the nearest box.
+
+Boxes can stand anywhere in the room. One picture need not show the rover, and it need not show the other boxes.
 
 **Where it runs:** Hive desktop, CPU, one shared perception service. It runs by itself when a fitting picture arrives; no agent chooses it.
 
 **How it works**
 
-1. Before: the rover stands still 1 to 2.5 m from the boxes, the drone hovers, and one color-and-depth picture holds the rover and all the boxes.
-2. Make the red mask with two hue ranges, because red wraps around both ends of the hue scale. Get its 3D place from the drone's own depth.
-3. Fit the floor plane in the depth picture. Cut out everything that stands above it and put a smallest rectangle around each piece.
+1. Before: the rover's map is finished, the drone hovers, and its place on the map is not marked degraded or lost.
+2. Make the red mask with two hue ranges, because red wraps around both ends of the hue scale.
+3. Take the depth picture of the same moment. Fit the floor plane, cut out everything that stands above it and put a smallest rectangle around each piece.
 4. Accept the red patch only if it lies on a piece with the box's size and height.
-5. Find the rover by the size of its outline. Its rectangle fits two ways round, so use its wheel-odometry heading to choose.
-6. Check 1: measure the red box's place from the rover, and compare with the rover's LiDAR clusters.
-7. Check 1 passes when the nearest cluster is within 20 cm, and the second-nearest is at least twice as far plus 10 cm.
-8. Check 2: turn and shift the whole pattern of boxes, with the rover as an anchor, until it best fits the LiDAR clusters. It needs at least 3 shared boxes.
-9. Tie red to cluster k only if both checks pick the same cluster k.
-10. Store the tie: red detection, map object, method, both results, distances left over and the time. Then store "object O is red, seen by the drone". The name the red thing had before the tie is taken back.
-11. If a check fails, return "ambiguous" with a suggested new view: another side, or the rover closer.
+5. Turn the middle of that piece into a place on the map, with the drone's place at the moment of the picture. Its error is the drone's error and the camera's error together.
+6. Compare with the boxes on the map. The check passes when the nearest box is within 20 cm, and the second-nearest is at least twice as far plus 10 cm.
+7. Store the tie: red detection, map object, method, both distances and the time. Then store "object O is red, seen by the drone". The name the red thing had before the tie is taken back.
+8. If the check fails, return "ambiguous" with the likely box and a suggested new view. The next step is "Point at the box and confirm": the rover stops at the likely box, and the drone looks at both.
+9. Extra check, only when the picture happens to show the rover or at least three boxes of the map: lay the pattern of the boxes over the map. If it names another box, nothing is tied.
 
 **Rules**
 
-- Both checks must name the same cluster.
-- Never tie red to the nearest cluster by default.
+- Never tie red to the nearest box by default.
+- The pattern of the boxes can stop a tie. It is never needed for one.
 - The rover never nudges a box to find out which one it is.
 - A drone holding a hover does not count as moving.
 - Picked to fill a gap: OmDet-Turbo is not part of this check in the first demo. Plain filters do the job, and AI vision models follow after the demo.
@@ -899,30 +899,27 @@ The rover sees six equal boxes with its LiDAR and cannot see color. The drone se
 
 | What | Value | How sure |
 | --- | --- | --- |
-| Nearest cluster | within 20 cm (the model's value, not measured on robots) |  |
-| Second-nearest cluster | at least twice as far plus 10 cm |  |
-| Wrong ties with both checks | 0 in 400 tries per case (below about 2%), with good rover detection | worked out |
-| Wrong ties with check 1 alone | 1.7 to 5.8% with poor rover detection | worked out |
-| Looks that give an answer | 54 to 78% with good rover detection | worked out |
+| Nearest box | within 20 cm | guess |
+| Second-nearest box | at least twice as far plus 10 cm | guess |
+| Red spot on the map, with the drone placed on it | about 0.11 m off | guess |
+| Red spot on the map, without that step | about 0.34 m off, too much for this check | guess |
 | Test layout | 6 boxes, centers 0.65 m or more apart, random scatter |  |
-| Looks that give an answer, poor rover detection | 25 to 35%, with about 1.1% wrong ties | worked out |
-| Looks that give an answer when the red box may be hidden from the rover | 49 to 60% | worked out |
 
 **When something fails**
 
 | If | Then |
 | --- | --- |
-| The checks disagree, or two clusters are close | Nothing is tied. The Executive gets "look again" and a suggested view. |
-| The red box is hidden from the rover's LiDAR | The answer is "not visible to the rover", and the rover is moved. |
+| No box or two boxes fit | Nothing is tied. The Executive gets "look again", the likely box and a suggested view. |
+| The drone's place on the map is degraded or lost | Nothing is tied. The drone needs a new fix first, with a wall or an object in view. |
 | It stays unclear after the allowed looks | The robots point and confirm: the rover drives up, and the drone looks at both. |
 
 **It is done when:** 200 accepted ties in simulation with none wrong, then the same rules pass on the real floor.
 
 **Still open**
 
-- The numbers come from a model with a camera looking straight down. The real camera tilts 30 degrees and is untested.
-- Finding the rover by its outline is a guess: rover and mule outlines must differ by more than about 15 cm.
-- This check was worked out for a box of about 0.3 m. It must run again for the 127 mm cube.
+- Nobody has measured how far off the red spot is. Both numbers above are guesses, and the 20 cm hang on them.
+- The [format of a match](../../../contracts/perception/match.schema.json) still wants the pattern check with three shared boxes. It has to change before this step is built.
+- Older numbers for ties with the pattern check came from a model with a camera looking straight down and a box of about 0.3 m. They do not count for this way.
 
 **Code and tools**
 
@@ -933,8 +930,8 @@ The rover sees six equal boxes with its LiDAR and cannot see color. The drone se
 | [Point grouping (DBSCAN)](https://github.com/isl-org/Open3D) | Splits what stands above the floor into pieces (cluster_dbscan) | 0.20.0 | MIT | CPU | Tune so that boxes 0.65 m apart stay separate. |
 | [Smallest rectangle (minAreaRect)](https://github.com/opencv/opencv) | Gives each piece a size and a heading | 4.6.0 in Ubuntu 24.04 (newest release is 5.1.0) | Apache-2.0 | CPU | Compare with the measured rover and box sizes. |
 | [Two-nearest gate](https://github.com/scipy/scipy) | Accepts a cluster only when it is close and clearly closer than the next one | 1.11.4 in Ubuntu 24.04 (newest release is 1.18.1) | BSD-3-Clause | CPU | Limits: 20 cm, and twice as far plus 10 cm. |
-| [CLIPPER](https://github.com/mit-acl/clipper) | Finds the box pattern that fits both views, for the second check | no release; build a fixed commit | MIT | CPU, CMake, C++ | Give it box centers and the rover as an anchor. With six boxes, trying every fit in plain Python also works; start with that. |
-| [small_gicp](https://github.com/koide3/small_gicp) | Third vote beside the two checks: matches the drone's depth to the map | 1.0.1 | MIT | CPU | Use the drone's corrected place. It never replaces one of the two checks. |
+| [CLIPPER](https://github.com/mit-acl/clipper) | Finds the box pattern that fits both views, for the extra check | no release; build a fixed commit | MIT | CPU, CMake, C++ | Give it box centers and the rover as an anchor. With six boxes, trying every fit in plain Python also works; start with that. |
+| [small_gicp](https://github.com/koide3/small_gicp) | Places the drone on the map, so the red patch gets a place too | 1.0.1 | MIT | CPU | Use the drone's corrected place at the moment of the picture. |
 | [OmDet-Turbo](https://github.com/om-ai-lab/OmDet) | Optional "is it a box" check on the red patch | Transformers 5.27.1 | Apache-2.0 | RTX 3060. Its speed and memory there are not measured yet | Prompt "box", without color words. |
 
 ### Point at the box and confirm

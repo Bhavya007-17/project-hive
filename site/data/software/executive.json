@@ -130,7 +130,7 @@
    "id": "executive.handoff",
    "kind": "step",
    "title": "Rover to mule handoff as one sequence",
-   "line": "Seven steps, two robots, one deck lease, one proof. Robots never talk to each other.",
+   "line": "The planner decides who moves when. Code keeps the rules: one deck lease, one proof.",
    "todo": [],
    "tools": [{"name": "HTTPX", "repo": "https://github.com/encode/httpx"}, {"name": "Pydantic", "repo": "https://github.com/pydantic/pydantic"}]
   },
@@ -541,7 +541,7 @@
   {
    "from": "executive.handoff",
    "to": "app.live",
-   "label": "shows seven steps as one card",
+   "label": "shows the loading as one card",
    "kind": "data",
    "how": "GET /api/exec/events, through Caddy"
   },

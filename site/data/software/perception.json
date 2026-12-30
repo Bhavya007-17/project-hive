@@ -268,12 +268,12 @@
    "id": "perception.bind",
    "kind": "decision",
    "title": "Is red tied to exactly one box?",
-   "line": "Two separate checks must pick the same LiDAR cluster before \"red\" sticks to a box.",
+   "line": "The red patch gets a place on the rover's map. It counts only if exactly one box fits there.",
    "todo": [
-    "Get the rover and all boxes in one drone picture",
-    "Find the LiDAR cluster within 20 cm of the red box",
-    "Fit the pattern of all boxes as a second check",
-    "Mark red only if both checks agree, else look again"
+    "Work out where the red patch lies on the map",
+    "Find the box within 20 cm of that place",
+    "Tie red only if no second box comes close",
+    "Else point at the likely box and look again"
    ],
    "pending": ["Test with the camera tilted 30 degrees", "Test with the 127 mm box"],
    "tools": [

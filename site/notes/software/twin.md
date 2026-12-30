@@ -8,7 +8,7 @@ How sure a number is: **checked** (read in a data sheet or in the CAD), **worked
 
 ### The arena in the simulation
 
-The same rules as on the real floor: box centers at least 0.65 m apart, every box at least 0.5 m from a wall, all boxes inside one view of the drone. A seed number makes the same room again, so a failed run can be repeated.
+The same rules as on the real floor: box centers at least 0.65 m apart, every box at least 0.5 m from a wall. Apart from that they stand anywhere in the room. A seed number makes the same room again, so a failed run can be repeated.
 
 **Where it runs:** Gazebo, in Ubuntu 24.04.
 
@@ -41,7 +41,7 @@ Four driven wheels, the 2D LiDAR and the deck, with the sizes from the CAD. It s
 
 ### The rover with its arm in the simulation
 
-Four wheels, the 3D LiDAR, the wrist camera, the four arm joints and the gripper. MoveIt 2 plans the arm. The simulation shows that the software runs. It proves nothing about real gripping.
+Four wheels, the 3D LiDAR, the wrist camera, the five arm joints and the gripper. MoveIt 2 plans the arm. The simulation shows that the software runs. It proves nothing about real gripping.
 
 **Where it runs:** Gazebo, in Ubuntu 24.04.
 

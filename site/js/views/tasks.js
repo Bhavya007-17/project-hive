@@ -1,6 +1,6 @@
 // Everybody's tasks: one card for each person, and one page for each task with everything they need.
 import { h, rich, link, mark, day, sizes, bullets, facts } from '../dom.js'
-import { once, voice } from '../data.js'
+import { nameOf, once, voice } from '../data.js'
 import { openLine, buyFacts } from './robot.js'
 
 /** The steps that somebody ticked. They stay in the browser of that person, nobody else sees them. */
@@ -17,7 +17,7 @@ function tick(id, name, yes) {
 const isDone = (hive, t, name) => hive.stateOfTask(t) === 'done' || ticked(t.id).includes(name)
 const tasksOf = (hive, who) => hive.tasks.filter((t) => t.who === who)
 
-const card = (hive, who) => h('section', { class: 'card' }, h('h3', null, who),
+const card = (hive, who) => h('section', { class: 'card' }, h('h3', null, nameOf({ who })),
   tasksOf(hive, who).map((t) => h('a', { href: `#tasks/${t.id}` },
     h('h4', null, t.title, mark(hive.stateOfTask(t))),
     h('ul', { class: 'ticks' }, t.steps.map(([name]) => { const yes = isDone(hive, t, name); return h('li', { class: yes && 'yes' }, name, yes && h('span', { class: 'hide' }, ', done')) })))))
@@ -51,13 +51,13 @@ function taskPage(hive, t) {
   const all = tasksOf(hive, t.who), say = voice(t, hive.tasks, hive.project.lead)
   return h('article', { class: 'page task' },
     h('a', { class: 'back', href: '#tasks' }, 'All tasks'),
-    h('p', { class: 'person' }, h('strong', null, t.who), mark(hive.stateOfTask(t), true)),
-    all.length > 1 && h('nav', { class: 'own', 'aria-label': `Tasks of ${t.who}` }, all.map((x) => h('a', { href: `#tasks/${x.id}`, 'aria-current': x === t && 'page' }, x.title))),
+    h('p', { class: 'person' }, h('strong', null, nameOf(t)), mark(hive.stateOfTask(t), true)),
+    all.length > 1 && h('nav', { class: 'own', 'aria-label': t.who ? `Tasks of ${t.who}` : 'Open tasks' }, all.map((x) => h('a', { href: `#tasks/${x.id}`, 'aria-current': x === t && 'page' }, x.title))),
     h('h1', null, t.title),
     h('p', { class: 'lead' }, t.goal),
     h('div', { class: 'split' },
       h('div', { class: 'work' },
-        facts([...t.facts, [say.due, day(hive.project.due)]]),
+        facts(say.due ? [...t.facts, [say.due, day(hive.project.due)]] : t.facts),
         part('Steps', h('ol', { class: 'steps' }, t.steps.map((x) => step(hive, t, x))), say.end && h('p', { class: 'end' }, say.end)),
         points(say.check, t.check),
         points('Working with the others', t.wait),
