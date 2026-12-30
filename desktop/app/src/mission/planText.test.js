@@ -22,7 +22,7 @@ const SAMPLE = {
   surface: "mule-01/deck",
   entity: "mule-01",
   region: "landing_pad",
-  rules_id: "arena-rules@1",
+  rules_id: "arena-rules@3",
   mission: "m12",
 };
 

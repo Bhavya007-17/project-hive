@@ -49,5 +49,5 @@ DISK_WAIT_S = 10.0  # how long the end of a mission waits for a disk that does n
 ENVELOPE_NAME = "envelope"  # operator_name of an approval made by code
 
 CHECKS_VERSION = "checks@1"
-ARENA_RULES = "arena-rules@2"
+ARENA_RULES = "arena-rules@3"
 ENVELOPE_RULES = "envelope@1"

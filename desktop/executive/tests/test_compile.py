@@ -108,7 +108,7 @@ def test_a_robot_task_with_a_person_step_gives_a_finding_and_no_error():
 
 
 def test_a_plan_of_person_steps_without_any_robot_is_a_finding_and_no_error():
-    check = {"pred": "arena_ok", "args": ["arena-rules@2"], "fresh": {"after": "person_done", "max_age": "M-age-box"},
+    check = {"pred": "arena_ok", "args": ["arena-rules@3"], "fresh": {"after": "person_done", "max_age": "M-age-box"},
              "prover": "executive"}
     step = {"task_id": "t1", "kind": "person", "words": "Move the boxes apart.", "person": "fix_layout", "success": [check]}
     draft = build.derive_draft(plan_1()) | {"goal_checks": [check], "tasks": [step]}

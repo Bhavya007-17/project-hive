@@ -117,35 +117,6 @@ def _walls(area_wall_m: float | None, most: float) -> dict:
     return _rule("walls", "proved" if area_wall_m <= most else "failed", words, area_wall_m)
 
 
-def _off_line(point: tuple[float, float], a: tuple[float, float], b: tuple[float, float]) -> float:
-    length = math.dist(a, b)
-    if length == 0:
-        return math.inf
-    return round(abs((b[0] - a[0]) * (point[1] - a[1]) - (b[1] - a[1]) * (point[0] - a[0])) / length, 5)
-
-
-def _no_grid(boxes: list[dict], margins: Margins, robot_places: list[tuple[float, float]]) -> dict:
-    """Two kinds of rows look alike from another side: three boxes with even gaps, and a row that points at the rover."""
-    if not boxes:
-        return _rule("no_grid", "unproven", "The map shows no box yet.")
-    wide, even = margins.number("M-grid"), margins.number("M-grid-gap")
-    places = {box["name"]: (box["pose"]["x_m"], box["pose"]["y_m"]) for box in boxes}
-    for names in combinations(places, 3):
-        # The two that are farthest apart are the ends of the row.
-        first, last = max(combinations(names, 2), key=lambda pair: math.dist(places[pair[0]], places[pair[1]]))
-        middle = next(name for name in names if name not in (first, last))
-        a, m, b = places[first], places[middle], places[last]
-        if _off_line(m, a, b) > wide:
-            continue
-        if round(abs(math.dist(a, m) - math.dist(m, b)), 5) <= even:
-            return _rule("no_grid", "failed", f"Move {middle}: {first}, {middle} and {last} stand in an even row.",
-                         about=(first, middle, last))
-        if any(_off_line(robot, a, b) <= wide for robot in robot_places):
-            return _rule("no_grid", "failed", f"Move {middle}: {first}, {middle} and {last} stand in a row that points at the rover.",
-                         about=(first, middle, last))
-    return _rule("no_grid", "proved")
-
-
 def _outlines(outline_m: float | None, need: float) -> dict:
     if outline_m is None:
         return _rule("outlines_differ", "unproven", "The packages of the rover and the mule do not both give an outline.")
@@ -155,16 +126,16 @@ def _outlines(outline_m: float | None, need: float) -> dict:
 
 # ---- the two reports
 
-def on_map(objects: list[dict], walls_m: list[float], margins: Margins, robot_places: list[tuple[float, float]], *,
-           area_wall_m: float | None = None, outline_m: float | None = None) -> list[dict]:
+def on_map(objects: list[dict], walls_m: list[float], margins: Margins, *, area_wall_m: float | None = None,
+           outline_m: float | None = None) -> list[dict]:
     """The rules on the map. `walls_m` holds, for each object in turn, the free distance to the next wall or thing.
 
-    `robot_places` are the places the rover comes from. `area_wall_m` is the distance from the search area to the next wall,
-    infinite when a mapped area has none, None when it is not known.
+    `area_wall_m` is the distance from the search area to the next wall, infinite when a mapped area has none, None when it
+    is not known.
     """
     return [_count(objects, margins.number("M-pts-min")), _spacing(objects, margins),
             _clearance(objects, walls_m, margins.number("M-box-clear")), _walls(area_wall_m, margins.number("M-walls")),
-            _no_grid(objects, margins, robot_places), _outlines(outline_m, margins.number("M-outline"))]
+            _outlines(outline_m, margins.number("M-outline"))]
 
 
 def from_match(match: dict, report_before: dict | None, margins: Margins) -> list[dict]:
@@ -172,7 +143,7 @@ def from_match(match: dict, report_before: dict | None, margins: Margins) -> lis
 
     A picture need not show every box. Whether it shows enough of them to tie red to one is a check of the match itself.
     """
-    found = {entry["rule"]: entry for entry in on_map([], [], margins, [])}
+    found = {entry["rule"]: entry for entry in on_map([], [], margins)}
     found |= {entry["rule"]: entry for entry in (report_before or {}).get("rules", ())}
     gap = match.get("smallest_gap_m")
     if gap is not None and "sigma_gap_m" in match:
@@ -266,19 +237,22 @@ async def _area_wall(c: CheckCtx) -> float | None:
     return reply["nearest_m"]
 
 
+async def _rover_seen(c: CheckCtx) -> list[str]:
+    """The sighting of the rover, for a report on a floor where nothing else has been seen."""
+    rover = robot_with(c.fleet, "wheeled_base_with_arm")
+    pose = (c.fleet.robots[rover].pose or await worldq.robot_pose(c.world, rover, c.margins.number("M-age-telemetry"))) if rover else None
+    return [pose["observation_id"]] if pose and pose["observation_id"] else []
+
+
 async def check_on_map(c: CheckCtx) -> dict:
     """Asks shared perception for the boxes and the walls, and tests the rules."""
     boxes = await mapped_boxes(c.world, c.margins)
     names = [box["name"] for box in boxes]
-    rover = robot_with(c.fleet, "wheeled_base_with_arm")
-    pose = (c.fleet.robots[rover].pose or await worldq.robot_pose(c.world, rover, c.margins.number("M-age-telemetry"))) if rover else None
-    places = [(pose["pose"]["x_m"], pose["pose"]["y_m"])] if pose else []
     walls_m = [await _free_around(c, box, names) for box in boxes]
-    known = {"area_wall_m": await _area_wall(c), "outline_m": outline_gap(c.fleet)}
-    found = on_map(boxes, walls_m, c.margins, places, **known)
+    found = on_map(boxes, walls_m, c.margins, area_wall_m=await _area_wall(c), outline_m=outline_gap(c.fleet))
     seen = [max(ids, key=lambda o: int(o[1:])) for box in boxes if (ids := [o for b in box["beliefs"] for o in b["observation_ids"]])]
     if not seen:
-        seen = sorted(c.mem.observations, key=lambda o: int(o[1:]))[-1:] or ([pose["observation_id"]] if pose and pose["observation_id"] else [])
+        seen = sorted(c.mem.observations, key=lambda o: int(o[1:]))[-1:] or await _rover_seen(c)
     if not seen:
         raise WorldDown("Shared perception has seen nothing yet, so the floor cannot be checked.")
     return report(c.state.mission_id or "", c.now, "map", found, seen)

@@ -14,8 +14,8 @@ from hive_exec.testing import build
 from hive_exec.types import AttemptRec, MissionView, RobotNow
 
 LINES = {line["n"]: line for line in map(json.loads, (pages.FOLDER / "mission" / "mission.jsonl").read_text("utf-8").splitlines())}
-MARGINS = Margins(build.margins())  # M-box-gap 0.65, band 2, M-box-clear 0.5, M-walls 4, M-grid 0.1, M-grid-gap 0.1, M-outline 0.15
-RULES = ["count", "spacing", "clearance", "walls", "no_grid", "outlines_differ"]
+MARGINS = Margins(build.margins())  # M-box-gap 0.65, band 2, M-box-clear 0.5, M-walls 4, M-outline 0.15
+RULES = ["count", "spacing", "clearance", "walls", "outlines_differ"]
 
 
 def boxes():
@@ -29,9 +29,9 @@ def box(name, x, y, sigma=0.02, points=50):
     return made | {"name": name, "lidar_points": points}
 
 
-def on_map(objects=None, free=None, rover=((0.0, 0.0),), wall=2.4, outline=0.21):
+def on_map(objects=None, free=None, wall=2.4, outline=0.21):
     objects = boxes() if objects is None else objects
-    found = arena.on_map(objects, [0.62] * len(objects) if free is None else free, MARGINS, list(rover), area_wall_m=wall, outline_m=outline)
+    found = arena.on_map(objects, [0.62] * len(objects) if free is None else free, MARGINS, area_wall_m=wall, outline_m=outline)
     page = arena.report("m12", 1798114052.9, "map", found, ["o328"])
     pages.check(page, "hive.arena_report/v1")
     assert [entry["rule"] for entry in found] == RULES
@@ -137,27 +137,18 @@ def test_walls(wall, verdict):
     assert ("value" in found) == (wall is not None and math.isfinite(wall))
 
 
-# ---- no grid
+# ---- rows
 
-@pytest.mark.parametrize(("aside", "verdict"), [(0.09, "failed"), (0.1, "failed"), (0.11, "proved")])
-def test_three_boxes_with_even_gaps_are_a_grid_when_the_middle_one_is_on_the_line(aside, verdict):
-    row = [box("box_1", 1, 3), box("box_2", 2, 3 + aside), box("box_3", 3, 3)]
-    assert on_map(row)["no_grid"]["verdict"] == verdict
-
-
-@pytest.mark.parametrize(("shift", "verdict"), [(0.04, "failed"), (0.05, "failed"), (0.06, "proved")])
-def test_gaps_count_as_even_up_to_the_margin(shift, verdict):
-    row = [box("box_1", 1, 3), box("box_2", 2 + shift, 3), box("box_3", 3, 3)]  # the gaps differ by twice the shift
-    found = on_map(row)["no_grid"]
-    assert found["verdict"] == verdict
-    if verdict == "failed":
-        assert found["about"] == ["box_1", "box_2", "box_3"]
+@pytest.mark.parametrize("middle", [(2, 3), (2.1, 3), (2, 3.1)])
+def test_three_boxes_in_a_row_may_stand_there_when_they_are_far_enough_apart(middle):
+    """Boxes stand anywhere. Only the distances count."""
+    found = on_map([box("box_1", 1, 3), box("box_2", *middle), box("box_3", 3, 3)])
+    assert (found["verdict"], found["spacing"]["value"]) == ("proved", pytest.approx(0.9 if middle == (2.1, 3) else 1.0, abs=0.01))
 
 
-@pytest.mark.parametrize(("rover", "verdict"), [((0, 3), "failed"), ((0, 3.1), "failed"), ((0, 3.11), "proved"), ((0, 0), "proved")])
-def test_an_uneven_row_that_points_at_the_rover_is_a_grid_too(rover, verdict):
-    row = [box("box_1", 1, 3), box("box_2", 2.4, 3), box("box_3", 3.2, 3)]
-    assert on_map(row, rover=[rover])["no_grid"]["verdict"] == verdict
+def test_a_row_of_boxes_that_stand_too_close_still_fails():
+    found = on_map([box(f"box_{i}", 1 + 0.5 * i, 3) for i in range(3)])
+    assert (found["verdict"], found["spacing"]["verdict"]) == ("failed", "failed")
 
 
 # ---- outlines
@@ -304,7 +295,7 @@ async def test_what_only_the_drone_has_seen_is_no_second_box_on_the_map():
 
 async def test_packages_without_an_outline_leave_the_rule_open():
     page = await arena.check_on_map(map_ctx(footprints=False).check())
-    assert (page["verdict"], page["rules"][5]["verdict"]) == ("unproven", "unproven")
+    assert (page["verdict"], page["rules"][4]["verdict"]) == ("unproven", "unproven")
 
 
 @pytest.mark.parametrize(("seen_share", "verdict"), [(0.95, "failed"), (0.94, "unproven")])
