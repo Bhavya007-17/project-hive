@@ -154,6 +154,16 @@ A, B = "ros2 launch my_robot a.launch.py", "ros2 launch my_robot b.launch.py"
     (f"while true; do {A}; done # if", ["a"]),
     (f"for i in 1 2; do\n  {A} &\ndone\nwait\n{B}", ["a b"]),
     (f"fi\nesac\n}}\n;;\n{A}\ncase", ["a"]),
+    (f"arm() {{\n  [ x ] || return 1\n  {A} &\n}}\narm\n{B}", ["b", "a b"]),
+    (f"arm() {{ {A}; return; {B}; }}\narm\narm", ["a a"]),
+    (f"{A} &\n[ x ] && return\n{B}", ["a", "a b"]),
+    (f"usage() {{ cat <<-'END' >&2\n  {A}\n  END\n}}\n[ $# = 0 ] && usage && exit 1\n{B}", ["b"]),
+    (f"[ $1 = -h ] && cat << EOF && exit\n{A}\nEOF\n{B}", ["b"]),
+    (f"cat > robot.service <<EOF\nExecStart={A}\nEOF", ["a"]),
+    (f"cat <<EOF | sudo tee robot.service\nExecStart={A}\nEOF", ["a"]),
+    (f"bash <<EOF\n{A}\nEOF", ["a"]),
+    (f"cat <<< EOF\n{A}\nEOF", ["a"]),
+    (f"echo $((1<<n))\n{A}\ncat <<EOF\n{B}", ["a b"]),
 ])
 def test_the_ways_through_a_script(text, expected):
     found, more = scripts.ways(text)
@@ -168,9 +178,14 @@ def test_a_script_with_too_many_ways_says_so(tmp_path):
     assert gap.file == "start.sh" and "not followed" in gap.why
 
 
+@pytest.mark.parametrize("text", [f"{A}\n" * 33, "f() { " + f"{A}; " * 9 + "}\n" + "f\n" * 4, "#" * scripts.LONGEST + f"\n{A}"])
+def test_a_way_or_a_script_that_is_too_long_says_so(text):
+    assert scripts.ways(text) == ([], True)
+
+
 def test_no_text_stops_the_reader_of_scripts():
     parts = ["if", "then", "else", "elif", "fi", "case", "case x in", "esac", ";;", ";", "&&", "||", "&", "|", "{", "}", "a)", "*)", "f()",
-             "f", "function f", "exit", "exit 1", "[ x ]", "\n", A, B, "#", "(", ")"]
+             "f", "function f", "exit", "exit 1", "return", "cat <<a", "a", "<<", "[ x ]", "\n", A, B, "#", "(", ")"]
     pick = random.Random(0)
     for _ in range(3000):
         for one in scripts.ways(" ".join(pick.choices(parts, k=25)))[0]:
@@ -201,8 +216,26 @@ def test_a_file_that_fails_can_still_be_picked_and_is_a_gap_then(tmp_path):
     robot = Robot(tmp_path, launch("a.launch.py", "b.launch.py"))
     box = FakeBox(fails={"b.launch.py": ("job", "The package nav2 is neither in the code nor in the sandbox.")})
     listed = robot.listed(box)
-    [done] = robot.jobs(box, listed["my_robot/launch/b.launch.py (could not be expanded)"])
+    [done] = robot.jobs(box, listed["my_robot/launch/b.launch.py (not expanded)"])
     assert "nav2" in done.why and not done.files and done.file == "my_robot/launch/b.launch.py"
+
+
+def test_the_same_launch_is_compared_once(tmp_path):
+    script = f"{A}\n{A}\n[ x ] && {A} v:=1\n[ y ] && {A} v:=2\n"
+    box = FakeBox()
+    Robot(tmp_path, launch("a.launch.py") | {"start.sh": script}).listed(box)
+    assert sorted(what for what, *_ in box.asked) == ["compare", "fingerprint", "fingerprint", "fingerprint"]
+
+
+def test_above_the_limit_every_launch_file_is_still_listed(tmp_path, monkeypatch):
+    monkeypatch.setattr(setups, "MOST_COMPARED", 2)
+    robot, box = Robot(tmp_path, launch(*(f"{name}.launch.py" for name in "abcd"))), FakeBox()
+    listed = robot.listed(box)
+    assert [title.removeprefix("my_robot/launch/") for title in listed] == ["a.launch.py", "b.launch.py", "c.launch.py (not expanded)",
+                                                                             "d.launch.py (not expanded)"]
+    assert len(box.asked) == 2
+    done, gap = robot.jobs(box, listed["my_robot/launch/d.launch.py (not expanded)"])
+    assert done.files and not done.why and gap.why == setups.TOO_MANY
 
 
 def test_without_the_sandbox_nothing_runs_and_everything_is_a_gap(tmp_path):

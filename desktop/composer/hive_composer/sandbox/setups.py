@@ -24,7 +24,11 @@ COMPOSE = ("docker-compose", "compose.")
 ARGUMENT = re.compile(r"""([A-Za-z_]\w*):=(?:"([^"]*)"|'([^']*)'|([^\s"']*))""")
 WORDS = re.compile(r"""[^\s"']+""")
 MOST = 32  # as in image/job.py
+MOST_COMPARED = 200  # jobs of about 9 s; chosen: the largest mined robot has 119 launch files
 ASKS = "Its arguments make different bodies ({}). Give the ones of this robot when you add it."
+LEFT_OUT = (f"Some ways through this script were not followed, so the list can lack a setup: it has more than {scripts.MOST} ways or "
+            f"launches, is nested too deeply, or is longer than {scripts.LONGEST} characters.")
+TOO_MANY = f"The code has more than {MOST_COMPARED} starts to compare. The others stand in the list, and nobody looked for equal ones."
 OTHER_BODY = "With the arguments that were given it makes another body than the chosen launch files. Theirs is used."
 
 
@@ -44,12 +48,12 @@ class Start:
 class Setup:
     starts: tuple[Start, ...]
     script: str = ""  # the start script that says so
-    read: bool = True  # False: the sandbox could not expand it, so nobody knows whether it equals another one
+    read: bool = True  # False: the sandbox could or did not expand it, so nobody knows whether it equals another one
 
     @property
     def title(self) -> str:
         words = ", ".join(start.words() for start in self.starts)
-        return (f"{self.script}: " if self.script else "") + words + ("" if self.read else " (could not be expanded)")
+        return (f"{self.script}: " if self.script else "") + words + ("" if self.read else " (not expanded)")
 
     @property
     def setup_id(self) -> str:
@@ -101,6 +105,7 @@ class _Work:
         self.files = _files(taken, cleaned)
         self.packages = _packages(self.files, self.code)
         self.notes: list[tuple[str, str]] = []  # file and sentence of what is not certain about the list
+        self.compared: dict[str, list[tuple[Start, str, bool]]] = {}  # each question to the sandbox once
 
     # What the code holds
 
@@ -127,7 +132,7 @@ class _Work:
                 continue
             ways, more = scripts.ways((self.code[folder] / name).read_text("utf-8", errors="replace"))
             if more:
-                self.notes.append((name, f"It has more than {scripts.MOST} ways to start the robot. The others were not followed."))
+                self.notes.append((name, LEFT_OUT))
             starts = {words: self._start(name, words) for words in dict.fromkeys(words for way in ways for words in way)}
             found += [Setup(known, name) for way in ways if (known := tuple(starts[words] for words in way if starts[words]))]
         return found
@@ -154,10 +159,21 @@ class _Work:
 
     def _compare(self, do: str, start: Start) -> list[tuple[Start, str, bool]]:
         """(what is started, what its result is known by, whether it was read), for "compare" once for each known choice."""
+        asked, unread = json.dumps([do, asdict(start)]), [(start, json.dumps(asdict(start)), False)]
+        if asked in self.compared:
+            return self.compared[asked]
+        if len(self.compared) >= MOST_COMPARED:
+            if TOO_MANY not in [why for _, why in self.notes]:
+                self.notes.append((start.words(), TOO_MANY))
+            return unread
+        self.compared[asked] = self._look(do, start) or unread  # one that failed stays in the list; once chosen it is a gap
+        return self.compared[asked]
+
+    def _look(self, do: str, start: Start) -> list[tuple[Start, str, bool]]:
         try:
             result = _result(self._files_of(do, start))
         except JobFailed:
-            return [(start, json.dumps(asdict(start)), False)]  # it stays in the list; once chosen it is a gap
+            return []
         if result["left_out"]:
             self.notes.append((start.words(), f"{result['left_out']} combinations of its arguments were not compared."))
         return [(Start(start.file, one["arguments"], start.program), one.get("hash") or json.dumps(one), "hash" in one)
