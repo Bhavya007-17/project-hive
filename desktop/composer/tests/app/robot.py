@@ -1,10 +1,11 @@
 """A made-up drone and its network settings for a run of the app by hand against the real Composer service and reader.
 
-    python desktop/composer/tests/app/robot.py <empty folder>
+    python desktop/composer/tests/app/robot.py <empty folder> [--two-setups]
     . <empty folder>/env.sh && python -m hive_composer.service.main     (with HIVE_COMPOSER and BETTERLEAKS set)
 
 git is told to find https://example.org/made-up/ in that folder, so nothing goes out. No launch file is committed, so no
-container starts. It prints what a person types into the form of the app.
+container starts. With --two-setups it has two launch files, so that a person has to pick one, and the service tries to
+expand the picked one in the sandbox. It prints what a person types into the form of the app.
 """
 
 import json
@@ -20,9 +21,12 @@ NAME = "gray_camera_drone"
 ADDRESS = made_up.ADDRESS + "robot"
 
 
-def main(folder: Path) -> None:
+def main(folder: Path, two_setups: bool) -> None:
     robot, code = made_up.ROBOTS[NAME], folder / "remote/robot"
-    shutil.copytree(made_up.HERE / NAME, code, ignore=shutil.ignore_patterns("launch"))
+    shutil.copytree(made_up.HERE / NAME, code, ignore=None if two_setups else shutil.ignore_patterns("launch"))
+    if two_setups:
+        launch = code / "swift_drone/launch"
+        shutil.copy(launch / "swift.launch.py", launch / "bench.launch.py")
     who = ["-c", "user.name=Tester", "-c", "user.email=tester@example.org"]
     for words in (["init", "--quiet"], ["add", "-A"], [*who, "commit", "--quiet", "-m", "made-up drone"]):
         subprocess.run(["git", "-C", str(code), *words], check=True)
@@ -50,4 +54,4 @@ def main(folder: Path) -> None:
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]).resolve())
+    main(Path(sys.argv[1]).resolve(), "--two-setups" in sys.argv[2:])
