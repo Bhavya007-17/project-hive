@@ -62,6 +62,9 @@ class _Buttons:
         }
 
     def add(self, ident, label, button, entry, values, rows, on_release, step, source) -> None:
+        if entry["id"] != "gripper.command" and values and not any(value for _, value, _ in values):
+            self.gap(entry["part"], ident, f"Its limit is zero, so the button {label} would do nothing.")
+            return
         name = ident if all(one["id"] != ident for one in self.controls) else f"{ident}.{entry['part'].split('/')[1]}"
         self.controls.append(
             {
@@ -93,7 +96,7 @@ def _drive(made: _Buttons, entry: dict) -> None:
         made.add(ident, label, "hold", entry, values, rows, "zero_speed", "turn", turn_source)
 
 
-def _jog(made: _Buttons, entry: dict, joints: list[str]) -> None:
+def _jog(made: _Buttons, entry: dict, joints: list[tuple[str, str, str]]) -> None:
     if not joints:
         made.gap(entry["part"], "joints", "The description names no joint of this arm, so there is no jog button.")
         return
@@ -101,10 +104,16 @@ def _jog(made: _Buttons, entry: dict, joints: list[str]) -> None:
     if rows is None:
         return
     step, source = made.capped(CREEP_JOINT, [], "step_angle")
-    for joint in joints:
+    for joint, name, unit in joints:
+        if unit != "rad/s":
+            made.gap(
+                entry["part"], joint, f"The joint {name} slides, and hand driving has no step for that: no button."
+            )
+            continue
+        short = name if len(name) <= 22 else f"{name[:10]}…{name[-11:]}"  # a label has at most 24 characters
         for sign, way, value in (("+", "plus", step), ("-", "minus", -step)):
-            values = [(joint, value, "rad")]
-            made.add(f"{joint}_{way}", f"{joint} {sign}", "press", entry, values, rows, "nothing", "joint", source)
+            values = [(name, value, "rad")]
+            made.add(f"{joint}_{way}", f"{short} {sign}", "press", entry, values, rows, "nothing", "joint", source)
 
 
 def _grip(made: _Buttons, entry: dict) -> None:
@@ -177,9 +186,12 @@ def build(join: dict, description: dict, limits: list[dict], facts_gaps: list[di
         words = f"Calls {stop['trigger']}."
     unsafe = [gap for gap in facts_gaps if gap["kind"] == "unsafe_setting"]
     jogged: set[str] = set()
+    own_take_off = any(entry["id"] == "base.takeoff_command" for entry in join["command_inputs"])
     for entry in join["command_inputs"]:
         part = entry["part"]
-        if unsafe:
+        if not join["may_command"]:
+            made.gap(part, entry["id"], "Hive may only read this robot, so there is no button for this command.")
+        elif unsafe:
             made.gap(part, entry["id"], f"No motion button: {unsafe[0]['text']}")
         elif entry["id"] in ARM_PATHS:
             if part not in jogged:
@@ -187,17 +199,20 @@ def build(join: dict, description: dict, limits: list[dict], facts_gaps: list[di
                 _jog(made, entry, _joints(description, part.partition("/")[2]))
         elif maker := MAKERS.get(entry["id"]):
             maker(made, entry)
+            if entry["id"] == "base.position_setpoint" and not own_take_off:
+                _take_off(made, entry)  # as in the example of the contract: a position target above the start
         else:
             made.gap(part, entry["id"], f"Hive has no button for the command {entry['id']}.")
     return pages.check({"stop": words, "controls": made.controls}, "hive.remote_control/v1"), made.gaps
 
 
-def _joints(description: dict, part: str) -> list[str]:
-    """The joints of a part whose speed limit the description holds."""
+def _joints(description: dict, part: str) -> list[tuple[str, str, str]]:
+    """(word in Hive, name on the robot, unit of its speed) of each joint of a part whose speed limit is known."""
+    facts = {one["id"]: one for one in description["facts"]}
     found = []
-    for fact in description["facts"]:
-        words = fact["id"].split(".")
-        if len(words) == 3 and words[0] == part and words[2] == "velocity_limit":
-            if fact["status"] in ("confirmed", "set_by_rule"):
-                found.append(words[1])
+    for fact in facts.values():
+        limit = facts.get(f"{fact['id'].rpartition('.')[0]}.velocity_limit")
+        if fact["kind"] == "joint" and fact["id"].split(".")[0] == part and limit:
+            if limit["status"] in ("confirmed", "set_by_rule"):
+                found.append((fact["id"].split(".")[1], fact["value"], limit["unit"]))
     return found

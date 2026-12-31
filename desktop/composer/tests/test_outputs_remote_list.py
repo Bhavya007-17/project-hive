@@ -3,15 +3,27 @@
 import json
 from pathlib import Path
 
+import pytest
 from hive_common import pages
 
 from hive_composer.outputs import remote_list
 
+from . import test_configure as robots
+
 EXAMPLES = Path(__file__).parents[3] / "contracts/package/examples"
 DESCRIPTION = {
     "facts": [
-        {"id": f"arm.joint_{number}.velocity_limit", "kind": "velocity_limit", "status": "confirmed"}
+        one
         for number in (1, 2)
+        for one in (
+            {"id": f"arm.joint_{number}.joint", "kind": "joint", "value": f"joint_{number}", "status": "confirmed"},
+            {
+                "id": f"arm.joint_{number}.velocity_limit",
+                "kind": "velocity_limit",
+                "unit": "rad/s",
+                "status": "confirmed",
+            },
+        )
     ]
 }
 
@@ -67,3 +79,103 @@ def test_no_motion_button_while_a_command_timeout_is_off():
     off = {"kind": "unsafe_setting", "text": "The command timeout of the base is off."}
     card, gaps = build(join, limits, [off])
     assert card["controls"] == [] and len(gaps) == 3
+
+
+# With the limit rows and the facts that the configure step really makes
+
+
+def made(robot, wish=None, **changed):
+    """(the list, its gaps) of a made-up robot of test_configure, with the join record of the example."""
+    join, _ = rover()
+    bound = {one["role"] for one in robot.matches.values()}
+    join["command_inputs"] = [one for one in join["command_inputs"] if one["id"] in bound]
+    rows = [row | (wish or {}).get(row["id"], {}) for row in robot.made()["limits"]]
+    return remote_list.build(join | changed, {"facts": list(robot.facts.values())}, rows, [], 1.0)
+
+
+def buttons(card):
+    return {one["id"]: one for one in card["controls"]}
+
+
+def test_the_rows_of_configure_give_every_part_its_buttons():
+    card, gaps = made(robots.Rover())
+    assert set(buttons(card)) == {"drive_forward", "drive_back", "turn_left", "turn_right"} and not gaps
+    card, gaps = made(robots.with_gripper())
+    assert {"shoulder_plus", "elbow_minus", "gripper_open", "gripper_close"} <= set(buttons(card)) and not gaps
+    assert buttons(card)["shoulder_plus"]["limits"] == ["arm.joint_speed"]
+
+
+def renamed(name):
+    robot = robots.Arm()
+    robot.facts["arm.elbow.joint"]["value"] = name
+    return robot
+
+
+@pytest.mark.parametrize("name", ["Elbow-Pitch", "left_shoulder_pitch_joint_of_the_upper_arm"])
+def test_a_jog_sends_the_name_that_the_robot_knows_and_the_label_fits(name):
+    card, _ = made(renamed(name))
+    plus, minus = buttons(card)["elbow_plus"], buttons(card)["elbow_minus"]
+    assert [one["values"][0]["field"] for one in (plus, minus)] == [name, name]
+    assert plus["label"] != minus["label"] and len(plus["label"]) <= 24
+
+
+def test_a_sliding_joint_gets_no_jog_in_radians():
+    robot = robots.Arm()
+    robot.facts["arm.elbow.velocity_limit"]["unit"] = "m/s"
+    description = {"facts": list(robot.facts.values())}
+    join, _ = rover()
+    join["command_inputs"] = [one for one in join["command_inputs"] if one["id"] == "arm.trajectory_action"]
+    card, gaps = remote_list.build(join, description, robots.Arm().made()["limits"], [], 1.0)
+    assert set(buttons(card)) == {"shoulder_plus", "shoulder_minus"}
+    assert "remote.arm.elbow" in {gap["id"] for gap in gaps}
+
+
+def test_a_limit_of_zero_makes_no_button_that_does_nothing():
+    card, gaps = made(robots.Rover(), {"base.speed": {"max": 0.0}})
+    assert set(buttons(card)) == {"turn_left", "turn_right"}
+    assert "remote.base.drive_forward" in {gap["id"] for gap in gaps}
+
+
+def test_a_robot_that_hive_may_only_read_gets_no_button():
+    card, gaps = made(robots.Rover(), may_command=False)
+    assert card["controls"] == [] and [gap["about"] for gap in gaps] == ["base.velocity_command"]
+
+
+class Drone(robots.Rover):
+    """A made-up drone with everything that its limits and its commands need."""
+
+    body = "multirotor"
+
+    def __init__(self, *commands):
+        super().__init__()
+        self.facts = {
+            one["id"]: one
+            for one in (
+                robots.fact("base.speed_limit", 5.0, "m/s"),
+                robots.fact("base.vertical.speed_limit", 1.5, "m/s"),
+                robots.fact("base.altitude_limit", 30.0, "m"),
+            )
+        }
+        roles = ("base.flight_arm", "base.flight_mode", "base.flight_odometry", *commands)
+        self.matches = {role: robots.match(role) for role in roles}
+        self.cards, self.commands = [], commands
+
+    def buttons(self):
+        join = json.loads((EXAMPLES / "join_record--drone.json").read_text(encoding="utf-8"))
+        first = join["command_inputs"][0]
+        join["command_inputs"] = [first | {"id": role, "part": "rover-01/base"} for role in self.commands]
+        description = {"facts": list(self.facts.values())}
+        return remote_list.build(join, description, self.made()["limits"], [], 1.0)
+
+
+def test_a_drone_takes_off_with_its_position_target_when_it_has_no_command_for_it():
+    card, gaps = Drone("base.position_setpoint", "base.land_command").buttons()
+    assert len(card["controls"]) == 8 and not gaps  # take off, six ways to fly, land
+    up = buttons(card)["take_off"]
+    assert (up["input"], up["values"][0]["value"]) == ("base.position_setpoint", 0.5)
+
+
+def test_a_drone_with_its_own_take_off_command_gets_one_button_for_it():
+    card, _ = Drone("base.takeoff_command", "base.position_setpoint", "base.land_command").buttons()
+    ups = [one for one in card["controls"] if one["id"].startswith("take_off")]
+    assert [one["input"] for one in ups] == ["base.takeoff_command"]
