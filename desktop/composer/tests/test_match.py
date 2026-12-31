@@ -144,6 +144,16 @@ def test_a_program_that_nothing_surely_starts_binds_nothing(change):
     assert not shapes.binds(match) and match["gap"] == f"match.{TWIST}"
 
 
+@pytest.mark.parametrize("name", ["PushRosNamespace('left')", "UnlessCondition(use_sim)"])
+def test_the_reason_names_what_the_start_hangs_on(name):
+    """A pushed namespace is no condition, so the reason does not call it one."""
+    facts = example("facts")
+    facts["unclear"].append({"id": "open_start.parameter", "name": name})
+    entry(facts, "tiny_base.tiny_base_node")["hangs_on"] = ["open_start.parameter"]
+    why = checks.program(facts, entry(facts, "cmd_vel.topic"))
+    assert why == f"How the program that holds /cmd_vel starts is not settled: {name}."
+
+
 def test_a_role_that_a_module_needs_and_no_code_fills_is_told():
     match = role(own_driver(needs=["base.odometry"])[0], "base.odometry")
     assert (match["level"], match["brick"], match["gap"]) == ("L0", None, "match.base.odometry")

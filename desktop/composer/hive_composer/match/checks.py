@@ -68,13 +68,20 @@ def program(facts: dict, entry: dict) -> str | None:
     if not nodes:
         return f"No launch file starts the program that holds {entry['value']}."
     if all("hangs_on" in node for node in nodes):
-        return f"The program that holds {entry['value']} starts only under a condition that is not settled.{unpicked(facts)}"
+        return f"How the program that holds {entry['value']} starts is not settled{_open(facts, nodes)}.{unpicked(facts)}"
     code = entry["sources"][0].get("file", "").rpartition("/")[2]
     for node in nodes:
         words = [node["package"], node["program"], node.get("name", ""), code]
         if word := next((one for one in words if PRETENDS.search(one.lower())), None):
             return f"{node['package']}/{node['program']} calls itself a stand-in for the robot: {word}."
     return None
+
+
+def _open(facts: dict, nodes: list[dict]) -> str:
+    """What the start of these programs hangs on, in the words of the launch file: a condition, or a pushed namespace."""
+    names = {one["id"]: one["name"] for one in facts["unclear"] if "name" in one}
+    words = list(dict.fromkeys(names[one] for node in nodes for one in node["hangs_on"] if one in names))
+    return f": {', '.join(words[:2])}{' and more' if len(words) > 2 else ''}" if words else ""
 
 
 def loaded(facts: dict, value: dict) -> bool:
