@@ -58,7 +58,7 @@ A later `uv sync` without `--extra meaning` removes those packages again. While 
 | --- | --- | --- |
 | `HIVE_COMPOSER` | The folder of the service. Default `/var/hive/composer` | The service does not start when the folder does not exist |
 | `HIVE_COMPOSER_PORT` | Default 8789 | |
-| `BETTERLEAKS` | The secret filter, a program | A run stops |
+| `BETTERLEAKS` | The secret filter, a program | The service does not start |
 | `HIVE_COMPOSER_NETWORK` | JSON file: robot id to `host_name`, `ip`, `ros_domain_id`, `ros_distro` and, if wanted, `middleware` | A run stops. Without `ros_distro` no released package is proven |
 | `HIVE_COMPOSER_PUBLIC` | JSON file: a list of the addresses of the repositories that are public | No code counts as public, so no model reads any |
 | `HIVE_SLOTS`, `CREDENTIALS_DIRECTORY` | Which models are picked, and their keys, as for the Executive (`desktop/models/README.md`) | No model is asked, and the run says so as a gap |
@@ -109,5 +109,6 @@ Tests that need the clones of real robots or `BETTERLEAKS` say "NOT RUN" when th
 - **The real campus models.** Every test of a model call uses the pretend campus. How good the search by meaning and the prompts are on real robots is not measured.
 - **A real robot.** Nothing was sent to one, and no result here is a measurement on one.
 - **The Hive desktop.** Everything was run in WSL.
-- **The systemd unit.** Only `systemd-analyze verify`.
+- **The systemd unit file.** `systemd-analyze verify` passed. Its type and watchdog ran in a temporary user unit in WSL, and the sandbox runs from inside a user service there (with `ptrace`). The file itself, with the keys, has not run.
+- **Start scripts that hang on another command.** Only `[` and `test` count as a question. What follows another command, such as `grep -q lidar /etc/robot && ros2 launch ...`, counts as always started.
 - **Approved bricks and modules.** All are drafts, so the service refuses every package until a person approves them.
