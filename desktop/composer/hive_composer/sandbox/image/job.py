@@ -30,6 +30,8 @@ def main() -> int:
         print("This is not gVisor, so no robot code is loaded.", file=sys.stderr)
         return NO_BOX
     order = json.loads(sys.argv[1])
+    if order["do"] == "nothing":  # it only shows that the sandbox starts
+        return 0
     try:
         prepare()
         done = {"xacro": expand_xacro, "launch": walk_launch, "compare": compare, "fingerprint": fingerprint}[order["do"]](

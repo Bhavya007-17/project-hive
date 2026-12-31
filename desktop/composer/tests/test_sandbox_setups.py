@@ -2,12 +2,13 @@
 
 import importlib.util
 import json
+import random
 from pathlib import Path
 
 import pytest
 from hive_composer.read.intake import Intake, Taken, kind_of
 from hive_composer.read.redact import Cleaned
-from hive_composer.sandbox import setups
+from hive_composer.sandbox import scripts, setups
 from hive_composer.sandbox.box import JobFailed
 
 spec = importlib.util.spec_from_file_location("job", Path(setups.__file__).with_name("image") / "job.py")
@@ -133,6 +134,47 @@ def test_each_branch_of_a_script_is_a_setup_of_its_own(tmp_path):
               "else\n  ros2 launch my_robot c.launch.py\nfi\n")
     listed = Robot(tmp_path, launch("a.launch.py", "b.launch.py", "c.launch.py") | {"start.sh": script}).listed(FakeBox())
     assert list(listed)[:2] == [f"start.sh: my_robot/launch/a.launch.py, my_robot/launch/{name}.launch.py" for name in "bc"]
+
+
+A, B = "ros2 launch my_robot a.launch.py", "ros2 launch my_robot b.launch.py"
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    (f"if [ x ]; then {A}; elif [ y ]; then {B}; fi", ["a", "b"]),
+    (f"if [ x ]; then\n  if [ y ]; then {A} & fi\n  {B}\nfi", ["a b", "b"]),
+    (f"if [ x ]; then {A} & fi\nif [ y ]; then {B} & fi", ["a b", "a", "b"]),
+    (f"[ -e /dev/arm ] && {A} &\n{B}", ["a b", "b"]),
+    (f"source x && {A}", ["a"]),
+    (f"[ -d ws ] || {{ echo no; exit 1; }}\n{A}", ["a"]),
+    (f"if [ x ]; then {A}; exit 0; fi\n{B}", ["a", "b"]),
+    (f"if [ x ]; then exec {A}; fi\n{B}", ["a", "b"]),
+    (f"real() {{\n  {A}\n}}\nfunction sim\n{{\n  {B}\n}}\ncase $1 in\n real|robot) real;;\n sim ) sim ;;\n *) exit 2;;\nesac", ["a", "b"]),
+    (f"never() {{ {A}; }}\n{B}", ["b"]),
+    (f"again() {{ {A}; again; }}\nagain", ["a"]),
+    (f"while true; do {A}; done # if", ["a"]),
+    (f"for i in 1 2; do\n  {A} &\ndone\nwait\n{B}", ["a b"]),
+    (f"fi\nesac\n}}\n;;\n{A}\ncase", ["a"]),
+])
+def test_the_ways_through_a_script(text, expected):
+    found, more = scripts.ways(text)
+    assert [" ".join(words.split()[1][0] for words in one) for one in found] == expected and not more
+
+
+def test_a_script_with_too_many_ways_says_so(tmp_path):
+    text = "".join(f"[ x{number} ] && {A} n:={number}\n" for number in range(12))
+    assert scripts.ways(text)[1] and len(scripts.ways(text)[0]) <= scripts.MOST
+    assert scripts.ways("if x; then\n" * 5000 + A) == ([], True)
+    *_, gap = Robot(tmp_path, launch("a.launch.py") | {"start.sh": "if x; then\n" * 5000 + A}).jobs(FakeBox())
+    assert gap.file == "start.sh" and "not followed" in gap.why
+
+
+def test_no_text_stops_the_reader_of_scripts():
+    parts = ["if", "then", "else", "elif", "fi", "case", "case x in", "esac", ";;", ";", "&&", "||", "&", "|", "{", "}", "a)", "*)", "f()",
+             "f", "function f", "exit", "exit 1", "[ x ]", "\n", A, B, "#", "(", ")"]
+    pick = random.Random(0)
+    for _ in range(3000):
+        for one in scripts.ways(" ".join(pick.choices(parts, k=25)))[0]:
+            assert one
 
 
 @pytest.mark.parametrize(("name", "text"), [

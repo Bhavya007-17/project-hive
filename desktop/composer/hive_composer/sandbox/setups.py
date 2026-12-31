@@ -16,15 +16,13 @@ from ..read.intake import Intake
 from ..read.parse import NOT_BUILT, SKIPPED
 from ..read.parse_setup import RESULT, Job
 from ..read.redact import Cleaned
+from . import scripts
 from .box import Box, JobFailed
 
 SCRIPTS = (".sh", ".bash", ".service")
 COMPOSE = ("docker-compose", "compose.")
-LAUNCH = re.compile(r"\bros2\s+launch\s+([^&;|#)]+)")
 ARGUMENT = re.compile(r"""([A-Za-z_]\w*):=(?:"([^"]*)"|'([^']*)'|([^\s"']*))""")
 WORDS = re.compile(r"""[^\s"']+""")
-OPENS, CLOSES = re.compile(r"(if|case|select|for|while|until)\b"), re.compile(r"(^|;\s*)(fi|esac|done)\b")
-IN_BRACKETS = ("CMD", "ENTRYPOINT", "command:", "entrypoint:")  # Docker writes a command as a list of words, too
 MOST = 32  # as in image/job.py
 ASKS = "Its arguments make different bodies ({}). Give the ones of this robot when you add it."
 OTHER_BODY = "With the arguments that were given it makes another body than the chosen launch files. Theirs is used."
@@ -127,14 +125,11 @@ class _Work:
             folder, _, name = file.partition("/")
             if not name.endswith(SCRIPTS) and not Path(name).name.startswith(COMPOSE) and kind != "deploy_config":
                 continue
-            always, sometimes = [], []
-            for line, inside in _lines((self.code[folder] / name).read_text("utf-8", errors="replace")):
-                for said in LAUNCH.finditer(line):
-                    if start := self._start(name, said[1]):
-                        (sometimes if inside else always).append(start)
-            for branch in [[one] for one in sometimes] or [[]]:  # only one of the branches runs
-                if always or branch:
-                    found.append(Setup((*always, *branch), name))
+            ways, more = scripts.ways((self.code[folder] / name).read_text("utf-8", errors="replace"))
+            if more:
+                self.notes.append((name, f"It has more than {scripts.MOST} ways to start the robot. The others were not followed."))
+            starts = {words: self._start(name, words) for words in dict.fromkeys(words for way in ways for words in way)}
+            found += [Setup(known, name) for way in ways if (known := tuple(starts[words] for words in way if starts[words]))]
         return found
 
     def _start(self, script: str, words: str) -> Start | None:
@@ -227,21 +222,6 @@ def _packages(files: dict[str, str], code: dict[str, Path]) -> dict[str, str]:
             if said := re.search(r"<name>\s*([A-Za-z0-9_-]+)\s*</name>", text):
                 found[said[1]] = file.rpartition("/")[0]
     return found
-
-
-def _lines(text: str):
-    """The lines that run something, each with whether it stands in a branch."""
-    depth = 0
-    for line in text.replace("\\\n", " ").splitlines():
-        line = line.strip()
-        if line.startswith(IN_BRACKETS):
-            line = re.sub(r'[\[\]",]+', " ", line)
-        opens = bool(OPENS.match(line))
-        depth += opens
-        if not line.startswith(("#", "echo ")):
-            yield line, depth > 0
-        if CLOSES.search(line):
-            depth = max(depth - 1, 0)
 
 
 def _result(files: dict[str, bytes]) -> dict:

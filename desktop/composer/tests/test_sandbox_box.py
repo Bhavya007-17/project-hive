@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -64,10 +65,10 @@ def test_the_list_of_system_calls_refuses_what_it_does_not_name():
 
 @pytest.mark.parametrize(("ended", "hit", "why"), [
     (Ended(code=255, took_s=121), set(), "time"),
-    (Ended(code=-9, took_s=181, stopped="time"), set(), "time"),
+    (Ended(code=-9, took_s=181, stopped=True), set(), "time"),
     (Ended(code=137, took_s=9), {"memory"}, "memory"),
     (Ended(code=2, took_s=9), {"processes"}, "processes"),
-    (Ended(code=-9, took_s=9, stopped="output"), set(), "output"),
+    (Ended(code=3, took_s=9, tail="OSError: [Errno 28] No space left on device: '/out/a'"), set(), "output"),
     (Ended(code=126, took_s=1, tail="Error: OCI runtime error"), set(), "no_box"),
     (Ended(code=box.NO_BOX, took_s=1), set(), "no_box"),
     (Ended(code=3, took_s=1, tail="noise\nKeyError: x\n"), set(), "job"),
@@ -94,10 +95,42 @@ def test_what_a_job_says_is_one_line_of_plain_signs():
     assert re.fullmatch(r"[\x20-\x7e]{1,200}", str(wrong.value))
 
 
+def packed(folder: Path, most: int = 10**7) -> Path:
+    """The end of enter.sh, without the container."""
+    end = (box.HERE / "enter.sh").read_text(encoding="utf-8")
+    end = end[end.index("(cd "):end.index("exit ")]
+    file = folder.with_name("out.tar")
+    subprocess.run(["sh", "-c", end], check=True, env={"PATH": os.environ["PATH"], "out": str(folder), "packed": str(file), "out_mb": str(most // 2**20)})
+    return file
+
+
+@pytest.fixture
+def out(tmp_path):
+    (tmp_path / "out").mkdir()
+    return tmp_path / "out"
+
+
 @linux
-def test_plain_text_files_come_out(tmp_path):
-    (tmp_path / "result.json").write_text("{}")
-    assert box.collect(tmp_path) == {"result.json": b"{}"}
+def test_plain_text_files_come_out(out):
+    assert box.collect(packed(out)) == {}
+    for name in ("result.json", "robot_1.urdf", "T"):
+        (out / name).write_text("{}")
+    assert list(box.collect(packed(out)).items()) == [("T", b"{}"), ("result.json", b"{}"), ("robot_1.urdf", b"{}")]
+
+
+def deep(folder: Path) -> None:
+    here = Path.cwd()
+    os.chdir(folder)
+    for _ in range(1500):
+        os.mkdir("d")
+        os.chdir("d")
+    os.chdir(here)
+
+
+def holes(folder: Path) -> None:
+    for number in range(4):
+        with (folder / f"{number}.txt").open("wb") as file:
+            file.truncate(60 * 2**20)
 
 
 @linux
@@ -109,21 +142,41 @@ def test_plain_text_files_come_out(tmp_path):
     lambda folder: (folder / "a.txt").write_bytes(b"\xff\xfe"),
     lambda folder: (folder / "a b\n.txt").write_text("x"),
     lambda folder: (folder / ".hidden").write_text("x"),
-], ids=["link", "pipe", "folder", "binary", "not utf-8", "bad name", "hidden"])
-def test_anything_but_a_plain_text_file_fails_the_job(tmp_path, make):
-    make(tmp_path)
+    lambda folder: (folder / "--checkpoint-action=exec=touch gone").write_text("x"),
+    lambda folder: ((folder / "a.txt").write_text("x"), os.link(folder / "a.txt", folder / "b.txt")),
+    deep, holes,
+], ids=["link", "pipe", "folder", "binary", "not utf-8", "bad name", "hidden", "option", "second name", "deep", "holes"])
+def test_anything_but_a_plain_text_file_fails_the_job(out, make):
+    make(out)
     with pytest.raises(JobFailed) as wrong:
-        box.collect(tmp_path)
+        box.collect(packed(out))
     assert wrong.value.why == "output"
+    assert out.with_name("out.tar").stat().st_size < 20 * 2**20
 
 
 @linux
-def test_too_much_output_fails_the_job(tmp_path, monkeypatch):
+def test_too_much_output_fails_the_job(out, monkeypatch):
     monkeypatch.setattr(box, "OUT_FILES", 3)
     for number in range(4):
-        (tmp_path / f"{number}.txt").write_text("x")
+        (out / f"{number}.txt").write_text("x")
     with pytest.raises(JobFailed, match="more than"):
-        box.collect(tmp_path)
+        box.collect(packed(out))
+
+
+@linux
+def test_only_a_job_without_robot_code_can_say_that_there_is_no_sandbox(monkeypatch):
+    def watch(command, name, work, longest_s):
+        alone = json.loads(command[-1]) == box.NOTHING
+        (work / "out.tar").write_bytes(b"\0" * 10240)
+        return Ended(code=codes[alone], took_s=1)
+    monkeypatch.setattr(box, "_watch", watch)
+    monkeypatch.setattr(box, "_tell", lambda command: None)
+    monkeypatch.setattr(Box, "image_id", lambda self: "sha256:1")
+    for of_nothing, why in ((0, "job"), (box.NO_BOX, "no_box"), (126, "no_box")):
+        codes = {True: of_nothing, False: box.NO_BOX}
+        with pytest.raises(JobFailed) as wrong:
+            Box().run({"do": "launch"}, CODE)
+        assert wrong.value.why == why
 
 
 @linux
@@ -141,19 +194,9 @@ def test_a_missing_or_other_gvisor_is_no_sandbox(tmp_path):
 @linux
 def test_what_podman_leaves_where_it_was_started_goes_with_the_job(tmp_path, monkeypatch):
     """On a full memory Podman's helper writes a file `oom` into the current folder. It once lay in this repository."""
-    here, out = tmp_path / "here", tmp_path / "work/out"
+    here, work = tmp_path / "here", tmp_path / "work"
     here.mkdir()
-    out.mkdir(parents=True)
+    work.mkdir()
     monkeypatch.chdir(here)
-    assert box._watch(["sh", "-c", "touch oom"], "n", out, 10).code == 0
+    assert box._watch(["sh", "-c", "touch oom"], "n", work, 10).code == 0
     assert not list(here.iterdir())
-
-
-@linux
-def test_a_job_that_writes_too_much_is_stopped_while_it_runs(tmp_path, monkeypatch):
-    monkeypatch.setattr(box, "OUT_MB", 1)
-    monkeypatch.setattr(box, "_tell", lambda command: None)
-    out = tmp_path / "out"
-    out.mkdir()
-    ended = box._watch(["sh", "-c", f"head -c 3000000 /dev/zero > {out}/a; exec sleep 20"], "n", out, 15)
-    assert (ended.stopped, ended.took_s < 5) == ("output", True)

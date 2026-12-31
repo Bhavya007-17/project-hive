@@ -9,8 +9,8 @@ import json
 import os
 import re
 import shutil
-import stat
 import subprocess
+import tarfile
 import tempfile
 import threading
 import time
@@ -30,8 +30,10 @@ CORES = 2
 PROCESSES = 256
 OUT_MB = 64  # all files that a job may write
 OUT_FILES = 500
+TOO_MUCH = f"The job wrote more than {OUT_MB} MB or {OUT_FILES} files."
 START_S = 60  # what Podman and gVisor may take around the job itself
 NO_BOX = 70  # exit code of job.py when it does not run under gVisor
+NOTHING = {"do": "nothing"}  # an order that loads no file of the robot
 WHY = ("no_box", "time", "memory", "processes", "output", "job")
 
 
@@ -70,17 +72,28 @@ class Box:
         image = self.image_id()
         with tempfile.TemporaryDirectory(prefix="hive-box-") as work:
             name = f"hive-box-{uuid.uuid4().hex[:12]}"
-            out, view, events = Path(work, "out"), Path(work, "cgroup"), Path(work, "events")
+            out, events, packed = Path(work, "out"), Path(work, "events"), Path(work, "out.tar")
             out.mkdir()
-            view.mkdir()
-            command = around(name, view, events, self.seconds)
-            command += podman(name, self, image, order, code, out)
+            command = around(name, Path(work), self.seconds) + podman(name, self, image, order, code, out)
             try:
-                ended = _watch(command, name, out, self.seconds + START_S)
+                ended = _watch(command, name, Path(work), self.seconds + START_S)
             finally:
                 _tell(["podman", "rm", "--force", "--ignore", "--time", "0", name])
-            _judge(ended, _limits_hit(events), self.seconds)
-            return collect(out)
+            try:
+                _judge(ended, _limits_hit(events), self.seconds)
+            except JobFailed as wrong:
+                if wrong.why == "no_box" and order != NOTHING and self._starts():
+                    raise JobFailed("job", f"The robot's code ended the job with the code {ended.code}.") from wrong
+                raise
+            return collect(packed)
+
+    def _starts(self) -> bool:
+        """Robot code can end with any code, also with one that means: there is no sandbox. A job without it cannot lie."""
+        try:
+            self.run(NOTHING, {})
+        except JobFailed:
+            return False
+        return True
 
 
 @dataclass
@@ -88,17 +101,20 @@ class Ended:
     code: int
     took_s: float
     tail: str = ""
-    stopped: str = ""  # a word of WHY when we stopped it
+    stopped: bool = False  # by us, after the longest time
 
 
-def around(name: str, view: Path, events: Path, seconds: int) -> list[str]:
+def around(name: str, work: Path, seconds: int) -> list[str]:
     """The scope around Podman and gVisor. systemd holds the same limits a second time, with room for the two."""
     limits = {"Delegate": "yes", "MemoryMax": f"{MEMORY_MB + 512}M", "MemorySwapMax": "0", "TasksMax": str(PROCESSES * 4),
               "RuntimeMaxSec": str(seconds + START_S)}
+    view = work / "cgroup"
+    view.mkdir()
     return ["systemd-run", "--user", "--scope", "--quiet", "--collect", f"--unit={name}",
             *(f"--property={key}={value}" for key, value in limits.items()),
             "podman", "unshare", "unshare", "--mount", "--cgroup", "--propagation", "private",
-            "sh", str(HERE / "enter.sh"), str(view), str(events)]
+            "sh", str(HERE / "enter.sh"), str(view), str(work / "events"), str(work / "out"), str(work / "out.tar"),
+            str(OUT_MB), str(OUT_FILES)]
 
 
 def podman(name: str, box: Box, image: str, order: dict, code: dict[str, Path], out: Path) -> list[str]:
@@ -115,32 +131,35 @@ def podman(name: str, box: Box, image: str, order: dict, code: dict[str, Path], 
             *(f"--mount={mount}" for mount in mounts), image, json.dumps(order)]
 
 
-def collect(out: Path) -> dict[str, bytes]:
-    """The text files of the output folder. A link, a pipe, a folder or a file that is no text fails the whole job."""
+def collect(packed: Path) -> dict[str, bytes]:
+    """The text files that the job wrote. A link, a pipe, a folder or a file that is no text fails the whole job.
+
+    They come as one tar file and are read in memory: nothing that the job made ever lies on this computer's disk."""
     files, size = {}, 0
-    for entry in sorted(os.scandir(out), key=lambda one: one.name):
-        if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}", entry.name):
-            raise JobFailed("output", "The job wrote a file with a name that is not allowed.")
-        # O_NONBLOCK: opening a pipe would wait for ever. O_NOFOLLOW: a link could lead to any file of this user.
-        try:
-            handle = os.open(entry.path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-        except OSError as wrong:
-            raise JobFailed("output", f"The job wrote {entry.name}, which is no plain file.") from wrong
-        if not stat.S_ISREG(os.fstat(handle).st_mode):
-            os.close(handle)
-            raise JobFailed("output", f"The job wrote {entry.name}, which is no plain file.")
-        with os.fdopen(handle, "rb") as file:
-            content = file.read(OUT_MB * 2**20 + 1)
-        size += len(content)
-        if size > OUT_MB * 2**20 or len(files) >= OUT_FILES:
-            raise JobFailed("output", f"The job wrote more than {OUT_MB} MB or {OUT_FILES} files.")
-        try:
-            if "\0" in content.decode():
-                raise ValueError
-        except ValueError as wrong:
-            raise JobFailed("output", f"The job wrote {entry.name}, which is no text.") from wrong
-        files[entry.name] = content
-    return files
+    try:
+        with tarfile.open(packed, "r:") as archive:
+            for entry in archive:
+                name = entry.name.removeprefix("./")
+                if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}", name):
+                    raise JobFailed("output", "The job wrote a file with a name that is not allowed.")
+                if not entry.isreg():
+                    raise JobFailed("output", f"The job wrote {name}, which is no plain file.")
+                size += entry.size
+                if size > OUT_MB * 2**20 or len(files) >= OUT_FILES:
+                    raise JobFailed("output", TOO_MUCH)
+                files[name] = _text(name, archive.extractfile(entry).read())
+    except (tarfile.TarError, OSError) as wrong:
+        raise JobFailed("output", "What the job wrote could not be read.") from wrong
+    return dict(sorted(files.items()))
+
+
+def _text(name: str, content: bytes) -> bytes:
+    try:
+        if "\0" in content.decode():
+            raise ValueError
+    except ValueError as wrong:
+        raise JobFailed("output", f"The job wrote {name}, which is no text.") from wrong
+    return content
 
 
 def image_recipe() -> str:
@@ -152,20 +171,17 @@ def image_recipe() -> str:
     return whole.hexdigest()
 
 
-def _watch(command: list[str], name: str, out: Path, longest_s: float) -> Ended:
-    """Waits for the job, and stops it when it takes too long or writes too much."""
+def _watch(command: list[str], name: str, work: Path, longest_s: float) -> Ended:
+    """Waits for the job, and stops it when it takes too long."""
     began = time.monotonic()
-    job = subprocess.Popen(command, cwd=out.parent, env=_env(), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+    job = subprocess.Popen(command, cwd=work, env=_env(), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                            stderr=subprocess.STDOUT)  # Podman's helper leaves a file `oom` where it was started
     ended = Ended(code=-1, took_s=0)
     reader = threading.Thread(target=_keep_tail, args=(job.stdout, ended), daemon=True)
     reader.start()
     while job.poll() is None:
         if time.monotonic() - began > longest_s:
-            ended.stopped = "time"
-        elif _size(out) > OUT_MB * 2**20:
-            ended.stopped = "output"
-        if ended.stopped:
+            ended.stopped = True
             _stop(name, job)
             break
         time.sleep(0.2)
@@ -185,9 +201,7 @@ def _stop(name: str, job: subprocess.Popen) -> None:
 def _judge(ended: Ended, hit: set[str], seconds: int) -> None:
     lines = [line.strip() for line in re.sub(r"[^\x20-\x7e\n]", "?", ended.tail).split("\n") if line.strip()]
     says = lines[-1][:200] if lines else ""  # job.py ends with its reason
-    if ended.stopped == "output":
-        raise JobFailed("output", f"The job wrote more than {OUT_MB} MB and was stopped.")
-    if ended.stopped == "time" or ended.code != 0 and ended.took_s >= seconds:
+    if ended.stopped or ended.code != 0 and ended.took_s >= seconds:
         raise JobFailed("time", f"The job ran longer than {seconds} s and was stopped.")
     if "memory" in hit:
         raise JobFailed("memory", f"The job needed more than {MEMORY_MB} MB of memory and was stopped.")
@@ -195,6 +209,8 @@ def _judge(ended: Ended, hit: set[str], seconds: int) -> None:
         raise JobFailed("processes", f"The job started more than {PROCESSES} processes and was stopped.")
     if ended.code in (NO_BOX, 125, 126, 127):  # 125 to 127: Podman or gVisor failed before the job began
         raise JobFailed("no_box", f"The sandbox did not start: {says}")
+    if ended.code != 0 and "No space left on device" in says:
+        raise JobFailed("output", TOO_MUCH)
     if ended.code != 0:
         raise JobFailed("job", says or f"The job ended with the code {ended.code}.")
 
@@ -213,17 +229,6 @@ def _keep_tail(stream, ended: Ended) -> None:
     while chunk := stream.read1(65536):
         kept = (kept + chunk)[-4000:]
         ended.tail = kept.decode(errors="replace")
-
-
-def _size(folder: Path) -> int:
-    total = 0
-    for top, _, names in os.walk(folder):
-        for name in names:
-            try:
-                total += os.lstat(os.path.join(top, name)).st_size
-            except OSError:
-                continue
-    return total
 
 
 def _plain(value) -> str:
