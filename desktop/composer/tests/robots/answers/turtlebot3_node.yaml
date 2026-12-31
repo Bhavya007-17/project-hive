@@ -1,0 +1,42 @@
+# Names go through constructors here, so most of them are unclear for a reader that looks at one place.
+robot: turtlebot3_node
+body: base
+repo: ROBOTIS-GIT__turtlebot3
+commit: 0def6a8d61f169a5727846a6aa7d79ebf4406b0a
+complete:
+  - {files: "turtlebot3_node/src/*", kinds: [publisher, subscriber, service_server, service_client, action_server, action_client, parameter]}
+facts:
+  - [publisher, odom, nav_msgs/msg/Odometry, turtlebot3_node/src/odometry.cpp, 81]
+  - [service_server, reset_odometry, std_srvs/srv/Trigger, turtlebot3_node/src/odometry.cpp, 131-137]
+  - [service_client, reset_odometry, std_srvs/srv/Trigger, turtlebot3_node/src/devices/reset.cpp, 41]
+  - [parameter, opencr.id, "", turtlebot3_node/src/turtlebot3.cpp, 56]
+  - [parameter, opencr.baud_rate, "", turtlebot3_node/src/turtlebot3.cpp, 57]
+  - [parameter, opencr.protocol_version, "", turtlebot3_node/src/turtlebot3.cpp, 58]
+  - [parameter, namespace, "", turtlebot3_node/src/turtlebot3.cpp, 59]
+  - [parameter, motors.profile_acceleration_constant, "", turtlebot3_node/src/turtlebot3.cpp, 117]
+  - [parameter, motors.profile_acceleration, "", turtlebot3_node/src/turtlebot3.cpp, 118]
+  - [parameter, wheels.separation, "", turtlebot3_node/src/turtlebot3.cpp, 135]
+  - [parameter, wheels.radius, "", turtlebot3_node/src/turtlebot3.cpp, 136]
+  - [parameter, sensors.bumper_1, "", turtlebot3_node/src/turtlebot3.cpp, 152]
+  - [parameter, sensors.bumper_2, "", turtlebot3_node/src/turtlebot3.cpp, 153]
+  - [parameter, sensors.illumination, "", turtlebot3_node/src/turtlebot3.cpp, 154]
+  - [parameter, sensors.ir, "", turtlebot3_node/src/turtlebot3.cpp, 155]
+  - [parameter, sensors.sonar, "", turtlebot3_node/src/turtlebot3.cpp, 156]
+  - [parameter, odometry.frame_id, "", turtlebot3_node/src/odometry.cpp, 43]
+  - [parameter, odometry.child_frame_id, "", turtlebot3_node/src/odometry.cpp, 44]
+  - [parameter, namespace, "", turtlebot3_node/src/odometry.cpp, 45]
+  - [parameter, odometry.use_imu, "", turtlebot3_node/src/odometry.cpp, 47]
+  - [parameter, odometry.publish_tf, "", turtlebot3_node/src/odometry.cpp, 48]
+unclear:
+  - [publisher, topic_name, sensor_msgs/msg/BatteryState, turtlebot3_node/src/sensors/battery_state.cpp, 30]
+  - [publisher, topic_name, turtlebot3_msgs/msg/SensorState, turtlebot3_node/src/sensors/sensor_state.cpp, 40]
+  - [publisher, imu_topic_name, sensor_msgs/msg/Imu, turtlebot3_node/src/sensors/imu.cpp, 32]
+  - [publisher, mag_topic_name, sensor_msgs/msg/MagneticField, turtlebot3_node/src/sensors/imu.cpp, 33]
+  - [publisher, topic_name, sensor_msgs/msg/JointState, turtlebot3_node/src/sensors/joint_state.cpp, 37]
+  - [service_server, server_name, std_srvs/srv/SetBool, turtlebot3_node/src/devices/motor_power.cpp, 31-35]
+  - [service_server, server_name, turtlebot3_msgs/srv/Sound, turtlebot3_node/src/devices/sound.cpp, 31-35]
+  - [service_server, server_name, std_srvs/srv/Trigger, turtlebot3_node/src/devices/reset.cpp, 31-35]
+  - [subscriber, joint_states, sensor_msgs/msg/JointState, turtlebot3_node/src/odometry.cpp, 125-128]  # behind an if
+  - [subscriber, joint_states, sensor_msgs/msg/JointState, turtlebot3_node/src/odometry.cpp, 95-99]  # message_filters, behind an if
+  - [subscriber, imu, sensor_msgs/msg/Imu, turtlebot3_node/src/odometry.cpp, 101-105]  # message_filters, behind an if
+never: []

@@ -1,0 +1,25 @@
+# Drone side of PX4 over uXRCE-DDS: nodes that speak to /fmu/in and /fmu/out.
+robot: px4_ros_com
+body: drone
+repo: PX4__px4_ros_com
+commit: 86e9aeb20e55a4673fa8a9f1c29ea06a6c5ad1af
+complete:
+  - {files: "src/examples/*", kinds: [publisher, subscriber, service_server, service_client, action_server, action_client, parameter]}
+facts:
+  - [publisher, /fmu/in/debug_vect, px4_msgs/msg/DebugVect, src/examples/advertisers/debug_vect_advertiser.cpp, 52]
+  - [publisher, /fmu/in/offboard_control_mode, px4_msgs/msg/OffboardControlMode, src/examples/offboard_py/offboard_control.py, 24-25]
+  - [publisher, /fmu/in/trajectory_setpoint, px4_msgs/msg/TrajectorySetpoint, src/examples/offboard_py/offboard_control.py, 26-27]
+  - [publisher, /fmu/in/vehicle_command, px4_msgs/msg/VehicleCommand, src/examples/offboard_py/offboard_control.py, 28-29]
+  - [subscriber, /fmu/out/vehicle_local_position, px4_msgs/msg/VehicleLocalPosition, src/examples/offboard_py/offboard_control.py, 32-33]
+  - [subscriber, /fmu/out/vehicle_status, px4_msgs/msg/VehicleStatus, src/examples/offboard_py/offboard_control.py, 34-35]
+  - [publisher, /fmu/in/offboard_control_mode, px4_msgs/msg/OffboardControlMode, src/examples/offboard/offboard_control.cpp, 61]
+  - [publisher, /fmu/in/trajectory_setpoint, px4_msgs/msg/TrajectorySetpoint, src/examples/offboard/offboard_control.cpp, 62]
+  - [publisher, /fmu/in/vehicle_command, px4_msgs/msg/VehicleCommand, src/examples/offboard/offboard_control.cpp, 63]
+  - [subscriber, /fmu/out/vehicle_gps_position, px4_msgs/msg/SensorGps, src/examples/listeners/vehicle_gps_position_listener.cpp, 54-55]
+  - [subscriber, /fmu/out/sensor_combined, px4_msgs/msg/SensorCombined, src/examples/listeners/sensor_combined_listener.cpp, 56-57]
+unclear:  # the first part of the name is handed in at run time
+  - [publisher, 'px4_namespace+"in/offboard_control_mode"', px4_msgs/msg/OffboardControlMode, src/examples/offboard/offboard_control_srv.cpp, 65]
+  - [publisher, 'px4_namespace+"in/trajectory_setpoint"', px4_msgs/msg/TrajectorySetpoint, src/examples/offboard/offboard_control_srv.cpp, 66]
+  - [service_client, 'px4_namespace+"vehicle_command"', px4_msgs/srv/VehicleCommand, src/examples/offboard/offboard_control_srv.cpp, 67]
+never:
+  - [publisher, in/trajectory_setpoint, half a name is not a name]

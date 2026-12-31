@@ -1,0 +1,25 @@
+robot: sllidar
+body: sensor
+repo: Slamtec__sllidar_ros2
+commit: 34300099fadfc772965962dec837bf436706188f
+complete:
+  - {files: "src/*", kinds: [publisher, subscriber, service_server, service_client, action_server, action_client, parameter]}
+facts:
+  - [publisher, scan, sensor_msgs/msg/LaserScan, src/sllidar_node.cpp, 62]
+  - [parameter, channel_type, serial, src/sllidar_node.cpp, 69]
+  - [parameter, tcp_ip, 192.168.0.7, src/sllidar_node.cpp, 70]
+  - [parameter, tcp_port, 20108, src/sllidar_node.cpp, 71]
+  - [parameter, udp_ip, 192.168.11.2, src/sllidar_node.cpp, 72]
+  - [parameter, udp_port, 8089, src/sllidar_node.cpp, 73]
+  - [parameter, serial_port, /dev/ttyUSB0, src/sllidar_node.cpp, 74]
+  - [parameter, serial_baudrate, 1000000, src/sllidar_node.cpp, 75]
+  - [parameter, frame_id, laser_frame, src/sllidar_node.cpp, 76]
+  - [parameter, inverted, false, src/sllidar_node.cpp, 77]
+  - [parameter, angle_compensate, false, src/sllidar_node.cpp, 78]
+  - [parameter, scan_mode, "std::string()", src/sllidar_node.cpp, 79]
+  - [parameter, scan_frequency, 10, src/sllidar_node.cpp, 80]
+  - [service_server, stop_motor, std_srvs/srv/Empty, src/sllidar_node.cpp, 303-304]
+  - [service_server, start_motor, std_srvs/srv/Empty, src/sllidar_node.cpp, 305-306]
+  - [subscriber, scan, sensor_msgs/msg/LaserScan, src/sllidar_client.cpp, 34-35]
+unclear: []
+never: []

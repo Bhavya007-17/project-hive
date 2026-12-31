@@ -1,0 +1,24 @@
+# Looks like the Bunker: same maker, same class, same field names. Other model parameters.
+robot: hunter
+body: base
+repo: agilexrobotics__hunter_ros2
+commit: 2c932a8d4517e9c91760d0b581b071b3a724838b
+complete:
+  - {files: "hunter_base/*", kinds: [publisher, subscriber, service_server, service_client, action_server, action_client, parameter]}
+facts:
+  - [publisher, /hunter_status, hunter_msgs/msg/HunterStatus, hunter_base/include/hunter_base/hunter_messenger.hpp, 86-87]
+  - [subscriber, /cmd_vel, geometry_msgs/msg/Twist, hunter_base/include/hunter_base/hunter_messenger.hpp, 90-93]
+  - [parameter, port_name, can0, hunter_base/src/hunter_base_ros.cpp, 18]
+  - [parameter, odom_frame, odom, hunter_base/src/hunter_base_ros.cpp, 20]
+  - [parameter, base_frame, base_link, hunter_base/src/hunter_base_ros.cpp, 21]
+  - [parameter, odom_topic_name, odom, hunter_base/src/hunter_base_ros.cpp, 22]
+  - [parameter, robot_model, hunter2, hunter_base/src/hunter_base_ros.cpp, 23]
+  - [parameter, is_hunter_mini, false, hunter_base/src/hunter_base_ros.cpp, 25]
+  - [parameter, is_omni_wheel, false, hunter_base/src/hunter_base_ros.cpp, 26]
+  - [parameter, simulated_robot, false, hunter_base/src/hunter_base_ros.cpp, 28]
+  - [parameter, control_rate, 50, hunter_base/src/hunter_base_ros.cpp, 29]
+unclear:
+  - [publisher, odom_topic_name_, nav_msgs/msg/Odometry, hunter_base/include/hunter_base/hunter_messenger.hpp, 84-85]
+never:
+  - [publisher, /bunker_status, that is the other robot]
+  - [parameter, is_bunker_mini, that is the other robot]

@@ -1,0 +1,24 @@
+robot: pixhawk_platform
+body: drone
+repo: aerostack2__as2_platform_pixhawk
+commit: fcba062219935acef69dfa009c8be376c707ee8a
+complete:
+  - {files: "src/*", kinds: [publisher, subscriber, service_server, service_client, action_server, action_client]}
+facts: []
+unclear:  # every name begins with fmu_prefix, which is built at run time
+  - [subscriber, 'fmu_prefix + "/fmu/out/sensor_combined"', px4_msgs/msg/SensorCombined, src/pixhawk_platform.cpp, 76-78]
+  - [subscriber, 'fmu_prefix + "/fmu/out/vehicle_control_mode"', px4_msgs/msg/VehicleControlMode, src/pixhawk_platform.cpp, 86-88]
+  - [subscriber, 'fmu_prefix + "/fmu/out/vehicle_gps_position"', px4_msgs/msg/SensorGps, src/pixhawk_platform.cpp, 90-92]
+  - [subscriber, 'fmu_prefix + "/fmu/out/battery_status"', px4_msgs/msg/BatteryStatus, src/pixhawk_platform.cpp, 94-96]
+  - [subscriber, 'fmu_prefix + "/fmu/out/vehicle_odometry"', px4_msgs/msg/VehicleOdometry, src/pixhawk_platform.cpp, 98-100]
+  - [subscriber, 'this->generate_global_name(as2_names::topics::self_localization::twist)', geometry_msgs/msg/TwistStamped, src/pixhawk_platform.cpp, 104-107]
+  - [publisher, 'fmu_prefix + "/fmu/in/offboard_control_mode"', px4_msgs/msg/OffboardControlMode, src/pixhawk_platform.cpp, 114-115]
+  - [publisher, 'fmu_prefix + "/fmu/in/trajectory_setpoint"', px4_msgs/msg/TrajectorySetpoint, src/pixhawk_platform.cpp, 116-117]
+  - [publisher, 'fmu_prefix + "/fmu/in/vehicle_attitude_setpoint"', px4_msgs/msg/VehicleAttitudeSetpoint, src/pixhawk_platform.cpp, 118-120]
+  - [publisher, 'fmu_prefix + "/fmu/in/vehicle_rates_setpoint"', px4_msgs/msg/VehicleRatesSetpoint, src/pixhawk_platform.cpp, 121-122]
+  - [publisher, 'fmu_prefix + "/fmu/in/vehicle_command"', px4_msgs/msg/VehicleCommand, src/pixhawk_platform.cpp, 123-124]
+  - [publisher, 'fmu_prefix + "/fmu/in/vehicle_visual_odometry"', px4_msgs/msg/VehicleOdometry, src/pixhawk_platform.cpp, 125-126]
+  - [publisher, 'fmu_prefix + "/fmu/in/manual_control_switches"', px4_msgs/msg/ManualControlSwitches, src/pixhawk_platform.cpp, 128-129]
+never:
+  - [subscriber, /fmu/out/timesync_status, it is commented out in lines 80 to 84]
+  - [subscriber, /fmu/out/sensor_combined, the prefix in front of it is not known]

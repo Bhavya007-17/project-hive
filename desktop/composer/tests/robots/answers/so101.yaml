@@ -1,0 +1,24 @@
+# The value of a joint is its type; its limits stand beside it. lxml names the last line of a tag with several lines.
+robot: so101
+body: arm
+repo: ros-physical-ai__ros2_so_arm
+commit: e166df9d51f43b24da9b99047c6c51c306bda74f
+complete:
+  - {files: "so_arm101_description/urdf/so_arm101_macro.xacro", kinds: [joint]}
+  - {files: "so_arm101_description/control/ros2_controllers.yaml", kinds: [controller]}
+facts:
+  - [joint, "${prefix}${parent}_to_base_joint", fixed, so_arm101_description/urdf/so_arm101_macro.xacro, 25-29]
+  - [joint, "${prefix}shoulder_pan_joint", revolute, so_arm101_description/urdf/so_arm101_macro.xacro, 532-541, {lower: -1.91986, upper: 1.91986, velocity: 10, effort: 10, line: 540}]
+  - [joint, "${prefix}shoulder_lift_joint", revolute, so_arm101_description/urdf/so_arm101_macro.xacro, 559-565, {lower: -1.74533, upper: 1.74533, velocity: 10, effort: 10, line: 564}]
+  - [joint, "${prefix}elbow_flex_joint", revolute, so_arm101_description/urdf/so_arm101_macro.xacro, 584-593, {lower: -1.69, upper: 1.54, velocity: 10, effort: 10, line: 592}]
+  - [joint, "${prefix}wrist_flex_joint", revolute, so_arm101_description/urdf/so_arm101_macro.xacro, 611-620, {lower: -1.6, upper: 1.6, velocity: 10, effort: 10, line: 619}]
+  - [joint, "${prefix}wrist_roll_joint", revolute, so_arm101_description/urdf/so_arm101_macro.xacro, 638-644, {lower: -2.3, upper: 2.3, velocity: 10, effort: 10, line: 643}]
+  - [joint, "${prefix}gripper_frame_joint", fixed, so_arm101_description/urdf/so_arm101_macro.xacro, 662-667]
+  - [joint, "${prefix}gripper_joint", revolute, so_arm101_description/urdf/so_arm101_macro.xacro, 670-676, {lower: 0.0, upper: 1.70, velocity: 10, effort: 10, line: 675}]
+  - [controller, joint_trajectory_controller, joint_trajectory_controller/JointTrajectoryController, so_arm101_description/control/ros2_controllers.yaml, 5-6]
+  - [controller, joint_state_broadcaster, joint_state_broadcaster/JointStateBroadcaster, so_arm101_description/control/ros2_controllers.yaml, 8-9]
+  - [controller, forward_position_controller, position_controllers/JointGroupPositionController, so_arm101_description/control/ros2_controllers.yaml, 11-12]
+  - [controller, gripper_controller, parallel_gripper_action_controller/GripperActionController, so_arm101_description/control/ros2_controllers.yaml, 14-15]
+  - [param_value, controller_manager.update_rate, 50, so_arm101_description/control/ros2_controllers.yaml, 3]
+unclear: []
+never: []

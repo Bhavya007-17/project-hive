@@ -1,0 +1,35 @@
+# A base with an arm behind ros2_control: the limits stand in a controller file, not in code.
+robot: turtlebot3_manipulation
+body: base with an arm
+repo: ROBOTIS-GIT__turtlebot3_manipulation
+commit: d9892409da89a44ab1de0945a2ca3ea3fa87385f
+complete:
+  - {files: "turtlebot3_manipulation_teleop/src/*", kinds: [publisher, subscriber, service_server, service_client, action_server, action_client, parameter]}
+facts:
+  # The names of the two publishers are constants of the header, so nothing is built at run time.
+  - [publisher, cmd_vel, geometry_msgs/msg/Twist, turtlebot3_manipulation_teleop/src/turtlebot3_manipulation_teleop.cpp, 61-62]
+  - [publisher, /servo_node/delta_joint_cmds, control_msgs/msg/JointJog, turtlebot3_manipulation_teleop/src/turtlebot3_manipulation_teleop.cpp, 63]
+  - [service_client, /servo_node/start_servo, std_srvs/srv/Trigger, turtlebot3_manipulation_teleop/src/turtlebot3_manipulation_teleop.cpp, 56-57]
+  - [service_client, /servo_node/stop_servo, std_srvs/srv/Trigger, turtlebot3_manipulation_teleop/src/turtlebot3_manipulation_teleop.cpp, 58-59]
+  - [action_client, gripper_controller/gripper_cmd, control_msgs/action/GripperCommand, turtlebot3_manipulation_teleop/src/turtlebot3_manipulation_teleop.cpp, 64-65]
+  - [controller, joint_state_broadcaster, joint_state_broadcaster/JointStateBroadcaster, turtlebot3_manipulation_bringup/config/hardware_controller_manager.yaml, 5-6]
+  - [controller, diff_drive_controller, diff_drive_controller/DiffDriveController, turtlebot3_manipulation_bringup/config/hardware_controller_manager.yaml, 8-9]
+  - [controller, imu_broadcaster, imu_sensor_broadcaster/IMUSensorBroadcaster, turtlebot3_manipulation_bringup/config/hardware_controller_manager.yaml, 11-12]
+  - [controller, arm_controller, joint_trajectory_controller/JointTrajectoryController, turtlebot3_manipulation_bringup/config/hardware_controller_manager.yaml, 14-15]
+  - [controller, gripper_controller, position_controllers/GripperActionController, turtlebot3_manipulation_bringup/config/hardware_controller_manager.yaml, 17-18]
+  - [param_value, diff_drive_controller.wheel_separation, 0.287, turtlebot3_manipulation_bringup/config/hardware_controller_manager.yaml, 25]
+  - [param_value, diff_drive_controller.wheel_radius, 0.033, turtlebot3_manipulation_bringup/config/hardware_controller_manager.yaml, 27]
+  - [param_value, diff_drive_controller.odom_frame_id, odom, turtlebot3_manipulation_bringup/config/hardware_controller_manager.yaml, 34]
+  - [param_value, diff_drive_controller.base_frame_id, base_footprint, turtlebot3_manipulation_bringup/config/hardware_controller_manager.yaml, 35]
+  - [param_value, diff_drive_controller.open_loop, true, turtlebot3_manipulation_bringup/config/hardware_controller_manager.yaml, 39]
+  - [param_value, diff_drive_controller.cmd_vel_timeout, 0.5, turtlebot3_manipulation_bringup/config/hardware_controller_manager.yaml, 42]
+  - [param_value, diff_drive_controller.use_stamped_vel, false, turtlebot3_manipulation_bringup/config/hardware_controller_manager.yaml, 44]
+  - [param_value, diff_drive_controller.linear.x.max_velocity, 0.26, turtlebot3_manipulation_bringup/config/hardware_controller_manager.yaml, 61]
+  - [param_value, diff_drive_controller.linear.x.min_velocity, -0.26, turtlebot3_manipulation_bringup/config/hardware_controller_manager.yaml, 62]
+  - [param_value, diff_drive_controller.linear.x.max_acceleration, 1.0, turtlebot3_manipulation_bringup/config/hardware_controller_manager.yaml, 63]
+  - [param_value, diff_drive_controller.angular.z.max_velocity, 1.82, turtlebot3_manipulation_bringup/config/hardware_controller_manager.yaml, 70]
+  - [param_value, imu_broadcaster.frame_id, imu_link, turtlebot3_manipulation_bringup/config/hardware_controller_manager.yaml, 79]
+unclear: []
+never:
+  - [param_value, wheels_per_side, line 26 is a comment]
+  - [param_value, velocity_rolling_window_size, line 45 is a comment]

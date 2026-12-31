@@ -1,0 +1,23 @@
+# Python nodes without a file ending. Whoever goes by the ending misses all of them.
+robot: rosbot_scripts
+body: base with an arm
+repo: husarion__rosbot_ros
+commit: 9291521c8b6075eed313ce63612889a3ec1b7b61
+complete:
+  - {files: "rosbot_controller/scripts/*", kinds: [publisher, subscriber, service_server, service_client, action_server, parameter]}
+facts:
+  - [parameter, port, /dev/manipulator, rosbot_controller/scripts/manipulator_supervisor, 72]
+  - [parameter, baudrate, 1000000, rosbot_controller/scripts/manipulator_supervisor, 73]
+  - [parameter, dxl_id, 11, rosbot_controller/scripts/manipulator_supervisor, 74]
+  - [parameter, params_file, "", rosbot_controller/scripts/manipulator_supervisor, 75]
+  - [parameter, arm_activate, false, rosbot_controller/scripts/manipulator_supervisor, 76]
+  - [parameter, retry_period, 5.0, rosbot_controller/scripts/manipulator_supervisor, 77]
+  - [parameter, max_retry_period, 300.0, rosbot_controller/scripts/manipulator_supervisor, 78]
+  - [parameter, controller_manager_timeout, 30, rosbot_controller/scripts/manipulator_supervisor, 79-81]
+  - [parameter, hardware_init_timeout, 30.0, rosbot_controller/scripts/manipulator_supervisor, 82]
+  - [parameter, use_sim, false, rosbot_controller/scripts/manipulator_supervisor, 83]
+  - [parameter, robot_description, "", rosbot_controller/scripts/manipulator_supervisor, 84]
+unclear:
+  - [publisher, self.description_topic, std_msgs/msg/String, rosbot_controller/scripts/manipulator_supervisor, 91]
+  - [service_client, 'f"{self.cm_fqn}/list_hardware_components"', controller_manager_msgs/srv/ListHardwareComponents, rosbot_controller/scripts/manipulator_supervisor, 172-174]
+never: []

@@ -1,0 +1,25 @@
+# Right answers, read by hand. kind, name, type or value, file, lines.
+robot: bunker
+body: base
+repo: agilexrobotics__bunker_ros2
+commit: f24f722b245eb1d2572c47d091fc847d9fd68cf4
+complete:  # in these files nothing of these kinds is missing below, so everything else that is reported is wrong
+  - {files: "bunker_*", kinds: [package, publisher, subscriber, service_server, service_client, action_server, action_client, parameter, launch_node, remap]}
+facts:
+  - [package, bunker_base, "0.1.0", bunker_base/package.xml, 4-5]
+  - [package, bunker_msgs, "0.1.0", bunker_msgs/package.xml, 4-5]
+  - [publisher, /bunker_status, bunker_msgs/msg/BunkerStatus, bunker_base/include/bunker_base/bunker_messenger.hpp, 48-49]
+  - [subscriber, /cmd_vel, geometry_msgs/msg/Twist, bunker_base/include/bunker_base/bunker_messenger.hpp, 52-55]
+  - [parameter, port_name, can0, bunker_base/src/bunker_base_ros.cpp, 18]
+  - [parameter, odom_frame, odom, bunker_base/src/bunker_base_ros.cpp, 20]
+  - [parameter, base_frame, base_link, bunker_base/src/bunker_base_ros.cpp, 21]
+  - [parameter, odom_topic_name, odom, bunker_base/src/bunker_base_ros.cpp, 22]
+  - [parameter, is_bunker_mini, false, bunker_base/src/bunker_base_ros.cpp, 24]
+  - [parameter, simulated_robot, false, bunker_base/src/bunker_base_ros.cpp, 25]
+  - [parameter, control_rate, 50, bunker_base/src/bunker_base_ros.cpp, 26]
+  - [launch_node, bunker_base/bunker_base_node, "", bunker_base/launch/bunker_base.launch.py, 31-45]
+unclear:  # the code does not say the name: it must be listed as unclear and never as a sure fact
+  - [publisher, odom_topic_name_, nav_msgs/msg/Odometry, bunker_base/include/bunker_base/bunker_messenger.hpp, 46-47]
+never:  # reporting one of these is a wrong fact
+  - [subscriber, /light_control, it is commented out in lines 56 to 59]
+  - [publisher, /odom, the topic name comes from a parameter]
