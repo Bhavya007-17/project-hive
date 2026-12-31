@@ -107,6 +107,21 @@ def test_an_arm_that_may_be_tested_turns_one_joint_slowly_and_closes_the_empty_g
     assert [step["gap_m"] for step in moves(plan) if step["motion"] == "gripper"] == [0.141, 0.056]  # open, then close
 
 
+def test_a_wheel_is_never_taken_for_the_joint_of_the_arm():
+    given = package("rover-01")
+    for card in given["skills"]:
+        if card["skill"] == "move_arm":
+            card["state"] = "granted_pending_test"
+    given["facts"].append({"id": "base.left_wheel.velocity_limit", "kind": "velocity_limit", "value": 20.0, "unit": "rad/s",
+                           "status": "confirmed",
+                           "sources": [{"kind": "urdf_element", "input": "code1", "file": "base.urdf",
+                                        "lines": [3, 3], "ref": "//joint[@name='left_wheel']",
+                                        "quote": "<limit velocity=\"20\"/>"}]})
+    plan, _, missing = test_plan.build("c1", given, NOTHING, skill_cap_s=120)
+    assert not [step for step in moves(plan) if step["motion"] == "joint"]
+    assert "No arm test is written: no joint of the arm has a velocity limit." in missing
+
+
 def test_a_robot_with_nothing_granted_and_no_stream_still_has_the_graph_to_compare():
     given = package("rover-01")
     given |= {"skills": [dict(card, state="blocked") for card in given["skills"]], "streams": [], "facts": []}

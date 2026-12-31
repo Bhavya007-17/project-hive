@@ -40,6 +40,10 @@ CHANGING = (  # words of Podman and gVisor that are new in each run; a gap with 
     (r"\b[0-9a-f]{64}\b|\b(?=[a-f]*[0-9])(?=[0-9]*[a-f])[0-9a-f]{12,}\b", "<id>"),
     (r"\b\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:?\d\d)?", "<time>"),
     (r"\b(pid|PID|process)([ =:]+)\d+", r"\1\2<number>"),
+    (r"\b0x[0-9a-f]+", "<address>"),  # of a Python object or in a Go error
+    (r"^[IWEF]\d{4} [\d:.]+ +\d+ ", ""),  # the start of a gVisor log line: its date, time and process
+    (r"/proc/\d+", "/proc/<number>"),
+    (r"\brun-[ru][0-9a-f]+\.scope", "run-<run>.scope"),
 )
 
 

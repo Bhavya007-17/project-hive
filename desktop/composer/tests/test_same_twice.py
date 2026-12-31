@@ -135,6 +135,20 @@ def test_what_the_sandbox_says_is_the_same_in_every_run():
     assert "start <id>" in said[0] and said[0].endswith("failed: exit status 128"), said[0]
 
 
+@pytest.mark.parametrize("first, second", [
+    ("TypeError: cannot join <launch.LocalSubstitution object at 0x7ff3a2b4c5d60>",
+     "TypeError: cannot join <launch.LocalSubstitution object at 0x7f001122aab10>"),
+    ("fatal error [signal SIGSEGV pc=0xc000123456]", "fatal error [signal SIGSEGV pc=0xc000654321]"),
+    ("W0101 04:30:11.123456  245402 util.go:64] FATAL ERROR: x", "W0102 11:02:59.000001    7120 util.go:64] FATAL ERROR: x"),
+    ("open /proc/24540/ns/net: permission denied", "open /proc/977/ns/net: permission denied"),
+    ("unit run-r3f9a3f9a3f9a.scope failed", "unit run-u812.scope failed"),
+])
+def test_addresses_and_numbers_of_one_run_are_left_out(first, second):
+    from hive_composer.sandbox import box
+
+    assert box._stable(first) == box._stable(second)
+
+
 @pytest.mark.parametrize("code, why", [(126, "no_box"), (1, "job"), (70, "no_box")])
 def test_no_gap_of_a_failed_job_names_a_folder_of_this_computer(code, why):
     import tempfile

@@ -354,9 +354,11 @@ def _motions(package: dict, pending: list, missing: list) -> tuple[list[dict], d
 
 
 def _joint(package: dict) -> tuple[str, float] | None:
-    """The first joint, by name, with a known velocity limit of a turning joint."""
+    """The first joint of an arm, by name, with a known velocity limit of a turning joint. A wheel is never one: this
+    test moves hardware."""
+    arms = {part["id"].partition("/")[2] for part in package["parts"] if part["kind"] == "arm"}
     for fact in sorted(package["facts"], key=lambda one: one["id"]):
-        if fact["kind"] == "velocity_limit" and fact.get("unit") == "rad/s" and fact["status"] != "conflict":
+        if (fact["kind"] == "velocity_limit" and fact["id"].split(".")[0] in arms and fact.get("unit") == "rad/s" and fact["status"] != "conflict"):
             if isinstance(fact["value"], (int, float)) and fact["value"] > 0:
                 return fact["id"].split(".")[-2], fact["value"]
     return None
