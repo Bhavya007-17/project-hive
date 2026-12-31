@@ -417,5 +417,5 @@ def test_what_the_models_settle_is_in_the_facts_and_their_warnings_in_the_bundle
 
 
 def test_an_unknown_body_is_not_blamed_on_the_files_while_no_brick_is_approved():
-    with pytest.raises(compose.NotRead, match="No brick of the library is approved"):
+    with pytest.raises(compose.NotRead, match=r"No brick .* approved yet \([1-9][0-9]* wait\).*review approve"):
         compose.body_of({}, {}, SimpleNamespace(bricks={}))
