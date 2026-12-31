@@ -26,7 +26,7 @@ is about, and the quote: the words of that page, copied letter by letter, at mos
 async def hints(cleaned: Cleaned, repositories: dict[str, str], public: Collection[str], asker: Asker) -> list[dict]:
     """Gaps of the kind calibration_required, one for each thing a document says that somebody should check.
     `repositories` maps each input id to its repository address; an upload has none."""
-    found = []
+    found, unread = [], []
     for input_id, documents in sorted(cleaned.documents.items()):
         if repositories.get(input_id) not in public:
             continue
@@ -35,9 +35,13 @@ async def hints(cleaned: Cleaned, repositories: dict[str, str], public: Collecti
                 ask = _question(name, page_block)
                 answer = await asker.ask(ask)
                 if answer.reason or form_error(answer, ask.schema):
+                    unread.append((name, page_block[0][0], page_block[-1][0]))
                     continue
                 found += [(name, hint) for hint in answer.data["hints"] if _stands(hint, texts)]
-    return [_gap(number, name, hint) for number, (name, hint) in enumerate(found, 1)]
+    return [_gap(number, name, hint) for number, (name, hint) in enumerate(found, 1)] + [
+        {"id": f"hint_unread{number}", "kind": "unreadable_source", "about": name[:200],
+         "text": f"{name[:150]} pages {first} to {last}: the model gave no usable answer, so they give no hints.",
+         "blocks": "nothing", "closed_by": "person"} for number, (name, first, last) in enumerate(unread, 1)]
 
 
 def _blocks(texts: list[str]):
@@ -66,7 +70,8 @@ def _question(name: str, block: list[tuple[int, str]]) -> ModelAsk:
 def _stands(hint: dict, texts: list[str]) -> bool:
     """The quote on the cited page. Line breaks of a PDF count as spaces."""
     page = hint["page"]
-    return 1 <= page <= len(texts) and " ".join(hint["quote"].split()) in " ".join(texts[page - 1].split())
+    words = " ".join(hint["quote"].split())
+    return bool(words) and 1 <= page <= len(texts) and words in " ".join(texts[page - 1].split())
 
 
 def _gap(number: int, name: str, hint: dict) -> dict:

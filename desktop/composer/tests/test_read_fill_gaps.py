@@ -87,3 +87,17 @@ def test_a_settled_entry_holds_nobody_and_a_false_condition_stays():
     entry = {"id": "a.topic", "hangs_on": ["x.parameter", "y.parameter"]}
     assert fill_gaps._free(entry, {"x.parameter": 1}) == {"id": "a.topic", "hangs_on": ["y.parameter"]}
     assert fill_gaps._free(entry, {"x.parameter": 1, "y.parameter": 1}) == {"id": "a.topic"}
+
+
+async def test_every_asked_spot_is_settled_disagreed_or_marked_not_found(read, tmp_path):
+    asked = {one["id"] for one in read.facts["unclear"]}
+    filled = await run(read, tmp_path, answers("odom"))
+    assert asked == {"odom_topic.topic"} | set(filled.not_found)
+
+
+async def test_what_a_parser_could_not_even_name_is_not_asked(read, tmp_path):
+    other = read.facts["unclear"][0] | {"id": "made_up.parameter", "why": "other", "question": "What is `NOT_A_PARAM`?"}
+    read.facts["unclear"].append(other)
+    filled = await run(read, tmp_path, answers("odom"))
+    assert "made_up.parameter" in {one["id"] for one in filled.facts["unclear"]}
+    assert "made_up.parameter" not in filled.not_found

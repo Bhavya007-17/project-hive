@@ -28,6 +28,7 @@ class Filled:
     facts: dict
     disagreed: list = field(default_factory=list)  # for review: id, question, what each side said
     orders_in_the_code: list = field(default_factory=list)  # text in the code that reads like an order to an AI
+    not_found: list = field(default_factory=list)  # ids that were asked and that the models did not settle
 
 
 class Limited:
@@ -55,6 +56,9 @@ async def fill(facts: dict, folders: dict[str, Path], public: Collection[str], c
         wanted = shapes.spots(result.facts, input_id, list(public))
         if wanted is None:
             continue
+        # What a parser could not even name (why `other`) has no one value that a quote could carry.
+        unnamed = {one["id"] for one in result.facts["unclear"] if one["why"] == "other"}
+        wanted = wanted | {"spots": [one for one in wanted["spots"] if one["id"] not in unnamed]}
         for number, batch in enumerate(_batches(wanted, folders[input_id], result), 1):
             runs = []
             for run in range(1, RUNS + 1):
@@ -62,6 +66,8 @@ async def fill(facts: dict, folders: dict[str, Path], public: Collection[str], c
                 copy = CleanCopy(folders[input_id], [], [])
                 runs.append(await read_code(asker, _spots(batch), copy))
             _take(result, runs, input_id)
+            left = {one["id"] for one in result.facts["unclear"]} - {one["id"] for one in result.disagreed}
+            result.not_found += [spot["id"] for spot in batch["spots"] if spot["id"] in left]
     result.facts = check_quotes.verify(result.facts, folders)
     return result
 

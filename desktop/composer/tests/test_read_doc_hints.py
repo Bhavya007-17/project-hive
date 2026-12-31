@@ -2,6 +2,8 @@
 
 import json
 
+import pytest
+
 from hive_common import pages
 from hive_common.models import ModelClient
 from hive_composer.read import doc_hints
@@ -40,3 +42,17 @@ async def test_only_a_quote_that_stands_on_its_page_becomes_something_to_check(t
 async def test_an_uploaded_document_reaches_no_model(tmp_path):
     calls = []
     assert await run(tmp_path, {}, calls) == [] and calls == []
+
+
+@pytest.mark.parametrize("said, gaps", [("no json at all", ["unreadable_source"]),
+                                        (json.dumps({"hints": [{"page": 1, "about": "mass", "quote": "  "}]}), [])])
+async def test_an_unusable_answer_is_said_and_a_blank_quote_is_no_hint(tmp_path, said, gaps):
+    with PretendCampus(lambda body: Reply(said)) as service:
+        client = ModelClient(CALLER, FixedSlots(slot(READER, DEEPSEEK, service.endpoint)), service.keys())
+        try:
+            asker = Asker(client, {READER: DEEPSEEK}, tmp_path, 0.0, lambda _: None)
+            found = await doc_hints.hints(CLEANED, {"user_doc1": PUBLIC}, [PUBLIC], asker)
+        finally:
+            await client.aclose()
+    assert [one["kind"] for one in found] == gaps
+    assert all(pages.errors(one, "hive.gap/v1") == [] for one in found)
