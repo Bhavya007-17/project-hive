@@ -61,7 +61,7 @@ A later `uv sync` without `--extra meaning` removes those packages again. While 
 | `HIVE_COMPOSER` | The folder of the service. Default `/var/hive/composer` | The service does not start when the folder does not exist |
 | `HIVE_COMPOSER_PORT` | Default 8789 | |
 | `BETTERLEAKS` | The secret filter, a program | The service does not start |
-| `HIVE_COMPOSER_NETWORK` | JSON file: robot id to `host_name`, `ip`, `ros_domain_id`, `ros_distro` and, if wanted, `middleware` | A run stops. Without `ros_distro` no released package is proven |
+| `HIVE_COMPOSER_NETWORK` | JSON file: robot id to `host_name`, `ip`, `ros_domain_id`, `ros_distro` and, if wanted, `middleware` and `skill_test_time_s` | A run stops. Without `ros_distro` no released package is proven |
 | `HIVE_COMPOSER_PUBLIC` | JSON file: a list of the addresses of the repositories that are public | No code counts as public, so no model reads any |
 | `HIVE_SLOTS`, `CREDENTIALS_DIRECTORY` | Which models are picked, and their keys, as for the Executive (`desktop/models/README.md`) | No model is asked, and the run says so as a gap |
 
@@ -72,6 +72,8 @@ A network file, with addresses that stand for your own:
 ```json
 {"rover-01": {"host_name": "rover-01", "ip": "192.0.2.10", "ros_domain_id": 1, "ros_distro": "jazzy"}}
 ```
+
+`skill_test_time_s` is the longest time that a skill test may run, in seconds. Only a person sets it, and there is no default. Without it no skill test is written, and a gap says so.
 
 ## What a person sets up on the Hive desktop
 
@@ -110,6 +112,9 @@ Tests that need the clones of real robots or `BETTERLEAKS` say "NOT RUN" when th
 - **No rover or arm can be read by the real service until a person has approved bricks** (step 8 above). Only a drone whose firmware is named gets as far as the review.
 - **Uploaded files stay on the disk as they came, unfiltered,** for as long as a run waits for a person, readable for the user of the service only. An answer starts the next reading, and the hash is that of the original.
 
+- **A comment can hide a driver.** Behind the word "password" the filter hides the whole line and the next one. Such a comment in a driver means the driver is not recognised, and the run says "neither a base nor an arm" without naming the filter.
+- **A reading may take one hour, and the service with its reading 4 GB of memory** (`service/reading.py`, `systemd/hive-composer.service`). Above that the reading ends as failed with that reason, and the service goes on. The memory limit was tried in a user unit in WSL with 200 MB, not with the file itself.
+- **Two runs on the same code** give the same bytes for the same run id and time. With another run id and a later time only these eight fields differ: `package.created_at`, `package.package_hash`, `plan.run_id`, `plan.plan_hash`, `bundle.run_id`, `bundle.package_hash`, `bundle.plan_hash`, `bundle.bundle_hash`.
 - **A script beside a launch file is not mentioned.** When a launch file starts a driver and a script starts the same one with `ros2 run ... --ros-args -r`, the Composer takes the launch file and does not say that the script is there. The review shows which launch file was taken.
 
 ## What nobody has tried
@@ -118,6 +123,6 @@ Tests that need the clones of real robots or `BETTERLEAKS` say "NOT RUN" when th
 - **The real campus models.** Every test of a model call uses the pretend campus. How good the search by meaning and the prompts are on real robots is not measured.
 - **A real robot.** Nothing was sent to one, and no result here is a measurement on one.
 - **The Hive desktop.** Everything was run in WSL.
-- **The systemd unit file.** `systemd-analyze verify` passed. Its type and watchdog ran in a temporary user unit in WSL, and the sandbox runs from inside a user service there (with `ptrace`). The file itself, with the keys, has not run.
+- **The systemd unit file.** `systemd-analyze verify` passed. Its type and watchdog ran in a temporary user unit in WSL, and the sandbox runs from inside a user service there (with `ptrace`). The `MemoryMax` lines passed `systemd-analyze --user verify`. The file itself, with the keys, has not run.
 - **Start scripts that hang on another command.** Only `[` and `test` count as a question. What follows another command, such as `grep -q lidar /etc/robot && ros2 launch ...`, counts as always started.
 - **Approved bricks and modules.** All are drafts, so the service refuses every package until a person approves them.
