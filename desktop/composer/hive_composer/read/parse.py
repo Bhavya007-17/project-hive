@@ -8,7 +8,8 @@ from .intake import Intake
 from .items import Found
 from .redact import Cleaned
 
-SKIPPED = {"test", "tests", "doc", "docs", "example", "examples"}  # what a robot does not run
+EXAMPLES = {"example", "examples"}
+SKIPPED = {"test", "tests", "doc", "docs"} | EXAMPLES  # what a robot does not run
 CPP_ENDS = (".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".ipp", ".tpp", ".ino")
 
 
@@ -37,8 +38,9 @@ def read_files(listed: list[tuple[str, Path, str, str]], under: str = "", firmwa
     files = []
     for input_id, folder, name, kind in listed:
         path = folder / name
-        if path.is_file() and not _skipped(name):
+        if path.is_file() and not _skipped(name, SKIPPED - EXAMPLES):
             files.append((File(input_id, name, path.read_bytes()), kind))
+    files = _without_unused_examples(files)
     for file, _ in files:
         if file.name.rpartition("/")[2] == "package.xml" and (package := xmlfiles.package_xml(file, found)):
             found.packages.append(package)
@@ -85,9 +87,34 @@ def _is_parameters(file: File) -> bool:
     return b"ros__parameters" in file.data or any(part in ("config", "params", "param", "parameters") for part in folders)
 
 
-def _skipped(name: str) -> bool:
+def _skipped(name: str, folders: set) -> bool:
     parts = name.split("/")
-    return any(part in SKIPPED or part.startswith(".") for part in parts[:-1])
+    return any(part in folders or part.startswith(".") for part in parts[:-1])
+
+
+def _without_unused_examples(files: list) -> list:
+    """An example folder is read only when the package installs a program from it, as px4_ros_com does."""
+    built, found = Found(), Found()
+    packages = [xmlfiles.package_xml(file, built) for file, _ in files if file.name.rpartition("/")[2] == "package.xml"]
+    folders = {(one.input, one.folder): one.name for one in packages if one}
+    for file, _ in files:
+        last = file.name.rpartition("/")[2].lower()
+        if not _skipped(file.name, EXAMPLES):
+            if last == "cmakelists.txt":
+                programs.cmake(file, _package_of(file, folders), found)
+            elif last == "setup.py":
+                programs.setup_py(file, _package_of(file, folders), found)
+    used = [(source["input"], path) for _, _, listed, source in found.programs for path in listed]
+
+    def wanted(file: File) -> bool:
+        parts = file.name.split("/")
+        for end, part in enumerate(parts[:-1], 1):
+            if part in EXAMPLES:
+                under = "/".join(parts[:end]) + "/"
+                return any(input_id == file.input and path.startswith(under) for input_id, path in used)
+        return True
+
+    return [(file, kind) for file, kind in files if wanted(file)]
 
 
 def _package_of(file: File, folders: dict) -> str:

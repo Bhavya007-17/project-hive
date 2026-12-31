@@ -165,3 +165,44 @@ def test_a_program_is_made_of_what_it_includes_links_and_registers(tmp_path):
     programs = {name: set(listed) for _, name, listed, _ in parse.read_folder(tmp_path).programs}
     assert programs == {"drive": {"p/src/main.cpp", "p/include/p/messenger.hpp", "p/include/p/deep.hpp", "p/src/core.cpp"},
                         "camera": {"p/src/cam.cpp"}}
+
+
+def write(folder, name, content):
+    (folder / name).parent.mkdir(parents=True, exist_ok=True)
+    (folder / name).write_text(content, encoding="utf-8")
+
+
+def test_a_comment_in_a_launch_or_body_file_is_no_element(tmp_path):
+    write(tmp_path, "a.launch.xml", '<launch><!-- x --><node pkg="p" exec="e"><!-- y --></node></launch>')
+    write(tmp_path, "r.urdf", '<robot name="r"><!-- z --><link name="l"/><?pi a?></robot>')
+    found = parse.read_folder(tmp_path)
+    assert [node.executable for node in found.launch] == ["e"]
+
+
+def test_a_word_of_a_launch_entry_that_nobody_can_read_stays_in_braces(tmp_path):
+    write(tmp_path, "a.launch.py", 'Node(package="controller_manager", executable="spawner", namespace=ns,\n'
+          '     arguments=[chosen, "--inactive"], remappings=[("cmd_vel", topic)])\n')
+    write(tmp_path, "b.launch.xml", '<launch><node pkg="p" exec="e" name="$(var n)" args="-c \'/a b\'">'
+          '<remap from="scan" to="/$(var ns)/scan"/></node></launch>')
+    first, second = parse.read_folder(tmp_path).launch
+    assert (first.namespace, first.arguments) == ("{ns}", ("{chosen}", "--inactive"))
+    assert first.remaps[0][:2] == ("cmd_vel", "{topic}")
+    assert (second.name, second.arguments) == ("{var n}", ("-c", "/a b"))
+    assert second.remaps[0][:2] == ("scan", "/{var ns}/scan")
+
+
+def test_an_example_folder_is_read_only_when_a_program_comes_from_it(tmp_path):
+    write(tmp_path, "package.xml", "<package><name>p</name><version>1</version></package>")
+    write(tmp_path, "CMakeLists.txt", "add_executable(drive src/examples/drive/drive.cpp)\n")
+    code = 'auto p = create_publisher<std_msgs::msg::String>("{}", 1);\n'
+    write(tmp_path, "src/examples/drive/drive.cpp", "void f() { " + code.format("used") + " }")
+    write(tmp_path, "examples/unused.cpp", "void f() { " + code.format("unused") + " }")
+    assert [one.name for one in parse.read_folder(tmp_path).interfaces] == ["used"]
+
+
+def test_a_message_filters_subscriber_and_an_empty_std_string(tmp_path):
+    write(tmp_path, "n.cpp", 'void f() {\n  s_ = std::make_shared<message_filters::Subscriber<sensor_msgs::msg::Imu>>('
+          'nh_, "imu", qos);\n  declare_parameter<std::string>("mode", std::string());\n}\n')
+    imu, mode = parse.read_folder(tmp_path).interfaces
+    assert (imu.direction, imu.name, imu.type) == ("subscriber", "imu", "sensor_msgs/msg/Imu")
+    assert mode.default == ""

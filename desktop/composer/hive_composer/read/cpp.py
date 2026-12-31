@@ -8,6 +8,7 @@ from tree_sitter import Node
 from . import tree
 from .code import File
 from .items import Found, Interface
+from .python import stamps
 
 CALLS = {"create_publisher": ("topic", "publisher"), "create_subscription": ("topic", "subscriber"),
          "create_service": ("service", "server"), "create_client": ("service", "client"),
@@ -36,6 +37,8 @@ def literal(node: Node | None):
     if node.type == "call_expression" and "ParameterValue" in tree.text(node.child_by_field_name("function")):
         inner = arguments(node)
         return literal(inner[0]) if len(inner) == 1 else (False, None)
+    if node.type == "call_expression" and tree.text(node) in ("std::string()", "std::string{}"):
+        return True, ""
     if node.type == "initializer_list":
         values = [literal(one) for one in node.named_children if one.type != "comment"]
         return (True, [v for _, v in values]) if all(ok for ok, _ in values) else (False, None)
@@ -82,10 +85,15 @@ def message_type(words: str, known: dict[str, str]) -> str:
 def read(file: File, package: str, found: Found) -> None:
     root = tree.CPP.parse(file.data).root_node
     known = aliases(root)
+    stamps(file, package, found, root, literal, "call_expression")
     for node in tree.walk(root):
         if node.type != "call_expression":
             continue
         name, template, function = function_of(node)
+        if name in ("make_shared", "make_unique") and template.lstrip().startswith("message_filters::Subscriber<"):
+            _call(file, package, found, node, name, "topic", "subscriber",
+                  message_type(template.partition("<")[2].rpartition(">")[0], known), 1)  # the node comes first
+            continue
         if name not in CALLS:
             continue
         channel, direction = CALLS[name]
@@ -96,7 +104,7 @@ def read(file: File, package: str, found: Found) -> None:
         _call(file, package, found, node, name, channel, direction, message_type(template, known) if template else "")
 
 
-def _call(file, package, found, node, what, channel, direction, type_) -> None:
+def _call(file, package, found, node, what, channel, direction, type_, at: int | None = None) -> None:
     given = arguments(node)
     whole = tree.statement(node)
     where = file.source(tree.line(whole), tree.last_line(whole))
@@ -104,13 +112,15 @@ def _call(file, package, found, node, what, channel, direction, type_) -> None:
     if what == "declare_parameters":
         found.unsettled(tree.text(node)[:80], "A list of parameters that the parser cannot read.", package, where)
         return
-    at = 1 if channel == "action" else 0  # rclcpp_action takes the node first
+    if at is None:
+        at = 1 if channel == "action" else 0  # rclcpp_action takes the node first
     name_node = given[at] if len(given) > at else None
     ok, value = literal(name_node)
     name = value if ok and isinstance(value, str) else ""
     written = "" if name else tree.text(name_node) if name_node is not None else what
     default = literal(given[1])[1] if channel == "parameter" and len(given) > 1 else None
     found.interfaces.append(Interface(channel, direction, name, "" if channel == "parameter" else type_, package,
-                                      where, written, default, conditional))
+                                      where, written, default, conditional,
+                                      holder=tree.holder(node) if direction == "publisher" else ""))
     if not name:
         found.unsettled(written, "The name is built at run time.", package, where)

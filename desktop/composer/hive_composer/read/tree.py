@@ -40,6 +40,28 @@ def condition(node: Node) -> str:
     return ""
 
 
+def function(node: Node) -> Node:
+    """The function around a node, or the whole file."""
+    while node.parent and node.type != "function_definition":
+        node = node.parent
+    return node
+
+
+def last_name(node: Node) -> str:
+    """image_pub of self.image_pub or this->image_pub."""
+    return text(node).replace("->", ".").rpartition(".")[2]
+
+
+def holder(call: Node) -> str:
+    """The variable that the result of a call is assigned to."""
+    node = call.parent
+    while node and node.type not in ("block", "compound_statement", "module"):
+        if node.type in ("assignment", "assignment_expression"):
+            return last_name(node.child_by_field_name("left"))
+        node = node.parent
+    return ""
+
+
 def statement(node: Node) -> Node:
     """The whole statement around a call, so that a quote shows `x = create_subscription(...)`."""
     while node.parent and node.parent.type not in ("block", "compound_statement", "module", "translation_unit",

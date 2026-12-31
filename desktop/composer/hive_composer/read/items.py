@@ -17,6 +17,7 @@ class Interface:
     default: object = None  # of a parameter, only when it is a literal
     condition: str = ""  # the text of the if it stands under, so a setting may switch it off
     node: str = ""  # of a parameter, only when a parameter file names it
+    holder: str = ""  # of a publisher: the variable that keeps it, such as image_pub
 
 
 @dataclass(frozen=True)
@@ -42,6 +43,7 @@ class LaunchNode:
     launch_file: str
     what: str = "node"  # node, component or include
     file: str = ""  # of an include: the path as the code writes it
+    arguments: tuple[str, ...] = ()  # a word that nobody can read is its code in braces, as in name, namespace, remaps
 
 
 @dataclass(frozen=True)
@@ -78,6 +80,31 @@ class Joint:
 
 
 @dataclass(frozen=True)
+class Stamp:
+    """A frame or an encoding that a program writes into the messages that one of its publishers sends."""
+
+    kind: str  # frame or encoding
+    value: str  # "" when the code builds it at run time, then `written` says how
+    written: str
+    holder: str  # the variable of the publisher
+    package: str
+    source: dict
+
+
+@dataclass(frozen=True)
+class Sensor:
+    """A sensor that a body file declares for a simulator."""
+
+    name: str
+    type: str
+    link: str
+    encoding: tuple  # (format, source) or ()
+    topic: str  # as the body file names it
+    package: str
+    source: dict
+
+
+@dataclass(frozen=True)
 class MavMessage:
     name: str
     direction: str  # publishes or subscribes
@@ -98,6 +125,8 @@ class Found:
     programs: list = field(default_factory=list)  # package name, program, files, source
     actuators: list = field(default_factory=list)
     messages: list = field(default_factory=list)  # MAVLink
+    stamps: list = field(default_factory=list)
+    sensors: list = field(default_factory=list)
     hints: dict = field(default_factory=dict)  # PX4 parameter: what its release says about it
     unclear: list = field(default_factory=list)
     gaps: list = field(default_factory=list)

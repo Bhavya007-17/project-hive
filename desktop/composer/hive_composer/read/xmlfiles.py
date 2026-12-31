@@ -5,7 +5,7 @@ import math
 from lxml import etree
 
 from .code import File
-from .items import Actuator, Found, Joint, Package
+from .items import Actuator, Found, Joint, Package, Sensor
 
 DEPENDS = ("depend", "build_depend", "build_export_depend", "buildtool_depend", "exec_depend")
 UNITS = ("lower", "upper", "velocity", "effort")
@@ -68,6 +68,8 @@ def urdf(file: File, found: Found, package: str) -> bool:
         if tag == "link" and name:
             found.links.append((name, source_of(file, element, f"link[@name='{name}']")))
             _placeholder(found, package, name, source_of(file, element, f"link[@name='{name}']"))
+        elif tag == "sensor" and name and element.get("type"):
+            _sensor(file, element, package, found)
         elif tag == "ros2_control":
             _actuators(file, element, package, found)
         elif tag == "joint" and name:
@@ -77,6 +79,18 @@ def urdf(file: File, found: Found, package: str) -> bool:
             found.joints.append(_joint(file, element, name))
             _placeholder(found, package, name, source_of(file, element, f"joint[@name='{name}']"))
     return True
+
+
+def _sensor(file: File, element, package: str, found: Found) -> None:
+    around = element.getparent()
+    link = around.get("reference", "") if around is not None else ""
+    format_ = next(iter(element.iter("format")), None)
+    encoding = ()
+    if format_ is not None and (format_.text or "").strip():
+        encoding = (format_.text.strip(), source_of(file, format_, f"sensor[@name='{element.get('name')}']//format"))
+    topic = (element.findtext("topic") or element.findtext(".//topicName") or "").strip()
+    found.sensors.append(Sensor(element.get("name"), element.get("type"), link, encoding, topic, package,
+                                source_of(file, element, f"sensor[@name='{element.get('name')}']")))
 
 
 def _actuators(file: File, block, package: str, found: Found) -> None:

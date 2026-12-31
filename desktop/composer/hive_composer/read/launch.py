@@ -1,8 +1,10 @@
 """Which programs a launch file starts, read as text. Python, XML and YAML alike; nothing is run."""
 
 import re
+import shlex
 
 import yaml
+from lxml import etree
 
 from . import tree, xmlfiles
 from .code import File
@@ -43,11 +45,29 @@ def _python(file: File, package: str, found: Found) -> None:
             _include(file, found, node, names)
 
 
+def _braced(code: str) -> str:
+    """Stands where a word is that only a run would know, so that the plain name never looks certain."""
+    return "{" + " ".join(code.replace("{", "").replace("}", "").split())[:80] + "}"
+
+
+def _substituted(value: str) -> str:
+    """/$(var ns)/scan is /{var ns}/scan."""
+    return re.sub(r"\$\(([^()]*)\)", lambda match: _braced(match[1]), value)
+
+
+def _split(value: str) -> tuple[str, ...]:
+    """`args="a -c b"`, split like a shell does."""
+    try:
+        return tuple(shlex.split(_substituted(value)))
+    except ValueError:
+        return (_braced(value),)
+
+
 def _node(file, package, found, node, names) -> None:
     _, named = arguments(node)
     start = file.source(tree.line(node), tree.last_line(node))
 
-    def text_of(key):
+    def text_of(key, keep=False):
         value = named.get(key)
         if value is None:
             return ""
@@ -56,14 +76,29 @@ def _node(file, package, found, node, names) -> None:
             return word
         found.unsettled(f"{key}={tree.text(value)[:80]}", "The launch file builds it at run time.", package,
                         file.source(tree.line(value), tree.last_line(value)))
-        return ""
+        return _braced(tree.text(value)) if keep else ""
+
+    def words() -> tuple[str, ...]:
+        value = _resolve(named.get("arguments"), names)
+        if value is None:
+            return ()
+        listed = value.named_children if value.type in ("list", "tuple") else [value]
+        result = []
+        for one in (one for one in listed if one.type != "comment"):
+            ok, word = literal(one)
+            if not ok or not isinstance(word, str):
+                found.unsettled(f"arguments {tree.text(one)[:80]}", "The launch file builds it at run time.", package,
+                                file.source(tree.line(one), tree.last_line(one)))
+                word = _braced(tree.text(one))
+            result.append(word)
+        return tuple(result)
 
     conditional = tree.text(named["condition"])[:80] if "condition" in named else tree.condition(node)
     remaps = _remaps(file, package, found, named.get("remappings"), names)
     parameters, files = _parameters(file, package, found, named.get("parameters"), names)
-    found.launch.append(LaunchNode(text_of("package"), text_of("executable") or text_of("plugin"), text_of("name"),
-                                   text_of("namespace"), remaps, parameters, files, conditional, start, file.name,
-                                   "component" if called(node) == "ComposableNode" else "node"))
+    found.launch.append(LaunchNode(text_of("package"), text_of("executable") or text_of("plugin"), text_of("name", True),
+                                   text_of("namespace", True), remaps, parameters, files, conditional, start, file.name,
+                                   "component" if called(node) == "ComposableNode" else "node", arguments=words()))
 
 
 def _include(file, found, node, names) -> None:
@@ -99,9 +134,9 @@ def _remaps(file, package, found, value, names) -> tuple:
     if value is None:
         return ()
     if value.type not in ("list", "tuple"):
-        found.unsettled(tree.text(value)[:80], "The renamed topics are built at run time.", package,
-                        file.source(tree.line(value), tree.last_line(value)))
-        return ()
+        where = file.source(tree.line(value), tree.last_line(value))
+        found.unsettled(tree.text(value)[:80], "The renamed topics are built at run time.", package, where)
+        return ((_braced(tree.text(value)), _braced(tree.text(value)), where),)
     result = []
     for entry in value.named_children:
         if entry.type == "comment":
@@ -112,6 +147,12 @@ def _remaps(file, package, found, value, names) -> tuple:
             result.append((pair[0], pair[1], where))
         else:
             found.unsettled(tree.text(entry)[:80], "A renamed topic is built at run time.", package, where)
+            sides = entry.named_children if entry.type in ("tuple", "list") else []
+            if len(sides) != 2:
+                sides = [entry, entry]
+            read_sides = [literal(side) for side in sides]
+            result.append((*(word if ok and isinstance(word, str) else _braced(tree.text(side))
+                             for (ok, word), side in zip(read_sides, sides)), where))
     return tuple(result)
 
 
@@ -159,6 +200,10 @@ def _xml(file: File, package: str, found: Found) -> None:
             return ""
         return value
 
+    def named(value: str, where: dict) -> str:
+        settled(value, where)
+        return _substituted(value)
+
     for element in root.iter("arg"):
         where = xmlfiles.source_of(file, element, f"arg[@name='{element.get('name')}']", "code_line")
         if element.get("name"):
@@ -171,10 +216,10 @@ def _xml(file: File, package: str, found: Found) -> None:
     for element in root.iter("node"):
         start = xmlfiles.source_of(file, element, "node", "code_line")
         remaps, settings, files = [], [], []
-        for child in element:
+        for child in element.iterchildren(etree.Element):
             where = xmlfiles.source_of(file, child, child.tag, "code_line")
             if child.tag == "remap":
-                pair = settled(child.get("from", ""), where), settled(child.get("to", ""), where)
+                pair = named(child.get("from", ""), where), named(child.get("to", ""), where)
                 if all(pair):
                     remaps.append((*pair, where))
             elif child.tag == "param" and child.get("from"):
@@ -184,8 +229,9 @@ def _xml(file: File, package: str, found: Found) -> None:
         conditional = _condition(element)
         found.launch.append(LaunchNode(
             settled(element.get("pkg", ""), start), settled(element.get("exec", element.get("type", "")), start),
-            settled(element.get("name", ""), start), settled(element.get("namespace", element.get("ns", "")), start),
-            tuple(remaps), tuple(settings), tuple(files), conditional, start, file.name))
+            named(element.get("name", ""), start), named(element.get("namespace", element.get("ns", "")), start),
+            tuple(remaps), tuple(settings), tuple(files), conditional, start, file.name,
+            arguments=_split(element.get("args", ""))))
 
 
 def _condition(element) -> str:
@@ -212,6 +258,6 @@ def _yaml(file: File, package: str, found: Found) -> None:
         for key, value in words.items():
             if "$(" in value:
                 found.unsettled(value[:80], "A launch argument or run-time value sets it.", package, start)
-                words[key] = ""
+                words[key] = _substituted(value) if key in ("name", "namespace") else ""
         found.launch.append(LaunchNode(words["pkg"], words["exec"], words["name"], words["namespace"], (), (), (),
-                                       conditional, start, file.name))
+                                       conditional, start, file.name, arguments=_split(str(node.get("args", "")))))

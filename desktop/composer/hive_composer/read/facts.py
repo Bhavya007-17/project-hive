@@ -12,7 +12,6 @@ from .intake import Intake
 from .items import Found, Interface, LaunchNode
 
 DIRECTIONS = {"publisher": "publishes", "subscriber": "subscribes", "server": "serves", "client": "calls"}
-TYPE = re.compile(r"\w+/(msg|srv|action)/\w+")
 NO_PACKAGE = "no_package"  # for a file that stands in no folder with a package.xml
 FILE_CHARS = 200_000  # the files of one question; hive_models.code_readers takes 300,000 for one package
 
@@ -27,12 +26,17 @@ class _Builder:
         self.found, self.taken, self.sizes = found, taken, sizes
         self.facts, self.unclear, self.nodes, self.gaps = [], [], [], list(taken.gaps) + list(found.gaps)
         self.ids, self.conditions, self.joints = set(), {}, {}
+        self.publishers: dict = {}  # (input, file, variable): id of the topic entry
 
     def build(self, robot: str) -> dict:
         self._joints()
         self._links()
         for one in self.found.interfaces:
-            self._interface(one)
+            ident = self._interface(one)
+            if ident and one.holder:
+                self.publishers[one.source["input"], one.source["file"], one.holder] = ident
+        self._stamps()
+        self._sensors()
         self._settings()
         self._actuators()
         self._launch_args()
@@ -93,24 +97,54 @@ class _Builder:
 
     # Interfaces of the code.
 
-    def _interface(self, one: Interface) -> None:
+    def _stamps(self) -> None:
+        """A frame or an encoding belongs to the topic whose publisher sends the message."""
+        for one in self.found.stamps:
+            topic = self.publishers.get((one.source["input"], one.source["file"], one.holder))
+            if not topic:
+                continue
+            if one.value:
+                self._fact(f"{topic.rpartition('.')[0]}_{one.kind}", one.kind, one.value, [one.source], one.package,
+                           of=topic)
+            else:
+                self._ask(f"{topic.rpartition('.')[0]}_{one.kind}", one.kind, "text", "variable",
+                          f"Which {one.kind} does the code write as `{one.written}` when nobody changes a setting?",
+                          one.source, one.package, of=topic)
+
+    def _sensors(self) -> None:
+        for one in self.found.sensors:
+            self._fact(one.name, "sensor", one.name, [one.source], one.package, name=one.type, parent=one.link)
+            if not one.encoding:
+                continue
+            topic = next((fact["id"] for fact in self.facts if fact["kind"] == "topic"
+                          and one.topic and fact["value"].strip("/") == one.topic.strip("/")), "")
+            if topic:  # an encoding says something about a topic only
+                self._fact(f"{one.name}_encoding", "encoding", one.encoding[0], [one.encoding[1]], one.package, of=topic)
+            else:
+                self.gaps.append(_gap(f"format{len(self.gaps) + 1}", one.encoding[1],
+                                      f"The body file gives the sensor {one.name} the format {one.encoding[0]}, and no "
+                                      "topic of the code is that sensor's."))
+
+    def _interface(self, one: Interface) -> str:
+        """The id of the entry it made, or ""."""
         hangs = [self._condition(one.condition, one.source, one.package)] if one.condition else []
         if one.channel == "parameter":
             self._parameter(one, hangs)
-            return
+            return ""
         direction = DIRECTIONS[one.direction]
-        type_ = one.type if TYPE.fullmatch(one.type) else ""  # a bare `T` or `Twist` is no type
+        type_ = one.type if re.fullmatch(shapes.ROS_TYPE, one.type) else ""  # a bare `T` or `Twist` is no type
         if one.name and not type_:
             self.gaps.append(_gap(f"no_type{len(self.gaps) + 1}", one.source,
                                   f"The message type of the {one.channel} {one.name} is not in the code."))
         elif one.name:
-            self._fact(one.name, one.channel, one.name, [one.source], one.package, message_type=type_,
+            return self._fact(one.name, one.channel, one.name, [one.source], one.package, message_type=type_,
                        direction=direction, hangs_on=hangs)
         else:
             question = (f"Which name does the {one.channel} have that the code writes as `{one.written}`, when nobody "
                         "changes a setting?")
-            self._ask(one.written, one.channel, "text", "variable", question, one.source, one.package,
+            return self._ask(one.written, one.channel, "text", "variable", question, one.source, one.package,
                       message_type=type_, direction=direction, hangs_on=hangs)
+        return ""
 
     def _parameter(self, one: Interface, hangs: list) -> None:
         if not one.name:
@@ -215,7 +249,8 @@ class _Builder:
                                    self._package_of(node.source), name="program"))
         ending = node.file.rsplit("/", 1)[-1].split(".")[0]
         label = ".".join(shapes.fact_id(word, "x").removesuffix(".x") for word in (
-            node.launch_file.rsplit("/", 1)[-1].split(".")[0], node.name or node.executable or ending or "node"))
+            node.launch_file.rsplit("/", 1)[-1].split(".")[0],
+            ("" if "{" in node.name else node.name) or node.executable or ending or "node"))
         ident, number = label, 1
         while ident in self.ids:
             number += 1
@@ -224,7 +259,7 @@ class _Builder:
         entry = {"id": ident, "what": node.what, "source": node.source, "settings": settings,
                  "renames": [{"from": old, "to": new, "source": where} for old, new, where in node.remaps]}
         words = {"package": node.package, "program": node.executable, "name": node.name, "namespace": node.namespace,
-                 "file": node.file}
+                 "file": node.file, "arguments": list(node.arguments)}
         entry |= {key: value for key, value in words.items() if value}
         self.nodes.append(entry | ({"hangs_on": hangs} if hangs else {}))
 

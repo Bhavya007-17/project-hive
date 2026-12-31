@@ -7,7 +7,7 @@ from tree_sitter import Node
 
 from . import tree
 from .code import File
-from .items import Found, Interface
+from .items import Found, Interface, Stamp
 
 CALLS = {"create_publisher": ("topic", "publisher"), "create_subscription": ("topic", "subscriber"),
          "create_service": ("service", "server"), "create_client": ("service", "client"),
@@ -68,9 +68,34 @@ def called(call: Node) -> str:
 def read(file: File, package: str, found: Found) -> None:
     root = tree.PYTHON.parse(file.data).root_node
     known = imports(root)
+    stamps(file, package, found, root, literal, "call")
     for node in tree.walk(root):
         if node.type == "call" and (kind := CALLS.get(called(node))):
             _call(file, package, found, node, called(node), kind, known)
+
+
+def stamps(file: File, package: str, found: Found, root: Node, read_literal, call_type: str) -> None:
+    """`message.header.frame_id = "x"` and `message.encoding = "x"`, followed to the publisher that sends `message`."""
+    for node in tree.walk(root):
+        if node.type not in ("assignment", "assignment_expression"):
+            continue
+        left, right = node.child_by_field_name("left"), node.child_by_field_name("right")
+        words = tree.text(left).replace("->", ".") if left else ""
+        for ending, kind in ((".header.frame_id", "frame"), (".encoding", "encoding")):
+            if right is None or not words.endswith(ending):
+                continue
+            message = words.removesuffix(ending)
+            for call in tree.walk(tree.function(node)):
+                sent = call.child_by_field_name("arguments") if call.type == call_type else None
+                function = tree.text(call.child_by_field_name("function")).replace("->", ".") if sent else ""
+                if function.endswith(".publish") and tree.text(sent).strip("() ").lstrip("*").removeprefix(
+                        "std.move(").rstrip(")") in (message, f"std::move({message}"):
+                    ok, value = read_literal(right)
+                    value = value if ok and isinstance(value, str) else ""
+                    found.stamps.append(Stamp(kind, value, "" if value else tree.text(right)[:80],
+                                              function.removesuffix(".publish").rpartition(".")[2], package,
+                                              file.source(tree.line(node), tree.last_line(node))))
+                    break
 
 
 def _call(file, package, found, node, what, kind, known) -> None:
@@ -89,7 +114,8 @@ def _call(file, package, found, node, what, kind, known) -> None:
         ok, value = literal(name_node)
         name = value if ok and isinstance(value, str) else ""
         written = "" if name else tree.text(name_node) if name_node else ""
-        found.interfaces.append(Interface(channel, direction, name, type_, package, where, written, default, conditional))
+        found.interfaces.append(Interface(channel, direction, name, type_, package, where, written, default, conditional,
+                                          holder=tree.holder(node) if direction == "publisher" else ""))
         if not name:
             found.unsettled(written or what, "The name is built at run time.", package, where)
 
