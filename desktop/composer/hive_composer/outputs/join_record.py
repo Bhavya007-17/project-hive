@@ -40,8 +40,11 @@ def namespace(robot_id: str) -> str:
     return "/" + robot_id.replace("-", "_")
 
 
-def build(robot_id: str, body: str, network: dict, facts: dict, description: dict, matches: dict, library) -> tuple:
-    """(hive.join_record/v1, gaps). `description` is what describe.manifest made of these facts and matches."""
+def build(intake: dict, body: str, network: dict, facts: dict, description: dict, matches: dict, library) -> tuple:
+    """(hive.join_record/v1, gaps). `intake` is the person's hive.intake/v1, `description` is what describe.manifest made
+    of these facts and matches. A join field that the person left out is unknown, never "none"."""
+    pages.check(intake, "hive.intake/v1")
+    robot_id = intake["robot_id"]
     if missing := [key for key in NETWORK if key not in network]:
         raise NoRecord(f"The network settings of {robot_id} do not name {', '.join(missing)}.")
     shapes.check_against(matches, facts)
@@ -70,6 +73,19 @@ def build(robot_id: str, body: str, network: dict, facts: dict, description: dic
             continue
         if made not in inputs:
             inputs.append(made)
+    for ident in sorted({one["id"] for one in inputs if [o["id"] for o in inputs].count(one["id"]) > 1}):
+        unknown = True
+        inputs = [one for one in inputs if one["id"] != ident]
+        gaps.append(
+            _gap(
+                f"join.two_parts.{ident}",
+                "conflict",
+                ident,
+                "Two parts take this command and the description names only one of their topics.",
+                "all_motion",
+                "person",
+            )
+        )
     for one in inputs:
         if "timeout_s" not in one and one["channel"] != "mavlink":
             gaps.append(
@@ -82,10 +98,11 @@ def build(robot_id: str, body: str, network: dict, facts: dict, description: dic
                     "live_test",
                 )
             )
-    sources = [
-        {"what": gap["text"][:200], "declared": False} for gap in facts["gaps"] if gap["kind"] == "command_source"
-    ]
-    security = "unknown" if _secured(facts) else "none"
+    sources, complete = _sources(intake, facts, gaps)
+    security = "unknown" if _secured(facts) or "security" not in intake else "none"
+    if "security" not in intake:
+        gaps.append(_unanswered("security", "Nobody said how the robot is secured, so Hive only reads."))
+    entry = _entry(intake, inputs, robot_id, gaps)
     stop = DRONE_STOP if flies and _has(matches, "base.position_setpoint") else _stop(matches, described, robot_id)
     if not inputs:
         gaps.append(
@@ -114,8 +131,9 @@ def build(robot_id: str, body: str, network: dict, facts: dict, description: dic
         "robot_id": robot_id,
         "namespace": namespace(robot_id),
         **{key: network[key] for key in (*NETWORK, "mac", "ros_distro", "middleware") if key in network},
+        **({"mac": intake["mac"]} if "mac" in intake else {}),
         "security_mode": security,
-        "may_command": bool(inputs) and not unknown and security == "none" and stop is not None,
+        "may_command": bool(inputs) and not unknown and complete and entry and security == "none" and stop is not None,
         "command_inputs": inputs,
         "other_command_sources": sources,
         "settings_to_change": sorted({gap["text"] for gap in facts["gaps"] if gap["kind"] == "unsafe_setting"}),
@@ -134,6 +152,44 @@ def build(robot_id: str, body: str, network: dict, facts: dict, description: dic
             "required_settings": [{"name": name, "want": want} for name, want in FAILSAFES],
         }
     return pages.check(record), gaps
+
+
+def _unanswered(field: str, text: str, kind: str = "missing_role") -> dict:
+    return _gap(f"join.{field}", kind, field, text, "all_motion", "person")
+
+
+def _sources(intake: dict, facts: dict, gaps: list) -> tuple[list[dict], bool]:
+    """The senders beside Hive, and whether the person's list holds all that the code shows.
+
+    A sender that the code shows counts as named only when the person wrote its program's name."""
+    named = intake.get("other_command_sources")
+    found = [gap["text"] for gap in facts["gaps"] if gap["kind"] == "command_source"]
+    words = {word.strip(".,:;()").lower() for one in named or [] for word in one.split()}
+    unnamed = [text for text in found if text.split()[0].lower() not in words]
+    sources = [{"what": one, "declared": True} for one in named or []]
+    sources += [{"what": text[:200], "declared": False} for text in unnamed]
+    if named is None:
+        text = "Nobody listed the other senders of commands, so Hive only reads."
+        gaps.append(_unanswered("other_command_sources", text, "command_source"))
+    elif unnamed:
+        text = f"The code shows a sender that the list does not name: {unnamed[0]}"[:300]
+        gaps.append(_unanswered("undeclared_source", text, "command_source"))
+    return sources, named is not None and not unnamed
+
+
+def _entry(intake: dict, inputs: list[dict], robot_id: str, gaps: list) -> bool:
+    """Whether the person named a command entry that the code shows too."""
+    if "command_entry" not in intake:
+        gaps.append(_unanswered("command_entry", "Nobody named the command input, so Hive only reads."))
+        return False
+    said = intake["command_entry"]
+    shown = {one["target"] for one in inputs}
+    shown |= {one.removeprefix(namespace(robot_id)) for one in shown}
+    if said in shown or f"/{said.lstrip('/')}" in shown:
+        return True
+    text = f"The person names {said} as the command input, and the code does not show it."[:300]
+    gaps.append(_unanswered("command_entry", text, "conflict"))
+    return False
 
 
 def _word(role: dict) -> str:

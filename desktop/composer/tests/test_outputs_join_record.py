@@ -12,12 +12,8 @@ from hive_composer.outputs import join_record
 
 SHAPES = Path(__file__).parent / "shapes"
 NETWORK = {"host_name": "rover-07.hive.lan", "ip": "10.42.0.17", "ros_domain_id": 17}
-LIBRARY = SimpleNamespace(
-    roles={
-        "base.velocity_command": {"id": "base.velocity_command", "direction": "robot_takes"},
-        "base.odometry": {"id": "base.odometry", "direction": "robot_gives"},
-    }
-)
+DIRECTIONS = {"base.velocity_command": "robot_takes", "base.odometry": "robot_gives", "base.stop_state": "robot_gives"}
+LIBRARY = SimpleNamespace(roles={name: {"id": name, "direction": way} for name, way in DIRECTIONS.items()})
 
 
 def made():
@@ -45,8 +41,105 @@ def made():
     return facts, described, matches
 
 
-def build(facts, described, matches, network=NETWORK, body="wheeled_base"):
-    return join_record.build("rover-07", body, network, facts, described, matches, LIBRARY)
+def intake(**changed):
+    """A person who answered all three join fields; None takes one away."""
+    message = {
+        "schema": "hive.intake/v1",
+        "robot_id": "rover-07",
+        "not_provided": [],
+        "by": "Tester",
+        "inputs": [{"kind": "code", "path": ".", "repo": "https://example.org/x", "commit": "7" * 40}],
+        "command_entry": "/cmd_vel",
+        "security": "none",
+        "other_command_sources": [],
+    } | changed
+    return {key: value for key, value in message.items() if value is not None}
+
+
+def build(facts, described, matches, network=NETWORK, body="wheeled_base", message=None):
+    return join_record.build(message or intake(), body, network, facts, described, matches, LIBRARY)
+
+
+def with_stop(described, matches):
+    matches["matches"].append(
+        matches["matches"][0]
+        | {
+            "role": "base.stop_state",
+            "brick": "base.stop",
+            "tried": [{"how": "structure", "brick": "base.stop", "fits": True, "why": "It fits."}],
+        }
+    )
+    described["facts"].append(
+        {"id": "base.stop_command.service", "kind": "service", "value": "estop", "status": "confirmed", "sources": []}
+    )
+
+
+def complete(message=None, facts_change=None):
+    facts, described, matches = made()
+    with_stop(described, matches)
+    if facts_change:
+        facts_change(facts)
+        matches["facts_hash"] = shapes.content_hash(facts)
+    return build(facts, described, matches, message=message)
+
+
+def joystick(facts):
+    facts["gaps"].append(
+        {
+            "id": "commander1",
+            "kind": "command_source",
+            "about": "other_command_source",
+            "text": "teleop_twist_joy can command the robot beside Hive.",
+            "blocks": "nothing",
+            "closed_by": "person",
+        }
+    )
+
+
+def test_with_all_three_answers_hive_may_command():
+    record, gaps = complete()
+    assert record["may_command"] is True and record["security_mode"] == "none"
+
+
+@pytest.mark.parametrize(
+    "unanswered, gap",
+    [
+        ("security", "join.security"),
+        ("other_command_sources", "join.other_command_sources"),
+        ("command_entry", "join.command_entry"),
+    ],
+)
+def test_silence_is_no_answer(unanswered, gap):
+    record, gaps = complete(intake(**{unanswered: None}))
+    assert record["may_command"] is False and gap in {one["id"] for one in gaps}
+    assert record["security_mode"] == ("unknown" if unanswered == "security" else "none")
+
+
+def test_a_command_entry_that_the_code_does_not_show_is_a_conflict():
+    record, gaps = complete(intake(command_entry="/other/cmd_vel"))
+    assert record["may_command"] is False
+    assert ("join.command_entry", "conflict") in {(one["id"], one["kind"]) for one in gaps}
+
+
+def test_what_the_person_names_is_declared_and_what_only_the_code_shows_stops_commanding():
+    record, _ = complete(intake(other_command_sources=["radio of the safety pilot"]), joystick)
+    assert {(one["what"].split()[0], one["declared"]) for one in record["other_command_sources"]} == {
+        ("radio", True),
+        ("teleop_twist_joy", False),
+    }
+    assert record["may_command"] is False
+    record, _ = complete(intake(other_command_sources=["teleop_twist_joy on the desk"]), joystick)
+    assert record["other_command_sources"] == [{"what": "teleop_twist_joy on the desk", "declared": True}]
+    assert record["may_command"] is True
+
+
+def test_two_parts_with_one_role_get_no_command_input():
+    facts, described, matches = made()
+    with_stop(described, matches)
+    matches["matches"].append(matches["matches"][0] | {"part": "base2"})
+    record, gaps = build(facts, described, matches)
+    assert record["command_inputs"] == [] and record["may_command"] is False
+    assert "join.two_parts.base.velocity_command" in {one["id"] for one in gaps}
 
 
 def test_the_command_goes_under_the_robots_namespace_with_the_codes_timeout():
@@ -83,25 +176,6 @@ def test_an_unsettled_name_and_a_missing_timeout_are_gaps():
     record, gaps = build(facts, described, matches)
     assert "timeout_s" not in record["command_inputs"][0]
     assert any(gap["id"].startswith("join.timeout") for gap in gaps)
-
-
-def test_another_commander_is_listed_and_not_declared():
-    facts, described, matches = made()
-    facts["gaps"].append(
-        {
-            "id": "commander1",
-            "kind": "command_source",
-            "about": "other_command_source",
-            "text": "teleop_twist_joy can command the robot beside Hive.",
-            "blocks": "nothing",
-            "closed_by": "person",
-        }
-    )
-    matches["facts_hash"] = shapes.content_hash(facts)
-    record, _ = build(facts, described, matches)
-    assert record["other_command_sources"] == [
-        {"what": "teleop_twist_joy can command the robot beside Hive.", "declared": False}
-    ]
 
 
 def test_no_address_is_ever_made_up():
