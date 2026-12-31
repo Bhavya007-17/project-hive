@@ -612,6 +612,12 @@
     fills:
     - param: time_s
       as: maximum
+  - name: step_distance
+    unit: m
+    value:
+      margin: 0.3
+      unit: m
+      stated_in: contracts/start-values.json test-step-cap
   - name: silence
     unit: s
     value: base.command_timeout
@@ -677,6 +683,8 @@
     setting: turn_rate
   - quantity: step_time
     setting: step_time
+  - quantity: step_distance
+    setting: step_distance
   uses:
   - name: twist_mux
     version: 4.5.0
