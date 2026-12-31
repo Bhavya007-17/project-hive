@@ -569,6 +569,17 @@ def side_of(limit: dict) -> str:
     return limit.get("as") or ("minimum" if limit["quantity"] in FLOORS else "maximum")
 
 
+def bound(limits: list[dict], part: str, quantity: str, skill: str | None = None, side: str = "max") -> float | None:
+    """The strictest bound of the limits table that holds for this skill, or for hand driving when none is named.
+
+    Joint positions have a row for each joint, named in its id, so they are not asked for here."""
+    if quantity == "joint_position":
+        raise ValueError("Every joint has a range of its own: take the row arm.<joint>.joint_position.")
+    found = [row[side] for row in limits if row["quantity"] == quantity and side in row
+             and row["applies_to"].partition("/")[2] == part and ("skills" not in row or skill in row["skills"])]
+    return (min if side == "max" else max)(found, default=None)
+
+
 def read_key(read: dict) -> str:
     """The name of a value that a brick reads: speed_limit, or vertical.speed_limit when the read has a name."""
     return f"{read['name']}.{read['fact']}" if "name" in read else read["fact"]

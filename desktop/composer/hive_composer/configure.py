@@ -1,0 +1,429 @@
+"""composer.configure: sets up the modules of this body and grants or blocks each skill. No AI model.
+
+A skill is granted when every role is bound, every value it works with has a source, every setting works out to a number
+with a unit, and every stream is there. "Granted" still means pending its test. What is missing is a gap that names the
+skill, and a skill is blocked exactly when a gap stops it, so no skill is blocked or granted without a reason.
+"""
+
+import copy
+import math
+import re
+from dataclasses import dataclass
+
+from hive_common import pages
+
+from . import shapes
+from .describe import startup
+from .outputs.gap_report import stops
+from .outputs.join_record import namespace
+from .service import review
+
+WORD = re.compile(r"\{([a-z_]+)\}")  # a check of a card names a part or an argument of the call in this way
+GRANTED, BLOCKED = "granted_pending_test", "blocked"
+# Measured on the robot before it drives. Hive's own example packages grant driving while the outline is still open.
+MEASURED = ("footprint",)
+BY_JOINT = ("position_limit", "velocity_limit", "effort_limit")
+FIELDS = {"stream_rate": ("rate_hz",), "frame": ("frame",), "encoding": ("encoding",),
+          "intrinsics": ("intrinsics_topic",), "resolution": ("width_px", "height_px"),
+          "range_limits": ("range_min_m", "range_max_m"),
+          "field_of_view": ("fov_h_rad", "fov_v_rad")}  # what a module needs of a stream, in the words of its card
+
+
+@dataclass(frozen=True)
+class Value:
+    """What a setting works out to, and the source and status of the number that is in force."""
+
+    number: float | list
+    source: dict
+    status: str
+
+
+class _Gaps:
+    """All gaps so far. One that stops a skill names it; there is no second gap beside it for the same thing."""
+
+    def __init__(self, gaps: list[dict]):
+        self.by_id = {}
+        for gap in copy.deepcopy(list(gaps)):
+            if self.by_id.setdefault(gap["id"], gap) != gap:
+                raise ValueError(f"Two different gaps are called {gap['id']}.")
+
+    def note(self, ident: str, kind: str, about: str, text: str, closed_by: str) -> dict:
+        new = {"id": ident, "kind": kind, "about": about, "text": text[:300], "blocks": "nothing",
+               "closed_by": closed_by}
+        return self.by_id.setdefault(ident, new)
+
+    def stop(self, skill: str, about: str, text: str, kind: str = "missing_role", closed_by: str = "person",
+             ident: str | None = None) -> None:
+        known = (gap for gap in self.by_id.values() if gap["about"] == about and gap["blocks"] != "all_motion"
+                 and gap["kind"] in ("missing_role", "low_confidence_match", "conflict"))
+        gap = None if ident else next(known, None)
+        gap = gap or self.note(ident or f"missing.{about}", kind, about, text, closed_by)
+        gap |= {"blocks": "skills", "skills": sorted({*gap.get("skills", []), skill})}
+
+
+def configure(facts: dict, matches: dict, description: dict, library, cards: list[dict], join: dict, gaps: list[dict],
+              margins: tuple = ()) -> dict:
+    """{"parts", "skills", "limits", "cannot", "gaps"} of hive.package/v1. `cards` are the stream cards, `join` the join
+    record, `gaps` those of the description and of the join record, `margins` what a person made stricter."""
+    robot = _Robot(facts, matches, description, library, cards, join, _Gaps(gaps))
+    modules = [one for one in library.modules.values() if description["body"] in one["bodies"]]
+    skills = [one["skill"] for one in modules]
+    if double := next((one for one in skills if skills.count(one) > 1), None):
+        raise ValueError(f"Two modules set up {double} for a {description['body']}.")
+    values = {one["skill"]: robot.set_up(one) for one in modules}
+    rows = _rows(robot, modules, values)
+    _stricter(robot, rows, margins)
+    made = [robot.card(one, values[one["skill"]], rows) for one in modules]
+    found = list(robot.gaps.by_id.values())
+    for card in made:
+        stopped = any(gap["blocks"] != "nothing" and stops(gap, card) for gap in found)
+        card["state"] = BLOCKED if stopped else GRANTED
+        pages.check(card, "hive.skill_card/v1")
+    for name, items in (("hive.limit/v1", rows.values()), ("hive.gap/v1", found)):
+        for one in items:
+            pages.check(one, name)
+    return {"parts": list(robot.parts.values()), "skills": made, "limits": list(rows.values()),
+            "cannot": _cannot(robot), "gaps": found}
+
+
+class _Robot:
+    """What is known about this robot, and the checks of one module against it."""
+
+    def __init__(self, facts, matches, description, library, cards, join, gaps):
+        self.id, self.body, self.library, self.cards, self.gaps = (
+            description["robot_id"], description["body"], library, cards, gaps)
+        self.may_command = join["may_command"]
+        self.facts = {one["id"]: one for one in description["facts"]}
+        self.read = {one["id"]: one for one in facts["facts"]}  # what the code says, before any rule
+        parts = {}
+        for one in filter(shapes.binds, matches["matches"]):
+            parts.setdefault(one["role"], []).append(one["part"])
+        for role, several in parts.items():
+            if len(several) > 1:
+                gaps.note(f"match.{role}", "conflict", role,
+                          f"Several parts fill it: {', '.join(several)}. A person has to say which one Hive uses.",
+                          "person")
+        self.bound = {one["role"]: one for one in matches["matches"]
+                      if shapes.binds(one) and len(parts[one["role"]]) == 1}
+        self.endless = {one["value"] for one in facts["facts"]
+                        if one["kind"] == "joint" and one["joint_type"] == "continuous"}
+        self.parts = _parts(self, facts)
+
+    def set_up(self, module: dict) -> dict:
+        """The value of each setting that works out. Everything else becomes a gap that stops the skill."""
+        skill, takes = module["skill"], False
+        for need in module["roles"]:
+            role, match = self.library.roles[need["role"]], self.bound.get(need["role"])
+            takes |= role["direction"] == "robot_takes"
+            if match is None:
+                self.gaps.stop(skill, need["role"], f"Nothing in the code is surely this: {role['what']}",
+                               ident=self._gap_of(need["role"]))
+            elif need["min_level"] == "L4" and match["level"] != "L4":
+                self.gaps.stop(skill, need["role"],
+                               f"The skill asks for a proven released part. This is {match['level']}.")
+            elif role["part"] != "sensor" and match["part"] not in self.parts:
+                self.gaps.stop(skill, f"{match['part']}.frame",
+                               f"The robot model does not say in which frame the {match['part']} stands.")
+            for name, fact in self.facts.items():
+                if match and name.rpartition(".")[0] == need["role"] and fact["status"] == "conflict":
+                    self.gaps.stop(skill, name, "Its name is not settled.")
+        if takes and not self.may_command:
+            self.gaps.stop(skill, "may_command", "Hive may only read this robot: no skill may send a command.",
+                           ident="configure.may_command")
+        for stream in module["streams"]:
+            self._stream(skill, stream)
+        for action in ("before", "during", "after"):
+            for word in _words(module["card"][action]):
+                if word in pages.values("package:part_kind") and self._meant(word, module["card"]) is None:
+                    self.gaps.stop(skill, word, f"The files show no {word}, and the skill is checked with it.")
+        return {one["name"]: value for one in module["settings"] if (value := self._setting(module, one)) is not None}
+
+    def _gap_of(self, role: str) -> str | None:
+        """The gap that the match step named for this role, when nothing else is known about it."""
+        return None if any(gap["about"] == role for gap in self.gaps.by_id.values()) else f"match.{role}"
+
+    def names(self, term: str) -> list[str]:
+        """The facts that a module's word stands for: arm.velocity_limit is one fact for each joint of the arm."""
+        part, _, kind = term.rpartition(".")
+        joints = [one for one in self.facts.values() if one["kind"] == "joint" and one["id"].split(".")[0] == part]
+        if term in self.facts or kind not in BY_JOINT or not joints:
+            return [term]
+        names = [(f"{one['id'].rpartition('.')[0]}.{kind}", one["value"]) for one in joints]
+        return [name for name, joint in names
+                if name in self.facts or kind != "position_limit" or joint not in self.endless]
+
+    def _setting(self, module: dict, setting: dict) -> Value | None:
+        return self.work_out(module, setting["value"]) if self.has_facts(module, setting) else None
+
+    def has_facts(self, module: dict, setting: dict) -> bool:
+        """Whether every fact that this setting works with is usable. Each one that is not gets its gap."""
+        return all([self._usable(module, term, name) for term in shapes.terms_of(setting["value"])
+                    for name in self.names(term)])
+
+    def _usable(self, module: dict, term: str, name: str) -> bool:
+        """Whether a module may count with this fact. An unconfirmed one only when the skill's own test checks it."""
+        skill, fact, kind = module["skill"], self.facts.get(name), term.rpartition(".")[2]
+        unit = shapes.unit_of(term)
+        if fact is None and kind in MEASURED:
+            self.gaps.note(f"missing.{name}", "calibration_required", name,
+                           "The code does not say it. It is measured on the robot before it drives.", "live_test")
+            return False
+        if fact is None:
+            self.gaps.stop(skill, name, "Nothing in the code says it, and the skill works with it.")
+        elif fact["status"] == "conflict":
+            self.gaps.stop(skill, name, "The code does not settle it.")
+        elif fact["status"] == "unconfirmed" and term not in module["safe_test"]["checks"]:
+            self.gaps.stop(skill, name, "It is not sure, and no test of the skill checks it.", "low_confidence_match",
+                           ident=f"unsure.{name}")
+        elif fact.get("unit") != unit:
+            self.gaps.stop(skill, name, f"It is in {fact.get('unit', 'no unit')}, and the skill counts in {unit}.",
+                           "glue_required", "glue", f"unit.{name}")
+        elif not _is_bound(fact["value"]):
+            self.gaps.stop(skill, name, f"{fact['value']} {unit} is no value that a skill can keep to.",
+                           ident=f"zero.{name}")
+        else:
+            return True
+        return False
+
+    def work_out(self, module: dict, term) -> Value | None:
+        """The number of a term whose facts are all usable. None for a range of every joint: there is no single one."""
+        if isinstance(term, str):
+            facts = [self.facts[name] for name in self.names(term)]
+            if len(facts) != 1 and any(isinstance(one["value"], list) for one in facts) or not facts:
+                return None
+            return min((_said(one) for one in facts), key=lambda one: one.number) if len(facts) > 1 else _said(facts[0])
+        if "margin" in term:
+            return Value(term["margin"], _margin(module, term["stated_in"]), "unconfirmed")
+        if "share" in term:
+            whole = self.work_out(module, term["of"])
+            reason = f"{term['share']:.0%} of the lowest {term['of']}, {whole.number} {shapes.unit_of(term)}"
+            return Value(round(term["share"] * whole.number, 9), _margin(module, reason), "unconfirmed")
+        inner = [self.work_out(module, one) for one in term.get("lowest_of") or term["highest_of"]]
+        return (min if "lowest_of" in term else max)(inner, key=lambda one: one.number)
+
+    def streams(self, kind: str) -> list[dict]:
+        """The streams of this kind: those that a role is bound to, otherwise all of them."""
+        found = [one for one in self.cards if one["kind"] == kind]
+        return [one for one in found if "part" in one] or found
+
+    def _stream(self, skill: str, wanted: dict) -> None:
+        kind = wanted["kind"]
+        found = self.streams(kind)
+        if not found:
+            self.gaps.stop(skill, f"stream.{kind}", f"The files show no {kind} stream, and the skill needs one.")
+        for card in found:
+            status = {field: one["status"] for one in card["field_status"] for field in one["fields"]}
+            fields = [field for need in wanted["needs"] for field in FIELDS[need]]
+            if unsettled := [field for field in fields if status.get(field) == "conflict"]:
+                self.gaps.stop(skill, f"stream.{card['id']}", f"The code does not settle {', '.join(unsettled)}.",
+                               "conflict", ident=f"conflict.stream.{card['id']}")
+            if unsure := [field for field in fields if status.get(field, "unconfirmed") == "unconfirmed"]:
+                self.gaps.note(f"live.stream.{card['id']}", "calibration_required", f"stream.{card['id']}",
+                               f"The code does not say {', '.join(unsure)}. It is read on the running robot.",
+                               "live_test")
+
+    def _meant(self, word: str, card: dict) -> str | None:
+        """What a word in curly brackets stands for. An argument of the call stays as it is. None is left to the
+        Executive, such as {old_spot}, where the object stood before."""
+        if word in card["params"].get("properties", {}):
+            return f"{{{word}}}"
+        if word == "robot":
+            return self.id
+        return next((one["id"] for one in self.parts.values() if one["kind"] == word), None)
+
+    def card(self, module: dict, values: dict, rows: dict) -> dict:
+        """The skill card, with the robot's own numbers as the bounds of what the agent may choose."""
+        skill, card = module["skill"], copy.deepcopy(module["card"])
+        for action in ("before", "during", "after"):
+            for check in card[action]:
+                check["args"] = [WORD.sub(lambda found: self._meant(found[1], card) or found[0], one)
+                                 if isinstance(one, str) else one for one in check["args"]]
+        for setting in (one for one in module["settings"] if one["name"] in values and "fills" in one):
+            number = values[setting["name"]].number
+            for limit in (one for one in module["limits"] if one["setting"] == setting["name"]):
+                side, strictest = ("min", max) if shapes.side_of(limit) == "minimum" else ("max", min)
+                number = strictest([number, *(one[side] for one in _of(rows, module, limit) if side in one)])
+            for fill in setting["fills"]:
+                card["params"]["properties"][fill["param"]][fill["as"]] = -number if fill.get("negative") else number
+        needs = {one["id"]: wanted["proof"] for wanted in module["streams"] for one in self.streams(wanted["kind"])}
+        limits = [one["id"] for limit in module["limits"] for one in _of(rows, module, limit)]
+        return {"skill": skill, "state": BLOCKED, **card, "needs_streams": list(needs),
+                "proof_streams": [ident for ident, proof in needs.items() if proof],
+                "limits": list(dict.fromkeys(limits))}
+
+
+def _words(thing) -> list[str]:
+    """The words in curly brackets, wherever they stand."""
+    return WORD.findall(str(thing))
+
+
+def _is_bound(value) -> bool:
+    """A number above zero, or a range that is not empty. Zero as a limit often means that there is none."""
+    numbers = value if isinstance(value, list) else [value]
+    if any(isinstance(one, bool) or not isinstance(one, (int, float)) or not math.isfinite(one) for one in numbers):
+        return False
+    return len(value) == 2 and value[0] < value[1] if isinstance(value, list) else value > 0
+
+
+def _said(fact: dict) -> Value:
+    return Value(fact["value"], fact["sources"][0], fact["status"])
+
+
+def _margin(module: dict, reason: str) -> dict:
+    """Whoever approved the module stated its margins. In a draft nobody has."""
+    approved = module["approved"] or {"by": f"nobody yet: {module['id']} is a draft", "at": 0}
+    return {"kind": "safety_margin", "stated_by": approved["by"], "stated_at": approved["at"],
+            "reason": f"{reason} (module {module['id']})"}
+
+
+# The limits table
+
+def _part(module: dict, setting: dict, roles: dict) -> str:
+    """The part that a limit holds for: the one whose own limit is in it, otherwise the one that the skill commands."""
+    terms = shapes.terms_of(setting["value"])
+    return terms[0].split(".")[0] if terms else next(
+        one["role"].split(".")[0] for one in module["roles"] if roles[one["role"]]["direction"] == "robot_takes")
+
+
+def _rows(robot: _Robot, modules: list[dict], values: dict) -> dict[str, dict]:
+    """What the robot itself can take holds for every command. A margin of the modules holds for their skills only."""
+    rows, margins = {}, {}
+    for module in modules:
+        settings = {one["name"]: one for one in module["settings"]}
+        for limit in module["limits"]:
+            setting = settings[limit["setting"]]
+            part, quantity = _part(module, setting, robot.library.roles), limit["quantity"]
+            side = "min" if shapes.side_of(limit) == "minimum" else "max"
+            base = {"quantity": quantity, "unit": setting["unit"], "applies_to": f"{robot.id}/{part}",
+                    "calibrated": False}
+            if part not in robot.parts or not robot.has_facts(module, setting):
+                continue
+            for term in shapes.terms_of(setting["value"]):
+                if term.rpartition(".")[2] == shapes.OWN_LIMIT.get(quantity):
+                    for ident, row in _own(robot, module, term, part, base, side).items():
+                        if rows.setdefault(ident, row) != row:
+                            raise ValueError(f"Two limits are called {ident}.")
+            if not isinstance(setting["value"], str):
+                value = values[module["skill"]][setting["name"]]
+                margins.setdefault((part, quantity, side, value.number), []).append((module["skill"], value, base))
+    counted = [key[:3] for key in margins]
+    for (part, quantity, side, number), users in margins.items():
+        skills = sorted(skill for skill, _, _ in users)
+        shared = len(skills) > 1 and counted.count((part, quantity, side)) == 1
+        ident = f"{'creep' if shared else skills[0]}.{quantity}"
+        _, value, base = min(users, key=lambda one: one[0])
+        if ident in rows:
+            raise ValueError(f"Two limits are called {ident}.")
+        rows[ident] = base | {"id": ident, side: number, "skills": skills, "status": value.status,
+                              "source": value.source}
+    return rows
+
+
+def _own(robot: _Robot, module: dict, term: str, part: str, base: dict, side: str) -> dict[str, dict]:
+    """The rows of the robot's own limit, and a note when several places in the code disagree about it."""
+    facts, rows = [robot.facts[name] for name in robot.names(term)], {}
+    for fact in facts:
+        if fact.get("derived_from", {}).get("rule") == "min_of_sources":
+            said = [robot.read[ident] for ident in fact["derived_from"]["facts"] if ident in robot.read]
+            each = ", ".join(dict.fromkeys(f"{one['value']} {one.get('unit', '')}".strip() for one in said))
+            robot.gaps.note(f"lower.{fact['id']}", "conflict", fact["id"],
+                            f"Several places in the code limit it differently: {each}. Hive uses the strictest: "
+                            f"{fact['value']} {fact['unit']}.", "person")
+    for fact in facts:
+        if isinstance(fact["value"], list):
+            joint = fact["id"].split(".")[1:-1] if fact["kind"] in BY_JOINT else []
+            ident = ".".join([part, *joint, base["quantity"]])
+            low, high = fact["value"]
+            rows[ident] = base | {"id": ident, "min": low, "max": high, "status": fact["status"],
+                                  "source": fact["sources"][0]}
+    if facts and not rows:
+        value = robot.work_out(module, term)
+        ident = f"{part}.{base['quantity']}"
+        rows[ident] = base | {"id": ident, side: value.number, "status": value.status, "source": value.source}
+    return rows
+
+
+def _of(rows: dict, module: dict, limit: dict) -> list[dict]:
+    """The rows that hold for this limit of this skill."""
+    return [one for one in rows.values() if one["quantity"] == limit["quantity"]
+            and module["skill"] in one.get("skills", [module["skill"]])]
+
+
+def _stricter(robot: _Robot, rows: dict, margins: tuple) -> None:
+    """The margins that a person stated. One that no longer fits is said out loud; the stricter limit stays."""
+    for margin in margins:
+        row, wish = rows.get(margin["limit_id"]), f"{margin['value']} {margin['unit']}"
+        try:
+            if row is None:
+                raise review.Refused("unknown_id", "the table has no such limit now.")
+            row |= review.stricter(row, margin) | {"status": "unconfirmed", "source": {
+                "kind": "safety_margin", "stated_by": margin["by"], "stated_at": margin["at"],
+                "reason": margin["says"]}}
+        except review.Refused as why:
+            robot.gaps.note(f"margin.{margin['limit_id']}", "conflict", margin["limit_id"],
+                            f"The margin {wish} that {margin['by']} stated is not used: {why}", "person")
+
+
+# The parts and what the body can never do
+
+def _parts(robot: _Robot, facts: dict) -> dict[str, dict]:
+    """The body, and each part that a match or a stream names and whose frame is known. No frame is made up."""
+    space = namespace(robot.id)[1:]
+    main = "arm" if robot.body == "fixed_arm" else "base"
+    frames = {main: (main, f"{space}/base_link")}  # docs/formats.md: each robot has it
+    joints = {}
+    for match in robot.bound.values():
+        role = robot.library.roles[match["role"]]
+        kind = role["part"]
+        if named := startup.joints_of(facts, match) if role["direction"] == "robot_takes" else []:
+            joints.setdefault(match["part"], named)
+            if link := _first_link(facts, named):
+                frames.setdefault(match["part"], (kind, f"{space}/{link}"))
+    sends = {}
+    for card in robot.cards:
+        part = card.get("part", "").partition("/")[2]
+        if part and part not in frames and part not in {one["part"] for one in robot.bound.values()} - _sensors(robot):
+            sends.setdefault(part, []).append(card)
+    for part, cards in sends.items():
+        found = {one.get("frame") for one in cards}
+        if len(found) == 1 and None not in found:
+            frames[part] = ("sensor", found.pop())
+        else:
+            robot.gaps.note(f"frame.{part}", "calibration_required", f"{part}.frame",
+                            "The code does not say in which frame its data stands. It is read on the running robot.",
+                            "live_test")
+    says = {"base": "Flies." if robot.body == "multirotor" else "Drives and turns.", "gripper": "Opens and closes."}
+    return {part: {"id": f"{robot.id}/{part}", "kind": kind, "frame": frame, "what": (
+        f"Sends {', '.join(sorted({one['kind'] for one in sends[part]}))}." if part in sends
+        else f"Moves {len(joints[part])} joints: {', '.join(joints[part])}." if kind == "arm" and part in joints
+        else says.get(kind, f"The {kind} of the robot."))[:200]} for part, (kind, frame) in frames.items()}
+
+
+def _sensors(robot: _Robot) -> set[str]:
+    return {one["part"] for one in robot.bound.values() if robot.library.roles[one["role"]]["part"] == "sensor"}
+
+
+def _first_link(facts: dict, joints: list[str]) -> str | None:
+    """The link that the first of these joints hangs on. None when the robot model does not show exactly one."""
+    own = [one for one in facts["facts"] if one["kind"] == "joint" and one["value"] in joints]
+    first = {one.get("parent") for one in own} - {one.get("child") for one in own}
+    link = first.pop() if len(first) == 1 else None
+    return link if link and "{" not in link and "$" not in link else None
+
+
+def _cannot(robot: _Robot) -> list[str]:
+    """What the body can never do. A skill that is only blocked today is no such thing: its card says so."""
+    body, streams = robot.body, {one["kind"] for one in robot.cards}
+    kinds = {robot.library.roles[role]["part"] for role in robot.bound}
+    said = [] if body == "multirotor" else ["Fly."]
+    if body == "fixed_arm":
+        said.append("Drive. It stays where it stands.")
+    if body == "wheeled_base_with_arm":
+        said.append("Move the arm while the base drives.")
+    if "gripper" not in kinds:
+        said.append("Pick up, hold or put down anything. Nothing in the files is surely a gripper.")
+    if not streams & {"color_camera", "mono_camera", "depth_camera"}:
+        said.append("See a picture or a colour. The files show no camera.")
+    elif "color_camera" not in streams:
+        said.append("See a colour. The files show no colour camera.")
+    return said

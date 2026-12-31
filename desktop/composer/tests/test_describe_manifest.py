@@ -81,15 +81,16 @@ def test_two_programs_with_two_names_are_a_conflict():
     assert of(described(change), RENAMED)["value"] == "/tiny/cmd_vel or /cmd_vel"
 
 
-@pytest.mark.parametrize("code, written, kept", [(0.3, 0.25, 0.25), (0.3, 2.0, 0.3)])
-def test_the_lower_limit_wins_and_all_sources_stay(code, written, kept):
+@pytest.mark.parametrize("code, written, kept, first", [(0.3, 0.25, 0.25, ["param_file", "code_line"]),
+                                                        (0.3, 2.0, 0.3, ["code_line", "param_file"])])
+def test_the_lower_limit_wins_its_source_goes_first_and_all_sources_stay(code, written, kept, first):
     def change(facts):
         entry(facts, "max_speed.parameter")["value"] = code
         entry(facts, "max_speed_2.parameter")["value"] = written
     fact = of(described(change), SPEED)
     assert (fact["value"], fact["status"], fact["unit"]) == (kept, "set_by_rule", "m/s")
     assert fact["derived_from"] == {"rule": "min_of_sources", "facts": ["max_speed.parameter", "max_speed_2.parameter"]}
-    assert [one["kind"] for one in fact["sources"]] == ["code_line", "param_file"]
+    assert [one["kind"] for one in fact["sources"]] == first
 
 
 def test_a_lower_limit_in_the_launch_file_wins_too():
@@ -97,7 +98,7 @@ def test_a_lower_limit_in_the_launch_file_wins_too():
         node = entry(facts, "tiny_base.tiny_base_node")
         node["settings"].append({"name": "max_speed", "value": 0.1, "source": node["source"]})
     fact = of(described(change), SPEED)
-    assert fact["value"] == 0.1 and len(fact["sources"]) == 3
+    assert fact["value"] == 0.1 and len(fact["sources"]) == 3 and fact["sources"][0]["file"].endswith(".launch.py")
 
 
 def test_a_limit_that_a_launch_argument_sets_is_not_known():
@@ -282,7 +283,7 @@ def test_a_long_time_out_is_an_open_point_and_no_verdict(own):
 ARM_ROLE = DRIVE | {"id": "arm.trajectory_action", "part": "arm", "on_silence": "keeps_going"}
 
 
-def arm(change=None):
+def arm(change=None, *more_roles):
     facts = heron()
     model = "heron/urdf/heron.urdf"
     for number, name in enumerate(("shoulder", "elbow")):
@@ -292,9 +293,10 @@ def arm(change=None):
     if change:
         change(facts)
     parts = library(ARM)
-    parts.roles["arm.trajectory_action"] = ARM_ROLE
+    parts.roles |= {name: ARM_ROLE | {"id": name} for name in ("arm.trajectory_action", *more_roles)}
     found = find.match(facts, parts, "fixed_arm", ros_distro="jazzy")
     assert shapes.binds(found["matches"][0]), found["matches"][0]["why"]
+    found["matches"] += [found["matches"][0] | {"role": name} for name in more_roles]
     return manifest.describe(facts, found, parts, "rover-01", "fixed_arm")
 
 
@@ -305,6 +307,11 @@ def test_the_joints_of_the_controller_bring_their_limits():
     limit = of(description, "arm.elbow.position_limit")
     assert (limit["value"], limit["unit"], limit["status"]) == ([-1.5, 2.5], "rad", "confirmed") and limit["sources"]
     assert gap(description, "missing.arm.elbow.effort_limit") is None  # no skill asks for it
+
+
+def test_two_commands_for_the_same_joints_name_each_joint_once():
+    joints = [one["id"] for one in arm(None, "arm.trajectory_topic")["facts"] if one["kind"] == "joint"]
+    assert joints == ["arm.shoulder.joint", "arm.elbow.joint"]
 
 
 def test_a_joint_that_no_controller_moves_is_no_joint_of_the_arm():

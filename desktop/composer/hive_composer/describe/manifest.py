@@ -42,15 +42,15 @@ def describe(facts: dict, matches: dict, library, robot_id: str, body: str) -> d
                 if not ids and not at:
                     results.append((None, _missing(f"{match['part']}.{shapes.read_key(read)}", place["brick"])))
         if (role := library.roles[match["role"]])["part"] == "arm" and role["direction"] == "robot_takes":
-            results += _joints(facts, match, values)
+            results += [one for one in _joints(facts, match, values) if one not in results]
     settled = {name: _along([settle(facts, list(one.values()), name) for one in found.values()],
                             list(dict.fromkeys(ident for one in found.values() for ident in one)))
                for name, found in values.items()}
     results += [_unit_assumed(*one) if name in own else one for name, one in settled.items()]
     found = {fact["id"] for fact, _ in results if fact}
     gaps = {gap["id"]: gap for _, gap in results if gap and (gap["kind"] != "missing_role" or gap["about"] not in found)}
-    for part in {one["part"] for one in filter(shapes.binds, matches["matches"])
-                 if library.roles[one["role"]]["on_silence"] == "robot_stops"}:
+    for part in sorted({one["part"] for one in filter(shapes.binds, matches["matches"])
+                        if library.roles[one["role"]]["on_silence"] == "robot_stops"}):
         if gap := _silence(f"{part}.command_timeout", {fact["id"]: fact for fact, _ in results if fact}):
             gaps[gap["id"]] = gap
     inputs = [{key: one[key] for key in ("id", "kind", "path", "content_hash", "commit") if key in one}
@@ -141,6 +141,8 @@ def settle(facts: dict, found: list[tuple[dict, dict]], name: str) -> tuple[dict
         value = None if None in every else lowest(every)
         if value is None:
             return _undecided(name, kind, every, sources, "The limits do not fit together.")
+        said = [*zip(values, (one["sources"] for one in entries)), *((one.value, one.sources) for one in outcomes or [])]
+        sources = _once([*(source for number, some in said if number == value for source in some), *sources])
         return _fact(name, kind, value, unit, "set_by_rule", sources) | {"derived_from": {"rule": LOWEST, "facts": ids}}, None
     if outcomes is not None:
         return _one_outcome(outcomes, name, kind, unit, ORDER, ids, sources)
@@ -156,6 +158,7 @@ def _along(found: list[tuple[dict, dict | None]], ids: list[str]) -> tuple[dict,
     value = None if any(gap for _, gap in found) else lowest(values)
     if value is None:
         return _undecided(fact["id"], fact["kind"], values, sources, "The programs that pass the command on do not settle it.")
+    sources = _once([*(source for one, _ in found if one["value"] == value for source in one["sources"]), *sources])
     return _fact(fact["id"], fact["kind"], value, fact["unit"], "set_by_rule", sources) | {
         "derived_from": {"rule": LOWEST, "facts": ids}}, None
 
@@ -212,7 +215,7 @@ def _to_test(name: str, text: str) -> dict:
 
 
 def lowest(values: list):
-    """The strictest of several limits. A range keeps the part that all allow; None when there is none."""
+    """The strictest of several limits, whose source goes first in the fact. A range keeps the part that all allow; None when there is none."""
     if all(isinstance(one, list) and len(one) == 2 for one in values):
         low, high = max(one[0] for one in values), min(one[1] for one in values)
         return [low, high] if low <= high else None
