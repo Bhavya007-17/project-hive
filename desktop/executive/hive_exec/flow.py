@@ -210,6 +210,11 @@ def final_landing(state: MissionView, mem: Memory) -> str | None:
     return state.landing if state.state == "ending" and CHECKLIST not in mem.waits else None
 
 
+def watched(state: MissionView, fleet: Fleet, mem: Memory, task_id: str) -> bool:
+    """A robot moves only while an app is open. The last landing goes on without one: the drone comes down anyway, only later."""
+    return fleet.app_streams > 0 or task_id == final_landing(state, mem)
+
+
 def _steps(state: MissionView, fleet: Fleet, mem: Memory, margins: Margins, mono: float) -> Iterator[Step]:
     wanted = wanted_session(state, mem)
     for robot_id, robot in fleet.robots.items():
@@ -500,7 +505,7 @@ def _may_send(state: MissionView, fleet: Fleet, mem: Memory, margins: Margins, m
         return False
     if _needs_arena(state, rec):  # the check of the floor may still wait for a fresh view
         return False
-    if fleet.app_streams < 1 or fleet.ready(robot_id, mono, margins) is not None:
+    if not watched(state, fleet, mem, rec.task["task_id"]) or fleet.ready(robot_id, mono, margins) is not None:
         return False
     robot, shape = fleet.robots[robot_id], shapes.shape_of(rec.task)
     if robot.package is None or shape is None:

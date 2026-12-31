@@ -181,6 +181,7 @@ A person must be able to watch and stop the robots. If every browser window is c
 **Rules**
 
 - The operator's browser runs on the desktop for real missions.
+- One thing goes on without an open app: after "End the mission" a drone in the air still gets its last landing. The other robots stand still by then.
 - No automatic change of the 0.5 s limit: if its test fails, the project lead picks a new value.
 
 **Numbers**

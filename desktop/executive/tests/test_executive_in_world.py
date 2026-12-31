@@ -654,6 +654,26 @@ async def test_an_end_in_a_flight_waits_until_the_drone_is_down(mission, moment)
     assert {call[0] for call in run.agents.calls[calls:] if call[1] != DRONE} <= {"put_session"}
 
 
+@pytest.mark.parametrize("closed", ["just before End", "right after End", "while the drone lands"])
+async def test_the_last_landing_does_not_need_an_open_app(mission, closed):
+    """The lead presses End and shuts the laptop. The drone does not hang there until its own rule brings it down."""
+    run = mission(draft(*MULE_FIRST))
+    if closed == "just before End":
+        await run.go(until=lambda: FLIGHTS["the drone searches"](run))
+        run.engine.put(ev.AppStreams(0))
+        before = await ended_in_a_flight(run, lambda run: True)
+    else:
+        before = await ended_in_a_flight(run)
+    if closed == "while the drone lands":
+        await run.go(until=lambda: run.works_on("landed"))
+    run.engine.put(ev.AppStreams(0))
+    await run.go()
+    assert (run.state.state, run.state.ending_reason) == ("ended", "ended_by_lead")
+    assert sent(run)[before:] == ["land"] and run.state.tasks[run.state.landing].state == "done"
+    assert not told(run, "has hung in the air for too long and lands where it is")
+    assert page_of(run, "drone_down") == {"point": "drone_down", "result": "done"}
+
+
 async def test_no_gripper_opens_while_the_drone_lands_at_the_end(mission):
     """The drone is up while the box is in the jaws, which no plan of today does."""
     run = mission(draft(*MULE_FIRST))

@@ -241,6 +241,17 @@ async def test_no_right_to_move_when_nobody_could_stop_the_robot_or_it_is_stoppe
     assert puts(ctx) == []
 
 
+async def test_the_last_landing_gets_the_right_to_move_without_an_open_app():
+    ctx = mission("t1", "t2", "t3")
+    landing = start(ctx, "t5")
+    ctx.fleet.app_streams = 0
+    await leases.give(ctx, landing)
+    assert puts(ctx) == [], "a landing in the middle of the mission still needs one"
+    ctx.write("ending", "Sam ends the mission.", end_reason="ended_by_lead", robot_id="drone-01", task_id="t5")
+    await leases.give(ctx, landing)
+    assert [page["resource"] for page in puts(ctx)] == ["motion"]
+
+
 async def test_an_agent_that_waits_for_the_right_also_gets_the_answer():
     ctx = mission("t1", "t2")
     asked = build.example("executive", "status--asks")["hand_up"] | {"kind": "awaiting_grant"}
@@ -328,10 +339,12 @@ async def test_the_renewer_stops_by_itself(change):
     assert len(puts(ctx)) == 1
 
 
-async def test_the_right_of_the_last_landing_is_renewed_until_the_checklist_begins():
+@pytest.mark.parametrize("apps", [1, 0])
+async def test_the_right_of_the_last_landing_is_renewed_until_the_checklist_begins(apps):
     ctx = mission("t1", "t2", "t3")
     await leases.give(ctx, start(ctx, "t5"))
     ctx.write("ending", "Sam ends the mission.", end_reason="ended_by_lead", robot_id="drone-01", task_id="t5")
+    ctx.fleet.app_streams = apps
     await leases.Renewer(ctx).tick()
     assert len(puts(ctx)) == 2
     ctx.mem.waits[flow.CHECKLIST] = ctx.clock.mono()
