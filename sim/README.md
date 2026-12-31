@@ -61,7 +61,8 @@ ROS_DOMAIN_ID=11 ros2 param set --no-daemon --spin-time 5 /rover_01/wheel_board 
 ```
 
 - The button and the service `hardware/e_stop_trigger` stop the wheels and lock them. Letting the button go unlocks nothing, only a new re-arm does
-- The arm and the jaws of the rover keep holding. On the real rover the button also cuts the arm's power, and the arm sinks
+- **A stop does not stop the arm.** A path that runs goes on to its end, and a new one is accepted while the wheels are locked. The rover's own program has to cancel the goals of arm and jaws on a stop, see [rover.md](../site/notes/software/rover.md), and it does not exist yet. Arm and jaws that stand still keep holding. On the real rover the button also cuts the arm's power, and the arm sinks
+- Nothing here keeps the rule that the base drives only with the arm folded. The obstacle stop fits the folded arm only
 - `hardware/e_stop` is true while the wheels are locked. `base/state` says the cause: `start-up`, `e_stop_trigger` or `physical_stop`. The form of `base/state` is our guess, `contracts/` does not fix it yet
 - It brakes with the ramp of the wheel controller, 1 m/s each second. It does not look for a silent computer, a blocked wheel, a wrong direction or an overspeed, as the real board does
 
@@ -110,6 +111,8 @@ Anywhere on the floor, another place for each seed number. No program of a robot
 - How well a camera sees, a gripper grips or Wi-Fi works. Test these on the real robots
 - Box, deck and floor are plain faces without a pattern. The gray wrist camera shows edges at most, and nothing to measure a distance by
 - Red and gray have the same brightness, so a gray camera can't tell them apart
+- How far a heading drifts. The simulated motion sensors give the exact direction in `orientation`, the real ones do not. Use `odometry/filtered`: in the simulation it takes only the turning rate from them
+- More than six boxes. The room has six, and the jaws can hold only boxes with those names
 - A box in the rover's jaws falls when the rover drives. That is a rule Bhavya set, not a measurement of a grip, see [`rover`](rover)
 
 ## Rules
