@@ -59,3 +59,22 @@ def test_a_few_lines_never_become_thousands_of_launches():
     script = "".join(f"f{one}() {{ ros2 launch my_robot base.launch.py; f{one + 1}; f{one + 1}; }}\n" for one in range(12)) + "f0\n"
     found, more = scripts.ways(script)
     assert more and all(len(way) <= 1000 for way in found)
+
+
+@pytest.mark.parametrize("line", [
+    'trap "kill 0; exit 0" SIGINT SIGTERM',
+    'echo "To stop it press Ctrl-C; exit 1 means that the lid is open"',
+    "ssh lidar-pi 'sudo ip link set eth0 up; exit 0'",
+    "(cd /tmp; rm -f old.log; exit 0)",
+    'bash -c "source install/setup.bash; exec python3 lights.py"',
+    'bash -c "\n  source install/setup.bash\n  exit 0\n"',
+    "awk '{ if ($1) { print; exit 1 } }' /etc/robot.txt",
+])
+def test_an_exit_in_quotes_or_in_another_shell_does_not_end_the_script(tmp_path, line):
+    script = f"{line}\nros2 launch my_robot base.launch.py &\nros2 launch my_robot lidar.launch.py\n"
+    assert of_the_script(tmp_path, script) == {"start.sh: base, lidar"}
+
+
+def test_exec_in_the_shell_of_another_window_does_not_end_the_script(tmp_path):
+    window = 'gnome-terminal -- bash -c "source install/setup.bash; exec ros2 launch my_robot {}.launch.py"\n'
+    assert of_the_script(tmp_path, window.format("base") + window.format("lidar")) == {"start.sh: base, lidar"}

@@ -1,20 +1,24 @@
 """What a start script launches: the words after each `ros2 launch`, one list for every way through the script.
 
-It follows if, case, functions, `[ ... ] &&`, return and exit. Nothing is run, so which way the robot takes is a question for a person.
+It follows if, case, functions, `[ ... ] &&`, return, exit and commands for a shell of their own. Nothing is run, so which way the robot takes is a question for a person.
 """
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 
 LAUNCH = re.compile(r"\bros2\s+launch\s+([^#)]+)")
-SPLIT = re.compile(r"(;;|;|&&|\|\||&|\|)")
+# Everything that can end a command, or a quoted text or a $( ) in which nothing ends it.
+SIGN = re.compile(r"""\\.|['"`]|[$=<>]\(|\(\)|\(\(|[()]|(?:^|(?<=\s))\#[^\n]*|[<>]&|&>|;;|&&|\|\||[;&|\n]""", re.DOTALL | re.MULTILINE)
+QUOTED = re.compile(r"""'([^']*)'|"((?:[^"\\]|\\.)*)\"""", re.DOTALL)
+BEFORE_A_COMMAND = ("", "then", "do", "else", "if", "elif", "while", "until", "!", "{")
 FUNCTION = re.compile(r"(?:function\s+)?([\w-]+)\s*\(\)\s*|function\s+([\w-]+)\s*")
 CASE = re.compile(r"case\s.*?\sin\b\s*")
 CHOICE = re.compile(r"\(?([^()]*)\)\s*")
 IN_BRACKETS = ("CMD", "ENTRYPOINT", "command:", "entrypoint:")  # Docker writes a command as a list of words, too
 HERE = re.compile(r"-?\s*\\?([\"']?)([A-Za-z_][\w.-]*)\1")  # what follows << in a here-document: the word that ends it
 KEPT = re.compile(r"\||>(?!>?\s*(?:&|/dev/(?:stdout|stderr|tty|null)\b))")  # a pipe or a file, so a text is not only printed
+WRITTEN = re.compile(r"""(?<!=)["';&|\n]\s*(?:exec\s+)?ros2\s+launch\s""")  # a text that holds this as a command, not as a word of a message
 COMMENT = re.compile(r"(^|\s)#.*")
 MOST = 32  # ways through one script that are followed, and launches on one way; chosen, as for the arguments in image/job.py
 LONGEST = 200_000  # characters of a script; chosen: the longest one of the mined robots has 18877 bytes
@@ -23,7 +27,7 @@ ON, RETURN, END, FAILED = "on", "return", "end", "failed"
 
 @dataclass
 class _Block:
-    kind: str  # script, if, case, function or group
+    kind: str  # script, if, case, function, group or shell
     branches: list[list] = field(default_factory=lambda: [[]])  # only one of them runs
     complete: bool = False  # False for if and case: maybe none of them runs
     name: str = ""
@@ -33,21 +37,40 @@ def ways(text: str) -> tuple[list[list[str]], bool]:
     """Every way that launches something, and whether some were left out because of MOST or LONGEST."""
     if len(text) > LONGEST:
         return [], True
-    script = _Script(text)
     try:
+        script = _Script(text)
         found = script.follow(script.top.branches[0])
     except RecursionError:  # nobody nests like that; the text of a stranger may
         return [], True
     return [list(launched) for launched, state in found if launched and state != FAILED], script.more
 
 
-def _printed(line: str) -> str:
-    """The word that ends a here-document which this line only prints."""
-    for command in re.split(r";|&&|\|\|", line):
+def _here(line: str) -> tuple[str, bool]:
+    """The word that ends the here-document of this line, and whether its text goes into a file or a program."""
+    for command in re.split(r";|&&|\|\|", COMMENT.sub("", line)):
         before, _, after = command.partition("<<")
-        if {"cat", "echo"} & set(before.split()) and (end := HERE.match(after)) and not KEPT.search(command):
-            return end[2]
-    return ""
+        if end := HERE.match(after):
+            return end[2], not {"cat", "echo"} & set(before.split()) or bool(KEPT.search(command))
+    return "", False
+
+
+def _without_texts(text: str) -> str:
+    """The script without what it only prints. A text for a file or a program is a shell of its own."""
+    lines = text.replace("\\\n", " ").splitlines()
+    last, until, kept, found = {line.strip(): at for at, line in enumerate(lines)}, "", False, []
+    for at, line in enumerate(lines):
+        if not until:
+            line = line.strip()
+            found.append(re.sub(r'[\[\]",]+', " ", line) if line.startswith(IN_BRACKETS) else line)
+            end, kept = _here(line)
+            until = end if last.get(end, -1) > at else ""
+            found += ["("] * bool(until and kept)
+        elif line.strip() == until:
+            found += [")"] * kept
+            until = ""
+        elif kept:
+            found.append(line)
+    return "\n".join(found)
 
 
 class _Script:
@@ -58,35 +81,62 @@ class _Script:
         self.more = False  # whether a way was left out
         self.stack = [self.top]
         self.waits = False  # for the next choice of a case
-        lines = [COMMENT.sub("", line).strip() for line in text.replace("\\\n", " ").splitlines()]
-        last, until = {line: at for at, line in enumerate(lines)}, ""
-        for at, line in enumerate(lines):
-            if until:
-                until = "" if line == until else until
-                continue
-            self._line(line)
-            end = _printed(line)
-            until = end if last.get(end, -1) > at else ""
+        maybe = tested = False  # whether what follows && or || hangs on a test
+        for sign, piece, after in self._commands(_without_texts(text)):
+            maybe = sign == "||" or sign == "&&" and (maybe or tested)
+            tested = bool(re.match(r"\s*(?:(?:if|elif|then|do|else)\s+)*(?:!\s*)?(?:\[|test\s)", piece))
+            self._piece(piece.strip(), maybe, after in ("&", "|"))
+            self.waits |= after == ";;"
+            if after == "(":
+                self.stack.append(_Block("shell", complete=not maybe))
+            while after == ")" and self._close() != "shell":
+                pass
         while len(self.stack) > 1:
             self._close()
 
     # Reading
 
-    def _line(self, line: str) -> None:
-        if line.startswith(IN_BRACKETS):
-            line = re.sub(r'[\[\]",]+', " ", line)
-        maybe = tested = False  # whether what follows && or || hangs on a test
-        sign = ";"
-        for piece in SPLIT.split(line):
-            if SPLIT.fullmatch(piece):
-                sign = piece
-                self.waits |= sign == ";;"
+    def _commands(self, text: str) -> Iterator[tuple[str, str, str]]:
+        """Each command with the sign before and after it. "(" and ")" are signs where they stand for a shell of its own."""
+        begin = at = opened = 0
+        sign, inside, quotes = ";", [], True
+        while True:
+            if not (found := SIGN.search(text, at)):
+                if not inside:
+                    break
+                at, inside, quotes = opened, [], False  # never closed, so from there on a quote is a letter like any other
                 continue
-            maybe = sign == "||" or sign == "&&" and (maybe or tested)
-            tested = bool(re.match(r"\s*(?:(?:if|elif|then|do|else)\s+)*(?:!\s*)?(?:\[|test\s)", piece))
-            self._piece(piece.strip(), maybe)
+            word, at = found[0], found.end()
+            top = inside[-1] if inside else ""
+            if word[0] == "\\" or word in ("()", ">&", "<&", "&>"):
+                continue
+            if word == "'":
+                if quotes and top != '"':
+                    at = text.find("'", at) + 1 or at
+            elif word in ('"', "`") and word == top or word == ")" and top == "(":
+                inside.pop()
+            elif word in ('"', "`") or word[-1] == "(" and (word != "(" or inside or not self._starts_shell(text[begin:found.start()])):
+                if quotes and (top != '"' or word in ("`", "$(")) and not (word == "(" and self.waits):
+                    opened = opened if inside else at
+                    inside += ["("] * word.count("(") or [word]
+            elif inside:
+                at = found.start() + 1
+            elif word == ")" and self.waits:
+                yield sign, text[begin:at], ";"  # the label of a choice
+                sign, begin = ";", at
+            elif word == ")" and all(block.kind != "shell" for block in self.stack):
+                continue
+            elif word == "\n" and sign in ("&&", "||", "|") and not text[begin:found.start()].strip():
+                continue
+            else:
+                yield sign, text[begin:found.start()], word
+                sign, begin = word, at
+        yield sign, text[begin:], ";"
 
-    def _piece(self, piece: str, maybe: bool) -> None:
+    def _starts_shell(self, before: str) -> bool:
+        return not self.waits and before.strip() in BEFORE_A_COMMAND
+
+    def _piece(self, piece: str, maybe: bool, apart: bool) -> None:
         while piece:
             block = self.stack[-1]
             word, _, rest = piece.partition(" ")
@@ -120,31 +170,48 @@ class _Script:
                 self._close()
                 piece = rest.strip()
             else:
-                self._command(piece, maybe)
+                self._command(piece, maybe, apart)
                 return
 
-    def _command(self, piece: str, maybe: bool) -> None:
+    def _command(self, piece: str, maybe: bool, apart: bool) -> None:
+        """`apart`: it runs beside the script, so an exec does not end it."""
         word, _, rest = piece.partition(" ")
         done = []
         if word == "exit":
             done = [("exit", FAILED if re.match(r"[1-9]", rest) else END)]
         elif word == "return":
             done = [("exit", RETURN)]
-        elif word not in ("echo", "printf") and (said := LAUNCH.search(piece)):
-            done = [("launch", said[1].strip())] + ([("exit", END)] if word == "exec" else [])
-        elif word not in ("echo", "printf"):
-            done = [("call", word)]
+        elif word not in ("echo", "printf", "alias") or WRITTEN.search(piece) and (apart or KEPT.search(QUOTED.sub("", piece))):
+            done = self._launched(piece) or [("call", word)]
+            if word == "exec" and not apart and not re.match(r"[\d&]?[<>]", rest):  # exec > file only moves the output
+                done.append(("exit", END))
         if maybe:
             done = [("ways", [done, []])]
         self.stack[-1].branches[-1].extend(done)
 
-    def _close(self) -> None:
+    def _launched(self, piece: str) -> list:
+        """What this command launches: itself, or in quoted texts, each for a shell of its own."""
+        said = LAUNCH.search(piece)
+        texts = [one for one in QUOTED.finditer(piece) if said and LAUNCH.search(one[0])]
+        if said and not any(one.start() < said.start() < one.end() for one in texts):
+            return [("launch", said[1].strip())]
+        done = []
+        for one in texts:
+            script = _Script(one[1] or re.sub(r'\\(["\\$`])', r"\1", one[2]))
+            found = script.follow(script.top.branches[0])
+            self.more |= script.more
+            done.append(("ways", [[("launch", words) for words in launched] for launched, _ in found]))
+        return done
+
+    def _close(self) -> str:
         block = self.stack.pop()
         self.waits = False
         if block.kind == "function":
             self.functions[block.name] = block.branches[0]
         else:
-            self.stack[-1].branches[-1].append(("ways", block.branches + ([] if block.complete else [[]])))
+            ways = [[("shell", block.branches[0])]] if block.kind == "shell" else block.branches
+            self.stack[-1].branches[-1].append(("ways", ways + ([] if block.complete else [[]])))
+        return block.kind
 
     # Following
 
@@ -158,6 +225,8 @@ class _Script:
                 steps = [((), what)]
             elif kind == "call":
                 steps = self._called(what)
+            elif kind == "shell":
+                steps = self._first((launched, ON) for launched, _ in self.follow(what))
             else:
                 steps = self._first(way for branch in what for way in self.follow(branch))
             found = self._first(way for launched, state in found for way in (

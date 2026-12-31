@@ -164,6 +164,21 @@ A, B = "ros2 launch my_robot a.launch.py", "ros2 launch my_robot b.launch.py"
     (f"bash <<EOF\n{A}\nEOF", ["a"]),
     (f"cat <<< EOF\n{A}\nEOF", ["a"]),
     (f"echo $((1<<n))\n{A}\ncat <<EOF\n{B}", ["a b"]),
+    (f"bash <<EOF\n{A}\nexit 0\nEOF\n{B}", ["a b"]),
+    (f"ssh pi '{A}; exit 0'\n{B}", ["a b"]),
+    (f"bash -c \"if [ x ]; then {A}; exit; fi; {B}\"\n{A}", ["a a", "b a"]),
+    (f"where=$(cd ws || exit 1; pwd)\n{A}", ["a"]),
+    (f"(source x; {A}) &\n[ x ] && ({B})", ["a b", "a"]),
+    (f"exec {A} &\n{B}", ["a b"]),
+    (f"exec > robot.log\n{A}", ["a"]),
+    (f"case $1 in\n (sim) {A};;\n real) {B};;\nesac", ["a", "b"]),
+    (f"echo don't\n{A}\nexit\n{B}", ["a"]),
+    (f"echo \"never closed\n{A}\nexit\n{B}", ["a"]),
+    (f"{A} name:=\"x; exit\"\n{B}", ["a b"]),
+    (f"echo -e \"#!/bin/bash\nsource x\n{A}\" > start.sh", ["a"]),
+    (f"echo '{A}' | sudo tee start.sh", ["a"]),
+    (f"alias arm='{A}'\necho \"alias arm='{A}'\" >> ~/.bashrc\n{B}", ["b"]),
+    (f"echo \"now {A}\" >> robot.log\necho \"{A}\" >&2\n{B}", ["b"]),
 ])
 def test_the_ways_through_a_script(text, expected):
     found, more = scripts.ways(text)
@@ -185,7 +200,7 @@ def test_a_way_or_a_script_that_is_too_long_says_so(text):
 
 def test_no_text_stops_the_reader_of_scripts():
     parts = ["if", "then", "else", "elif", "fi", "case", "case x in", "esac", ";;", ";", "&&", "||", "&", "|", "{", "}", "a)", "*)", "f()",
-             "f", "function f", "exit", "exit 1", "return", "cat <<a", "a", "<<", "[ x ]", "\n", A, B, "#", "(", ")"]
+             "f", "function f", "exit", "exit 1", "return", "cat <<a", "a", "<<", "[ x ]", "\n", A, B, "#", "(", ")", '"', "'", "`", "$(", "((", "\\", ">"]
     pick = random.Random(0)
     for _ in range(3000):
         for one in scripts.ways(" ".join(pick.choices(parts, k=25)))[0]:
