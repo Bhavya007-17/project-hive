@@ -302,7 +302,7 @@
    },
    {
     "value": "ending",
-    "means": "The end checklist runs.",
+    "means": "A drone in the air lands first, then the end checklist runs.",
     "label": "decided",
     "src": "07-executive/report.md:642",
     "next": [
@@ -2377,7 +2377,7 @@
    },
    {
     "value": "reorder",
-    "means": "Only the order of the tasks changes, because a robot is busy or in the way.",
+    "means": "The order of the tasks changes, or another robot that can do the work takes it over, because a robot is busy or in the way.",
     "label": "decided",
     "src": "07-executive/lead-answers.md:216",
     "default": "always on",

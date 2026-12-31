@@ -13,7 +13,7 @@ from hive_exec import events as ev
 from hive_exec.predicates import DELIVERY
 from hive_exec.testing import build
 from hive_exec.testing.pretend_plans import AGAIN, FIND, GRIP_FIRST, HOME, MULE_FIRST, TASKS, _seen, draft, says
-from hive_exec.testing.pretend_run import RED, Run, six_boxes
+from hive_exec.testing.pretend_run import ALLOW, RED, Run, six_boxes
 from hive_exec.testing.pretend_world import DRONE, MULE, ROVER, Box
 
 NAMES = {words: name for name, (_, words, *_) in TASKS.items()}
@@ -181,6 +181,38 @@ async def test_a_hint_of_the_lead_brings_the_box_home_that_fell_off_the_mule(mis
     await run.go()
     assert len(run.planner.asked) == 2
     assert run.world.at_home(RED) and run.state.ending_reason == "done"
+
+
+def slides_off(run):
+    """The box slides off the deck while the rover still sets it down, and the lead says so when the Executive asks."""
+
+    def slide():
+        box = run.world.loaded()
+        x_m, y_m, _ = run.world.spot(box)
+        box.x_m, box.y_m, box.where = x_m + 0.6, y_m, "floor"
+
+    run.when(lambda: run.world.loaded() and run.works_on("on"), slide)
+    run.lead = lambda ask: ev.Message(build.example("executive", "operator_message--hint") | {"words": "The box slid off the deck."})
+    return run
+
+
+@pytest.mark.parametrize("allow", [ALLOW, ("extra_look", "reorder")], ids=["usual", "each stage needs a yes"])
+async def test_a_box_that_slides_off_during_the_set_down_is_fetched_again(mission, allow):
+    """The rover keeps the right to the deck after the failed set-down. The yes to the next stage must not wait for it."""
+    run = slides_off(mission(draft(*MULE_FIRST), draft(*AGAIN, *LOAD, first=31)))
+    run.allow = allow
+    await run.go()
+    assert len(run.planner.asked) == 2
+    assert delivered(run)
+
+
+async def test_a_plan_without_a_second_set_down_asks_the_lead(mission):
+    """Such a plan proves nothing, so the lead is asked. The mission must not stand still without a word."""
+    run = slides_off(mission(draft(*MULE_FIRST), draft(*AGAIN, first=31), says("reject", "I know no other way.")))
+    asked, tell = [], run.lead
+    run.lead = lambda ask: asked.append(ask["reason"]) or (tell(ask) if len(asked) == 1 else None)
+    await run.go()
+    assert (run.state.state, run.state.ask["reason"]) == ("recovering", "PROOF_FAILED")
 
 
 async def test_one_approval_is_all_that_a_person_decides_when_nothing_goes_wrong(mission):

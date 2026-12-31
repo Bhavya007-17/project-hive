@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 from . import cards, shapes
 from .margins import Margins
-from .types import LIVE_ATTEMPT_STATES, THE_GOAL, AttemptRec, Fleet, Memory, MissionView, TaskRec
+from .types import LIVE_ATTEMPT_STATES, THE_GOAL, AttemptRec, Fleet, GrantRec, Memory, MissionView, TaskRec
 
 RETRY_S = 0.9  # how long a step that changed nothing is left out; below rules.TICK_S, so every tick tries again
 COVERING = ("place_robot", "swap_battery")  # rule R: person steps that bring a robot back, so it need not be ready before
@@ -281,10 +281,7 @@ def _after(state: MissionView, mem: Memory, landings: bool) -> Iterator[Step]:
             yield CheckAfter(task_id)
     if not landings:
         for grant in state.grants.values():
-            holder = state.attempts.get(grant.holder)
-            rec = state.tasks.get(holder.task_id) if holder else None
-            if (grant.resource == "mule_deck" and grant.state == "held" and rec and rec.attempt_id == grant.holder
-                    and _placed(state, rec)):
+            if grant.resource == "mule_deck" and grant.state == "held" and _comes_back(state, grant):
                 yield TakeDeck(grant.grant_id)
     for task_id in mem.claims:
         rec = state.tasks.get(task_id)
@@ -332,8 +329,7 @@ def _show_stage(state: MissionView, fleet: Fleet, mem: Memory) -> Iterator[Step]
         return
     if _landing(state, fleet) or _arena_due(state) or any(rec.state == "running" or _needs_recovery(state, rec) for rec in recs):
         return
-    if not any(grant.state != "back" for grant in state.grants.values()) and not any(
-            counts_live(fleet, mem, attempt) for attempt in state.attempts.values()):
+    if not _rights_out(state) and not any(counts_live(fleet, mem, attempt) for attempt in state.attempts.values()):
         yield NextStage()
 
 
@@ -349,7 +345,7 @@ def _only_previewed(state: MissionView, rec: TaskRec) -> bool:
 
 def _end(state: MissionView, fleet: Fleet, mem: Memory) -> Iterator[Step]:
     """Row 15."""
-    if not state.tasks or mem.planning_for == THE_GOAL or any(grant.state != "back" for grant in state.grants.values()):
+    if not state.tasks or mem.planning_for == THE_GOAL or _rights_out(state):
         return
     if any(counts_live(fleet, mem, attempt) for attempt in state.attempts.values()):
         return
@@ -371,6 +367,20 @@ def _by_executive(checks: list[dict]) -> bool:
 
 def _proves(task: dict, pred: str) -> bool:
     return any(check["pred"] == pred for check in task.get("success", []))
+
+
+def _rights_out(state: MissionView) -> bool:
+    """A right is still to come back. After a set-down that is not proved the deck stays with its robot, because the box may still
+    hang over it. Only the next set-down or the end takes it over, so waiting for it here would never end."""
+    return any(grant.state == "revoking" or grant.state == "held" and (grant.resource != "mule_deck" or _comes_back(state, grant))
+               for grant in state.grants.values())
+
+
+def _comes_back(state: MissionView, deck: GrantRec) -> bool:
+    """The set-down is proved, so nothing hangs over the deck any more."""
+    holder = state.attempts.get(deck.holder)
+    rec = state.tasks.get(holder.task_id) if holder else None
+    return rec is not None and rec.attempt_id == deck.holder and _placed(state, rec)
 
 
 def _placed(state: MissionView, rec: TaskRec) -> bool:
