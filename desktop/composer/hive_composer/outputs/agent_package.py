@@ -1,0 +1,82 @@
+"""composer.agent-package: the one file, package.json, that every reader of a robot gets, with its hash.
+
+It only puts together what the other steps made, and refuses parts that do not fit each other. A model writes one thing,
+the body prompt, from checked facts and limits and never from code; a program checks every number in it, and a person
+approves it in the review.
+"""
+
+from __future__ import annotations
+
+from hive_common import pages
+from hive_models import body_prompt
+from hive_models.code_readers import Asker
+
+from .. import shapes
+
+USABLE = ("confirmed", "set_by_rule")
+GRANTED = ("granted_pending_test", "tested")
+
+
+class BadPackage(ValueError):
+    """The parts do not fit each other or the page. The text says which."""
+
+
+def checked_rows(facts: list[dict], limits: list[dict]) -> list[dict]:
+    """What the body prompt may say: the settled facts and the limits, each as id, value and unit."""
+    rows = [{key: one[key] for key in ("id", "value", "unit") if key in one} for one in facts if one["status"] in USABLE]
+    for limit in limits:
+        rows += [{"id": f"{limit['id']}.{side}", "value": limit[side], "unit": limit["unit"]}
+                 for side in ("min", "max") if side in limit]
+    return rows
+
+
+async def write_prompt(asker: Asker, facts: list[dict], limits: list[dict]) -> dict:
+    """{"text": the draft or None, "why": one sentence}."""
+    return await body_prompt.draft(asker, checked_rows(facts, limits))
+
+
+def build(*, robot_id: str, body: str, version: int, created_at: float, inputs: list, software: list, parts: list,
+          facts: list, streams: list, skills: list, limits: list, remote_control: dict, join: dict, gaps: list,
+          cannot: list, parent_version: int | None = None, prompt: str | None = None) -> dict:
+    """hive.package/v1. `gaps` are the lists of all steps; the same id twice has to say the same.
+
+    Motion cards and worked examples stay empty until the tests ran."""
+    _fit(skills, streams, limits, join, robot_id)
+    package = {"schema": "hive.package/v1", "robot_id": robot_id, "body": body, "version": version,
+               "created_at": created_at, "calibrated": False, "inputs": inputs, "software": software, "parts": parts,
+               "facts": facts, "streams": streams, "skills": skills, "limits": limits, "remote_control": remote_control,
+               "join": join, "gaps": _once(gaps), "cannot": cannot, "motion_card": [], "worked_examples": []}
+    if parent_version is not None:
+        package["parent_version"] = parent_version
+    if prompt is not None:
+        if wrong := body_prompt.without_a_fact(prompt, checked_rows(facts, limits)):
+            raise BadPackage(f"The body prompt has numbers that no fact and no limit has: {', '.join(wrong)}."[:300])
+        package["body_prompt"] = prompt
+    package["package_hash"] = shapes.content_hash(package)
+    if wrong := pages.errors(package, "hive.package/v1"):
+        raise BadPackage(wrong[0][:300])
+    return package
+
+
+def _fit(skills: list, streams: list, limits: list, join: dict, robot_id: str) -> None:
+    """A skill that is granted on something that is not there would be a made-up ability."""
+    have_streams, have_limits = {one["id"] for one in streams}, {one["id"] for one in limits}
+    if join["robot_id"] != robot_id:
+        raise BadPackage(f"The join record is of {join['robot_id']}, not of {robot_id}.")
+    for card in skills:
+        if card["state"] not in GRANTED:
+            continue
+        for word, wanted, have in (("stream", card["needs_streams"] + card["proof_streams"], have_streams),
+                                   ("limit", card["limits"], have_limits)):
+            if lacking := sorted(set(wanted) - have):
+                raise BadPackage(f"{card['skill']} is granted, and the {word} {', '.join(lacking)} is not there.")
+        if card["needs_motion_grant"] and not join["may_command"]:
+            raise BadPackage(f"{card['skill']} is granted and moves the robot, and Hive may only read this robot.")
+
+
+def _once(gaps: list) -> list:
+    kept: dict[str, dict] = {}
+    for gap in gaps:
+        if kept.setdefault(gap["id"], gap) != gap:
+            raise BadPackage(f"Two different gaps have the id {gap['id']}.")
+    return list(kept.values())
