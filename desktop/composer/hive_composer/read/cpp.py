@@ -94,7 +94,7 @@ def constants(file: File) -> list[tuple[str, str, dict]]:
     """Name, value and line of every word that a file fixes outside of functions: const, constexpr and #define."""
     result = []
     for node in tree.walk(tree.CPP.parse(file.data).root_node):
-        if tree.dead(node):
+        if node.type not in ("preproc_def", "declaration") or tree.dead(node):  # asking walks up to the top
             continue
         if node.type == "preproc_def":
             name, value = node.child_by_field_name("name"), node.child_by_field_name("value")

@@ -8,16 +8,23 @@ from .code import File
 from .items import Found
 
 
-class _Loader(yaml.SafeLoader):
-    """ROS reads 1e-3 as a number. PyYAML wants a dot."""
+class Loader(yaml.SafeLoader):
+    """A number is a word that ROS reads as one: the whole word, for strtoll or strtod. So 1e-3 is a number, and 1:30
+    and 1_000, which YAML 1.1 counts as numbers, are text."""
 
 
-_Loader.add_implicit_resolver("tag:yaml.org,2002:float", re.compile(r"^[-+]?(\.\d+|\d+(\.\d*)?)[eE][-+]?\d+$"),
-                              list("-+.0123456789"))
+NUMBERS = ("tag:yaml.org,2002:int", "tag:yaml.org,2002:float")
+Loader.yaml_implicit_resolvers = {first: [one for one in found if one[0] not in NUMBERS]
+                                  for first, found in yaml.SafeLoader.yaml_implicit_resolvers.items()}
+Loader.add_implicit_resolver(NUMBERS[0], re.compile(r"^[-+]?(0[xX][0-9a-fA-F]+|0[0-7]*|[1-9][0-9]*)$"),
+                             list("-+0123456789"))
+Loader.add_implicit_resolver(NUMBERS[1], re.compile(
+    r"^([-+]?(([0-9]+\.[0-9]*|\.[0-9]+)([eE][-+]?[0-9]+)?|[0-9]+[eE][-+]?[0-9]+|\.(inf|Inf|INF))|\.(nan|NaN|NAN))$"),
+    list("-+.0123456789"))
 
 
 def read(file: File, found: Found, package: str) -> None:
-    loader = _Loader(file.data.decode("utf-8", errors="replace"))
+    loader = Loader(file.data.decode("utf-8", errors="replace"))
     try:
         while loader.check_node():
             _walk(file, found, package, loader, loader.get_node(), [], set(), "")

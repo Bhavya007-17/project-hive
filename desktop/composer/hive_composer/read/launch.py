@@ -7,7 +7,7 @@ from dataclasses import replace
 import yaml
 from lxml import etree
 
-from . import safety, tree, xmlfiles
+from . import params, safety, tree, xmlfiles
 from .code import File
 from .items import Found, LaunchNode
 from .python import arguments, called, literal
@@ -291,7 +291,7 @@ def _condition(element) -> str:
 
 
 def _yaml(file: File, package: str, found: Found) -> None:
-    loader = yaml.SafeLoader(file.data.decode("utf-8", errors="replace"))
+    loader = params.Loader(file.data.decode("utf-8", errors="replace"))
     try:
         root = loader.get_single_node()
         top = _pairs(root).get("launch") if root is not None else None

@@ -136,6 +136,9 @@ class _Builder:
         if one.name and not type_:
             self.gaps.append(_gap(f"no_type{len(self.gaps) + 1}", one.source,
                                   f"The message type of the {one.channel} {one.name} is not in the code."))
+        elif one.name and not re.fullmatch(shapes.ROS_NAME, one.name):
+            self.gaps.append(_gap(f"bad_name{len(self.gaps) + 1}", one.source,
+                                  f"ROS takes no {one.channel} with the name {one.name!r}, which the code writes here."))
         elif one.name:
             ident = self._fact(one.name, one.channel, one.name, [one.source, *one.also], one.package,
                                message_type=type_, direction=direction, hangs_on=hangs)
