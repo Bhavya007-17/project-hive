@@ -8,6 +8,7 @@ import socket
 import sqlite3
 import sys
 import time
+from functools import partial
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 
@@ -21,6 +22,7 @@ from .reading import Reading
 from .runs import Runs
 from .settings import NotStarted, Settings
 from .store import Store
+from .typed import refuse_secrets
 
 log = logging.getLogger(__name__)
 
@@ -76,7 +78,7 @@ def build(settings: Settings, reader: list[str]) -> FastAPI:
         raise NotStarted(f"What {settings.folder} holds cannot be used: {error}") from error
     files, events = Files(settings.folder / "uploads"), Events(store)
     runs = Runs(store, Reading(settings.folder / "runs", reader), time.time, files, events.changed)
-    app = create_app(store, runs, files, events, settings.port)
+    app = create_app(store, runs, files, events, settings.port, partial(refuse_secrets, program=Path(settings.betterleaks)))
     app.router.lifespan_context = lambda _: running(store, runs)
     return app
 

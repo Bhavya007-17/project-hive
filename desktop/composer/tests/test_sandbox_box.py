@@ -107,7 +107,8 @@ def packed(folder: Path, most: int = 10**7) -> Path:
 @pytest.fixture
 def out(tmp_path):
     (tmp_path / "out").mkdir()
-    return tmp_path / "out"
+    yield tmp_path / "out"
+    subprocess.run(["rm", "-rf", str(tmp_path / "out")], check=True)  # Python cannot remove the deep folders, and pytest would try
 
 
 @linux

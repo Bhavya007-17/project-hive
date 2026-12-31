@@ -3,8 +3,10 @@
 What belongs to Onboarding answers with the refusal of the format: there is no test, no measurement and no last approval yet.
 """
 
+import asyncio
 import logging
 import sqlite3
+from collections.abc import Callable
 
 from fastapi import FastAPI
 from starlette.requests import ClientDisconnect, Request
@@ -23,11 +25,11 @@ BASE = "/api/composer"
 STORED = {"package.json": PACKAGE, "expected-graph.json": GRAPH}  # calibration.json comes with Onboarding
 
 
-def create_app(store: Store, runs: Runs, files: Files, events: Events, port: int) -> FastAPI:
-    """The caller starts and stops the runs."""
+def create_app(store: Store, runs: Runs, files: Files, events: Events, port: int, refuse_secrets: Callable[[dict], None]) -> FastAPI:
+    """The caller starts and stops the runs. `refuse_secrets` raises BadMessage for a message that must not be stored."""
     app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None, redirect_slashes=False)
     _robots(app, store)
-    _runs(app, store, runs)
+    _runs(app, store, runs, refuse_secrets)
 
     @app.put(f"{BASE}/files/{{content_hash}}")
     async def put_file(content_hash: str, request: Request) -> Response:
@@ -83,14 +85,19 @@ def _robots(app: FastAPI, store: Store) -> None:
         return _as_stored(store, STORED.get(file), f"{robot_id}/{version}")
 
 
-def _runs(app: FastAPI, store: Store, runs: Runs) -> None:
+def _runs(app: FastAPI, store: Store, runs: Runs, refuse_secrets: Callable[[dict], None]) -> None:
+    async def to_store(request: Request, page: str) -> dict:
+        message = await read_page(request, page)
+        await asyncio.to_thread(refuse_secrets, message)
+        return message
+
     @app.get(f"{BASE}/runs")
     async def all_runs() -> Response:
         return JSONResponse(sorted(store.newest(RUN), key=lambda run: int(run["run_id"][1:]), reverse=True))
 
     @app.post(f"{BASE}/runs")
     async def add(request: Request) -> Response:
-        return JSONResponse(runs.add(await read_page(request, INTAKE)))
+        return JSONResponse(runs.add(await to_store(request, INTAKE)))
 
     @app.get(f"{BASE}/runs/{{run_id}}")
     async def run(run_id: str) -> Response:
@@ -111,11 +118,11 @@ def _runs(app: FastAPI, store: Store, runs: Runs) -> None:
 
     @app.post(f"{BASE}/runs/{{run_id}}/commands")
     async def command(run_id: str, request: Request) -> Response:
-        return JSONResponse(runs.command(run_id, await read_page(request, COMMAND)))
+        return JSONResponse(runs.command(run_id, await to_store(request, COMMAND)))
 
     @app.post(f"{BASE}/runs/{{run_id}}/review")
     async def review(run_id: str, request: Request) -> Response:
-        return JSONResponse(runs.review(run_id, await read_page(request, REVIEW)))
+        return JSONResponse(runs.review(run_id, await to_store(request, REVIEW)))
 
     @app.post(f"{BASE}/runs/{{run_id}}/tests/{{test_id}}")
     async def test(run_id: str, test_id: str, request: Request) -> Response:

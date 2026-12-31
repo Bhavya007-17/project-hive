@@ -17,6 +17,7 @@ from hive_composer.service.settings import NotStarted, Settings
 from . import made
 
 linux = pytest.mark.skipif(sys.platform == "win32", reason="the service runs on Linux only")
+needs_filter = pytest.mark.skipif(not os.environ.get("BETTERLEAKS"), reason="BETTERLEAKS is not set: the real program was NOT started")
 APP = {"origin": "http://localhost:8780"}
 START = """
 import sys
@@ -58,6 +59,7 @@ class Program:
 
 
 @linux
+@needs_filter
 def test_a_killed_service_goes_on_where_it_was(tmp_path):
     program = Program(tmp_path)
     with program.running():
@@ -76,6 +78,7 @@ def test_a_killed_service_goes_on_where_it_was(tmp_path):
 
 
 @linux
+@needs_filter
 def test_closing_a_run_ends_its_program_as_a_whole(tmp_path):
     program = Program(tmp_path)
     (tmp_path / "runs").mkdir()
@@ -88,6 +91,7 @@ def test_closing_a_run_ends_its_program_as_a_whole(tmp_path):
 
 
 @linux
+@needs_filter
 def test_a_program_that_fails_is_a_failed_run(tmp_path):
     program = Program(tmp_path)
     with program.running():
@@ -106,7 +110,8 @@ def test_two_services_never_share_a_folder(tmp_path):
 
 @pytest.mark.parametrize(("env", "says"), [
     ({"HIVE_COMPOSER_PORT": "http"}, "HIVE_COMPOSER_PORT"), ({"HIVE_COMPOSER_PORT": "70000"}, "HIVE_COMPOSER_PORT"),
-    ({"HIVE_COMPOSER": "/there/is/none"}, "HIVE_COMPOSER")])
+    ({"HIVE_COMPOSER": "/there/is/none", "BETTERLEAKS": sys.executable}, "HIVE_COMPOSER"), ({}, "BETTERLEAKS"),
+    ({"BETTERLEAKS": "/there/is/none"}, "BETTERLEAKS")])
 def test_what_is_missing_is_said_before_the_start(env, says):
     with pytest.raises(NotStarted, match=says):
         Settings.from_env(env).check()

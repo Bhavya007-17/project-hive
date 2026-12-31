@@ -19,8 +19,9 @@ from hive_composer.service.app import create_app
 from hive_composer.service.events import Events
 from hive_composer.service.files import Files
 from hive_composer.service.main import server_config
+from hive_composer.service.refused import BadMessage
 from hive_composer.service.runs import Runs
-from hive_composer.service.store import Store
+from hive_composer.service.store import APPROVAL, COMMAND, RUN, Store
 
 from . import made
 
@@ -33,6 +34,7 @@ FINAL = made.example("final_decision--mule-and-its-partner")
 class Service:
     def __init__(self, folder: Path, http: httpx.AsyncClient, store: Store, runs: Runs) -> None:
         self.folder, self.http, self.store, self.runs, self.gives = folder, http, store, runs, []
+        self.filter = lambda message: None  # test_typed.py has the real one
 
     async def read(self, order):
         found = self.gives.pop(0) if self.gives else made.built(order)
@@ -76,7 +78,7 @@ async def service(tmp_path):
     runs = Runs(store, lambda order: found.read(order), made.Clock(), files, events.changed)
     with socket.create_server(("127.0.0.1", 0)) as port:
         number = port.getsockname()[1]
-        server = uvicorn.Server(server_config(create_app(store, runs, files, events, number), number))
+        server = uvicorn.Server(server_config(create_app(store, runs, files, events, number, lambda message: found.filter(message)), number))
         server.capture_signals = contextlib.nullcontext
         serving = asyncio.create_task(server.serve(sockets=[port]))
         async with httpx.AsyncClient(base_url=f"http://127.0.0.1:{number}") as http:
@@ -93,10 +95,24 @@ async def service(tmp_path):
 
 async def test_the_routes_are_those_of_the_format_and_no_other(tmp_path):
     store = Store(tmp_path)
-    app = create_app(store, None, Files(tmp_path / "uploads"), Events(store), 8789)
+    app = create_app(store, None, Files(tmp_path / "uploads"), Events(store), 8789, None)
     there = {(method, route.path) for route in app.routes for method in route.methods}
     assert there == {(route["method"], route["path"]) for route in ROUTES if route["program"].startswith("Composer")}
     store.close()
+
+
+async def test_a_typed_secret_reaches_no_run_no_command_and_no_decision(service):
+    bundle = await service.reviewing()
+    before = service.store.newest(RUN)
+
+    def refuse(message):
+        raise BadMessage(["$.by: this looks like a password"])
+    service.filter = refuse
+    for path, body in (("/runs", made.intake("rover-02")), ("/runs/c1/commands", made.command("close")),
+                       ("/runs/c1/review", made.decision("approve", bundle))):
+        answer = await service.http.post(f"/api/composer{path}", json=body, headers=APP)
+        assert (answer.status_code, answer.json()) == (422, {"detail": "$.by: this looks like a password"})
+    assert service.store.newest(RUN) == before and not service.store.lines(APPROVAL) and not service.store.lines(COMMAND)
 
 
 async def test_from_the_upload_to_the_first_click(service):
