@@ -304,7 +304,7 @@ The drone protects itself without help from Hive. PX4 watches its links and land
 | --- | --- | --- |
 | Targets lost | 1.0 s, then land | checked |
 | Desktop heartbeat lost | 5 s, then land | checked |
-| Pilot radio lost | 0.5 s, then land | checked |
+| Pilot radio lost | 0.5 s, then land. While nobody moves the sticks, PX4 v1.18.0 passes the radio on only every 0.3 s and counts from there. So it lands 0.15 to 0.7 s after the last message, and a short gap in the radio can be enough | read in PX4's source, 0.45 to 0.70 s seen in five simulated flights |
 | Undo time of the kill switch | 5 s | checked |
 | Wait before a loss action | COM_FAIL_ACT_T 5 s, no delay in this setup | checked |
 | Energy of a fall from 2.5 m | about 61 J at 2.5 kg; about 66 J at the planned 2.68 kg | worked out |
