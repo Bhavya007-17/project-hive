@@ -5,7 +5,7 @@ from pathlib import Path
 
 from hive_models.read_robot import fetch
 
-from . import facts, parse
+from . import check_quotes, facts, parse
 from .intake import Intake, take
 from .redact import Cleaned, clean
 
@@ -24,4 +24,5 @@ def read(message: dict, place: Path, program: Path, robot: str, uploads: Path | 
     sizes = {(one.id, name): (cleaned.folders[one.id] / name).stat().st_size
              for one in taken.taken for name in one.files if (cleaned.folders[one.id] / name).is_file()}
     firmware = message.get("firmware", {}).get("version", "")
-    return Read(taken, cleaned, facts.build(parse.read(taken, cleaned, firmware), taken, robot, sizes))
+    built = facts.build(parse.read(taken, cleaned, firmware), taken, robot, sizes)
+    return Read(taken, cleaned, check_quotes.verify(built, cleaned.folders))

@@ -82,7 +82,9 @@ def test_three_real_robots_give_a_valid_facts_file(tmp_path, name, path, paramet
     facts = pipeline.read(message, tmp_path, Path(os.environ["BETTERLEAKS"]), name, fetcher=fetch).facts
     if not publishers:
         assert [one for one in facts["facts"] if one["kind"] == "position_limit" and one["value"] == [-1.91986, 1.91986]]
+        assert not [gap for gap in facts["gaps"] if gap["id"].startswith("quote")]
         return
+    assert not [gap for gap in facts["gaps"] if gap["id"].startswith("quote")]
     in_code = []  # (kind, direction) of every entry that the Python or C++ code of the robot states, outside launch files
     for one in entries(facts):
         source = one["sources"][0] if "sources" in one else one["source"]

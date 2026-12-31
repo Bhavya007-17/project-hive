@@ -23,5 +23,12 @@ class File:
         last = max(first, min(last or first, len(self.lines)))
         while last > first and len("\n".join(self.lines[first - 1:last])) > QUOTE_CHARS:
             last -= 1
-        quote = "\n".join(self.lines[first - 1:last])[:QUOTE_CHARS]
+        quote = _cut("\n".join(self.lines[first - 1:last]))
         return {"kind": kind, "input": self.input, "file": self.name, "lines": [first, last], "quote": quote} | more
+
+
+def _cut(text: str) -> str:
+    """At most QUOTE_CHARS, and never through a word or a number: a quote with half a word is refused."""
+    if len(text) <= QUOTE_CHARS:
+        return text
+    return re.sub(r"[\w.]+$", "", text[:QUOTE_CHARS]) if re.match(r"[\w.]", text[QUOTE_CHARS]) else text[:QUOTE_CHARS]
