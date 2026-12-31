@@ -236,3 +236,17 @@ def test_a_type_from_using_namespace_and_the_include_of_its_message(tmp_path):
           '  create_publisher<OffboardControlMode>("/mode", 10);\n  int other_; };\n')
     one, = parse.read_folder(tmp_path).interfaces
     assert one.type == "px4_msgs/msg/OffboardControlMode" and "int other_" not in one.source["quote"]
+
+
+def test_the_delivery_setting_of_a_topic_is_read_only_when_the_call_says_it(tmp_path):
+    write(tmp_path, "a.py", 'from std_msgs.msg import Bool\nnode.create_publisher(Bool, "a", 10)\n'
+          'node.create_publisher(Bool, "b", qos_profile_sensor_data)\nnode.create_publisher(Bool, "c", self.qos)\n'
+          'node.create_subscription(Bool, "d", self.on_d, 5)\n')
+    write(tmp_path, "n.cpp", 'void f() {\n  create_publisher<std_msgs::msg::Bool>("e", rclcpp::SensorDataQoS());\n'
+          '  create_publisher<std_msgs::msg::Bool>("g", rclcpp::QoS(10).best_effort());\n'
+          '  create_subscription<std_msgs::msg::Bool>("h", 1, cb);\n  create_publisher<std_msgs::msg::Bool>("i", q);\n}\n')
+    taken = Intake("rover-01", (Taken("code1", "code", ".", "sha256:" + "0" * 64),), (), (), ())
+    built = facts.build(parse.read_folder(tmp_path), taken, "Rover")["facts"]
+    topics = {one["id"]: one["value"] for one in built if one["kind"] == "topic"}
+    assert {topics[one["of"]]: one["value"] for one in built if one["kind"] == "qos"} == {
+        "a": "reliable", "b": "best_effort", "d": "reliable", "e": "best_effort", "g": "best_effort", "h": "reliable"}

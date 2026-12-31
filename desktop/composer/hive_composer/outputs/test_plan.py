@@ -1,0 +1,393 @@
+"""composer.test-plan: the tests that a live robot has to pass, and what should be there when it is on. No AI model.
+
+Every number of a motion comes from the limits of the package or from the table "Test plan and expected graph" of the
+Composer notes. Where neither gives one, no test is written and the sentence about it comes back in `missing`.
+"""
+
+from __future__ import annotations
+
+import math
+
+from hive_common import pages
+
+from .. import shapes
+
+FIRST_DRIVE_M = 0.2  # site/notes/software/composer.md, "Test plan and expected graph"
+FIRST_JOINT_RAD = math.radians(5)  # the same table
+FIRST_HOVER_M = 0.5  # the same table
+PENDING = "granted_pending_test"
+CAMERAS = ("color_camera", "mono_camera", "depth_camera")
+
+# Which test settles a fact of this kind. A kind that is not here is checked by a person in `live_parameters`.
+BY_KIND = {
+    "sensor": "streams_live",
+    "stream_rate": "streams_live",
+    "range_limits": "streams_live",
+    "topic": "graph_match",
+    "service": "graph_match",
+    "action": "graph_match",
+    "parameter": "graph_match",
+    "mavlink_message": "graph_match",
+    "command_input": "graph_match",
+    "frame": "graph_match",
+    "qos": "graph_match",
+    "package_dependency": "graph_match",
+    "command_timeout": "live_parameters",
+    "loss_action": "live_parameters",
+    "security_mode": "live_parameters",
+    "other_command_source": "live_parameters",
+    "firmware_version": "live_parameters",
+    "ros_distro": "live_parameters",
+    "middleware": "live_parameters",
+    "mavlink_system_id": "live_parameters",
+    "stop_interface": "live_parameters",
+    "encoding": "colour_or_mono",
+    "resolution": "lens_values",
+    "field_of_view": "lens_values",
+    "intrinsics": "lens_values",
+    "stamp_meaning": "time_offsets",
+    "footprint": "footprint",
+    "height": "footprint",
+    "load_surface": "deck_pose",
+    "speed_limit": "motion",
+    "turn_rate_limit": "motion",
+    "acceleration_limit": "motion",
+    "altitude_limit": "motion",
+    "tilt_limit": "motion",
+    "wheel_radius": "motion",
+    "track_width": "motion",
+    "wheelbase": "motion",
+    "joint": "arm_motion",
+    "position_limit": "arm_motion",
+    "velocity_limit": "arm_motion",
+    "effort_limit": "arm_motion",
+    "gripper_opening": "arm_motion",
+    "reach_limit": "arm_motion",
+    "force_limit": "arm_motion",
+}
+STILL = {  # tier 1: nothing moves. In this order.
+    "streams_live": "Read every stream and check its rate, age and size.",
+    "graph_match": "Compare the live nodes, topics and senders with the expected graph.",
+    "live_parameters": "Read the settings that keep the robot safe.",
+    "colour_or_mono": "Look at real frames: do they hold colour?",
+    "lens_values": "Read the lens values of the cameras and compare them with the pictures.",
+    "lidar_mount": "Work out from the recordings where the LiDAR sits on the robot.",
+    "camera_mount": "Work out from the recordings where each camera sits on the robot.",
+    "time_offsets": "Work out the delay between the streams of the robot.",
+    "footprint": "Take the outline and the height of the robot.",
+    "deck_pose": "Measure where the deck is and how high.",
+}
+
+
+def build(run_id: str, package: dict, facts: dict, skill_cap_s: float | None = None) -> tuple[dict, dict, list[str]]:
+    """(hive.test_plan/v1, hive.expected_graph/v1, missing). `skill_cap_s` is the longest a skill test may run, from
+    the settings that a person keeps; a skill card with its own time-out keeps that one."""
+    pages.check(package, "hive.package/v1")
+    missing: list[str] = []
+    robot_id, flies = package["robot_id"], package["body"] == "multirotor"
+    pending = [card for card in package["skills"] if card["state"] == PENDING]
+    limits = {one["id"]: one for one in package["limits"]}
+    motion, about_motion = _motions(package, limits, pending, missing)
+    about = _sorted_facts(package, {test["kind"] for test in motion})
+    tests = _still(package, about, pending)
+    before = [test["test_id"] for test in tests if test["kind"] == "streams_live"]
+    for test in motion:
+        test["needs"] = before
+        extra = about.get("motion" if test["kind"] != "arm_motion" else "arm_motion", [])
+        test["about"] = sorted(set(extra) | set(about_motion.get(test["kind"], [])))
+    tests += motion
+    for card in pending:
+        cap = card.get("timeout_s") or skill_cap_s
+        if cap is None:
+            missing.append(f"The skill {card['skill']} has no time limit, so no test of it is written.")
+            continue
+        wanted = "arm_motion" if card["motion_class"] == "arm" else "flight_motion" if flies else "ground_motion"
+        needs = [test["test_id"] for test in motion if test["kind"] == wanted] or before
+        tests.append(
+            _test(
+                card["skill"],
+                "skill",
+                3,
+                needs,
+                [],
+                [card["skill"]],
+                [
+                    {"kind": "person", "says": f"Watch the robot and stand at the stop while it runs {card['skill']}."},
+                    {
+                        "kind": "skill",
+                        "skill": card["skill"],
+                        "says": f"Run {card['skill']} on the stand-in target.",
+                        "max_time_s": cap,
+                    },
+                ],
+            )
+        )
+    for test in tests:
+        test["robot_id"] = robot_id
+        if flies and test["tier"] > 1:
+            test["pilot"] = True
+    if not tests:
+        missing.append("There is nothing to test, so there is no plan.")
+    plan = {
+        "schema": "hive.test_plan/v1",
+        "run_id": run_id,
+        "robot_id": robot_id,
+        "version": package["version"],
+        "tests": tests,
+    }
+    plan["plan_hash"] = shapes.content_hash(plan)
+    return pages.check(plan), _graph(package, facts, missing), missing
+
+
+def _test(test_id: str, kind: str, tier: int, needs: list, about: list, skills: list, steps: list) -> dict:
+    return {
+        "test_id": test_id,
+        "kind": kind,
+        "tier": tier,
+        "needs": needs,
+        "about": sorted(set(about)),
+        "skills": sorted(set(skills)),
+        "steps": steps,
+    }
+
+
+def _sorted_facts(package: dict, motions: set) -> dict[str, list[str]]:
+    """Every unconfirmed fact, under the test that settles it."""
+    about: dict[str, list[str]] = {}
+    cameras = {one["id"] for one in package["streams"] if one["kind"] in CAMERAS}
+    for fact in package["facts"]:
+        if fact["status"] == "confirmed":
+            continue
+        ident, kind = fact["id"], fact["kind"]
+        owner = ident.partition(".")[0]
+        test = BY_KIND.get(kind, "live_parameters")
+        if kind == "mount_pose":
+            test = "camera_mount" if owner in cameras or "camera" in owner else "lidar_mount"
+        if test == "motion" and not motions & {"ground_motion", "flight_motion"}:
+            test = "live_parameters"
+        if test == "arm_motion" and "arm_motion" not in motions:
+            test = "live_parameters"
+        about.setdefault(test, []).append(ident)
+    return about
+
+
+def _still(package: dict, about: dict, pending: list) -> list[dict]:
+    """The tests in which nothing moves."""
+    tests = []
+    for kind, says in STILL.items():
+        ids = about.get(kind, [])
+        if kind == "streams_live" and not (package["streams"] or ids):
+            continue
+        if kind == "graph_match" and not (ids or pending):
+            continue
+        if kind not in ("streams_live", "graph_match") and not ids:
+            continue
+        skills = [card["skill"] for card in pending]
+        if kind == "streams_live":
+            steps = [{"kind": "observe", "says": says}]
+        elif kind == "live_parameters":
+            steps = [
+                {"kind": "observe", "says": says},
+                {"kind": "person", "says": f"Check on the robot what no program reads: {', '.join(sorted(ids))}."},
+            ]
+        else:
+            steps = [
+                {
+                    "kind": "observe" if kind in ("graph_match", "colour_or_mono", "lens_values") else "compute",
+                    "says": says,
+                }
+            ]
+        tests.append(_test(kind, kind, 1, [], ids, skills, steps))
+    return tests
+
+
+def _motions(package: dict, limits: dict, pending: list, missing: list) -> tuple[list[dict], dict]:
+    """One small motion for each part that a pending skill moves."""
+    moved = {card["motion_class"] for card in pending if card["needs_motion_grant"]}
+    tests, about = [], {}
+
+    def skills(motion_class: str) -> list[str]:
+        return [card["skill"] for card in pending if card["motion_class"] == motion_class]
+
+    def have(kind: str, *names: str) -> bool:
+        lacking = [name for name in names if "max" not in limits.get(name, {})]
+        if lacking:
+            missing.append(f"No {kind} test is written: the limits {', '.join(lacking)} are not there.")
+        return not lacking
+
+    if (
+        "base" in moved
+        and package["body"] != "multirotor"
+        and have("ground motion", "creep.speed", "step.distance", "step.time")
+    ):
+        distance = min(FIRST_DRIVE_M, limits["step.distance"]["max"])
+        speed = min(limits[name]["max"] for name in ("creep.speed", "base.speed") if "max" in limits.get(name, {}))
+        tests.append(
+            _test(
+                "base_motion",
+                "ground_motion",
+                2,
+                [],
+                [],
+                skills("base"),
+                [
+                    {"kind": "person", "says": "Clear the lane in front of the robot and stand at the stop."},
+                    {
+                        "kind": "move",
+                        "says": f"Drive {distance} m forward.",
+                        "motion": "drive",
+                        "distance_m": distance,
+                        "speed_mps": speed,
+                        "max_distance_m": limits["step.distance"]["max"],
+                        "max_time_s": limits["step.time"]["max"],
+                    },
+                    {"kind": "compute", "says": "Work out the speed, the delay and the stopping distance."},
+                ],
+            )
+        )
+        about["ground_motion"] = [name for name in ("base.speed", "base.deceleration") if name in limits]
+    if "base" in moved and package["body"] == "multirotor" and have("flight", "flight.hover_time"):
+        cap = limits["flight.hover_time"]["max"]
+        tests.append(
+            _test(
+                "flight_motion",
+                "flight_motion",
+                2,
+                [],
+                [],
+                skills("base"),
+                [
+                    {"kind": "person", "says": "Clear the cage. The safety pilot holds the radio."},
+                    {
+                        "kind": "move",
+                        "says": f"Take off to {FIRST_HOVER_M} m.",
+                        "motion": "take_off",
+                        "height_m": FIRST_HOVER_M,
+                        "max_time_s": cap,
+                    },
+                    {"kind": "move", "says": "Stay there.", "motion": "hover", "max_time_s": cap},
+                    {"kind": "move", "says": "Land.", "motion": "land", "max_time_s": cap},
+                ],
+            )
+        )
+    if "arm" in moved:
+        joint = _joint(package)
+        if joint is None:
+            missing.append("No arm test is written: no joint of the arm has a velocity limit.")
+        elif have("arm motion", "arm.speed_share", "arm_step.angle", "step.time"):
+            name, velocity = joint
+            angle = round(min(FIRST_JOINT_RAD, limits["arm_step.angle"]["max"]), 4)
+            steps = [
+                {"kind": "person", "says": "Clear the space around the arm and stand at the stop."},
+                {
+                    "kind": "move",
+                    "says": f"Turn the joint {name} by {angle} rad.",
+                    "motion": "joint",
+                    "part": name,
+                    "angle_rad": angle,
+                    "speed_radps": round(velocity * limits["arm.speed_share"]["max"], 4),
+                    "max_angle_rad": limits["arm_step.angle"]["max"],
+                    "max_time_s": limits["step.time"]["max"],
+                },
+            ]
+            width = limits.get("gripper.width", {})
+            steps += [
+                {
+                    "kind": "move",
+                    "says": f"{word} the empty gripper.",
+                    "motion": "gripper",
+                    "gap_m": width[side],
+                    "max_time_s": limits["step.time"]["max"],
+                }
+                for word, side in (("Open", "max"), ("Close", "min"))
+                if side in width
+            ]
+            tests.append(_test("arm_motion", "arm_motion", 2, [], [], skills("arm"), steps))
+    return tests, about
+
+
+def _joint(package: dict) -> tuple[str, float] | None:
+    """The first joint, by name, with a known velocity limit of a turning joint."""
+    for fact in sorted(package["facts"], key=lambda one: one["id"]):
+        if fact["kind"] == "velocity_limit" and fact.get("unit") == "rad/s" and fact["status"] != "conflict":
+            if isinstance(fact["value"], (int, float)) and fact["value"] > 0:
+                return fact["id"].split(".")[-2], fact["value"]
+    return None
+
+
+def _graph(package: dict, facts: dict, missing: list) -> dict:
+    """What the robot shows when it is on. A topic whose delivery setting the code does not give is left out."""
+    join = package["join"]
+    space = join["namespace"]
+
+    def own(name: str) -> str:
+        return "/" + name.removeprefix(f"{space}/").lstrip("/")
+
+    named = {one["id"]: one["value"] for one in facts["facts"] if one["kind"] == "topic"}
+    said: dict[str, set] = {}
+    for one in facts["facts"]:
+        if one["kind"] == "qos" and one["of"] in named and "hangs_on" not in one:
+            said.setdefault(own(named[one["of"]]), set()).add(one["value"])
+    delivery = {name: values.pop() for name, values in said.items() if len(values) == 1}  # two settings: neither
+    wanted = [
+        (
+            one["topic"],
+            one["message_type"],
+            f"{one['id']}.topic",
+            False,
+            one.get("rate_hz"),
+            all(part["status"] == "confirmed" for part in one["field_status"]),
+        )
+        for one in package["streams"]
+        if one.get("topic") and one.get("message_type")
+    ]
+    wanted += [
+        (one["target"], one["message_type"], one["id"], True, None, True)
+        for one in join["command_inputs"]
+        if one["channel"] == "ros_topic"
+    ]
+    topics = []
+    for name, message_type, fact_id, command, rate, required in wanted:
+        name = own(name)
+        if name not in delivery:
+            missing.append(
+                f"The topic {name} is not in the expected graph: the code does not give its delivery setting."
+            )
+            continue
+        entry = {
+            "name": name,
+            "type": message_type,
+            "reliability": delivery[name],
+            "senders": [],
+            "command": command,
+            "required": required,
+            "fact_id": fact_id,
+        }
+        topics.append(entry | ({"rate_hz": rate} if rate else {}))
+    nodes = sorted(
+        {
+            "/" + "/".join(part.strip("/") for part in (one.get("namespace", ""), one["name"]) if part.strip("/"))
+            for one in facts["launch_nodes"]
+            if one.get("name") and "hangs_on" not in one and "{" not in one["name"] + one.get("namespace", "")
+        }
+    )
+    graph = {
+        "schema": "hive.expected_graph/v1",
+        "robot_id": package["robot_id"],
+        "version": package["version"],
+        "topics": topics,
+        "nodes": [{"name": name, "required": True} for name in nodes],
+    }
+    if package["body"] == "multirotor":
+        said = {one["kind"]: one["value"] for one in package["facts"] if one["status"] == "confirmed"}
+        if "mavlink_system_id" in said and "firmware_version" in said and "mavlink" in join:
+            graph["mavlink"] = {
+                "systems": sorted({int(said["mavlink_system_id"]), join["mavlink"]["hive_system_id"]}),
+                "firmware": str(said["firmware_version"]),
+            }
+        else:
+            missing.append(
+                "The expected graph says nothing about MAVLink: the system id or the firmware version of the "
+                "drone is not confirmed."
+            )
+    return pages.check(graph)

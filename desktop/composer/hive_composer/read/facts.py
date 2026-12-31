@@ -137,8 +137,12 @@ class _Builder:
             self.gaps.append(_gap(f"no_type{len(self.gaps) + 1}", one.source,
                                   f"The message type of the {one.channel} {one.name} is not in the code."))
         elif one.name:
-            return self._fact(one.name, one.channel, one.name, [one.source, *one.also], one.package, message_type=type_,
-                       direction=direction, hangs_on=hangs)
+            ident = self._fact(one.name, one.channel, one.name, [one.source, *one.also], one.package,
+                               message_type=type_, direction=direction, hangs_on=hangs)
+            if one.qos:
+                self._fact(f"{ident.rpartition('.')[0]}_qos", "qos", one.qos, [one.source], one.package, of=ident,
+                           hangs_on=hangs)
+            return ident
         else:
             question = (f"Which name does the {one.channel} have that the code writes as `{one.written}`, when nobody "
                         "changes a setting?")

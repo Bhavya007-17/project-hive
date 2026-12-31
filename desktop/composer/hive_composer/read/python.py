@@ -98,6 +98,14 @@ def stamps(file: File, package: str, found: Found, root: Node, read_literal, cal
                     break
 
 
+def _delivery(node: Node, channel: str, direction: str) -> str:
+    """create_publisher(type, name, qos) and create_subscription(type, name, callback, qos)."""
+    plain, named = arguments(node)
+    at = 2 if direction == "publisher" else 3
+    given = named.get("qos_profile", plain[at] if len(plain) > at else None)
+    return tree.delivery(tree.text(given)) if channel == "topic" and given is not None else ""
+
+
 def _call(file, package, found, node, what, kind, known) -> None:
     channel, direction = kind
     plain, named = arguments(node)
@@ -115,7 +123,8 @@ def _call(file, package, found, node, what, kind, known) -> None:
         name = value if ok and isinstance(value, str) else ""
         written = "" if name else tree.text(name_node) if name_node else ""
         found.interfaces.append(Interface(channel, direction, name, type_, package, where, written, default, conditional,
-                                          holder=tree.holder(node) if direction == "publisher" else ""))
+                                          holder=tree.holder(node) if direction == "publisher" else "",
+                                          qos=_delivery(node, channel, direction)))
         if not name:
             found.unsettled(written or what, "The name is built at run time.", package, where)
 

@@ -1,5 +1,7 @@
 """Small helpers over a tree-sitter tree."""
 
+import re
+
 from tree_sitter import Language, Node, Parser
 
 import tree_sitter_cpp
@@ -61,6 +63,18 @@ def holder(call: Node) -> str:
         if node.type == "field_initializer":  # pub_{create_publisher(...)} before a constructor's body
             return text(node.named_children[0])
         node = node.parent
+    return ""
+
+
+def delivery(words: str) -> str:
+    """The delivery setting that the text of a QoS argument says, or "". A plain depth keeps ROS 2's default profile,
+    which is reliable."""
+    words = "".join(words.split()).removeprefix("qos_profile=").replace("rclcpp::", "").replace("qos.", "")
+    if re.fullmatch(r"(SensorDataQoS\(\)|qos_profile_sensor_data|QoSPresetProfiles\.SENSOR_DATA\.value)", words):
+        return "best_effort"
+    if match := re.fullmatch(r"(?:QoS\()?\d+\)?((?:\.\w+\(\))*)", words):
+        chain = match[1]
+        return "best_effort" if ".best_effort()" in chain else "reliable"
     return ""
 
 

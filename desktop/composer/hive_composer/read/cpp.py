@@ -156,6 +156,8 @@ def _call(file, package, found, node, what, channel, direction, type_, at: int |
     default = literal(given[1])[1] if channel == "parameter" and len(given) > 1 else None
     found.interfaces.append(Interface(channel, direction, name, "" if channel == "parameter" else type_, package,
                                       where, written, default, conditional,
-                                      holder=tree.holder(node) if direction == "publisher" else "", also=also))
+                                      holder=tree.holder(node) if direction == "publisher" else "", also=also,
+                                      qos=tree.delivery(tree.text(given[1]))
+                                      if channel == "topic" and at == 0 and len(given) > 1 else ""))
     if not name:
         found.unsettled(written, "The name is built at run time.", package, where)
