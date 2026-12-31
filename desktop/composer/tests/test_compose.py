@@ -322,3 +322,29 @@ def test_a_yes_does_not_count_for_another_brick_at_the_same_place():
     (question,) = compose.questions(matches, ())
     other = {"matches": [matches["matches"][0] | {"brick": "base.another_brick"}]}
     assert len(compose.questions(other, (answer(question, "confirm"),))) == 1
+
+
+@pytest.mark.parametrize("changed", [{"interface": ["other.topic"]}, {"evidence": [{"file": "b.py", "lines": [7, 7]}]}])
+def test_a_yes_does_not_count_for_another_interface_or_place(changed):
+    matches = {"matches": [l2_match()]}
+    (question,) = compose.questions(matches, ())
+    first = matches["matches"][0]
+    if "evidence" in changed:
+        changed = {"evidence": [first["evidence"][0] | changed["evidence"][0]]}
+    other = {"matches": [first | changed]}
+    said = (answer(question, "confirm"),)
+    assert len(compose.questions(other, said)) == 1
+    assert not shapes.binds(compose.confirmed(other, said)["matches"][0])
+
+
+def test_no_campus_model_is_called_before_its_check_has_passed(tmp_path, monkeypatch):
+    (tmp_path / "slots.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setenv("HIVE_SLOTS", str(tmp_path / "slots.json"))
+    monkeypatch.setenv("CREDENTIALS_DIRECTORY", str(tmp_path))
+
+    def no_client(*given, **named):
+        raise AssertionError("no client of the campus models may be made")
+
+    monkeypatch.setattr(compose, "ModelClient", no_client)
+    monkeypatch.setattr(compose, "SlotReader", no_client)
+    assert compose._campus() == (None, None)
