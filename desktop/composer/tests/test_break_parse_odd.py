@@ -74,3 +74,17 @@ def test_a_parameter_is_what_ros_makes_of_the_word(tmp_path, text, value):
     facts = facts_of({"own/config/own.yaml": f"own:\n  ros__parameters:\n    start: {text}\n"}, tmp_path)
     found = [one["value"] for one in facts["facts"] if one["kind"] == "parameter"]
     assert found == ([] if value is None else [value]) and [type(one) for one in found] == [type(value)] * len(found)
+
+
+@pytest.mark.parametrize("name, text", [
+    ("up.launch.xml", '<launch><node pkg="own" exec="own"><param from="$(find-pkg-share own)/config/a.yaml"/></node>'
+                      '<include file="$(find-pkg-share own)/launch/part.launch.xml"/></launch>'),
+    ("up.launch.yaml", "launch:\n- node:\n    pkg: own\n    exec: own\n    param:\n    - from: $(find-pkg-share own)/config/a.yaml\n"
+                       "- include:\n    file: $(find-pkg-share own)/launch/part.launch.xml\n"),
+])
+def test_a_file_found_in_the_share_of_a_package_is_named_as_in_python(tmp_path, name, text):
+    facts = facts_of({f"own/launch/{name}": text}, tmp_path)
+    include, = (one for one in facts["launch_nodes"] if one["what"] == "include")
+    node, = (one for one in facts["launch_nodes"] if one["what"] == "node")
+    assert include["file"] == "own/launch/part.launch.xml"
+    assert [one.get("file") for one in node["settings"]] == ["own/config/a.yaml"]

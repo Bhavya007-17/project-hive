@@ -91,6 +91,11 @@ def _substituted(value: str) -> str:
     return re.sub(r"\$\(([^()]*)\)", lambda match: _braced(match[1]), value)
 
 
+def _share(value: str) -> str:
+    """$(find-pkg-share own)/a.yaml is own/a.yaml, as get_package_share_directory("own") is in Python."""
+    return re.sub(r"\$\(find(?:-pkg-share)?\s+([^\s()$]+)\s*\)", r"\1", value)
+
+
 def _split(value: str) -> tuple[str, ...]:
     """`args="a -c b"`, split like a shell does."""
     try:
@@ -251,7 +256,7 @@ def _xml(file: File, package: str, found: Found) -> None:
         if element.get("file"):
             found.launch.append(LaunchNode(
                 "", "", "", "", (), (), _condition(element),
-                xmlfiles.source_of(file, element, "include", "code_line"), file.name, "include", element.get("file"),
+                xmlfiles.source_of(file, element, "include", "code_line"), file.name, "include", _share(element.get("file")),
                 group=_group(element)))
     for element in root.iter("node"):
         start = xmlfiles.source_of(file, element, "node", "code_line")
@@ -263,7 +268,8 @@ def _xml(file: File, package: str, found: Found) -> None:
                 if all(pair):
                     remaps.append((*pair, where))
             elif child.tag == "param" and child.get("from"):
-                settings.append((None, "" if "$(" in child.get("from") else child.get("from"), where))
+                path = _share(child.get("from"))
+                settings.append((None, "" if "$(" in path else path, where))
             elif child.tag == "param" and child.get("name"):
                 settings.append((child.get("name"), settled(child.get("value", ""), where) or None, where))
         conditional = _condition(element)
@@ -329,7 +335,7 @@ def _yaml_entries(file, package, found, loader, node, conditional: str, group: s
                 _yaml_entries(file, package, found, loader, children, own, group)
             elif what == "include" and isinstance(inner, dict) and inner.get("file"):
                 found.launch.append(LaunchNode("", "", "", "", (), (), own, start, file.name, "include",
-                                               str(inner["file"]), group=group))
+                                               _share(str(inner["file"])), group=group))
             elif what == "executable" and isinstance(inner, dict):
                 _process(file, package, found, str(inner.get("cmd", "")).split(), start)
             elif what == "node" and isinstance(inner, dict):
@@ -348,7 +354,8 @@ def _yaml_node(file, package, found, node: dict, conditional: str, group: str, s
     settings = []
     for one in listed["param"]:
         if "from" in one:
-            settings.append((None, "" if "$(" in str(one["from"]) else str(one["from"]), start))
+            path = _share(str(one["from"]))
+            settings.append((None, "" if "$(" in path else path, start))
         elif "name" in one:
             value = one.get("value")
             if "$(" in str(value):
