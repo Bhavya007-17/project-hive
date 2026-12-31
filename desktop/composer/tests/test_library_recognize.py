@@ -1,0 +1,127 @@
+"""A made-up brick on a made-up robot, and on look-alikes that must stay silent."""
+
+import copy
+import json
+from pathlib import Path
+
+import pytest
+import yaml
+
+from hive_composer import library, shapes
+from hive_composer.library import recognize
+
+SHAPES = Path(__file__).parent / "shapes"
+SOURCE = {"kind": "code_line", "input": "code1", "file": "a.py", "lines": [1, 1], "quote": "x"}
+
+
+def fact(ident, **fields):
+    return {"id": ident, "status": "confirmed", "sources": [SOURCE], "package": "toy"} | fields
+
+
+def robot(*facts, nodes=({"id": "n.node", "package": "toy", "program": "drive", "source": SOURCE},)):
+    return {
+        "facts": list(facts),
+        "packages": [
+            {"name": "toy", "programs": [{"name": "drive", "files": ["a.py"]}], "depends": [], "source": SOURCE}
+        ],
+        "launch_nodes": list(nodes),
+    }
+
+
+def command(direction="subscribes", **more):
+    return fact(
+        "cmd.topic", kind="topic", value="/cmd_vel", message_type="geometry_msgs/msg/Twist", direction=direction, **more
+    )
+
+
+TIMEOUT = fact("t.parameter", kind="parameter", name="command_timeout_ms", value=200)
+MAX = fact("m.parameter", kind="parameter", name="max_speed", value=0.5)
+
+
+@pytest.fixture
+def brick():
+    return json.loads((SHAPES / "brick.json").read_text(encoding="utf-8"))
+
+
+def test_fires_on_its_source_and_says_where_to_read(brick):
+    [hit] = recognize.run([brick], robot(command(), TIMEOUT, MAX))
+    assert hit.interface == ("cmd.topic",)
+    assert hit.bindings == {"$package": "toy", "$program": "drive"}
+    assert hit.reads == {"speed_limit": "m.parameter", "command_timeout": "t.parameter"}
+    assert hit.sources and "0.5" not in str(hit.reads)
+
+
+@pytest.mark.parametrize(
+    "look_alike",
+    [
+        robot(command("publishes"), MAX),  # the same type, the other way
+        robot(command(), nodes=()),  # no launch node runs it
+        robot(command()),  # no limit or timeout parameter
+        robot(command(), MAX, command("publishes") | {"id": "out.topic"}),  # a multiplexer: never
+        robot(command(), MAX, command("publishes", hangs_on=["u"]) | {"id": "out.topic"}),  # a doubt silences
+        robot(command(hangs_on=["u"]), MAX),
+        robot(command() | {"status": "unconfirmed"}, MAX),
+        robot(command() | {"value": "/joy_in"}, MAX),
+        robot(command(), MAX | {"package": "other"}),
+    ],
+)
+def test_silent_on_look_alikes(brick, look_alike):
+    assert recognize.run([brick], look_alike) == []
+
+
+def test_a_variable_is_the_same_text_in_all_clauses():
+    brick = {
+        "id": "x.y",
+        "reads": [],
+        "recognizer": {
+            "interface": {"in": "facts", "kind": "parameter", "name": "$controller.type", "value": "diff/Drive"},
+            "context": [{"in": "facts", "kind": "parameter", "name": "$controller.wheel_radius"}],
+        },
+        "endpoint": {"kind": "topic", "name": "/$controller/cmd_vel", "source": {}},
+    }
+    facts = {
+        "facts": [
+            fact("a.parameter", kind="parameter", name="left.type", value="diff/Drive"),
+            fact("b.parameter", kind="parameter", name="right.wheel_radius", value=1),
+        ]
+    }
+    assert recognize.run_brick(brick, facts) == []
+    facts["facts"].append(fact("c.parameter", kind="parameter", name="left.wheel_radius", value=1))
+    [hit] = recognize.run_brick(brick, facts)
+    assert hit.endpoint == {"kind": "topic", "name": "/left/cmd_vel"}
+
+
+def test_two_values_for_one_read_are_left_out(brick):
+    [hit] = recognize.run([brick], robot(command(), MAX, MAX | {"id": "m_2.parameter"}))
+    assert hit.reads == {}
+
+
+def write_library(folder, brick, role):
+    (folder / "bricks").mkdir(parents=True)
+    (folder / "modules").mkdir()
+    (folder / "roles.yaml").write_text(yaml.safe_dump([role]), encoding="utf-8")
+    brick = brick | {"modules": []}
+    (folder / "bricks" / "a.yaml").write_text(yaml.safe_dump([brick]), encoding="utf-8")
+    return brick
+
+
+def test_drafts_load_only_when_asked_and_an_approval_dies_with_a_change(tmp_path, brick):
+    role = json.loads((SHAPES / "role.json").read_text(encoding="utf-8")) | {"needs": []}
+    draft = write_library(tmp_path, brick, role)
+    assert library.load(folder=tmp_path).bricks == {}
+    assert list(library.load(drafts=True, folder=tmp_path).bricks) == [draft["id"]]
+
+    approved = copy.deepcopy(draft)  # a made-up approval in made-up test data
+    approved["approved"] = {"by": "made-up tester", "at": 1.0, "hash": shapes.content_hash(draft)}
+    path = tmp_path / "bricks" / "a.yaml"
+    path.write_text(yaml.safe_dump([approved]), encoding="utf-8")
+    assert list(library.load(folder=tmp_path).bricks) == [draft["id"]]
+    path.write_text(yaml.safe_dump([approved | {"what": "Something else."}]), encoding="utf-8")
+    assert library.load(folder=tmp_path).bricks == {}
+
+
+def test_a_brick_without_its_role_is_refused(tmp_path, brick):
+    role = json.loads((SHAPES / "role.json").read_text(encoding="utf-8")) | {"needs": [], "id": "base.other"}
+    write_library(tmp_path, brick, role)
+    with pytest.raises(library.BadLibrary, match="no role"):
+        library.load(drafts=True, folder=tmp_path)
