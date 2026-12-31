@@ -26,8 +26,9 @@ class FetchError(Exception):
     pass
 
 
-def sources(path: Path = SOURCES) -> list[dict]:
-    return yaml.safe_load(path.read_text(encoding="utf-8"))["sources"]
+def sources(path: Path = SOURCES, part: str = "sources") -> list[dict]:
+    """`sources` are the mined robot repositories, `raw` the interface definitions."""
+    return yaml.safe_load(path.read_text(encoding="utf-8")).get(part, [])
 
 
 def folder_name(repo: str) -> str:
@@ -108,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sources", type=Path, default=SOURCES)
     args = parser.parse_args(argv)
     args.into.mkdir(parents=True, exist_ok=True)
-    listed = sources(args.sources)
+    listed = sources(args.sources) + sources(args.sources, "raw")
     with ThreadPoolExecutor(max_workers=AT_ONCE) as pool:
         results = list(pool.map(lambda source: report_line(source, args.into), listed))
     for _, line in results:

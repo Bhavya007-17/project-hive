@@ -236,3 +236,12 @@ sources:
   robot: "ros2_control examples"
   body: "Motor control"
   license: "Apache-2.0"
+# Interface definitions the raw layer is built from. They are not robot repositories.
+# Versions from site/notes/software/composer.md, "Brick library".
+raw:
+- {repo: "https://github.com/ros2/common_interfaces", tag: "5.3.8", commit: a941f14bb318d8d904505ed935ccbb97f24a70a4, license: Apache-2.0}
+- {repo: "https://github.com/PX4/px4_msgs", tag: v1.18.0, commit: df266a085bee25557883dd387efcaee2d837f39c, license: BSD-3-Clause}
+- {repo: "https://github.com/ros-controls/control_msgs", tag: "5.11.0", commit: ab911bf0746fb064b1a88a2c0d364d6b7abd477b, license: BSD-3-Clause}
+- {repo: "https://github.com/ros-navigation/navigation2", tag: "1.3.14", commit: 58e4019eb149ed4387938d9cd13f38659b86f754, license: Apache-2.0}
+- {repo: "https://github.com/ros-controls/ros2_controllers", tag: "4.43.1", commit: bee185cbb98815116af9cfb00ff595b0b800e91a, license: Apache-2.0}
+- {repo: "https://github.com/mavlink/mavlink", tag: "no releases; 2026-12-18", commit: bff594dc0c72b3b9f30d39e2947273a3edfe8bbc, license: MIT (XML files)}
