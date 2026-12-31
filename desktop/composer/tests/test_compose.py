@@ -6,6 +6,7 @@ import sys
 import time
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from hive_common import pages
@@ -413,3 +414,8 @@ def test_what_the_models_settle_is_in_the_facts_and_their_warnings_in_the_bundle
     built, extra = compose.compose(order(), tmp_path / "work", settings(public=PUBLIC, client=object(), models={}))
     assert extra["facts.json"]["unclear"] == []
     assert any("a.py line 3" in warning["says"] for warning in built.bundle["warnings"])
+
+
+def test_an_unknown_body_is_not_blamed_on_the_files_while_no_brick_is_approved():
+    with pytest.raises(compose.NotRead, match="No brick of the library is approved"):
+        compose.body_of({}, {}, SimpleNamespace(bricks={}))

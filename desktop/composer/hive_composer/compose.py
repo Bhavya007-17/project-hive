@@ -229,6 +229,11 @@ def body_of(facts: dict, intake: dict, library) -> str:
     """The kind of body, from what the files show: a firmware means it flies, otherwise the roles that a brick names."""
     if "firmware" in intake:
         return "multirotor"
+    if not library.bricks:  # without --drafts only approved bricks are loaded
+        raise NotRead(
+            "No brick of the library is approved yet, so nothing in the files can be recognised. A person approves them "
+            "with: python -m hive_composer.library.review approve"
+        )
     found = find.match(facts, library, "wheeled_base_with_arm", intake)["matches"]
     parts = {one["role"].partition(".")[0] for one in found if one["level"] != "L0"}
     if "base" in parts:
