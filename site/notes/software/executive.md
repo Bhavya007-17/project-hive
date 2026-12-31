@@ -432,7 +432,7 @@ The key moment of the mission is tying the red box the drone sees to one box the
 | --- | --- |
 | A box is too close to another one | The mission holds and a person moves the box. Then the check runs again. |
 | The gap is too close to 0.65 m to be sure | The operator is asked before anything flies. |
-| The drone frame does not show all boxes and the rover | The binding is refused, even if a match was found. |
+| The red spot fits no box on the map, or two of them | Nothing is tied. The drone looks again. The nearest box is never taken by default. |
 
 **It is done when:** arena_ok is proved, with the observation ids it used. The matching flight is not sent without it.
 
@@ -934,7 +934,7 @@ An agent that is unsure does not guess. It stops and asks. The Executive answers
 | --- | --- |
 | The project lead does not answer | The robots keep holding. Nothing starts by itself. |
 | The look does not settle the question | The question goes to the project lead. |
-| The model does not answer for 3 minutes | The mission is suspended. |
+| The model does not answer for 3 minutes | It is asked once more. If it stays silent, the mission is suspended. |
 
 **It is done when:** The agent got one answer with its own answer_id, and the log says who gave it.
 
@@ -975,14 +975,14 @@ A stop should not throw the mission away. The robots stop through their gateways
 - A forced drone landing stops every ground robot. They go on only when the drone is landed and disarmed, or the pilot has it, and the project lead resumes.
 - A robot that a planned person step still has to bring in or is working on may be latched, unplugged or off the network. The app shows it as "waiting for a person", and it does not suspend the mission. This holds for the mule from the set-up until it stands re-armed on the square, and for the drone from the start of the battery swap until it is re-armed. A stop of any other robot, and STOP ALL, still suspend.
 - A stop for an obstacle that clears by itself does not suspend the mission. The agent tries again. If its tries are used up, it reports "path blocked", and the Executive looks again. A touch or a person's stop still suspends.
-- When the campus model stays silent, the agent asks once more after 3 minutes. The mission suspends only when that second request stays silent too. A silent planner suspends it after 3 minutes.
+- When the campus model stays silent, the agent asks once more after 3 minutes. The mission suspends only when that second request stays silent too. The same counts for the planner.
 
 **Numbers**
 
 | What | Value | How sure |
 | --- | --- | --- |
 | From the first latched gateway to suspended | under 1 s (test target) | guess |
-| Planner silent | 3 minutes |  |
+| Planner silent | 3 minutes, asked once more, then another 3 minutes |  |
 | Executive hangs | 10 s, then systemd restarts it | guess |
 
 **When something fails**

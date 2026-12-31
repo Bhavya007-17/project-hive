@@ -394,7 +394,7 @@ A drone cannot just switch off, so its flight controller has its own rules. If t
 2. Before each flight the gateway reads every one of them. It must already send its heartbeat, or PX4 does not arm.
 3. If one differs, a fence is loaded, the remote is not healthy or the kill switch is on: refuse to arm and name the reason.
 4. In flight: no position target for 1.0 s means land.
-5. No heartbeat from the desktop for 5 s means land.
+5. No heartbeat from the desktop means land, at most about 7.5 s after the last one: PX4 waits 2.5 s, then counts 5 s.
 6. No signal from the remote for 0.5 s means land.
 7. Critical battery means land.
 8. If the drone no longer knows its position, it goes down and may drift. The pilot takes over with the sticks or Altitude.
@@ -413,7 +413,7 @@ A drone cannot just switch off, so its flight controller has its own rules. If t
 | What | Value | How sure |
 | --- | --- | --- |
 | Targets lost | land after 1.0 s | checked |
-| Desktop link lost | land after 5 s | checked |
+| Desktop link lost | land after at most about 7.5 s | checked, 6.4 to 6.8 s in four simulated flights |
 | Remote lost | land after 0.5 s | checked |
 | Extra wait before landing | none in this setup; COM_FAIL_ACT_T stays 5 s | checked |
 

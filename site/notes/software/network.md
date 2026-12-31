@@ -525,7 +525,7 @@ The AI models run at Virginia Tech's computing center (ARC) or at an AI company.
 | If | Then |
 | --- | --- |
 | ARC answers "too many requests" (429) | The share per program goes down. |
-| The internet or ARC fails | The agent waits 3 minutes, asks once more, then holds and reports. A silent planner suspends the mission after 3 minutes. |
+| The internet or ARC fails | The agent waits 3 minutes, asks once more, then holds and reports. A silent planner is asked once more too, then the mission is suspended. |
 
 **It is done when:** Three agents and the planner can all call one model at the same time without a "too many requests" answer.
 

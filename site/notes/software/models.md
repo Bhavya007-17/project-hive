@@ -238,7 +238,7 @@ This is the main brain model of every robot agent. At each step it gets the robo
 - Every answer is a proposal. Code checks it against the robot's limits before anything moves.
 - A person can watch and stop the robot whenever this model drives it.
 - Count the 3 minutes on Hive's own clock. A network read timeout never fires while words keep trickling in.
-- Picked to fill a gap: start with max thinking for the rover and the mule (DeepSeek-V4.1-Flash-thinking-max) and with high for the drone (the plain name DeepSeek-V4.1-Flash).
+- Picked by the first small test with made-up questions: DeepSeek-V4.1-Flash at its normal high thinking level for all robots. It got 9 of 9 steps right, with max thinking 8 of 9.
 
 **Numbers**
 

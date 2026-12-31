@@ -4520,7 +4520,7 @@
     [
      "Bridges, brains, Executive and app connect the same way as to the real robots",
      "Nothing in here knows the mission: no order of steps, no box positions for a robot",
-     "Only for the simulation: launch switch, grip helper, scorer, wheel board, pilot's radio"
+     "Only for the simulation: launch switch, grip helper, scorer, wheel board, gimbal, pilot's radio"
     ]
    ]
   ],
@@ -4700,7 +4700,7 @@
    ],
    [
     "Code",
-    "[desktop/executive](desktop/executive), branch `task/s10-models` ([how](#setup/git))"
+    "[desktop/executive](desktop/executive) and `desktop/models`, branch `task/s10-models-page` ([how](#setup/git))"
    ],
    [
     "Models",
@@ -4732,7 +4732,7 @@
     "Decide and look",
     "Let one campus model read the pictures and pick the robot's next step.",
     [
-     "`DeepSeek-V4.1-Flash-thinking-max` for rover and mule, `DeepSeek-V4.1-Flash` for the drone",
+     "`DeepSeek-V4.1-Flash` for all robots, picked by the first small test",
      "Accept exactly one allowed step, and check it against the robot's limits in code",
      "Slow after 90 seconds, canceled after 3 minutes, asked once more, then hold"
     ]
@@ -4743,7 +4743,7 @@
     [
      "One yes or no question each for grasp, release, placing and done",
      "d3-mini first. After the first no the robot looks again, a second no blocks",
-     "GPT-6 Sol last, only if something speaks against \"done\"",
+     "GPT-6 Sol last. It says whether anything in the pictures speaks against \"done\"",
      "Try d3-mini on 10 photos I label myself"
     ]
    ],
@@ -4778,7 +4778,7 @@
    "Two runs on the same robot code give the same facts, each with a quote"
   ],
   "wait": [
-   "The planner test is part of this task now. `DeepSeek-V4.1-Flash` stays in that job until it has a score",
+   "The planner test is part of this task now. `DeepSeek-V4.1-Flash` passed it: 20 of 20 plans",
    "[Vivian's](#tasks/s6) brain and [Aarya's](#tasks/s3) list of unclear spots. Until then the rover example and a short list by hand"
   ],
   "skip": [
