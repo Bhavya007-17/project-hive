@@ -24,3 +24,13 @@ def test_no_module_names_a_certain_robot():
 def test_every_skill_of_version_1_has_a_module():
     skills = {module["skill"] for module in library.load(drafts=True).modules.values()}
     assert skills == set(pages.values("package:skill"))
+
+
+def test_a_brick_of_a_released_package_names_the_version_that_jazzy_has():
+    """`versions` is the start of the version, cut at a point. PX4 and packages without a Jazzy release are not listed."""
+    released = json.loads((library.HERE.parent / "match/jazzy.json").read_text(encoding="utf-8"))["packages"]
+    for brick in library.load(drafts=True).bricks.values():
+        release = brick.get("release")
+        if release and release["package"] in released:
+            have = released[release["package"]] + "."
+            assert have.startswith(release["versions"] + "."), f"{brick['id']}: {release} against {have}"

@@ -119,6 +119,13 @@
     lines:
     - 9
     - 9
+  - repository: https://github.com/ros-controls/ros2_control_demos
+    commit: a4089b736c756065703333389818d1dba20c555e
+    license: Apache-2.0
+    file: example_16/bringup/config/diffbot_chained_controllers.yaml
+    lines:
+    - 15
+    - 15
   - repository: https://github.com/xArm-Developer/xarm_ros2
     commit: fb9e3547713d39bb0d68ea70a3cb5363b07d62f6
     license: BSD-3-Clause
@@ -224,6 +231,13 @@
     lines:
     - 9
     - 9
+  - repository: https://github.com/ros-controls/ros2_control_demos
+    commit: a4089b736c756065703333389818d1dba20c555e
+    license: Apache-2.0
+    file: example_16/bringup/config/diffbot_chained_controllers.yaml
+    lines:
+    - 15
+    - 15
   - repository: https://github.com/xArm-Developer/xarm_ros2
     commit: fb9e3547713d39bb0d68ea70a3cb5363b07d62f6
     license: BSD-3-Clause
@@ -477,6 +491,13 @@
     lines:
     - 37
     - 38
+  - repository: https://github.com/hello-robot/stretch_ros2
+    commit: a0866b77ff2e732d01af14634213ff114b98bc38
+    license: Apache-2.0 for the driver
+    file: stretch_core/stretch_core/stretch_driver.py
+    lines:
+    - 984
+    - 984
   versions: {}
   approved: null
 - id: base.mecanum_command
@@ -535,6 +556,52 @@
   release:
     package: mecanum_drive_controller
     versions: '4'
+- id: base.own_driver_odometry
+  role: base.odometry
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  what: The program that takes cmd_vel also publishes the odometry.
+  recognizer:
+    interface:
+      in: facts
+      kind: topic
+      direction: publishes
+      message_type: nav_msgs/msg/Odometry
+      package: $package
+    context:
+    - in: facts
+      kind: topic
+      direction: subscribes
+      message_type: geometry_msgs/msg/Twist
+      package: $package
+      value:
+        like: .*cmd_vel.*
+    never:
+    - in: facts
+      kind: topic
+      direction: subscribes
+      message_type: nav_msgs/msg/Odometry
+      package: $package
+  reads: []
+  modules:
+  - dock_to
+  - drive_step
+  - hold
+  - map_area
+  - move_aside
+  - navigate_to
+  safe_test: Push or drive the base a measured distance and compare with the reading.
+  seen_in:
+  - repository: https://github.com/hello-robot/stretch_ros2
+    commit: a0866b77ff2e732d01af14634213ff114b98bc38
+    license: Apache-2.0 for the driver
+    file: stretch_core/stretch_core/stretch_driver.py
+    lines:
+    - 964
+    - 964
+  versions: {}
+  approved: null
 - id: base.own_driver_twist
   role: base.velocity_command
   bodies:
@@ -616,6 +683,73 @@
     lines:
     - 55
     - 58
+  - repository: https://github.com/hello-robot/stretch_ros2
+    commit: a0866b77ff2e732d01af14634213ff114b98bc38
+    license: Apache-2.0 for the driver
+    file: stretch_simulation/stretch_mujoco_driver/stretch_mujoco_driver.py
+    lines:
+    - 1223
+    - 1229
+  versions: {}
+  approved: null
+- id: base.own_driver_twist_with_odometry
+  role: base.velocity_command
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  what: The robot's own program takes a Twist on cmd_vel and publishes the odometry itself.
+  recognizer:
+    interface:
+      in: facts
+      kind: topic
+      direction: subscribes
+      message_type: geometry_msgs/msg/Twist
+      package: $package
+      value:
+        like: .*cmd_vel.*
+    context:
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type: nav_msgs/msg/Odometry
+      package: $package
+      value:
+        like: .*odom.*
+    never:
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type: geometry_msgs/msg/Twist
+      package: $package
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type: geometry_msgs/msg/TwistStamped
+      package: $package
+      value:
+        like: .*cmd_vel.*
+    - in: facts
+      kind: topic
+      direction: subscribes
+      message_type: nav_msgs/msg/Odometry
+      package: $package
+  reads: []
+  modules:
+  - dock_to
+  - drive_step
+  - hold
+  - map_area
+  - move_aside
+  - navigate_to
+  safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself.'
+  seen_in:
+  - repository: https://github.com/hello-robot/stretch_ros2
+    commit: a0866b77ff2e732d01af14634213ff114b98bc38
+    license: Apache-2.0 for the driver
+    file: stretch_simulation/stretch_mujoco_driver/stretch_mujoco_driver.py
+    lines:
+    - 1223
+    - 1229
   versions: {}
   approved: null
 - id: base.own_driver_twist_with_wheel_states
@@ -741,6 +875,13 @@
     commit: e230203c7836d421687dae432205b27deb722fbd
     license: MIT
     file: odrive_botwheel_explorer/config/diffbot_controllers.yaml
+    lines:
+    - 6
+    - 6
+  - repository: https://github.com/ros-controls/ros2_control_demos
+    commit: a4089b736c756065703333389818d1dba20c555e
+    license: Apache-2.0
+    file: example_10/bringup/config/rrbot_controllers.yaml
     lines:
     - 6
     - 6

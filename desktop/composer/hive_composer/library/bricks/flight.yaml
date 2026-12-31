@@ -177,6 +177,154 @@
     - 427
   versions: {}
   approved: null
+- id: flight.mavros_arming
+  role: base.flight_arm
+  bodies:
+  - multirotor
+  what: The released MAVROS node arms the vehicle.
+  recognizer:
+    interface:
+      in: launch_nodes
+      package: mavros
+      program: mavros_node
+    context:
+    - in: launch_nodes
+      package: mavros
+      program: mavros_node
+    never: []
+  reads: []
+  modules:
+  - fly_step
+  - fly_to
+  - give_view_flight
+  - hold_flight
+  - land
+  - move_aside_flight
+  - search_area
+  - take_off
+  safe_test: Call it with a person at the robot and nothing within its reach.
+  seen_in:
+  - repository: https://github.com/mavlink/mavros
+    commit: d8a7fc24822971eb15f3094da024581ef1c08419
+    license: BSD (chosen from its three licenses)
+    file: mavros/launch/node.launch
+    lines:
+    - 16
+    - 16
+  versions: {}
+  approved: null
+  endpoint:
+    kind: service
+    name: mavros/cmd/arming
+    message_type: mavros_msgs/srv/CommandBool
+    direction: serves
+    source:
+      repository: https://github.com/mavlink/mavros
+      commit: d8a7fc24822971eb15f3094da024581ef1c08419
+      license: BSD (chosen from its three licenses)
+      file: mavros/src/plugins/command.cpp
+      lines:
+      - 113
+      - 113
+  release:
+    package: mavros
+    versions: '2'
+- id: flight.mavros_mode
+  role: base.flight_mode
+  bodies:
+  - multirotor
+  what: The released MAVROS node sets the flight mode.
+  recognizer:
+    interface:
+      in: launch_nodes
+      package: mavros
+      program: mavros_node
+    context:
+    - in: launch_nodes
+      package: mavros
+      program: mavros_node
+    never: []
+  reads: []
+  modules:
+  - fly_step
+  - fly_to
+  - give_view_flight
+  - hold_flight
+  - land
+  - move_aside_flight
+  - search_area
+  - take_off
+  safe_test: Call it with a person at the robot and nothing within its reach.
+  seen_in:
+  - repository: https://github.com/mavlink/mavros
+    commit: d8a7fc24822971eb15f3094da024581ef1c08419
+    license: BSD (chosen from its three licenses)
+    file: mavros/launch/node.launch
+    lines:
+    - 16
+    - 16
+  versions: {}
+  approved: null
+  endpoint:
+    kind: service
+    name: mavros/set_mode
+    message_type: mavros_msgs/srv/SetMode
+    direction: serves
+    source:
+      repository: https://github.com/mavlink/mavros
+      commit: d8a7fc24822971eb15f3094da024581ef1c08419
+      license: BSD (chosen from its three licenses)
+      file: mavros/src/plugins/sys_status.cpp
+      lines:
+      - 695
+      - 695
+  release:
+    package: mavros
+    versions: '2'
+- id: flight.mavros_takeoff
+  role: base.takeoff_command
+  bodies:
+  - multirotor
+  what: The released MAVROS node asks for a take-off.
+  recognizer:
+    interface:
+      in: launch_nodes
+      package: mavros
+      program: mavros_node
+    context:
+    - in: launch_nodes
+      package: mavros
+      program: mavros_node
+    never: []
+  reads: []
+  modules: []
+  safe_test: Call it with a person at the robot and nothing within its reach.
+  seen_in:
+  - repository: https://github.com/mavlink/mavros
+    commit: d8a7fc24822971eb15f3094da024581ef1c08419
+    license: BSD (chosen from its three licenses)
+    file: mavros/launch/node.launch
+    lines:
+    - 16
+    - 16
+  versions: {}
+  approved: null
+  endpoint:
+    kind: service
+    name: mavros/cmd/takeoff
+    message_type: mavros_msgs/srv/CommandTOL
+    direction: serves
+    source:
+      repository: https://github.com/mavlink/mavros
+      commit: d8a7fc24822971eb15f3094da024581ef1c08419
+      license: BSD (chosen from its three licenses)
+      file: mavros/src/plugins/command.cpp
+      lines:
+      - 127
+      - 127
+  release:
+    package: mavros
+    versions: '2'
 - id: flight.px4_arm
   role: base.flight_arm
   bodies:

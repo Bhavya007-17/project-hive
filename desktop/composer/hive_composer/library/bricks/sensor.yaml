@@ -286,6 +286,13 @@
     lines:
     - 59
     - 67
+  - repository: https://github.com/hello-robot/stretch_ros2
+    commit: a0866b77ff2e732d01af14634213ff114b98bc38
+    license: Apache-2.0 for the driver
+    file: stretch_core/launch/rplidar.launch.py
+    lines:
+    - 45
+    - 50
   versions: {}
   approved: null
   endpoint:

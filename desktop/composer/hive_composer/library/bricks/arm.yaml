@@ -332,6 +332,13 @@
     lines:
     - 4
     - 4
+  - repository: https://github.com/ros-controls/ros2_control_demos
+    commit: a4089b736c756065703333389818d1dba20c555e
+    license: Apache-2.0
+    file: example_10/bringup/config/rrbot_controllers.yaml
+    lines:
+    - 6
+    - 6
   - repository: https://github.com/ros-physical-ai/ros2_so_arm
     commit: e166df9d51f43b24da9b99047c6c51c306bda74f
     license: BSD-3-Clause
