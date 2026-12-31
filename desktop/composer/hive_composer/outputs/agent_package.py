@@ -12,6 +12,7 @@ from hive_models import body_prompt
 from hive_models.code_readers import Asker
 
 from .. import shapes
+from .gap_report import stops
 
 USABLE = ("confirmed", "set_by_rule")
 GRANTED = ("granted_pending_test", "tested")
@@ -23,10 +24,15 @@ class BadPackage(ValueError):
 
 def checked_rows(facts: list[dict], limits: list[dict]) -> list[dict]:
     """What the body prompt may say: the settled facts and the limits, each as id, value and unit."""
-    rows = [{key: one[key] for key in ("id", "value", "unit") if key in one} for one in facts if one["status"] in USABLE]
+    rows = [
+        {key: one[key] for key in ("id", "value", "unit") if key in one} for one in facts if one["status"] in USABLE
+    ]
     for limit in limits:
-        rows += [{"id": f"{limit['id']}.{side}", "value": limit[side], "unit": limit["unit"]}
-                 for side in ("min", "max") if side in limit]
+        rows += [
+            {"id": f"{limit['id']}.{side}", "value": limit[side], "unit": limit["unit"]}
+            for side in ("min", "max")
+            if side in limit
+        ]
     return rows
 
 
@@ -35,17 +41,53 @@ async def write_prompt(asker: Asker, facts: list[dict], limits: list[dict]) -> d
     return await body_prompt.draft(asker, checked_rows(facts, limits))
 
 
-def build(*, robot_id: str, body: str, version: int, created_at: float, inputs: list, software: list, parts: list,
-          facts: list, streams: list, skills: list, limits: list, remote_control: dict, join: dict, gaps: list,
-          cannot: list, parent_version: int | None = None, prompt: str | None = None) -> dict:
+def build(
+    *,
+    robot_id: str,
+    body: str,
+    version: int,
+    created_at: float,
+    inputs: list,
+    software: list,
+    parts: list,
+    facts: list,
+    streams: list,
+    skills: list,
+    limits: list,
+    remote_control: dict,
+    join: dict,
+    gaps: list,
+    cannot: list,
+    parent_version: int | None = None,
+    prompt: str | None = None,
+) -> dict:
     """hive.package/v1. `gaps` are the lists of all steps; the same id twice has to say the same.
 
     Motion cards and worked examples stay empty until the tests ran."""
     _fit(skills, streams, limits, join, robot_id)
-    package = {"schema": "hive.package/v1", "robot_id": robot_id, "body": body, "version": version,
-               "created_at": created_at, "calibrated": False, "inputs": inputs, "software": software, "parts": parts,
-               "facts": facts, "streams": streams, "skills": skills, "limits": limits, "remote_control": remote_control,
-               "join": join, "gaps": _once(gaps), "cannot": cannot, "motion_card": [], "worked_examples": []}
+    _points(parts, limits, remote_control, join)
+    _obeyed(skills, gaps := _once(gaps))
+    package = {
+        "schema": "hive.package/v1",
+        "robot_id": robot_id,
+        "body": body,
+        "version": version,
+        "created_at": created_at,
+        "calibrated": False,
+        "inputs": inputs,
+        "software": software,
+        "parts": parts,
+        "facts": facts,
+        "streams": streams,
+        "skills": skills,
+        "limits": limits,
+        "remote_control": remote_control,
+        "join": join,
+        "gaps": gaps,
+        "cannot": cannot,
+        "motion_card": [],
+        "worked_examples": [],
+    }
     if parent_version is not None:
         package["parent_version"] = parent_version
     if prompt is not None:
@@ -66,12 +108,35 @@ def _fit(skills: list, streams: list, limits: list, join: dict, robot_id: str) -
     for card in skills:
         if card["state"] not in GRANTED:
             continue
-        for word, wanted, have in (("stream", card["needs_streams"] + card["proof_streams"], have_streams),
-                                   ("limit", card["limits"], have_limits)):
+        for word, wanted, have in (
+            ("stream", card["needs_streams"] + card["proof_streams"], have_streams),
+            ("limit", card["limits"], have_limits),
+        ):
             if lacking := sorted(set(wanted) - have):
                 raise BadPackage(f"{card['skill']} is granted, and the {word} {', '.join(lacking)} is not there.")
         if card["needs_motion_grant"] and not join["may_command"]:
             raise BadPackage(f"{card['skill']} is granted and moves the robot, and Hive may only read this robot.")
+
+
+def _points(parts: list, limits: list, remote_control: dict, join: dict) -> None:
+    """A row or a button that points at nothing would hold for nothing."""
+    known = {one["id"] for one in parts}
+    if lost := sorted({one["applies_to"] for one in limits if "applies_to" in one} - known):
+        raise BadPackage(f"A limit holds for {', '.join(lost)}, which is no part of this robot.")
+    inputs, rows = {one["id"] for one in join["command_inputs"]}, {one["id"] for one in limits}
+    for control in remote_control["controls"]:
+        if control["input"] not in inputs:
+            raise BadPackage(f"The button {control['id']} uses no command input of the join record.")
+        if lacking := sorted(set(control["limits"]) - rows):
+            raise BadPackage(f"The button {control['id']} names the limit {', '.join(lacking)}, which is not there.")
+
+
+def _obeyed(skills: list, gaps: list) -> None:
+    """A gap that stops a skill is obeyed. That every blocked one has a gap is the gap report's check."""
+    for card in skills:
+        reason = next((gap for gap in gaps if stops(gap, card)), None)
+        if card["state"] in GRANTED and reason is not None and reason["blocks"] != "nothing":
+            raise BadPackage(f"{card['skill']} is granted, and the gap {reason['id']} stops it.")
 
 
 def _once(gaps: list) -> list:

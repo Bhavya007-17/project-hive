@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from hive_common import pages
 
+MOVES = ("base", "arm", "flight_transit")  # the motion classes that need the right to move; holding does not
 WORST = {"all_motion": 0, "skills": 1, "nothing": 2}
 
 
@@ -16,7 +17,7 @@ def stops(gap: dict, card: dict) -> bool:
     if gap["blocks"] == "skills":
         return card["skill"] in gap.get("skills", [])
     if gap["blocks"] == "all_motion":
-        return card.get("motion_class", "none") != "none"
+        return card.get("motion_class") in MOVES
     return gap["about"] == card["skill"]
 
 
