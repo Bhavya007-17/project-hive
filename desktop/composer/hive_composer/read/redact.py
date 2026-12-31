@@ -11,7 +11,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pdfplumber
-from hive_models.clean_copy import NotClean, make
+from hive_models.clean_copy import NotClean as NotClean
+from hive_models.clean_copy import make
 
 from .intake import Intake, freeze, is_pdf
 
