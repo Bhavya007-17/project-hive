@@ -23,11 +23,23 @@ TOPICS_FILE = HERE.parents[2] / "contracts" / "gateway" / "topics.json"
 
 
 @pytest.fixture(scope="module", autouse=True)
-def standing_drone(tmp_path_factory):
+def reader(tmp_path_factory):
+    """The drone stands in its room, and this one node reads its topics in all tests.
+
+    A new one for each test sometimes heard nothing for 30 s. Fast DDS 2.14.6 deletes the shared memory port of a program
+    that ends, and one that starts at the same moment can be left with the deleted port.
+    """
+    context = rclpy.Context()
+    rclpy.init(context=context, domain_id=DOMAIN)
+    node, executor = rclpy.create_node("topic_reader", context=context), SingleThreadedExecutor(context=context)
+    executor.add_node(node)
     with Simulation(DOMAIN, tmp_path_factory.mktemp("standing_drone")) as sim:
         sim.start("ros2", "launch", HERE / "standing_drone.launch.py")
-        yield
+        yield node
     print(sim.logs())
+    executor.shutdown()
+    node.destroy_node()
+    rclpy.shutdown(context=context)
 
 
 def test_names_types_and_rates():
@@ -41,14 +53,11 @@ def test_names_types_and_rates():
     ]
 
 
-def newest(wanted, ready=lambda heard: True, limit_s=30):
+def newest(reader, wanted, ready=lambda heard: True, limit_s=30):
     """One message of each topic, the newest when all came and ready(heard) says yes.
 
     wanted: {topic: (type, how to listen)}. ready sees each new message once. limit_s is real time.
     """
-    context = rclpy.Context()
-    rclpy.init(context=context, domain_id=DOMAIN)
-    node, executor = rclpy.create_node("topic_reader", context=context), SingleThreadedExecutor(context=context)
     heard, done = {}, []
 
     def hear(topic, message):
@@ -56,17 +65,15 @@ def newest(wanted, ready=lambda heard: True, limit_s=30):
         if ready(heard) and len(heard) == len(wanted):
             done.append(True)
 
-    try:
-        for topic, (kind, how) in wanted.items():
-            node.create_subscription(kind, topic, lambda message, topic=topic: hear(topic, message), how)
-        executor.add_node(node)
-        end = time.monotonic() + limit_s
-        while not done and time.monotonic() < end:
-            executor.spin_once(timeout_sec=0.1)
-    finally:
-        executor.shutdown()
-        node.destroy_node()
-        rclpy.shutdown(context=context)
+    subscriptions = [
+        reader.create_subscription(kind, topic, lambda message, topic=topic: hear(topic, message), how)
+        for topic, (kind, how) in wanted.items()
+    ]
+    end = time.monotonic() + limit_s
+    while not done and time.monotonic() < end:
+        reader.executor.spin_once(timeout_sec=0.1)
+    for subscription in subscriptions:
+        reader.destroy_subscription(subscription)
     assert set(heard) == set(wanted)
     assert done, f"all topics came, but they were not ready within {limit_s} s"
     return heard
@@ -98,7 +105,7 @@ class Standing:
         return bool(last) and max(last) - min(last) <= STILL_MM
 
 
-def test_pictures_have_the_size_of_the_list():
+def test_pictures_have_the_size_of_the_list(reader):
     color, depth, down = (
         f"/drone_01/{name}"
         for name in (
@@ -111,7 +118,7 @@ def test_pictures_have_the_size_of_the_list():
     pictures = dict.fromkeys((color, depth, down), (CompressedImage, qos_profile_sensor_data))
     lenses = dict.fromkeys((front_lens, down_lens), (CameraInfo, qos_profile_sensor_data))
     standing = Standing(depth)
-    heard = newest(pictures | lenses, standing)
+    heard = newest(reader, pictures | lenses, standing)
 
     for topic, lens, size in ((color, front_lens, (848, 480)), (down, down_lens, (728, 544))):
         assert "jpeg" in heard[topic].format
@@ -133,9 +140,9 @@ def test_pictures_have_the_size_of_the_list():
     assert millimeters[40, 212] == pytest.approx(1000 * floor_m, rel=0.05)
 
 
-def test_down_camera_moves_in_tf():
+def test_down_camera_moves_in_tf(reader):
     """The angles are measured, and Gazebo measures only what moves. The drone stands level, so they are near zero."""
-    message = newest({"/drone_01/tf": (TFMessage, 10)})["/drone_01/tf"]
+    message = newest(reader, {"/drone_01/tf": (TFMessage, 10)})["/drone_01/tf"]
     joints = {(one.header.frame_id, one.child_frame_id): one.transform.rotation.w for one in message.transforms}
     assert set(joints) == {
         ("drone_01/base_link", "drone_01/gimbal_roll_link"),
@@ -144,9 +151,9 @@ def test_down_camera_moves_in_tf():
     assert min(joints.values()) > math.cos(math.radians(1) / 2)
 
 
-def test_cameras_are_in_tf_static():
+def test_cameras_are_in_tf_static(reader):
     once = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
-    message = newest({"/drone_01/tf_static": (TFMessage, once)})["/drone_01/tf_static"]
+    message = newest(reader, {"/drone_01/tf_static": (TFMessage, once)})["/drone_01/tf_static"]
     frames = {one.child_frame_id for one in message.transforms}
     lenses = ("front_color", "front_depth", "down")
     assert {f"drone_01/{lens}_optical_frame" for lens in lenses} <= frames
