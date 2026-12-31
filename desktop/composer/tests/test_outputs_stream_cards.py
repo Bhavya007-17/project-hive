@@ -58,3 +58,12 @@ def test_a_mavlink_message_that_the_code_waits_for_is_a_stream():
     cards, _ = build(fact("odometry.mavlink_message", "mavlink_message", "ODOMETRY", direction="subscribes"),
                      fact("command_long.mavlink_message", "mavlink_message", "COMMAND_LONG", direction="publishes"))
     assert [(card["kind"], card["mavlink_message"]) for card in cards] == [("odometry", "ODOMETRY")]
+
+
+def test_every_sensor_message_gets_a_card_and_battery_data_gets_none():
+    cards, _ = build(topic("mag.topic", "imu/mag", "sensor_msgs/msg/MagneticField"),
+                     topic("range.topic", "range", "sensor_msgs/msg/Range"),
+                     topic("battery.topic", "battery", "sensor_msgs/msg/BatteryState"),
+                     topic("joy.topic", "joy", "sensor_msgs/msg/Joy"))
+    assert [(card["kind"], card["topic"]) for card in cards] == [("other", "/rover_01/imu/mag"),
+                                                                ("other", "/rover_01/range")]

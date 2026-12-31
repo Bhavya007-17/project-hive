@@ -19,6 +19,8 @@ KINDS = {  # message type: kind of stream; a picture gets its kind from its enco
     "nav_msgs/msg/Odometry": "odometry", "sensor_msgs/msg/JointState": "joint_states",
     "sensor_msgs/msg/NavSatFix": "gps", "tf2_msgs/msg/TFMessage": "transforms",
 }
+# Not streams of their own: buttons of a gamepad and the lens values of a camera. Battery data is never read.
+NO_STREAM = ("Joy", "CameraInfo", "BatteryState")
 ROLES = {"sensor.color_image": "color_camera", "sensor.depth_image": "depth_camera", "base.stop_state": "robot_state"}
 MAVLINK = {"ODOMETRY": "odometry", "LOCAL_POSITION_NED": "odometry", "HIGHRES_IMU": "imu", "SCALED_IMU": "imu",
            "ATTITUDE": "imu", "GPS_RAW_INT": "gps", "GLOBAL_POSITION_INT": "gps"}
@@ -27,7 +29,7 @@ PROVES = {"color_camera": ["color", "class", "size", "pose", "presence"],
           "mono_camera": ["luminance", "class", "size", "pose", "presence"],
           "depth_camera": ["class", "size", "pose", "presence"], "lidar_3d": ["class", "pose", "size", "presence"],
           "lidar_2d": ["pose", "presence"], "odometry": ["pose"]}
-CAMERA_FIELDS = ("encoding", "compression", "width_px", "height_px", "fov_h_rad", "fov_v_rad", "intrinsics_topic")
+CAMERA_FIELDS = ("encoding", "compression", "width_px", "height_px", "fov_h_rad", "fov_v_rad", "intrinsics_topic", "pairs_with")
 EVERY = ("frame", "mount", "rate_hz", "bytes_per_s", "stamp_means", "stamp_delay_s")
 EXTRA = {"color_camera": CAMERA_FIELDS, "mono_camera": CAMERA_FIELDS, "depth_camera": (*CAMERA_FIELDS, "range_min_m",
          "range_max_m"), "lidar_2d": ("range_min_m", "range_max_m"), "lidar_3d": ("range_min_m", "range_max_m")}
@@ -67,6 +69,8 @@ def _ros(cards: dict, missing: list, robot_id: str, name: str, message_type: str
          fact: dict | None) -> None:
     role = match["role"] if match else ""
     kind = KINDS.get(message_type) or ROLES.get(role)
+    if not kind and message_type.startswith("sensor_msgs/msg/") and message_type.rpartition("/")[2] not in NO_STREAM:
+        kind = "other"  # a sensor stream that the list of kinds has no word for
     if not kind:
         return
     if "{" in name or name.startswith("~"):
