@@ -37,6 +37,7 @@ testpaths = ["desktop"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 addopts = "--import-mode=importlib -q"
+markers = ["sandbox: needs rootless Podman with gVisor"]
 
 [tool.ruff]
 line-length = 120

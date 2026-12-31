@@ -7,12 +7,17 @@ requires-python = ">=3.12"
 dependencies = [
     "hive-common",
     "hive-models",
+    "fastapi==0.168.4",
+    "starlette==1.11.2",
+    "uvicorn==0.58.0",
+    "httpx==0.29.0",
     "tree-sitter==0.27.0",
     "tree-sitter-cpp==0.23.4",
     "tree-sitter-python==0.25.0",
     "lxml==6.2.1",
     "PyYAML==6.0.5",
     "pdfplumber==0.11.11",
+    "networkx==3.7",
 ]
 
 [tool.uv.sources]
