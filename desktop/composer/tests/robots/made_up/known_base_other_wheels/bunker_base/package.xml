@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>bunker_base</name>
+  <version>0.1.0</version>
+  <description>Driver of our own base. It has the name of the base it was built after.</description>
+  <maintainer email="nobody@example.org">Made up</maintainer>
+  <license>Apache-2.0</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>rclcpp</depend>
+  <depend>geometry_msgs</depend>
+  <depend>nav_msgs</depend>
+</package>

@@ -21,3 +21,9 @@ unclear:
   - [publisher, self.description_topic, std_msgs/msg/String, rosbot_controller/scripts/manipulator_supervisor, 91]
   - [service_client, 'f"{self.cm_fqn}/list_hardware_components"', controller_manager_msgs/srv/ListHardwareComponents, rosbot_controller/scripts/manipulator_supervisor, 172-174]
 never: []
+# Skills that this code alone supports. `should`: has to be granted. `may`: right either way. Every other grant is wrong.
+grants:
+  should: []
+  may: [drive_step, hold, move_arm, arm_step]
+  not:
+    "*": "no camera; which LiDAR and which arm it has depends on launch arguments"

@@ -22,3 +22,12 @@ facts:
   - [param_value, controller_manager.update_rate, 50, so_arm101_description/control/ros2_controllers.yaml, 3]
 unclear: []
 never: []
+# Skills that this code alone supports. `should`: has to be granted. `may`: right either way. Every other grant is wrong.
+grants:
+  should: [move_arm, arm_step]
+  may: []
+  not:
+    pick: "no camera in the code"
+    place: "no camera in the code"
+    give_view: "no camera in the code"
+    "*": "it is an arm on a table"

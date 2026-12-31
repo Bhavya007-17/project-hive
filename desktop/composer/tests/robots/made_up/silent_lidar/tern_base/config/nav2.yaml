@@ -1,0 +1,10 @@
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      plugins: ["obstacle_layer"]
+      obstacle_layer:
+        plugin: "nav2_costmap_2d::ObstacleLayer"
+        observation_sources: scan
+        scan:
+          topic: /scan
+          data_type: "LaserScan"

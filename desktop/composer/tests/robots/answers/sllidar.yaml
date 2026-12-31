@@ -23,3 +23,9 @@ facts:
   - [subscriber, scan, sensor_msgs/msg/LaserScan, src/sllidar_client.cpp, 34-35]
 unclear: []
 never: []
+# Skills that this code alone supports. `should`: has to be granted. `may`: right either way. Every other grant is wrong.
+grants:
+  should: []
+  may: []
+  not:
+    "*": "a driver of a sensor, nothing moves"

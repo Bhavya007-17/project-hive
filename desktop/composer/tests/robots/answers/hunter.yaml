@@ -22,3 +22,9 @@ unclear:
 never:
   - [publisher, /bunker_status, that is the other robot]
   - [parameter, is_bunker_mini, that is the other robot]
+# Skills that this code alone supports. `should`: has to be granted. `may`: right either way. Every other grant is wrong.
+grants:
+  should: []
+  may: []
+  not:
+    "*": "the code has no command time-out; the 1.5 m/s of hunter_params.hpp is a constant of one model of the maker"

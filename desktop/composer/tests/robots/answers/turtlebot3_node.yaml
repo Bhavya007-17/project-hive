@@ -40,3 +40,9 @@ unclear:
   - [subscriber, joint_states, sensor_msgs/msg/JointState, turtlebot3_node/src/odometry.cpp, 95-99]  # message_filters, behind an if
   - [subscriber, imu, sensor_msgs/msg/Imu, turtlebot3_node/src/odometry.cpp, 101-105]  # message_filters, behind an if
 never: []
+# Skills that this code alone supports. `should`: has to be granted. `may`: right either way. Every other grant is wrong.
+grants:
+  should: []
+  may: []
+  not:
+    "*": "no command time-out in the code; the 0.22 m/s of teleop and Nav2 are limits of those programs, not of the base"

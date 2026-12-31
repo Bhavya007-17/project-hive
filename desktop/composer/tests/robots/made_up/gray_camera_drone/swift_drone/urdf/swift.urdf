@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<robot name="swift">
+  <link name="base_link"/>
+  <link name="down_camera_link"/>
+  <joint name="down_camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="down_camera_link"/>
+    <origin xyz="0 0 -0.03" rpy="0 1.5708 0"/>
+  </joint>
+  <gazebo reference="down_camera_link">
+    <sensor name="down_camera" type="camera">
+      <camera>
+        <horizontal_fov>1.2</horizontal_fov>
+        <image><width>640</width><height>480</height><format>R8G8B8</format></image>
+      </camera>
+      <topic>down_camera/image_raw</topic>
+    </sensor>
+  </gazebo>
+</robot>

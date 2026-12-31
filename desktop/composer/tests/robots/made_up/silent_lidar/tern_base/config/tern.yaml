@@ -1,0 +1,4 @@
+tern_driver:
+  ros__parameters:
+    max_speed: 0.35
+    command_timeout: 0.4

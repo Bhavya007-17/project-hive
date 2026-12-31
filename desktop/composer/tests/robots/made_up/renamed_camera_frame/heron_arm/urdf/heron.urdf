@@ -1,0 +1,62 @@
+<?xml version="1.0"?>
+<robot name="heron">
+  <link name="base_link"/>
+  <link name="upper_arm"/>
+  <link name="forearm"/>
+  <link name="hand"/>
+  <link name="finger"/>
+  <link name="wrist_camera_optical_frame"/>
+  <joint name="shoulder" type="revolute">
+    <parent link="base_link"/>
+    <child link="upper_arm"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.4" upper="1.6" velocity="1.5" effort="9.0"/>
+  </joint>
+  <joint name="elbow" type="revolute">
+    <parent link="upper_arm"/>
+    <child link="forearm"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-2.0" upper="2.0" velocity="1.5" effort="6.0"/>
+  </joint>
+  <joint name="wrist" type="revolute">
+    <parent link="forearm"/>
+    <child link="hand"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.7" upper="1.7" velocity="2.5" effort="2.0"/>
+  </joint>
+  <joint name="jaw" type="prismatic">
+    <parent link="hand"/>
+    <child link="finger"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="0.0" upper="0.04" velocity="0.05" effort="12.0"/>
+  </joint>
+  <joint name="wrist_camera_joint" type="fixed">
+    <parent link="hand"/>
+    <child link="wrist_camera_optical_frame"/>
+    <origin xyz="0.02 0 0.05" rpy="-1.5708 0 -1.5708"/>
+  </joint>
+  <ros2_control name="heron" type="system">
+    <hardware>
+      <plugin>heron_hardware/HeronSystem</plugin>
+    </hardware>
+    <joint name="shoulder">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="elbow">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="wrist">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="jaw">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+    </joint>
+  </ros2_control>
+</robot>

@@ -23,3 +23,9 @@ unclear:  # the first part of the name is handed in at run time
   - [service_client, 'px4_namespace+"vehicle_command"', px4_msgs/srv/VehicleCommand, src/examples/offboard/offboard_control_srv.cpp, 67]
 never:
   - [publisher, in/trajectory_setpoint, half a name is not a name]
+# Skills that this code alone supports. `should`: has to be granted. `may`: right either way. Every other grant is wrong.
+grants:
+  should: []
+  may: []
+  not:
+    "*": "examples without any limit of the drone; its parameter export is not there"

@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>swift_drone</name>
+  <version>0.2.0</version>
+  <description>Offboard node and camera driver of the Swift drone.</description>
+  <maintainer email="nobody@example.org">Made up</maintainer>
+  <license>MIT</license>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>px4_msgs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+</package>

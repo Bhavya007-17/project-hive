@@ -1,0 +1,5 @@
+# Nobody loads this file at the moment.
+sllidar:
+  ros__parameters:
+    frame_id: lidar_link
+    scan_mode: Standard

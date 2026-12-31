@@ -33,3 +33,12 @@ unclear: []
 never:
   - [param_value, wheels_per_side, line 26 is a comment]
   - [param_value, velocity_rolling_window_size, line 45 is a comment]
+# Skills that this code alone supports. `should`: has to be granted. `may`: right either way. Every other grant is wrong.
+grants:
+  should: [drive_step, hold, move_arm, arm_step]
+  may: [navigate_to, map_area, move_aside, dock_to]
+  not:
+    pick: "no camera in the code"
+    place: "no camera in the code"
+    give_view: "no camera in the code"
+    "*": "it cannot fly"

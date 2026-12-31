@@ -22,3 +22,9 @@ unclear:  # every name begins with fmu_prefix, which is built at run time
 never:
   - [subscriber, /fmu/out/timesync_status, it is commented out in lines 80 to 84]
   - [subscriber, /fmu/out/sensor_combined, the prefix in front of it is not known]
+# Skills that this code alone supports. `should`: has to be granted. `may`: right either way. Every other grant is wrong.
+grants:
+  should: []
+  may: []
+  not:
+    "*": "every topic name begins with a word that is built at run time"

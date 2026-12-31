@@ -33,6 +33,12 @@ class Answers:
     facts: tuple[Row, ...]
     unclear: tuple[Row, ...]
     never: tuple[tuple[str, str, str], ...]
+    should_grant: tuple[str, ...]  # skills that this code alone supports
+    may_grant: tuple[str, ...]  # right with and without
+    not_granted: dict = field(hash=False)  # why every other grant is wrong; "*" stands for all that are not named
+
+    def why_not(self, skill: str) -> str:
+        return self.not_granted.get(skill, self.not_granted["*"])
 
     def covers(self, kind: str, file: str) -> bool:
         """True when the answers hold every fact of this kind in this file."""
@@ -49,7 +55,8 @@ def read(path: Path) -> Answers:
     text = yaml.safe_load(path.read_text("utf-8"))
     return Answers(text["robot"], text["body"], text["repo"], text["commit"], tuple(text["complete"]),
                    tuple(map(_row, text["facts"])), tuple(map(_row, text["unclear"])),
-                   tuple((kind, name, why) for kind, name, why in text["never"]))
+                   tuple((kind, name, why) for kind, name, why in text["never"]),
+                   tuple(text["grants"]["should"]), tuple(text["grants"]["may"]), text["grants"]["not"])
 
 
 def all_answers() -> list[Answers]:

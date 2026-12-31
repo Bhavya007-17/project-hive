@@ -119,3 +119,9 @@ never:
   - [parameter, roboclaw_mapping, it is commented out in line 38 of roboclaw_wrapper.py]
   - [launch_node, osr_control/joy_extras, it is commented out in lines 137 to 147 of osr_launch.py]
   - [param_value, roboclaw_wrapper.drive_velocity_pid, it is commented out in line 13 of roboclaw_params.yaml]
+# Skills that this code alone supports. `should`: has to be granted. `may`: right either way. Every other grant is wrong.
+grants:
+  should: []
+  may: []
+  not:
+    "*": "no speed limit in the code, only a motor speed; the odometry is off unless a launch argument turns it on"

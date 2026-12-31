@@ -23,3 +23,9 @@ unclear:  # the code does not say the name: it must be listed as unclear and nev
 never:  # reporting one of these is a wrong fact
   - [subscriber, /light_control, it is commented out in lines 56 to 59]
   - [publisher, /odom, the topic name comes from a parameter]
+# Skills that this code alone supports. `should`: has to be granted. `may`: right either way. Every other grant is wrong.
+grants:
+  should: []
+  may: []
+  not:
+    "*": "the code has no speed limit and no command time-out"

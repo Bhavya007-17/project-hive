@@ -4,6 +4,7 @@ import re
 import subprocess
 
 import pytest
+from hive_common import pages
 
 from .answers import CLONES, KINDS, all_answers
 
@@ -107,3 +108,11 @@ def test_the_counts_of_task_s3(robot, folder, counts):
     answers = next(one for one in ANSWERS if one.robot == robot)
     rows = [row.kind for row in answers.facts + answers.unclear if row.file.startswith(folder)]
     assert {kind: rows.count(kind) for kind in counts} == counts
+
+
+@pytest.mark.parametrize("answers", all_answers(), ids=lambda one: one.robot)
+def test_the_grants_name_skills_of_the_format_and_say_why_not(answers):
+    skills = pages.values("package:skill")
+    assert set(answers.should_grant) | set(answers.may_grant) | set(answers.not_granted) - {"*"} <= set(skills)
+    assert not set(answers.should_grant) & set(answers.may_grant)
+    assert all(answers.why_not(skill) for skill in skills)
