@@ -123,3 +123,9 @@ def test_an_edit_by_somebody_else_is_not_overwritten(made_up, tmp_path):
     with pytest.raises(review.NotAPerson, match="changed"):
         review.approve(made_up, ask, lambda text: None, work=tmp_path)
     assert path.read_text(encoding="utf-8").endswith("# edited meanwhile\n")
+
+
+def test_the_prompt_asks_for_the_first_name_only(made_up, tmp_path):
+    asked = []
+    review.approve(made_up, lambda question: asked.append(question) or "q", lambda text: None, work=tmp_path)
+    assert "first name" in asked[0]
