@@ -1,6 +1,6 @@
 """The real Composer service with a made-up reader, for a run of the app by hand (see front.mjs).
 
-    HIVE_COMPOSER=<empty folder> python desktop/composer/tests/app/serve.py
+    HIVE_COMPOSER=<empty folder> BETTERLEAKS=<program> python desktop/composer/tests/app/serve.py
 
 Only the reading of a robot is made up. Routes, store, run states and checks are those of the service.
 """
