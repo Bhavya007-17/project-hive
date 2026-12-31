@@ -1,0 +1,17 @@
+[Unit]
+Description=Hive Composer
+
+[Service]
+Type=notify
+ExecStart=%h/hive/.venv/bin/python -m hive_composer.service.main
+# systemd does not start the service when one of these files is missing. Remove the line of a service the team does not use.
+LoadCredential=arc:%h/.config/hive/arc.env
+LoadCredential=hokieai:%h/.config/hive/hokieai.env
+WatchdogSec=10
+Restart=on-failure
+# 78: something is missing that a restart does not bring; the log says what.
+RestartPreventExitStatus=78
+# No NoNewPrivileges= here: Podman needs newuidmap, which gets its right from the file, to start the sandbox as a normal user.
+
+[Install]
+WantedBy=default.target
