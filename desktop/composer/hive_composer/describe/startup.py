@@ -40,8 +40,8 @@ def started(facts: dict) -> list[dict]:
 def setups(facts: dict) -> list[str]:
     """The launch files that no other launch file includes."""
     files = {node["source"]["file"] for node in facts["launch_nodes"]}
-    named = [node.get("file") for node in facts["launch_nodes"] if node["what"] == "include"]
-    return sorted(file for file in files if not any(_same_file(name, file) for name in named))
+    includes = [node for node in facts["launch_nodes"] if node["what"] == "include"]
+    return sorted(file for file in files if not any(_loads(facts, node, file) for node in includes))
 
 
 def nodes_of(facts: dict, fact: dict) -> list[dict] | None:
@@ -95,15 +95,29 @@ def one_name(names: list[Outcome] | None) -> str | None:
     return min(found) if sure and not all(one.hangs_on for one in names) else None
 
 
-def set_for(facts: dict, parameter: dict, interface: dict) -> bool:
-    """Whether this parameter is one of the program that holds the interface, and not of another one in its package.
+def set_for(facts: dict, parameter: dict, node: dict) -> bool:
+    """Whether this parameter is one of the program that the launch node runs, and not of another one in its package.
 
     It stands in the code of that program, or in a parameter file that a launch file gives to it."""
     if parameter["sources"][0]["kind"] == "code_line":
-        return bool(programs_of(facts, parameter) & programs_of(facts, interface))
-    file = parameter["sources"][0].get("file", "")
-    return any(_same_file(setting.get("file"), file) and _meant_for(parameter, node)
-               for node in nodes_of(facts, interface) or [] for setting in node["settings"])
+        return node.get("package") == parameter.get("package") and node.get("program") in programs_of(facts, parameter)
+    return _meant_for(parameter, node) and any(_loads(facts, setting, parameter["sources"][0].get("file", ""))
+                                               for setting in node["settings"])
+
+
+def holders(facts: dict, name: str, like: dict) -> set[str]:
+    """The launch nodes whose program takes, or sends, what has this name at run time, just as `like` does.
+
+    A place in a program that nobody can name stands for itself: that program may run too."""
+    found = set()
+    for fact in facts["facts"]:
+        if fact["kind"] != like["kind"] or fact.get("direction") != like.get("direction"):
+            continue
+        nodes = nodes_of(facts, fact)
+        if nodes is None and name.endswith("/" + fact["value"].strip("~/")):
+            found.add(fact["id"])
+        found |= {node["id"] for node in nodes or [] if renamed(fact["value"], node)[0] == name}
+    return found
 
 
 def programs_of(facts: dict, fact: dict) -> set[str]:
@@ -116,8 +130,8 @@ def programs_of(facts: dict, fact: dict) -> set[str]:
 def loading(facts: dict, file: str) -> list[dict]:
     """The launch nodes that load this parameter file, as a setting or as an argument of the spawner."""
     return [node for node in started(facts) if "hangs_on" not in node
-            and (any(_same_file(setting.get("file"), file) for setting in node["settings"])
-                 or any(_same_file(word, file) for word in node.get("arguments", []) if "/" in word))]
+            and (any(_loads(facts, setting, file) for setting in node["settings"])
+                 or any(_loads(facts, node | {"file": word}, file) for word in node.get("arguments", []) if "/" in word))]
 
 
 def spawned(facts: dict, controller: str) -> bool | None:
@@ -162,43 +176,62 @@ def values_of(facts: dict, entries: list[dict]) -> list[Outcome] | None:
     """
     defaults = [one for one in entries if one["sources"][0]["kind"] == "code_line"]
     written = [one for one in entries if one["sources"][0]["kind"] != "code_line"]
-    nodes = nodes_of(facts, defaults[0]) if defaults else _named_in(facts, written)
-    if nodes is None or len(defaults) > 1:
+    held = {one["id"]: nodes_of(facts, one) for one in defaults}
+    if None in held.values():
         return None
+    nodes = [node for some in held.values() for node in some] if defaults else _named_in(facts, written)
     if not nodes:
         return [_outcome(one) for one in entries] if len(entries) == 1 else None
-    found = [_value_at(node, defaults, written) for node in nodes]
+    found = [_value_at(facts, node, [one for one in defaults if node in held[one["id"]]], written)
+             for at, node in enumerate(nodes) if node not in nodes[:at]]
     unused = {(one["id"],) for one in defaults} if written else set()  # a file sets it, but nobody loads that file
     return None if None in found or any(one.facts in unused for one in found) else found
 
 
-def left_open(facts: dict, name: str, package: str | None) -> bool:
-    """Whether a launch file sets this name to something that nobody can read in the code."""
-    return any(setting.get("name") == name and "value" not in setting for node in started(facts)
-               if node.get("package") == package for setting in node["settings"])
+def left_open(facts: dict, entries: list[dict]) -> bool:
+    """Whether a program that has this setting gets it, last of all, from something that nobody can read in the code."""
+    named = entries[0]["name"]
+    for node in started(facts):
+        runs = any(node.get("package") == one.get("package") and node.get("program") in programs_of(facts, one)
+                   for one in entries if one["sources"][0]["kind"] == "code_line")
+        open_now = False
+        for setting in node["settings"]:
+            if setting.get("name") == named and node.get("package") == entries[0].get("package"):
+                open_now = "value" not in setting
+            elif any(_gives(facts, node, setting, one) for one in entries):
+                runs, open_now = True, False
+            elif "name" not in setting and not _is_known(facts, setting):
+                open_now = True
+        if open_now and (runs or any(setting.get("name") == named for setting in node["settings"])):
+            return True
+    return False
 
 
 def _named_in(facts: dict, written: list[dict]) -> list[dict]:
-    files = [one["sources"][0].get("file", "") for one in written]
+    files = {one["sources"][0].get("file", "") for one in written}
     return [node for node in started(facts)
-            if any(_same_file(setting.get("file"), file) for setting in node["settings"] for file in files)]
+            if any(_loads(facts, setting, file) for setting in node["settings"] for file in files)]
 
 
-def _value_at(node: dict, defaults: list[dict], written: list[dict]) -> Outcome | None:
+def _value_at(facts: dict, node: dict, defaults: list[dict], written: list[dict]) -> Outcome | None:
+    """`defaults` are those of the program that this node runs. None: nobody can tell which value counts in the end."""
     name = (defaults or written)[0]["name"]
-    counts = _outcome(defaults[0]) if defaults else None
+    counts = _outcome(defaults[0]) if defaults and all(one["value"] == defaults[0]["value"] for one in defaults) else None
     for setting in node["settings"]:
         if setting.get("name") == name:
-            if "value" not in setting:
-                return None
-            counts = Outcome(setting["value"], (setting["source"],))
-        for one in written:
-            if _same_file(setting.get("file"), one["sources"][0].get("file", "")) and _meant_for(one, node):
-                counts = _outcome(one)
-        if "name" not in setting and "file" not in setting:
-            return None
+            counts = Outcome(setting["value"], (setting["source"],)) if "value" in setting else None
+        elif given := [one for one in written if _gives(facts, node, setting, one)]:
+            counts = _outcome(given[-1])
+        elif "name" not in setting and not _is_known(facts, setting):
+            counts = None
     hangs_on = tuple(node.get("hangs_on", ()))
     return counts and Outcome(counts.value, counts.sources, counts.facts, counts.hangs_on + hangs_on)
+
+
+def _gives(facts: dict, node: dict, setting: dict, entry: dict) -> bool:
+    """Whether this setting of the node is the parameter file in which the entry stands, and the entry is meant for it."""
+    return (entry["sources"][0]["kind"] != "code_line" and _meant_for(entry, node)
+            and _loads(facts, setting, entry["sources"][0].get("file", "")))
 
 
 def _meant_for(entry: dict, node: dict) -> bool:
@@ -206,9 +239,44 @@ def _meant_for(entry: dict, node: dict) -> bool:
     return own == "**" or "name" not in node or own == node["name"]
 
 
-def _same_file(named: str | None, file: str) -> bool:
-    """A launch file names config/x.yaml, an expanded one /…/share/<package>/config/x.yaml; both mean that file."""
-    return bool(named) and ("/" + file).endswith("/" + named.rpartition("/share/")[2].lstrip("./"))
+def _loads(facts: dict, entry: dict, file: str) -> bool:
+    """Whether a setting or an include of a launch file means this file."""
+    named = entry.get("file", "")
+    fitting = _could_be(facts, named)
+    if not fitting(file):
+        return False
+    others = {one for one in _files(facts) if one != file and fitting(one)}
+    home = _home(facts, entry["source"].get("file", ""))
+    return not others or file.startswith(home) and not any(one.startswith(home) for one in others)
+
+
+def _could_be(facts: dict, named: str):
+    """Fits the files that these words may mean: config/x.yaml, <package>/config/x.yaml, or /…/share/<package>/config/x.yaml."""
+    words = named.rpartition("/share/")[2].lstrip("./")
+    package, _, rest = words.partition("/")
+    folders = [_folder(one) for one in facts["packages"] if one["name"] == package]
+    if folders and rest:
+        return lambda file: file in [folder + rest for folder in folders]
+    return lambda file: bool(words) and ("/" + file).endswith("/" + words)
+
+
+def _is_known(facts: dict, setting: dict) -> bool:
+    """Whether the setting is a parameter file that stands in the facts, so that what it sets can be seen."""
+    return any(_loads(facts, setting, file) for file in filter(_could_be(facts, setting.get("file", "")), _files(facts)))
+
+
+def _files(facts: dict) -> set[str]:
+    return {source["file"] for one in facts["facts"] for source in one["sources"] if "file" in source} | {
+        one["source"]["file"] for one in (*facts["launch_nodes"], *facts["unclear"]) if "file" in one["source"]}
+
+
+def _folder(package: dict) -> str:
+    return package["source"].get("file", "").rpartition("package.xml")[0]
+
+
+def _home(facts: dict, file: str) -> str:
+    """The folder of the package in which this file stands."""
+    return max((folder for folder in map(_folder, facts["packages"]) if file.startswith(folder)), key=len, default="")
 
 
 def _outcome(entry: dict) -> Outcome:

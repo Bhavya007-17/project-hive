@@ -30,16 +30,19 @@ def describe(facts: dict, matches: dict, library, robot_id: str, body: str) -> d
     results, values, own = [], {}, set()
     for match in filter(shapes.binds, matches["matches"]):
         results.append(interface(facts, match, [entries[ident] for ident in match["interface"]]))
-        for read in library.bricks[match["brick"]]["reads"]:
-            ids = match["reads"].get(shapes.read_key(read), [])
-            for ident in ids:
-                name = _name(match["part"], shapes.read_key(read), entries[ident])
-                values.setdefault(name, {})[ident] = (entries[ident], read)
-                if "release" not in library.bricks[match["brick"]] and entries[ident]["kind"] == "parameter":
-                    own.add(name)
-            if not ids:
-                results.append((None, _missing(f"{match['part']}.{shapes.read_key(read)}", match["brick"])))
-    settled = {name: settle(facts, list(found.values()), name) for name, found in values.items()}
+        for at, place in enumerate([match, *match.get("behind", [])]):
+            for read in library.bricks[place["brick"]]["reads"]:
+                ids = place["reads"].get(shapes.read_key(read), [])
+                for ident in ids:
+                    name = _name(match["part"], shapes.read_key(read), entries[ident])
+                    values.setdefault(name, {}).setdefault(at and (match["role"], at), {})[ident] = (entries[ident], read)
+                    if "release" not in library.bricks[place["brick"]] and entries[ident]["kind"] == "parameter":
+                        own.add(name)
+                if not ids and not at:
+                    results.append((None, _missing(f"{match['part']}.{shapes.read_key(read)}", place["brick"])))
+    settled = {name: _along([settle(facts, list(one.values()), name) for one in found.values()],
+                            list(dict.fromkeys(ident for one in found.values() for ident in one)))
+               for name, found in values.items()}
     results += [_unit_assumed(*one) if name in own else one for name, one in settled.items()]
     found = {fact["id"] for fact, _ in results if fact}
     gaps = {gap["id"]: gap for _, gap in results if gap and (gap["kind"] != "missing_role" or gap["about"] not in found)}
@@ -112,11 +115,11 @@ def settle(facts: dict, found: list[tuple[dict, dict]], name: str) -> tuple[dict
         return _fact(name, kind, entries[0]["value"], unit, "unconfirmed", sources) | {"hint": entries[0]["hint"]}, gap
     if None in values or any(one.get("unit", unit) != unit for one in entries):
         return _undecided(name, kind, [one["value"] for one in entries], sources, "It is no number with a unit.")
-    if _is_limit(kind) and any(not isinstance(one, list) and one <= 0 for one in values):
+    if shapes.is_limit(kind) and any(not isinstance(one, list) and one <= 0 for one in values):
         return _undecided(name, kind, values, sources, "A limit of zero or less often means that there is none.")
     ids = [one["id"] for one in entries]
     setting = entries[0]["kind"] == "parameter"
-    if setting and startup.left_open(facts, entries[0]["name"], entries[0].get("package")):
+    if setting and startup.left_open(facts, entries):
         return _undecided(name, kind, values, sources, "A launch file sets it to something the code does not show.")
     outcomes = startup.values_of(facts, entries) if setting else None
     if setting and outcomes is not None:
@@ -125,9 +128,9 @@ def settle(facts: dict, found: list[tuple[dict, dict]], name: str) -> tuple[dict
         sources = _once([*sources, *(source for one in outcomes for source in one.sources)])
     every = values + [one.value for one in outcomes or []]
     hanging = any("hangs_on" in one for one in entries) or any(one.hangs_on for one in outcomes or [])
-    if None not in every and all(one == every[0] for one in every) and (_is_limit(kind) or not hanging):
+    if None not in every and all(one == every[0] for one in every) and (shapes.is_limit(kind) or not hanging):
         return _confirmed(name, kind, every[0], unit, sources, ids, read), None
-    if _is_limit(kind):
+    if shapes.is_limit(kind):
         value = None if None in every else lowest(every)
         if value is None:
             return _undecided(name, kind, every, sources, "The limits do not fit together.")
@@ -135,6 +138,19 @@ def settle(facts: dict, found: list[tuple[dict, dict]], name: str) -> tuple[dict
     if outcomes is not None:
         return _one_outcome(outcomes, name, kind, unit, ORDER, ids, sources)
     return _undecided(name, kind, values, sources, HANGS if hanging else "The sources differ.")
+
+
+def _along(found: list[tuple[dict, dict | None]], ids: list[str]) -> tuple[dict, dict | None]:
+    """One limit out of those of all programs that a command passes: each cuts off what is above its own."""
+    if len(found) == 1:
+        return found[0]
+    fact, values = found[0][0], [one["value"] for one, _ in found]
+    sources = _once(source for one, _ in found for source in one["sources"])
+    value = None if any(gap for _, gap in found) else lowest(values)
+    if value is None:
+        return _undecided(fact["id"], fact["kind"], values, sources, "The programs that pass the command on do not settle it.")
+    return _fact(fact["id"], fact["kind"], value, fact["unit"], "set_by_rule", sources) | {
+        "derived_from": {"rule": LOWEST, "facts": ids}}, None
 
 
 def _unit_assumed(fact: dict, gap: dict | None) -> tuple[dict, dict | None]:
@@ -206,10 +222,6 @@ def _in_unit(value, read: dict, unit: str):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
     return round(value * read["times"], 12) if "times" in read else value
-
-
-def _is_limit(kind: str) -> bool:
-    return pages.entry("package:fact_kind", kind)["group"] == "limit"
 
 
 def _name(part: str, key: str, entry: dict) -> str:

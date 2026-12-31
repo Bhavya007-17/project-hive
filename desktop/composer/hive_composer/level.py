@@ -11,6 +11,7 @@ def decide(match: dict) -> dict:
     level, why = _level(match)
     if level in ("L1", "L0"):
         match["reads"] = {}  # nothing is known for sure, so no value of it counts
+        match.pop("behind", None)
     done = match | {"level": level, "why": why[:300]}
     if level != "L4":
         done.pop("release", None)

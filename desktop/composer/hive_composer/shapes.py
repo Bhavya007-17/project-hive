@@ -169,14 +169,16 @@ def _module_form() -> dict:
 
 def _matches_form() -> dict:
     tried = _form({"how": _one_of(*HOW.values()), "brick": _word(ID), "fits": BOOL, "why": SENTENCE})
+    reads = {"type": "object", "propertyNames": _word(DOTTED), "additionalProperties": _many(_word(ID), 1)}
+    # Where the interface passes its commands on: the limits of the programs that come after it.
+    behind = _form({"brick": _word(ID), "interface": _many(_word(ID), 1), "reads": reads})
     reader = _form({"model": TEXT, "brick": {"type": ["string", "null"]}, "sources": _many(SOURCE), "quotes_stand": BOOL})
     match = _form({"role": _word(ID), "part": _word(WORD), "level": _one_of(*LEVELS), "why": SENTENCE,
                    "brick": {"type": ["string", "null"]}, "interface": _many(_word(ID)), "evidence": _many(SOURCE),
-                   "tried": _many(tried), "reads": {"type": "object", "propertyNames": _word(DOTTED),
-                                                    "additionalProperties": _many(_word(ID), 1)}},
+                   "tried": _many(tried), "reads": reads},
                   {"release": _form({"package": TEXT, "version": TEXT}, {"ros_distro": TEXT}), "endpoint": _form({"kind": _one_of(*ENDPOINTS), "name": TEXT}, {"message_type": TEXT, "direction": TEXT}),
                    "readers": _many(reader), "counter_example": _form({"model": TEXT, "broke_it": BOOL, "why": SENTENCE}),
-                   "confirmed": _form({"by": TEXT, "at": NUMBER}), "gap": _word(DOTTED)})
+                   "behind": _many(behind, 1), "confirmed": _form({"by": TEXT, "at": NUMBER}), "gap": _word(DOTTED)})
     return _form({"robot": TEXT, "facts_hash": _word(HASH), "library_hash": _word(HASH), "drafts": BOOL,
                   "matches": _many(match), "unmatched": _many(_form({"fact": _word(ID), "why": SENTENCE}))})
 
@@ -480,9 +482,12 @@ def _match_rules(found):
             yield from _sources(here, reader["sources"])
             if reader["quotes_stand"] and not reader["sources"]:
                 yield f"{here}: {reader['model']} quotes nothing, so no quote stands"
-        for key in one["reads"]:
+        after = [key for place in one.get("behind", []) for key in place["reads"]]
+        for key in [*one["reads"], *after]:
             if key.count(".") > 1 or key.rpartition(".")[2] not in pages.values("package:fact_kind"):
                 yield f"{here}: {key!r} is no kind of fact"
+        if other := next((key for key in after if not is_limit(key)), None):
+            yield f"{here}: of the programs behind it only the limits count, not {other}"
         ways = {(t["how"], t["brick"], t["fits"]) for t in one["tried"]}
         if both := next((way for way in sorted(ways) if way[2] and (*way[:2], False) in ways), None):
             yield f"{here}: by {both[0]} the brick {both[1]} fits and does not fit"
@@ -491,7 +496,7 @@ def _match_rules(found):
                 yield f"{here}: {level} needs a brick, an interface and evidence"
             if not any(t["fits"] and t["how"] == HOW[level] and t["brick"] == one["brick"] for t in one["tried"]):
                 yield f"{here}: {level} needs a try by {HOW[level]} that fits the brick"
-        elif one["reads"]:
+        elif one["reads"] or "behind" in one:
             yield f"{here}: {level} names no brick for sure, so it reads nothing"
         if (level == "L4") != ("release" in one):
             yield f"{here}: L4 names the released package and its version, and only L4 does"
@@ -554,6 +559,11 @@ def terms_of(term) -> list[str]:
     return [one for part in inner for one in terms_of(part)]
 
 
+def is_limit(key: str) -> bool:
+    """Whether a value with this name, such as base.speed_limit, is a limit: of two the stricter one counts."""
+    return pages.entry("package:fact_kind", key.rpartition(".")[2])["group"] == "limit"
+
+
 def side_of(limit: dict) -> str:
     """Whether a module's limit is the lowest or the highest allowed value."""
     return limit.get("as") or ("minimum" if limit["quantity"] in FLOORS else "maximum")
@@ -575,10 +585,11 @@ def check_against(found: dict, facts: dict) -> dict:
         raise BadShape(f"unmatched: {strange!r} is no fact")
     for one in found["matches"]:
         here = f"{one['part']} {one['role']}"
-        for ident in one["interface"]:
+        after = one.get("behind", [])
+        for ident in [*one["interface"], *(ident for place in after for ident in place["interface"])]:
             if ident not in (settled if binds(one) else known):
                 raise BadShape(f"{here}: the interface {ident!r} is no settled fact")
-        for ident in (ident for ids in one["reads"].values() for ident in ids):
+        for ident in (ident for place in (one, *after) for ids in place["reads"].values() for ident in ids):
             if ident not in known:
                 raise BadShape(f"{here}: it reads {ident!r}, which is no fact")
         if wrong := next(_sources(here, one["evidence"], inputs), None):

@@ -9,11 +9,13 @@ import re
 from ..describe import disagree, startup
 from . import released
 
-PRETENDS = {"fake", "mock", "sim", "simulation", "simulator", "gazebo", "gz"}
+# The words with which a program says that it stands in for the robot. Short ones count only as a word of their own.
+PRETENDS = re.compile(r"fake|mock|dummy|simul|gazebo|emulat|virtual|pretend|webots|mujoco|sim(?![a-z])"
+                      r"|(?<![a-z])(stubs?|tests?|gz|ign|ignition|sitl|hitl|hil|null|noop)(?![a-z])|_stub(?![a-z])")
 JOINT_NAMES = re.compile(r"(.*[._])?(joints?|joint_names?|wheels?_names?|(left|right)_wheel_names|.*_joint_names?)")
 
 
-def identity(facts: dict, release: dict, firmware: dict) -> str | None:
+def identity(facts: dict, release: dict, firmware: dict, ros_distro: str | None) -> str | None:
     """L4 only: the package is the released one, not the robot's own copy of it."""
     package, version = release["package"], released.version_of(release["package"])
     if package in firmware:
@@ -23,18 +25,22 @@ def identity(facts: dict, release: dict, firmware: dict) -> str | None:
     if version is None:
         return (f"Nothing says which version of {package} the robot has, and it is not in the list of released packages "
                 f"({released.listed()['tag']}).")
+    listed = released.listed()["ros_distro"]
+    if ros_distro != listed:
+        says = f"The robot runs ROS 2 {ros_distro}" if ros_distro else "Nobody has said which ROS 2 the robot runs"
+        return f"{says}, and the list of released packages is of {listed}. So the version of {package} is not known."
     if not released.fits(version, release["versions"]):
         return f"{package} is released as {version}, the brick knows {release['versions']}."
     return None
 
 
-def own_version(facts: dict, release: dict, firmware: dict) -> str | None:
+def own_version(facts: dict, release: dict, firmware: dict, ros_distro: str | None) -> str | None:
     """L3 of a brick made from a released package: the robot's own copy, or its firmware, has a version the brick knows."""
     package = release["package"]
     copies = [one["version"] for one in facts["packages"] if one["name"] == package]
     versions = [firmware[package]] if package in firmware else copies
     if not versions:
-        return identity(facts, release, firmware)
+        return identity(facts, release, firmware, ros_distro)
     wrong = [one for one in versions if not released.fits(one, release["versions"])]
     return f"The robot has {package} {wrong[0]}, the brick knows {release['versions']}." if wrong else None
 
@@ -62,9 +68,11 @@ def program(facts: dict, entry: dict) -> str | None:
         return f"No launch file starts the program that holds {entry['value']}."
     if all("hangs_on" in node for node in nodes):
         return f"The program that holds {entry['value']} starts only under a condition that is not settled.{unpicked(facts)}"
-    pretends = [node for node in nodes if PRETENDS & set(re.split(r"[_\W]", f"{node['package']}_{node['program']}".lower()))]
-    if pretends:
-        return f"{pretends[0]['package']}/{pretends[0]['program']} calls itself a stand-in for the robot."
+    code = entry["sources"][0].get("file", "").rpartition("/")[2]
+    for node in nodes:
+        words = [node["package"], node["program"], node.get("name", ""), code]
+        if word := next((one for one in words if PRETENDS.search(one.lower())), None):
+            return f"{node['package']}/{node['program']} calls itself a stand-in for the robot: {word}."
     return None
 
 

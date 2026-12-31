@@ -21,6 +21,10 @@ def build(facts: dict) -> nx.DiGraph:
 
 def entry_of(graph: nx.DiGraph, names: set[str]) -> str | None:
     """The one of these topics from which messages reach all the others. None when there is no such one."""
-    first = [name for name in names if all(name == other or name in graph and other in graph
-                                           and nx.has_path(graph, name, other) for other in names)]
+    first = [name for name in names if all(name == other or leads(graph, name, other) for other in names)]
     return first[0] if len(first) == 1 else None
+
+
+def leads(graph: nx.DiGraph, name: str, other: str) -> bool:
+    """Whether what is sent to the first topic reaches the other one, through programs of the robot."""
+    return name in graph and other in graph and nx.has_path(graph, name, other)

@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 from hive_composer import shapes
 from hive_composer.describe import manifest
-from hive_composer.match import find, released
+from hive_composer.match import checks, find, released
 
 HERE = Path(__file__).parent / "shapes"
 TWIST, CONTROL = "base.velocity_command", "arm.trajectory_action"
@@ -34,7 +34,7 @@ def own_driver(change=None, *more, needs=(), **intake):
     facts = example("facts")
     if change:
         change(facts)
-    return find.match(facts, library(example("brick"), *more, needs=needs), "wheeled_base", intake), facts
+    return find.match(facts, library(example("brick"), *more, needs=needs), "wheeled_base", intake, "jazzy"), facts
 
 
 def role(found, name):
@@ -90,7 +90,7 @@ def arm(change=None):
     facts = heron()
     if change:
         change(facts)
-    return role(find.match(facts, library(ARM), "fixed_arm"), CONTROL), facts
+    return role(find.match(facts, library(ARM), "fixed_arm", ros_distro="jazzy"), CONTROL), facts
 
 
 def last(match):
@@ -260,7 +260,7 @@ def test_a_released_controller_that_is_loaded_and_spawned_is_exact():
 
 def test_the_description_names_the_endpoint_and_the_lines_that_set_it_up():
     facts = heron()
-    found = find.match(facts, library(ARM), "fixed_arm")
+    found = find.match(facts, library(ARM), "fixed_arm", ros_distro="jazzy")
     fact = manifest.describe(facts, found, library(ARM), "arm-01", "fixed_arm")["facts"][0]
     assert (fact["id"], fact["value"], fact["status"]) == (f"{CONTROL}.action", "/arm_controller/follow_joint_trajectory",
                                                            "set_by_rule")
@@ -330,9 +330,15 @@ def test_the_name_follows_the_namespace_and_the_renames_of_the_manager():
         "/left/arm_controller/follow_joint_trajectory")
 
 
+@pytest.mark.parametrize("ros_distro, why", [("humble", "runs ROS 2 humble"), (None, "Nobody has said")])
+def test_the_released_version_counts_only_for_the_ros_that_the_robot_runs(ros_distro, why):
+    match = role(find.match(heron(), library(ARM), "fixed_arm", ros_distro=ros_distro), CONTROL)
+    assert match["level"] == "L1" and why in match["why"] and "release" not in match
+
+
 def test_another_version_than_the_brick_knows_is_not_exact():
     old = ARM | {"release": {"package": "joint_trajectory_controller", "versions": "2"}}
-    match = role(find.match(heron(), library(old), "fixed_arm"), CONTROL)
+    match = role(find.match(heron(), library(old), "fixed_arm", ros_distro="jazzy"), CONTROL)
     assert match["level"] == "L1" and "the brick knows 2" in match["why"]
 
 
@@ -375,6 +381,128 @@ def test_a_program_that_calls_itself_a_stand_in_binds_nothing():
             one["name"] = "tiny_fake_node" if one["name"] == "tiny_base_node" else one["name"]
     match = role(own_driver(pretend)[0], TWIST)
     assert match["level"] == "L1" and "stand-in" in match["why"]
+
+
+def beside(facts, name="lights", **settings):
+    """A second program, in a package of its own, that takes the same speed command."""
+    node, topic = entry(facts, "tiny_base.tiny_base_node"), entry(facts, "cmd_vel.topic")
+    line = {"kind": "code_line", "input": "code1", "file": f"{name}/src/{name}.cpp", "lines": [5, 5], "quote": name}
+    facts["packages"].append(facts["packages"][0] | {"name": name, "source": facts["packages"][0]["source"] | {
+        "file": f"{name}/package.xml"}, "programs": [{"name": name, "files": [line["file"]], "source": line}]})
+    facts["launch_nodes"].append(node | {"id": name, "package": name, "program": name, "name": name, "settings": []})
+    facts["facts"].append(topic | {"id": f"{name}.topic", "package": name, "sources": [line]})
+    for setting, value in settings.items():
+        facts["facts"].append(entry(facts, "max_speed.parameter") | {
+            "id": f"{name}_{setting}.parameter", "name": setting, "value": value, "node": name, "package": name, "sources": [line]})
+
+
+def timed(facts, value=500):
+    """The driver has a time-out under the name that its brick reads."""
+    entry(facts, "command_timeout.parameter").update(name="command_timeout_ms", value=value)
+
+
+def described(change, *bricks, **intake):
+    facts = example("facts")
+    change(facts)
+    bricks = library(*(bricks or [example("brick")]))
+    found = find.match(facts, bricks, "wheeled_base", intake)
+    package = manifest.describe(facts, found, bricks, "rover-01", "wheeled_base")
+    return role(found, TWIST), {one["id"]: one for one in package["facts"]}, {one["id"] for one in package["gaps"]}
+
+
+def test_a_value_counts_only_when_every_program_that_takes_the_command_has_it():
+    def change(facts):
+        timed(facts)
+        beside(facts, command_timeout_ms=900)
+    match, facts, _ = described(change)
+    assert match["reads"]["command_timeout"] == ["command_timeout.parameter", "lights_command_timeout_ms.parameter"]
+    assert "speed_limit" not in match["reads"] and facts["base.command_timeout"]["status"] == "conflict"
+
+
+def test_a_program_that_fits_no_brick_may_still_be_the_one_that_drives():
+    picky = example("brick")
+    picky["recognizer"]["context"].append({"in": "facts", "kind": "parameter", "name": "max_speed", "package": "$package"})
+    facts = example("facts")
+    beside(facts, command_timeout_ms=500)
+    match = role(find.match(facts, library(picky), "wheeled_base"), TWIST)
+    assert (match["level"], match["reads"]) == ("L3", {})
+
+
+def test_the_same_time_out_twice_is_not_sure_when_a_launch_file_switches_one_off():
+    def change(facts):
+        timed(facts)
+        beside(facts, command_timeout_ms=500)
+        facts["launch_nodes"][-1]["settings"] = [{"name": "command_timeout_ms", "value": 0, "source": source(9, "timeout: 0")}]
+    _, facts, gaps = described(change)
+    assert facts["base.command_timeout"]["status"] == "conflict" and "conflict.base.command_timeout" in gaps
+
+
+@pytest.mark.parametrize("last, sure", [({}, False), ({"file": "robots/burger.yaml"}, False),
+                                        ({"name": "command_timeout_ms", "value": 250}, True)])
+def test_after_a_parameter_file_that_nobody_can_read_a_value_is_open_until_a_later_line_sets_it(last, sure):
+    def change(facts):
+        timed(facts)
+        settings = entry(facts, "tiny_base.tiny_base_node")["settings"]
+        settings += [{"source": source(9, "parameters=[model_file]")}, last | {"source": source(10, "last")}]
+    fact = described(change)[1]["base.command_timeout"]
+    assert (fact["status"] != "conflict") is sure and (not sure or fact["value"] == 0.25)
+
+
+def passing(facts, limit=2.0):
+    """A filter in front of the driver: it takes /raw_cmd_vel and sends /tiny/cmd_vel."""
+    timed(facts)
+    beside(facts, "filter", max_speed=limit)
+    topic = facts["facts"][-2]
+    facts["facts"].append(topic | {"id": "out.topic", "value": "/tiny/cmd_vel", "direction": "publishes"})
+    topic["value"] = "/raw_cmd_vel"
+    facts["launch_nodes"][-1]["renames"] = []
+
+
+NO_SENDER = example("brick")
+NO_SENDER["recognizer"]["never"] = []  # the example refuses a package that sends commands on, as a filter does
+
+
+@pytest.mark.parametrize("limit, lowest", [(2.0, 0.25), (0.1, 0.1)])
+def test_the_lower_limit_counts_wherever_it_stands_on_the_way_of_a_command(limit, lowest):
+    match, facts, gaps = described(lambda facts: passing(facts, limit), NO_SENDER, command_entry="/raw_cmd_vel")
+    assert match["interface"] == ["filter.topic"] and match["behind"][0]["interface"] == ["cmd_vel.topic"]
+    assert list(match["behind"][0]["reads"]) == ["speed_limit"]  # its time-out says nothing about the filter's
+    assert facts["base.speed_limit"]["value"] == lowest and "command_timeout" not in match["reads"]
+    assert facts["base.speed_limit"]["derived_from"]["rule"] == "min_of_sources" and "missing.base.command_timeout" in gaps
+
+
+def test_the_place_that_a_person_names_behind_the_filter_has_only_its_own_limit():
+    match, facts, _ = described(passing, NO_SENDER, command_entry="/tiny/cmd_vel")
+    assert "behind" not in match and facts["base.speed_limit"]["value"] == 0.25
+
+
+def test_a_parameter_file_is_found_under_the_name_of_its_package():
+    """The package stands at the top of the repository, so its folder does not carry its name."""
+    def change(facts, named="tiny_base/config/tiny_base.yaml"):
+        facts["packages"][0]["source"] = facts["packages"][0]["source"] | {"file": "package.xml"}
+        value = entry(facts, "max_speed_2.parameter")
+        value["sources"] = [value["sources"][0] | {"file": "config/tiny_base.yaml"}]
+        for setting in entry(facts, "tiny_base.tiny_base_node")["settings"]:
+            if "file" in setting:
+                setting["file"] = named
+    assert "max_speed_2.parameter" in role(own_driver(change)[0], TWIST)["reads"]["speed_limit"]
+    other = role(own_driver(lambda facts: change(facts, "other_base/config/tiny_base.yaml"))[0], TWIST)
+    assert "max_speed_2.parameter" not in other["reads"]["speed_limit"]
+
+
+def test_a_stand_in_is_known_by_its_source_file_too():
+    def pretend(facts):
+        for one in facts["packages"][0]["programs"]:
+            one["files"] = [file.replace(one["name"], f"{one['name']}_sim") for file in one["files"]]
+        for one in facts["facts"]:
+            one["sources"] = [line | {"file": line["file"].replace("tiny_base_node.cpp", "tiny_base_node_sim.cpp")}
+                              if "file" in line else line for line in one["sources"]]
+    assert "stand-in" in role(own_driver(pretend)[0], TWIST)["why"]
+
+
+@pytest.mark.parametrize("name", ["simple_driver", "stubborn", "contest_base", "signal_node", "fault_monitor"])
+def test_other_words_are_no_stand_in(name):
+    assert not checks.PRETENDS.search(name)
 
 
 # Several setups in one repository.
@@ -434,7 +562,7 @@ def driver(depends=True, **node):
     if depends:
         depend = facts["packages"][0]["depends"]
         depend.append(depend[0] | {"name": "usb_cam"})
-    return next((one for one in find.match(facts, library(DRIVER, needs=["sensor.color_image"]), "fixed_arm")["matches"]))
+    return next((one for one in find.match(facts, library(DRIVER, needs=["sensor.color_image"]), "fixed_arm", ros_distro="jazzy")["matches"]))
 
 
 def test_a_released_driver_is_exact_under_the_name_of_its_launch_entry():
