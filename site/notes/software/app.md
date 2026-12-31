@@ -245,7 +245,7 @@ The Mission tab is a chat. The operator types a goal in plain words, such as "de
 | If | Then |
 | --- | --- |
 | The plan changed while the operator was reading | The approval is refused and the new plan is shown. |
-| The planner gives no answer for 3 minutes | The mission suspends and the tab says so. There is no backup model. |
+| The planner gives no answer for 3 minutes, and none after one repeat | The mission suspends and the tab says so. There is no backup model. |
 
 **It is done when:** The operator approved one exact plan, and the approval shows the name and the envelope.
 
@@ -272,7 +272,7 @@ Once a mission runs, the same tab shows what is really happening. Every task has
 6. Show the rover-to-mule handoff as one sequence with one proof. If the right to the deck is stuck, a Release button frees it.
 7. Show person-step cards, such as "Place the drone on its taped spot", with Done and Can't. "Pilot ready" before each flight is such a card.
 8. After a stop, show "Suspended" with the reason, such as a stop, a lost link, a silent agent or a restart. Resume works only when every needed robot is re-armed. A robot that a later person step brings in, such as the waiting mule, does not count yet. Then Hive looks again, plans again and asks for approval.
-9. On End, show the end checklist: robots stopped, drone landed, arm holding its load, box position, records saved, arena handed back.
+9. On End, show the end checklist. If the drone is in the air, say that it flies back and that the mission closes after the landing. The list: robots stopped, drone landed, arm holding its load, box position, records saved, arena handed back.
 10. Show a mini-map with the robots, the box and the planned spots.
 11. For each step an agent's model took, open a drawer that shows the snapshot the model saw.
 12. When a campus model changed and its short test passed, show a quiet notice with the time: "model changed, test passed, approval kept".

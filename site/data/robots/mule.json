@@ -2076,15 +2076,15 @@
       "id": "mule-paper-handoff",
       "title": "Handoff reach with the rover",
       "todo": [
-        "Place the rover 50, 70 and 95 mm from the deck edge",
-        "Check the arm can put the box in the cargo zone",
+        "Rover and mule front to front: 50, 70, 95 mm gap",
+        "Check the arm reaches the cargo zone's middle",
         "Keep the rover 50 mm off the mule, wheels included",
         "Make a table of the three gaps and propose one"
       ],
       "key": [
         [
           "Reach at 50, 70, 95 mm",
-          "371, 389, 411 mm; limit 411 mm",
+          "348, 368, 393 mm; limits 360, 420 mm",
           "inferred"
         ],
         [

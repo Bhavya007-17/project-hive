@@ -394,7 +394,7 @@ A drone cannot just switch off, so its flight controller has its own rules. If t
 2. Before each flight the gateway reads every one of them. It must already send its heartbeat, or PX4 does not arm.
 3. If one differs, a fence is loaded, the remote is not healthy or the kill switch is on: refuse to arm and name the reason.
 4. In flight: no position target for 1.0 s means land.
-5. No heartbeat from the desktop for 5 s means land.
+5. No heartbeat from the desktop means land, at most about 7.5 s after the last one: PX4 waits 2.5 s, then counts 5 s.
 6. No signal from the remote for 0.5 s means land.
 7. Critical battery means land.
 8. If the drone no longer knows its position, it goes down and may drift. The pilot takes over with the sticks or Altitude.
@@ -413,7 +413,7 @@ A drone cannot just switch off, so its flight controller has its own rules. If t
 | What | Value | How sure |
 | --- | --- | --- |
 | Targets lost | land after 1.0 s | checked |
-| Desktop link lost | land after 5 s | checked |
+| Desktop link lost | land after at most about 7.5 s | checked, 6.4 to 6.8 s in four simulated flights |
 | Remote lost | land after 0.5 s | checked |
 | Extra wait before landing | none in this setup; COM_FAIL_ACT_T stays 5 s | checked |
 
@@ -509,7 +509,7 @@ Every robot has a table of limits: speed, turn rate, acceleration, joint speed, 
 4. Start each robot at the creep level.
 5. Go up one level only after a calibration at the new level, the needed clean runs in a row and the project lead's click.
 6. Go down one level after a person's stop or an unwanted contact.
-7. In the gateway, cut a speed down to the cap. For the rover, lower speed and turn rate together, so that no wheel has to turn faster than it can. Refuse a target outside the allowed space, such as the drone's flight box.
+7. In the gateway, cut a speed down to the cap. For the rover, lower speed and turn rate together, so that no wheel has to turn faster than it can. Refuse a target outside the allowed space, such as a place too near a wall that the robots have seen.
 8. In the motor board, watch for a stalled motor, a wheel turning the wrong way and overspeed. Each one switches the motors off until re-arm.
 
 **Rules**
@@ -529,7 +529,7 @@ Every robot has a table of limits: speed, turn rate, acceleration, joint speed, 
 | Drone cap in the gateway | 0.8 m/s across, 0.4 m/s up or down | guess |
 | One direct agent step | 2 s, 0.3 m, 45 degrees | guess |
 | Clean runs per level | 10 |  |
-| Drone's flight box | 0.5 m inside the walls, 0.75 m below the ceiling, 0.5 m or more up | guess |
+| Drone's distance to seen walls and ceiling | 0.5 m from a wall, 0.75 m below the ceiling, 0.5 m or more up | guess |
 | Hand driving speed | 0.1 m/s and 0.3 rad/s; arm 10 %, 5 degrees per press; drone 0.25 and 0.2 m/s | guess |
 | Stalled motor | duty 0.6 or more, under 0.3 rad/s for 0.5 s | guess |
 | Wheel turning the wrong way | 0.6 rad/s or more for 0.1 s | guess |

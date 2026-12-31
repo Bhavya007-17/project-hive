@@ -165,7 +165,7 @@
           ]
         },
         {
-          "name": "Beside the mule",
+          "name": "In front of the mule",
           "jobs": [
             "rover-handoff-check"
           ]
@@ -496,11 +496,11 @@
     },
     {
       "id": "rover-handoff-check",
-      "title": "Parking beside the mule: reach and wheel clearance",
+      "title": "Parking in front of the mule: reach and wheel clearance",
       "todo": [
-        "Park the rover beside the mule deck, 70 mm gap",
+        "Put rover and mule front to front, 70 mm gap",
         "Repeat at 50 mm and 95 mm",
-        "Check that the arm sets the box on the deck",
+        "Check the arm reaches the cargo zone's middle",
         "Check wheel clearance"
       ],
       "pending": [
@@ -524,7 +524,7 @@
         ],
         [
           "Cargo zone",
-          "Starts 50.8 mm behind front edge",
+          "Middle 254 mm behind front edge",
           "inferred"
         ]
       ]
@@ -2204,11 +2204,10 @@
     },
     {
       "id": "rover-bench-held-threshold",
-      "title": "Set the \"held\" threshold with the real box",
+      "title": "Check the \"held\" rule with the real box",
       "todo": [
         "Close the jaws ten times on the box, ten on nothing",
-        "Record gap and effort each time",
-        "Set the effort threshold between the two groups",
+        "Record gap and stall each time",
         "Check held is right in every trial"
       ],
       "pending": [
@@ -2217,7 +2216,7 @@
       "key": [
         [
           "Held means",
-          "Stalled, −3/+1 mm, effort over limit",
+          "Stalled, gap within −3/+1 mm",
           "inferred"
         ]
       ]

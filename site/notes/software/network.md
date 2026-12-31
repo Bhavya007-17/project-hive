@@ -495,7 +495,7 @@ The AI models run at Virginia Tech's computing center (ARC) or at an AI company.
 **How it works**
 
 1. Connect the desktop port campus0 to a registered VT wired port. It is the only way out. The desktop runs no VPN.
-2. systemd hands the key to each service that calls models, as a protected file (LoadCredential=arc_key).
+2. systemd hands the key to each service that calls models, as a protected file (LoadCredential=arc).
 3. Before a call, the program takes one of its 4 places, and one of its 2 places for that model.
 4. Send the request to llm-api.arc.vt.edu, port 443.
 5. Stream the answer when it may be longer than 8,000 tokens. Otherwise ARC refuses it with error 413.
@@ -525,7 +525,7 @@ The AI models run at Virginia Tech's computing center (ARC) or at an AI company.
 | If | Then |
 | --- | --- |
 | ARC answers "too many requests" (429) | The share per program goes down. |
-| The internet or ARC fails | The agent waits 3 minutes, asks once more, then holds and reports. A silent planner suspends the mission after 3 minutes. |
+| The internet or ARC fails | The agent waits 3 minutes, asks once more, then holds and reports. A silent planner is asked once more too, then the mission is suspended. |
 
 **It is done when:** Three agents and the planner can all call one model at the same time without a "too many requests" answer.
 
@@ -539,7 +539,7 @@ The AI models run at Virginia Tech's computing center (ARC) or at an AI company.
 | --- | --- | --- | --- | --- | --- |
 | ARC LLM API | Virginia Tech's model service, in the OpenAI format | Live service | A VT service. Each model has its own license. | A personal key | Nothing |
 | [HTTPX](https://github.com/encode/httpx) | Sends the model calls | 0.29.0 | BSD-3-Clause | CPU only, Python 3.12 | We wrap each call in two asyncio semaphores: 4 in flight in total and 2 per model. |
-| [systemd](https://github.com/systemd/systemd) | Hands the key to the services without putting it in the environment | The Ubuntu 24.04 system package | LGPL-2.1 or later. A system tool, not linked into Hive code | Ubuntu 24.04 | We add LoadCredential=arc_key:\<key file\> to the units that call models. |
+| [systemd](https://github.com/systemd/systemd) | Hands the key to the services without putting it in the environment | The Ubuntu 24.04 system package | LGPL-2.1 or later. A system tool, not linked into Hive code | Ubuntu 24.04 | We add LoadCredential=arc:\<key file\> to the units that call models. |
 
 ## Rules
 
@@ -670,7 +670,7 @@ A plain ROS 2 robot obeys anyone who can reach it. So Hive decides who can reach
 7. Layer 5: only Hive's services and team members may open the local app ports (8765, 8780, 8787 to 8789, 8801 to 8804, 8811 to 8814).
 8. From campus: SSH, only from known address ranges, only with a key, only team accounts. Ping is allowed at 5 per second. Nothing else.
 9. Forwarding is off (net.ipv4.ip_forward=0), IPv6 is off on robot0, and packets with a false sender address are dropped (rp_filter=1). So no robot reaches campus or the internet.
-10. The simulated robots run in hive-twin.target, which cannot run at the same time as the real hive.target. They use their own ROS domains, not 11, 12, 13 or 42.
+10. The simulated robots run in hive-twin.target, which cannot run at the same time as the real hive.target. They use the same ROS domains as the real robots, 11, 12 and 13, so the same programs and settings are tested.
 11. After every install, run ss -ltnup and look for a program that listens on all addresses.
 
 **Rules**

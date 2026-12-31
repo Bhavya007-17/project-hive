@@ -95,7 +95,7 @@
     {"id":"executive.send","kind":"step","title":"Send a goal to one robot's agent","line":"The task goes out as hive.goal/v1: what must be true at the end, and inside which limits."},
     {"id":"executive.track","kind":"service","title":"Track every task live","line":"Reads each agent's events and each gateway's feed. Silence means unknown, never failed."},
     {"id":"executive.verify","kind":"decision","title":"Do fresh observations prove it?","line":"A task is done only when new sensor data proves it. A robot's word is not enough."},
-    {"id":"executive.handoff","kind":"step","title":"Rover to mule handoff as one sequence","line":"Seven steps, two robots, one deck lease, one proof. Robots never talk to each other."},
+    {"id":"executive.handoff","kind":"step","title":"Rover to mule handoff as one sequence","line":"The planner decides who moves when. Code keeps the rules: one deck lease, one proof."},
     {"id":"executive.recover","kind":"decision","title":"Why did it fail, and what now?","line":"Code sorts the failure into one of eight classes. The class decides who acts and how often."},
     {"id":"executive.hand-up","kind":"decision","title":"Who may answer a robot's question?","line":"Code first, then the model for harmless choices, then the project lead. The robot holds until then."},
     {"id":"executive.suspend","kind":"state","title":"Mission suspended","line":"Any stop pauses the mission. Work is kept, motion rights are taken back, nothing restarts alone."},
@@ -132,7 +132,7 @@
     {"id":"perception.observation","kind":"step","title":"Write an observation record","line":"Each finding becomes one record: what, who saw it, when, with which filter, and how sure."},
     {"id":"perception.same-object","kind":"decision","title":"Is this an object we already know?","line":"A new finding joins a known object only when exactly one fits. Otherwise it stays separate."},
     {"id":"perception.world","kind":"store","title":"The world store","line":"One log of everything seen. The current picture is worked out from it, never typed in."},
-    {"id":"perception.bind","kind":"decision","title":"Is red tied to exactly one box?","line":"Two separate checks must pick the same LiDAR cluster before \"red\" sticks to a box."},
+    {"id":"perception.bind","kind":"decision","title":"Is red tied to exactly one box?","line":"The red patch gets a place on the rover's map. It counts only if exactly one box fits there."},
     {"id":"perception.confirm","kind":"step","title":"Point at the box and confirm","line":"The rover stops at the box it thinks is red. The drone checks both in one picture."},
     {"id":"perception.find","kind":"step","title":"Find an object by name","line":"\"The red box\" becomes a search over the map, with a clear answer and the reasons for it."},
     {"id":"perception.questions","kind":"service","title":"Typed questions and change feed","line":"Robots and the Executive ask a fixed list of questions, and hear about each change."},
@@ -158,7 +158,7 @@
     {"id":"agent.quiet","kind":"state","title":"No model answer for 3 minutes","line":"The robot holds, asks the same model once more, then reports degraded and waits."},
     {"id":"agent.journal","kind":"store","title":"The agent's own record","line":"A small database on the desktop with every step, so a restart or a replay loses nothing."},
     {"id":"pages.schemas","kind":"store","title":"Message formats","line":"One written format for every message between two programs, with good and bad examples."},
-    {"id":"pages.mission","kind":"store","title":"One whole mission as messages","line":"Every message of a good mission in order, and 13 ways in which a mission can go wrong."},
+    {"id":"pages.mission","kind":"store","title":"One whole mission as messages","line":"Every message of one example mission, and 13 ways it can go wrong. No program copies its order."},
     {"id":"pages.ros","kind":"store","title":"ROS 2 messages of Hive","line":"The package hive_interfaces with 27 messages and services for the Hive bus."},
     {"id":"network.wifi","kind":"service","title":"One lab access point, one radio each","line":"A closed 5 GHz network, hive-lab. Robots reach the desktop and nothing else."},
     {"id":"network.addresses","kind":"store","title":"Fixed addresses and one id per robot","line":"One id, such as rover-01, sets a robot's name, address, ROS domain and namespace."},
@@ -214,9 +214,9 @@
     {"id":"mule.own-stop","kind":"part","title":"Physical stop and command timeout","line":"The red button cuts motor power with no software. Silence also stops the wheels."},
     {"id":"twin.arena","kind":"step","title":"The arena in the simulation","line":"The room with walls, home base, one red box and five gray ones, in a new random order each time."},
     {"id":"twin.mule","kind":"step","title":"The mule in the simulation","line":"A simulated mule that takes the same commands and sends the same data as the real one."},
-    {"id":"twin.rover","kind":"step","title":"The rover with its arm in the simulation","line":"A simulated rover that drives to a box, picks it up and sets it on the mule."},
+    {"id":"twin.rover","kind":"step","title":"The rover with its arm in the simulation","line":"A simulated rover with its arm. It takes the same commands and sends the same data as the real one."},
     {"id":"twin.drone","kind":"step","title":"The drone in the simulation","line":"The real PX4 code flies a simulated drone with our size, weight and cameras."},
-    {"id":"twin.run","kind":"step","title":"One goal through the whole simulation","line":"One command starts all robots in the arena, and one typed goal brings the red box home."}
+    {"id":"twin.run","kind":"step","title":"One goal through the whole simulation","line":"One command starts all robots. Once brains and Executive are ready, one typed goal brings the red box home."}
   ],
   "links": [
     ["app.manual","agent.reflex"],

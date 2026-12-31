@@ -46,15 +46,17 @@
     "Put the model on the rover, 126 mm above the floor, and check what it reaches.",
     [
      "The jaws stay level and grab the box from the front. Straight down doesn't reach",
-     "Box center 360 to 420 mm in front of the arm: on the floor and above the mule's deck"
+     "Box center 360 to 420 mm in front of the arm: on the floor and above the mule's deck",
+     "Rover and mule stand front to front, 70 mm apart. The box goes in the middle of the deck"
     ]
    ],
    [
     "Clashes",
-    "Check four poses: pick up, carry, put down on the mule, parked.",
+    "Check four poses: pick up, hold up, put down on the mule, parked.",
     [
      "Look at deck, wheels, LiDAR, box and mule",
-     "Carry the box low and close, that's easier on the motors",
+     "Hold up: the mule drives in under the box. So the box stays clear above the deck, 217.9 mm",
+     "The rover never drives with a box, because it would fall out",
      "The LiDAR goes on the front edge too, next to the arm"
     ]
    ],
@@ -1123,7 +1125,7 @@
      "PX4 only takes off while a ground station is connected, so your test sends a heartbeat every second",
      "Ask for 3 m/s and check that it never flies faster than your limit",
      "The simulated battery stops at 50 %. Set `SIM_BAT_MIN_PCT` to 10 in the test, not in `hive.params`",
-     "The simulator has no radio. Your test plays one with `RC_CHANNELS_OVERRIDE`, 20 times a second"
+     "PX4's own simulator has no radio. Your test plays one with `RC_CHANNELS_OVERRIDE`, 20 times a second"
     ]
    ]
   ],
@@ -1176,7 +1178,7 @@
    ],
    [
     "Data link lost",
-    "lands after 5 s: `COM_DL_LOSS_T` 5, `NAV_DLL_ACT` 3"
+    "lands after at most 7.5 s: `COM_DL_LOSS_T` 5, `NAV_DLL_ACT` 3"
    ],
    [
     "Pilot's radio lost",
@@ -1673,7 +1675,7 @@
     "Put in Sungwoo's wheels, then check fit, weight and tipping.",
     [
      "It doesn't tip with 15 lb on the front edge",
-     "Rover 50, 70 and 95 mm from your deck edge: how close is it to your front wheels? A 550 mm wide block will do"
+     "Rover and mule front to front, 50, 70 and 95 mm apart: how close are your front wheels? A 550 mm block will do"
     ]
    ],
    [
@@ -2784,6 +2786,7 @@
     "Check tipping, clashes and the gap to the mule.",
     [
      "Arm stretched out with the box: front, side and above the mule",
+     "Mule in front of the rover, 70 mm away: the arm reaches the middle of its deck",
      "Boxes stand at least 0.65 m apart, so the gap is about 520 mm"
     ]
    ],
@@ -3842,7 +3845,7 @@
    "Playing the log twice gives the same world, and every answer says who saw it and how old it is"
   ],
   "wait": [
-   "[Aryan](#tasks/s8) writes the filters that send you sightings. Until then make them up",
+   "[Aryan](#tasks/s8) writes the filters, and [One map for all robots](#tasks/s12) says where on the map a find lies. Until then make them up",
    "[Shaashwat](#tasks/s11) shows your boxes on the live map. Agree on what you hand over"
   ],
   "skip": [
@@ -3938,7 +3941,7 @@
     [
      "Your package has a first test. Check that `uv run pytest desktop/agent` passes",
      "Read `goal`, `grant`, `status`, `proof`, `heartbeat` and `evidence` in [contracts/executive](contracts/executive)",
-     "Follow the rover in the [example mission](contracts/mission/mission.jsonl)",
+     "The [example mission](contracts/mission/mission.jsonl) shows what messages look like. It doesn't set the order of your steps",
      "Write every step into a journal before you do it, so nothing gets lost if the program dies"
     ]
    ],
@@ -3948,7 +3951,8 @@
     [
      "Get fresh facts before every question",
      "A script plays the model and another one plays the robot",
-     "While a step moves the robot, renew the permit at its bridge every second (`PUT /v1/permit`)"
+     "While a step moves the robot, renew the permit at its bridge every second (`PUT /v1/permit`)",
+     "A step failed? Look, then try again. After the third failed try, hold still and report what you tried"
     ]
    ],
    [
@@ -3982,13 +3986,14 @@
   ],
   "check": [
    "`uv run pytest desktop/agent` passes without a key, a robot or a network",
-   "In the example mission your agent sends the same kinds of messages in the same order",
+   "Every message fits its format. When the robot script answers something else, your agent picks another step",
    "Every planted fault ends with the right `reason_code`, never free text",
    "The same task sent twice runs once",
    "Kill it mid-step and start it again: it keeps still and says it doesn't know how the step ended"
   ],
   "wait": [
-   "[Adam E.](#tasks/s1) and [Thomas](#tasks/s7) write the bridges your brain drives through. Your script plays them until then"
+   "[Adam E.](#tasks/s1) and [Thomas](#tasks/s7) write the bridges your brain drives through. Your script plays them until then",
+   "[Models page](#tasks/s10) brings the function that asks the real model, `hive_models.decide`. Until then your script plays it"
   ],
   "skip": [
    "A real model, or a prompt for it. I do that in [Models page](#tasks/s10)",
@@ -4109,7 +4114,8 @@
     [
      "Compare with the settings under Numbers and name each one that's off. Never write a setting",
      "Also refuse when a fence is loaded, the pilot's radio is bad or the kill switch is on",
-     "The simulator has no radio. Load the radio channels under Numbers, then play it with `RC_CHANNELS_OVERRIDE` at 20 Hz",
+     "PX4 also flies without any radio and then doesn't land for it. Only your check stops that",
+     "PX4's own simulator has no radio. Load the channels under Numbers, play it with `RC_CHANNELS_OVERRIDE` at 20 Hz",
      "Set them at the start: `PX4_PARAM_NAV_DLL_ACT=3 make px4_sitl gz_x500_vision`. The setup test left that one at 0"
     ]
    ],
@@ -4118,17 +4124,19 @@
     "Take off, go to a point, hold and land with position targets.",
     [
      "Send targets from your own loop with `MavlinkDirect`. The Offboard plugin repeats old ones by itself",
-     "Start the targets first, then switch to Offboard, then arm and climb",
+     "Start the targets first, then switch to Offboard, then arm",
+     "Let the target climb only once the drone has left the floor. If it runs ahead, the drone climbs too fast",
      "To hold, keep sending the present position. Never use PX4's Hold mode or its own Takeoff",
      "If the brain stops renewing its permit: hold, and land after 120 s"
     ]
    ],
    [
     "Keep the limits",
-    "Slow down every move and refuse targets outside the flight box.",
+    "Slow down every move and refuse targets too near a wall.",
     [
-     "20 times a second, at most 4 cm across and 2 cm up or down. That's the speed cap",
-     "Refuse a point outside the box with `outside_flight_box` and one plain sentence",
+     "20 times a second, at most 4 cm across and 2 cm up or down",
+     "In my simulation the drone flew 15 % faster than its target moved. Take smaller steps until it stays under the cap",
+     "Walls are the ones the robots have seen, nobody types them. Refuse with `outside_flight_box` and one plain sentence",
      "Refuse a move if the drone's position has jumped since the sender read it (`reset_counter`)"
     ]
    ],
@@ -4245,7 +4253,7 @@
     "0.8 m/s across, 0.4 m/s up or down (our guess)"
    ],
    [
-    "Flight box",
+    "Distance to walls",
     "0.5 m from the walls, 0.75 m under the ceiling, at least 0.5 m up (our guess)"
    ],
    [
@@ -4426,7 +4434,7 @@
   "team": "software",
   "lead": true,
   "title": "Simulations",
-  "goal": "Build the demo room and all three robots on my laptop, so our code can practice the mission.",
+  "goal": "Build the demo room and all three robots on my laptop, so finished code can be tested without the real robots.",
   "facts": [
    [
     "For",
@@ -4438,7 +4446,7 @@
    ],
    [
     "On the chart",
-    "[Simulation](#software/twin.run)"
+    "[Simulation](#software/twin.arena)"
    ],
    [
     "Code",
@@ -4489,11 +4497,12 @@
    ],
    [
     "Pick up a box",
-    "One script lifts a box off the floor and sets it on the mule.",
+    "Test each move alone: drive to a box, pick it up, set it on the mule.",
     [
      "Jaws level, from the front, lined up with one side of the box",
      "A small helper holds the box in the gripper, because Gazebo can't judge a grip",
-     "Try five random places in reach, then let the rover drive to the box first"
+     "It lets go when the rover drives. On the real rover the box would fall too",
+     "Five random places in reach. A test calls the moves, no program strings them into a mission"
     ]
    ],
    [
@@ -4501,15 +4510,17 @@
     "Fly a model of our drone with the real PX4 code.",
     [
      "Our size and weight, a front camera with depth, a color camera looking down",
-     "Up to 2.25 m, hover 20 seconds, search over the boxes, land where it started"
+     "Up to 2.25 m, hover 20 seconds, fly to given points, turn, land where it started",
+     "It gets no box positions. The search is the job of its brain"
     ]
    ],
    [
-    "One goal",
-    "Bring the red box home from one typed goal, with all robots started by one command.",
+    "Start everything",
+    "One command starts the room and all robots. Then they wait for commands.",
     [
-     "Bridges, brains, Executive and app plug in as they get ready",
-     "Only three things may exist just for the simulation: grip helper, scorer, launch switch"
+     "Bridges, brains, Executive and app connect the same way as to the real robots",
+     "Nothing in here knows the mission: no order of steps, no box positions for a robot",
+     "Only for the simulation: launch switch, grip helper, scorer, wheel board, gimbal, pilot's radio"
     ]
    ]
   ],
@@ -4522,14 +4533,15 @@
    "One command starts everything, also on a second laptop, with a window and without one",
    "`tools/test-ros.sh` ends with `0 errors, 0 failures`, and 200 rooms keep all distances",
    "Red and gray boxes look equally bright to a gray camera",
-   "Wheels stand still 1.0 s after the last command, the arm holds, 5 of 5 picks end on the deck",
+   "Wheels stand still 1.0 s after the last command, 1.3 s in a turn. The arm holds, 5 of 5 picks end on the deck",
    "The drone hovers 20 s within 0.2 m of 2.25 m and lands within 0.3 m of its start, 5 times out of 5"
   ],
   "wait": [
    "Sizes from the CAD of [Nischay](#tasks/m2), [Sungwoo](#tasks/m6), [John](#tasks/m1), [Alex](#tasks/m3) and [Benjamin](#tasks/m4) by January 18",
-   "Bridges from [Adam E.](#tasks/s1) and [Thomas](#tasks/s7), the brain from [Vivian](#tasks/s6). My own scripts stand in for them"
+   "Bridges from [Adam E.](#tasks/s1) and [Thomas](#tasks/s7), the brain from [Vivian](#tasks/s6). Nothing plays them. Until then I test each robot alone"
   ],
   "skip": [
+   "The mission. The Executive and the brains work it out themselves",
    "How well a camera sees, a gripper grips or the Wi-Fi works. We test that on the real robots",
    "Pretty shapes. Boxes and cylinders are fine until the real CAD is in"
   ],
@@ -4581,12 +4593,8 @@
     "centers at least 0.65 m apart, boxes at least 0.5 m from walls and other things"
    ],
    [
-    "Never in a line",
-    "no three boxes in one line within 0.10 m with gaps that are equal within 0.10 m"
-   ],
-   [
     "Room",
-    "walls within about 4 m of the search area, home square 2.0 m on each side"
+    "any room, some wall within about 4 m, home square 2.0 m on each side"
    ],
    [
     "Package names",
@@ -4666,8 +4674,7 @@
    "twin.arena",
    "twin.mule",
    "twin.rover",
-   "twin.drone",
-   "twin.run"
+   "twin.drone"
   ]
  },
  {
@@ -4693,7 +4700,7 @@
    ],
    [
     "Code",
-    "[desktop/executive](desktop/executive), branch `task/s10-models` ([how](#setup/git))"
+    "[desktop/executive](desktop/executive) and `desktop/models`, branch `task/s10-models-page` ([how](#setup/git))"
    ],
    [
     "Models",
@@ -4725,7 +4732,7 @@
     "Decide and look",
     "Let one campus model read the pictures and pick the robot's next step.",
     [
-     "`DeepSeek-V4.1-Flash-thinking-max` for rover and mule, `DeepSeek-V4.1-Flash` for the drone",
+     "`DeepSeek-V4.1-Flash` for all robots, picked by the first small test",
      "Accept exactly one allowed step, and check it against the robot's limits in code",
      "Slow after 90 seconds, canceled after 3 minutes, asked once more, then hold"
     ]
@@ -4736,7 +4743,7 @@
     [
      "One yes or no question each for grasp, release, placing and done",
      "d3-mini first. After the first no the robot looks again, a second no blocks",
-     "GPT-6 Sol last, only if something speaks against \"done\"",
+     "GPT-6 Sol last. It says whether anything in the pictures speaks against \"done\"",
      "Try d3-mini on 10 photos I label myself"
     ]
    ],
@@ -4771,7 +4778,7 @@
    "Two runs on the same robot code give the same facts, each with a quote"
   ],
   "wait": [
-   "Nobody has the planner test yet. Until then `DeepSeek-V4.1-Flash` stays in that job",
+   "The planner test is part of this task now. `DeepSeek-V4.1-Flash` passed it: 20 of 20 plans",
    "[Vivian's](#tasks/s6) brain and [Aarya's](#tasks/s3) list of unclear spots. Until then the rover example and a short list by hand"
   ],
   "skip": [
@@ -5015,6 +5022,10 @@
     "the browser gets it at `127.0.0.1:8780/ws/door2`"
    ],
    [
+    "Channels",
+    "`/hive/world/observations` and `/hive/world/changes`, encoding `json`"
+   ],
+   [
     "Pictures",
     "drone 5 a second, JPEG"
    ],
@@ -5038,6 +5049,148 @@
   "jobs": [],
   "blocks": [
    "perception.live-map"
+  ]
+ },
+ {
+  "id": "s12",
+  "who": "",
+  "group": "software",
+  "team": "software",
+  "title": "One map for all robots",
+  "goal": "Put the drone, the rover and the mule on one map, and mark on it which box the drone saw in red.",
+  "facts": [
+   [
+    "For",
+    "[shared perception](#software/perception). Every brain and the Executive ask it"
+   ],
+   [
+    "Example",
+    "the drone sees red, and a red spot shows up on the rover's map, on exactly one box"
+   ],
+   [
+    "Where it sits",
+    "on the desktop, between the cameras and the memory ([on the chart](#software/perception.bind))"
+   ],
+   [
+    "Code",
+    "[desktop/perception](desktop/perception), in a new folder, branch `task/s12-one-map` ([how](#setup/git))"
+   ],
+   [
+    "Tools",
+    "[ROS 2 and Gazebo](#setup/ros), [Python](#setup/python). No robot, no graphics card"
+   ]
+  ],
+  "steps": [
+   [
+    "The map",
+    "Turn the scans of the rover's first lap into one 3D map.",
+    [
+     "Zero is where the rover starts, on the taped square",
+     "[GLIM](https://github.com/koide3/glim) builds it on the processor",
+     "Cut a flat slice at the height of the mule's LiDAR"
+    ]
+   ],
+   [
+    "One frame",
+    "Keep the place of every robot on that map, and how sure it is.",
+    [
+     "No fix for 6 s means `degraded`, after 10 s `lost`",
+     "A fix never goes back to the robot. It keeps flying or driving on its own sensors"
+    ]
+   ],
+   [
+    "Drone",
+    "Slide the drone's depth picture onto the rover's map until it fits.",
+    [
+     "[small_gicp](https://github.com/koide3/small_gicp) does the fit, at most once a second",
+     "First fit on the ground before take-off, with a wall or an object in view",
+     "Refuse a poor fit and keep the last good one"
+    ]
+   ],
+   [
+    "Mule",
+    "Match the mule's flat scan to the slice of the same map.",
+    [
+     "Cut the other robots out of the scan first"
+    ]
+   ],
+   [
+    "Red spot",
+    "Turn a red patch in a drone picture into a place on the map.",
+    [
+     "[Aryan](#tasks/s8) finds the patch. The depth picture of the same moment says how far away it is",
+     "Send it to the memory with its error"
+    ]
+   ],
+   [
+    "Which box?",
+    "Tie red to a box only if exactly one box fits.",
+    [
+     "The box within 20 cm, and the next one at least twice as far plus 10 cm",
+     "None or two fit? Say so and tie nothing. Then the rover stops at the likely box and the drone looks at both",
+     "Boxes stand anywhere. One picture need not show them all, or the rover"
+    ]
+   ]
+  ],
+  "result": [
+   "The code with its tests, as a pull request",
+   "A README: how to start it, and how far off the places were in the simulation"
+  ],
+  "check": [
+   "In the [simulation](#tasks/s9) the drone's place stays within 8 cm and about 1 degree of the true one",
+   "200 ties in the simulation and none of them wrong",
+   "A bad fit is refused, and red is never tied when two boxes fit"
+  ],
+  "wait": [
+   "[Adam E.](#tasks/s1) brings the rover's and the mule's scans to the desktop. The drone's pictures have no task yet",
+   "[Allison](#tasks/s4) keeps the boxes, [Shaashwat](#tasks/s11) shows the map"
+  ],
+  "skip": [
+   "Finding red in a picture. [Aryan](#tasks/s8) does that",
+   "Flying the search. The drone's brain does that",
+   "Remembering the boxes. [Allison](#tasks/s4) does that"
+  ],
+  "links": [
+   [
+    "GLIM",
+    "https://github.com/koide3/glim"
+   ],
+   [
+    "small_gicp",
+    "https://github.com/koide3/small_gicp"
+   ],
+   [
+    "Format for a match",
+    "contracts/perception/match.schema.json"
+   ]
+  ],
+  "numbers": [
+   [
+    "Red spot on the map",
+    "about 0.11 m off with the drone placed on the map, 0.34 m without (our guess)"
+   ],
+   [
+    "Depth picture",
+    "424 × 240, at most one a second"
+   ],
+   [
+    "Good depth",
+    "up to 4 m with a D455, 2 m with a D435 type"
+   ],
+   [
+    "Boxes",
+    "127 mm cubes, centers at least 0.65 m apart"
+   ]
+  ],
+  "jobs": [],
+  "blocks": [
+   "perception.home",
+   "perception.map",
+   "perception.frames",
+   "perception.drone-pose",
+   "perception.mule-pose",
+   "perception.bind",
+   "perception.confirm"
   ]
  }
 ]

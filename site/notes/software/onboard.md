@@ -453,7 +453,7 @@ The Composer gives a robot every skill that its code supports, but only "pending
 
 **Still open**
 
-- The proof that the gripper holds a box is chosen: a stall, the jaw gap and the effort. Its numbers wait for the bench.
+- The proof that the gripper holds a box is chosen: a stall and the jaw gap. Its numbers wait for the bench.
 
 **Code and tools**
 

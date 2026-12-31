@@ -194,7 +194,7 @@ One call to a planner model on Virginia Tech's ARC service turns the goal into a
 - A planned task is one of: a robot task, an observe task (a look) or a person step.
 - The ARC key lives in one file that only the project lead's account can read. It reaches the Executive as a systemd credential, never through the browser.
 - The rule-based "Baseline" planner stays only as a test fixture.
-- The demo fits in 4 stages: map, find and tie, fetch and bring, prove. Repeats after a failure, such as a lost box, do not count as stages. They have their own budgets.
+- A plan has at most 4 stages. The planner decides what goes into each. Repeats after a failure, such as a lost box, do not count as stages. They have their own budgets.
 - Picked to fill a gap: DeepSeek-V4.1-Flash plans, with its normal high thinking, until the planner test on ARC shows a better one.
 
 **Numbers**
@@ -202,8 +202,6 @@ One call to a planner model on Virginia Tech's ARC service turns the goal into a
 | What | Value | How sure |
 | --- | --- | --- |
 | Temperature | 0.2 | checked |
-| Output limit in the built code | 3,072 tokens | checked |
-| Timeout per call in the built code | 60 s | checked |
 | Tasks per stage | at most 16 | checked |
 | Stages per mission | at most 4; may be too few | checked |
 | ARC limit without streaming | 8,000 output tokens, else HTTP 413 | checked |
@@ -217,7 +215,7 @@ One call to a planner model on Virginia Tech's ARC service turns the goal into a
 | If | Then |
 | --- | --- |
 | The answer is not valid JSON or fails the check | One repair call with the findings. If it still fails, the mission stops with a planner error and the operator sees why. |
-| ARC gives no answer for 3 minutes | The mission is suspended and the robots hold. There is no backup model. |
+| ARC gives no answer for 3 minutes | The same model is asked once more. If it stays silent, the mission is suspended and the robots hold. There is no backup model. |
 
 **It is done when:** The answer parses, fits the schema and is stored with its planner record.
 
@@ -395,42 +393,38 @@ No robot gets a task before a person approves the plan. The operator sees the go
 
 ### Is the floor laid out by the rules?
 
-The key moment of the mission is tying the red box the drone sees to one box the rover sees. That works reliably only if the boxes stand far enough apart and are all in one view. So the Executive checks the layout twice: before the drone's binding flight, and again in the drone frame that is used for the binding. If the layout is wrong, a person fixes it.
+The key moment of the mission is tying the red box the drone sees to one box the rover sees. That works reliably only if the boxes stand far enough apart. The boxes may stand anywhere in the room, and one picture need not show them all. So the Executive checks only the distances: before the drone's binding flight, and again with the match itself. If the layout is wrong, a person fixes it.
 
 **Where it runs:** Hive desktop (Linux), CPU, inside the Executive service on 127.0.0.1:8788. It asks shared perception for boxes, views and free space.
 
 **How it works**
 
-1. Count: exactly 6 box clusters, each with at least 30 LiDAR points, and 6 box-sized blobs in the drone frame.
+1. Boxes: at least one box cluster, each with at least 30 LiDAR points. The demo has six, but no program counts on six.
 2. Gaps: every pair of box centers is at least 0.65 m apart. Fail if the distance is below 0.65 m minus twice its error (sigma). Between that and 0.65 m, ask the operator.
 3. Clearance: every box is at least 0.5 m from walls and other objects.
-4. Walls: some wall or fixed object is within about 4 m of the search area.
-5. No grid: no three boxes in a line with nearly equal gaps, and no row along the rover's approach.
-6. One view: a hover pose exists that sees all boxes and the rover's stop point. The drone frame then confirms it.
-7. Robots differ: the outlines of rover and mule differ by more than about 15 cm.
+4. Walls: the robots see some wall or fixed object within about 4 m.
+5. Robots differ: the outlines of rover and mule differ by more than about 15 cm.
 
 **Rules**
 
 - If the first check fails, nothing flies.
-- If the check in the drone frame fails, the binding is refused, even if it looked good.
-- If only the view fails, first try another hover pose. That is a choice in the plan, not a fault in the layout.
+- If a gap in the match is too small, the binding is refused, even if it looked good.
 - The spacing gets tighter only after tests in the simulation and then on the real floor show that red was never tied to a wrong box.
 - Each box is at least 12 pixels wide in the color picture. With a D455 that means 4.5 m or nearer.
-- The second check reads the box count and the smallest gap from the match record, then accepts or refuses the match. "Red" is stored only after it accepts.
+- The second check reads the smallest gap from the match record, then accepts or refuses the match. "Red" is stored only after it accepts.
 
 **Numbers**
 
 | What | Value | How sure |
 | --- | --- | --- |
-| Boxes | 6: one red, five gray |  |
+| Boxes in the demo | 6: one red, five gray |  |
 | Distance between box centers | at least 0.65 m |  |
 | Distance to walls and objects | at least 0.5 m |  |
-| Walls within | about 4 m of the search area |  |
+| Walls within | about 4 m |  |
 | Difference between robot outlines | about 15 cm | guess |
 | Unclear band for the gap | twice the error (sigma) of the distance | guess |
 | LiDAR points on a box | at least 30 | worked out |
 | 127 mm box in the drone's color picture | 12 pixels in the middle, 24 at the lower edge, from 2.25 m up | worked out |
-| No grid: fails if three boxes stand in line within, with gaps equal within | 0.10 m and 0.10 m | guess |
 
 **When something fails**
 
@@ -438,7 +432,7 @@ The key moment of the mission is tying the red box the drone sees to one box the
 | --- | --- |
 | A box is too close to another one | The mission holds and a person moves the box. Then the check runs again. |
 | The gap is too close to 0.65 m to be sure | The operator is asked before anything flies. |
-| The drone frame does not show all boxes and the rover | The binding is refused, even if a match was found. |
+| The red spot fits no box on the map, or two of them | Nothing is tied. The drone looks again. The nearest box is never taken by default. |
 
 **It is done when:** arena_ok is proved, with the observation ids it used. The matching flight is not sent without it.
 
@@ -684,33 +678,31 @@ An agent can believe it succeeded and be wrong. So "done" is a set of checks on 
 
 ### Rover to mule handoff as one sequence
 
-Loading the box needs two robots at the same place at the right time. If each acted alone, the mule could drive off while the arm is still over its deck. So the Executive runs the loading as one task with seven steps. The mule comes to the rover, so the rover never drives with the box. A deck lease, a right that one task holds, locks the mule's deck until the box is proved to be on it.
+Loading the box needs two robots at the same place at the right time. If each acted alone, the mule could drive off while the arm is still over its deck. The planner decides who moves when. Code only keeps the rules below. A deck lease, a right that one task holds, locks the mule's deck until the box is proved to be on it.
 
 **Where it runs:** Hive desktop (Linux), CPU, inside the Executive service on 127.0.0.1:8788. The agents of the rover and the mule run on the same desktop.
 
 **How it works**
 
-1. Rover: drive to the red box, stop with its left side free and give the right to move back. It stands still until the box is loaded.
-2. Mule: take the motion lease (the right to move), stop about 0.3 m from the rover's left side, then creep in nose first to a gap of about 70 mm. Report "holding" with proof and release motion.
-3. Rover: take the motion lease, because moving the arm on the parked rover needs it too. Look at the deck, then pick the box and prove that the gripper holds it.
-4. Executive: grant mule_deck to the rover's place attempt, only while the mule reports "holding" and holds no motion lease. The rover places the box, lets go and moves the arm clear.
-5. Executive: check on(box_k, mule-01/deck) from the rover's wrist picture. If it cannot show it, send the drone an observe task.
-6. Rover: release mule_deck and motion, once the proof is there and the arm is clear of the deck.
-7. Mule: take the motion lease and carry the box to home base.
+1. The planner gets the facts: a box in the jaws falls when the rover drives, the arm places a box 360 to 420 mm in front of its base, and the mule can carry a box while it drives.
+2. It plans the tasks and their order from these facts. No program holds a ready-made order.
+3. For the loading, rover and mule stand front to front with a gap of about 70 mm, so the arm reaches the middle of the cargo zone. Moving the arm of the parked rover needs the motion lease (the right to move) too.
+4. The Executive grants mule_deck to the task that places the box, only while the mule reports "holding" and holds no motion lease.
+5. It checks on(box_k, mule-01/deck) from the rover's wrist picture. If the picture cannot show it, the planner gets that news and can plan another look, for example by the drone.
+6. The rover releases mule_deck and motion once the proof is there and the arm is clear of the deck. Only then can the mule drive.
 
 **Rules**
 
 - Who frees motion: the robot that holds it gives it back when it stands still: its heartbeat no longer lists it. After a revoke it counts as held until then.
 - Who frees mule_deck: the rover, after the proof. A stuck one is freed only by the project lead, with the Release button. POST /api/exec/leases/mule_deck/release.
 - The deck lease never runs out by itself, and a lost link does not touch it.
-- The mule never moves while the arm may be over its deck.
+- The mule never moves while the arm may be over its deck, with one exception: the slow docking approach. The mule may creep in under a box while the rover stands still and holds the box still and clear above the deck. How much air there must be under the box is not decided yet.
 - A command to release the gripper never proves that the box is on the deck.
 
 **Numbers**
 
 | What | Value | How sure |
 | --- | --- | --- |
-| Steps | 7 | worked out |
 | Rover LiDAR to the mule while placing | 0.8 to 1.5 m | worked out |
 | Wrist camera above the box top to see the deck | 0.15 m on paper, in reach of the arm | worked out |
 
@@ -741,20 +733,20 @@ Loading the box needs two robots at the same place at the right time. If each ac
 
 ### Choose where a robot should stand
 
-Some poses depend on two robots, such as the mule's place beside the rover, or a hover spot from which the drone sees all boxes. One robot cannot choose these alone, and an AI model must not invent coordinates. So shared perception works out possible spots from the map, and code in the Executive picks and reserves one.
+Some poses depend on two robots, such as the mule's place in front of the rover's arm, or a hover spot from which the drone sees a robot and a box together. One robot cannot choose these alone, and an AI model must not invent coordinates. So shared perception works out possible spots from the map, and code in the Executive picks and reserves one.
 
 **Where it runs:** Hive desktop (Linux), CPU, inside the Executive service on 127.0.0.1:8788. propose_pose runs in shared perception on the same desktop, CPU.
 
 **How it works**
 
-1. Take the relation from the plan, for example "mule beside rover, deck in reach".
+1. Take the relation from the plan, for example "mule in front of the rover, deck in reach".
 2. Call propose_pose(robot, purpose, targets, limits, max_count). Purposes: view, reach, beside, hover_view, face.
 3. Get up to k spots, ranked, each with pose, tolerance, view score, clearance, path length, reasons and store version.
 4. Take the best spot in code, never with the model, and check its zones.
 5. Claim it with write_plan as handoff_spot or look_spot. If another plan holds the spot, the answer names that plan.
 6. Put the claimed pose into the goal. The agent drives there.
 7. Prove the arrival with a fresh observation: at and facing.
-8. Before the mule starts, plan "rover faces home base" to check the mule's start. Skip it when home base is already in view.
+8. The mule's start place has to be seen by another robot before the mule first moves. The planner knows this rule and decides who looks.
 
 **Rules**
 
@@ -810,12 +802,12 @@ A failed grasp, a lost box and a pressed stop button need different answers. Eac
 1. Class 1, retry in the agent: GRASP_FAILED or PATH_BLOCKED while the agent still has tries. The Executive never sees it.
 2. Class 2, the world changed: OBJECT_NOT_FOUND, OBJECT_LOST, or PATH_BLOCKED after the agent's tries. Look, then repeat. Budget 2.
 3. Class 3, this robot cannot do it here: LIMIT_WOULD_BE_EXCEEDED, SKILL_NOT_GRANTED, or all tries used up (BUDGET_SPENT, GRASP_FAILED). Give it to another robot whose card fits; else ask the project lead.
-4. Class 4, busy or conflict: a robot yields. Change the order of the tasks and give motion to the next mover. Budget 3. If the agents report "stuck" after two such moves for one conflict, ask the project lead.
+4. Class 4, busy or conflict: a robot yields, and motion goes to the next mover. Budget 3. If the agents report "stuck" after two such moves for one conflict, ask the project lead.
 5. Class 5, safety or person: SAFETY_STOP, MANUAL_OVERRIDE. Suspend. Only the project lead goes on.
 6. Class 6, unknown outcome: PROOF_FAILED, TIMEOUT, unknown attempt. Look once more, then ask the project lead. Budget 1.
 7. Class 7, robot health: STALE_SENSOR, LINK_LOST, a stalled motor. The project lead decides. A lost link suspends the mission.
 8. Class 8, Hive itself: MODEL_OUTAGE, planner error, too much context. The robots hold and the project lead decides.
-9. Lost box: search with the drone, then pick, load and carry again. This is one class 2 cycle. An older fact that the box is in the gripper or on the deck does not count any more.
+9. Lost box: the old place no longer counts, nor does an older fact that the box is in the gripper or on the deck. The planner gets this news and decides what comes next. This is one class 2 cycle.
 10. Call the planner for classes 2 and 3 only, with the class in the prompt. Give the changed plan to the approval envelope.
 
 **Rules**
@@ -825,7 +817,7 @@ A failed grasp, a lost box and a pressed stop button need different answers. Eac
 - A budget that is spent means ask, never "try once more".
 - Two search rounds without a box end the task as failed, "no box". That is not a success.
 - No class 5 failure is ever repaired without the project lead.
-- When a lost box is looked for again and no box or two boxes fit, code decides, never the model: the drone looks once more. No box counts as class 2, two boxes as class 6. If it stays unclear, the robots point and confirm: the rover stops in front of the box, and the drone looks at both.
+- When a lost box is looked for again and no box or two boxes fit, nothing is tied to red. No box counts as class 2, two boxes as class 6. The planner gets the result. It can ask for another look, or let the robots point and confirm: the rover stops in front of the box, and the drone looks at both.
 - PRECONDITION_MISSING and BATTERY_LOW are class 2; GRASP_FAILED after all tries and SKILL_PAUSED are class 3; NO_SAFE_STATE is class 5; UNRESOLVED_UNCERTAINTY is class 6; MOTOR_FAULT is class 7; RECORD_FAILED is class 8.
 - When a budget is spent or a class always asks, the Executive shows its own question with the reason and the pictures. No agent waits for that answer. The project lead answers in chat, which leads to a changed plan, or presses End.
 - The extra looks and the pointing step stand in the approved plan. They need no new approval and do not use up the budget of 1.
@@ -942,7 +934,7 @@ An agent that is unsure does not guess. It stops and asks. The Executive answers
 | --- | --- |
 | The project lead does not answer | The robots keep holding. Nothing starts by itself. |
 | The look does not settle the question | The question goes to the project lead. |
-| The model does not answer for 3 minutes | The mission is suspended. |
+| The model does not answer for 3 minutes | It is asked once more. If it stays silent, the mission is suspended. |
 
 **It is done when:** The agent got one answer with its own answer_id, and the log says who gave it.
 
@@ -983,14 +975,14 @@ A stop should not throw the mission away. The robots stop through their gateways
 - A forced drone landing stops every ground robot. They go on only when the drone is landed and disarmed, or the pilot has it, and the project lead resumes.
 - A robot that a planned person step still has to bring in or is working on may be latched, unplugged or off the network. The app shows it as "waiting for a person", and it does not suspend the mission. This holds for the mule from the set-up until it stands re-armed on the square, and for the drone from the start of the battery swap until it is re-armed. A stop of any other robot, and STOP ALL, still suspend.
 - A stop for an obstacle that clears by itself does not suspend the mission. The agent tries again. If its tries are used up, it reports "path blocked", and the Executive looks again. A touch or a person's stop still suspends.
-- When the campus model stays silent, the agent asks once more after 3 minutes. The mission suspends only when that second request stays silent too. A silent planner suspends it after 3 minutes.
+- When the campus model stays silent, the agent asks once more after 3 minutes. The mission suspends only when that second request stays silent too. The same counts for the planner.
 
 **Numbers**
 
 | What | Value | How sure |
 | --- | --- | --- |
 | From the first latched gateway to suspended | under 1 s (test target) | guess |
-| Planner silent | 3 minutes |  |
+| Planner silent | 3 minutes, asked once more, then another 3 minutes |  |
 | Executive hangs | 10 s, then systemd restarts it | guess |
 
 **When something fails**
@@ -1096,8 +1088,8 @@ The mission is not done when the mule says it arrived. The drone flies a second 
 
 | If | Then |
 | --- | --- |
-| The box is not on the mule | It goes back to "last seen". The drone searches, then pick, load and carry run again. |
-| The box is outside the square | The mule moves and the drone looks again. |
+| The box is not on the mule | It goes back to "last seen". The planner gets the news and plans the next steps. |
+| The box is outside the square | The planner gets the news and plans the next steps. |
 | The drone cannot fly | The mission stops and the person decides. |
 | The judges reject the frame | The drone flies again. |
 
@@ -1122,7 +1114,7 @@ A mission can also end without success: the project lead presses End, or the rov
 **How it works**
 
 1. Every robot is stopped, by its heartbeat.
-2. Drone in the air: hold, then land at the 120 s hover cap, or the pilot takes over.
+2. Drone in the air: it flies back to its start spot and lands. The mission closes only after the drone reports the ground or the pilot has taken over. If the landing fails or the drone no longer reports, the point says "needs a person", and the safety pilot lands it.
 3. Arm with a load: hold. Nothing opens the gripper to clean up.
 4. Box caught in a handoff: record one of three states: still held; released but contested; on the deck with the arm still over it.
 5. Leases: motion is taken back and confirmed. The deck stays held until the rover confirms the release and the arm is seen clear.

@@ -18,11 +18,15 @@ export function taskState(task, status) {
   return task.who ? 'assigned' : 'left'
 }
 
-/** The state of a thing that tasks cover: done when all its tasks are done, assigned while one is open. */
+/** The state of a thing that tasks cover: done when all its tasks are done, assigned as soon as somebody has one of them. */
 export function stateOf(tasks, status) {
-  if (!tasks?.length) return 'left'
-  return tasks.every((t) => taskState(t, status) === 'done') ? 'done' : 'assigned'
+  const states = (tasks ?? []).map((t) => taskState(t, status))
+  if (states.every((s) => s === 'left')) return 'left'
+  return states.every((s) => s === 'done') ? 'done' : 'assigned'
 }
+
+/** Who has a task. A task that nobody has yet is open. */
+export const nameOf = (t) => t.who || 'Open'
 
 /** One task for each person: their first one. */
 export const once = (tasks) => tasks.filter((t, i) => tasks.findIndex((x) => x.who === t.who) === i)
@@ -30,6 +34,7 @@ export const once = (tasks) => tasks.filter((t, i) => tasks.findIndex((x) => x.w
 /** The headings and closing lines of a task page. The project lead is the one who speaks there. */
 export function voice(t, tasks, lead) {
   const name = lead.split(' ')[0], first = once(tasks.filter((x) => x.lead && x.group === t.group && x.who !== t.who && x.who !== lead)).map((x) => x.who)
+  if (!t.who) return { from: 'Nobody has this one yet.', result: 'What comes out of it', check: "It's done when", skip: 'Not part of this task', due: '', end: '', ask: 'Want this one? Tell me on Discord.' }
   if (t.who === lead) return { from: `${name} is doing this one.`, result: 'What comes out of it', check: "It's done when", skip: 'Not part of this task', due: 'Done by', end: '', ask: '' }
   return {
     from: `${name} assigned this to ${t.who}${t.who.endsWith('.') ? '' : '.'}`, result: 'What I need from you', check: "You're done when", skip: 'Not part of your task', due: 'Done by',

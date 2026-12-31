@@ -295,7 +295,7 @@
    "kind": "data",
    "how": "HTTP from /api/exec/llm/slots; never the key itself"
   },
-  {"from": "models.keys", "to": "network.campus", "label": "gives the key and limits to", "kind": "data", "how": "LoadCredential=arc_key"},
+  {"from": "models.keys", "to": "network.campus", "label": "gives the key and limits to", "kind": "data", "how": "LoadCredential=arc"},
   {
    "from": "models.on-demand",
    "to": "perception.on-demand",
@@ -315,7 +315,7 @@
    "to": "executive.plan",
    "label": "returns the plan as JSON",
    "kind": "main",
-   "how": "HTTPS to llm-api.arc.vt.edu/api/v1/chat/completions, 60 s timeout"
+   "how": "HTTPS to llm-api.arc.vt.edu/api/v1/chat/completions, asked once more after 3 silent minutes"
   },
   {
    "from": "models.resident",

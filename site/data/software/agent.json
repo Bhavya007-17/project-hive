@@ -112,7 +112,6 @@
     {"name": "MoveIt Task Constructor", "repo": "https://github.com/moveit/moveit_task_constructor"},
     {"name": "ros2_controllers", "repo": "https://github.com/ros-controls/ros2_controllers"},
     {"name": "MAVSDK", "repo": "https://github.com/mavlink/MAVSDK"},
-    {"name": "Fields2Cover", "repo": "https://github.com/Fields2Cover/Fields2Cover"},
     {"name": "py_trees_ros", "repo": "https://github.com/splintered-reality/py_trees_ros"},
     {"name": "rclpy", "repo": "https://github.com/ros2/rclpy"},
     {"name": "Floor removal (Open3D segment_plane, RANSAC)", "repo": "https://github.com/isl-org/Open3D"},

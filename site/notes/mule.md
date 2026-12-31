@@ -880,7 +880,7 @@ Check three things in the CAD with the LiDAR model on hand. First, the beam plan
 
 ### Handoff reach with the rover
 
-Put the rover next to the front edge of the mule in the CAD, 70 mm from the deck edge. Repeat at 50 and 95 mm. At each gap check two things: the gripper can place the 127 mm box in the cargo zone over the open edge, and the rover keeps 50 mm from every part of the mule. The front wheels stand 25 mm past the deck edge, so at a gap of 70 mm a wheel is only 45 mm from the rover. Finished with a table of the three gaps, the arm reach and the smallest distance, and the gap you propose.
+Put rover and mule front to front in the CAD, 70 mm between the rover and the deck edge. Repeat at 50 and 95 mm. At each gap check two things: the gripper can place the 127 mm box in the middle of the cargo zone over the open edge, and the rover keeps 50 mm from the deck edge. The front wheels stand 25 mm past the deck edge, so at a gap of 70 mm a wheel is only 45 mm from the rover. Finished with a table of the three gaps, the arm reach and the smallest distance, and the gap you propose.
 
 - **Why:** If the arm cannot reach, the mission stops at the handoff, so the check is done before the deck is cut.
 - **In the CAD:** not there yet
@@ -888,9 +888,9 @@ Put the rover next to the front edge of the mule in the CAD, 70 mm from the deck
 
 | Size | Value | How sure |
 | --- | --- | --- |
-| Arm reach needed at gaps of 50, 70 and 95 mm (the box center is 360 to 420 mm in front of the arm's base; John and Alex confirm for the SO-ARM-102) | 371, 389 and 411 mm (limit 411 mm, so 95 mm is the widest gap) | worked out |
+| Arm reach needed for the middle of the cargo zone at gaps of 50, 70 and 95 mm (the box center is 360 to 420 mm in front of the arm's base; John and Alex confirm for the SO-ARM-102) | 348, 368 and 393 mm, if the arm's first joint sits 44 mm behind the rover's front. At 50 mm the box goes at least 12 mm past the middle | worked out |
 | Rover footprint to the mule | at least 0.05 m | guess |
-| Near edge of the cargo zone, and where the box sits in it | 50.8 mm behind the front edge; box 15 mm inside the zone | worked out |
+| Near edge of the cargo zone, and where the box sits in it | 50.8 mm behind the front edge; the box sits in the middle, 254 mm behind the edge | worked out |
 | Front wheels past the deck edge | 25 mm | checked |
 | Gap between the rover and the deck edge | 70 mm aimed; 50 to 95 mm allowed | worked out |
 

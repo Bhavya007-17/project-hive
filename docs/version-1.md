@@ -4,13 +4,15 @@ One typed goal, and the real drone, rover and mule bring one red box home. Targe
 
 ## The mission
 
-Six boxes stand on the floor, one red and five gray. Home is a square of tape. A person types the goal and approves the plan. After that nobody gives a command.
+Six boxes stand anywhere on the floor, one red and five gray. Home is a square of tape. A person types the goal and approves the plan. After that nobody gives a command.
+
+This is one way it can go. Nobody writes this order into code: the Executive gets the goal and facts about the robots and works out the order, again after every failure.
 
 1. The rover drives a lap and maps where the boxes stand. It can't tell their color.
 2. The drone finds the red one, matches it to a box on the rover's map and lands.
 3. A person swaps the drone's battery and puts the mule on the square.
-4. The rover drives to the red box, the mule parks next to it.
-5. The rover grabs the box and puts it on the mule.
+4. The rover drives to the red box.
+5. The box gets from the rover onto the mule. A box in the jaws falls when the rover drives, so the mule has to come.
 6. The mule carries it home.
 7. The drone flies again. Its picture has to show the red box on the mule, inside the square.
 

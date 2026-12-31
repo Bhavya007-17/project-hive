@@ -27,7 +27,7 @@ export default async function homePage({ hive }) {
       h('ul', { class: 'row' }, ['done', 'assigned', 'left'].map((k) => h('li', null, mark(k, true)))),
       h('p', { class: 'now' }, nowText(hive)),
       h('section', { class: 'names' }, h('h2', null, `Find your name and get your task done by ${day(p.due)}.`),
-        h('div', null, p.teams.map((team) => h('section', null, h('h3', null, team.title), h('ul', null, once(hive.tasks.filter((t) => t.team === team.id)).map((t) =>
+        h('div', null, p.teams.map((team) => h('section', null, h('h3', null, team.title), h('ul', null, once(hive.tasks.filter((t) => t.who && t.team === team.id)).map((t) =>
           h('li', null, h('a', { href: `#tasks/${t.id}` }, t.who)))))))))
   }
 }

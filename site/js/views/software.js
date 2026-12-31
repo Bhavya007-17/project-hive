@@ -1,6 +1,6 @@
 // The software in three steps: all areas on one screen, then the flowchart of one area, then one block.
 import { h, s, rich, link, mark, legend, day, listed } from '../dom.js'
-import { load, count, namesOf } from '../data.js'
+import { load, count, nameOf, namesOf } from '../data.js'
 import { note } from '../notes.js'
 import { route } from '../route.js'
 
@@ -68,7 +68,7 @@ function blockCard(hive, area, b, data) {
   const near = (title, ids) => ids.length > 0 && h('details', null, h('summary', null, title), h('ul', null, [...new Set(ids)].map((id) => h('li', null, h('a', { href: `#software/${id}` }, hive.blocks.get(id).title)))))
   return [
     h('h2', null, b.title),
-    h('p', { class: 'person' }, mark(b.state, true), b.owners.map((t) => h('a', { href: `#tasks/${t.id}` }, t.who)), b.now && 'Working on it now'),
+    h('p', { class: 'person' }, mark(b.state, true), b.owners.map((t) => h('a', { href: `#tasks/${t.id}` }, nameOf(t))), b.now && 'Working on it now'),
     h('p', null, rich(b.line)),
     b.state !== 'done' && [listed('To do', data.todo), listed('Pending', data.pending)],
     code.length > 0 && h('div', null, h('h3', null, 'Code we use'), h('ul', null, code.slice(0, short).map(row)),

@@ -233,7 +233,7 @@ The model gets the fixed package prompt and the fresh snapshot. It answers with 
 
 ### Is the action inside the limits?
 
-The gate stands between the model and the robot. It is ordinary code with no model in it. It shrinks a number that is too large and tells the model which cap acted. It refuses anything that is wrong in kind, such as a place outside the allowed area. If something is unknown, old or missing, it refuses.
+The gate stands between the model and the robot. It is ordinary code with no model in it. It shrinks a number that is too large and tells the model which cap acted. It refuses anything that is wrong in kind, such as a place inside a wall or in a keep-out zone. If something is unknown, old or missing, it refuses.
 
 **Where it runs:** Hive desktop, in the robot's body server. The lease and the latch are checked again in the gateway, a separate process.
 
@@ -243,9 +243,9 @@ The gate stands between the model and the robot. It is ordinary code with no mod
 2. Does this robot hold the motion lease, the single permit to move? Is it in automatic mode, with no stop latched?
 3. Is the snapshot newer than the end of the last movement, and is every needed value fresh?
 4. Shrink to the cap: speed, turn rate, acceleration, joint speed, time, distance and step size.
-5. Predict the end pose and the area swept on the way. Refuse if it leaves the allowed area, enters a keep-out zone or crosses another robot's planned path.
+5. Predict the end pose and the area swept on the way. Refuse if it comes too near a wall or a thing that the robots have seen, goes where nobody has looked yet, enters a keep-out zone or crosses another robot's planned path.
 6. Check the nearest obstacle in the direction of travel against the stopping distance plus margin.
-7. Drone: still in Offboard mode, position valid, target inside the flight box and altitude band.
+7. Drone: still in Offboard mode, position valid, target far enough from the walls, the ceiling and the things that the robots have seen, and inside the altitude band.
 8. Arm: joints inside their range minus margin, tip inside the work box, and the rover base not driving.
 9. Mule: no camera and a partly blind rear. Refuse reversing or turning in place unless the map shows that area clear. The same check applies when the rover reverses.
 10. Return sent, clamped with the cap, refused with the reason, or stopped. Write one log line for each check.
@@ -270,7 +270,7 @@ The gate stands between the model and the robot. It is ordinary code with no mod
 | Drone creep | 0.25 m/s across, 0.2 m/s up or down | guess |
 | Arm step | 2 cm and 10 degrees | guess |
 | Arm creep | 10 % of arm speed | guess |
-| Drone flight box | arena less 0.5 m; ceiling less 0.75 m | guess |
+| Drone's distance to seen walls and ceiling | 0.5 m from a wall, 0.75 m under the ceiling | guess |
 | Clean runs before a cap goes up | 10 |  |
 | Gate time | well under 10 ms | worked out |
 | Direct moves in a row without progress before "unsure" | 3 moves | guess |
@@ -382,7 +382,7 @@ The agent depends on a model on the campus network, which can be slow or gone. H
 
 | If | Then |
 | --- | --- |
-| The campus network is down | Same rule for every robot. The mission is suspended when the repeat stays quiet too, or when the planner is silent for 3 minutes. |
+| The campus network is down | Same rule for every robot. The mission is suspended when the repeat stays quiet too, for a robot's model and for the planner. |
 | An answer arrives after the cancel | Throw it away. |
 
 **It is done when:** The robot is stopped or landed, and the app shows degraded or the loop runs again.
@@ -411,11 +411,11 @@ A skill is a tested piece of code that does one whole job. The model chooses the
 6. Rover pick: compare the short side plus twice the clearance with the gripper opening. Then line the rover up with one side of the box (within about 6 degrees and 7 mm), reach in from the front with level jaws, look with the wrist camera, correct, and close.
 7. Rover place: plan to the mule's deck, open the gripper, move back, and leave the arm still for the look.
 8. Drone take-off: check the pilot and failsafe settings, stream the current position, switch to Offboard mode, arm, then climb in capped steps. PX4's own Takeoff mode is not used, because it ends in Hold.
-9. Drone search: code flies a fixed pattern of hover points. The model is asked only about candidates. After two rounds with nothing, report no box.
+9. Drone search: the drone is told "look for it in this room". It can be any room. The drone gets no corners, no size and never the place of a box. It sees the walls with the front camera and the floor with the down camera, and works out from them and from its own tracking where it is. The model looks around with both cameras, flies over what looks red and checks it from above. Code only keeps the record of what was seen. When the whole room was seen without a find, report no box.
 10. Drone landing: fly to its start spot and command Land.
 11. Watch the action in code all the time. Stop it on a timeout, a tripped monitor, a lost lease or a cancel.
 12. Report how it ended. This is only a claim; the look that follows decides.
-13. Mule docking: from about 0.3 m, creep nose first until the gap to the rover's side is about 70 mm, measured with the mule's own LiDAR.
+13. Mule docking: from about 0.3 m, creep nose first toward the rover's front, where its arm is, until the gap is about 70 mm, measured with the mule's own LiDAR.
 
 **Rules**
 
@@ -472,7 +472,6 @@ A skill is a tested piece of code that does one whole job. The model chooses the
 | [MoveIt Task Constructor](https://github.com/moveit/moveit_task_constructor) | Builds the pick and place sequence for a reach from the front with level jaws. | 0.1.8 | BSD-3-Clause | Desktop CPU | Write one pick task and one place task for the fitted box. |
 | [ros2_controllers](https://github.com/ros-controls/ros2_controllers) | Run the arm path and the gripper. They are part of the rover's own stack. | 4.43.1 | Apache-2.0 | Rover's own computer | Turn on the command timeout, which is off by default for arm paths. Send segments of about 0.5 s. |
 | [MAVSDK](https://github.com/mavlink/MAVSDK) | Sends drone position setpoints, take-off, arm and Land. | 4.7.0 | BSD-3-Clause | Desktop CPU | Write the drone gateway around it: our setpoint loop at 20 Hz, our limits and our stop latch. |
-| [Fields2Cover](https://github.com/Fields2Cover/Fields2Cover) | Can lay out the drone's search pattern. | 2.1.1 | BSD-3-Clause | Desktop CPU | Try it against a plain grid of hover points. It was made for ground vehicles, so the grid may win. |
 | [py_trees_ros](https://github.com/splintered-reality/py_trees_ros) | Runs skills made of several parts, such as pick. | 2.6.0 | BSD-3-Clause | Desktop CPU | Write one small tree per composite skill. |
 | [rclpy](https://github.com/ros2/rclpy) | Starts, watches and cancels single robot actions. | 7.1.13 | Apache-2.0 | Desktop CPU, ROS 2 Jazzy | Write one action client per granted skill, generated from the package. |
 | [Floor removal (Open3D segment_plane, RANSAC)](https://github.com/isl-org/Open3D) | Finds the floor plane in the LiDAR points and removes it. | 0.20.0 | MIT | Desktop CPU | Set the distance tolerance from recorded lab scans. |
@@ -553,7 +552,7 @@ Every wheel command for the rover and the mule goes through the same chain, whet
 5. The command crosses Wi-Fi to the robot's own autonomy input as a time-stamped speed message. The robot's own command picker (mux) chooses between it and the robot's other inputs.
 6. On the robot, collision_monitor compares the LiDAR with zones around the body, and slows or stops the wheels.
 7. The wheel controller has its own timeout. No fresh command means zero speed.
-8. Drone: no such chain. The gateway keeps each setpoint inside the flight box. There is no obstacle stop in the air.
+8. Drone: no such chain. The gateway keeps each setpoint away from the walls that the robots have seen. There is no obstacle stop in the air.
 9. Arm: no such chain. It has joint limits, step limits, a work box and its own timeout.
 
 **Rules**
@@ -707,7 +706,7 @@ Models often say done when it is not true. So code decides, with data captured a
 
 **Still open**
 
-- The proof that a box is held is chosen: a stall, the jaw gap and the effort. Its numbers wait for the bench.
+- The proof that a box is held is chosen: a stall and the jaw gap. Its numbers wait for the bench.
 - Thresholds wait for lab data.
 
 **Code and tools**
@@ -788,7 +787,7 @@ When something fails, the agent may try again, but not forever. Code offers a sh
 
 1. Name the reason: path blocked, grasp failed, object not found, object lost, and so on.
 2. Turn the failed try into a signature: the kind of approach plus rough bins, such as the face gripped, the yaw range and the side.
-3. Count it. A signature is spent after 2 failures. A kind of approach is spent after 3 failed signatures in a row.
+3. Count it. A signature is spent after 2 failures. After the third failed try of one step the task goes back to the Executive, with the list of what was tried.
 4. Path blocked: plan around the failed spot, take a detour, come from the other side, make short moves, or ask for a fresh view.
 5. Grasp failed: take another face or angle, move the base, or look first. If that look shows the box gone, report "object lost", not "grasp failed".
 6. Object not found: take a new viewpoint, or ask for another robot's view.
@@ -809,7 +808,7 @@ When something fails, the agent may try again, but not forever. Code offers a sh
 | What | Value | How sure |
 | --- | --- | --- |
 | Same thing | spent after 2 failures |  |
-| Same kind of thing | spent after 3 failed signatures in a row |  |
+| Failed tries of one step | 3, then back to the Executive |  |
 | Time limit | none |  |
 | Same grasp: gripper turn within | 45 degrees | guess |
 | Same path failure: within | 0.5 m | guess |

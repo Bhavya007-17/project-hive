@@ -52,9 +52,9 @@ Compare the two outlines from above. The robots must differ clearly, by more tha
 | Gap asked for | more than about 150 mm | guess |
 | Gap after widening to about 0.55 m | about 200 mm on the short sides, about 135 mm on the long sides | worked out |
 
-### Parking beside the mule: reach and wheel clearance
+### Parking in front of the mule: reach and wheel clearance
 
-In the assembly, put the rover beside the mule's 217.9 mm deck with a 70 mm gap between the rover and the deck's front edge. Repeat it at 50 mm and at 95 mm. At each gap check two things: the arm sets the box on the deck (the box center must be 360 to 420 mm in front of the arm's base), and the rover clears the mule's front wheels.
+In the assembly, put rover and mule front to front: the rover's arm looks over the open front edge of the mule's 217.9 mm deck, with a 70 mm gap between the rover and that edge. Repeat it at 50 mm and at 95 mm. At each gap check two things: the arm sets the box in the middle of the cargo zone (the box center must be 360 to 420 mm in front of the arm's base), and the rover clears the mule's front wheels.
 
 - **Why:** The obstacle stop keeps 50 mm free, so 50 mm is the lower limit.
 - **Waits for:** The mule's finished CAD (due 19 January 2027).
@@ -63,9 +63,10 @@ In the assembly, put the rover beside the mule's 217.9 mm deck with a 70 mm gap 
 
 | Size | Value | How sure |
 | --- | --- | --- |
-| Gap, rover side to deck front edge | 70 mm; 50 to 95 mm allowed | worked out |
+| Gap, rover front to deck front edge | 70 mm; 50 to 95 mm allowed | worked out |
 | Mule front wheels | 25 mm in front of the deck edge; 25 mm left over at a 50 mm gap | worked out |
-| Cargo zone | starts 2 in (50.8 mm) behind the front edge; the box sits 15 mm inside it | worked out |
+| Cargo zone | starts 2 in (50.8 mm) behind the front edge; its middle is 254 mm behind that edge | worked out |
+| Middle of the cargo zone in front of the arm's base, at gaps of 50, 70 and 95 mm | 348, 368 and 393 mm, if the arm's first joint sits 44 mm behind the rover's front. At 50 mm the box goes at least 12 mm past the middle | worked out |
 | Box center in front of the arm's base | 360 to 420 mm | worked out |
 
 ### Sheet: which wire and which fuse for every circuit
@@ -931,16 +932,16 @@ Record three things with a scope or a tape measure: the current when the relay c
 | Closing current allowed | 1,250 A for half a cycle (relay rating) | checked |
 | Stopping distance | no limit set yet | measure it |
 
-### Set the "held" threshold with the real box
+### Check the "held" rule with the real box
 
-Close the jaws on the real 127 mm box ten times and on nothing ten times. Record the gap and the effort each time. Set the effort threshold between the two groups. It is done when the check says yes in all ten trials with the box and no in all ten without it.
+Close the jaws on the real 127 mm box ten times and on nothing ten times. Record the gap and whether the gripper action ended in a stall each time. It is done when the check says yes in all ten trials with the box and no in all ten without it.
 
 - **Waits for:** The gripper built.
 - **At home:** no, it needs the lab or the parts
 
 | Size | Value | How sure |
 | --- | --- | --- |
-| Held means | stalled, gap within −3/+1 mm of 127 mm, effort above the threshold | worked out |
+| Held means | stalled, gap within −3/+1 mm of 127 mm | worked out |
 | Trials | 10 with the box, 10 without (our proposal) | guess |
 
 ### Weigh the parts

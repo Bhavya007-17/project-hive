@@ -124,7 +124,7 @@
    "todo": [
     "Refuse to arm if a safety setting is wrong",
     "Send position targets at 20 Hz, never speed targets",
-    "Keep the drone in the flight box, at most 0.8 m/s",
+    "Stay 0.5 m from walls it sees, at most 0.8 m/s",
     "On STOP ALL hold the place, land after 120 s"
    ],
    "pending": ["Arena size and ceiling height", "Stopping distance from the simulator"],

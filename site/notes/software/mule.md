@@ -94,7 +94,8 @@ This is the software a bought robot of this kind would ship with. A speed comman
 
 | What | Value | How sure |
 | --- | --- | --- |
-| Speed limits | 0.4 m/s forward, 1.0 rad/s turning | guess |
+| Speed limits | 0.4 m/s straight, 1.0 rad/s on the spot | guess |
+| Both limits at once | Not possible: the outer wheels would need 8.4 rad/s, and they are held at 4.97 rad/s. The mule then drives about 0.24 m/s and turns about 0.6 rad/s. A program that follows a curve has to ask for less | worked out, seen in the simulation |
 | Acceleration and braking | 0.5 and 1.0 m/s²; turning 1.5 and 1.5 rad/s² | guess |
 | Controller rate | 100 Hz | worked out |
 | Controller command timeout | 0.5 s |  |

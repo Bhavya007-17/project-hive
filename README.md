@@ -25,6 +25,7 @@ One small square is one piece of the software: green is done, orange is assigned
 | Thomas B. | [Bridge to the drone](https://bhavya007-17.github.io/project-hive/#tasks/s7) | [desktop/gateway/drone](desktop/gateway/drone) | [Network and gateways](https://bhavya007-17.github.io/project-hive/#software/network) |
 | Aryan P. | [Find the red box](https://bhavya007-17.github.io/project-hive/#tasks/s8) | [desktop/perception/filters](desktop/perception/filters) | [Shared perception](https://bhavya007-17.github.io/project-hive/#software/perception) |
 | Shaashwat M. | [Live map](https://bhavya007-17.github.io/project-hive/#tasks/s11) | [desktop/perception/map](desktop/perception/map) | [Shared perception](https://bhavya007-17.github.io/project-hive/#software/perception) |
+| Open | [One map for all robots](https://bhavya007-17.github.io/project-hive/#tasks/s12) | [desktop/perception](desktop/perception) | [Shared perception](https://bhavya007-17.github.io/project-hive/#software/perception) |
 | Bhavya D. | [Simulations](https://bhavya007-17.github.io/project-hive/#tasks/s9) | [sim](sim) | [Simulation](https://bhavya007-17.github.io/project-hive/#software/twin) |
 | Bhavya D. | [Models page](https://bhavya007-17.github.io/project-hive/#tasks/s10) | [desktop/executive](desktop/executive) | [Models](https://bhavya007-17.github.io/project-hive/#software/models) |
 
