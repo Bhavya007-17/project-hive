@@ -1,0 +1,112 @@
+"""The one command on the made-up tiny robot, with a stand-in for the step that sets up the skills."""
+
+import json
+from pathlib import Path
+
+import pytest
+from hive_common import pages
+
+import hive_models.clean_copy
+from hive_composer import compose
+from hive_composer.service import work
+
+from .robots import made_up
+
+NETWORK = {"rover-01": {"host_name": "rover-01.hive.lan", "ip": "10.42.0.11", "ros_domain_id": 11}}
+
+
+@pytest.fixture(autouse=True)
+def no_scanner(monkeypatch):
+    monkeypatch.setattr(hive_models.clean_copy, "scan", lambda program, folder: [])
+
+
+def order(name="silent_lidar", **changed):
+    message = made_up.message(name, Path("."))
+    return work.Order(**{"run_id": "c1", "robot_id": message["robot_id"], "version": 1, "intake": message} | changed)
+
+
+def nothing_granted(facts, matches, description, library, robot_id, body, margins):
+    part = {
+        "id": f"{robot_id}/base",
+        "kind": "base",
+        "frame": f"{robot_id.replace('-', '_')}/base_link",
+        "what": "The base.",
+    }
+    return {"parts": [part], "skills": [], "limits": [], "cannot": [], "gaps": []}
+
+
+def settings(**changed):
+    given = {
+        "program": Path("betterleaks"),
+        "network": NETWORK,
+        "drafts": True,
+        "fetcher": made_up.fetcher,
+        "configure": nothing_granted,
+        "now": lambda: 1.0,
+    }
+    return compose.Settings(**given | changed)
+
+
+def test_the_five_files_pass_their_formats_and_belong_together(tmp_path):
+    built, extra = compose.compose(order(), tmp_path / "work", settings())
+    assert pages.errors(built.package, "hive.package/v1") == []
+    assert built.package["join"]["may_command"] is False and built.package["skills"] == []
+    with pytest.raises(work.NotRead, match="no person has approved"):
+        work.check(built, order())  # drafts never reach a person through the service
+    approved = work.Built(built.package, built.graph, built.plan, built.bundle, built.matches | {"drafts": False})
+    assert work.check(approved, order())
+    ids = {gap["id"] for gap in built.package["gaps"]}
+    assert {"compose.launch_files", "compose.models"} <= ids
+    compose.write(tmp_path / "out", built, extra)
+    assert json.loads((tmp_path / "out/package.json").read_text(encoding="utf-8")) == built.package
+
+
+@pytest.mark.parametrize(
+    "given, said, changed",
+    [
+        (order(), "no address for rover-01", {"network": {}}),
+        (order(setup_id="bringup"), "picked setup", {}),
+    ],
+)
+def test_a_step_that_cannot_go_on_stops_with_a_sentence(given, said, changed, tmp_path):
+    with pytest.raises(work.NotRead, match=said):
+        compose.compose(given, tmp_path, settings(**changed))
+
+
+def test_without_the_skill_step_nothing_is_made(tmp_path, monkeypatch):
+    def missing(name):
+        raise ModuleNotFoundError(name)
+
+    monkeypatch.setattr(compose.importlib, "import_module", missing)
+    with pytest.raises(work.NotRead, match="not built yet"):
+        compose.compose(order(), tmp_path, settings(configure=None))
+
+
+def test_the_command_writes_why_it_stopped(tmp_path, monkeypatch):
+    monkeypatch.delenv("BETTERLEAKS", raising=False)
+    (tmp_path / "order.json").write_text(json.dumps(order().__dict__), encoding="utf-8")
+    assert compose.main([str(tmp_path)]) == 3
+    assert "BETTERLEAKS" in (tmp_path / "out/stopped.txt").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("name", sorted(made_up.ROBOTS))
+def test_the_made_up_robots_end_in_a_package_or_say_why_not(name, tmp_path):
+    uploads = tmp_path / "uploads"
+    uploads.mkdir()
+    message = made_up.message(name, uploads)
+    robot_id = message["robot_id"]
+    given = work.Order("c1", robot_id, 1, message)
+    network = {robot_id: {"host_name": f"{robot_id}.hive.lan", "ip": "10.42.0.20", "ros_domain_id": 20}}
+    try:
+        built, extra = compose.compose(
+            given, tmp_path / "work", settings(network=network, uploads=uploads, fetcher=made_up.fetcher)
+        )
+    except work.NotRead as stopped:
+        print(name, "stopped:", stopped)
+        assert str(stopped)
+        return
+    print(
+        name, built.package["body"], built.package["join"]["may_command"], [s["id"] for s in built.package["streams"]]
+    )
+    assert pages.errors(built.package, "hive.package/v1") == []
+    assert built.package["join"]["may_command"] is False
