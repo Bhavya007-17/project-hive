@@ -35,6 +35,12 @@ START_S = 60  # what Podman and gVisor may take around the job itself
 NO_BOX = 70  # exit code of job.py when it does not run under gVisor
 NOTHING = {"do": "nothing"}  # an order that loads no file of the robot
 WHY = ("no_box", "time", "memory", "processes", "output", "job")
+CHANGING = (  # words of Podman and gVisor that are new in each run; a gap with one would give each run another package
+    (r"hive-box-[\w-]+", "hive-box-<run>"),
+    (r"\b[0-9a-f]{64}\b|\b(?=[a-f]*[0-9])(?=[0-9]*[a-f])[0-9a-f]{12,}\b", "<id>"),
+    (r"\b\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:?\d\d)?", "<time>"),
+    (r"\b(pid|PID|process)([ =:]+)\d+", r"\1\2<number>"),
+)
 
 
 class JobFailed(Exception):
@@ -200,7 +206,10 @@ def _stop(name: str, job: subprocess.Popen) -> None:
 
 def _judge(ended: Ended, hit: set[str], seconds: int) -> None:
     lines = [line.strip() for line in re.sub(r"[^\x20-\x7e\n]", "?", ended.tail).split("\n") if line.strip()]
-    says = lines[-1][:200] if lines else ""  # job.py ends with its reason
+    says = lines[-1] if lines else ""  # job.py ends with its reason
+    for changing, stable in CHANGING:
+        says = re.sub(changing, stable, says)
+    says = says[:200]
     if ended.stopped or ended.code != 0 and ended.took_s >= seconds:
         raise JobFailed("time", f"The job ran longer than {seconds} s and was stopped.")
     if "memory" in hit:

@@ -1,7 +1,7 @@
-"""Two readings of the same code give the same facts, matches and description, byte for byte.
+"""Two readings of the same code give the same facts, matches and description, and two runs the same package.
 
-Each reading is its own process with its own folder and its own order of sets (PYTHONHASHSEED). It needs Betterleaks
-and, for the three robots of task s3, their clones. Up to the description; the package and its hash come with configure.
+Each is its own process with its own folder and its own order of sets (PYTHONHASHSEED). It needs Betterleaks and, for
+the three robots of task s3, their clones. The packages are made with draft bricks, which nobody approved.
 """
 
 import os
@@ -74,5 +74,84 @@ def test_two_readings_are_the_same(name, tmp_path):
     assert texts[0] == texts[1]
 
 
+def whole_run(name: str, folder: Path, run_id: str, now: float) -> str:
+    """One whole run of one robot at a given time: all that it makes, as one JSON text."""
+    from hive_composer import compose
+    from hive_composer.sandbox import setups
+    from hive_composer.service import work
+    from run_robot import message_of
+
+    uploads = folder / "uploads"
+    uploads.mkdir(parents=True)
+    message, fetch = message_of(name, uploads)
+    robot = message["robot_id"]
+    network = {robot: {"host_name": f"{robot}.hive.lan", "ip": "10.42.0.20", "ros_domain_id": 20, "ros_distro": "jazzy"}}
+    settings = compose.Settings(Path(BETTERLEAKS), network, drafts=True, uploads=uploads, fetcher=fetch, now=lambda: now)
+    order = work.Order(run_id, robot, 1, message)
+    try:
+        built, extra = compose.compose(order, folder / "work", settings)
+    except setups.Several as several:  # nobody picked one: the first, both times
+        shutil.rmtree(folder / "work")
+        order = work.Order(run_id, robot, 1, message, setup_id=several.listed[0]["setup_id"])
+        built, extra = compose.compose(order, folder / "work", settings)
+    made = {"package": built.package, "graph": built.graph, "plan": built.plan, "bundle": built.bundle,
+            "matches": built.matches} | extra
+    return repr_json(made)
+
+
+def differing(one, other, at: str = "") -> set[str]:
+    """The names of the fields in which two messages differ, each with the way to it."""
+    if isinstance(one, dict) and isinstance(other, dict) and one.keys() == other.keys():
+        return set().union(*(differing(one[key], other[key], f"{at}.{key}") for key in one))
+    if isinstance(one, list) and isinstance(other, list) and len(one) == len(other):
+        return set().union(*(differing(a, b, f"{at}[]") for a, b in zip(one, other)))
+    return set() if one == other else {at.lstrip(".")}
+
+
+# What a run may write differently: when it was made, its number, and the hashes over these.
+MAY_DIFFER = {"created_at", "stated_at", "run_id", "package_hash", "plan_hash", "bundle_hash"}
+
+
+def run_apart(tmp_path: Path, label: str, seed: str, *words: str) -> str:
+    out = tmp_path / f"{label}.txt"
+    subprocess.run([sys.executable, __file__, *words[:1], str(tmp_path / label), str(out), *words[1:]], check=True,
+                   env=os.environ | {"PYTHONHASHSEED": seed})
+    text = out.read_text("utf-8")
+    assert str(tmp_path) not in text, "the folder of the run is in the output"
+    return text
+
+
+def test_what_the_sandbox_says_is_the_same_in_every_run():
+    from hive_composer.sandbox import box
+
+    said = []
+    for number, ident in (("8", "3f9a" * 16), ("91", "07bc" * 16)):
+        line = (f"Error: crun at 2027-01-01T04:0{number[0]}:11.5+05:30, pid {number}: `/usr/bin/crun start {ident}` in "
+                f"/tmp/hive-box-x{number}k/out for hive-box-{ident[:12]} failed: exit status 128")
+        with pytest.raises(box.JobFailed) as stopped:
+            box._judge(box.Ended(code=126, took_s=1, tail=line), set(), 120)
+        said.append(str(stopped.value))
+    assert said[0] == said[1]
+    assert "start <id>" in said[0] and said[0].endswith("failed: exit status 128"), said[0]
+
+
+@pytest.mark.parametrize("name", ROBOTS)
+def test_two_runs_give_the_same_package_and_hash(name, tmp_path):
+    import json
+
+    clone = ROBOTS[name][0]
+    if not BETTERLEAKS or clone and not (CLONES / clone).is_dir():
+        pytest.skip("NOT RUN: it needs BETTERLEAKS and the clone of this robot")
+    first = run_apart(tmp_path, "one", "1", name, "c1", "1000")
+    assert first == run_apart(tmp_path, "two", "2", name, "c1", "1000"), "same order and time, other bytes"
+    later = run_apart(tmp_path, "later", "2", name, "c2", "2000")
+    paths = differing(json.loads(first), json.loads(later))
+    print(sorted(paths))
+    assert {path.rpartition(".")[2] for path in paths} <= MAY_DIFFER, sorted(paths)
+    assert "package.created_at" in paths and "package.package_hash" in paths
+
+
 if __name__ == "__main__":
-    Path(sys.argv[3]).write_text(reading(sys.argv[1], Path(sys.argv[2])), encoding="utf-8")
+    name, folder, out, *run = sys.argv[1:]
+    text = whole_run(name, Path(folder), run[0], float(run[1])) if run else reading(name, Path(folder))
+    Path(out).write_text(text, encoding="utf-8")
