@@ -31,21 +31,58 @@ class Outcome:
 def started(facts: dict) -> list[dict]:
     """The launch nodes that count. Once a picked setup was expanded, only what the sandbox saw starting.
 
-    Without that, several launch files that nobody includes are several setups, and each node hangs on the choice."""
+    Without that, several launch files that nobody includes are several setups, and each node hangs on the choice.
+    A node in an included file hangs on what the include hangs on."""
     expanded = _expanded(facts)
     nodes = [node for node in facts["launch_nodes"] if node["what"] in PROGRAMS]
     if seen := [node for node in nodes if node["source"]["input"] in expanded]:
         return seen
-    if len(setups(facts)) < 2:
-        return nodes
-    return [node | {"hangs_on": list(dict.fromkeys([*node.get("hangs_on", []), SETUP]))} for node in nodes]
+    ways = _ways(facts)
+    tops = _tops(ways)
+    needs = _conditions(ways, tops[0]) if len(tops) == 1 else dict.fromkeys(ways, [SETUP])
+    return [_hanging(node, needs[_place(node["source"])]) for node in nodes]
+
+
+def _hanging(node: dict, needs: list[str]) -> dict:
+    return node | {"hangs_on": list(dict.fromkeys([*node.get("hangs_on", []), *needs]))} if needs else node
 
 
 def setups(facts: dict) -> list[str]:
-    """The launch files that no other launch file includes."""
+    """The launch files that no other launch file includes. Files that only include each other can each be the start."""
+    return sorted({file for _, file in _tops(_ways(facts))})
+
+
+def _tops(ways: dict) -> list[tuple[str, str]]:
+    tops = [place for place, includes in ways.items() if not includes]
+    reached = _spread(ways, set(tops), lambda hangs_on: True)
+    return tops + [place for place in ways if place not in reached]
+
+
+def _spread(ways: dict, reached: set, counts) -> set:
+    """These files and all that they lead to, over the includes that count."""
+    while more := {place for place, includes in ways.items() if place not in reached
+                   and any(home in reached and counts(hangs_on) for home, hangs_on in includes)}:
+        reached = reached | more
+    return reached
+
+
+def _ways(facts: dict) -> dict[tuple[str, str], list[tuple]]:
+    """For each launch file the includes that lead to it, each as (the file it stands in, what it hangs on)."""
     files = {_place(node["source"]): node["source"] for node in facts["launch_nodes"]}
     includes = [node for node in facts["launch_nodes"] if node["what"] == "include"]
-    return sorted({one["file"] for one in files.values() if not any(_loads(facts, node, one) for node in includes)})
+    return {place: [(_place(node["source"]), node.get("hangs_on", [])) for node in includes if _loads(facts, node, source)]
+            for place, source in files.items()}
+
+
+def _conditions(ways: dict, top: tuple[str, str]) -> dict[tuple[str, str], list[str]]:
+    """What the start of each launch file hangs on. Nothing, when one way of sure includes leads to it."""
+    sure = _spread(ways, {top}, lambda hangs_on: not hangs_on)
+    needs, before = {place: set() for place in ways}, None
+    while needs != before:  # the sets only grow, so this ends in a circle of includes too
+        before = needs
+        needs = {place: set() if place in sure else set().union(*(before[home] | set(hangs_on) for home, hangs_on in includes))
+                 for place, includes in ways.items()}
+    return {place: sorted(one) for place, one in needs.items()}
 
 
 def nodes_of(facts: dict, fact: dict) -> list[dict] | None:

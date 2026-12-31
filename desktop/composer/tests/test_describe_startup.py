@@ -1,5 +1,7 @@
 """Which file a walked launch file means. The sandbox says it exactly, so nothing that only looks alike may count."""
 
+import random
+
 import pytest
 from hive_composer.describe import startup
 
@@ -60,3 +62,76 @@ def test_the_spawner_gets_its_file_by_the_path_in_the_sandbox(word):
 def test_a_file_that_only_looks_alike_is_not_loaded(word):
     facts = robot(("expanded1", "front", word), files=[("code1", "own/config/base.yaml", 0.4)], packages=[("own", "own/")])
     assert not startup.loading(facts, facts["facts"][0]["sources"][0])
+
+
+def include(ident, home, file, **node):
+    return {"id": ident, "what": "include", "file": file, "settings": [], "renames": [],
+            "source": source("code1", home, "launch_file")} | node
+
+
+def launches(*includes):
+    """part.launch.py starts one node. The includes say how one gets there from up.launch.py."""
+    node = {"id": "own.base", "what": "node", "package": "own", "program": "base", "settings": [], "renames": [],
+            "source": source("code1", "launch/part.launch.py", "launch_file")}
+    return robot(files=[], packages=[("own", "")]) | {"launch_nodes": [node, *includes]}
+
+
+def hanging(facts):
+    return [node.get("hangs_on", []) for node in startup.started(facts)]
+
+
+def test_a_node_in_a_file_that_is_included_under_a_condition_hangs_on_that_condition():
+    assert hanging(launches(include("a", "launch/up.launch.py", "own/launch/part.launch.py", hangs_on=["if_sim"]))) == [["if_sim"]]
+
+
+def test_the_condition_reaches_through_a_second_include():
+    assert hanging(launches(include("a", "launch/up.launch.py", "launch/middle.launch.py", hangs_on=["if_sim"]),
+                            include("b", "launch/middle.launch.py", "launch/part.launch.py"))) == [["if_sim"]]
+
+
+def test_one_sure_way_to_the_file_is_enough():
+    assert hanging(launches(include("a", "launch/up.launch.py", "launch/part.launch.py", hangs_on=["if_sim"]),
+                            include("b", "launch/up.launch.py", "launch/part.launch.py"))) == [[]]
+
+
+def test_launch_files_that_only_include_each_other_are_no_sure_start():
+    facts = launches(include("a", "launch/part.launch.py", "launch/other.launch.py"),
+                     include("b", "launch/other.launch.py", "launch/part.launch.py", hangs_on=["if_sim"]))
+    assert hanging(facts) == [[startup.SETUP]]
+    assert startup.setups(facts) == ["launch/other.launch.py", "launch/part.launch.py"]
+
+
+def test_a_circle_below_the_first_launch_file_comes_to_an_end():
+    assert hanging(launches(include("a", "launch/up.launch.py", "launch/part.launch.py", hangs_on=["if_sim"]),
+                            include("b", "launch/part.launch.py", "launch/middle.launch.py", hangs_on=["if_arm"]),
+                            include("c", "launch/middle.launch.py", "launch/part.launch.py"))) == [["if_arm", "if_sim"]]
+
+
+def test_a_circle_that_nothing_reaches_is_one_more_setup():
+    facts = launches(include("a", "launch/part.launch.py", "launch/other.launch.py"),
+                     include("b", "launch/other.launch.py", "launch/part.launch.py"),
+                     include("c", "launch/up.launch.py", "launch/far.launch.py"))
+    assert hanging(facts) == [[startup.SETUP]]
+    assert startup.setups(facts) == ["launch/other.launch.py", "launch/part.launch.py", "launch/up.launch.py"]
+
+
+def test_any_net_of_includes_comes_to_an_end_and_gives_the_ways_that_are_there():
+    """Compared with the plain answer: walk every way from the top, without going through a file twice."""
+    compared = 0
+    for turn in range(100):
+        chance = random.Random(turn)
+        names = [f"f{at}" for at in range(7)]
+        edges = [(chance.choice(names), chance.choice(names[1:]), chance.choice([(), (), (f"if_{at}",)])) for at in range(14)]
+        ways = {name: [(home, list(needs)) for home, there, needs in edges if there == name] for name in names}
+        if startup._tops(ways) != names[:1]:
+            continue
+        compared += 1
+        found, walks = {name: [] for name in names}, [(names[0], names[:1], set())]
+        while walks:
+            place, seen, needs = walks.pop()
+            found[place].append(needs)
+            walks += [(there, [*seen, there], needs | set(more)) for home, there, more in edges if home == place and there not in seen]
+        got = startup._conditions(ways, names[0])
+        assert {name for name in names if not got[name]} == {name for name in names if set() in found[name]}, turn
+        assert all(any(needs <= set(got[name]) for needs in found[name]) for name in names), turn
+    assert compared > 20
