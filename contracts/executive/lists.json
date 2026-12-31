@@ -302,7 +302,7 @@
    },
    {
     "value": "ending",
-    "means": "The end checklist runs.",
+    "means": "A drone in the air lands first, then the end checklist runs.",
     "label": "decided",
     "src": "07-executive/report.md:642",
     "next": [
@@ -500,7 +500,7 @@
      "07-executive/report.md:493-502"
     ],
     "class": "world_changed",
-    "next": "After both search rounds the drone lands and the mission ends. From any other task: the drone searches again, then the plan goes on.",
+    "next": "After both search rounds the drone lands and the mission ends. From any other task: the planner decides what to do next.",
     "asks_person": "after_budget",
     "sent_by": "agent"
    },
@@ -513,7 +513,7 @@
      "07-executive/report.md:493-502"
     ],
     "class": "world_changed",
-    "next": "The drone searches; then pick, load and carry again.",
+    "next": "The planner decides what to do next. Where the box is now, only a new look can tell.",
     "asks_person": "after_budget",
     "sent_by": "both",
     "note": "The last fresh look decides: a grasp that failed because the object moved is this, not GRASP_FAILED."
@@ -1753,31 +1753,11 @@
    },
    {
     "value": "M-walls",
-    "means": "Some wall or fixed object must stand within this distance of the search area.",
+    "means": "Some wall or fixed object must stand within this distance of the mapped floor of the room.",
     "label": "decided",
     "src": "07-executive/report.md:828",
     "unit": "m",
     "start": 4
-   },
-   {
-    "value": "M-grid",
-    "means": "Three boxes count as a line when the middle one lies within this distance of the line through the other two.",
-    "label": "draft",
-    "src": "07-executive/tracks/X4-predicates-goal-contract.md:317",
-    "unit": "m",
-    "start": 0.1,
-    "start_label": "guessed",
-    "start_src": "07-executive/tracks/X4-predicates-goal-contract.md:317"
-   },
-   {
-    "value": "M-grid-gap",
-    "means": "A line of three boxes counts as a grid when its two gaps are equal within this distance.",
-    "label": "proposed",
-    "why": "The no-grid rule has two numbers, and one id holds one number.",
-    "unit": "m",
-    "start": 0.1,
-    "start_label": "guessed",
-    "start_src": "07-executive/tracks/X4-predicates-goal-contract.md:317"
    },
    {
     "value": "M-outline",
@@ -1794,9 +1774,9 @@
   "values": [
    {
     "value": "count",
-    "means": "Exactly 6 boxes.",
-    "label": "decided",
-    "src": "07-executive/report.md:828",
+    "means": "At least one box, and enough LiDAR points on every box of the map. How many boxes there are is free.",
+    "label": "proposed",
+    "why": "Bhavya decided on 30 December 2026 that boxes may stand anywhere on the floor. The older rule of exactly 6 boxes went with that.",
     "margin": "M-pts-min"
    },
    {
@@ -1815,24 +1795,10 @@
    },
    {
     "value": "walls",
-    "means": "A wall or fixed object is near the search area.",
+    "means": "A wall or fixed object is near the mapped floor of the room.",
     "label": "decided",
     "src": "07-executive/report.md:828",
     "margin": "M-walls"
-   },
-   {
-    "value": "no_grid",
-    "means": "The boxes do not stand in even rows.",
-    "label": "decided",
-    "src": "07-executive/report.md:828",
-    "margin": "M-grid"
-   },
-   {
-    "value": "one_view",
-    "means": "One hover sees all boxes and the rover.",
-    "label": "decided",
-    "src": "07-executive/report.md:828",
-    "margin": "M-px-min"
    },
    {
     "value": "outlines_differ",
@@ -1995,7 +1961,7 @@
    },
    {
     "value": "model_outage",
-    "means": "The planner gave no answer for 3 minutes, or an agent's model gave none for 3 minutes and again none after the one repeat.",
+    "means": "The planner or an agent's model gave no answer for 3 minutes and again none after the one repeat, or a robot's model failed its test.",
     "label": "decided",
     "src": "07-executive/report.md:626",
     "seen_in": "agent status failed with MODEL_OUTAGE, or the planner call",
@@ -2411,7 +2377,7 @@
    },
    {
     "value": "reorder",
-    "means": "Only the order of the tasks changes, because a robot is busy or in the way.",
+    "means": "The order of the tasks changes, or another robot that can do the work takes it over, because a robot is busy or in the way.",
     "label": "decided",
     "src": "07-executive/lead-answers.md:216",
     "default": "always on",
@@ -2448,7 +2414,7 @@
    },
    {
     "value": "robot_not_ready",
-    "means": "A robot the plan needs is not re-armed, not live or not in agent mode.",
+    "means": "A robot the plan needs is not re-armed, not live, not in agent mode or has no working model.",
     "label": "proposed",
     "why": "The Executive's routes refuse for these reasons in the chart; the drafts give only an HTTP code."
    },

@@ -64,7 +64,7 @@ def shapes(plan: dict) -> list[tuple]:
 
 
 @pytest.mark.parametrize(("name", "task_id", "reason"), [
-    ("grip-fails", "t14", "OBJECT_LOST"), ("battery-low", "t3", "BATTERY_LOW"), ("box-not-on-deck", "t15", "PROOF_FAILED")])
+    ("battery-low", "t3", "BATTERY_LOW"), ("box-not-on-deck", "t15", "PROOF_FAILED")])
 def test_the_plans_of_the_script(name, task_id, reason):
     state, wanted = at_plan(name)
     rec = state.tasks[task_id]
@@ -75,14 +75,28 @@ def test_the_plans_of_the_script(name, task_id, reason):
     assert envelope.classify_change(state.plan, plan, envelope.ran_before(state)) == wanted["change"]["class"] == outcome.envelope_class
 
 
-def test_a_lost_box_in_a_drive_repeats_only_the_drive():
-    state = failed_state("t12", "OBJECT_LOST")
-    outcome, plan = repaired(state, "t12")
-    good(plan, state)
-    assert outcome.envelope_class == "repeat_after_look"
-    assert plan["change"] == {"class": "repeat_after_look", "words": "Find the red box again from the air, then drive to it again."}
-    assert shapes(plan)[:5] == [("t20", "pilot_ready", None), ("t21", "look_bound", ["t20"]), ("t22", "land", ["t21"]),
-                                ("t12", "drive", ["t22"]), ("t13", "dock", ["t12"])]
+@pytest.mark.parametrize("reason", ["OBJECT_LOST", "OBJECT_NOT_FOUND"])
+@pytest.mark.parametrize("task_id", ["t12", "t13", "t14", "t15", "t16"])
+def test_a_box_that_is_not_where_it_was_is_a_question_for_the_planner(task_id, reason):
+    """No order of tasks after that is written in code, whether the box moved, slipped out of the jaws or fell on the way."""
+    outcome, plan = repaired(failed_state(task_id, reason), task_id)
+    assert (outcome.action, outcome.klass, outcome.envelope_class, plan) == ("replan", "world_changed", "repeat_after_look", None)
+    assert outcome.words.endswith("The rest of the mission is planned again.")
+
+
+def grip_first(reason: str) -> MissionView:
+    """The rover has gripped the box before the mule comes, and the docking of the mule has just failed."""
+    state = failed_state("t14", reason)
+    grip, dock = state.tasks.pop("t14"), state.tasks.pop("t13")
+    late = {name: state.tasks.pop(name) for name in list(state.tasks) if int(name[1:]) > 14}
+    state.tasks |= {"t14": grip, "t13": dock, **late}
+    grip.state, grip.reason = "done", None
+    state.attempts[grip.attempt_id].state, state.attempts[grip.attempt_id].reason = "completed", None
+    attempt = state.attempts.pop(dock.attempt_id)  # the mule goes after the grip
+    at = state.attempts[grip.attempt_id].state_at + 60
+    state.attempts[attempt.attempt_id] = replace(attempt, state="failed", reason=reason, state_at=at)
+    dock.state, dock.reason = "failed", reason
+    return state
 
 
 def test_a_blocked_way_gets_the_same_task_again_and_no_flight():
@@ -96,7 +110,7 @@ def test_a_blocked_way_gets_the_same_task_again_and_no_flight():
 
 
 @pytest.mark.parametrize(("name", "task_id", "look", "left"), [
-    ("grip-fails", "t21", "look_bound", ["t12", "t13", "t14", "t15", "t16", "t17", "t18", "t19"]), ("good", "t18", "look_home", [])])
+    ("grip-fails", "t21", "look_bound", ["t23", "t24", "t14", "t15", "t16", "t17", "t18", "t19"]), ("good", "t18", "look_home", [])])
 def test_an_unproven_look_is_repeated_once(name, task_id, look, left):
     state = failed_state(task_id, "PROOF_FAILED", name)
     outcome, plan = repaired(state, task_id)
@@ -104,7 +118,7 @@ def test_an_unproven_look_is_repeated_once(name, task_id, look, left):
     assert outcome.envelope_class == plan["change"]["class"] == "extra_look"
     first = int(plan["tasks"][0]["task_id"][1:])
     ids = [f"t{first + i}" for i in range(3)]
-    assert first == (23 if name == "grip-fails" else 20)
+    assert first == (25 if name == "grip-fails" else 20)
     assert shapes(plan)[:3] == [(ids[0], "pilot_ready", None), (ids[1], look, [ids[0]]), (ids[2], "land", [ids[1]])]
     assert [t["task_id"] for t in plan["tasks"][3:]] == left  # the first landing is gone: the drone flies once more and lands once
     assert plan["tasks"][1]["success"] == state.tasks[task_id].task["success"]
@@ -168,6 +182,7 @@ def test_a_question_of_an_agent_gets_a_look_beside_its_task():
     plan = repair.look_plan(state, attempt, frame(state), fleet())
     good(plan, state)
     assert shapes(plan)[:4] == [("t20", "pilot_ready", None), ("t21", "look_bound", ["t20"]), ("t22", "land", ["t21"]), ("t14", "pick", ["t13"])]
+    assert plan["tasks"][1]["words"] == "Look for the box again and take one picture of it."
     asking = next(t for t in plan["tasks"] if t["task_id"] == "t14")
     assert asking["success"] == state.tasks["t14"].task["success"]
     assert envelope.classify_change(state.plan, plan, envelope.ran_before(state)) == "extra_look"
@@ -184,6 +199,13 @@ def test_a_question_about_the_deck_gets_a_look_at_the_deck():
     look = plan["tasks"][2]
     assert shape_of(look).name == "look_deck"
     assert look["success"][0]["fresh"]["after_task"] == "t15"
+
+
+def test_nobody_looks_on_the_floor_for_a_box_in_the_jaws():
+    state = grip_first("OBJECT_NOT_FOUND")
+    attempt = state.attempts[state.tasks["t13"].attempt_id]
+    state.tasks["t13"].state, attempt.state, attempt.reason = "running", "input_required", None
+    assert repair.look_plan(state, attempt, frame(state), fleet()) is None
 
 
 def test_the_drone_does_not_look_for_itself_and_a_fleet_without_a_drone_not_at_all():
@@ -203,12 +225,12 @@ def blind_drone() -> list:
 
 
 def test_when_nobody_can_do_the_new_task_the_lead_reads_why():
-    state = failed_state("t14", "OBJECT_LOST")
     with pytest.raises(repair.NoRobot) as found:
-        repaired(state, "t14", blind_drone())
+        repaired(failed_state("t15", "PROOF_FAILED"), "t15", blind_drone())
     words = str(found.value)
     assert words.startswith("No robot can do this: ") and "drone-01: " in words
     assert "t20" not in words and "t21" not in words  # tasks that nobody has seen
+    state = failed_state("t14", "")
     rover = state.attempts[state.tasks["t14"].attempt_id]
     assert repair.look_plan(state, rover, frame(state), blind_drone()) is None  # an agent's question goes on to the model and the lead
 
@@ -246,6 +268,6 @@ def test_new_ids_are_above_every_id_of_the_mission():
 
 def test_remaining_leaves_out_what_is_over():
     state = failed_state("t14", "OBJECT_LOST")
-    assert [t["task_id"] for t in repair.remaining(state, "t12")] == [f"t{n}" for n in range(12, 20)]
+    assert [t["task_id"] for t in repair.remaining(failed_state("t3", "BATTERY_LOW"), "t2")] == [f"t{n}" for n in range(2, 20)]
     assert [t["task_id"] for t in repair.remaining(state, "t14")] == [f"t{n}" for n in range(14, 20)]
     assert repair.remaining(state, "t99") == []

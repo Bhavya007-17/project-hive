@@ -1,4 +1,4 @@
-"""The seven rules of the floor, each at its limit and just beside it, and the questions that `check_on_map` asks."""
+"""The rules of the floor, each at its limit and just beside it, and the questions that `check_on_map` asks."""
 
 import copy
 import json
@@ -14,8 +14,8 @@ from hive_exec.testing import build
 from hive_exec.types import AttemptRec, MissionView, RobotNow
 
 LINES = {line["n"]: line for line in map(json.loads, (pages.FOLDER / "mission" / "mission.jsonl").read_text("utf-8").splitlines())}
-MARGINS = Margins(build.margins())  # M-box-gap 0.65, band 2, M-box-clear 0.5, M-walls 4, M-grid 0.1, M-grid-gap 0.1, M-outline 0.15
-RULES = ["count", "spacing", "clearance", "walls", "no_grid", "one_view", "outlines_differ"]
+MARGINS = Margins(build.margins())  # M-box-gap 0.65, band 2, M-box-clear 0.5, M-walls 4, M-outline 0.15
+RULES = ["count", "spacing", "clearance", "walls", "outlines_differ"]
 
 
 def boxes():
@@ -29,9 +29,9 @@ def box(name, x, y, sigma=0.02, points=50):
     return made | {"name": name, "lidar_points": points}
 
 
-def on_map(objects=None, free=None, view=True, rover=((0.0, 0.0),), wall=2.4, outline=0.21):
+def on_map(objects=None, free=None, wall=2.4, outline=0.21):
     objects = boxes() if objects is None else objects
-    found = arena.on_map(objects, [0.62] * len(objects) if free is None else free, MARGINS, view, list(rover), area_wall_m=wall, outline_m=outline)
+    found = arena.on_map(objects, [0.62] * len(objects) if free is None else free, MARGINS, area_wall_m=wall, outline_m=outline)
     page = arena.report("m12", 1798114052.9, "map", found, ["o328"])
     pages.check(page, "hive.arena_report/v1")
     assert [entry["rule"] for entry in found] == RULES
@@ -50,9 +50,11 @@ def test_the_floor_of_the_good_mission_fits():
 
 # ---- count
 
-@pytest.mark.parametrize(("number", "verdict"), [(5, "failed"), (6, "proved"), (7, "failed")])
-def test_count(number, verdict):
-    assert on_map([box(f"box_{i}", i * 1.3, (i * i) % 5) for i in range(number)])["count"]["verdict"] == verdict
+@pytest.mark.parametrize("number", [1, 2, 5, 6, 7, 20])
+def test_any_number_of_boxes_fits(number):
+    ring = [math.tau * i / number for i in range(number)]
+    found = on_map([box(f"box_{i}", 10 + 5 * math.cos(turn), 5 * math.sin(turn)) for i, turn in enumerate(ring)])
+    assert (found["count"]["verdict"], found["spacing"]["verdict"], found["verdict"]) == ("proved", "proved", "proved")
 
 
 @pytest.mark.parametrize(("points", "verdict"), [(29, "failed"), (30, "proved"), (31, "proved")])
@@ -135,35 +137,21 @@ def test_walls(wall, verdict):
     assert ("value" in found) == (wall is not None and math.isfinite(wall))
 
 
-# ---- no grid
+# ---- rows
 
-@pytest.mark.parametrize(("aside", "verdict"), [(0.09, "failed"), (0.1, "failed"), (0.11, "proved")])
-def test_three_boxes_with_even_gaps_are_a_grid_when_the_middle_one_is_on_the_line(aside, verdict):
-    row = [box("box_1", 1, 3), box("box_2", 2, 3 + aside), box("box_3", 3, 3)]
-    assert on_map(row)["no_grid"]["verdict"] == verdict
-
-
-@pytest.mark.parametrize(("shift", "verdict"), [(0.04, "failed"), (0.05, "failed"), (0.06, "proved")])
-def test_gaps_count_as_even_up_to_the_margin(shift, verdict):
-    row = [box("box_1", 1, 3), box("box_2", 2 + shift, 3), box("box_3", 3, 3)]  # the gaps differ by twice the shift
-    found = on_map(row)["no_grid"]
-    assert found["verdict"] == verdict
-    if verdict == "failed":
-        assert found["about"] == ["box_1", "box_2", "box_3"]
+@pytest.mark.parametrize("middle", [(2, 3), (2.1, 3), (2, 3.1)])
+def test_three_boxes_in_a_row_may_stand_there_when_they_are_far_enough_apart(middle):
+    """Boxes stand anywhere. Only the distances count."""
+    found = on_map([box("box_1", 1, 3), box("box_2", *middle), box("box_3", 3, 3)])
+    assert (found["verdict"], found["spacing"]["value"]) == ("proved", pytest.approx(0.9 if middle == (2.1, 3) else 1.0, abs=0.01))
 
 
-@pytest.mark.parametrize(("rover", "verdict"), [((0, 3), "failed"), ((0, 3.1), "failed"), ((0, 3.11), "proved"), ((0, 0), "proved")])
-def test_an_uneven_row_that_points_at_the_rover_is_a_grid_too(rover, verdict):
-    row = [box("box_1", 1, 3), box("box_2", 2.4, 3), box("box_3", 3.2, 3)]
-    assert on_map(row, rover=[rover])["no_grid"]["verdict"] == verdict
+def test_a_row_of_boxes_that_stand_too_close_still_fails():
+    found = on_map([box(f"box_{i}", 1 + 0.5 * i, 3) for i in range(3)])
+    assert (found["verdict"], found["spacing"]["verdict"]) == ("failed", "failed")
 
 
-# ---- view and outlines
-
-@pytest.mark.parametrize(("view", "verdict"), [(True, "proved"), (False, "failed"), (None, "unproven")])
-def test_one_view(view, verdict):
-    assert on_map(view=view)["one_view"]["verdict"] == verdict
-
+# ---- outlines
 
 @pytest.mark.parametrize(("outline", "verdict"), [(0.16, "proved"), (0.15, "proved"), (0.149, "failed"), (None, "unproven")])
 def test_outlines(outline, verdict):
@@ -171,15 +159,15 @@ def test_outlines(outline, verdict):
 
 
 def test_a_map_without_boxes_proves_nothing():
-    found = on_map([], view=None, wall=None, outline=None)
+    found = on_map([], wall=None, outline=None)
     assert {rule: found[rule]["verdict"] for rule in RULES} == dict.fromkeys(RULES, "unproven")
     assert found["verdict"] == "unproven"
 
 
 def test_one_failed_rule_fails_the_floor_and_one_unproven_rule_leaves_it_open():
-    assert on_map(view=False)["verdict"] == "failed"
-    assert on_map(view=None)["verdict"] == "unproven"
-    assert on_map(view=None, outline=0.1)["verdict"] == "failed"
+    assert on_map(outline=0.1)["verdict"] == "failed"
+    assert on_map(outline=None)["verdict"] == "unproven"
+    assert on_map(outline=None, wall=5)["verdict"] == "failed"
 
 
 # ---- in the picture
@@ -190,7 +178,7 @@ def match_(**over):
 
 def in_picture(match, before=True):
     report = LINES[68]["body"]["message"] if before else None
-    found = arena.from_match(match, report, [], MARGINS)
+    found = arena.from_match(match, report, MARGINS)
     pages.check(arena.report("m12", 1798114152.2, "picture", found, ["o508"]), "hive.arena_report/v1")
     assert [entry["rule"] for entry in found] == RULES
     return {entry["rule"]: entry["verdict"] for entry in found}
@@ -200,10 +188,32 @@ def test_the_picture_of_the_good_mission_fits():
     assert set(in_picture(match_()).values()) == {"proved"}
 
 
-@pytest.mark.parametrize(("number", "count", "view"), [(5, "failed", "unproven"), (6, "proved", "proved"), (7, "failed", "proved")])
-def test_the_picture_counts_its_own_boxes(number, count, view):
-    found = in_picture(match_(boxes_in_picture=number))
-    assert (found["count"], found["one_view"]) == (count, view)
+@pytest.mark.parametrize("number", [2, 3, 7])
+def test_the_picture_need_not_show_every_box(number):
+    assert set(in_picture(match_(boxes_in_picture=number)).values()) == {"proved"}
+
+
+def without_gap(**over):
+    return {key: value for key, value in match_(**over).items() if key not in ("smallest_gap_m", "sigma_gap_m", "pattern")}
+
+
+@pytest.mark.parametrize("number", [1, 2])
+@pytest.mark.parametrize("verdict", ["proved", "unproven", "failed"])
+def test_a_picture_that_measures_no_gap_leaves_the_spacing_of_the_map(verdict, number):
+    before = copy.deepcopy(LINES[68]["body"]["message"])
+    before["rules"][1] = {"rule": "spacing", "verdict": verdict, "value": 0.71} | ({} if verdict == "proved" else {"words": "Too close."})
+    found = {entry["rule"]: entry for entry in arena.from_match(without_gap(boxes_in_picture=number), before, MARGINS)}
+    assert found["spacing"] == before["rules"][1]
+
+
+def test_a_gap_that_neither_the_map_nor_the_picture_measured_stays_open():
+    found = {entry["rule"]: entry for entry in arena.from_match(without_gap(), None, MARGINS)}
+    assert (found["spacing"]["verdict"], found["spacing"]["words"]) == ("unproven", "Nobody knows yet how far the boxes are apart.")
+
+
+def test_a_small_gap_in_the_picture_counts_although_nobody_knows_its_error():
+    alone = {key: value for key, value in match_(smallest_gap_m=0.4).items() if key != "sigma_gap_m"}
+    assert in_picture(alone)["spacing"] == "unproven"
 
 
 @pytest.mark.parametrize(("gap", "verdict"), [(0.65, "proved"), (0.649, "unproven"), (0.61, "unproven"), (0.609, "failed")])
@@ -213,8 +223,8 @@ def test_the_picture_measures_its_own_spacing(gap, verdict):
 
 def test_without_a_report_before_the_picture_alone_does_not_prove_the_floor():
     found = in_picture(match_(), before=False)
-    assert found["count"] == "proved"
-    assert found["walls"] == found["clearance"] == found["outlines_differ"] == "unproven"
+    assert found["spacing"] == "proved"
+    assert found["count"] == found["walls"] == found["clearance"] == found["outlines_differ"] == "unproven"
 
 
 def picture_ctx(kind="observe", read_by="m12.r1.t4.a1"):
@@ -260,8 +270,8 @@ def with_footprint(robot_id, length, width):
     return package | {"facts": [*package["facts"], fact]}
 
 
-def map_ctx(places, nearest=0.62, wall=2.4, seen_share=1.0, footprints=True):
-    """The recorded floor. `places` is the answer to every propose_pose: a list for each call."""
+def map_ctx(nearest=0.62, wall=2.4, seen_share=1.0, footprints=True):
+    """The recorded floor."""
     ctx = build.make_ctx(MissionView(mission_id="m12", state="executing"))
     for robot_id, size in (("rover-01", (0.67, 0.5)), ("mule-01", (0.46, 0.46)), ("drone-01", None)):
         package = with_footprint(robot_id, *size) if size and footprints else build.package(robot_id)
@@ -270,13 +280,9 @@ def map_ctx(places, nearest=0.62, wall=2.4, seen_share=1.0, footprints=True):
     ctx.fleet.robots["rover-01"].pose = {"pose": {"x_m": 1.5, "y_m": 0.0}, "observation_id": ""}
     ctx.world.answers = {
         "query": [{"objects": boxes(), "find_status": "found"}],
-        "propose_pose": [{"answer": {"code": "ok" if found else "no_pose"}, "places": found} for found in places],
         "coverage": lambda request: {"nearest_m": wall if request["zone"] else nearest, "seen_share": seen_share},
     }
     return ctx
-
-
-GOOD_PLACE = LINES[67]["body"]["answer"]["places"][0]
 
 
 def asked(ctx, service):
@@ -284,7 +290,7 @@ def asked(ctx, service):
 
 
 async def test_the_map_check_asks_what_the_script_asks():
-    ctx = map_ctx([[GOOD_PLACE]])
+    ctx = map_ctx()
     page = await arena.check_on_map(ctx.check())
     pages.check(page, "hive.arena_report/v1")
     assert page["verdict"] == "proved", page
@@ -292,42 +298,31 @@ async def test_the_map_check_asks_what_the_script_asks():
     assert page["observation_ids"] == recorded["observation_ids"]
     assert [r.get("value") for r in page["rules"]] == pytest.approx([r.get("value") for r in recorded["rules"]], abs=0.02)
     assert asked(ctx, "query") == [LINES[66]["body"]["request"]]
-    assert asked(ctx, "propose_pose") == [LINES[67]["body"]["request"]]
+    assert [request for request in asked(ctx, "coverage") if request["zone"]] == [LINES[67]["body"]["request"]]
 
 
-async def test_a_floor_that_only_lacks_the_view_asks_for_the_next_hover_places():
-    ctx = map_ctx([[], [GOOD_PLACE]])
+async def test_what_only_the_drone_has_seen_is_no_second_box_on_the_map():
+    """After the search the world holds the red thing under a name of its own until the match says which box it is."""
+    ctx = map_ctx()
+    red = box("box_18", 2.4, -0.62, points=0)
+    ctx.world.answers["query"] = [{"objects": [*boxes(), red], "find_status": "found"}]
     page = await arena.check_on_map(ctx.check())
-    assert page["verdict"] == "proved"
-    assert [request["max_count"] for request in asked(ctx, "propose_pose")] == [1, 3]
-
-
-async def test_a_hover_place_that_shows_one_box_too_small_is_no_view():
-    small = GOOD_PLACE | {"expected": [35, 17, 22, 11, 24, 21, 14]}  # M-px-min is 12
-    page = await arena.check_on_map(map_ctx([[small], [small]]).check())
-    assert (page["verdict"], page["rules"][5]["verdict"]) == ("failed", "failed")
-
-
-async def test_a_floor_with_another_fault_does_not_ask_again():
-    ctx = map_ctx([[], [GOOD_PLACE]], nearest=0.3)
-    page = await arena.check_on_map(ctx.check())
-    assert page["verdict"] == "failed"
-    assert len(asked(ctx, "propose_pose")) == 1
+    assert page["verdict"] == "proved", page
 
 
 async def test_packages_without_an_outline_leave_the_rule_open():
-    page = await arena.check_on_map(map_ctx([[GOOD_PLACE]], footprints=False).check())
-    assert (page["verdict"], page["rules"][6]["verdict"]) == ("unproven", "unproven")
+    page = await arena.check_on_map(map_ctx(footprints=False).check())
+    assert (page["verdict"], page["rules"][4]["verdict"]) == ("unproven", "unproven")
 
 
 @pytest.mark.parametrize(("seen_share", "verdict"), [(0.95, "failed"), (0.94, "unproven")])
 async def test_no_wall_is_a_fault_only_on_a_mapped_area(seen_share, verdict):
-    page = await arena.check_on_map(map_ctx([[GOOD_PLACE]], wall=math.nan, seen_share=seen_share).check())
+    page = await arena.check_on_map(map_ctx(wall=math.nan, seen_share=seen_share).check())
     assert page["rules"][3]["verdict"] == verdict
 
 
 async def test_a_thing_beside_a_box_leaves_no_room():
-    ctx = map_ctx([[GOOD_PLACE]])
+    ctx = map_ctx()
     ctx.world.answers["coverage"] = lambda request: {"nearest_m": 2.4, "seen_share": 1.0, "inside": [] if request["zone"] else ["unknown_thing"]}
     assert (await arena.check_on_map(ctx.check()))["rules"][2]["verdict"] == "failed"
 
@@ -335,7 +330,7 @@ async def test_a_thing_beside_a_box_leaves_no_room():
 @pytest.mark.parametrize("spoil", [lambda seen, answer: seen[2].update(length_m=math.nan),
                                    lambda seen, answer: answer.update(nearest_m=math.inf)])
 async def test_a_box_without_a_size_or_with_an_endless_free_room_leaves_the_clearance_open(spoil):
-    ctx = map_ctx([[GOOD_PLACE]])
+    ctx = map_ctx()
     seen, answer = boxes(), {"nearest_m": 2.4, "seen_share": 1.0}
     spoil(seen, answer)
     ctx.world.answers |= {"query": [{"objects": seen, "find_status": "found"}], "coverage": lambda request: dict(answer)}

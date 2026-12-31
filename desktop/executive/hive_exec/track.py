@@ -39,6 +39,9 @@ async def on_hello(ctx: Ctx, robot_id: str, hello: dict) -> None:
         robot.heartbeat, robot.heartbeat_mono = None, ctx.clock.mono()
     if state.state == "ending" or state.agents_suspended:  # also for a new run: nothing can be suspended twice
         await suspend.clean_up(ctx, robot_id)
+        for attempt in [a for a in state.attempts.values() if a.robot_id == robot_id and a.state == "unknown"]:
+            if suspend.still_lands(ctx, attempt.attempt_id):  # it goes on over a restart of the Executive, or it ended meanwhile
+                await suspend.read_attempt(ctx, robot_id, attempt.attempt_id)
     elif is_new and _watched(ctx, robot_id) and (state.live_attempt(robot_id) or _holds_right(state, robot_id)):
         await suspend.suspend(ctx, "agent_down", robot_id=robot_id, words=f"The agent of {robot_id} started anew. The mission is suspended.")
     planned = {p["robot_id"]: p["package_hash"] for p in state.plan["versions"]["packages"]} if state.plan else {}

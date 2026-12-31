@@ -11,7 +11,7 @@ from dataclasses import replace
 
 from hive_common import plans
 
-from . import cards, choose, draft, envelope, planner, predicates, prompt, recovery, repair, worldq
+from . import cards, choose, draft, ending, envelope, flow, planner, predicates, prompt, recovery, repair, resume, worldq
 from .compile import compile_plan, zones_hash
 from .ctx import Ctx
 from .errors import Refused, WorldDown
@@ -19,14 +19,13 @@ from .events import PlannerDone
 from .fold import BUDGET_OF, failed_task_of_look
 from .project import step_of
 from .rules import ARENA_RULES, CHECKS_VERSION, ENVELOPE_NAME, ENVELOPE_RULES
-from .shapes import FLYING, HOME_ZONE, SEARCH_ZONE, shape_of
-from .types import AttemptRec, Card, Fleet, MissionView, Outcome, PlanFrame, PlannerResult, TaskRec, ValidateFacts
+from .shapes import DRIVING, FLYING, HOME_ZONE, PAD_ZONE, SEARCH_ZONE, arg, shape_of
+from .types import THE_GOAL, AttemptRec, Card, Fleet, GrantRec, MissionView, Outcome, PlanFrame, PlannerResult, TaskRec, ValidateFacts
 from .validate import check_plan
 
 ORDER = ("rover", "mule", "drone")  # of the robots in contracts/mission/mission.jsonl; the digest of a plan depends on it
 ROUNDS = 3  # hive.question/v1: round is at most 3
 ROW_WORDS, CHOICE_WORDS = 300, 80  # hive.log_event/v1 and hive.question/v1
-PAD = "landing_pad"
 APPROVER, NEWEST_PLAN = "approver", "newest_plan"  # notes in mem.replies: who approved last, and the newest plan that was shown
 
 # Goals
@@ -186,12 +185,12 @@ async def ask_planner(ctx: Ctx, recovery: tuple[str, str, str] | None = None) ->
     """Collects the facts and starts the planning job. Its answer comes back as PlannerDone."""
     state, live = ctx.state, live_cards(ctx.fleet)
     boxes, known = await known_now(ctx)
-    if recovery is None and (failed := _failed(state)):
-        recovery = _what_failed(state, failed)
+    if recovery is None:
+        recovery = _failure(state, failed) if (failed := _failed(state)) else _goal_open(state)
     facts = prompt.Facts(
         goal_words=state.words, goal_pins=state.goal_pins, robots=live,
         zones=[*map(prompt.zone_line, ctx.mem.zones), *(f"{z}: {why}" for z, why in _ALWAYS.items() if z not in _names(ctx.mem.zones))],
-        objects=[prompt.box_line(box) for box in boxes], done=prompt.true_now(state, known), open_tasks=_open_tasks(ctx),
+        objects=_seen_now(state, boxes, known), done=[*prompt.true_now(state, known), *_nowhere(ctx, live)], open_tasks=_open_tasks(ctx),
         answers=[{"question": ctx.mem.replies.get(asked_note(a["question_id"]), "(not kept)"), "words": a["words"]} for a in state.answers],
         messages=state.messages, recovery=recovery, missing=ctx.mem.replies.get("not_seen", []) if state.agents_suspended else [])
     frame = _frame(ctx, live)
@@ -226,18 +225,22 @@ async def known_now(ctx: Ctx) -> tuple[list[dict], ValidateFacts]:
     _, boxes = await worldq.find_boxes(ctx.world, 0.0)
     state = ctx.state
     beliefs = _since_the_loss(state, await worldq.relations(ctx.world, state.target, 0.0)) if state.target else []
+    place, closed_on = _box_place(beliefs), None
+    if state.target and place == "floor":
+        place, closed_on = resume.box_by_the_jaws(ctx)
     flying = any(r.gateway and r.gateway.get("drone", {}).get("landed_state") == "in_air" for r in ctx.fleet.robots.values())
     return boxes, ValidateFacts(
         zones=frozenset(_ALWAYS) | _names(ctx.mem.zones), objects=_names(boxes),
         done={task_id: rec.task for task_id, rec in state.tasks.items() if rec.state == "done"}, goal_pins=state.goal_pins,
-        margins=ctx.margins, target_known=state.target is not None, drone_flying=flying, box_place=_box_place(beliefs),
+        margins=ctx.margins, target_known=_target_known(state, boxes), drone_flying=flying, box_place=place, closed_on=closed_on,
         pilot_used=_pilot_used(state), begun=frozenset(task_id for task_id, rec in state.tasks.items() if rec.attempt_id),
-        running=frozenset(task_id for task_id, rec in state.tasks.items() if rec.state == "running"))
+        running=frozenset(task_id for task_id, rec in state.tasks.items() if rec.state == "running"),
+        outdated=frozenset(task_id for task_id, rec in state.tasks.items() if rec.state == "done" and _outdated(state, rec)))
 
 
-# The first plan names these two before the world has them: the search area comes from the mapping lap (list perception:zone_type),
+# The first plan names these two before the world has them: the walls of the room come from the mapping lap (list perception:zone_type),
 # and nothing says when the pad is entered.
-_ALWAYS = {SEARCH_ZONE: "the floor inside the walls; the mapping finds it", PAD: "where the drone stands and lands"}
+_ALWAYS = {SEARCH_ZONE: f"{prompt.ROOM}; the mapping finds them", PAD_ZONE: "where the drone stands and lands"}
 
 
 def _names(things: Iterable[dict]) -> frozenset[str]:
@@ -252,10 +255,64 @@ def _pilot_used(state: MissionView) -> bool:
     return bool(ready and flights) and max(flights) > max(ready)
 
 
+def _target_known(state: MissionView, boxes: list[dict]) -> bool:
+    """Whether somebody may drive to the box. After a robot lost it, only when a sensor has seen this very box again."""
+    lost = predicates.lost_at(state, state.target) if state.target else 0.0
+    seen = [belief for box in boxes if box["name"] == state.target for belief in box["beliefs"] if belief["property"]]
+    return state.target is not None and (not lost or any(b["captured_at"] > lost and b["state"] in _SEEN for b in seen))
+
+
+_SEEN = ("observed", "stale")  # list perception:belief_state; the others are worked out, declared or in doubt
+
+
+def _outdated(state: MissionView, rec: TaskRec) -> bool:
+    """Whether the finished task says no more where its robots stand: the box was lost since, or one of them had the right to
+    drive since and did not end where a finished task says."""
+    attempt = state.attempts.get(rec.attempt_id or "")
+    if attempt is None:
+        return False
+    lost = predicates.lost_at(state, state.target) if state.target else 0.0
+    if lost and attempt.state_at <= lost:
+        return True
+    stood = {attempt.robot_id, arg(rec.task, "docked", 1)}
+    return any(grant.resource == "motion" and grant.given_at > attempt.state_at and grant.robot_id in stood and _drove_off(state, grant)
+               for grant in state.grants.values())
+
+
+def _drove_off(state: MissionView, grant: GrantRec) -> bool:
+    attempt = state.attempts.get(grant.holder)
+    rec = state.tasks.get(attempt.task_id) if attempt else None
+    shape = shape_of(rec.task) if rec else None
+    return shape is None or shape.name in DRIVING and rec.state != "done"  # without a task the robot stepped aside
+
+
 def _since_the_loss(state: MissionView, beliefs: list[dict]) -> list[dict]:
     """The relations that were seen after a robot last lost the box. The world keeps an older one, marked as stale."""
     lost = predicates.lost_at(state, state.target)
     return [b for b in beliefs if not lost or b["captured_at"] > lost]
+
+
+def _seen_now(state: MissionView, boxes: list[dict], known: ValidateFacts) -> list[str]:
+    """A line for each box. Where the box of the mission was before a robot lost it is no fact any more."""
+    lines, lost = [], known.box_place == "unknown" or known.box_place == "floor" and not known.target_known
+    for box in boxes:
+        ours = box["name"] == state.target
+        places = _since_the_loss(state, box["beliefs"]) if ours else box["beliefs"]
+        beliefs = [belief for belief in box["beliefs"] if not belief["relation"] or belief in places]
+        lines.append(prompt.box_line(box | {"beliefs": beliefs}, lost=ours and lost, closed_on=known.closed_on if ours else None))
+    return lines
+
+
+def _nowhere(ctx: Ctx, live: list[Card]) -> list[str]:
+    """The robots that cannot drive yet, because nobody knows where they stand."""
+    now, lost = ctx.clock.now(), []
+    for robot_id in (card.robot_id for card in live):
+        pose = ctx.fleet.robots[robot_id].pose
+        if not (pose and pose["state"] == "good" and now - pose["captured_at"] <= ctx.margins.number("M-age-telemetry", robot_id)):
+            lost.append(robot_id)
+    if len(lost) == len(live) > 0:  # so it is before the first lap
+        return ["Nobody knows where the robots stand."]
+    return [f"Nobody knows where {robot_id} stands." for robot_id in lost]
 
 
 def _box_place(beliefs: list[dict]) -> str:
@@ -316,7 +373,9 @@ async def on_planner_done(ctx: Ctx, gen: int, result: PlannerResult) -> None:
     repairs = state.state == "executing" and task_id is not None
     if state.state not in ("planning", "fresh_look", "awaiting_approval") and not repairs:
         return
-    rec = state.tasks[task_id] if repairs else None
+    for_goal = repairs and task_id == THE_GOAL
+    rec = state.tasks[task_id] if repairs and not for_goal else None
+    known = ending.still_open(state) if for_goal else []
     ctx.mem.findings = list(result.findings)
     if result.kind == "check_failed":
         await _suspend(ctx, "model_outage", words=" ".join(["The planner's model did not pass its test. The mission is suspended.", *result.findings]))
@@ -327,16 +386,16 @@ async def on_planner_done(ctx: Ctx, gen: int, result: PlannerResult) -> None:
     if result.kind == "quiet":
         await _suspend(ctx, "model_outage", words=" ".join(["The planner model does not answer. The mission is suspended.", *result.findings]))
     elif result.kind == "too_big":
-        _ask_lead(ctx, "CONTEXT_TOO_BIG", *result.findings, rec=rec)
+        _ask_lead(ctx, "CONTEXT_TOO_BIG", *known, *result.findings, rec=rec)
     elif result.kind == "findings":
-        _no_plan(ctx, "no_valid_plan", "PLANNER_FAILED", "The planner found no plan that passes the check.", *result.findings, rec=rec)
+        _no_plan(ctx, "no_valid_plan", "PLANNER_FAILED", *known, "The planner found no plan that passes the check.", *result.findings, rec=rec)
     elif result.plan is None:
-        _no_draft(ctx, result.draft, rec)
+        _no_draft(ctx, result.draft, rec, known)
     else:
         ctx.mem.draft = result.draft
         plan = _made_by(result)
-        if rec:
-            await _offer(ctx, rec, _outcome(ctx, rec), plan)
+        if repairs:
+            await _offer(ctx, rec, _outcome(ctx, rec) if rec else recovery.goal_open(state, known), plan)
         else:
             await propose(ctx, plan, by_envelope=False, words=" ".join(stage["words"] for stage in plan["stages"]))
 
@@ -350,12 +409,12 @@ def _made_by(result: PlannerResult) -> dict:
     return plan | {"digest": plans.digest(plan)}
 
 
-def _no_draft(ctx: Ctx, made: dict, rec: TaskRec | None) -> None:
-    """The planner asks something, or says that the goal is not for this fleet."""
+def _no_draft(ctx: Ctx, made: dict, rec: TaskRec | None, known: list[str]) -> None:
+    """The planner asks something, or says that the goal is not for this fleet. `known`: what keeps the goal open after the plan."""
     number = ctx.state.rounds + 1
-    reason = _what_failed(ctx.state, rec)[1] if rec else None  # the planner did its part, so it is not to blame
+    reason = _what_failed(ctx.state, rec)[1] if rec else "PROOF_FAILED" if known else None  # the planner did its part, so it is not to blame
     if made["disposition"] != "clarify":
-        _no_plan(ctx, "answered" if made["disposition"] == "answer" else "goal_refused", reason, recovery.whole_sentences(made["words"]), rec=rec)
+        _no_plan(ctx, "answered" if made["disposition"] == "answer" else "goal_refused", reason, *known, recovery.whole_sentences(made["words"]), rec=rec)
     elif number > ROUNDS:
         before = f"The goal is still unclear after {ROUNDS} questions. The next one was:"
         room = ROW_WORDS - len(before) - 1 - (len(recovery.ENDS) + 1 if ctx.state.plan else 0)  # a question to the lead has a closing sentence
@@ -422,11 +481,34 @@ async def recover(ctx: Ctx, task_id: str) -> None:
             _ask_lead(ctx, outcome.reason, why_not, _what_failed(state, rec)[2], rec=rec)  # why comes first: a long text is cut
         elif plan:
             await _offer(ctx, rec, outcome, plan)
-        elif outcome.klass in ("world_changed", "cannot_here"):
-            await ask_planner(ctx, _what_failed(state, rec))
+        elif outcome.action == "replan":
+            await ask_planner(ctx, _failure(state, rec))
             ctx.mem.planning_for = task_id
         else:
             _ask_lead(ctx, outcome.reason, _what_failed(state, rec)[2], rec=rec)
+
+
+async def no_place(ctx: Ctx, task_id: str) -> None:
+    """A robot found nowhere to stand for a task that has not begun. The planner hears it: another order may free the place."""
+    rec = replace(ctx.state.tasks[task_id], reason="PATH_BLOCKED")
+    outcome, about = _outcome(ctx, rec), _about(ctx.state, rec)
+    if outcome.action == "ask":
+        _recovery(ctx, outcome, "code", about)
+        return
+    await ask_planner(ctx, _failure(ctx.state, rec))
+    ctx.mem.planning_for = task_id
+    _recovery(ctx, outcome, "model", about)
+
+
+async def not_proved(ctx: Ctx) -> None:
+    """The plan is over and the goal is not proved. The planner hears what is open; the lead when no extra look is left."""
+    outcome = recovery.goal_open(ctx.state, ending.still_open(ctx.state))
+    if outcome.action == "ask":
+        _recovery(ctx, outcome, "code", {})
+        return
+    await ask_planner(ctx, _goal_open(ctx.state))
+    ctx.mem.planning_for = THE_GOAL
+    _recovery(ctx, outcome, "model", {})
 
 
 async def next_stage(ctx: Ctx) -> None:
@@ -449,15 +531,17 @@ _CAUSES = {"LINK_LOST": "link_lost", "MODEL_OUTAGE": "model_outage", "MANUAL_OVE
            "NO_SAFE_STATE": "safety_stop", "ATTEMPT_UNKNOWN": "agent_down"}
 
 
-async def _offer(ctx: Ctx, rec: TaskRec, outcome: Outcome, plan: dict) -> None:
-    """A plan that repairs a failure runs at once when the operator allowed its class and the approval still holds. Else the
-    lead sees it: the new plan is made with the inputs of now, and code never approves the change of a person."""
+async def _offer(ctx: Ctx, rec: TaskRec | None, outcome: Outcome, plan: dict) -> None:
+    """A plan that repairs a failure, or that looks for the missing proof of the goal (`rec` None), runs at once when the operator
+    allowed its class and the approval still holds. Else the lead sees it: the new plan is made with the inputs of now, and code
+    never approves the change of a person."""
     from . import dispatch
 
     state, about = ctx.state, _about(ctx.state, rec)
     found = envelope.classify_change(state.plan, plan, envelope.ran_before(state))
     if found in BUDGET_OF and state.budgets.get(BUDGET_OF[found], 0) <= 0:
-        _ask_lead(ctx, outcome.reason, _what_failed(state, rec)[2], "The budget for this kind of repair is used up.", rec=rec)
+        known = [_what_failed(state, rec)[2]] if rec else ending.still_open(state)
+        _ask_lead(ctx, outcome.reason, *known, "The budget for this kind of repair is used up.", rec=rec)
         return
     said = plan.get("change", {}).get("words", outcome.words)
     if changed := dispatch.changed_inputs(ctx):
@@ -480,16 +564,32 @@ def _outcome(ctx: Ctx, rec: TaskRec) -> Outcome:
 
 
 def _reason(rec: TaskRec, attempt: AttemptRec | None) -> str:
-    """A task that still waits is planned again for one reason only: its robot lost the skill (track.py)."""
+    """A task that still waits is planned again because its robot found no place for it, or lost the skill (track.py)."""
     if rec.state == "waiting":
-        return "SKILL_PAUSED"
+        return rec.reason or "SKILL_PAUSED"
     return rec.reason or (attempt.reason if attempt else None) or "PROOF_FAILED"
 
 
+def _no_place(rec: TaskRec) -> bool:
+    return rec.state == "waiting" and rec.reason == "PATH_BLOCKED"
+
+
 def _failed(state: MissionView) -> TaskRec | None:
-    """The newest failure that the approved plan has not repaired yet."""
+    """The newest failure that the approved plan has not repaired yet. A task that could not even begin counts too."""
     mine = {task["task_id"] for task in (state.plan or {"tasks": []})["tasks"]}
-    return next((rec for task_id, rec in reversed(state.tasks.items()) if rec.state == "failed" and task_id in mine), None)
+    return next((rec for task_id, rec in reversed(state.tasks.items()) if task_id in mine
+                 and (rec.state == "failed" and not _settled(state, rec) or rec.state == "waiting" and rec.reason)), None)
+
+
+def _settled(state: MissionView, failed: TaskRec) -> bool:
+    """A later look proved what the task left open."""
+    return any(rec.state == "done" and rec.task.get("only_if_unproven") == failed.task["task_id"] for rec in state.tasks.values())
+
+
+def _goal_open(state: MissionView) -> tuple[str, str, str] | None:
+    """What is wrong when no task failed: the plan is over, and the goal is not proved. For the planner."""
+    said = ending.still_open(state) if flow.over(state) else []
+    return (recovery.classify("PROOF_FAILED")["class"], "PROOF_FAILED", " ".join(["The plan is over.", *said])) if said else None
 
 
 def _what_failed(state: MissionView, rec: TaskRec) -> tuple[str, str, str]:
@@ -497,8 +597,33 @@ def _what_failed(state: MissionView, rec: TaskRec) -> tuple[str, str, str]:
     attempt = state.attempts.get(rec.attempt_id or "")
     reason = _reason(rec, attempt)
     entry = recovery.classify(reason)
-    said = attempt.hand_up["words"] if attempt and attempt.hand_up else entry["means"]
+    said = attempt.hand_up["words"] if attempt and attempt.hand_up else recovery.no_place(rec.task) if _no_place(rec) else entry["means"]
     return entry["class"], reason, f"{rec.task['task_id']} {'cannot start' if rec.state == 'waiting' else 'failed'}. {said}"
+
+
+def _failure(state: MissionView, rec: TaskRec) -> tuple[str, str, str]:
+    """The same for the planner, with all that is known: the task, what the checks say, what the agent says, tried and is sure of,
+    and where the box was right before. What to do next is not said: the planner works it out."""
+    klass, reason, _ = _what_failed(state, rec)
+    task, attempt = rec.task, state.attempts.get(rec.attempt_id or "")
+    said = [f"{task['task_id']} of {task.get('robot_id', 'a person')} {'cannot start' if rec.state == 'waiting' else 'failed'}: {task['words']}"]
+    proof = rec.proof if rec.proof and rec.proof["attempt_id"] == rec.attempt_id else {"checks": []}
+    if _no_place(rec):
+        said.append(recovery.no_place(task))
+    unmet = [entry["words"] for entry in proof["checks"] if entry["verdict"] != "proved"]
+    said += [f"The check says: {words}" for words in dict.fromkeys(unmet)]
+    asked = attempt.hand_up if attempt else None
+    if asked:
+        said.append(f"The robot says: {asked['words']}")
+        said += [f"It tried: {one['approach']} ({one['reason']})." for one in asked.get("tried", [])]
+        said += [f"It is sure of: {fact}" for fact in asked.get("known", [])]
+    holder, deck = predicates.box_at(state, but=rec.attempt_id)
+    if holder or deck:
+        said.append(f"The box was {f'in the jaws of {holder}' if holder else f'on {deck}'} when {task['task_id']} began.")
+        shape = shape_of(task)
+        if reason == "OBJECT_LOST" and shape and shape.name in ("bring", "carry"):
+            said.append(f"{task['robot_id']} lost it while it drove.")
+    return klass, reason, " ".join(said)
 
 
 def _about(state: MissionView, rec: TaskRec | None) -> dict:

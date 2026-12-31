@@ -1,7 +1,7 @@
 {
  "skill": "search_area",
  "state": "granted_pending_test",
- "description": "Fly a fixed pattern of hover points over a zone and report every thing that fits the description.",
+ "description": "Look for things in this room: turn and look around with both cameras, fly over what may fit and check it from above. The drone gets no corners, no size and no place: it sees the walls and the floor itself. Report every thing that fits the description.",
  "params": {
   "type": "object",
   "additionalProperties": false,
@@ -13,7 +13,7 @@
   "properties": {
    "zone": {
     "type": "string",
-    "description": "Zone to search."
+    "description": "What to search. search_area means the whole room, whatever room it is."
    },
    "object_class": {
     "type": "string",

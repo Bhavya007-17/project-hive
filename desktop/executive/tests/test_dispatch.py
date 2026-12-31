@@ -7,7 +7,7 @@ import json
 import pytest
 from hive_common import pages
 
-from hive_exec import compile, dispatch, flow, fold, resend, rules, shapes
+from hive_exec import compile, dispatch, flow, fold, prompt, resend, rules, shapes
 from hive_exec.errors import AgentUnreachable, WorldDown
 from hive_exec.margins import Margins
 from hive_exec.restart import BUDGETS
@@ -81,6 +81,17 @@ def test_every_goal_of_the_good_mission_is_rebuilt_from_the_state():
         assert pages.check(made) == goal, f"line {n}"  # the place carries the script's store_version; a goal holds no time
         seen.append(task_id)
     assert seen == ["t1", "t3", "t4", "t8", "t11", "t12", "t13", "t14", "t15", "t16", "t18", "t19"]
+
+
+@pytest.mark.parametrize(("sort", "zone", "kept_out"), [("take_off", "landing_pad", None), ("fly", "search_area", ["home_base"])])
+def test_the_goal_of_a_flight_of_its_own_fits_its_format(sort, zone, kept_out):
+    ctx = mission()
+    search = ctx.state.tasks["t3"].task
+    ctx.state.tasks["t3"].task = search | prompt.FORMS[sort].task | {"task_id": "t3"}  # what code adds to a flight stays that of the search
+    card = Card(**{f.name: None for f in dataclasses.fields(Card)} | {"package_hash": "sha256:" + "0" * 64})
+    made = pages.check(dispatch.build_goal(ctx.state, ctx.state.tasks["t3"].task, "m12.r1.t3.a1", None, card, ctx.margins, drone_on_ground=True))
+    assert (made["robot_id"], made["targets"], made.get("keep_out")) == ("drone-01", {"zones": [zone]}, kept_out)
+    assert "take_off" in made["skills_allowed"] and made["skills_allowed"].count("take_off") == 1
 
 
 def test_a_goal_names_what_earlier_attempts_tried():
@@ -274,6 +285,17 @@ async def test_a_before_check_that_proves_writes_its_proof_and_cancels_nothing()
     await dispatch.check_before(ctx, FIRST)
     assert events(ctx)[-1] == "proof" and ctx.rows[-1]["message"]["verdict"] == "proved"
     assert ctx.state.attempts[FIRST].pre == "proved" and not calls(ctx.agents, "cancel")
+
+
+async def test_a_deck_that_nobody_looked_at_is_looked_at_before_the_box_is_set_down():
+    """When the rover grips before the mule comes, its arm has shown nobody the deck."""
+    ctx = mission()
+    attempt = run_to(ctx, "t15")
+    ctx.mem.observations.clear()
+    await dispatch.check_before(ctx, attempt)
+    asked = [call[2] for call in calls(ctx.world, "call") if call[1] == "run_filter"]
+    assert [(a["filter_id"], a["robot_id"], a["stream"]) for a in asked] == [("deck_view", "rover-01", "wrist_camera")]
+    assert ctx.state.attempts[attempt].pre is None and not calls(ctx.agents, "cancel")  # the next try hears what was seen
 
 
 async def test_an_unproven_before_check_waits_then_cancels_and_the_task_fails():
@@ -548,8 +570,27 @@ async def test_send_task_writes_the_expected_result_of_a_place():
     assert calls(ctx.agents, "put_attempt")[0][2]["attempt_id"] == "m12.r1.t15.a1"
 
 
-async def test_a_task_without_a_free_place_waits_and_then_asks_the_lead():
+@pytest.mark.parametrize("why", ["no place", "other margins"])
+async def test_a_landing_that_cannot_go_out_at_the_end_is_tried_again_and_asks_nobody(why):
     ctx = mission()
+    ctx.write("ending", "Sam ends the mission.", end_reason="ended_by_lead", robot_id="drone-01", task_id="t8")
+    if why == "no place":
+        at = {"pred": "at", "args": ["drone-01", "landing_pad"], "prover": "self", "fresh": {"after": "move_end"}}
+        ctx.state.tasks["t8"].task["success"] = [*ctx.state.tasks["t8"].task["success"], at]  # and nobody knows where the drone is
+    else:
+        ctx.margins = Margins(build.margins(version="margins@5"))
+    for _ in range(3):
+        await dispatch.send_task(ctx, "t8")
+        assert flow.name_of(flow.SendTask("t8")) in ctx.mem.tried
+        later(ctx, rules.PRE_WAIT_S)
+        ctx.mem.tried.clear()
+    assert events(ctx) == ["ending"] and ctx.state.state == "ending" and not calls(ctx.agents, "put_attempt")
+
+
+@pytest.mark.parametrize("left, decided_by, state", [(1, "model", "executing"), (0, "code", "recovering")])
+async def test_a_task_without_a_free_place_waits_and_then_goes_to_the_planner_and_after_the_budget_to_the_lead(left, decided_by, state):
+    ctx = mission()
+    ctx.state.budgets["M-budget-look-repeat"] = left
     ctx.state.target = "box_17"
     await dispatch.send_task(ctx, "t12")  # the world offers no place to drive to
     assert events(ctx) == [] and flow.name_of(flow.SendTask("t12")) in ctx.mem.tried
@@ -557,7 +598,21 @@ async def test_a_task_without_a_free_place_waits_and_then_asks_the_lead():
     await dispatch.send_task(ctx, "t12")
     row = ctx.rows[-1]
     assert events(ctx) == ["recovery"] and not calls(ctx.agents, "put_attempt")
-    assert (row["reason"], row["class"], row["decided_by"], row["task_id"]) == ("PATH_BLOCKED", "world_changed", "code", "t12")
+    assert (row["reason"], row["class"], row["decided_by"], row["task_id"]) == ("PATH_BLOCKED", "world_changed", decided_by, "t12")
+    assert row["words"].startswith("rover-01 found no free place for t12 in 10 s.")
+    assert (ctx.state.state, ctx.mem.planner_busy, ctx.mem.planning_for) == (state, left > 0, "t12" if left else None)
+
+
+async def test_a_task_without_a_free_place_does_not_disturb_the_planner_at_work():
+    ctx = mission()
+    ctx.state.target, ctx.mem.planner_busy = "box_17", True
+    await dispatch.send_task(ctx, "t12")
+    later(ctx, rules.PRE_WAIT_S)
+    await dispatch.send_task(ctx, "t12")
+    assert events(ctx) == []
+    ctx.mem.planner_busy = False
+    await dispatch.send_task(ctx, "t12")
+    assert events(ctx) == ["recovery"]
 
 
 async def test_the_floor_in_the_picture_is_logged_before_the_proof_of_a_binding(monkeypatch):

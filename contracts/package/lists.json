@@ -86,7 +86,7 @@
    },
    {
     "value": "search_area",
-    "means": "Fly a fixed pattern of hover points over a zone and report every candidate that fits the description.",
+    "means": "Look for things in this room: turn and look around with both cameras, fly over what may fit and check it from above. The drone gets no corners, no size and no place: it sees the walls and the floor itself. Report every candidate that fits the description.",
     "label": "proposed",
     "why": "The review of the flowchart asked for this skill; without its own name the Executive cannot send the task.",
     "robots": [
@@ -1238,7 +1238,7 @@
    },
    {
     "value": "box_held",
-    "means": "The jaws hold the box: gap, stall and force agree.",
+    "means": "The jaws hold the box: gap and stall agree.",
     "label": "draft",
     "src": "../plan/flow/_text/rover.md:158-181"
    },

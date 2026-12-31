@@ -7,10 +7,10 @@ from types import SimpleNamespace
 import pytest
 from hive_common import pages
 
-from hive_exec import flow
+from hive_exec import flow, prompt
 from hive_exec.margins import Margins
 from hive_exec.testing import build
-from hive_exec.types import AttemptRec, Fleet, GrantRec, Memory, MissionView, RobotNow, TaskRec
+from hive_exec.types import THE_GOAL, AttemptRec, Fleet, GrantRec, Memory, MissionView, RobotNow, TaskRec
 
 LINES = [json.loads(line) for line in (pages.FOLDER / "mission" / "mission.jsonl").read_text("utf-8").splitlines() if line.strip()]
 BODIES = [line["body"] for line in LINES if isinstance(line.get("body"), dict)]
@@ -132,6 +132,34 @@ def test_row_1_without_a_mission_the_session_names_none():
 
 def test_row_2_an_ending_mission_goes_on_with_its_checklist():
     assert every_step(view("ending")) == [flow.CloseMission()]
+
+
+def test_row_2_the_drone_comes_down_before_the_checklist():
+    """Only the landing that the row `ending` names goes out, and no question of it gets an answer."""
+    state = view("ending", t3="interrupted", t8="waiting", t12="waiting")
+    assert every_step(state, flying(fleet())) == [flow.CloseMission()]
+    state.landing = "t8"
+    for name, rec in state.tasks.items():
+        rec.state = "skipped" if rec.state == "waiting" and name != "t8" else rec.state
+    assert every_step(state, flying(fleet())) == [flow.SendTask("t8"), flow.CloseMission()]
+    assert every_step(state) == [flow.CloseMission()], "it is on the ground"
+    assert every_step(state, flying(fleet()), Memory(waits={flow.CHECKLIST: MONO})) == [flow.CloseMission()], "the checklist began"
+    landing = attempt(state, "t8")
+    assert every_step(state, flying(fleet())) == [flow.GiveGrants(landing.attempt_id), flow.CloseMission()]
+    landing.state, landing.hand_up = "input_required", {"kind": "unsure"}
+    assert every_step(state, flying(fleet())) == [flow.CloseMission()]
+
+
+def test_the_last_landing_waits_until_the_work_before_it_has_ended():
+    state = view("ending", t8="waiting")
+    search = attempt(state, "t3", "working", cancel_asked=True)
+    state.tasks["t3"].state, state.landing = "interrupted", "t8"
+    right = grant(state, search)
+    assert flow.SendTask("t8") not in every_step(state, flying(fleet()))
+    search.state = "canceled"
+    assert flow.SendTask("t8") not in every_step(state, flying(fleet()))
+    right.state = "back"
+    assert flow.SendTask("t8") in every_step(state, flying(fleet()))
 
 
 def test_row_3_after_resume_the_fresh_looks_come_first():
@@ -398,6 +426,20 @@ def test_row_11_the_floor_is_checked_after_the_map_and_before_the_search():
     assert step(state) == flow.SendTask("t3")
 
 
+@pytest.mark.parametrize("sort", ["take_off", "fly"])
+def test_row_11_no_flight_of_its_own_starts_before_the_floor_is_checked(sort):
+    """A person may have to move boxes after the check, and not under a drone in the air."""
+    flight = {**TASKS["t3"], **prompt.FORMS[sort].task, "task_id": "t50", "after": ["t2"]}
+    plan = PLAN | {"tasks": [flight if task["task_id"] == "t3" else {**task, "after": ["t50"]} if task["task_id"] == "t8" else task
+                             for task in PLAN["tasks"] if task["task_id"] in ("t1", "t2", "t3", "t8")]}
+    state = done_up_to("t3")
+    state.plan, state.tasks = plan, {k: rec for k, rec in state.tasks.items() if k in ("t1", "t2", "t8")} | {"t50": TaskRec(flight, "waiting")}
+    state.arena = None
+    assert every_step(state) == [flow.CheckArena()]
+    state.arena = {"made_at": NOW - 30}
+    assert step(state) == flow.SendTask("t50")
+
+
 def test_row_11_not_while_a_right_to_move_is_still_open():
     state = done_up_to("t3")
     state.arena = None
@@ -511,6 +553,12 @@ def test_rule_s_one_goal_at_a_time():
     assert step(state) == flow.SendTask("t12")
 
 
+def test_rule_s_no_goal_for_the_task_that_the_planner_replaces():
+    state = done_up_to("t12")
+    assert step(state, mem=Memory(planner_busy=True, planning_for="t12")) is None
+    assert step(state) == flow.SendTask("t12")
+
+
 def test_rule_s_no_goal_while_a_right_to_move_is_open():
     state = done_up_to("t12")
     before = attempt(state, "t11", "completed", pre="proved")
@@ -584,12 +632,15 @@ def test_rule_s_an_unknown_attempt_that_its_agent_forgot_does_not_count():
 
 def test_rule_l_a_flying_drone_lands_before_the_lead_is_asked(monkeypatch):
     recovery = pytest.importorskip("hive_exec.recovery")
-    monkeypatch.setattr(recovery, "decide", lambda state, task, attempt, other_robot: SimpleNamespace(action="ask"))
+    monkeypatch.setattr(recovery, "decide", lambda state, task, attempt, other_robot: SimpleNamespace(action="ask", klass="world_changed"))
     state = done_up_to("t4")
     failed(state, "t4", "CAMERA_BLOCKED")
     assert every_step(state, flying(fleet())) == [flow.SendTask("t8")]  # t8 lands, although t5 to t7 before it never ran
     assert step(state) == flow.Recover("t4")  # on the ground the question comes at once
-    monkeypatch.setattr(recovery, "decide", lambda state, task, attempt, other_robot: SimpleNamespace(action="replan"))
+    monkeypatch.setattr(recovery, "decide",
+                        lambda state, task, attempt, other_robot: SimpleNamespace(action="replan", klass="unknown_outcome"))
+    assert step(state, flying(fleet())) == flow.SendTask("t8")  # after the last look the planner works while the drone stands
+    monkeypatch.setattr(recovery, "decide", lambda state, task, attempt, other_robot: SimpleNamespace(action="replan", klass="world_changed"))
     assert step(state, flying(fleet())) == flow.Recover("t4")  # a repair that asks nobody does not wait for the landing
 
 
@@ -632,6 +683,10 @@ def all_done(**task_states) -> MissionView:
 def test_row_15_the_mission_ends_when_every_task_is_settled():
     assert every_step(all_done()) == [flow.BeginEnding("done")]
     assert step(all_done(t19="waiting")) != flow.BeginEnding("done")
+
+
+def test_row_15_not_while_the_planner_looks_for_the_missing_proof_of_the_goal():
+    assert step(all_done(), mem=Memory(planner_busy=True, planning_for=THE_GOAL)) is None
 
 
 def test_row_15_a_task_that_its_look_settled_counts_as_settled():
@@ -748,6 +803,38 @@ def test_a_look_runs_only_while_its_task_is_unproven():
 def test_a_drone_is_in_the_air_until_its_gateway_says_on_ground():
     assert not flow.in_air(fleet(), "drone-01") and not flow.in_air(fleet(), "rover-01") and not flow.in_air(Fleet(), "drone-01")
     assert flow.in_air(flying(fleet()), "drone-01")
+
+
+def test_whether_a_drone_may_still_fly():
+    """Its gateway says it. Without one the log does: only a landing that is done brings it down."""
+    state = view()
+    assert flow.may_fly(state, flying(fleet()), "drone-01") and not flow.may_fly(state, fleet(), "drone-01")
+    by_hand = flying(fleet())
+    by_hand.robots["drone-01"].gateway["mode"] = "pilot"
+    assert not flow.may_fly(state, by_hand, "drone-01")
+    assert not flow.may_fly(state, Fleet(), "drone-01"), "it got no goal"
+    drive = attempt(state, "t1", "working")
+    assert not flow.may_fly(state, Fleet(), drive.robot_id)
+    search = attempt(state, "t3", "rejected")
+    assert not flow.may_fly(state, Fleet(), "drone-01")
+    for status in ("submitted", "working", "completed", "failed", "canceled", "unknown"):
+        search.state = status
+        assert flow.may_fly(state, Fleet(), "drone-01")
+    landing = attempt(state, "t8", "failed")
+    assert flow.may_fly(state, Fleet(), "drone-01")
+    landing.state = "completed"
+    assert not flow.may_fly(state, Fleet(), "drone-01")
+
+
+def test_the_landing_that_can_still_bring_the_drone_down():
+    state = done_up_to("t8")
+    assert (flow.landing_of(state, "drone-01"), flow.landing_of(state, "rover-01")) == ("t8", None)
+    landing = attempt(state, "t8", "working")
+    assert flow.landing_of(state, "drone-01") == "t8"
+    landing.cancel_asked = True
+    assert flow.landing_of(state, "drone-01") == "t19"
+    state.tasks["t19"].state = "skipped"
+    assert flow.landing_of(state, "drone-01") is None
 
 
 def test_a_right_to_move_is_open_until_it_is_back():

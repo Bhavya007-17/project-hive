@@ -1,4 +1,4 @@
-"""One planning job: ask the planner model, check its answer, let it repair the answer once."""
+"""One planning job: ask the planner model, check its answer, let it answer once more when that is wrong."""
 
 from collections.abc import Callable
 from pathlib import Path
@@ -11,6 +11,9 @@ from .prompt import Facts
 from .rules import PLAN_OUTPUT_TOKENS, PLAN_TEMPERATURE
 from .types import PlannerResult
 
+# How the reason of the model client begins when an answer has no end (hive_common.models). There is nothing in it to repair.
+NO_END = ("The answer was cut", "The answer was empty")
+
 Compile = Callable[[dict], tuple[dict | None, list[str]]]  # draft -> plan, or what must be put right
 
 
@@ -21,7 +24,7 @@ async def ask(models: ModelsPort, question: ModelAsk) -> ModelAnswer:
 
 
 async def plan(models: ModelsPort, slots: SlotsPort, facts: Facts, compile_: Compile, *, calls_file: Path) -> PlannerResult:
-    """At most two questions to the model: the plan, and one repair when the answer has mistakes.
+    """At most two questions to the model: the plan, and one more when the answer has mistakes or no end.
 
     A model that stays silent ends the job as "quiet"; the mission is suspended then, and the lead decides when to try
     again. That includes a service that refuses the question: neither a repeat nor a repair can help there.
@@ -43,7 +46,8 @@ async def plan(models: ModelsPort, slots: SlotsPort, facts: Facts, compile_: Com
             if made and not findings:
                 return PlannerResult("draft", draft=made, plan=plan_, model_id=model_id)
             if not last_try:
-                asked = prompt.repair_messages(asked, answer.text, findings)
+                no_end = answer.result == "unreadable" and answer.reason.startswith(NO_END)
+                asked = prompt.shorter_messages(asked, answer.reason) if no_end else prompt.repair_messages(asked, answer.text, findings)
     except prompt.TooBig as error:
         return PlannerResult("too_big", findings=(str(error),), model_id=model_id)
     return PlannerResult("findings", findings=tuple(findings), model_id=model_id)

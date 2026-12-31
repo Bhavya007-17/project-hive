@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from hive_common import pages
 
-from hive_exec import ending, fold, leases, log, rules
+from hive_exec import ending, flow, fold, leases, log, rules
 from hive_exec import events as ev
 from hive_exec.engine import Engine
 from hive_exec.errors import Refused
@@ -23,6 +23,7 @@ from test_fold import BUDGETS, script_rows
 from test_persons import ROBOTS, act, later, make, pose
 
 SCRIPTS = ("good", "box-not-on-deck", "robot-changed", "nothing-red")
+LANDS_S = 120 + 90  # the longest hover (M-hover-cap) and the time of a landing
 
 
 def saved(code="ok", sentence=""):
@@ -95,9 +96,9 @@ async def closed(ctx):
     await ending.on_closed(ctx, event.answer)
 
 
-async def finish(ctx, unplaced=()):
+async def finish(ctx, unplaced=(), seconds=3):
     """The whole checklist with agents that answer. Nobody knows where the robots `unplaced` are. Gives the row `ended`."""
-    for _ in range(3):
+    for _ in range(seconds):
         for robot_id in unplaced:
             ctx.fleet.robots[robot_id].pose = None
         await ending.go_on(ctx)
@@ -283,8 +284,12 @@ def last_look(ctx):
 
 
 @pytest.mark.parametrize("spoil", ["unproven", "failed", "missing", "moved"])
-async def test_done_needs_every_check_of_the_goal(tmp_path, spoil):
+@pytest.mark.parametrize("looks_left", [1, 0])
+async def test_done_needs_every_check_of_the_goal(tmp_path, spoil, looks_left):
+    """The planner hears first what is open, and the lead when no extra look is left."""
     ctx, _ = before_end(tmp_path)
+    ctx.state.budgets["M-budget-look-again"] = looks_left
+    ctx.world.answers["query"] = lambda request: {"zones": [], "find_status": "not_found", "objects": []}
     if spoil == "missing":
         ctx.state.tasks["t18"].proof = None
     elif spoil == "moved":  # the picture is older than the carry
@@ -294,9 +299,22 @@ async def test_done_needs_every_check_of_the_goal(tmp_path, spoil):
         last_look(ctx)[0]["verdict"] = spoil
     await ending.begin(ctx, "done")
     row = ctx.rows[-1]
-    assert (events(ctx), row["reason"], row["decided_by"]) == (["recovery"], "PROOF_FAILED", "code")
+    assert (events(ctx), row["reason"], row["decided_by"]) == (["recovery"], "PROOF_FAILED", "model" if looks_left else "code")
     assert "It is not proved that the box is in home base." in row["words"]
-    assert (ctx.state.state, ctx.state.ask["reason"]) == ("recovering", "PROOF_FAILED")
+    assert ctx.mem.planner_busy == bool(looks_left)
+    if looks_left:
+        assert ctx.state.state == "executing"
+        ctx.jobs.pop("planner").close()
+    else:
+        assert (ctx.state.state, ctx.state.ask["reason"]) == ("recovering", "PROOF_FAILED")
+
+
+async def test_what_is_open_comes_with_what_the_newest_proof_says(tmp_path):
+    ctx, _ = before_end(tmp_path)
+    assert ending.still_open(ctx.state) == []
+    number = next(i for i, entry in enumerate(last_look(ctx)) if entry["check"]["pred"] == "in_zone")
+    last_look(ctx)[number] |= {"verdict": "unproven", "words": "The look is too old."}
+    assert ending.still_open(ctx.state) == ["It is not proved that the box is in home base.", "The check says: The look is too old."]
 
 
 async def test_a_check_that_the_lead_gave_up_is_named(tmp_path):
@@ -398,7 +416,10 @@ async def test_a_drone_in_the_air_is_landed_by_the_pilot(tmp_path, drone, mode, 
     gateway["drone"] |= drone
     gateway["mode"] = mode
     await ending.begin(ctx, "ended_by_lead", act())
-    row = await finish(ctx)
+    flies = mode == "agent" and drone["landed_state"] != "on_ground"
+    pressed = ctx.clock.mono()
+    row = await finish(ctx, seconds=LANDS_S + 1 if flies else 1)
+    assert ctx.clock.mono() - pressed == (LANDS_S if flies else 0)
     assert results(row)["drone_down"] == result
     assert words(row, "arena_handed_back").startswith("Wait until the safety pilot has landed the drone.")  # nobody walks under it
     assert not [call for call in ctx.agents.calls if call[0] == "put_attempt"]
@@ -425,12 +446,88 @@ async def test_nobody_walks_under_a_drone_that_the_composer_does_not_describe(tm
     setattr(composer, silent, down)
     engine = await restarted(tmp_path, rows[:flight + 1], composer)
     assert not any(robot.package for robot in engine.ctx.fleet.robots.values())
-    await pressed_end(engine)
+    waited = await pressed_end(engine, seconds=2 * LANDS_S)
     end = engine.ctx.state.end
     await engine.stop()
-    assert words(end, "drone_down") == "drone-01 does not report whether it flies."
+    assert waited >= LANDS_S
+    assert words(end, "drone_down") == "drone-01 does not report whether it flies. The safety pilot looks and lands it."
     assert words(end, "load_safe") == "The gripper of rover-01 is not reported."
-    assert words(end, "arena_handed_back").startswith("Wait until the safety pilot says that the drone is on the ground.")
+    assert words(end, "arena_handed_back").startswith("Wait until the safety pilot has landed the drone.")
+
+
+def in_a_flight(tmp_path, task_id="t3"):
+    """The good mission while the drone does this task."""
+    ctx = in_work(tmp_path, task_id)
+    ctx.fleet.robots["drone-01"].gateway["drone"] |= {"landed_state": "in_air", "armed": True}
+    return ctx
+
+
+async def test_a_flying_drone_gets_the_time_for_its_landing_and_everybody_else_stops(tmp_path):
+    ctx = in_a_flight(tmp_path, "t8")
+    landing = ctx.state.live_attempt().attempt_id
+    await ending.begin(ctx, "ended_by_lead", act("The rover smells burnt."))
+    row = ctx.rows[-1]
+    assert (row["robot_id"], row["task_id"]) == ("drone-01", "t8")
+    assert row["words"] == "Sam ends the mission: The rover smells burnt. The drone lands first, then the checklist runs."
+    await ending.go_on(ctx)
+    assert events(ctx) == ["ending"] and not ctx.jobs, "neither the goal nor the right is taken back"
+    ctx.fleet.robots["drone-01"].gateway["drone"] |= {"landed_state": "on_ground", "armed": False}
+    await ending.go_on(ctx)
+    assert events(ctx) == ["ending"] and not ctx.jobs, "its agent has not said yet how the landing ended"
+    later(ctx, 3)
+    await ending.go_on(ctx)
+    assert events(ctx) == ["ending", "cancel_intent", "revoke"]
+    row = await finish(ctx, seconds=4)
+    assert ctx.state.attempts[landing].cancel_asked and ctx.state.tasks["t8"].state == "interrupted"
+    assert (row["event"], results(row)["drone_down"]) == ("ended", "done")
+    assert not [note for note in ctx.mem.waits if note.startswith(flow.CHECKLIST)]
+
+
+@pytest.mark.parametrize("why", ["the map is lost", "the mission is suspended", "a person is on the floor", "no landing is left"])
+async def test_without_a_landing_that_may_go_out_the_drone_comes_down_by_itself(tmp_path, why):
+    ctx = in_a_flight(tmp_path)
+    if why == "the mission is suspended":
+        ctx.write("suspended", "Sam holds the mission.", cause="lead_hold")
+    elif why == "a person is on the floor":
+        ctx.state.tasks["t9"].state = "running"
+    elif why == "no landing is left":
+        for task_id in ("t8", "t19"):
+            ctx.state.tasks[task_id].state = "skipped"
+    before = len(ctx.rows)
+    await ending.begin(ctx, *(["map_lost"] if why == "the map is lost" else ["ended_by_lead", act()]))
+    row = ctx.rows[before]
+    assert row["robot_id"] == "drone-01" and "task_id" not in row
+    assert row["words"].endswith("The drone lands by itself, then the end checklist begins." if why == "the map is lost"
+                                 else "The drone lands by itself, then the checklist runs.")
+    later(ctx, LANDS_S - 1)
+    await ending.go_on(ctx)
+    assert not ctx.jobs and ctx.state.live_attempt().cancel_asked
+    ctx.fleet.robots["drone-01"].gateway["drone"] |= {"landed_state": "on_ground", "armed": False}
+    row = await finish(ctx, seconds=5)
+    assert (row["event"], results(row)["drone_down"]) == ("ended", "done")
+
+
+async def test_a_drone_that_takes_off_while_its_goal_is_taken_back_is_waited_for(tmp_path):
+    ctx = in_work(tmp_path, "t3")
+    await ending.begin(ctx, "ended_by_lead", act())
+    assert ctx.rows[-1]["words"] == "Sam ends the mission. The checklist runs."
+    await ending.go_on(ctx)
+    ctx.fleet.robots["drone-01"].gateway["drone"] |= {"landed_state": "taking_off", "armed": True}
+    for _ in range(10):
+        later(ctx, 1)
+        await ending.go_on(ctx)
+    assert not ctx.jobs and ctx.state.state == "ending"
+    ctx.fleet.robots["drone-01"].gateway["drone"] |= {"landed_state": "on_ground", "armed": False}
+    assert results(await finish(ctx, seconds=5))["drone_down"] == "done"
+
+
+async def test_a_flying_drone_whose_link_is_lost_needs_a_person(tmp_path):
+    ctx = in_a_flight(tmp_path)
+    ctx.fleet.robots["drone-01"].gateway["link"] = {"state": "lost", "age_s": 9.0}
+    await ending.begin(ctx, "ended_by_lead", act())
+    row = await finish(ctx, seconds=LANDS_S + 5)
+    assert (results(row)["drone_down"], words(row, "drone_down")) == (
+        "needs_person", "drone-01 does not report whether it flies. The safety pilot looks and lands it.")
 
 
 async def test_a_flight_of_the_pilot_is_no_matter_of_a_mission_that_moved_nothing(tmp_path):

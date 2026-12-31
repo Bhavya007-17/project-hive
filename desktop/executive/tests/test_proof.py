@@ -370,6 +370,42 @@ async def test_two_pictures_do_not_prove_the_delivery():
     assert "one picture" in made["checks"][0]["words"]
 
 
+def later_look(ctx, number, age, **what):
+    """The rover looks at the deck after the picture of the drone. A look that says the same stands behind the belief too."""
+    look = seen(number, what.pop("kind", "relation"), ctx.clock.now() - age, "lidar", observer="rover-01", subject="box_17") | what
+    ctx.mem.observations[f"o{number}"] = look
+    on = ctx.world.answers["query"][0]["objects"][0]["beliefs"][2]
+    if (look.get("relation"), look.get("other")) == ("on", "mule-01/deck"):
+        on |= {"captured_at": look["captured_at"], "seen_by": ["rover-01", "drone-01"], "observation_ids": [f"o{number}", *on["observation_ids"]]}
+
+
+ON_DECK = {"relation": "on", "other": "mule-01/deck"}
+
+
+async def test_a_later_look_that_says_the_same_does_not_hide_the_picture():
+    ctx = delivery_ctx((9, 9, 9))
+    later_look(ctx, 4, 2, **ON_DECK)
+    made = await proof.run(ctx.check(), "m12.r1.t18.a1", "drone-01", DELIVERED, {"move_end": ctx.clock.now() - 20})
+    pages.check(made, "hive.proof/v1")
+    assert made["verdict"] == "proved", made
+    assert [entry["evidence"][0]["observation_id"] for entry in made["checks"]] == ["o1", "o2", "o3"]
+
+
+@pytest.mark.parametrize("says", [
+    {"kind": "absence"}, {"kind": "absence", "subject": "mule-01/deck"}, {"relation": "held_by", "other": "rover-01/gripper"},
+    {"relation": "on", "other": "mule-02/deck"}, {"relation": "in", "other": "home_base.landing_pad"},
+    {"kind": "attribute", "property": "color", "value": "brown"}],
+    ids=["the box is gone", "the deck is empty", "in the jaws", "on another deck", "in another zone", "another color"])
+async def test_a_later_look_that_says_something_else_takes_the_proof_from_the_picture(says):
+    ctx = delivery_ctx((9, 9, 9))
+    ctx.mem.zones = [{"name": name, "corners": [{"x": x, "y": y, "z": 0.0} for x, y in ((low, 0), (low + 1, 0), (low + 1, 1), (low, 1))]}
+                     for name, low in (("home_base", 0), ("home_base.landing_pad", 5))]
+    later_look(ctx, 4, 5, **says)
+    later_look(ctx, 5, 2, **ON_DECK)
+    made = await proof.run(ctx.check(), "m12.r1.t18.a1", "drone-01", DELIVERED, {"move_end": ctx.clock.now() - 20})
+    assert made["verdict"] == "unproven", made
+
+
 async def test_a_picture_from_before_the_stop_of_the_mule_does_not_prove_the_delivery():
     ctx = delivery_ctx((30, 30, 30))
     made = await proof.run(ctx.check(), "m12.r1.t18.a1", "drone-01", DELIVERED, {"move_end": ctx.clock.now() - 20})

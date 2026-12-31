@@ -167,7 +167,7 @@ async def clean_up(ctx: Ctx, robot_id: str | None = None) -> None:
     """Cancels, revokes and the session for one robot, or for every robot that can be reached.
 
     It may be called again at any time: what an agent has taken once is not sent twice. The right to the deck stays,
-    because a box may still hang over it.
+    because a box may still hang over it. The landing that a mission waits for at its end goes on too.
     """
     if ctx.state.state in (None, "ended"):
         return
@@ -191,14 +191,20 @@ async def clean_up(ctx: Ctx, robot_id: str | None = None) -> None:
     await asyncio.gather(*(_clean_robot(ctx, grants, [a.attempt_id for a in attempts]) for _, grants, attempts in work))
 
 
+def still_lands(ctx: Ctx, attempt_id: str) -> bool:
+    """The attempt brings the drone down at the end of the mission, so nobody takes it back."""
+    attempt = ctx.state.attempts.get(attempt_id)
+    return attempt is not None and attempt.task_id == flow.final_landing(ctx.state, ctx.mem) == flow.landing_of(ctx.state, attempt.robot_id)
+
+
 def _open_grants(ctx: Ctx, robot_id: str) -> list[str]:
     return [grant.grant_id for grant in ctx.state.grants.values()
-            if grant.robot_id == robot_id and grant.resource == "motion" and grant.state != "back"
+            if grant.robot_id == robot_id and not still_lands(ctx, grant.holder) and grant.resource == "motion" and grant.state != "back"
             and not leases.revoke_arrived(ctx, grant.grant_id)]
 
 
 def _live(ctx: Ctx, robot_id: str) -> list[AttemptRec]:
-    return [a for a in ctx.state.attempts.values() if a.robot_id == robot_id and not was_told(ctx, a.attempt_id)
+    return [a for a in ctx.state.attempts.values() if a.robot_id == robot_id and not was_told(ctx, a.attempt_id) and not still_lands(ctx, a.attempt_id)
             and a.state in ("submitted", "working", "input_required", "unknown")]
 
 

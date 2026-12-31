@@ -97,6 +97,7 @@ class MissionView:
     looked: bool = False  # row fresh_look seen since Resume
     resumed_at: float = 0.0  # `at` of the newest row resume_requested; evidence must be newer
     ending_reason: str | None = None
+    landing: str | None = None  # task that still brings the drone down after the row `ending`
     end: dict | None = None
 
     def live_attempt(self, robot_id: str | None = None) -> AttemptRec | None:
@@ -197,6 +198,9 @@ class Fleet:
         return None
 
 
+THE_GOAL = "the goal"  # Memory.planning_for: every task is over, and the planner looks for the missing proof of the goal
+
+
 @dataclass
 class Memory:
     """The engine's notes. A restart may lose them."""
@@ -205,7 +209,7 @@ class Memory:
     planner_gen: int = 0
     planner_busy: bool = False
     planner_test_due: bool = False  # the mission started or goes on: the models get their test steps before the planner's next question
-    planning_for: str | None = None  # task whose failure the running planning job repairs; None: a normal plan
+    planning_for: str | None = None  # task whose failure the running planning job repairs, or THE_GOAL; None: a normal plan
     draft: dict | None = None  # newest accepted plan_draft, for the preview comparison
     findings: list[str] = field(default_factory=list)  # what the last failed plan check said
     poses: dict[str, dict] = field(default_factory=dict)  # task_id -> PlaceOption in use
@@ -267,10 +271,12 @@ class ValidateFacts:
     margins: Margins
     target_known: bool
     drone_flying: bool
-    box_place: str  # floor | gripper | deck | home
+    box_place: str  # floor | gripper | deck | home | unknown: a grip was stopped, and nothing says whether the jaws have the box
+    closed_on: str | None = None  # the robot whose jaws report the box while no look has proved the grip
     pilot_used: bool = False  # a flight has begun since the safety pilot last said ready
     begun: frozenset[str] = frozenset()  # tasks that have an attempt: a check may count from one of them, also when it failed
     running: frozenset[str] = frozenset()  # tasks under way: whether they may begin is no question any more
+    outdated: frozenset[str] = frozenset()  # finished tasks that no longer say where the robots stand: one of them drove off, or the box is lost
 
 
 @dataclass(frozen=True)

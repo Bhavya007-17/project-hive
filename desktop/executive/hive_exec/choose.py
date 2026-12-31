@@ -5,14 +5,14 @@ from .shapes import FLYING, arg
 from .types import Card, Shape
 
 # Parts that the skill list does not show: the mule drives too, but it has no arm that reaches a box.
-PARTS = {"drive": "arm", "look_point": "arm", "pick": "gripper", "place": "gripper", "dock": "deck", "carry": "deck"}
+PARTS = {"drive": "arm", "look_point": "arm", "pick": "gripper", "place": "gripper", "dock": "deck", "carry": "deck", "bring": "gripper"}
 COLOR = frozenset(("search", "look_bound", "look_confirm", "look_home"))
 FLIGHT = "flight"  # key of `used` for the robot whose safety pilot is ready
 
 
 def skills(shape: Shape) -> tuple[str, ...]:
     """The skills that a robot needs for this kind of task."""
-    return shape.robot_skill, *(("fly_to",) if shape.name in FLYING else ())
+    return shape.robot_skill, *(("fly_to",) if shape.name in FLYING and shape.name != "take_off" else ())
 
 
 def cannot(shape: Shape, card: Card) -> str | None:
@@ -33,9 +33,12 @@ def named(shape: Shape, task: dict) -> str | None:
     name = {
         "map": arg(task, "still", 0),
         "land": arg(task, "landed", 0),
+        "take_off": arg(task, "airborne", 0),
+        "fly": arg(task, "at", 0),
         "drive": arg(task, "at", 0),
         "look_point": arg(task, "at", 0),
         "carry": arg(task, "at", 0),
+        "bring": arg(task, "at", 0),
         "dock": arg(task, "docked", 0),
         "pick": arg(task, "held_by", 1),
         "place": arg(task, "held_by", 1),

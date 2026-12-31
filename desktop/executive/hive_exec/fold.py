@@ -175,7 +175,7 @@ def _status(state: MissionView, row: dict) -> None:
     rec = state.tasks.get(attempt.task_id)
     if rec is None or rec.attempt_id != attempt.attempt_id:
         return
-    if state.state in CUT_OFF:
+    if _cut_off(state, rec):
         if attempt.state == "failed" and rec.state == "interrupted" and state.state != "ending":
             _fail(rec, attempt.reason)  # it failed by itself, for example because the safety pilot took over
     elif attempt.state == "rejected":
@@ -189,6 +189,12 @@ def _status(state: MissionView, row: dict) -> None:
         _fail(rec, attempt.cancel_reason)
     elif attempt.state == "completed":
         _settle(state, rec, attempt)
+
+
+def _cut_off(state: MissionView, rec: TaskRec) -> bool:
+    """Whether a report comes too late for this task. The drone's last landing still counts after the row `ending`."""
+    lands = state.state == "ending" and rec.task["task_id"] == state.landing and rec.state == "running"
+    return state.state in CUT_OFF and not lands
 
 
 def _stale_sessions(state: MissionView, attempt: AttemptRec) -> int:
@@ -240,7 +246,7 @@ def _proof(state: MissionView, row: dict) -> None:
     rec.proof = proof
     if attempt is None:
         rec.attempt_id = proof["attempt_id"]
-    if state.state in CUT_OFF:
+    if _cut_off(state, rec):
         return
     if attempt:
         _settle(state, rec, attempt)
@@ -329,6 +335,8 @@ def _recovery(state: MissionView, row: dict) -> None:
     if row.get("decided_by") == "envelope" and row.get("class") == "busy" and "task_id" not in row:
         budget = BUDGET_OF["reorder"]  # a robot stepped aside, which needs no new plan; other changes count at "plan_approved"
         state.budgets[budget] = max(0, state.budgets.get(budget, 0) - 1)
+    if rec and rec.state == "waiting":
+        rec.reason = row.get("reason")
     if row.get("decided_by") != "code":
         return
     if rec and row.get("reason") == "OBJECT_NOT_FOUND" and _proves(rec, "located"):
@@ -339,8 +347,6 @@ def _recovery(state: MissionView, row: dict) -> None:
             if other is not landing:
                 _skip(other)
         return
-    if rec and rec.state == "waiting":
-        rec.reason = row.get("reason")
     state.state = "recovering"
     state.ask = {k: row[k] for k in ("reason", "class", "words", "task_id", "robot_id", "observation_ids") if k in row}
     if rec and (looked_at := failed_task_of_look(state, rec)):
@@ -369,6 +375,8 @@ def _cancel_intent(state: MissionView, row: dict) -> None:
     if attempt := state.attempts.get(row["message"]["attempt_id"]):
         attempt.cancel_asked = True
         attempt.cancel_reason = row.get("reason")
+        if state.state == "ending" and attempt.task_id == state.landing and state.tasks[attempt.task_id].state == "running":
+            state.tasks[attempt.task_id].state = "interrupted"
 
 
 # Rights
@@ -435,7 +443,10 @@ def _ending(state: MissionView, row: dict) -> None:
     state.state = "ending"
     state.suspend_cause = state.suspend_robot_id = None
     state.ask = state.proposed = state.question = None
-    for rec in state.tasks.values():
+    state.landing = row.get("task_id")
+    for task_id, rec in state.tasks.items():
+        if task_id == state.landing:
+            continue  # it waits or runs, and the drone still comes down with it
         if rec.state == "running" or rec.state == "interrupted" and (rec.attempt_id or rec.shown_at is not None):
             rec.state = "interrupted"  # it began, so "skipped" would be wrong, and nothing settles it any more
         elif rec.state in ("waiting", "interrupted"):
@@ -460,6 +471,10 @@ def _ended(state: MissionView, row: dict) -> None:
     state.ending_reason = row["end_reason"]
     state.end = {"reason": row["end_reason"], "points": row["points"]}
     state.ended_at = row["at"]
+    if (rec := state.tasks.get(state.landing or "")) and rec.state == "waiting":
+        _skip(rec)
+    elif rec and rec.state == "running":
+        rec.state = "interrupted"
 
 
 _HANDLERS: dict[str, Callable[[MissionView, dict], None]] = {

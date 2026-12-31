@@ -1,9 +1,11 @@
 import asyncio
+import inspect
 import json
 import sys
 from pathlib import Path
 
 import pytest
+from hive_common import models as model_client
 from hive_common.model_types import ModelAnswer
 
 from hive_exec import draft, planner, prompt
@@ -79,11 +81,21 @@ def test_wrong_twice_ends_with_the_findings_of_the_last_answer():
     assert len(models.calls) == 2
 
 
-def test_an_answer_cut_at_its_limit_is_a_finding():
-    cut = ModelAnswer("unreadable", text='{"schema": "hive.pl', reason="The answer was cut at 16000 tokens.")
-    models = FakeModels([cut, *answers(good())])
+@pytest.mark.parametrize(("text", "reason"), [
+    ('{"schema": "hive.pl', "The answer was cut at 16000 tokens."), ("(no text)", "The answer was empty.")])
+def test_an_answer_that_came_to_no_end_is_asked_again_and_shorter(text, reason):
+    """Half an answer is nothing to correct. The question comes again, with the reason and the wish for a shorter way."""
+    models = FakeModels([ModelAnswer("unreadable", text=text, reason=reason), *answers(good())])
     assert run(models).kind == "draft"
-    assert "The answer was cut at 16000 tokens." in models.calls[1][1].messages[3]["content"]
+    first, second = (ask.messages for _, ask in models.calls)
+    assert [message["role"] for message in second] == ["system", "user"] and second[0] == first[0]
+    added = second[1]["content"].removeprefix(first[1]["content"])
+    assert added != second[1]["content"] and reason in added and "short" in added and "hive.pl" not in added
+
+
+def test_the_two_reasons_for_a_shorter_way_are_those_of_the_model_client():
+    said = inspect.getsource(model_client)
+    assert all(f'reason="{reason}' in said or f'reason=f"{reason}' in said for reason in planner.NO_END)
 
 
 @pytest.mark.parametrize("how", ["refused", "dropped"])

@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from hive_common import pages
-from hive_exec import fold, ids, leases, suspend
+from hive_exec import flow, fold, ids, leases, suspend
 from hive_exec.errors import NotFound, Refused
 from hive_exec.testing import build
 from hive_exec.types import MissionView, RobotNow
@@ -326,6 +326,17 @@ async def test_the_renewer_stops_by_itself(change):
         ctx.write("suspended", "Stop.", cause="lead_hold")
     await leases.Renewer(ctx).tick()
     assert len(puts(ctx)) == 1
+
+
+async def test_the_right_of_the_last_landing_is_renewed_until_the_checklist_begins():
+    ctx = mission("t1", "t2", "t3")
+    await leases.give(ctx, start(ctx, "t5"))
+    ctx.write("ending", "Sam ends the mission.", end_reason="ended_by_lead", robot_id="drone-01", task_id="t5")
+    await leases.Renewer(ctx).tick()
+    assert len(puts(ctx)) == 2
+    ctx.mem.waits[flow.CHECKLIST] = ctx.clock.mono()
+    await leases.Renewer(ctx).tick()
+    assert len(puts(ctx)) == 2
 
 
 async def test_a_failed_renewal_changes_nothing():

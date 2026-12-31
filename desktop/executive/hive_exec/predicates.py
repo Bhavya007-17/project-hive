@@ -13,11 +13,11 @@ from dataclasses import dataclass, field
 
 from hive_common import pages
 
-from . import arena, rules, worldq
+from . import arena, rules, shapes, worldq
 from .ctx import CheckCtx
 from .ids import parse_attempt_id
 from .margins import Margins
-from .types import LIVE_ATTEMPT_STATES, AttemptRec, Fleet, Memory, MissionView, RobotNow
+from .types import LIVE_ATTEMPT_STATES, AttemptRec, Fleet, Memory, MissionView, RobotNow, TaskRec
 
 NO_CAPTURE_TIME = ("arrival_at_desktop", "unknown")  # contracts/package/stream_card.schema.json, stamp_means
 WORDS_MAX = 200  # contracts/executive/proof.schema.json
@@ -51,6 +51,7 @@ class Fact:
     unit: str | None = None
 
 
+Frame = tuple[str, str, float]  # robot, stream and capture time of one picture
 Predicate = Callable[..., Awaitable[dict]]  # (CheckCtx, check, anchor, Job) -> one entry of hive.proof/v1 `checks`
 
 
@@ -155,16 +156,48 @@ def _moves_object(attempt: AttemptRec, name: str) -> bool:
                for part in ("pre", "hold") for check in goal.get(part, ()))
 
 
-def lost_at(state: MissionView, name: str) -> float:
-    """When a robot last lost the object, 0.0 when none did. What was seen of its place before that says nothing any more."""
-    ended = (a for a in state.attempts.values() if a.state not in LIVE_ATTEMPT_STATES)
-    return max((a.state_at for a in ended if _lost(a, name)), default=0.0)
+EMPTY = "is empty in the newest look of"  # also read back from the log: only the words tell an empty deck from a look that proves nothing
+
+
+def lost_at(state: MissionView, name: str, but: str | None = None) -> float:
+    """When a robot last lost the object, 0.0 when none did. What was seen of its place before that says nothing any more.
+    `but`: an attempt whose loss does not count, to ask how things stood right before it."""
+    ended = (a for a in state.attempts.values() if a.state not in LIVE_ATTEMPT_STATES and a.attempt_id != but)
+    return max([a.state_at for a in ended if _lost(a, name)] + [at for rec in state.tasks.values() if (at := gone_from_deck(rec))], default=0.0)
+
+
+def gone_from_deck(rec: TaskRec) -> float | None:
+    """The look at home base showed that the box is not on the deck: the time after which the proof counted looks, else None."""
+    shape = shapes.shape_of(rec.task)
+    if shape is None or shape.name != "look_home" or rec.proof is None:
+        return None
+    return next((entry["anchor_at"] for entry in rec.proof["checks"] if entry["check"]["pred"] == "on"
+                 and (entry["verdict"] == "failed" or entry["verdict"] == "unproven" and EMPTY in entry["words"])), None)
 
 
 def _lost(attempt: AttemptRec, name: str) -> bool:
     """Whether the object is gone from where the robot had it or came to grip it. A look or a drive that missed it says nothing."""
     reasons = {attempt.reason, attempt.cancel_reason}
     return "OBJECT_LOST" in reasons or "OBJECT_NOT_FOUND" in reasons and _moves_object(attempt, name)
+
+
+def box_at(state: MissionView, but: str | None = None) -> tuple[str | None, str | None]:
+    """The robot whose jaws hold the box of the mission, or the deck that it stands on, as the proved tasks say. Both None: on
+    the floor, or nobody knows, because a robot has lost it since. `but`: as in `lost_at`."""
+    lost = lost_at(state, state.target, but) if state.target else 0.0
+    moved = []
+    for rec in state.tasks.values():
+        shape = shapes.shape_of(rec.task) if rec.state == "done" else None
+        attempt = state.attempts.get(rec.attempt_id or "")
+        about = attempt.goal.get("targets", {}).get("objects") if attempt else None
+        if shape and shape.name in ("pick", "place", "look_deck") and (not about or state.target in about):  # not the box before this one
+            moved.append((attempt.state_at if attempt else 0.0, shape.name, rec.task))
+    if not moved:
+        return None, None
+    at, name, task = max(reversed(moved), key=lambda move: move[0])  # of two at the same time the later one in the plan
+    if lost and at <= lost:
+        return None, None
+    return (task["robot_id"], None) if name == "pick" else (None, shapes.arg(task, "on", 1))
 
 
 def moved_later(state: MissionView, name: str, captured_at: float) -> str | None:
@@ -466,8 +499,48 @@ async def _beliefs(c: CheckCtx, check: dict, job: Job, name: str, relation: str 
     return job.answers[name]
 
 
-def _belief_fact(c: CheckCtx, belief: dict, holds: bool, words: str, prop: str, **numbers: object) -> Fact | None:
-    if (observation_id := newest(belief["observation_ids"])) is None:
+async def _picture(c: CheckCtx, check: dict, job: Job, beliefs: list[dict]) -> Frame | None:
+    """The newest color picture that shows place, surface and color of the delivered object at once.
+
+    A belief names every look that it rests on, so a later look of another sensor that says the same does not hide the
+    picture. A later look that says something else does: then None, and the newest look counts as everywhere.
+    """
+    name = check["args"][0]
+    asked = {k["pred"]: k["args"][1] for k in job.checks
+             if k["pred"] in DELIVERY and k["args"][0] == name and k["prover"] != "self" and not k.get("negate")}
+    if set(asked) != DELIVERY:
+        return None
+    wanted = {("on", asked["on"]), ("in", asked["in_zone"]), ("color", asked["color"])}
+    frames = {said: {_frame(o) for b in beliefs if _said(b) == said for i in b["observation_ids"] if (o := c.mem.observations.get(i))}
+              for said in wanted}
+    shared = [frame for frame in set.intersection(*frames.values())
+              if (card := _stream(c.fleet, *frame[:2])) and card["kind"] == "color_camera"]
+    if not shared:
+        return None
+    best = max(shared, key=lambda frame: frame[2])
+    later = [o for o in c.mem.observations.values() if o["captured_at"] > best[2]]
+    if any(o["kind"] == "absence" and o.get("subject") in (name, asked["on"]) for o in later):
+        return None
+    for kind, value in [_said(b) for b in beliefs if b["captured_at"] > best[2]] + [_said(o) for o in later if o.get("subject") == name]:
+        if kind == "color" and value != asked["color"] or kind in ("on", "held_by") and value != asked["on"] \
+                or kind == "in" and await _apart(c, asked["in_zone"], value):
+            return None
+    return best
+
+
+def _frame(seen: dict) -> Frame:
+    return seen["observer"], seen["stream"], seen["captured_at"]
+
+
+def _said(fact: dict) -> tuple[str, str]:
+    """What a belief or an observation says: (color, red) or (on, mule-01/deck)."""
+    return fact.get("property") or fact.get("relation", ""), fact.get("value") or fact.get("other", "")
+
+
+def _belief_fact(c: CheckCtx, belief: dict, holds: bool, words: str, prop: str, picture: Frame | None = None, **numbers: object) -> Fact | None:
+    """`picture`: the look to take when the belief rests on it, instead of the newest one."""
+    ids = belief["observation_ids"]
+    if (observation_id := newest([o for o in ids if o in c.mem.observations and _frame(c.mem.observations[o]) == picture] or ids)) is None:
         return None
     if observation_id not in c.mem.observations and not belief["seen_by"]:
         return None  # nobody is named who saw it, and evidence needs a robot
@@ -482,10 +555,12 @@ async def related(c: CheckCtx, check: dict, anchor: float, job: Job = Job()) -> 
     """on and in_zone. Gap and overlap were measured by the filter of shared perception; its verdict is passed on."""
     name, other = check["args"]
     relation = "on" if check["pred"] == "on" else "in"
-    beliefs = [b for b in await _beliefs(c, check, job, name, relation, other) if b["relation"] == relation]
+    known = await _beliefs(c, check, job, name, relation, other)
+    beliefs = [b for b in known if b["relation"] == relation]
     beliefs.sort(key=lambda b: b["captured_at"], reverse=True)
     if found := next((b for b in beliefs if b["value"] == other), None):
-        return judge(c, check, anchor, job, _belief_fact(c, found, True, "", "pose"), f"No look stands behind {name} {relation} {other}.")
+        fact = _belief_fact(c, found, True, "", "pose", await _picture(c, check, job, known))
+        return judge(c, check, anchor, job, fact, f"No look stands behind {name} {relation} {other}.")
     for belief in beliefs:
         if relation == "on" or await _apart(c, other, belief["value"]):
             words = f"{name} is {relation} {belief['value']}, not {relation} {other}."
@@ -498,7 +573,7 @@ async def related(c: CheckCtx, check: dict, anchor: float, job: Job = Job()) -> 
     proofs = [evidence(c.mem, o["observation_id"], o["observer"], o["captured_at"])
               for o in sorted(same, key=lambda o: int(o["observation_id"][1:]))]
     sensors = " and ".join(dict.fromkeys(p["sensor"].replace("_", " ") for p in proofs))
-    return entry(check, "unproven", anchor, proofs, f"{other} is empty in the newest look of {proofs[0]['robot_id']} ({sensors}).")
+    return entry(check, "unproven", anchor, proofs, f"{other} {EMPTY} {proofs[0]['robot_id']} ({sensors}).")
 
 
 async def _apart(c: CheckCtx, a: str, b: str) -> bool:
@@ -524,7 +599,7 @@ async def color(c: CheckCtx, check: dict, anchor: float, job: Job = Job()) -> di
     if belief is None:
         return judge(c, check, anchor, job, None, f"No robot has seen the color of {name} since then.")
     fact = _belief_fact(c, belief, belief["value"] == word, f"{name} is {belief['value']}, not {word}.", "color",
-                        value=belief["confidence"], limit=rules.RELATION_CONFIDENCE, unit="score")
+                        await _picture(c, check, job, beliefs), value=belief["confidence"], limit=rules.RELATION_CONFIDENCE, unit="score")
     if fact is None:
         return judge(c, check, anchor, job, None, f"No look stands behind the color of {name}.")
     if not rules.RELATION_CONFIDENCE <= belief["confidence"] <= 1.0:  # also what is no number
@@ -613,7 +688,11 @@ def _world_answer(service: str, head: dict, job: Job, captured_at: float) -> dic
 # ---- the tie between red and one box, the floor, the end
 
 async def bound(c: CheckCtx, check: dict, anchor: float, job: Job = Job()) -> dict:
-    """Whether red is tied to one box. After an accept or a confirm the same match is not asked again."""
+    """Whether red is tied to one box. After an accept or a confirm the same match is not asked again.
+
+    Two red boxes make it "failed", and nothing else does: no further look can say which one is meant. A check that names a box
+    instead of "target" says it.
+    """
     attempt = c.state.attempts.get(job.attempt_id)
     observe = attempt is not None and attempt.kind == "observe"
     settled = c.mem.replies.get(f"match_of:{job.attempt_id}")
@@ -630,15 +709,32 @@ async def bound(c: CheckCtx, check: dict, anchor: float, job: Job = Job()) -> di
     c.mem.last_match = match
     c.mem.last_looks = [look | {"store_version": reply["answer"]["store_version"]} for look in reply["looks"]]
     c.mem.replies[f"match:{match['match_id']}"] = job.attempt_id
-    if match["result"] != "bound":
+    named = check["args"][0]
+    if named == "target" and (two := _two_red(c, attempt, anchor)):
+        places = " and ".join(f"at x {o['pose']['x_m']:.2f}, y {o['pose']['y_m']:.2f}" for o in two)
+        return entry(check, "failed", anchor, [evidence(c.mem, o["observation_id"], o["observer"], o["captured_at"]) for o in two],
+                     f"Two red boxes stand on the floor: {places}.")
+    if named != "target" and match.get("object", named) != named:
+        return entry(check, "unproven", anchor, _red(c, match), f"The newest match names {match['object']}, not {named}.")
+    if match["result"] != "bound" or _other_pattern(match):
         return entry(check, "unproven", anchor, _red(c, match) if observe else (), _match_words(match))
-    broken = [r for r in arena.from_match(match, c.state.arena, [], c.margins) if r["verdict"] != "proved"]
+    broken = [r for r in arena.from_match(match, c.state.arena, c.margins) if r["verdict"] != "proved"]
     if match["layout"] == "failed" or broken:
         if match["layout"] != "failed":
             await worldq.match(c.world, "refuse", match["match_id"])
         rule = f": rule {broken[0]['rule']}. {broken[0]['words']}" if broken else "."
         return entry(check, "unproven", anchor, _red(c, match), f"The floor in that picture does not fit the rules{rule}")
     return await _settle(c, check, anchor, job, "accept", match["match_id"])
+
+
+def _two_red(c: CheckCtx, attempt: AttemptRec | None, anchor: float) -> tuple[dict, dict] | None:
+    """Two red things that the looks of this attempt show too far apart to be one box, or None. The newest look comes first."""
+    since = attempt.sent_at if attempt else anchor
+    seen = sorted((o for o in c.mem.observations.values() if o.get("property") == "color" and o.get("value") == "red" and "pose" in o
+                   and o["captured_at"] >= since), key=lambda o: o["captured_at"], reverse=True)
+    one_box = c.margins.number("M-gate-map")
+    return next(((a, b) for i, a in enumerate(seen) for b in seen[i + 1:]
+                 if math.dist((a["pose"]["x_m"], a["pose"]["y_m"]), (b["pose"]["x_m"], b["pose"]["y_m"])) > one_box), None)
 
 
 async def _confirm(c: CheckCtx, check: dict, anchor: float, job: Job) -> dict:
@@ -686,11 +782,18 @@ def _old_match(c: CheckCtx, check: dict, match: dict, anchor: float, job: Job) -
         or too_old(taken, c.now, _max_age(c, check))
 
 
-def _match_words(match: dict) -> str:
+def _other_pattern(match: dict) -> str | None:
+    """The box that the pattern of the boxes names, when it is not the one under the red patch. A match needs no pattern."""
     nearest, pattern = match.get("nearest", {}).get("object"), match.get("pattern", {}).get("object")
-    if match["result"] == "ambiguous" and nearest and pattern and nearest != pattern:
-        return f"The nearest box is {nearest}, but the pattern of all boxes names {pattern}."
-    return {"ambiguous": "Two boxes fit the red patch.", "not_visible_to_rover": "The rover sees no box where the drone sees red.",
+    return pattern if nearest and pattern != nearest else None
+
+
+def _match_words(match: dict) -> str:
+    nearest = match.get("nearest", {}).get("object")
+    if match["result"] in ("bound", "ambiguous") and (other := _other_pattern(match)):
+        return f"The nearest box is {nearest}, but the pattern of all boxes names {other}."
+    return {"ambiguous": "Two boxes fit the red patch." if nearest else "The red patch has no place on the map yet.",
+            "not_visible_to_rover": "The rover sees no box where the drone sees red.",
             "ruled_out": f"The drone sees that {match.get('object') or nearest or 'that box'} is not the red one."}[match["result"]]
 
 
@@ -763,3 +866,9 @@ TABLE: dict[str, Predicate] = {
     "saved": saved, "docked": only_the_agent, "held_by": only_the_agent, "located": only_the_agent, "class": only_the_agent,
     "airborne": only_the_agent, "landed": only_the_agent,
 }
+AGENT_ONLY = frozenset(pred for pred, test in TABLE.items() if test is only_the_agent)
+
+
+def by_the_executive(check: dict) -> bool:
+    """Whether the Executive itself proves this check of a task. Only such a proof counts for the goal of the mission."""
+    return check["prover"] != "self" and check["pred"] not in AGENT_ONLY

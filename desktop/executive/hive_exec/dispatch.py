@@ -10,7 +10,7 @@ from typing import Any
 
 from hive_common import pages, plans
 
-from . import arena, cards, compile, flow, leases, poses, predicates, proof, rules, shapes, suspend, worldq
+from . import arena, cards, compile, flow, leases, poses, predicates, proof, recovery, resume, rules, shapes, suspend, worldq
 from .ctx import Ctx
 from .errors import AgentUnreachable, MapLost
 from .ids import attempt_id as make_attempt_id
@@ -51,7 +51,7 @@ async def send_task(ctx: Ctx, task_id: str) -> None:
     task = ctx.state.tasks[task_id].task
     robot_id = task["robot_id"]
     if changed := changed_inputs(ctx):
-        if (ctx.state.ask or {}).get("reason") == "package_mismatch":  # the lead is asked already; this is the landing's turn
+        if ctx.state.state == "ending" or (ctx.state.ask or {}).get("reason") == "package_mismatch":  # nobody to ask, or asked already
             flow.note_try(ctx.mem, flow.SendTask(task_id), ctx.clock.mono())
             return
         words = f"{no_longer_holds(changed)} The robots hold. Write a message, or press End."
@@ -119,16 +119,21 @@ def _wait_name(task_id: str) -> str:
 
 
 async def _wait_or_fail(ctx: Ctx, task: dict) -> None:
-    """No place yet: wait. After PRE_WAIT_S the lead is asked, because the way stays blocked."""
+    """No place yet: wait. After PRE_WAIT_S the planner hears it, because another order may free the place. A landing that the
+    lead waits for changes no plan, so the lead is asked. At the end of a mission it is only tried again (ending.py)."""
+    from . import intake
+
     task_id, mono = task["task_id"], ctx.clock.mono()
     since = ctx.mem.waits.setdefault(_wait_name(task_id), mono)
-    if mono - since < rules.PRE_WAIT_S:
+    if mono - since < rules.PRE_WAIT_S or ctx.mem.planner_busy or ctx.state.state == "ending":
         flow.note_try(ctx.mem, flow.SendTask(task_id), mono)
         return
     del ctx.mem.waits[_wait_name(task_id)]
-    words = f"{task['robot_id']} found no free place for {task_id} in {rules.PRE_WAIT_S:.0f} s. Write a message, or press End."
-    ctx.write("recovery", words, reason="PATH_BLOCKED", decided_by="code", task_id=task_id, robot_id=task["robot_id"],
-              **{"class": _class_of("PATH_BLOCKED")})
+    if ctx.state.state == "executing":
+        await intake.no_place(ctx, task_id)
+        return
+    ctx.write("recovery", recovery.question(recovery.no_place(task)), reason="PATH_BLOCKED", decided_by="code", task_id=task_id,
+              robot_id=task["robot_id"], **{"class": _class_of("PATH_BLOCKED")})
 
 
 def _class_of(reason: str) -> str:
@@ -196,7 +201,7 @@ def build_goal(state: MissionView, task: dict, attempt_id: str, place: dict | No
         goal["handoff_id"] = task["handoff_id"]
     if place is not None:
         goal["pose_goal"] = poses.pose_goal(place, place["store_version"])
-    if shape.name == "look_home":
+    if shape.name in ("look_home", "fly"):
         goal["keep_out"] = [shapes.HOME_ZONE]
     for part in ("pre", "hold", "success"):
         checks = [_fill(check, state.target) for check in task.get(part, [])]
@@ -230,6 +235,9 @@ async def check_before(ctx: Ctx, attempt_id: str) -> None:
     made = await proof.run(ctx.check(), attempt_id, attempt.robot_id, checks, {})
     if made["verdict"] == "unproven" and ctx.clock.now() - attempt.sent_at < rules.PRE_WAIT_S:
         flow.note_try(ctx.mem, flow.CheckBefore(attempt_id), ctx.clock.mono())
+        if any(check["pred"] == "empty" for check in checks):
+            # The arm may have done nothing since the mule came, and then nobody has looked at the deck. The next try hears it.
+            await worldq.run_filter(ctx.world, "deck_view", attempt.robot_id, resume.WRIST, ctx.margins.number("M-delay-stream", attempt.robot_id))
         return
     words = proof.words_of(task, made)
     ctx.write("proof", words, message=made, **_ids(ctx, attempt_id))

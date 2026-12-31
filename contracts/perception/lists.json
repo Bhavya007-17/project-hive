@@ -229,12 +229,6 @@
     "src": "05-shared-perception/report.md:1090"
    },
    {
-    "value": "flight_volume",
-    "means": "The drone stays inside it.",
-    "label": "decided",
-    "src": "05-shared-perception/report.md:1090"
-   },
-   {
     "value": "speed_limit",
     "means": "Robots drive slower inside it.",
     "label": "decided",
@@ -242,7 +236,7 @@
    },
    {
     "value": "search",
-    "means": "The floor a mission searches: the floor inside the walls of the rover's map. Shared perception makes it during the mapping lap, with the source observed.",
+    "means": "The room a mission searches: the floor inside the walls that the robots have seen. Shared perception draws it during the mapping lap, with the source observed. Nobody types it, and a goal carries only its name.",
     "label": "proposed",
     "why": "Goals and the coverage question name the zone search_area, and no listed kind fits it."
    }
@@ -300,7 +294,7 @@
    },
    {
     "value": "beside",
-    "means": "The robot stands next to the target, for example the mule beside the rover.",
+    "means": "The robot stands at the target, near enough to hand something over, for example the mule front to front with the rover.",
     "label": "decided",
     "src": "07-executive/report.md:704"
    },
@@ -503,13 +497,13 @@
   "values": [
    {
     "value": "bound",
-    "means": "Both checks name the same box group. The box is red.",
+    "means": "Exactly one box group stands at the red spot. The box is red.",
     "label": "decided",
     "src": "05-shared-perception/report.md:1262-1268"
    },
    {
     "value": "ambiguous",
-    "means": "The checks disagree or two groups are too close. Look again.",
+    "means": "Two groups are too close to the red spot, or the pattern of the boxes names another box. Look again.",
     "label": "decided",
     "src": "05-shared-perception/report.md:1262-1268"
    },
@@ -531,8 +525,8 @@
   "what": "How the match was made.",
   "values": [
    {
-    "value": "two_checks",
-    "means": "Nearest group plus the pattern of all boxes, in one drone picture.",
+    "value": "red_spot",
+    "means": "The red patch gets a place on the map, like a red spot, and exactly one box group stands there. The picture need not show the rover or other boxes.",
     "label": "decided",
     "src": "05-shared-perception/report.md:1262-1268"
    },

@@ -138,7 +138,7 @@
    "task_id": "t3",
    "stage": 2,
    "kind": "task",
-   "words": "Search for the red box and hover where all boxes are in view.",
+   "words": "Search this room for the red box and hover where you see it from above.",
    "robot_id": "drone-01",
    "why_robot": "The only one with a color camera.",
    "after": [
@@ -151,7 +151,7 @@
     {
      "pred": "arena_ok",
      "args": [
-      "arena-rules@1"
+      "arena-rules@3"
      ],
      "fresh": {
       "after": "goal_sent",
@@ -484,12 +484,12 @@
   "margins_version": "margins@4",
   "checks_version": "checks@1",
   "zones_hash": "sha256:7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c",
-  "arena_rules": "arena-rules@1",
+  "arena_rules": "arena-rules@3",
   "envelope_rules": "envelope@1",
   "planner": "example-model, prompt@1",
   "agent_models": [
    "rover-01 decide example-model"
   ]
  },
- "digest": "e91a4ba763802508826be3d19db511feccf4551274e66ac49f0108b9febc64eb"
+ "digest": "80b9625607bf95e60b08f1a5f2aebfca88f7e2285fd4bfb129d033e31c13babb"
 }

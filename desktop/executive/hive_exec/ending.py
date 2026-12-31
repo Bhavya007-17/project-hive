@@ -1,7 +1,8 @@
 """The end of a mission: stop the work, save the files, and say for each of the 14 points what is known.
 
-Sensor data and the files decide the points, not the commands that were sent. No step here opens a gripper, and no robot
-drives home. What a person must do stands in the points.
+A drone in the air comes down first: with the landing of the plan when it can still be sent, else by its own rule after a long
+hover. Sensor data and the files decide the points, not the commands that were sent. No step here opens a gripper, and no other
+robot drives. What a person must do stands in the points.
 """
 
 import json
@@ -11,19 +12,19 @@ from pathlib import Path, PurePosixPath
 
 from hive_common import pages
 
-from . import flow, log, predicates
+from . import flow, log, predicates, shapes, suspend
 from .ctx import Ctx
 from .errors import DiskRefused, Refused, WorldDown
 from .events import CloseDone
-from .recovery import classify, question, thing_of, whole_sentences
+from .recovery import thing_of, whole_sentences
 from .resume import BOX_WIDTH_M
 from .rules import CLOSE_TIMEOUT_S, DISK_WAIT_S
 from .types import Fleet, Memory, MissionView, RobotNow
 
 ROW_WORDS = 300  # hive.log_event/v1, words
 POINT_WORDS = 200  # hive.log_event/v1, points[].words
-# Notes in mem.waits: the checklist began; the answer of close_mission is there; the disk refused the row `ended`.
-_BEGAN, _CLOSED, _NO_DISK = "ending", "ending:closed", "ending:no_disk"
+# Notes in mem.waits: the answer of close_mission is there; the disk refused the row `ended`; a drone has to come down.
+_CLOSED, _NO_DISK, _LANDS = "ending:closed", "ending:no_disk", "ending:lands"
 ENDED_BY = "ended_by"  # note in mem.end_points: the name of the lead who pressed End
 _PLACES = ("held_by", "on", "in_zone")
 _FILE_POINTS = ("world_saved", "recording_closed", "files_copied")
@@ -36,19 +37,22 @@ _BEGINS = {
 
 
 async def begin(ctx: Ctx, reason: str, act: dict | None = None) -> None:
-    """Row `ending`. "done" needs a proof for every check of the goal; without it the lead is asked."""
+    """Row `ending`. "done" needs a proof for every check of the goal; without it the mission goes on."""
     state = ctx.state
     if state.state in (None, "ending", "ended"):
         raise Refused("wrong_state", "No mission is open that can be ended.")
-    unproven = open_goals(state) if reason == "done" else []
-    if missing := [check for check in unproven if _planned(state, check)]:
-        said = " ".join(f"It is not proved that {_in_words(check)}." for check in missing)
-        ctx.write("recovery", question("The plan is over.", said), reason="PROOF_FAILED", decided_by="code",
-                  **{"class": classify("PROOF_FAILED")["class"]})
+    if reason == "done" and still_open(state):
+        from . import intake  # it imports this module
+
+        await intake.not_proved(ctx)
         return
     name = (act or {}).get("operator_name")
-    ctx.write("ending", _begin_words(state, reason, act, bool(unproven)),
-              **({"operator_name": name} if name else {} if reason == "done" else {"end_reason": reason}))
+    flier = next(iter(_flying(ctx)), None)
+    landing = _landing(state, reason, flier) if flier else None
+    first = f"The {_kind(flier)} lands {'first' if landing else 'by itself'}, then t" if flier else "T"
+    ctx.write("ending", _begin_words(state, reason, act, reason == "done" and bool(open_goals(state)), first),
+              **({"operator_name": name} if name else {} if reason == "done" else {"end_reason": reason}),
+              **({"robot_id": flier} if flier else {}), **({"task_id": landing} if landing else {}))
     mem = ctx.mem
     mem.end_points, mem.closing, mem.close_answer = ({ENDED_BY: {"name": name}} if name else {}), False, None
     mem.planner_gen += 1
@@ -57,15 +61,30 @@ async def begin(ctx: Ctx, reason: str, act: dict | None = None) -> None:
         ctx.drop_job(job)
 
 
-def _begin_words(state: MissionView, reason: str, act: dict | None, approved: bool) -> str:
+def _flying(ctx: Ctx) -> list[str]:
+    return [robot_id for robot_id in _robots(ctx.state, ctx.fleet) if flow.may_fly(ctx.state, ctx.fleet, robot_id)]
+
+
+def _landing(state: MissionView, reason: str, robot_id: str) -> str | None:
+    """The task that brings the drone down now. None: no goal may go out, so the drone lands by its own rule."""
+    from . import leases
+
+    if state.agents_suspended or reason == "map_lost" or leases.person_on_floor(state):
+        return None
+    return flow.landing_of(state, robot_id)
+
+
+def _begin_words(state: MissionView, reason: str, act: dict | None, approved: bool, first: str) -> str:
+    """`first`: how the last sentence begins, which says what happens before the checklist."""
     if reason == "ended_by_lead":
         who, why = act["operator_name"] if act else "The lead", (act or {}).get("words")
-        return _around(f"{who} ends the mission:", why, "The checklist runs.") if why else f"{who} ends the mission. The checklist runs."
+        last = f"{first}he checklist runs."
+        return _around(f"{who} ends the mission:", why, last) if why else f"{who} ends the mission. {last}"
     if approved:
-        return _around("The plan is done. The lead approved it as it is:", " ".join(state.plan["cannot_prove"]), "The end checklist begins.")
+        return _around("The plan is done. The lead approved it as it is:", " ".join(state.plan["cannot_prove"]), f"{first}he end checklist begins.")
     if reason == "object_not_found":
-        return f"The search ended without a {thing_of(state)}. The end checklist begins."
-    return f"{_BEGINS.get(reason) or pages.entry('executive:end_reason', reason)['means']} The end checklist begins."
+        return f"The search ended without a {thing_of(state)}. {first}he end checklist begins."
+    return f"{_BEGINS.get(reason) or pages.entry('executive:end_reason', reason)['means']} {first}he end checklist begins."
 
 
 def _around(before: str, said: str, after: str) -> str:
@@ -78,20 +97,34 @@ def _around(before: str, said: str, after: str) -> str:
 
 def open_goals(state: MissionView) -> list[dict]:
     """The checks of the goal that the newest proof of the Executive does not show."""
+    return [check for check, _ in _open(state)]
+
+
+def _open(state: MissionView) -> list[tuple[dict, str | None]]:
+    """The same with what the newest proof says about each."""
     newest = {_claim(state, entry["check"]): (at, entry) for at, entry in _entries(rec.proof for rec in state.tasks.values())}
     found = []
     for check in state.goal_pins or (state.plan or {}).get("goal_checks", []):
         at, entry = newest.get(_claim(state, check), (0.0, None))
         moved = check["pred"] in _PLACES and predicates.moved_later(state, _filled(state, check)[0], at)
-        if entry is None or entry["verdict"] != "proved" or moved:
-            found.append(check)
+        if entry is None or entry["verdict"] != "proved":
+            found.append((check, f"The check says: {entry['words']}" if entry and entry.get("words") else None))
+        elif moved:
+            found.append((check, "It was proved before, but the box was moved after that."))
     return found
 
 
+def still_open(state: MissionView) -> list[str]:
+    """What keeps the goal open, without the checks that the lead gave up: first which checks, then why."""
+    missing = [(check, why) for check, why in _open(state) if _planned(state, check)]
+    return [*(f"It is not proved that {_in_words(check)}." for check, _ in missing), *dict.fromkeys(why for _, why in missing if why)]
+
+
 def _planned(state: MissionView, check: dict) -> bool:
-    """False for a check that no task proves. The plan names those in `cannot_prove`, and the lead has approved them."""
+    """False for a check that the Executive proves after no task. The plan names those in `cannot_prove`, and the lead has approved them."""
     claim = _claim(state, check)
-    return not state.plan["cannot_prove"] or any(_claim(state, c) == claim for rec in state.tasks.values() for c in rec.task["success"])
+    return not state.plan["cannot_prove"] or any(
+        predicates.by_the_executive(c) and _claim(state, c) == claim for rec in state.tasks.values() for c in rec.task["success"])
 
 
 def _entries(proofs: Iterable[dict | None]) -> list[tuple[float, dict]]:
@@ -106,7 +139,8 @@ def _filled(state: MissionView, check: dict) -> tuple[str, ...]:
 
 
 def _claim(state: MissionView, check: dict) -> tuple:
-    return check["pred"], _filled(state, check), bool(check.get("negate"))
+    args = _filled(state, check)
+    return check["pred"], args[:1] if check["pred"] == "bound" else args, bool(check.get("negate"))  # its proof also names the box
 
 
 def _in_words(check: dict) -> str:
@@ -122,7 +156,11 @@ async def go_on(ctx: Ctx) -> None:
     """Does what is still open and waits for nothing: the flow calls it again. At the end it writes the row `ended`."""
     mem, mono = ctx.mem, ctx.clock.mono()
     flow.note_try(mem, flow.CloseMission(), mono)
-    began = mem.waits.setdefault(_BEGAN, mono)
+    if not mem.closing and _still_lands(ctx, mono):
+        mem.waits.pop(flow.CHECKLIST, None)  # a drone can take off in the moment in which its goal is taken back
+        await _take_back(ctx)
+        return
+    began = mem.waits.setdefault(flow.CHECKLIST, mono)
     await _take_back(ctx)
     out = ctx.state.live_attempt() or any(grant.state != "back" for grant in ctx.state.grants.values())
     if out and mono - began < ctx.margins.number("M-agent-silent"):
@@ -149,8 +187,27 @@ async def go_on(ctx: Ctx) -> None:
         mem.end_points["log_saved"] = _point("log_saved", "needs_person", _LOG_LACKS)  # this page may stay in memory
         _ended(ctx)
     mem.end_points, mem.closing = {}, False
-    for note in (_BEGAN, _CLOSED, _NO_DISK):
-        mem.waits.pop(note, None)
+    for note in [note for note in mem.waits if note.startswith(flow.CHECKLIST)]:
+        del mem.waits[note]
+
+
+def _still_lands(ctx: Ctx, mono: float) -> bool:
+    """Whether the checklist waits for a drone. The wait has an end, because a drone may never report that it is down.
+
+    The longest hover plus the time of a landing is written nowhere as one number. It counts anew with every state of the landing,
+    because a drone whose landing fails hovers first and then lands by its own rule.
+    """
+    state = ctx.state
+    rec = state.tasks.get(state.landing or "")
+    attempt = state.attempts.get(rec.attempt_id or "") if rec else None
+    if _flying(ctx):
+        note = f"{_LANDS}:{attempt.attempt_id}:{attempt.state}" if attempt else _LANDS
+        limit_s = ctx.margins.number("M-hover-cap") + shapes.SHAPES["land"].slow_after_s
+    elif attempt and suspend.still_lands(ctx, attempt.attempt_id):  # it is down, and its agent still has to say so
+        note, limit_s = f"{_LANDS}:down", ctx.margins.number("M-agent-silent")
+    else:
+        return False
+    return mono - ctx.mem.waits.setdefault(note, mono) < limit_s
 
 
 def _ended(ctx: Ctx) -> None:
@@ -161,14 +218,14 @@ def _ended(ctx: Ctx) -> None:
 
 async def _take_back(ctx: Ctx) -> None:
     """Ends every live attempt, then takes back the right to move, then the deck. Each is written and sent once here;
-    package `leases` and the next hello send again what an agent did not take."""
+    package `leases` and the next hello send again what an agent did not take. The landing that is waited for goes on."""
     from . import dispatch, leases
 
     for attempt in list(ctx.state.attempts.values()):
-        if attempt.state in ("submitted", "working", "input_required", "unknown") and not attempt.cancel_asked:
+        if attempt.state in ("submitted", "working", "input_required", "unknown") and not attempt.cancel_asked and not suspend.still_lands(ctx, attempt.attempt_id):
             await dispatch.cancel_attempt(ctx, attempt.attempt_id, "The mission ends.")
     for grant in sorted(ctx.state.grants.values(), key=lambda grant: grant.resource != "motion"):
-        if grant.state == "held":
+        if grant.state == "held" and not suspend.still_lands(ctx, grant.holder):
             await leases.revoke(ctx, grant.grant_id, f"The mission ends, so {grant.grant_id} is taken back from {grant.robot_id}.")
 
 
@@ -214,7 +271,7 @@ def points(state: MissionView, fleet: Fleet, mem: Memory) -> list[dict]:
         ("unknown", f"{a.robot_id} did not say how {a.attempt_id} ended.")
         for a in state.attempts.values() if a.state in ("submitted", "working", "input_required", "unknown")])
     known["tasks_closed"] = _judged("tasks_closed", [
-        ("unknown", f"{task_id} is still open.") for task_id, rec in state.tasks.items() if rec.state in ("waiting", "running")])
+        ("unknown", f"{task_id} is still open.") for task_id, rec in state.tasks.items() if rec.state in ("waiting", "running") and task_id != state.landing])
     known["box_state"] = _box(state, known)
     todo = [*_hand_back(state, fleet, known)]
     known["arena_handed_back"] = _point("arena_handed_back", "needs_person", *todo) if todo else _point(
@@ -262,7 +319,7 @@ def _poses(ctx: Ctx) -> dict:
 
 def _robot_points(ctx: Ctx) -> dict[str, dict]:
     robots = [ctx.fleet.robots.get(r) or RobotNow(r) for r in _robots(ctx.state, ctx.fleet)]
-    judges = {"robots_still": _still, "drone_down": _down, "load_safe": lambda robot: _load(ctx, robot)}
+    judges = {"robots_still": _still, "drone_down": lambda robot: _down(ctx, robot), "load_safe": lambda robot: _load(ctx, robot)}
     return {name: _judged(name, [judge(robot) for robot in robots]) for name, judge in judges.items()}
 
 
@@ -275,14 +332,17 @@ def _still(robot: RobotNow) -> tuple[str, str]:
     return ("done", "") if robot.still_mono is not None else ("needs_person", f"{robot.robot_id} still moves. Stop it.")
 
 
-def _down(robot: RobotNow) -> tuple[str, str]:
+def _down(ctx: Ctx, robot: RobotNow) -> tuple[str, str]:
     drone = (robot.gateway or {}).get("drone")
+    silent = robot.gateway is None or robot.gateway["link"]["state"] != "ok"
+    if silent and flow.may_fly(ctx.state, ctx.fleet, robot.robot_id):
+        return "needs_person", f"{robot.robot_id} does not report whether it flies. The safety pilot looks and lands it."
     if drone is None:
         flies = robot.package["body"] == "multirotor" if robot.package else _kind(robot.robot_id) == "drone"
         return ("unknown", f"{robot.robot_id} does not report whether it flies.") if flies else ("done", "")
     if robot.gateway["mode"] == "pilot":
         return "done", ""
-    if robot.gateway["link"]["state"] != "ok" or drone["landed_state"] == "unknown":
+    if silent or drone["landed_state"] == "unknown":
         return "unknown", f"{robot.robot_id} does not report whether it flies."
     if drone["landed_state"] != "on_ground":
         return "needs_person", f"{robot.robot_id} still flies. The safety pilot lands it."

@@ -565,7 +565,7 @@ async def test_the_floor_check_rests_on_the_newest_report(age, verdict):
 async def test_a_report_about_other_rules_is_no_check_of_the_floor():
     ctx = new_ctx()
     ctx.state.arena = LINES[68]["body"]["message"] | {"made_at": ctx.clock.now() - 1}
-    entry = await run(ctx, check_("arena_ok", "arena-rules@2", max_age="M-age-box"), anchor_age=700)
+    entry = await run(ctx, check_("arena_ok", "arena-rules@1", max_age="M-age-box"), anchor_age=700)
     assert (entry["verdict"], entry["words"]) == ("unproven", "The floor has not been checked yet.")
 
 
@@ -600,6 +600,41 @@ async def test_a_match_that_fits_is_accepted_once():
         assert (entry["verdict"], entry["check"]["args"]) == ("proved", ["target", "box_17"])
         assert (entry["value"], entry["limit"], entry["unit"]) == (0.04, 0.2, "m")
     assert ctx.world.asked == [("read", "", ""), ("accept", "o510", "")]
+
+
+def red_seen(ctx, number, x, y, age=3.0):
+    """The drone's color filter sees red at this place."""
+    seen = {**LINES[126]["body"], "observation_id": f"o{number}", "captured_at": ctx.clock.now() - age}
+    ctx.mem.observations[seen["observation_id"]] = seen | {"pose": seen["pose"] | {"x_m": x, "y_m": y}}
+
+
+@pytest.mark.parametrize("apart, verdict", [(0.03, "proved"), (0.42, "proved"), (0.44, "failed")])
+async def test_red_at_two_places_is_one_box_only_within_the_gate_for_a_known_object(apart, verdict):
+    ctx = match_ctx()
+    red_seen(ctx, 509, 2.41 + apart, -0.62)
+    red_seen(ctx, 508, 2.41, -0.62)
+    entry = await run(ctx, BOUND, job=LOOK)
+    assert entry["verdict"] == verdict
+    if verdict == "failed":
+        assert {e["observation_id"] for e in entry["evidence"]} == {"o508", "o509"}
+        assert ctx.world.asked == [("read", "", "")]  # nothing is accepted
+
+
+async def test_red_that_was_seen_before_this_attempt_makes_no_second_box():
+    ctx = match_ctx()
+    red_seen(ctx, 400, 0.5, 0.5, age=ctx.clock.now() - ctx.state.attempts[ATTEMPT].sent_at + 1)
+    red_seen(ctx, 508, 2.41, -0.62)
+    assert (await run(ctx, BOUND, job=LOOK))["verdict"] == "proved"
+
+
+@pytest.mark.parametrize("name, verdict", [("box_17", "proved"), ("box_14", "unproven")])
+async def test_a_check_that_names_the_box_takes_only_the_match_of_that_box(name, verdict):
+    ctx = match_ctx()
+    red_seen(ctx, 509, 0.5, 0.5)
+    red_seen(ctx, 508, 2.41, -0.62)
+    entry = await run(ctx, check_("bound", name, after="hover_start"), job=LOOK)
+    assert entry["verdict"] == verdict
+    assert len(ctx.world.asked) == (2 if verdict == "proved" else 1)
 
 
 async def test_red_that_a_camera_without_color_saw_ties_nothing():
@@ -638,6 +673,45 @@ async def test_an_ambiguous_match_after_a_search_keeps_the_hint_for_the_next_loo
     assert ctx.mem.last_match["match_id"] == "o483"
     assert ctx.mem.last_looks[0]["store_version"] == 483
     assert ctx.world.asked == [("read", "", "")]
+
+
+def one_box_ctx(**over):
+    """The match of the example `match--bound-one-box`: the picture shows the red box and nothing else."""
+    ctx = match_ctx()
+    given = build.example("perception", "match--bound-one-box") | {"captured_at": ctx.clock.now() - 3} | over
+    given = {key: value for key, value in given.items() if value is not None}
+    ctx.world.answers["match"] = lambda request: ctx.world.asked.append((request["action"], request["match_id"], request["object_name"])) or {"match": given}
+    return ctx
+
+
+async def test_a_red_spot_on_the_map_binds_a_box_that_stands_alone_in_the_picture():
+    ctx = one_box_ctx()
+    entry = await run(ctx, BOUND, job=LOOK)
+    assert (entry["verdict"], entry["check"]["args"], entry["value"]) == ("proved", ["target", "box_17"], 0.07)
+    assert ctx.world.asked == [("read", "", ""), ("accept", "o8851", "")]
+
+
+async def test_a_red_spot_on_a_floor_whose_gaps_nobody_knows_binds_nothing():
+    ctx = one_box_ctx()
+    ctx.state.arena = None
+    entry = await run(ctx, BOUND, job=LOOK)
+    assert entry["verdict"] == "unproven"
+    assert ctx.world.asked == [("read", "", ""), ("refuse", "o8851", "")]
+
+
+async def test_a_pattern_that_names_another_box_stops_a_bound_match():
+    ctx = one_box_ctx(pattern={"object": "box_14", "shared_boxes": 4, "left_over_m": 0.02, "passed": True})
+    entry = await run(ctx, BOUND, job=LOOK)
+    assert (entry["verdict"], entry["words"]) == ("unproven", "The nearest box is box_17, but the pattern of all boxes names box_14.")
+    assert ctx.world.asked == [("read", "", "")]  # nothing is accepted
+
+
+@pytest.mark.parametrize(("nearest", "words"), [
+    ({"object": "box_17", "distance_m": 0.1, "second_distance_m": 0.2, "passed": False}, "Two boxes fit the red patch."),
+    (None, "The red patch has no place on the map yet.")])
+async def test_an_open_match_without_a_pattern_says_what_is_missing(nearest, words):
+    ctx = one_box_ctx(result="ambiguous", layout="waiting", nearest=nearest)
+    assert (await run(ctx, BOUND, job=LOOK))["words"] == words
 
 
 async def test_an_ambiguous_match_after_a_look_names_the_red_patch():

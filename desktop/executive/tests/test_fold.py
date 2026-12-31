@@ -782,6 +782,47 @@ def test_ending_and_ended():
     assert (m.state.state, m.state.end, m.state.ended_at) == ("ended", {"reason": "ended_by_lead", "points": points}, m.rows[-1]["at"])
 
 
+def ends_with_a_landing(*states):
+    """The lead presses End while t1 runs and the drone is in the air. t2 is the landing, with an attempt when it runs already."""
+    m = Mission(task("t1", robot_id="drone-01"), task("t2", LANDED, robot_id="drone-01"), task("t3"))
+    search = m.send("t1", "submitted", "working")
+    landing = m.send("t2", *states) if states else None
+    m.row("ending", operator_name="Sam", robot_id="drone-01", task_id="t2")
+    return m, search, landing
+
+
+def test_the_landing_named_in_the_row_ending_still_counts():
+    m, search, _ = ends_with_a_landing()
+    assert m.state.landing == "t2" and m.tasks() == {"t1": "interrupted", "t2": "waiting", "t3": "skipped"}
+    m.status(search, "canceled")
+    first = m.send("t2")
+    m.status(first, "rejected", "stale_session")
+    assert m.tasks()["t2"] == "waiting"
+    second = m.send("t2", "submitted", "working")
+    m.proof(second, (LANDED, "proved"), robot_id="drone-01")
+    m.status(second, "completed")
+    assert m.tasks() == {"t1": "interrupted", "t2": "done", "t3": "skipped"}
+
+
+def test_a_last_landing_that_fails_or_is_taken_back_is_over():
+    m, _, landing = ends_with_a_landing("submitted", "working")
+    assert m.tasks()["t2"] == "running"
+    m.status(landing, "failed", "PATH_BLOCKED")
+    assert (m.tasks()["t2"], m.state.tasks["t2"].reason) == ("failed", "PATH_BLOCKED")
+    m, _, landing = ends_with_a_landing("submitted", "working")
+    m.row("cancel_intent", message={"schema": "hive.cancel/v1", "cancel_id": "can-1", "attempt_id": landing, "words": "The mission ends."})
+    assert m.tasks()["t2"] == "interrupted"
+    m.status(landing, "failed", "PATH_BLOCKED")
+    assert m.tasks()["t2"] == "interrupted"
+
+
+@pytest.mark.parametrize(("states", "after"), [((), "skipped"), (("submitted", "working"), "interrupted")])
+def test_no_landing_stays_open_when_the_mission_is_over(states, after):
+    m, _, _ = ends_with_a_landing(*states)
+    m.row("ended", end_reason="ended_by_lead", points=build.example("executive", "log_event--ended")["points"])
+    assert m.tasks()["t2"] == after
+
+
 def test_work_that_a_stop_cut_off_is_not_called_skipped_at_the_end():
     m = Mission(task("t1"), task("t2"))
     m.send("t1", "submitted", "working")

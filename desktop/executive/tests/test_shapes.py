@@ -11,6 +11,7 @@ from hive_exec.types import AttemptRec, MissionView, TaskRec
 sys.path.append(str(Path(__file__).parent))  # pytest's import mode "importlib" does not add it
 from test_cards import _plans, case_plan, cases, plan_1, script
 
+TASK_12, TASK_14 = (next(task for task in plan_1()["tasks"] if task["task_id"] == name) for name in ("t12", "t14"))
 EXPECTED = {
     "t1": "map", "t2": None, "t3": "search", "t4": "look_bound", "t5": "look_bound", "t6": "look_point", "t7": "look_confirm",
     "t8": "land", "t9": None, "t10": None, "t11": "look_robot", "t12": "drive", "t13": "dock", "t14": "pick", "t15": "place",
@@ -146,6 +147,21 @@ def test_a_place_without_a_check_of_the_gripper_names_the_gripper_of_its_robot()
     task = state.tasks["t15"].task
     task["success"] = task["success"][:1]
     assert targets_of(SHAPES["place"], task, state) == {"objects": ["box_17"], "parts": ["rover-01/gripper", "mule-01/deck"]}
+
+
+def test_the_goal_of_a_grip_names_no_deck_while_no_mule_is_there():
+    state = _state(plan_1(), target="box_17")
+    pick = {k: v for k, v in state.tasks["t14"].task.items() if k != "hold"}  # the plan docks the mule after the grip
+    assert targets_of(SHAPES["pick"], pick, state) == {"objects": ["box_17"], "parts": ["rover-01/gripper"]}
+
+
+def test_a_robot_that_brings_the_box_names_the_box_its_gripper_and_the_zone():
+    at, held = TASK_12["success"][0], TASK_14["success"][0]
+    task = {"task_id": "t50", "kind": "task", "words": "Drive home with the box.", "robot_id": "rover-01",
+            "success": [{**at, "args": ["rover-01", "home_base", "M-at-tol"]}, held]}
+    assert _name(task) == "bring"
+    assert targets_of(SHAPES["bring"], task, _state(plan_1(), target="box_17")) == {
+        "objects": ["box_17"], "parts": ["rover-01/gripper"], "zones": ["home_base"]}
 
 
 def test_what_to_look_for_comes_from_the_task_then_the_pins_then_the_plan():

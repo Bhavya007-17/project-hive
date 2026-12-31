@@ -1,17 +1,19 @@
 """Turns a checked draft into the plan that a person approves: robots, before-checks, stages, versions and digest."""
 
 import hashlib
+from collections.abc import Set
 from dataclasses import replace
 
 import rfc8785
 from hive_common import pages, plans
 
 from .choose import FLIGHT, pick, why
+from .predicates import by_the_executive
 from .project import in_order, stages_of, step_of
 from .rules import ARENA_RULES, CHECKS_VERSION, ENVELOPE_RULES
-from .shapes import FLYING, Links, arg, shape_of
+from .shapes import DRIVING, FLYING, TO_PLACE, Links, arg, shape_of
 from .types import Card, PlanFrame, ValidateFacts
-from .validate import check_draft, check_plan
+from .validate import check_draft, check_plan, claim
 
 _KEYS = ("task_id", "stage", "kind", "words", "robot_id", "why_robot", "person", "after", "only_if_unproven",
          "handoff_id", "needs", "pre", "hold", "success")
@@ -39,8 +41,8 @@ def finish(tasks: list[dict], goal_checks: list[dict], frame: PlanFrame, cards: 
 
 
 def zones_hash(zones: list[dict]) -> str:
-    """Only the zones that stay the same for the whole mission: home base and its slots. The others change with the work: the search
-    area comes from the mapping lap, and the area around a parked robot goes when that robot drives."""
+    """Only the zones that stay the same for the whole mission: home base and its slots. The others change with the work: the
+    outline of the room comes from the mapping lap, and the area around a parked robot goes when that robot drives."""
     return f"sha256:{hashlib.sha256(rfc8785.dumps([zone for zone in zones if zone.get('source') == 'declared'])).hexdigest()}"
 
 
@@ -79,7 +81,7 @@ def _fill(tasks: list[dict], cards: list[Card], done: dict[str, dict]) -> list[d
             found = {**task, "robot_id": card.robot_id, "needs": list(shape.needs), "pre": shape.pre(here), "hold": shape.hold(here)}
             made[task["task_id"]] = found | ({"why_robot": reason} if (reason := why(shape, task, cards)) else {})
         _at_work(made[task["task_id"]], used)
-        links, boxes = _link(task, links, boxes)
+        links, boxes = _link(made[task["task_id"]], links, boxes)
     return [made[task["task_id"]] for task in tasks]
 
 
@@ -108,10 +110,12 @@ def _link(task: dict, links: Links, boxes: int) -> tuple[Links, int]:
     """Remembers what later tasks refer to."""
     shape = shape_of(task)
     name = shape.name if shape else None
+    if name in DRIVING and links.dock_task and task.get("robot_id") in (links.deck.split("/")[0], links.partner):
+        links = replace(links, dock_task=None, partner=None)  # one of the two drives off
     if name == "map":
         links = replace(links, map_task=task["task_id"])
     elif name == "dock":
-        links = replace(links, dock_task=task["task_id"], deck=arg(task, "docked", 0))
+        links = replace(links, dock_task=task["task_id"], deck=arg(task, "docked", 0), partner=arg(task, "docked", 1))
     elif name == "place":
         links = replace(links, place_task=task["task_id"], deck=arg(task, "on", 1), thing=arg(task, "on", 0) or links.thing)
         boxes += 1
@@ -129,6 +133,7 @@ def _thing(task: dict) -> str | None:
 def _page(tasks: list[dict], goal_checks: list[dict], frame: PlanFrame, cards: list[Card], change: dict | None,
           done: dict[str, dict]) -> dict:
     stages = stages_of(tasks, done.values())
+    kinds = {stage: {shape.name for task in tasks if stages[task["task_id"]] == stage and (shape := shape_of(task))} for stage in stages.values()}
     tasks = [{**task, "stage": stages[task["task_id"]]} for task in tasks]
     tasks = [{key: task[key] for key in _KEYS if task.get(key)} for task in tasks]
     plan = {
@@ -138,7 +143,7 @@ def _page(tasks: list[dict], goal_checks: list[dict], frame: PlanFrame, cards: l
         "made_at": frame.made_at,
         "words": frame.words,
         "goal_checks": goal_checks,
-        "stages": [{"stage": stage, "words": _stage_words(stage, goal_checks), "preview": i > 0}
+        "stages": [{"stage": stage, "words": _stage_words(stage, goal_checks, kinds[stage]), "preview": i > 0}
                    for i, stage in enumerate(sorted(set(stages.values())))],
         "tasks": tasks,
         "cannot_prove": _cannot_prove(goal_checks, [*done.values(), *tasks]),
@@ -160,20 +165,25 @@ def _page(tasks: list[dict], goal_checks: list[dict], frame: PlanFrame, cards: l
     return plan
 
 
-def _stage_words(stage: int, goal_checks: list[dict]) -> str:
+_FLOOR_WORK = (("carry", "Load it on the mule and bring it home."), ("place", "Load it on the mule."),
+               ("bring", "Drive with it in the gripper."), ("pick", "Grip it and hold it."))
+
+
+def _stage_words(stage: int, goal_checks: list[dict], kinds: Set[str]) -> str:
+    """What the stage is for. The work with the box is named by what the tasks of the stage do, because plans differ in it."""
     said = {c["pred"]: c["args"][1] for c in goal_checks if c["pred"] in ("color", "class") and not c.get("negate")}
     thing = f"{said.get('color', '')} {said.get('class', 'box')}".strip().replace("_", " ")
-    return {1: "Map the floor and check the layout.", 2: f"Find the {thing} and tie it to one LiDAR box.",
-            3: "Load it on the mule and bring it home."}.get(stage, "Prove from the air that it is there.")
-
-
-def _claim(check: dict) -> tuple:
-    return check["pred"], tuple(check["args"]), bool(check.get("negate"))
+    floor_work = next((words for kind, words in _FLOOR_WORK if kind in kinds), "Move the robots into place.")
+    find = "Fly and land again." if kinds & TO_PLACE and kinds <= TO_PLACE | {"land"} else f"Find the {thing} and tie it to one LiDAR box."
+    return {1: "Map the floor and check the layout.", 2: find, 3: floor_work}.get(stage, "Prove from the air that it is there.")
 
 
 def _cannot_prove(goal_checks: list[dict], tasks: list[dict]) -> list[str]:
-    proved = {_claim(check) for task in tasks for check in task["success"]}
-    return [f"No task proves that {_in_words(check)}." for check in goal_checks if _claim(check) not in proved]
+    """What stays open at the end. The proof of an agent about its own work does not count for the goal."""
+    checks = [check for task in tasks for check in task["success"]]
+    named, counted = {claim(check) for check in checks}, {claim(check) for check in checks if by_the_executive(check)}
+    return [f"{'Only the agent of a robot' if claim(check) in named else 'No task'} proves that {_in_words(check)}."
+            for check in goal_checks if claim(check) not in counted]
 
 
 def _in_words(check: dict) -> str:

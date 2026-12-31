@@ -149,9 +149,9 @@
      }
     ]
    },
-   "minItems": 7,
-   "maxItems": 7,
-   "description": "One line for each of the seven rules.",
+   "minItems": 5,
+   "maxItems": 5,
+   "description": "One line for each of the five rules.",
    "x-label": "decided",
    "x-src": [
     "07-executive/report.md:828",

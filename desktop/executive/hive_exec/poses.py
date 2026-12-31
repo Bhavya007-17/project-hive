@@ -14,7 +14,7 @@ from .ctx import Ctx
 from .errors import NotFound, Refused
 from .ids import parse_attempt_id
 from .predicates import slot_pose
-from .shapes import shape_of
+from .shapes import FLYING, find_of, shape_of
 from .types import Shape
 
 COLOR_STREAM = "color"  # contracts/mission/mission.jsonl, propose_pose for the drone
@@ -79,8 +79,8 @@ async def _question(ctx: Ctx, task: dict, shape: Shape) -> dict | None:
     targets: list[str | None]
     match shape.name:
         case "look_bound":
-            _, boxes = await worldq.find_boxes(ctx.world, ctx.margins.number("M-age-box"))
-            targets = [rover, *(b["name"] for b in boxes)] if boxes else [None]
+            seen = await worldq.find_target(ctx.world, ctx.state.target or "", find_of(task, ctx.state))
+            targets = [seen["name"] if seen else None]
         case "look_point":
             targets, ask = [likely], {"min_clearance_m": LOOK_POINT_CLEAR_M, "max_count": REACH_PLACES}
         case "look_confirm":
@@ -219,7 +219,7 @@ def remember(ctx: Ctx) -> None:
             continue
         ends = [_bare(place["pose"])] if place else []
         if rec.state not in ("done", "failed", "skipped"):
-            kind = "look_spot" if shape.pose == "hover_view" else "path"
+            kind = "look_spot" if shape.name in FLYING else "path"
             ctx.mem.claims[attempt.task_id] = _plan(ctx, kind, attempt.attempt_id, robot_id, ends)
         if shape.name == "dock":
             ctx.mem.replies[_beside(robot_id)] = _plan(ctx, "handoff_spot", attempt.attempt_id, robot_id, [_spot_beside(ends[0])])

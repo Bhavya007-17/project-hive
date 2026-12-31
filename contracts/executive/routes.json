@@ -93,7 +93,7 @@
   "method": "POST",
   "path": "/api/exec/mission/end",
   "program": "executive (127.0.0.1:8788)",
-  "what": "End the mission. The end checklist runs.",
+  "what": "End the mission. A drone in the air lands first, then the end checklist runs.",
   "body": "hive.operator_act/v1",
   "answer": "hive.mission_state/v1",
   "label": "decided",

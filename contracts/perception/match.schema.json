@@ -86,7 +86,7 @@
   },
   "picture_id": {
    "type": "string",
-   "description": "The one picture that shows the rover and the boxes.",
+   "description": "The picture with the red patch. After point and confirm: the picture that shows the rover at the box.",
    "pattern": "^p[0-9]+$",
    "x-label": "decided",
    "x-src": "05-shared-perception/report.md:1265"
@@ -100,26 +100,26 @@
   },
   "nearest": {
    "$ref": "#/$defs/nearest",
-   "description": "Check 1: which box group lies where the red patch is.",
+   "description": "Which box group stands where the red patch lies on the map.",
    "x-label": "decided",
    "x-src": "05-shared-perception/report.md:1265"
   },
   "pattern": {
    "$ref": "#/$defs/pattern",
-   "description": "Check 2: which box group is red when the whole pattern of boxes is laid over the LiDAR groups.",
+   "description": "Extra check, only when the picture happens to show enough boxes: which box group is red when the pattern of the boxes is laid over the LiDAR groups. It can stop a match and is never needed for one.",
    "x-label": "decided",
    "x-src": "05-shared-perception/report.md:1266"
   },
   "boxes_in_picture": {
    "type": "integer",
-   "description": "Box-sized pieces in the picture. The second floor check asks for 6.",
+   "description": "Box-sized pieces in the picture. It need not show every box of the floor.",
    "minimum": 0,
    "x-label": "decided",
    "x-src": "07-executive/report.md:787"
   },
   "smallest_gap_m": {
    "type": "number",
-   "description": "Smallest distance between two box centres in the picture. The second floor check asks for 0.65 m.",
+   "description": "Smallest distance between two box centres in the picture, when it shows more than one. The second floor check asks for 0.65 m.",
    "minimum": 0,
    "x-label": "decided",
    "x-src": "07-executive/report.md:787"
@@ -188,7 +188,7 @@
    "if": {
     "properties": {
      "method": {
-      "const": "two_checks",
+      "const": "red_spot",
       "description": "How it was made.",
       "x-label": "decided",
       "x-src": "05-shared-perception/report.md:1262-1268"
@@ -206,7 +206,7 @@
    "if": {
     "properties": {
      "method": {
-      "const": "two_checks",
+      "const": "red_spot",
       "description": "How it was made.",
       "x-label": "decided",
       "x-src": "05-shared-perception/report.md:1262-1268"
@@ -222,9 +222,7 @@
    },
    "then": {
     "required": [
-     "nearest",
-     "pattern",
-     "smallest_gap_m"
+     "nearest"
     ],
     "properties": {
      "nearest": {
@@ -236,7 +234,7 @@
         "x-src": "05-shared-perception/report.md:1265"
        }
       },
-      "description": "Check 1: which box group lies where the red patch is.",
+      "description": "Which box group stands where the red patch lies on the map.",
       "x-label": "decided",
       "x-src": "05-shared-perception/report.md:1265",
       "x-note": "Only a condition on fields that are described above."
@@ -245,18 +243,18 @@
       "properties": {
        "passed": {
         "const": true,
-        "description": "Enough shared boxes, and the same box as in check 1.",
+        "description": "It names the same box as the red patch on the map.",
         "x-label": "decided",
         "x-src": "05-shared-perception/report.md:1266"
        }
       },
-      "description": "Check 2: which box group is red when the whole pattern of boxes is laid over the LiDAR groups.",
+      "description": "Extra check, only when the picture happens to show enough boxes: which box group is red when the pattern of the boxes is laid over the LiDAR groups. It can stop a match and is never needed for one.",
       "x-label": "decided",
       "x-src": "05-shared-perception/report.md:1266",
       "x-note": "Only a condition on fields that are described above."
      },
      "smallest_gap_m": {
-      "description": "Smallest distance between two box centres in the picture. The second floor check asks for 0.65 m.",
+      "description": "Smallest distance between two box centres in the picture, when it shows more than one. The second floor check asks for 0.65 m.",
       "x-label": "decided",
       "x-src": "07-executive/report.md:787"
      }
@@ -317,7 +315,7 @@
     },
     "shared_boxes": {
      "type": "integer",
-     "description": "Boxes that both robots see. At least 3 to pass.",
+     "description": "Boxes that both robots see. With fewer than 3 this check is left out.",
      "minimum": 0,
      "x-label": "decided",
      "x-src": "05-shared-perception/report.md:1266"
@@ -331,7 +329,7 @@
     },
     "passed": {
      "type": "boolean",
-     "description": "Enough shared boxes, and the same box as in check 1.",
+     "description": "It names the same box as the red patch on the map.",
      "x-label": "decided",
      "x-src": "05-shared-perception/report.md:1266"
     }

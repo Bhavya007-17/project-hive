@@ -9,11 +9,13 @@ from dataclasses import dataclass
 
 from . import cards, shapes
 from .margins import Margins
-from .types import LIVE_ATTEMPT_STATES, AttemptRec, Fleet, Memory, MissionView, TaskRec
+from .types import LIVE_ATTEMPT_STATES, THE_GOAL, AttemptRec, Fleet, GrantRec, Memory, MissionView, TaskRec
 
 RETRY_S = 0.9  # how long a step that changed nothing is left out; below rules.TICK_S, so every tick tries again
 COVERING = ("place_robot", "swap_battery")  # rule R: person steps that bring a robot back, so it need not be ready before
 CLOSED = ("done", "failed", "skipped", "interrupted")
+FLIGHT = frozenset({"take_off", "fly_to", "land"})
+CHECKLIST = "ending"  # note in mem.waits: the end checklist began, so no landing is waited for any more
 
 
 @dataclass(frozen=True)
@@ -181,12 +183,41 @@ def in_air(fleet: Fleet, robot_id: str) -> bool:
     return bool(drone) and drone["landed_state"] != "on_ground"
 
 
+def may_fly(state: MissionView, fleet: Fleet, robot_id: str) -> bool:
+    """Whether the end of the mission has to wait for this drone. One that the safety pilot flies is the pilot's.
+    Without a state of its gateway the log answers: it flies after any flight that is not a finished landing."""
+    robot = fleet.robots.get(robot_id)
+    if robot and robot.gateway:
+        return in_air(fleet, robot_id) and robot.gateway["mode"] != "pilot"
+    flights = [a for a in state.attempts.values()
+               if a.robot_id == robot_id and a.state != "rejected" and FLIGHT & set(a.goal["skills_allowed"])]
+    return bool(flights) and not (flights[-1].state == "completed" and _proves(flights[-1].goal, "landed"))
+
+
+def landing_of(state: MissionView, robot_id: str) -> str | None:
+    """The task that can still bring this drone down: the landing that runs, else the first one that waits."""
+    landings = [(task_id, rec) for task_id, rec in state.tasks.items()
+                if rec.task["kind"] != "person" and rec.task["robot_id"] == robot_id and _proves(rec.task, "landed")]
+    for task_id, rec in landings:
+        attempt = state.attempts.get(rec.attempt_id or "")
+        if rec.state == "running" and attempt and attempt.state in LIVE_ATTEMPT_STATES and not attempt.cancel_asked:
+            return task_id
+    return next((task_id for task_id, rec in landings if rec.state == "waiting"), None)
+
+
+def final_landing(state: MissionView, mem: Memory) -> str | None:
+    """The one task that may still go on after the row `ending`, until the checklist begins."""
+    return state.landing if state.state == "ending" and CHECKLIST not in mem.waits else None
+
+
 def _steps(state: MissionView, fleet: Fleet, mem: Memory, margins: Margins, mono: float) -> Iterator[Step]:
     wanted = wanted_session(state, mem)
     for robot_id, robot in fleet.robots.items():
         if robot.stream_open and robot.runtime_epoch is not None and robot.session_sent != wanted:
             yield SendSession(robot_id)
     if state.state == "ending":
+        if final_landing(state, mem):
+            yield from _land(state, fleet, mem, margins, mono, questions=False)
         yield CloseMission()
     if state.state == "fresh_look" and not state.looked:
         yield FreshLooks()
@@ -207,14 +238,19 @@ def _steps(state: MissionView, fleet: Fleet, mem: Memory, margins: Margins, mono
             yield from _show_stage(state, fleet, mem)
         yield from _end(state, fleet, mem)
     elif state.state == "recovering":  # rule L: the robots hold, but a flying drone still lands
-        yield from _attempts(state, mem, landings=True)
-        yield from _after(state, mem, landings=True)
-        landing = _landing(state, fleet)
-        if landing and _may_send(state, fleet, mem, margins, mono, state.tasks[landing]):
-            yield SendTask(landing)
+        yield from _land(state, fleet, mem, margins, mono, questions=True)
 
 
-def _attempts(state: MissionView, mem: Memory, landings: bool, rights: bool = True) -> Iterator[Step]:
+def _land(state: MissionView, fleet: Fleet, mem: Memory, margins: Margins, mono: float, questions: bool) -> Iterator[Step]:
+    """All that still happens while only a flying drone may move. Without `questions` nobody answers it any more."""
+    yield from _attempts(state, mem, landings=True, questions=questions)
+    yield from _after(state, mem, landings=True)
+    landing = _landing(state, fleet)
+    if landing and _may_send(state, fleet, mem, margins, mono, state.tasks[landing]):
+        yield SendTask(landing)
+
+
+def _attempts(state: MissionView, mem: Memory, landings: bool, rights: bool = True, questions: bool = True) -> Iterator[Step]:
     """Rows 5, 6 and 6a: what a live attempt waits for. Without `rights` another robot is next to move."""
     live = [a for a in state.attempts.values() if a.state in ("submitted", "working", "input_required") and a.receipt
             and not a.cancel_asked and _current(state, a) and (not landings or _proves(state.tasks[a.task_id].task, "landed"))]
@@ -224,7 +260,7 @@ def _attempts(state: MissionView, mem: Memory, landings: bool, rights: bool = Tr
     for attempt in live:
         if rights and _wants_grant(state, mem, attempt):
             yield GiveGrants(attempt.attempt_id)
-    for attempt in live:
+    for attempt in live if questions else ():
         asked = attempt.state == "input_required" and attempt.hand_up and attempt.hand_up["kind"] in ("retriable", "unsure")
         look = state.tasks.get(mem.hand_looks.get(attempt.attempt_id, ""))
         looking = look is not None and look.state in ("waiting", "running", "interrupted")
@@ -245,10 +281,7 @@ def _after(state: MissionView, mem: Memory, landings: bool) -> Iterator[Step]:
             yield CheckAfter(task_id)
     if not landings:
         for grant in state.grants.values():
-            holder = state.attempts.get(grant.holder)
-            rec = state.tasks.get(holder.task_id) if holder else None
-            if (grant.resource == "mule_deck" and grant.state == "held" and rec and rec.attempt_id == grant.holder
-                    and _placed(state, rec)):
+            if grant.resource == "mule_deck" and grant.state == "held" and _comes_back(state, grant):
                 yield TakeDeck(grant.grant_id)
     for task_id in mem.claims:
         rec = state.tasks.get(task_id)
@@ -296,8 +329,7 @@ def _show_stage(state: MissionView, fleet: Fleet, mem: Memory) -> Iterator[Step]
         return
     if _landing(state, fleet) or _arena_due(state) or any(rec.state == "running" or _needs_recovery(state, rec) for rec in recs):
         return
-    if not any(grant.state != "back" for grant in state.grants.values()) and not any(
-            counts_live(fleet, mem, attempt) for attempt in state.attempts.values()):
+    if not _rights_out(state) and not any(counts_live(fleet, mem, attempt) for attempt in state.attempts.values()):
         yield NextStage()
 
 
@@ -313,12 +345,11 @@ def _only_previewed(state: MissionView, rec: TaskRec) -> bool:
 
 def _end(state: MissionView, fleet: Fleet, mem: Memory) -> Iterator[Step]:
     """Row 15."""
-    if not state.tasks or any(grant.state != "back" for grant in state.grants.values()):
+    if not state.tasks or mem.planning_for == THE_GOAL or _rights_out(state):
         return
     if any(counts_live(fleet, mem, attempt) for attempt in state.attempts.values()):
         return
-    recs = list(state.tasks.values())
-    if all(rec.state in ("done", "skipped") or _closed_failure(state, rec) for rec in recs):
+    if over(state):
         yield BeginEnding(state.ending_reason or "done")
     elif state.ending_reason and not _landing(state, fleet) and not any(
             rec.state == "running" or rec.state == "waiting" and may_run(state, task_id) for task_id, rec in state.tasks.items()):
@@ -336,6 +367,20 @@ def _by_executive(checks: list[dict]) -> bool:
 
 def _proves(task: dict, pred: str) -> bool:
     return any(check["pred"] == pred for check in task.get("success", []))
+
+
+def _rights_out(state: MissionView) -> bool:
+    """A right is still to come back. After a set-down that is not proved the deck stays with its robot, because the box may still
+    hang over it. Only the next set-down or the end takes it over, so waiting for it here would never end."""
+    return any(grant.state == "revoking" or grant.state == "held" and (grant.resource != "mule_deck" or _comes_back(state, grant))
+               for grant in state.grants.values())
+
+
+def _comes_back(state: MissionView, deck: GrantRec) -> bool:
+    """The set-down is proved, so nothing hangs over the deck any more."""
+    holder = state.attempts.get(deck.holder)
+    rec = state.tasks.get(holder.task_id) if holder else None
+    return rec is not None and rec.attempt_id == deck.holder and _placed(state, rec)
 
 
 def _placed(state: MissionView, rec: TaskRec) -> bool:
@@ -376,6 +421,11 @@ def _needs_recovery(state: MissionView, rec: TaskRec) -> bool:
     return rec.state == "failed" and not rec.recovered and not _left_to_look(state, rec)
 
 
+def over(state: MissionView) -> bool:
+    """Every task has ended, and nothing of what failed is left to decide."""
+    return bool(state.tasks) and all(rec.state in ("done", "skipped") or _closed_failure(state, rec) for rec in state.tasks.values())
+
+
 def _closed_failure(state: MissionView, rec: TaskRec) -> bool:
     return rec.state == "failed" and (rec.recovered or _left_to_look(state, rec))
 
@@ -389,7 +439,8 @@ def _landing(state: MissionView, fleet: Fleet) -> str | None:
 
 
 def _lands_first(state: MissionView, fleet: Fleet, rec: TaskRec) -> bool:
-    """Rule L: the question to the lead waits for the landing. An empty search is written at once."""
+    """Rule L: the question to the lead waits for the landing, and so does the planner's work after the last look: nothing is left
+    to see from up there. An empty search is written at once."""
     if rec.reason == "OBJECT_NOT_FOUND" and _proves(rec.task, "located"):
         return False
     if _landing(state, fleet) is None:
@@ -397,7 +448,8 @@ def _lands_first(state: MissionView, fleet: Fleet, rec: TaskRec) -> bool:
     from . import recovery  # package `recovery`; needed only when a failure meets a flying drone
 
     attempt = state.attempts.get(rec.attempt_id or "")
-    return recovery.decide(state, rec, attempt, False).action == "ask"
+    outcome = recovery.decide(state, rec, attempt, False)
+    return outcome.action == "ask" or (outcome.action, outcome.klass) == ("replan", "unknown_outcome")
 
 
 def _arena_due(state: MissionView) -> bool:
@@ -442,6 +494,8 @@ def _may_send(state: MissionView, fleet: Fleet, mem: Memory, margins: Margins, m
     robot_id = rec.task["robot_id"]
     if any(counts_live(fleet, mem, attempt) for attempt in state.attempts.values()) or motion_open(state):
         return False
+    if rec.task["task_id"] == mem.planning_for:  # the planner changes the plan because of this task
+        return False
     if any(grant.state == "revoking" for grant in state.grants.values()):  # the deck: the mule drives after the row "released"
         return False
     if _needs_arena(state, rec):  # the check of the floor may still wait for a fresh view
@@ -450,5 +504,7 @@ def _may_send(state: MissionView, fleet: Fleet, mem: Memory, margins: Margins, m
         return False
     robot, shape = fleet.robots[robot_id], shapes.shape_of(rec.task)
     if robot.package is None or shape is None:
+        return False
+    if shape.name in shapes.TO_PLACE and _arena_due(state):  # a person may have to move boxes, and not under a drone in the air
         return False
     return shape.robot_skill in cards.card(robot.record, robot.package, robot.heartbeat).skills

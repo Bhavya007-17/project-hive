@@ -23,7 +23,7 @@ NEEDED: tuple[str, ...] = (
     "M-retry-signature", "M-retry-family", "M-search-rounds",
     "M-budget-look-repeat", "M-budget-reorder", "M-budget-look-again", "M-deadline",
     "M-agent-silent", "M-link-lost", "M-cancel-answer", "M-reconnect", "M-app-gone", "M-lease-motion",
-    "M-box-gap", "M-box-gap-band", "M-box-clear", "M-walls", "M-grid", "M-grid-gap", "M-outline",
+    "M-box-gap", "M-box-gap-band", "M-box-clear", "M-walls", "M-outline",
 )
 
 Value = float | tuple[float, float]

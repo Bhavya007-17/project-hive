@@ -4,7 +4,7 @@ import json
 import pytest
 from hive_common import pages
 
-from hive_exec import cards
+from hive_exec import cards, prompt
 from hive_exec.margins import Margins
 from hive_exec.testing import build
 from hive_exec.types import PlanFrame, ValidateFacts
@@ -65,6 +65,16 @@ def facts(**over) -> ValidateFacts:
     return ValidateFacts(**({"zones": ZONES, "objects": frozenset(("box_17",)), "done": {}, "goal_pins": None,
                              "margins": Margins(build.margins()), "target_known": False, "drone_flying": False,
                              "box_place": "floor"} | over))
+
+
+def first(findings: list[str]) -> list[str]:
+    """What each finding says is wrong: its first sentence. The way out stands after it."""
+    return [said.split(". ")[0].removesuffix(".") + "." for said in findings]
+
+
+def flight(sort: str, task_id: str, *after: str, **over) -> dict:
+    """A task "take_off" or "fly" of its own, as the form of the prompt writes it."""
+    return prompt.FORMS[sort].task | {"task_id": task_id, "robot_id": "drone-01"} | ({"after": list(after)} if after else {}) | over
 
 
 def frame_of(plan: dict) -> PlanFrame:

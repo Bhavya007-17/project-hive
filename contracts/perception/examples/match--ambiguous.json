@@ -1,7 +1,7 @@
 {
  "schema": "hive.match/v1",
  "match_id": "o8844",
- "method": "two_checks",
+ "method": "red_spot",
  "result": "ambiguous",
  "layout": "waiting",
  "map_session": "m12.s1",

@@ -18,7 +18,8 @@ BUDGETS = ("M-budget-look-again", "M-budget-look-repeat", "M-budget-reorder")
 
 
 async def load(ctx: Ctx, missions_dir: Path) -> bool:
-    """True when an unfinished mission was opened. It is suspended then, or goes on ending; nothing moves before Resume.
+    """True when an unfinished mission was opened. It is suspended then, and nothing moves before Resume; or it goes on ending,
+    and then only a drone in the air still comes down.
 
     Without one, ctx.state holds the newest ended mission, so that the app still shows how it ended.
     """
