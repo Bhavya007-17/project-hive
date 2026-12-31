@@ -25,7 +25,7 @@
       - base.speed_limit
       - margin: 0.25
         unit: m/s
-        stated_in: contracts/start-values.json creep-drone
+        stated_in: contracts/start-values.json creep-drone, label guessed
   - name: vertical_speed
     unit: m/s
     value:
@@ -33,7 +33,7 @@
       - base.vertical.speed_limit
       - margin: 0.2
         unit: m/s
-        stated_in: contracts/start-values.json creep-drone
+        stated_in: contracts/start-values.json creep-drone, label guessed
   - name: height
     unit: m
     value:
@@ -149,7 +149,7 @@
       - base.speed_limit
       - margin: 0.25
         unit: m/s
-        stated_in: contracts/start-values.json creep-drone
+        stated_in: contracts/start-values.json creep-drone, label guessed
   - name: vertical_speed
     unit: m/s
     value:
@@ -157,7 +157,7 @@
       - base.vertical.speed_limit
       - margin: 0.2
         unit: m/s
-        stated_in: contracts/start-values.json creep-drone
+        stated_in: contracts/start-values.json creep-drone, label guessed
   card:
     description: Fly to a hover pose in checked position steps.
     params:
@@ -299,7 +299,7 @@
       - base.speed_limit
       - margin: 0.25
         unit: m/s
-        stated_in: contracts/start-values.json creep-drone
+        stated_in: contracts/start-values.json creep-drone, label guessed
   - name: vertical_speed
     unit: m/s
     value:
@@ -307,7 +307,7 @@
       - base.vertical.speed_limit
       - margin: 0.2
         unit: m/s
-        stated_in: contracts/start-values.json creep-drone
+        stated_in: contracts/start-values.json creep-drone, label guessed
   card:
     description: 'Look for things in this room: turn and look around with both cameras, fly over what may fit and check it
       from above. The drone gets no corners, no size and no place: it sees the walls and the floor itself. Report every thing
@@ -442,7 +442,7 @@
       - base.speed_limit
       - margin: 0.25
         unit: m/s
-        stated_in: contracts/start-values.json creep-drone
+        stated_in: contracts/start-values.json creep-drone, label guessed
   - name: vertical_speed
     unit: m/s
     value:
@@ -450,7 +450,7 @@
       - base.vertical.speed_limit
       - margin: 0.2
         unit: m/s
-        stated_in: contracts/start-values.json creep-drone
+        stated_in: contracts/start-values.json creep-drone, label guessed
   - name: step_distance
     unit: m
     value:
@@ -595,7 +595,7 @@
       - base.vertical.speed_limit
       - margin: 0.2
         unit: m/s
-        stated_in: contracts/start-values.json creep-drone
+        stated_in: contracts/start-values.json creep-drone, label guessed
   card:
     description: Fly over the own pad, land there and switch the motors off.
     params:
@@ -692,7 +692,7 @@
       - base.speed_limit
       - margin: 0.25
         unit: m/s
-        stated_in: contracts/start-values.json creep-drone
+        stated_in: contracts/start-values.json creep-drone, label guessed
   - name: vertical_speed
     unit: m/s
     value:
@@ -700,7 +700,7 @@
       - base.vertical.speed_limit
       - margin: 0.2
         unit: m/s
-        stated_in: contracts/start-values.json creep-drone
+        stated_in: contracts/start-values.json creep-drone, label guessed
   card:
     description: Leave the path of another robot. Code picks the place. A landed drone never moves aside. Not used in the
       first demo.
@@ -822,7 +822,7 @@
       - base.speed_limit
       - margin: 0.25
         unit: m/s
-        stated_in: contracts/start-values.json creep-drone
+        stated_in: contracts/start-values.json creep-drone, label guessed
   - name: vertical_speed
     unit: m/s
     value:
@@ -830,7 +830,7 @@
       - base.vertical.speed_limit
       - margin: 0.2
         unit: m/s
-        stated_in: contracts/start-values.json creep-drone
+        stated_in: contracts/start-values.json creep-drone, label guessed
   card:
     description: Hover where it is and take fresh pictures of a target. The asked check is judged on them.
     params:

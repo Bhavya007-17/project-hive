@@ -136,7 +136,7 @@
     value:
       margin: 0.0872665
       unit: rad
-      stated_in: contracts/start-values.json creep-arm
+      stated_in: contracts/start-values.json creep-arm, label guessed
     fills:
     - param: turn_rad
       as: maximum

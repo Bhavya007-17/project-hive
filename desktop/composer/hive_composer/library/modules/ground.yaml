@@ -31,7 +31,7 @@
       - base.speed_limit
       - margin: 0.1
         unit: m/s
-        stated_in: contracts/start-values.json creep-base
+        stated_in: contracts/start-values.json creep-base, label guessed
   - name: turn_rate
     unit: rad/s
     value:
@@ -39,7 +39,7 @@
       - base.turn_rate_limit
       - margin: 0.3
         unit: rad/s
-        stated_in: contracts/start-values.json creep-base
+        stated_in: contracts/start-values.json creep-base, label guessed
   - name: silence
     unit: s
     value: base.command_timeout
@@ -176,7 +176,7 @@
       - base.speed_limit
       - margin: 0.1
         unit: m/s
-        stated_in: contracts/start-values.json creep-base
+        stated_in: contracts/start-values.json creep-base, label guessed
   - name: turn_rate
     unit: rad/s
     value:
@@ -184,7 +184,7 @@
       - base.turn_rate_limit
       - margin: 0.3
         unit: rad/s
-        stated_in: contracts/start-values.json creep-base
+        stated_in: contracts/start-values.json creep-base, label guessed
   - name: silence
     unit: s
     value: base.command_timeout
@@ -307,7 +307,7 @@
       - base.speed_limit
       - margin: 0.1
         unit: m/s
-        stated_in: contracts/start-values.json creep-base
+        stated_in: contracts/start-values.json creep-base, label guessed
   - name: turn_rate
     unit: rad/s
     value:
@@ -315,7 +315,7 @@
       - base.turn_rate_limit
       - margin: 0.3
         unit: rad/s
-        stated_in: contracts/start-values.json creep-base
+        stated_in: contracts/start-values.json creep-base, label guessed
   - name: silence
     unit: s
     value: base.command_timeout
@@ -433,7 +433,7 @@
       - base.speed_limit
       - margin: 0.1
         unit: m/s
-        stated_in: contracts/start-values.json creep-base
+        stated_in: contracts/start-values.json creep-base, label guessed
   - name: turn_rate
     unit: rad/s
     value:
@@ -441,7 +441,7 @@
       - base.turn_rate_limit
       - margin: 0.3
         unit: rad/s
-        stated_in: contracts/start-values.json creep-base
+        stated_in: contracts/start-values.json creep-base, label guessed
   - name: silence
     unit: s
     value: base.command_timeout
@@ -582,7 +582,7 @@
       - base.speed_limit
       - margin: 0.1
         unit: m/s
-        stated_in: contracts/start-values.json creep-base
+        stated_in: contracts/start-values.json creep-base, label guessed
     fills:
     - param: speed_mps
       as: maximum
@@ -596,7 +596,7 @@
       - base.turn_rate_limit
       - margin: 0.3
         unit: rad/s
-        stated_in: contracts/start-values.json creep-base
+        stated_in: contracts/start-values.json creep-base, label guessed
     fills:
     - param: turn_rate_radps
       as: maximum
@@ -608,7 +608,7 @@
     value:
       margin: 2
       unit: s
-      stated_in: contracts/start-values.json test-step-cap
+      stated_in: contracts/start-values.json test-step-cap, label guessed
     fills:
     - param: time_s
       as: maximum
@@ -617,7 +617,7 @@
     value:
       margin: 0.3
       unit: m
-      stated_in: contracts/start-values.json test-step-cap
+      stated_in: contracts/start-values.json test-step-cap, label guessed
   - name: silence
     unit: s
     value: base.command_timeout
