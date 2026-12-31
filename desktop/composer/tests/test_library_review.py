@@ -1,5 +1,6 @@
 """The review list, and the approve command: it refuses without a terminal. Every approval here is made-up test data."""
 
+import copy
 import io
 import json
 import subprocess
@@ -78,3 +79,47 @@ def test_the_list_is_grouped_by_role_and_counts_what_waits(made_up, tmp_path):
     listed = review.review_list(made_up, work=tmp_path)
     assert "2 of 2 bricks and 0 of 0 modules wait" in listed
     assert "ROLE base.velocity_command" in listed and "base.cpp:20" in listed
+
+
+def leaves(value, path=()):
+    if isinstance(value, dict | list) and value:
+        for key, part in value.items() if isinstance(value, dict) else enumerate(value):
+            yield from leaves(part, (*path, key))
+    else:
+        yield path, value
+
+
+def other(value):
+    if isinstance(value, bool):
+        return not value
+    if isinstance(value, int | float):
+        return value + 1
+    return f"{value}_changed" if isinstance(value, str) else "changed"
+
+
+def test_every_value_that_the_hash_covers_is_shown(tmp_path):
+    everything = library.load(drafts=True)
+    for thing in [*everything.bricks.values(), *everything.modules.values()]:
+        shown = review.everything_hashed(thing, tmp_path)
+        for path, value in leaves({key: part for key, part in thing.items() if key != "approved"}):
+            changed = copy.deepcopy(thing)
+            at = changed
+            for key in path[:-1]:
+                at = at[key]
+            at[path[-1]] = other(value)
+            if "lines" not in path:  # another line number shows another line
+                assert review.everything_hashed(changed, tmp_path) != shown, (thing["id"], path)
+
+
+def test_an_edit_by_somebody_else_is_not_overwritten(made_up, tmp_path):
+    path = made_up / "bricks" / "a.yaml"
+
+    def ask(question):
+        if question.startswith("Approve"):
+            path.write_text(path.read_text(encoding="utf-8") + "# edited meanwhile\n", encoding="utf-8")
+            return "y"
+        return "made-up tester"
+
+    with pytest.raises(review.NotAPerson, match="changed"):
+        review.approve(made_up, ask, lambda text: None, work=tmp_path)
+    assert path.read_text(encoding="utf-8").endswith("# edited meanwhile\n")

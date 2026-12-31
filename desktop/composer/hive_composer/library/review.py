@@ -82,6 +82,16 @@ def review_list(folder: Path = HERE, work: Path = clones.WORK) -> str:
     return "\n".join(out) + "\n"
 
 
+def everything_hashed(thing: dict, work: Path) -> str:
+    """All that the approval's hash covers, and the line of every place a brick was seen. What a person has not seen they
+    cannot approve. Characters outside ASCII are written as escapes, so that none can hide or reorder the text."""
+    under = {key: value for key, value in thing.items() if key != "approved"}
+    text = yaml.safe_dump(under, sort_keys=False, width=120, allow_unicode=False)
+    places = [*thing.get("seen_in", []), *([thing["endpoint"]["source"]] if "endpoint" in thing else [])]
+    lines = [source_line(where, work) for where in places]
+    return "\n".join(["  --- everything your approval covers ---", text.rstrip(), *(f"      {one}" for one in lines)])
+
+
 def drafts_of(folder: Path):
     """(file, header comment, things) for every brick and module file."""
     for path in sorted([*(folder / "bricks").glob("*.yaml"), *(folder / "modules").glob("*.yaml")]):
@@ -90,30 +100,37 @@ def drafts_of(folder: Path):
         yield path, header, yaml.safe_load(text) or []
 
 
-def write(path: Path, header: str, things: list) -> None:
-    body = yaml.safe_dump(things, sort_keys=False, width=120, allow_unicode=True)
-    path.write_text(header + body, encoding="utf-8", newline="\n")
+def write(path: Path, before: str, header: str, things: list) -> str:
+    """The new text of the file. Refuses when somebody else changed it since `before`."""
+    if path.read_text(encoding="utf-8") != before:
+        raise NotAPerson(f"{path.name} was changed by somebody else meanwhile; start again")
+    body = header + yaml.safe_dump(things, sort_keys=False, width=120, allow_unicode=True)
+    path.write_text(body, encoding="utf-8", newline="\n")
+    return body
 
 
 def approve(folder: Path, ask, say, work: Path = clones.WORK, now=time.time) -> int:
     """Asks about each draft; y writes the name the person typed, the time and the hash of exactly what was shown."""
     library.load(drafts=True, folder=folder)  # a broken library is refused before anybody approves a part of it
-    name = ask("Your name, as it is written next to each approval: ").strip()
+    name = ask("Your first name, as it is written next to each approval: ").strip()
     if not name:
         raise NotAPerson("without a name nothing is approved")
     approved = 0
     for path, header, things in drafts_of(folder):
+        before = path.read_text(encoding="utf-8")
+        things = yaml.safe_load(before) or []
         for thing in things:
             if shapes.is_approved(thing):
                 continue
             say(about_brick(thing, work) if "recognizer" in thing else about_module(thing))
+            say(everything_hashed(thing, work))
             answer = ask("Approve? y = yes, n = no, q = stop: ").strip().lower()
             if answer == "q":
                 return approved
             if answer != "y":
                 continue
             thing["approved"] = {"by": name, "at": round(now(), 3), "hash": shapes.content_hash(thing)}
-            write(path, header, things)  # after each answer, so that stopping loses nothing
+            before = write(path, before, header, things)  # after each answer, so that stopping loses nothing
             approved += 1
     return approved
 
