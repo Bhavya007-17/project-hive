@@ -4,7 +4,6 @@ import json
 import subprocess
 import sys
 import time
-import types
 from pathlib import Path
 
 import pytest
@@ -12,6 +11,7 @@ from hive_common import pages
 
 import hive_models.clean_copy
 from hive_composer import compose, level, shapes
+from hive_composer.sandbox import setups
 from hive_composer.service import work
 
 from .robots import made_up
@@ -31,14 +31,15 @@ def order(name="silent_lidar", **changed):
     return work.Order(**{"run_id": "c1", "robot_id": message["robot_id"], "version": 1, "intake": message} | changed)
 
 
-def nothing_granted(facts, matches, description, library, robot_id, body, margins):
+def nothing_granted(facts, matches, description, library, cards, join, gaps, margins):
+    robot_id = description["robot_id"]
     part = {
         "id": f"{robot_id}/base",
         "kind": "base",
         "frame": f"{robot_id.replace('-', '_')}/base_link",
         "what": "The base.",
     }
-    return {"parts": [part], "skills": [], "limits": [], "cannot": [], "gaps": []}
+    return {"parts": [part], "skills": [], "limits": [], "cannot": [], "gaps": gaps}
 
 
 def settings(**changed):
@@ -48,6 +49,7 @@ def settings(**changed):
         "drafts": True,
         "fetcher": made_up.fetcher,
         "configure": nothing_granted,
+        "setups": lambda *given: [],
         "now": lambda: 1.0,
     }
     return compose.Settings(**given | changed)
@@ -62,7 +64,7 @@ def test_the_five_files_pass_their_formats_and_belong_together(tmp_path):
     approved = work.Built(built.package, built.graph, built.plan, built.bundle, built.matches | {"drafts": False})
     assert work.check(approved, order())
     ids = {gap["id"] for gap in built.package["gaps"]}
-    assert {"compose.launch_files", "compose.models"} <= ids
+    assert "compose.models" in ids
     compose.write(tmp_path / "out", built, extra)
     assert json.loads((tmp_path / "out/package.json").read_text(encoding="utf-8")) == built.package
 
@@ -71,7 +73,6 @@ def test_the_five_files_pass_their_formats_and_belong_together(tmp_path):
     "given, said, changed",
     [
         (order(), "no address for rover-01", {"network": {}}),
-        (order(setup_id="bringup"), "picked setup", {}),
     ],
 )
 def test_a_step_that_cannot_go_on_stops_with_a_sentence(given, said, changed, tmp_path):
@@ -142,31 +143,21 @@ def test_a_second_run_in_the_same_folder_starts_without_the_old_work(tmp_path, m
     assert seen == [False]
 
 
-class Several(ValueError):
-    def __init__(self, listed):
-        super().__init__("several setups")
-        self.listed = listed
+A_SETUP = setups.Setup((setups.Start("made_up/bringup.launch.py", {}),))
+LISTED = [{"setup_id": A_SETUP.setup_id, "title": A_SETUP.title}]
 
 
-LISTED = [{"setup_id": "a", "title": "bringup a"}, {"setup_id": "b", "title": "bringup b"}]
-
-
-@pytest.fixture
-def setups_module(monkeypatch):
-    monkeypatch.setitem(sys.modules, "hive_composer.sandbox.setups", types.SimpleNamespace(Several=Several))
-
-
-def test_several_setups_are_no_stopped_step(tmp_path, setups_module):
+def test_several_setups_are_no_stopped_step(tmp_path):
     def pick(*given):
-        raise Several(LISTED)
+        raise setups.Several([A_SETUP])
 
-    with pytest.raises(Several):
-        compose.compose(order(), tmp_path, settings(configure=pick))
+    with pytest.raises(setups.Several):
+        compose.compose(order(), tmp_path, settings(setups=pick))
 
 
-def test_several_setups_are_written_for_the_person_to_pick(tmp_path, monkeypatch, setups_module):
+def test_several_setups_are_written_for_the_person_to_pick(tmp_path, monkeypatch):
     def pick(given, place, settings):
-        raise Several(LISTED)
+        raise setups.Several([A_SETUP])
 
     folder = started_folder(tmp_path, monkeypatch)
     monkeypatch.setattr(compose, "compose", pick)
@@ -174,9 +165,34 @@ def test_several_setups_are_written_for_the_person_to_pick(tmp_path, monkeypatch
     assert json.loads((folder / "out/setups.json").read_text(encoding="utf-8")) == LISTED
 
 
+def test_the_picked_setup_is_handed_to_the_sandbox_with_a_file_that_outlives_the_work_folder(tmp_path):
+    seen = []
+
+    def jobs(message, taken, cleaned, picked, known):
+        seen.append((picked, known))
+        return []
+
+    built, _ = compose.compose(order(setup_id="s1"), tmp_path / "work", settings(setups=jobs))
+    assert seen == [("s1", tmp_path / "setups.json")]
+    assert "compose.launch_files" not in {gap["id"] for gap in built.package["gaps"]}
+
+
+def test_the_gaps_of_configure_take_the_place_of_those_it_was_given(tmp_path):
+    seen = {}
+
+    def only_its_own(facts, matches, description, library, cards, join, gaps, margins):
+        seen.update(cards=cards, join=join, handed=[gap["id"] for gap in gaps])
+        made = nothing_granted(facts, matches, description, library, cards, join, gaps, margins)
+        return made | {"gaps": []}
+
+    built, _ = compose.compose(order(), tmp_path, settings(configure=only_its_own))
+    assert seen["handed"] and seen["join"]["schema"] == "hive.join_record/v1" and isinstance(seen["cards"], list)
+    assert not set(seen["handed"]) & {gap["id"] for gap in built.package["gaps"]}
+
+
 SLOW = """
 import pathlib, sys, time
-from hive_composer import compose, level, shapes
+from hive_composer import compose
 
 def slow(order, place, settings):
     try:

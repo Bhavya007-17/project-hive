@@ -38,6 +38,7 @@ from .library import load
 from .match import embedding, find, meaning
 from .outputs import agent_package, gap_report, join_record, remote_list, stream_cards, test_plan
 from .read import fill_gaps, pipeline
+from .sandbox import setups
 from .service import reading
 from .service.work import Built, NotRead, Order, hash_of
 
@@ -57,7 +58,6 @@ STOPS = (
     ValueError,
 )
 NOT_DONE = {  # what this command leaves out today; each is a gap of every run
-    "compose.launch_files": "Launch and xacro files were not expanded: nothing ran them. What hangs on them is unsure.",
     "compose.models": "No model was asked about unsettled code or documents, and no body prompt was written.",
 }
 
@@ -75,6 +75,7 @@ class Settings:
     client: ModelClient | None = None
     models: dict[str, str] | None = None  # job: model; None when no models are set up
     embed: Callable = embedding.embed
+    setups: Callable = setups.jobs  # which launch and xacro files the sandbox expands
 
 
 def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]:
@@ -82,15 +83,18 @@ def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]
     step = "start"
     try:
         configure = settings.configure or _configure()
-        if order.setup_id:
-            raise NotRead(
-                "A picked setup needs the launch files to be expanded, and this command does not do that yet."
-            )
         network = settings.network.get(order.robot_id)
         if network is None:
             raise NotRead(f"The network settings have no address for {order.robot_id}.")
         step = "read"
-        read = pipeline.read(order.intake, place, settings.program, order.robot_id, settings.uploads, settings.fetcher)
+        known = place.parent / "setups.json"  # beside work/, which the next reading of the run empties
+
+        def jobs(taken, cleaned):
+            return settings.setups(order.intake, taken, cleaned, order.setup_id, known)
+
+        read = pipeline.read(
+            order.intake, place, settings.program, order.robot_id, settings.uploads, settings.fetcher, jobs=jobs
+        )
         facts = read.facts
         step = "match"
         library = load(drafts=settings.drafts)
@@ -107,17 +111,17 @@ def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]
         description = manifest.describe(facts, matches, library, order.robot_id, body)
         step = "stream cards"
         cards, unsaid = stream_cards.build(order.robot_id, facts, matches)
-        step = "configure"
-        made = configure(facts, matches, description, library, order.robot_id, body, order.margins)
         step = "join record"
         join, join_gaps = join_record.build(order.intake, body, network, facts, description, matches, library)
+        step = "configure"  # after the join record: a skill is granted only when Hive may command the robot
+        handed = [*description["gaps"], *join_gaps]
+        made = configure(facts, matches, description, library, cards, join, handed, order.margins)
         step = "remote list"
-        found = [*description["gaps"], *made["gaps"], *join_gaps]
         stated = [row["source"].get("stated_at", 0) for row in made["limits"]]
         remote, remote_gaps = remote_list.build(
-            join, description, made["limits"], found, max(stated, default=0) or settings.now()
+            join, description, made["limits"], made["gaps"], max(stated, default=0) or settings.now()
         )
-        gaps = [found, remote_gaps, _left_out(unsaid, unsure)]
+        gaps = [made["gaps"], remote_gaps, _left_out(unsaid, unsure)]
         step = "gap report"
         report = gap_report.build(order.robot_id, order.version, made["skills"], *gaps)
         step = "package"
@@ -144,7 +148,7 @@ def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]
         plan, graph, untested = test_plan.build(order.run_id, package, facts)
         step = "review bundle"
         bundle = _bundle(order, package, graph, plan, matches, read.cleaned.hidden, unsure)
-    except (NotRead, *_several()):
+    except (NotRead, setups.Several):
         raise
     except STOPS as error:
         raise NotRead(f"The step '{step}' stopped: {str(error)[:300]}") from error
@@ -157,16 +161,6 @@ def _configure() -> Callable:
         return importlib.import_module("hive_composer.configure").configure
     except ModuleNotFoundError as error:
         raise NotRead("The step that sets up the skills (configure) is not built yet.") from error
-
-
-def _several() -> tuple[type[Exception], ...]:
-    """What the setups step raises when a person has to pick one. Nothing while that step is not there."""
-    try:
-        return (importlib.import_module("hive_composer.sandbox.setups").Several,)
-    except ModuleNotFoundError as error:
-        if error.name != "hive_composer.sandbox.setups":
-            raise
-        return ()
 
 
 def _by_meaning(matches, facts, library, body, folders, place, settings) -> tuple[dict, dict]:
@@ -347,7 +341,7 @@ def main(argv: list[str] | None = None) -> int:
         (out / reading.SAID).write_text(f"{stopped}\n", encoding="utf-8")
         print(stopped, file=sys.stderr)
         return reading.STOPPED
-    except _several() as found:
+    except setups.Several as found:
         (out / reading.SETUPS).write_text(json.dumps(found.listed, ensure_ascii=False) + "\n", encoding="utf-8")
         return 0
     write(out, built, extra)

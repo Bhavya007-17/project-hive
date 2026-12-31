@@ -21,6 +21,7 @@ def made():
     matches = json.loads((SHAPES / "matches.json").read_text(encoding="utf-8"))
     matches["facts_hash"] = shapes.content_hash(facts)
     described = {
+        "gaps": [],
         "facts": [
             {
                 "id": "base.velocity_command.topic",
@@ -191,3 +192,13 @@ def test_a_sender_of_the_robots_own_counts_as_declared_by_its_package():
     record, _ = complete(intake(other_command_sources=["tiny_teleop on the desk"]), second)
     assert record["may_command"] is True
     assert record["other_command_sources"] == [{"what": "tiny_teleop on the desk", "declared": True}]
+
+
+def test_a_time_out_that_the_description_calls_unsafe_is_to_be_changed():
+    facts, described, matches = made()
+    described["gaps"].append(
+        {"id": "base.command_timeout", "kind": "unsafe_setting", "about": "base", "text": "The base has no time-out.",
+         "blocks": "all_motion", "closed_by": "robot_owner"}
+    )  # fmt: skip
+    record, _ = build(facts, described, matches)
+    assert "The base has no time-out." in record["settings_to_change"]

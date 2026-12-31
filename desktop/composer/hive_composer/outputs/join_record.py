@@ -137,7 +137,9 @@ def build(intake: dict, body: str, network: dict, facts: dict, description: dict
         "may_command": bool(inputs) and not unknown and complete and entry and security == "none" and stop is not None,
         "command_inputs": inputs,
         "other_command_sources": sources,
-        "settings_to_change": sorted({gap["text"] for gap in facts["gaps"] if gap["kind"] == "unsafe_setting"}),
+        "settings_to_change": sorted(
+            {gap["text"] for gap in [*facts["gaps"], *description["gaps"]] if gap["kind"] == "unsafe_setting"}
+        ),
     }
     for key in ("ros_distro", "middleware"):
         values = {one["value"] for one in facts["facts"] if one["kind"] == key and one["status"] == "confirmed"}
