@@ -37,6 +37,8 @@ def word(pattern, actual, bindings: dict) -> dict | None:
         if "like" in pattern:
             return bindings if re.fullmatch(pattern["like"], actual) else None
         return bindings if actual in pattern["one_of"] else None
+    if "$" not in pattern:  # most words; a match compares each with every fact, so no expression is built for them
+        return bindings if actual == pattern else None
     groups: list[str] = []
     expression, end = "", 0
     for found in VARIABLE.finditer(pattern):
