@@ -48,8 +48,23 @@ def test_no_limit_means_no_motion_and_no_time_limit_means_no_skill_test():
     given["limits"] = [one for one in given["limits"] if not (one["quantity"] == "speed" and "skills" in one)]
     plan, _, missing = test_plan.build("c1", given, NOTHING)
     assert not moves(plan) and any("speed margin" in one for one in missing)
-    assert [test["test_id"] for test in plan["tests"] if test["kind"] == "skill"] == ["drive_step"]  # it has 2 s
-    assert any("no time limit" in one for one in missing)
+    assert not [test for test in plan["tests"] if test["kind"] == "skill"]  # no skill is tried before a small motion
+    assert any("the small first motion" in one for one in missing)
+
+
+def test_the_outline_is_taken_before_every_test_that_moves_the_base():
+    for robot in ("rover-01", "mule-01"):
+        given = package(robot)
+        given["facts"] = [one for one in given["facts"] if one["kind"] != "footprint"]
+        plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=120)
+        ids = [test["test_id"] for test in plan["tests"]]
+        base = {card["skill"] for card in given["skills"] if card["motion_class"] == "base" and card["needs_motion_grant"]}
+        needs = {test["test_id"]: set(test["needs"]) for test in plan["tests"]}
+        for test in plan["tests"]:
+            if test["kind"] == "ground_motion":
+                assert "footprint" in needs[test["test_id"]] and ids.index("footprint") < ids.index(test["test_id"])
+            if test["test_id"] in base:
+                assert "base_motion" in needs[test["test_id"]]
 
 
 def test_every_flying_test_has_a_safety_pilot():
