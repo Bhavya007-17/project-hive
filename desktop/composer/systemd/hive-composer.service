@@ -3,6 +3,8 @@ Description=Hive Composer
 
 [Service]
 Type=notify
+# The secret filter, and the host name, address and ROS domain of each robot, which a person keeps in that file.
+Environment=BETTERLEAKS=%h/.local/bin/betterleaks HIVE_COMPOSER_NETWORK=/var/hive/composer/network.json
 ExecStart=%h/hive/.venv/bin/python -m hive_composer.service.main
 # systemd does not start the service when one of these files is missing. Remove the line of a service the team does not use.
 LoadCredential=arc:%h/.config/hive/arc.env

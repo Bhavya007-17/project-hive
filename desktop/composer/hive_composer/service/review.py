@@ -35,6 +35,8 @@ def stricter(limit: dict, margin: dict) -> dict:
     side = "max" if "max" in limit else "min"
     if value > limit[side] if side == "max" else value < limit[side]:
         raise Refused("margin_loosens", f"{name} is {limit[side]} {unit} now. A margin may only make it stricter.")
+    if value < 0 <= limit[side]:  # -1 m/s is less than 0.3 m/s, but it is no speed. Zero is a fair wish: it does not move.
+        raise Refused("margin_loosens", f"{name} is {limit[side]} {unit} now. A margin below zero is no stricter limit.")
     return {side: value}
 
 

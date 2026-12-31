@@ -3,7 +3,6 @@
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass
-from importlib.util import find_spec
 from pathlib import Path
 
 from hive_common import pages
@@ -33,5 +32,3 @@ class Settings:
             raise NotStarted(f"The contracts folder {pages.FOLDER} is missing; set HIVE_CONTRACTS to it.")
         if not self.folder.is_dir() or not os.access(self.folder, os.W_OK):
             raise NotStarted(f"The folder {self.folder} does not exist or cannot be written; make it or set HIVE_COMPOSER.")
-        if find_spec("sentence_transformers") is None:
-            raise NotStarted("The search by meaning is not installed. Run: uv sync --all-packages --extra meaning")

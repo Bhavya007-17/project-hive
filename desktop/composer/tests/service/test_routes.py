@@ -4,7 +4,9 @@ import asyncio
 import contextlib
 import hashlib
 import json
+import os
 import socket
+import time
 from pathlib import Path
 
 import httpx
@@ -71,7 +73,7 @@ class Service:
 async def service(tmp_path):
     store, files = Store(tmp_path, made.Clock()), Files(tmp_path / "uploads")
     events = Events(store)
-    runs = Runs(store, lambda order: found.read(order), made.Clock(), files.has, events.changed)
+    runs = Runs(store, lambda order: found.read(order), made.Clock(), files, events.changed)
     with socket.create_server(("127.0.0.1", 0)) as port:
         number = port.getsockname()[1]
         server = uvicorn.Server(server_config(create_app(store, runs, files, events, number), number))
@@ -240,6 +242,16 @@ def test_what_a_crash_left_of_an_upload_is_removed_at_the_start(tmp_path):
     files = Files(tmp_path)
     assert files.has("sha256:" + "a" * 64) and not files.has("sha256:" + "b" * 64) and not files.has("0.part")
     assert [path.name for path in tmp_path.iterdir()] == ["a" * 64]
+
+
+def test_an_upload_that_nobody_used_gets_old(tmp_path):
+    for letter, age_s in (("a", 90000), ("b", 80000)):
+        (tmp_path / (letter * 64)).write_bytes(b"x")
+        os.utime(tmp_path / (letter * 64), (time.time() - age_s,) * 2)
+    files = Files(tmp_path)
+    assert files.old() == {"sha256:" + "a" * 64}
+    files.forget("sha256:" + "a" * 64)
+    assert [path.name for path in tmp_path.iterdir()] == ["b" * 64]
 
 
 async def test_a_full_disk_is_said(service, monkeypatch):

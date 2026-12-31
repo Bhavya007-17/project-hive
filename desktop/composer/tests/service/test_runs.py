@@ -12,6 +12,15 @@ from hive_composer.service.work import NotRead, Setups
 from . import made
 
 
+class Kept(set):
+    """The uploads, by their hashes; all of them are old."""
+
+    has, forget = set.__contains__, set.discard
+
+    def old(self):
+        return set(self)
+
+
 class Bench:
     """The runs on a real store, and a reader that gives the next thing of `gives`. A reading waits while `gate` is closed."""
 
@@ -19,12 +28,12 @@ class Bench:
         self.folder, self.clock, self.gives, self.orders, self.told = folder, made.Clock(), [], [], []
         self.gate = asyncio.Event()
         self.gate.set()
-        self.files = set()
+        self.files = Kept()
         self.open()
 
     def open(self):
         self.store = Store(self.folder, self.clock)
-        self.runs = Runs(self.store, self.read, self.clock, self.files.__contains__, lambda *what: self.told.append(what))
+        self.runs = Runs(self.store, self.read, self.clock, self.files, lambda *what: self.told.append(what))
 
     async def read(self, order):
         self.orders.append(order)
@@ -145,6 +154,13 @@ async def test_a_failure_is_shown_and_can_be_read_again(bench):
     assert (await bench.settle())["state"] == "reviewing"
 
 
+async def test_a_reading_that_stops_without_a_word_is_a_failure_too(bench):
+    bench.gives = [NotRead("")]
+    bench.runs.add(made.intake())
+    failed = await bench.settle()
+    assert failed["state"] == "failed" and "without saying why" in failed["says"]
+
+
 # A restart
 
 
@@ -262,6 +278,7 @@ WRONG_ANSWERS = [
     ({"answers": [{"item_id": "q2", "answer": "choose", "choice": "third"}]}, "unknown_id", "no such choice"),
     ({"answers": [{"item_id": "q1", "answer": "confirm"}, {"item_id": "q1", "answer": "reject"}]}, "unknown_id", "q1"),
     ({"margins": [{"limit_id": "base.speed", "value": 0.31, "unit": "m/s", "says": "x"}]}, "margin_loosens", "0.3 m/s"),
+    ({"margins": [{"limit_id": "base.speed", "value": -1, "unit": "m/s", "says": "x"}]}, "margin_loosens", "below zero"),
     ({"margins": [{"limit_id": "base.clearance", "value": 0.01, "unit": "m", "says": "x"}]}, "margin_loosens", "0.05 m"),
     ({"margins": [{"limit_id": "base.speed", "value": 0.1, "unit": "m", "says": "x"}]}, "margin_loosens", "same unit"),
     ({"margins": [{"limit_id": "gripper.width", "value": 0.1, "unit": "m", "says": "x"}]}, "margin_loosens", "which it means"),
@@ -275,6 +292,23 @@ async def test_a_wrong_answer_changes_nothing(bench, said, code, says):
     with refused(code, says):
         bench.runs.review("c1", made.decision("change", bench.bundle(), **said))
     assert bench.runs.run("c1")["state"] == "reviewing" and bench.store.lines(REVIEW) == []
+
+
+# The uploads
+
+
+async def test_an_upload_goes_when_no_open_run_needs_it(bench):
+    one, both = ({"kind": "param_file", "path": f"{letter}.params", "content_hash": f"sha256:{letter * 64}"} for letter in "ab")
+    bench.files |= {one["content_hash"], both["content_hash"], "sha256:" + "c" * 64}
+    for robot_id, inputs in (("rover-01", [one, both]), ("mule-01", [both])):
+        bench.runs.add(made.intake(robot_id, inputs=inputs, not_provided=[]))
+    await bench.settle("c2")
+    bench.runs.command("c1", made.command("close"))
+    assert bench.files == {both["content_hash"], "sha256:" + "c" * 64}
+    await bench.restart()  # nobody named the third file for a long time
+    assert bench.files == {both["content_hash"]}
+    bench.runs.command("c2", made.command("close"))
+    assert not bench.files
 
 
 # What comes back from the reading

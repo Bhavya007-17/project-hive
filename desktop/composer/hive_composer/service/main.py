@@ -75,7 +75,7 @@ def build(settings: Settings, reader: list[str]) -> FastAPI:
     except (ValueError, sqlite3.Error) as error:
         raise NotStarted(f"What {settings.folder} holds cannot be used: {error}") from error
     files, events = Files(settings.folder / "uploads"), Events(store)
-    runs = Runs(store, Reading(settings.folder / "runs", reader), time.time, files.has, events.changed)
+    runs = Runs(store, Reading(settings.folder / "runs", reader), time.time, files, events.changed)
     app = create_app(store, runs, files, events, settings.port)
     app.router.lifespan_context = lambda _: running(store, runs)
     return app

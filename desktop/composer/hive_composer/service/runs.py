@@ -10,6 +10,7 @@ from collections.abc import Awaitable, Callable
 
 from ..read.intake import REPOSITORY
 from . import review
+from .files import Files
 from .refused import BadMessage, Refused
 from .store import (APPROVAL, BUNDLE, COMMAND, INTAKE, PACKAGE, PLAN, REVIEW, ROBOT, RUN, BadStep, Store, is_over,
                     of_version)
@@ -27,12 +28,14 @@ class Runs:
     """Call it from the event loop only. `reader` does one reading and raises NotRead when it stops."""
 
     def __init__(self, store: Store, reader: Callable[[Order], Awaitable[Setups | Built]], now: Callable[[], float],
-                 has_file: Callable[[str], bool], changed: Callable[[str, str], None] = lambda page, about: None) -> None:
-        self._store, self._reader, self._now, self._has_file, self._changed = store, reader, now, has_file, changed
+                 files: Files, changed: Callable[[str, str], None] = lambda page, about: None) -> None:
+        self._store, self._reader, self._now, self._files, self._changed = store, reader, now, files, changed
         self._jobs: dict[str, asyncio.Task] = {}
         self._one_at_a_time = asyncio.Lock()  # a reading takes up to 4 GB for its sandbox
 
     def start(self) -> None:
+        for one in self._files.old() - self._needed():
+            self._files.forget(one)
         for run in self._store.newest(RUN):
             if run["state"] == "reading":
                 self._begin(run["run_id"])
@@ -116,7 +119,7 @@ class Runs:
 
     def _end(self, run: dict, says: str, asked: dict) -> dict:
         """Closes the run. Without a run nothing may move the robot, so the first click counts no more."""
-        robot = self._store.last(ROBOT, run["robot_id"])
+        robot, needed = self._store.last(ROBOT, run["robot_id"]), self._needed()
         del robot["run_id"]
         if robot["state"] == "reviewed":
             robot |= {"state": "new", "changed_at": self._now()}
@@ -124,6 +127,8 @@ class Runs:
         self._save(asked, self._moved(run, "closed", says=says), robot, run_id=run["run_id"])
         if job := self._jobs.get(run["run_id"]):
             job.cancel()
+        for one in needed - self._needed():
+            self._files.forget(one)
         return self.run(run["run_id"])
 
     def _read_again(self, run: dict, asked: dict) -> dict:
@@ -169,7 +174,7 @@ class Runs:
     def _fail(self, run_id: str, says: str) -> None:
         run = self.run(run_id)
         if run["state"] == "reading":
-            self._save(self._moved(run, "failed", says=says))
+            self._save(self._moved(run, "failed", says=says or "The reading stopped without saying why."))
 
     def _order(self, run_id: str) -> Order:
         """Everything that was said about this run, from the store only: a restart gives the same order."""
@@ -194,8 +199,14 @@ class Runs:
                                   "or git@host:, without a password"])
             if one["kind"] in intake["not_provided"]:
                 raise BadMessage([f"$.not_provided: the input {one['kind']} is handed in as well"])
-            if "content_hash" in one and not self._has_file(one["content_hash"]):
+            if "content_hash" in one and not self._files.has(one["content_hash"]):
                 raise Refused("unknown_id", f"The file of input {number + 1} was not uploaded.")
+
+    def _needed(self) -> set[str]:
+        """The uploads that the open runs read. The others go: they are the originals, which may hold a password."""
+        open_ones = [run["run_id"] for run in self._store.newest(RUN) if not is_over(run)]
+        return {one["content_hash"] for run_id in open_ones for one in self._store.last(INTAKE, run_id)["inputs"]
+                if "content_hash" in one}
 
     def _open(self, run_id: str) -> dict:
         run = self.run(run_id)

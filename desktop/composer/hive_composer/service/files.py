@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import os
 import re
+import time
 import uuid
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -11,6 +12,7 @@ from pathlib import Path
 from .refused import Refused
 
 MAX_MB = 64  # chosen, a guess: no file of a robot was larger so far
+UNUSED_S = 86400  # chosen: a person who hands in files finishes the form within a day
 HASH = re.compile(r"sha256:([0-9a-f]{64})")
 
 
@@ -26,6 +28,14 @@ class Files:
     def has(self, content_hash: str) -> bool:
         found = HASH.fullmatch(content_hash)
         return bool(found) and (self.folder / found[1]).is_file()
+
+    def old(self) -> set[str]:
+        """Everything that came in longer ago than UNUSED_S."""
+        before = time.time() - UNUSED_S
+        return {f"sha256:{file.name}" for file in self.folder.iterdir() if file.stat().st_mtime < before}
+
+    def forget(self, content_hash: str) -> None:
+        (self.folder / HASH.fullmatch(content_hash)[1]).unlink(missing_ok=True)
 
     async def take(self, content_hash: str, chunks: AsyncIterator[bytes]) -> None:
         """Returns when the file is on the disk. Refused when it is too large or is not the file that the hash names."""

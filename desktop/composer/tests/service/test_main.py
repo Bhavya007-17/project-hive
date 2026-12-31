@@ -18,12 +18,10 @@ from . import made
 
 linux = pytest.mark.skipif(sys.platform == "win32", reason="the service runs on Linux only")
 APP = {"origin": "http://localhost:8780"}
-# The search by meaning is not needed here: only the made-up reader reads.
 START = """
 import sys
-from hive_composer.service import main, settings
+from hive_composer.service import main
 main.READER = [sys.executable, sys.argv[1]]
-settings.find_spec = lambda name: True
 sys.exit(main.main())
 """
 
@@ -112,9 +110,3 @@ def test_two_services_never_share_a_folder(tmp_path):
 def test_what_is_missing_is_said_before_the_start(env, says):
     with pytest.raises(NotStarted, match=says):
         Settings.from_env(env).check()
-
-
-def test_without_the_search_by_meaning_it_does_not_start(tmp_path, monkeypatch):
-    monkeypatch.setattr("hive_composer.service.settings.find_spec", lambda name: None)
-    with pytest.raises(NotStarted, match="--extra meaning"):
-        Settings(tmp_path).check()
