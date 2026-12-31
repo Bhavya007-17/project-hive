@@ -434,3 +434,29 @@ def test_a_drone_without_an_approved_brick_says_why_nothing_was_recognised(tmp_p
     built, _ = compose.compose(given, tmp_path / "work", chosen)
     assert any("No brick of the library is approved yet" in one["says"] for one in built.bundle["warnings"])
     assert "compose.library" in {gap["id"] for gap in built.package["gaps"]}
+
+
+@pytest.mark.parametrize("variable", ["HIVE_COMPOSER_NETWORK", "HIVE_COMPOSER_PUBLIC"])
+@pytest.mark.parametrize("content", [None, "{not json", "7", '"a text"', '{"rover-01": 7}', "[7]"])
+def test_a_settings_file_that_cannot_be_used_ends_in_one_sentence_that_names_it(
+    tmp_path, monkeypatch, variable, content
+):
+    folder = started_folder(tmp_path, monkeypatch)
+    path = tmp_path / "kept.json"
+    if content is not None:
+        path.write_text(content, encoding="utf-8")
+    monkeypatch.setenv(variable, str(path))
+    monkeypatch.setattr(compose, "compose", lambda *given: pytest.fail("the run started"))
+    assert compose.main([str(folder)]) == 3
+    said = (folder / "out" / compose.reading.SAID).read_text(encoding="utf-8")
+    assert variable in said and "kept.json" in said and str(tmp_path) not in said
+
+
+@pytest.mark.parametrize("why", ["it is off", "the campus answered " + "with a very long reason " * 30])
+def test_a_long_list_of_open_roles_never_loses_its_end_unseen(why):
+    roles = [f"base.a_role_with_a_long_name_{number:02}" for number in range(14)]
+    said = compose._open_roles(roles, why)
+    assert len(said) <= 300 and "14 roles" in said
+    shown = sum(role in said for role in roles)
+    assert shown == 14 or f"and {14 - shown} more" in said
+    assert compose._open_roles(roles[:2], "it is off").endswith(f"{roles[0]}, {roles[1]}.")

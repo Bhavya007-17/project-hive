@@ -231,8 +231,19 @@ def _by_meaning(matches, facts, library, body, folders, place, settings, campus)
             return found, {}
         except (Stopped, embedding.NoModel) as error:
             why = str(error)
-    said = f"No model was asked for the roles that no code fits, because {why}: {', '.join(open_roles)}."
-    return matches, {"compose.meaning": said}
+    return matches, {"compose.meaning": _open_roles(open_roles, why)}
+
+
+def _open_roles(roles: list[str], why: str) -> str:
+    """One sentence of at most 300 signs. It gives the number of the roles first and says how many it does not name."""
+    why = why if len(why) <= 150 else f"{why[:147]}..."
+    head = f"No model was asked for {len(roles)} roles that no code fits, because {why}: "
+    for shown in range(len(roles), -1, -1):
+        rest = f"{' and ' if shown else ''}{len(roles) - shown} more" if shown < len(roles) else ""
+        said = f"{head}{', '.join(roles[:shown])}{rest}."
+        if len(said) <= 300:
+            break
+    return said
 
 
 def body_of(facts: dict, intake: dict, library) -> str:
@@ -393,6 +404,19 @@ def _campus() -> tuple[ModelClient | None, dict | None]:
     return client, fill_gaps.models_for(chosen[READER]["model"], chosen[CHECKER]["model"])
 
 
+def _kept(variable: str, path: str, shape: type, entries: type):
+    """A settings file that a person keeps: a table of tables, or a list of texts."""
+    try:
+        kept = pages.read(Path(path).read_bytes())
+        parts = kept.values() if isinstance(kept, dict) else kept
+        if isinstance(kept, shape) and all(isinstance(one, entries) for one in parts):
+            return kept
+    except (OSError, ValueError, TypeError):
+        pass
+    wanted = "a table of robot ids" if shape is dict else "a list of addresses"
+    raise NotRead(f"The file {Path(path).name} of {variable} cannot be read as {wanted}.")
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) not in (1, 2) or argv[1:] not in ([], ["--drafts"]):
@@ -411,13 +435,15 @@ def main(argv: list[str] | None = None) -> int:
         if not program or not network:
             raise NotRead("BETTERLEAKS and HIVE_COMPOSER_NETWORK have to be set before a robot can be read.")
         public = os.environ.get("HIVE_COMPOSER_PUBLIC")
+        networks = _kept("HIVE_COMPOSER_NETWORK", network, dict, dict)
+        public = frozenset(_kept("HIVE_COMPOSER_PUBLIC", public, list, str)) if public else frozenset()
         client, models = _campus()
         settings = Settings(
             Path(program),
-            pages.read(Path(network).read_bytes()),
+            networks,
             drafts=bool(argv[1:]),
             uploads=folder.parent.parent / "uploads",
-            public=frozenset(pages.read(Path(public).read_bytes())) if public else frozenset(),
+            public=public,
             client=client,
             models=models,
         )
