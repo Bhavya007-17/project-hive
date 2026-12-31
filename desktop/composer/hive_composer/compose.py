@@ -58,7 +58,7 @@ STOPS = (
     ValueError,
 )
 NOT_DONE = {  # what this command leaves out today; each is a gap of every run
-    "compose.models": "No model was asked about unsettled code or documents, and no body prompt was written.",
+    "compose.models": "No model was asked about documents, and no body prompt was written.",
 }
 
 
@@ -81,6 +81,7 @@ class Settings:
 def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]:
     """(the five files that the service checks, the further files by name). NotRead with the step that stopped."""
     step = "start"
+    campus = asyncio.Runner()  # one event loop for all model calls: the client keeps its connections to it
     try:
         configure = settings.configure or _configure()
         network = settings.network.get(order.robot_id)
@@ -95,13 +96,15 @@ def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]
         read = pipeline.read(
             order.intake, place, settings.program, order.robot_id, settings.uploads, settings.fetcher, jobs=jobs
         )
-        facts = read.facts
+        step = "fill gaps"
+        facts, unsure, orders = _fill_gaps(read.facts, read.cleaned.folders, place, settings, campus)
         step = "match"
         library = load(drafts=settings.drafts)
         body = body_of(facts, order.intake, library)
         matches = find.match(facts, library, body, order.intake, ros_distro=network.get("ros_distro"))
         step = "search by meaning"
-        matches, unsure = _by_meaning(matches, facts, library, body, read.cleaned.folders, place, settings)
+        matches, said = _by_meaning(matches, facts, library, body, read.cleaned.folders, place, settings, campus)
+        unsure |= said
         if not network.get("ros_distro"):
             unsure["compose.ros_distro"] = (
                 "The network settings name no ROS distribution for this robot, so no released driver is proven."
@@ -147,11 +150,13 @@ def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]
         step = "test plan"
         plan, graph, untested = test_plan.build(order.run_id, package, facts)
         step = "review bundle"
-        bundle = _bundle(order, package, graph, plan, matches, read.cleaned.hidden, unsure)
+        bundle = _bundle(order, package, graph, plan, matches, read.cleaned.hidden, unsure, orders)
     except (NotRead, setups.Several):
         raise
     except STOPS as error:
         raise NotRead(f"The step '{step}' stopped: {str(error)[:300]}") from error
+    finally:
+        campus.close()
     extra = {"join-record.json": join, "gap-report.json": report, "facts.json": facts, "not-tested.json": untested}
     return Built(package, graph, plan, bundle, matches), extra
 
@@ -163,18 +168,43 @@ def _configure() -> Callable:
         raise NotRead("The step that sets up the skills (configure) is not built yet.") from error
 
 
-def _by_meaning(matches, facts, library, body, folders, place, settings) -> tuple[dict, dict]:
+def _no_model(facts: dict, settings) -> str:
+    """Why no campus model may or can be asked about this robot, or ""."""
+    if not any(one.get("repository") in settings.public for one in facts["inputs"]):
+        return "the code is not on the list of public code"
+    if settings.client is None or settings.models is None:
+        return "the call of the campus models is switched off or not set up"
+    return ""
+
+
+def _fill_gaps(facts, folders, place, settings, campus) -> tuple[dict, dict, list]:
+    """Two campus models read the spots that the parsers could not settle. (facts, why not, orders found in the code)"""
+    if not facts["unclear"]:
+        return facts, {}, []
+    why = _no_model(facts, settings)
+    if not why:
+        try:
+            found = campus.run(
+                fill_gaps.fill(
+                    facts, folders, settings.public, settings.client, settings.models, place.parent / "fill"
+                )  # fmt: skip
+            )
+            return found.facts, {}, [one for one in found.orders_in_the_code if one.get("stands_there")]
+        except Stopped as error:
+            why = str(error)
+    said = f"No model read the {len(facts['unclear'])} unclear spots of the code, because {why}. They stay open."
+    return facts, {"compose.fill_gaps": said}, []
+
+
+def _by_meaning(matches, facts, library, body, folders, place, settings, campus) -> tuple[dict, dict]:
     """Two campus models for the roles that no code fits. When they cannot be asked, one sentence says why."""
     open_roles = sorted({one["role"] for one in matches["matches"] if one["brick"] is None})
     if not open_roles:
         return matches, {}
-    if not any(one.get("repository") in settings.public for one in facts["inputs"]):
-        why = "the code is not on the list of public code"
-    elif settings.client is None or settings.models is None:
-        why = "the call of the campus models is switched off or not set up"
-    else:
+    why = _no_model(facts, settings)
+    if not why:
         try:  # the answers are kept beside work/, so that the next reading of the run does not ask again
-            found = asyncio.run(
+            found = campus.run(
                 meaning.add(
                     matches,
                     facts,
@@ -264,7 +294,9 @@ def questions(matches: dict, answers: tuple) -> list[dict]:
     ]
 
 
-def _bundle(order: Order, package: dict, graph: dict, plan: dict, matches: dict, hidden: tuple, unsure: dict) -> dict:
+def _bundle(
+    order: Order, package: dict, graph: dict, plan: dict, matches: dict, hidden: tuple, unsure: dict, orders: list
+) -> dict:
     """What a person has to settle: today the L2 matches. A conflict stays a gap until its choices can be offered."""
     warnings = [
         {"input_id": one["input"], "line": max(one.get("line", 1), 1), "says": str(one["why"])[:200]} for one in hidden
@@ -272,6 +304,14 @@ def _bundle(order: Order, package: dict, graph: dict, plan: dict, matches: dict,
     # the bundle has no other place for a sentence about the whole reading; it names the first input
     first = package["inputs"][0]["id"]
     warnings += [{"input_id": first, "line": 1, "says": said[:300]} for said in unsure.values()]
+    warnings += [
+        {
+            "input_id": first,
+            "line": 1,
+            "says": f"Text that speaks to an AI model: {one['file']} line {one['line']}."[:300],
+        }
+        for one in orders
+    ]
     bundle = {
         "schema": "hive.review_bundle/v1",
         "run_id": order.run_id,

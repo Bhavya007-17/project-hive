@@ -4,6 +4,7 @@ import json
 import subprocess
 import sys
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -364,3 +365,51 @@ def test_no_campus_model_is_called_before_its_check_has_passed(tmp_path, monkeyp
     monkeypatch.setattr(compose, "ModelClient", no_client)
     monkeypatch.setattr(compose, "SlotReader", no_client)
     assert compose._campus() == (None, None)
+
+
+def filled(facts, **more):
+    return compose.fill_gaps.Filled(facts, **more)
+
+
+@pytest.fixture
+def open_spot(monkeypatch):
+    """The made-up robots leave no spot open, so one is added to what was read."""
+    real = compose.pipeline.read
+
+    def read(*given, **named):
+        done = real(*given, **named)
+        source = done.facts["facts"][0]["sources"][0]
+        entry = {"id": "scan_topic.topic", "package": done.facts["packages"][0]["name"], "type": "text",
+                 "files": [source["file"]], "question": "Which topic is it?", "why": "variable",
+                 "source": source}  # fmt: skip
+        return replace(done, facts=done.facts | {"unclear": [entry]})
+
+    monkeypatch.setattr(compose.pipeline, "read", read)
+    # an open spot also keeps bricks from firing, so the kind of body is given here
+    monkeypatch.setattr(compose, "body_of", lambda *given: "wheeled_base")
+
+
+def test_unclear_spots_of_private_code_go_to_no_model_and_stay_gaps_that_say_why(tmp_path, monkeypatch, open_spot):
+    async def never(*given, **named):
+        raise AssertionError("private code must not reach a model")
+
+    monkeypatch.setattr(compose.fill_gaps, "fill", never)
+    built, extra = compose.compose(order(), tmp_path, settings(client=object(), models={}))
+    assert extra["facts.json"]["unclear"]
+    (said,) = [gap["text"] for gap in built.package["gaps"] if gap["id"] == "compose.fill_gaps"]
+    assert "not on the list of public code" in said
+
+
+def test_what_the_models_settle_is_in_the_facts_and_their_warnings_in_the_bundle(tmp_path, monkeypatch, open_spot):
+    async def fill(facts, folders, public, client, models, place, **named):
+        assert public == PUBLIC and place == tmp_path / "fill"
+        return filled(facts | {"unclear": []}, orders_in_the_code=[{"file": "a.py", "line": 3, "stands_there": True}])
+
+    async def add(matches, *given, **named):
+        return matches
+
+    monkeypatch.setattr(compose.fill_gaps, "fill", fill)
+    monkeypatch.setattr(compose.meaning, "add", add)
+    built, extra = compose.compose(order(), tmp_path / "work", settings(public=PUBLIC, client=object(), models={}))
+    assert extra["facts.json"]["unclear"] == []
+    assert any("a.py line 3" in warning["says"] for warning in built.bundle["warnings"])
