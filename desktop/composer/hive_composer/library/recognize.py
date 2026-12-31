@@ -2,7 +2,7 @@
 
 A clause holds when at least one entry of its list fits every field. A `$name` is the same text in all clauses.
 The interface and the context are satisfied only by confirmed facts and by launch nodes that hang on nothing;
-`never` counts every entry, so a doubt keeps a brick silent. Launch renames are not applied to the endpoint here.
+`never` counts every entry and every open question of its kind, so a doubt keeps a brick silent. Launch renames are not applied to the endpoint here.
 """
 
 from __future__ import annotations
@@ -81,6 +81,18 @@ def entries(facts: dict, name: str, doubtful: bool = False) -> list[dict]:
     return [e for e in found if e.get("status", "confirmed") == "confirmed" and "hangs_on" not in e]
 
 
+def open_questions(clause: dict, facts: dict, bindings: dict):
+    """Unclear entries that may be what the clause asks for: what they do not say counts as fitting."""
+    if clause["in"] != "facts":
+        return
+    for entry in facts.get("unclear", []):
+        if "kind" in clause and entry["id"].rpartition(".")[2] != clause["kind"]:
+            continue
+        fields = {k: v for k, v in clause.items() if k not in ("in", "kind", "value") and k in entry}
+        for bound in fit(fields, entry, bindings):
+            yield bound, entry
+
+
 def matches(clause: dict, facts: dict, bindings: dict, doubtful: bool = False):
     """(bindings, entry) for every entry of the clause's list that fits."""
     fields = {key: value for key, value in clause.items() if key != "in"}
@@ -121,7 +133,10 @@ def run_brick(brick: dict, facts: dict) -> list[Hit]:
     hits: dict[tuple, Hit] = {}
     for bound, main in matches(recognizer["interface"], facts, {}):
         for final, used in solve(recognizer["context"], facts, bound):
-            if any(next(matches(no, facts, final, doubtful=True), None) for no in recognizer.get("never", [])):
+            if any(
+                next(matches(no, facts, final, doubtful=True), None) or next(open_questions(no, facts, final), None)
+                for no in recognizer.get("never", [])
+            ):
                 continue
             ids = (main["id"],) if recognizer["interface"]["in"] == "facts" else ()
             key = (ids, tuple(sorted(final.items())))

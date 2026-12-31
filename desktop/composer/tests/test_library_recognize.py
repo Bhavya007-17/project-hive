@@ -69,6 +69,17 @@ def test_silent_on_look_alikes(brick, look_alike):
     assert recognize.run([brick], look_alike) == []
 
 
+def test_an_open_question_of_the_kind_keeps_a_brick_silent(brick):
+    """A publisher whose name the code does not settle may be the output that makes this a multiplexer."""
+    found = robot(command(), MAX)
+    found["unclear"] = [
+        {"id": "out.topic", "package": "toy", "direction": "publishes", "message_type": "geometry_msgs/msg/Twist"}
+    ]
+    assert recognize.run([brick], found) == []
+    found["unclear"][0]["message_type"] = "nav_msgs/msg/Odometry"
+    assert len(recognize.run([brick], found)) == 1
+
+
 def test_a_variable_is_the_same_text_in_all_clauses():
     brick = {
         "id": "x.y",

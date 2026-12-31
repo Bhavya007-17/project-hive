@@ -253,6 +253,57 @@
   release:
     package: ouster_ros
     versions: '0'
+- id: sensor.sllidar_scan
+  role: sensor.laser_scan
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  - multirotor
+  - fixed_arm
+  what: The released SLLIDAR driver publishes a scan.
+  recognizer:
+    interface:
+      in: launch_nodes
+      package: sllidar_ros2
+      program: sllidar_node
+    context:
+    - in: launch_nodes
+      package: sllidar_ros2
+      program: sllidar_node
+    never: []
+  reads: []
+  modules:
+  - dock_to
+  - map_area
+  - move_aside
+  - navigate_to
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/Slamtec/sllidar_ros2
+    commit: 34300099fadfc772965962dec837bf436706188f
+    license: BSD-2-Clause
+    file: launch/sllidar_a1_launch.py
+    lines:
+    - 59
+    - 67
+  versions: {}
+  approved: null
+  endpoint:
+    kind: topic
+    name: scan
+    message_type: sensor_msgs/msg/LaserScan
+    direction: publishes
+    source:
+      repository: https://github.com/Slamtec/sllidar_ros2
+      commit: 34300099fadfc772965962dec837bf436706188f
+      license: BSD-2-Clause
+      file: src/sllidar_node.cpp
+      lines:
+      - 62
+      - 62
+  release:
+    package: sllidar_ros2
+    versions: '1'
 - id: sensor.usb_cam_image
   role: sensor.color_image
   bodies:
@@ -280,6 +331,13 @@
   - search_area
   safe_test: Read the topic and compare its rate, frame and values with the card.
   seen_in:
+  - repository: https://github.com/ROBOTIS-GIT/open_manipulator
+    commit: 17efe42bd1df178fa44d49c43250fc4304343dbb
+    license: Apache-2.0
+    file: open_manipulator_bringup/launch/camera_usb_cam.launch.py
+    lines:
+    - 53
+    - 64
   - repository: https://github.com/ros-drivers/usb_cam
     commit: 772b25f4e2e8f94f54501a32d36c3bffca56141d
     license: BSD
@@ -332,6 +390,13 @@
   - search_area
   safe_test: Read the topic and compare its rate, frame and values with the card.
   seen_in:
+  - repository: https://github.com/ROBOTIS-GIT/open_manipulator
+    commit: 17efe42bd1df178fa44d49c43250fc4304343dbb
+    license: Apache-2.0
+    file: open_manipulator_bringup/launch/camera_usb_cam.launch.py
+    lines:
+    - 53
+    - 64
   - repository: https://github.com/ros-drivers/usb_cam
     commit: 772b25f4e2e8f94f54501a32d36c3bffca56141d
     license: BSD
