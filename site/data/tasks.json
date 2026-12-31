@@ -4441,6 +4441,10 @@
     "[drone](#drone), [rover](#rover) and [mule](#mule), before the real ones exist"
    ],
    [
+    "Status",
+    "built. Not tried yet: a second laptop, the start on the real robots"
+   ],
+   [
     "Rule",
     "the same code runs in the simulation and on the real robots"
    ],
@@ -4450,7 +4454,7 @@
    ],
    [
     "Code",
-    "[sim](sim), branch `task/s9-simulation` ([how](#setup/git))"
+    "[sim](sim), on `main`"
    ],
    [
     "Tools",
@@ -4692,7 +4696,7 @@
    ],
    [
     "Status",
-    "the page itself is built. What's missing: keys, tests and the choice for each job"
+    "built. Eight jobs have a tested model. Not tried yet: photos of the real lab, code of the real robots"
    ],
    [
     "On the chart",
@@ -4700,7 +4704,7 @@
    ],
    [
     "Code",
-    "[desktop/executive](desktop/executive) and `desktop/models`, branch `task/s10-models-page` ([how](#setup/git))"
+    "[desktop/executive](desktop/executive) and [desktop/models](desktop/models), on `main`"
    ],
    [
     "Models",
@@ -4889,9 +4893,7 @@
    "models.decide",
    "models.veto",
    "models.done-judge",
-   "models.composer",
-   "models.resident",
-   "models.on-demand"
+   "models.composer"
   ]
  },
  {
