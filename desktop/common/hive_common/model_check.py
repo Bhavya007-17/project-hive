@@ -19,11 +19,11 @@ from .model_slots import SlotReader
 from .model_types import ModelAnswer, ModelAsk
 from .models import ModelClient
 
-TEST_VERSION = "canary@2"
+TEST_VERSION = "canary@3"
 TEST_TOKENS = 16_000  # flowchart, block models.decide: the output cap for one stream; thinking counts too
 RED, GRAY = (200, 30, 30), (128, 128, 128)
-SIDE = 96  # pixels of a test picture
-LEFT, MIDDLE, RIGHT = (8, 32, 40, 64), (32, 32, 64, 64), (56, 32, 88, 64)  # x0, y0, x1, y1 of the red square
+SIDE = 480  # pixels of a test picture, about the height of a robot's camera; in 96 pixels GPT-6 Sol often missed the square
+LEFT, MIDDLE, RIGHT = (40, 160, 200, 320), (160, 160, 320, 320), (280, 160, 440, 320)  # x0, y0, x1, y1 of the red square
 
 
 async def check_slot(slot: dict, client_for: Callable[[SlotReader], ModelClient], now: Callable[[], float] = time.time,
@@ -221,8 +221,9 @@ def _inside(data: dict, square: tuple[int, int, int, int]) -> bool:
 def _png(red: tuple[int, int, int, int] | None) -> str:
     """A gray picture, with a red square when one is given, as a data URL."""
     x0, y0, x1, y1 = red or (0, 0, 0, 0)
-    rows = b"".join(b"\0" + b"".join(bytes(RED if x0 <= x < x1 and y0 <= y < y1 else GRAY) for x in range(SIDE))
-                    for y in range(SIDE))
+    gray = b"\0" + bytes(GRAY) * SIDE
+    square = b"\0" + bytes(GRAY) * x0 + bytes(RED) * (x1 - x0) + bytes(GRAY) * (SIDE - x1)
+    rows = gray * y0 + square * (y1 - y0) + gray * (SIDE - y1)
 
     def chunk(name: bytes, data: bytes) -> bytes:
         return struct.pack(">I", len(data)) + name + data + struct.pack(">I", zlib.crc32(name + data))

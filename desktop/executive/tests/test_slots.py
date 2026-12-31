@@ -141,7 +141,13 @@ def test_the_test_picture_is_a_png_with_the_square():
         at = y * (model_check.SIDE * 3 + 1) + 1 + x * 3
         return tuple(rows[at:at + 3])
 
-    assert color(70, 48) == model_check.RED and color(20, 48) == model_check.GRAY
+    assert color(350, 240) == model_check.RED and color(100, 240) == model_check.GRAY
+
+
+def test_the_test_picture_is_as_large_as_a_camera_picture():
+    # In 96 pixels GPT-6 Sol missed the square in 6 of 20 asks, so a good judge failed the test now and then.
+    size = base64.b64decode(model_check._png(model_check.LEFT).partition(",")[2])[16:24]
+    assert min(int.from_bytes(size[:4], "big"), int.from_bytes(size[4:], "big")) >= 400  # the gray camera has 640 x 400
 
 
 async def test_put_tests_then_saves(store, service, told, tmp_path):
