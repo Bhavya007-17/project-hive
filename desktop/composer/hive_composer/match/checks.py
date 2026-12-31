@@ -12,7 +12,6 @@ from . import released
 # The words with which a program says that it stands in for the robot. Short ones count only as a word of their own.
 PRETENDS = re.compile(r"fake|mock|dummy|simul|gazebo|emulat|virtual|pretend|webots|mujoco|sim(?![a-z])"
                       r"|(?<![a-z])(stubs?|tests?|gz|ign|ignition|sitl|hitl|hil|null|noop)(?![a-z])|_stub(?![a-z])")
-JOINT_NAMES = re.compile(r"(.*[._])?(joints?|joint_names?|wheels?_names?|(left|right)_wheel_names|.*_joint_names?)")
 
 
 def identity(facts: dict, release: dict, firmware: dict, ros_distro: str | None) -> str | None:
@@ -102,12 +101,10 @@ def depends(facts: dict, package: str | None, needed: str | None) -> str | None:
 def joints(facts: dict, name: str) -> str | None:
     """Every joint that the settings of this controller name is in the robot model."""
     model = {one["value"] for one in facts["facts"] if one["kind"] == "joint"}
-    named = [word for one in facts["facts"] if one["kind"] == "parameter" and one.get("node") == name
-             and JOINT_NAMES.fullmatch(one["name"]) and startup.loading(facts, one["sources"][0].get("file", ""))
-             for word in _words(one["value"])]
+    named = startup.joints_named(facts, name)
     if named and not model:
         return "There is no robot model with joints to check the joint names against."
-    missing = [one for one in dict.fromkeys(named) if one not in model]
+    missing = [one for one in named if one not in model]
     if not missing:
         return None
     return f"The robot model has no joint {missing[0]}, which the settings of {name} name.{disagree.unread(facts, 'joint')}"
@@ -124,7 +121,3 @@ def picture(facts: dict, topic: dict, role: str) -> str | None:
     if not named:
         return f"The code does not say which format the pictures of {topic['value']} have."
     return None if disagree.shows(named[0]) == wanted else f"{topic['value']} sends {named[0]}, which is no {wanted}."
-
-
-def _words(value) -> list[str]:
-    return [one for one in (value if isinstance(value, list) else [value]) if isinstance(one, str)]

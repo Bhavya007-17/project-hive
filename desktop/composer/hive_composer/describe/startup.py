@@ -4,6 +4,7 @@ Only what the launch files settle. A node behind an unsettled condition, or a pr
 answer, and the caller makes a gap of it.
 """
 
+import re
 from dataclasses import dataclass, field
 
 PROGRAMS = ("node", "component")  # an include starts nothing by itself
@@ -12,6 +13,9 @@ UNREAD = "{"  # a word of a launch file that nobody can read stands there as {wo
 NOT_ACTIVE = {"--inactive", "--load-only", "--stopped"}  # options of the spawner of controller_manager
 ALONE = {"--activate-as-group", "--switch-asap", "--no-switch-asap", "-u", "--unload-on-kill",
          "--unload-on-configure-failure", "--no-unload-on-configure-failure"}  # its options without a value
+
+# The settings of a controller that name the joints it moves.
+JOINT_NAMES = re.compile(r"(.*[._])?(joints?|joint_names?|wheels?_names?|(left|right)_wheel_names|.*_joint_names?)")
 
 
 @dataclass(frozen=True)
@@ -132,6 +136,20 @@ def loading(facts: dict, file: str) -> list[dict]:
     return [node for node in started(facts) if "hangs_on" not in node
             and (any(_loads(facts, setting, file) for setting in node["settings"])
                  or any(_loads(facts, node | {"file": word}, file) for word in node.get("arguments", []) if "/" in word))]
+
+
+def joints_named(facts: dict, controller: str) -> list[str]:
+    """The joints that the settings of this controller name, in their order, out of the files that are loaded."""
+    found = [word for one in facts["facts"] if one["kind"] == "parameter" and one.get("node") == controller
+             and JOINT_NAMES.fullmatch(one["name"]) and loading(facts, one["sources"][0].get("file", ""))
+             for word in (one["value"] if isinstance(one["value"], list) else [one["value"]]) if isinstance(word, str)]
+    return list(dict.fromkeys(found))
+
+
+def joints_of(facts: dict, match: dict) -> list[str]:
+    """The joints that a match moves. None are known when it is no controller of ros2_control."""
+    entries = [one for one in facts["facts"] if one["id"] in match["interface"] and one["kind"] == "parameter"]
+    return list(dict.fromkeys(joint for one in entries for joint in joints_named(facts, one["name"].removesuffix(".type"))))
 
 
 def spawned(facts: dict, controller: str) -> bool | None:

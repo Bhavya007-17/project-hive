@@ -6,9 +6,13 @@ import pytest
 from hive_common import pages
 from hive_composer import shapes
 from hive_composer.describe import manifest
+from hive_composer.match import find
+
+from .test_match import ARM, heron, library, source
 
 HERE = Path(__file__).parent / "shapes"
 SPEED, RENAMED = "base.speed_limit", "base.velocity_command.topic"
+DRIVE = json.loads((HERE / "role.json").read_text("utf-8"))
 
 
 def example(shape):
@@ -27,7 +31,7 @@ def described(change=None, brick=None, reads=None, own=False):
     known |= (brick or {}) | ({} if own else {"release": {"package": "tiny_base", "versions": "1"}})
     if reads is not None:
         found["matches"][0]["reads"] = reads
-    library = SimpleNamespace(hash=found["library_hash"], bricks={known["id"]: known})
+    library = SimpleNamespace(hash=found["library_hash"], bricks={known["id"]: known}, roles={DRIVE["id"]: DRIVE})
     found["facts_hash"] = shapes.content_hash(facts)
     return manifest.describe(facts, found, library, "rover-01", "wheeled_base")
 
@@ -224,3 +228,111 @@ def test_a_limit_of_zero_or_less_is_no_limit(value):
     description = described(change)
     assert of(description, SPEED)["status"] == "conflict"
     assert "there is none" in gap(description, f"conflict.{SPEED}")["text"]
+
+
+# A base on wheels has to stop by itself when the commands stop.
+
+UNSAFE = "unsafe.base.command_timeout"
+
+
+def timed(value=0.5, own=False, launched=None):
+    """The tiny robot whose brick reads the time-out in seconds; `launched` is what its launch file sets it to."""
+    def change(facts):
+        entry(facts, "command_timeout.parameter")["value"] = value
+        if launched is not None:
+            node = entry(facts, "tiny_base.tiny_base_node")
+            node["settings"].append({"name": "command_timeout", "value": launched, "source": node["source"]})
+    read = {"fact": "command_timeout", "unit": "s", "from": TIMEOUT["from"]}
+    return described(change, {"reads": [read]}, {"command_timeout": ["command_timeout.parameter"]}, own)
+
+
+def test_a_missing_time_out_stops_all_motion_until_the_owner_acts():
+    found = gap(described(), UNSAFE)
+    assert (found["kind"], found["blocks"], found["closed_by"]) == ("unsafe_setting", "all_motion", "robot_owner")
+    assert found["about"] == "base.command_timeout" and "time-out" in found["text"]
+    assert gap(described(), "missing.base.command_timeout")  # what the skills that name it point to
+
+
+@pytest.mark.parametrize("own", [True, False])
+@pytest.mark.parametrize("value", [0, -1, 0.0])
+def test_a_time_out_that_is_off_stops_all_motion(value, own):
+    assert "off" in gap(timed(value, own), UNSAFE)["text"]
+
+
+@pytest.mark.parametrize("own", [True, False])
+def test_a_launch_file_that_turns_the_time_out_off_stops_all_motion(own):
+    assert gap(timed(0.5, own, launched=0), UNSAFE)
+
+
+def test_a_time_out_that_nobody_settled_stops_all_motion():
+    assert gap(timed(0.5), UNSAFE) is None
+    assert gap(timed("soon"), UNSAFE)
+
+
+@pytest.mark.parametrize("own", [True, False])
+def test_a_long_time_out_is_an_open_point_and_no_verdict(own):
+    description = timed(2.0, own)
+    found = gap(description, "slow.base.command_timeout")
+    assert gap(description, UNSAFE) is None and found["blocks"] == "nothing" and "2.0 s" in found["text"]
+    assert gap(timed(0.5, own), "slow.base.command_timeout") is None
+
+
+# The joints of an arm: those that its controller moves, with what the robot model says about each.
+
+ARM_ROLE = DRIVE | {"id": "arm.trajectory_action", "part": "arm", "on_silence": "keeps_going"}
+
+
+def arm(change=None):
+    facts = heron()
+    model = "heron/urdf/heron.urdf"
+    for number, name in enumerate(("shoulder", "elbow")):
+        for kind, value, unit in (("position_limit", [-1.5, 1.5 + number], "rad"), ("velocity_limit", 2.0 + number, "rad/s")):
+            facts["facts"].append({"id": f"{name}.{kind}", "kind": kind, "value": value, "unit": unit, "of": f"{name}.joint",
+                                   "status": "confirmed", "sources": [source(11 + 10 * number, kind, model, "code_line")]})
+    if change:
+        change(facts)
+    parts = library(ARM)
+    parts.roles["arm.trajectory_action"] = ARM_ROLE
+    found = find.match(facts, parts, "fixed_arm", ros_distro="jazzy")
+    assert shapes.binds(found["matches"][0]), found["matches"][0]["why"]
+    return manifest.describe(facts, found, parts, "rover-01", "fixed_arm")
+
+
+def test_the_joints_of_the_controller_bring_their_limits():
+    description = arm()
+    assert of(description, "arm.elbow.joint")["value"] == "elbow"
+    assert of(description, "arm.elbow.velocity_limit")["value"] == 3.0
+    limit = of(description, "arm.elbow.position_limit")
+    assert (limit["value"], limit["unit"], limit["status"]) == ([-1.5, 2.5], "rad", "confirmed") and limit["sources"]
+    assert gap(description, "missing.arm.elbow.effort_limit") is None  # no skill asks for it
+
+
+def test_a_joint_that_no_controller_moves_is_no_joint_of_the_arm():
+    def change(facts):
+        wheel = entry(facts, "elbow.joint") | {"id": "wheel.joint", "value": "wheel"}
+        facts["facts"] += [wheel, entry(facts, "elbow.velocity_limit") | {"id": "wheel.velocity_limit", "of": "wheel.joint"}]
+    assert not [one for one in arm(change)["facts"] if "wheel" in one["id"]]
+
+
+def test_a_joint_without_its_limit_is_a_gap():
+    def change(facts):
+        facts["facts"] = [one for one in facts["facts"] if one["id"] != "elbow.velocity_limit"]
+    description = arm(change)
+    assert gap(description, "missing.arm.elbow.velocity_limit")["about"] == "arm.elbow.velocity_limit"
+    assert of(description, "arm.elbow.velocity_limit") is None and of(description, "arm.shoulder.velocity_limit")
+
+
+def test_a_joint_that_turns_without_end_needs_no_range():
+    def change(facts):
+        facts["facts"] = [one for one in facts["facts"] if one["id"] != "elbow.position_limit"]
+        entry(facts, "elbow.joint")["joint_type"] = "continuous"
+    assert gap(arm(change), "missing.arm.elbow.position_limit") is None
+
+
+def test_two_models_of_one_joint_give_the_range_that_both_allow():
+    def change(facts):
+        facts["facts"] += [entry(facts, "elbow.joint") | {"id": "elbow_2.joint"},
+                           entry(facts, "elbow.position_limit") | {"id": "elbow_2.position_limit", "of": "elbow_2.joint",
+                                                                   "value": [-1.0, 3.0]}]
+    limit = of(arm(change), "arm.elbow.position_limit")
+    assert (limit["value"], limit["status"]) == ([-1.0, 2.5], "set_by_rule")

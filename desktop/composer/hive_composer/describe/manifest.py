@@ -11,6 +11,7 @@ from . import disagree, startup
 
 LOWEST, ORDER, CHANGED, RELEASED = "min_of_sources", "launch_order", "read_with_unit", "brick_endpoint"
 HANGS = "It hangs on a setting that nobody settled."
+ASKED_TIMEOUT_S = 0.5  # site/notes/software/composer.md, "Ground robot command timeout asked for"
 OPEN = "is a required property"  # the bundle is complete only at the end; until then its missing parts are no error
 
 
@@ -40,12 +41,18 @@ def describe(facts: dict, matches: dict, library, robot_id: str, body: str) -> d
                         own.add(name)
                 if not ids and not at:
                     results.append((None, _missing(f"{match['part']}.{shapes.read_key(read)}", place["brick"])))
+        if (role := library.roles[match["role"]])["part"] == "arm" and role["direction"] == "robot_takes":
+            results += _joints(facts, match, values)
     settled = {name: _along([settle(facts, list(one.values()), name) for one in found.values()],
                             list(dict.fromkeys(ident for one in found.values() for ident in one)))
                for name, found in values.items()}
     results += [_unit_assumed(*one) if name in own else one for name, one in settled.items()]
     found = {fact["id"] for fact, _ in results if fact}
     gaps = {gap["id"]: gap for _, gap in results if gap and (gap["kind"] != "missing_role" or gap["about"] not in found)}
+    for part in {one["part"] for one in filter(shapes.binds, matches["matches"])
+                 if library.roles[one["role"]]["on_silence"] == "robot_stops"}:
+        if gap := _silence(f"{part}.command_timeout", {fact["id"]: fact for fact, _ in results if fact}):
+            gaps[gap["id"]] = gap
     inputs = [{key: one[key] for key in ("id", "kind", "path", "content_hash", "commit") if key in one}
               for one in facts["inputs"]]
     return check({"schema": "hive.package/v1", "robot_id": robot_id, "body": body, "inputs": inputs,
@@ -159,6 +166,44 @@ def _unit_assumed(fact: dict, gap: dict | None) -> tuple[dict, dict | None]:
         return fact, gap
     text = f"The code gives no unit. Hive reads {_text(fact['value'])} as {fact['unit']}."
     return fact | {"status": "unconfirmed", "hint": text}, _to_test(fact["id"], text)
+
+
+def _joints(facts: dict, match: dict, values: dict) -> list[tuple[dict | None, dict | None]]:
+    """The joints that this command moves, each a fact. What the robot model says about them goes into `values`.
+
+    A joint that turns without end has no range. Several models of one joint are several sources of one value."""
+    done, joints = [], startup.joints_of(facts, match)
+    if not joints:
+        done.append((None, _missing(f"{match['part']}.joint", match["brick"])))
+    for name in joints:
+        models = [one for one in facts["facts"] if one["kind"] == "joint" and one["value"] == name]
+        word = f"{match['part']}.{shapes.fact_id(name, 'joint').rpartition('.')[0]}"
+        done.append((_fact(f"{word}.joint", "joint", name, None, "confirmed",
+                           _once(source for one in models for source in one["sources"])), None))
+        ids = [one["id"] for one in models]
+        for kind in ("position_limit", "velocity_limit", "effort_limit"):
+            said = {one["id"]: (one, {}) for one in facts["facts"] if one["kind"] == kind and one.get("of") in ids}
+            if said:
+                values.setdefault(f"{word}.{kind}", {}).setdefault(False, {}).update(said)
+            elif kind == "velocity_limit" or kind == "position_limit" and any(one["joint_type"] != "continuous" for one in models):
+                done.append((None, _missing(f"{word}.{kind}", "the robot model")))
+    return done
+
+
+def _silence(name: str, facts: dict) -> dict | None:
+    """What the owner has to change when nothing stops this base once the commands stop. Zero in any unit is off."""
+    fact = facts.get(name)
+    gap = {"id": f"unsafe.{name}", "kind": "unsafe_setting", "about": name, "blocks": "all_motion", "closed_by": "robot_owner"}
+    if fact is None:
+        return gap | {"text": "The code does not show a command time-out: nothing says that the base stops when the commands stop."}
+    if not isinstance(fact["value"], (int, float)):
+        return gap | {"text": f"The command time-out is not settled, so the base may not stop by itself. In the code: {fact['value']}"[:300]}
+    if fact["value"] <= 0:
+        return gap | {"text": f"The command time-out is off ({fact['value']}): the base goes on when the commands stop."}
+    if fact["value"] <= ASKED_TIMEOUT_S:
+        return None
+    return {"id": f"slow.{name}", "kind": "calibration_required", "about": name, "blocks": "nothing", "closed_by": "person",
+            "text": f"Without commands the base goes on for {fact['value']} s. Hive asks for {ASKED_TIMEOUT_S} s."}
 
 
 def _to_test(name: str, text: str) -> dict:
