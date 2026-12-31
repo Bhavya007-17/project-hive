@@ -58,7 +58,7 @@ def score(facts: dict, answers, package: dict | None = None) -> Score:
     """`facts` is a facts file of hive_composer.shapes, `answers` one of tests/robots/answers.py."""
     sure, unclear = _items(facts), _unclear(facts)
     result = Score(answers.robot, {})
-    left = list(sure)
+    left, judged = list(sure), set()
     for row in answers.facts:
         count = result.kinds.setdefault(row.kind, Count())
         same = [one for one in left if (one.kind, one.name) == (row.kind, row.name)]
@@ -71,7 +71,7 @@ def score(facts: dict, answers, package: dict | None = None) -> Score:
             count.right += 1
         else:
             count.missed.append(str(Item(row.kind, row.name, row.value, row.file, row.first, row.last)))
-        _limits(facts, row, result.kinds)
+        judged |= _limits(facts, row, result.kinds)
     for row in answers.unclear:
         count = result.kinds.setdefault(f"{row.kind} (unclear)", Count())
         if any(one.kind == row.kind and _on(one, row) for one in unclear):
@@ -88,6 +88,14 @@ def score(facts: dict, answers, package: dict | None = None) -> Score:
             count.wrong.append(str(one))
         else:
             count.unjudged += 1
+    for one in facts["facts"]:
+        if one["kind"] in LIMITS and one["id"] not in judged and not one.get("hangs_on"):
+            count = result.kinds.setdefault(one["kind"], Count())
+            item = _item(one["kind"], one.get("of", "no joint"), one["value"], one["sources"][0])
+            if answers.covers("joint", item.file):
+                count.wrong.append(f"{item}: no joint of the answers has it")
+            else:
+                count.unjudged += 1
     if package is not None:
         _grants(package, answers, result)
     return result
@@ -101,15 +109,17 @@ def _grants(package: dict, answers, result: Score) -> None:
     result.missed_grants = sorted(set(answers.should_grant) - granted)
 
 
-def _limits(facts: dict, row, kinds: dict) -> None:
-    """The limits of a joint stand in its answer row and are facts of their own in a facts file."""
+def _limits(facts: dict, row, kinds: dict) -> set[str]:
+    """The limits of a joint stand in its answer row and are facts of their own in a facts file. Gives the ids judged."""
     if row.kind != "joint":
-        return
+        return set()
+    judged = set()
     where = {one["id"]: one for one in facts["facts"] if one["kind"] == "joint" and one["value"] == row.name
              and one["sources"][0]["file"] == row.file}
     for kind, key in LIMITS.items():
         keys = key if isinstance(key, tuple) else (key,)
         said = [one for one in facts["facts"] if one["kind"] == kind and one.get("of") in where]
+        judged |= {one["id"] for one in said}
         if not set(keys) <= set(row.limits):
             for one in said:
                 kinds.setdefault(kind, Count()).wrong.append(f"{kind} {row.name} = {one['value']}, the code has none")
@@ -126,6 +136,7 @@ def _limits(facts: dict, row, kinds: dict) -> None:
             count.right += good
             if not good:
                 count.wrong.append(f"{kind} {row.name} = {value}, the answer is {text}")
+    return judged
 
 
 def _same(one, other) -> bool:

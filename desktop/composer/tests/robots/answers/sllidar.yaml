@@ -16,7 +16,7 @@ facts:
   - [parameter, frame_id, laser_frame, src/sllidar_node.cpp, 76]
   - [parameter, inverted, false, src/sllidar_node.cpp, 77]
   - [parameter, angle_compensate, false, src/sllidar_node.cpp, 78]
-  - [parameter, scan_mode, "std::string()", src/sllidar_node.cpp, 79]
+  - [parameter, scan_mode, "", src/sllidar_node.cpp, 79]
   - [parameter, scan_frequency, 10, src/sllidar_node.cpp, 80]
   - [service_server, stop_motor, std_srvs/srv/Empty, src/sllidar_node.cpp, 303-304]
   - [service_server, start_motor, std_srvs/srv/Empty, src/sllidar_node.cpp, 305-306]

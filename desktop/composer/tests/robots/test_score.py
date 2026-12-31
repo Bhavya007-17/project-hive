@@ -14,7 +14,8 @@ from score.compare import score, table  # noqa: E402
 CPP, YAML, URDF = "base/src/node.cpp", "base/config/base.yaml", "base/urdf/base.urdf"
 TWIST, ODOM = "geometry_msgs/msg/Twist", "nav_msgs/msg/Odometry"
 RIGHT = Answers(
-    robot="made_up", body="base", repo="", commit="", complete=({"files": "base/src/*", "kinds": ["publisher", "subscriber", "parameter"]},),
+    robot="made_up", body="base", repo="", commit="", complete=({"files": "base/src/*", "kinds": ["publisher", "subscriber", "parameter"]},
+                                                             {"files": "base/urdf/*", "kinds": ["joint"]}),
     facts=(Row("package", "base", "1.0.0", "base/package.xml", 3, 4),
            Row("subscriber", "/cmd_vel", TWIST, CPP, 10, 12),
            Row("publisher", "/odom", ODOM, CPP, 14, 14),
@@ -101,6 +102,8 @@ def add(*args, **more):
     (drop("mast.effort_limit"), {"effort_limit": (0, 1, 0)}),
     (change("mast.position_limit", sources=[source(URDF, 3)]), {"position_limit": (0, 0, 1)}),
     (add("odd.velocity_limit", 2, URDF, 41, of="wheel.joint"), {"velocity_limit": (1, 0, 1)}),  # a joint without limits
+    (add("ghost.velocity_limit", 9.0, URDF, 41, of="ghost.joint"), {"velocity_limit": (1, 0, 1)}),  # no such joint
+    (add("ghost.effort_limit", 9.0, URDF, 41), {"effort_limit": (1, 0, 1)}),  # it says of no joint
     (lambda facts: facts["unclear"].clear(), {"parameter": (1, 1, 0), "publisher (unclear)": (0, 1, 0)}),
     (lambda facts: facts["packages"][0].update(version="unknown"), {"package": (0, 1, 0)}),
 ])
@@ -108,6 +111,20 @@ def test_each_known_mistake_is_counted_once(mistake, expected):
     facts = copy.deepcopy(good())
     mistake(facts)
     assert counts(score(facts, RIGHT)) == expected
+
+
+def test_an_invented_joint_is_wrong_together_with_its_limit():
+    facts = good()
+    facts["facts"] += [fact("ghost.joint", "ghost", URDF, 30, joint_type="revolute"),
+                       fact("ghost.velocity_limit", 9.0, URDF, 30, of="ghost.joint")]
+    assert counts(score(facts, RIGHT)) == {"joint": (2, 0, 1), "velocity_limit": (1, 0, 1)}
+
+
+def test_a_limit_from_a_file_nobody_listed_is_unjudged():
+    facts = good()
+    facts["facts"].append(fact("ghost.velocity_limit", 9.0, "base/urdf2/other.urdf", 30, of="ghost.joint"))
+    result = score(facts, RIGHT)
+    assert counts(result) == {} and result.kinds["velocity_limit"].unjudged == 1
 
 
 def test_a_fact_from_a_file_nobody_listed_completely_is_neither_right_nor_wrong():
