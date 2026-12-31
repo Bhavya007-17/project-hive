@@ -39,11 +39,13 @@ class Taken:
     repository: str = ""
     folder: Path | None = None  # where its files stand: the top of the repository, or the folder of one upload
     files: dict[str, dict] = field(default_factory=dict)
+    recipe: dict | None = None  # of expanded files: how the sandbox made them
 
     def record(self) -> dict:
         """The entry of hive.package/v1 `inputs`."""
         entry = {"id": self.id, "kind": self.kind, "path": self.path, "content_hash": self.content_hash}
-        return entry | ({"commit": self.commit} if self.commit else {})
+        entry |= {"commit": self.commit} if self.commit else {}
+        return entry | ({"recipe": self.recipe} if self.recipe else {})
 
 
 @dataclass(frozen=True)
