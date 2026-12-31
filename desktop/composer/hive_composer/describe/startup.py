@@ -29,17 +29,15 @@ class Outcome:
 
 
 def started(facts: dict) -> list[dict]:
-    """The launch nodes that count. Once a picked setup was expanded, only what the sandbox saw starting.
+    """The launch nodes that count. Of a picked setup every launch file starts, one that the sandbox walked and one that it
+    could not walk.
 
-    Without that, several launch files that nobody includes are several setups, and each node hangs on the choice.
+    Without a pick, several launch files that nobody includes are several setups, and each node hangs on the choice.
     A node in an included file hangs on what the include hangs on."""
-    expanded = _expanded(facts)
     nodes = [node for node in facts["launch_nodes"] if node["what"] in PROGRAMS]
-    if seen := [node for node in nodes if node["source"]["input"] in expanded]:
-        return seen
     ways = _ways(facts)
-    tops = _tops(ways)
-    needs = _conditions(ways, tops[0]) if len(tops) == 1 else dict.fromkeys(ways, [SETUP])
+    settled = "picked" in facts or len(_tops(ways)) == 1
+    needs = _conditions(ways) if settled else dict.fromkeys(ways, [SETUP])
     return [_hanging(node, needs[_place(node["source"])]) for node in nodes]
 
 
@@ -74,9 +72,9 @@ def _ways(facts: dict) -> dict[tuple[str, str], list[tuple]]:
             for place, source in files.items()}
 
 
-def _conditions(ways: dict, top: tuple[str, str]) -> dict[tuple[str, str], list[str]]:
+def _conditions(ways: dict) -> dict[tuple[str, str], list[str]]:
     """What the start of each launch file hangs on. Nothing, when one way of sure includes leads to it."""
-    sure = _spread(ways, {top}, lambda hangs_on: not hangs_on)
+    sure = _spread(ways, {place for place, includes in ways.items() if not includes}, lambda hangs_on: not hangs_on)
     needs, before = {place: set() for place in ways}, None
     while needs != before:  # the sets only grow, so this ends in a circle of includes too
         before = needs

@@ -94,7 +94,8 @@ def _facts_form() -> dict:
                      "question": TEXT, "why": _one_of(*WHY_UNCLEAR), "source": SOURCE},
                     {k: v for k, v in about.items() if k != "package"})
     return _form({"robot": TEXT, "inputs": _many(entry, 1), "packages": _many(package), "facts": _many(fact),
-                  "launch_nodes": _many(node), "unclear": _many(unclear), "gaps": _many({"type": "object"})})
+                  "launch_nodes": _many(node), "unclear": _many(unclear), "gaps": _many({"type": "object"})},
+                 {"picked": {"const": True}})  # the launch nodes are those of a chosen setup, expanded or not
 
 
 def _role_form() -> dict:

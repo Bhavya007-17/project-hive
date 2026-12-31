@@ -131,7 +131,20 @@ def test_any_net_of_includes_comes_to_an_end_and_gives_the_ways_that_are_there()
             place, seen, needs = walks.pop()
             found[place].append(needs)
             walks += [(there, [*seen, there], needs | set(more)) for home, there, more in edges if home == place and there not in seen]
-        got = startup._conditions(ways, names[0])
+        got = startup._conditions(ways)
         assert {name for name in names if not got[name]} == {name for name in names if set() in found[name]}, turn
         assert all(any(needs <= set(got[name]) for needs in found[name]) for name in names), turn
     assert compared > 20
+
+
+def test_a_start_script_that_starts_two_launch_files():
+    """Both belong to the picked setup. The sandbox walked one of them, of the other one only the plain code is there."""
+    facts = launches(include("a", "launch/up.launch.py", "launch/part.launch.py", hangs_on=["if_sim"]))
+    facts["inputs"].append({"id": "expanded1", "recipe": {}})
+    facts["launch_nodes"] += [
+        {"id": "own.arm", "what": "node", "package": "own", "program": "arm", "settings": [], "renames": [],
+         "source": source("expanded1", "result.json", "launch_file")},
+        {"id": "own.teleop", "what": "node", "package": "own", "program": "teleop", "settings": [], "renames": [],
+         "source": source("code1", "launch/teleop.launch.py", "launch_file")}]
+    assert hanging(facts) == [[startup.SETUP]] * 3
+    assert hanging(facts | {"picked": True}) == [["if_sim"], [], []]

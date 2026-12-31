@@ -532,9 +532,10 @@ def test_a_launch_file_that_another_one_includes_is_no_second_setup():
     assert role(own_driver(change)[0], TWIST)["level"] == "L3"
 
 
-def test_after_the_pick_only_what_the_sandbox_saw_starts():
+def test_after_the_pick_every_launch_file_that_is_left_starts():
     def change(facts):
         other_launch_file(facts)
+        facts["picked"] = True
         picked = entry(facts, "tiny_base.tiny_base_node")
         facts["inputs"].append({"id": "expanded1", "kind": "code", "path": "tiny_base/launch/tiny_base.launch.py",
                                 "content_hash": "sha256:" + "5" * 64,
