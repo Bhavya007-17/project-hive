@@ -181,3 +181,13 @@ def test_an_unsettled_name_and_a_missing_timeout_are_gaps():
 def test_no_address_is_ever_made_up():
     with pytest.raises(join_record.NoRecord, match="ip"):
         build(*made(), network={"host_name": "x", "ros_domain_id": 1})
+
+
+def test_a_sender_of_the_robots_own_counts_as_declared_by_its_package():
+    def second(facts):
+        command = next(one for one in facts["facts"] if one["kind"] == "topic" and one["direction"] == "subscribes")
+        facts["facts"].append(command | {"id": "teleop.topic", "direction": "publishes", "package": "tiny_teleop"})
+
+    record, _ = complete(intake(other_command_sources=["tiny_teleop on the desk"]), second)
+    assert record["may_command"] is True
+    assert record["other_command_sources"] == [{"what": "tiny_teleop on the desk", "declared": True}]

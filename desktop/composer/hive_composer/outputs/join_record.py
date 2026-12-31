@@ -9,6 +9,7 @@ from __future__ import annotations
 from hive_common import pages
 
 from .. import shapes
+from ..describe import startup
 
 NETWORK = ("host_name", "ip", "ros_domain_id")  # what a person decides for every robot
 CHANNELS = {"topic": "ros_topic", "action": "ros_action", "service": "ros_service", "mavlink_message": "mavlink"}
@@ -98,7 +99,7 @@ def build(intake: dict, body: str, network: dict, facts: dict, description: dict
                     "live_test",
                 )
             )
-    sources, complete = _sources(intake, facts, gaps)
+    sources, complete = _sources(intake, facts, _commands(robot_id, inputs, matches, by_id), gaps)
     security = "unknown" if _secured(facts) or "security" not in intake else "none"
     if "security" not in intake:
         gaps.append(_unanswered("security", "Nobody said how the robot is secured, so Hive only reads."))
@@ -158,14 +159,15 @@ def _unanswered(field: str, text: str, kind: str = "missing_role") -> dict:
     return _gap(f"join.{field}", kind, field, text, "all_motion", "person")
 
 
-def _sources(intake: dict, facts: dict, gaps: list) -> tuple[list[dict], bool]:
+def _sources(intake: dict, facts: dict, commands: set[str], gaps: list) -> tuple[list[dict], bool]:
     """The senders beside Hive, and whether the person's list holds all that the code shows.
 
     A sender that the code shows counts as named only when the person wrote its program's name."""
     named = intake.get("other_command_sources")
-    found = [gap["text"] for gap in facts["gaps"] if gap["kind"] == "command_source"]
     words = {word.strip(".,:;()").lower() for one in named or [] for word in one.split()}
-    unnamed = [text for text in found if text.split()[0].lower() not in words]
+    found = [(gap["text"], {gap["text"].split()[0]}) for gap in facts["gaps"] if gap["kind"] == "command_source"]
+    found += _own_senders(facts, commands)
+    unnamed = list(dict.fromkeys(text for text, called in found if not words & {one.lower() for one in called}))
     sources = [{"what": one, "declared": True} for one in named or []]
     sources += [{"what": text[:200], "declared": False} for text in unnamed]
     if named is None:
@@ -175,6 +177,36 @@ def _sources(intake: dict, facts: dict, gaps: list) -> tuple[list[dict], bool]:
         text = f"The code shows a sender that the list does not name: {unnamed[0]}"[:300]
         gaps.append(_unanswered("undeclared_source", text, "command_source"))
     return sources, named is not None and not unnamed
+
+
+def _commands(robot_id: str, inputs: list[dict], matches: dict, by_id: dict) -> set[str]:
+    """Every word under which a command is taken: on Hive's side, in the code, and the MAVLink message."""
+    names = {one["target"].removeprefix(namespace(robot_id)) for one in inputs}
+    names |= {one["message_type"] for one in inputs if one["channel"] == "mavlink"}
+    for match in filter(shapes.binds, matches["matches"]):
+        if match["role"] in {one["id"] for one in inputs}:
+            names |= {str(by_id[ident]["value"]) for ident in match["interface"]}
+    return {name.lstrip("/") for name in names}
+
+
+def _own_senders(facts: dict, commands: set[str]) -> list[tuple[str, set[str]]]:
+    """(what, the words that name it) for each program of the robot's own that sends what Hive would send.
+
+    A doubtful one counts too: nobody has shown that it does not run."""
+    found = []
+    for one in facts["facts"]:
+        if one.get("direction") not in ("publishes", "calls"):
+            continue
+        names = {str(one["value"]), *(str(name.value) for name in startup.names_of(facts, one) or [])}
+        if not commands & {name.lstrip("/") for name in names}:
+            continue
+        programs = sorted(startup.programs_of(facts, one))
+        files = [source["file"] for source in one.get("sources", []) if "file" in source]
+        called = {*programs, *files, *(file.rpartition("/")[2] for file in files)}
+        called |= {one["package"]} if one.get("package") else set()
+        who = programs[0] if programs else files[0] if files else one.get("package", "a program of the robot")
+        found.append((f"{who} sends {one['value']}, which is a command of this robot.", called))
+    return found
 
 
 def _entry(intake: dict, inputs: list[dict], robot_id: str, gaps: list) -> bool:
