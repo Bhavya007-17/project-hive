@@ -1,6 +1,10 @@
 """The one command on the made-up tiny robot, with a stand-in for the step that sets up the skills."""
 
 import json
+import subprocess
+import sys
+import time
+import types
 from pathlib import Path
 
 import pytest
@@ -75,7 +79,7 @@ def test_a_step_that_cannot_go_on_stops_with_a_sentence(given, said, changed, tm
 
 def test_without_the_skill_step_nothing_is_made(tmp_path, monkeypatch):
     def missing(name):
-        raise ModuleNotFoundError(name)
+        raise ModuleNotFoundError(name, name=name)
 
     monkeypatch.setattr(compose.importlib, "import_module", missing)
     with pytest.raises(work.NotRead, match="not built yet"):
@@ -110,3 +114,91 @@ def test_the_made_up_robots_end_in_a_package_or_say_why_not(name, tmp_path):
     )
     assert pages.errors(built.package, "hive.package/v1") == []
     assert built.package["join"]["may_command"] is False
+
+
+def started_folder(tmp_path, monkeypatch):
+    """A run folder that `main` can start in: the order, and the two settings from the environment."""
+    (tmp_path / "order.json").write_text(json.dumps(order().__dict__), encoding="utf-8")
+    (tmp_path / "network.json").write_text(json.dumps(NETWORK), encoding="utf-8")
+    monkeypatch.setenv("BETTERLEAKS", "betterleaks")
+    monkeypatch.setenv("HIVE_COMPOSER_NETWORK", str(tmp_path / "network.json"))
+    return tmp_path
+
+
+def test_a_second_run_in_the_same_folder_starts_without_the_old_work(tmp_path, monkeypatch):
+    folder = started_folder(tmp_path, monkeypatch)
+    (folder / "work/code1").mkdir(parents=True)
+    (folder / "work/code1/old.py").write_text("old", encoding="utf-8")
+    seen = []
+
+    def look(given, place, settings):
+        seen.append(place.exists())
+        raise work.NotRead("enough")
+
+    monkeypatch.setattr(compose, "compose", look)
+    assert compose.main([str(folder)]) == 3
+    assert seen == [False]
+
+
+class Several(ValueError):
+    def __init__(self, listed):
+        super().__init__("several setups")
+        self.listed = listed
+
+
+LISTED = [{"setup_id": "a", "title": "bringup a"}, {"setup_id": "b", "title": "bringup b"}]
+
+
+@pytest.fixture
+def setups_module(monkeypatch):
+    monkeypatch.setitem(sys.modules, "hive_composer.sandbox.setups", types.SimpleNamespace(Several=Several))
+
+
+def test_several_setups_are_no_stopped_step(tmp_path, setups_module):
+    def pick(*given):
+        raise Several(LISTED)
+
+    with pytest.raises(Several):
+        compose.compose(order(), tmp_path, settings(configure=pick))
+
+
+def test_several_setups_are_written_for_the_person_to_pick(tmp_path, monkeypatch, setups_module):
+    def pick(given, place, settings):
+        raise Several(LISTED)
+
+    folder = started_folder(tmp_path, monkeypatch)
+    monkeypatch.setattr(compose, "compose", pick)
+    assert compose.main([str(folder)]) == 0
+    assert json.loads((folder / "out/setups.json").read_text(encoding="utf-8")) == LISTED
+
+
+SLOW = """
+import pathlib, sys, time
+from hive_composer import compose
+
+def slow(order, place, settings):
+    try:
+        (place.parent / "started").touch()
+        time.sleep(60)
+    finally:
+        (place.parent / "cleaned").touch()
+
+compose.compose = slow
+sys.exit(compose.main([sys.argv[1]]))
+"""
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows ends a program without a signal")
+def test_sigterm_ends_the_run_through_its_finally_blocks(tmp_path, monkeypatch):
+    folder = started_folder(tmp_path, monkeypatch)
+    program = subprocess.Popen([sys.executable, "-c", SLOW, str(folder)])
+    try:
+        for _ in range(300):
+            if (folder / "started").exists():
+                break
+            time.sleep(0.1)
+        program.terminate()
+        assert program.wait(timeout=10) == 143
+    finally:
+        program.kill()
+    assert (folder / "cleaned").exists()

@@ -13,6 +13,8 @@ from __future__ import annotations
 import importlib
 import json
 import os
+import shutil
+import signal
 import sys
 import time
 from collections.abc import Callable
@@ -121,7 +123,7 @@ def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]
         plan, graph, untested = test_plan.build(order.run_id, package, facts)
         step = "review bundle"
         bundle = _bundle(order, package, graph, plan, matches, read.cleaned.hidden)
-    except NotRead:
+    except (NotRead, *_several()):
         raise
     except STOPS as error:
         raise NotRead(f"The step '{step}' stopped: {str(error)[:300]}") from error
@@ -134,6 +136,16 @@ def _configure() -> Callable:
         return importlib.import_module("hive_composer.configure").configure
     except ModuleNotFoundError as error:
         raise NotRead("The step that sets up the skills (configure) is not built yet.") from error
+
+
+def _several() -> tuple[type[Exception], ...]:
+    """What the setups step raises when a person has to pick one. Nothing while that step is not there."""
+    try:
+        return (importlib.import_module("hive_composer.sandbox.setups").Several,)
+    except ModuleNotFoundError as error:
+        if error.name != "hive_composer.sandbox.setups":
+            raise
+        return ()
 
 
 def body_of(facts: dict, intake: dict, library) -> str:
@@ -215,6 +227,10 @@ def main(argv: list[str] | None = None) -> int:
     folder = Path(argv[0])
     out = folder / "out"
     out.mkdir(parents=True, exist_ok=True)
+    # a closed run is ended with SIGTERM; as an exit it still passes the finally blocks, which remove the sandbox
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    if (folder / "work").exists():
+        shutil.rmtree(folder / "work")  # left by the reading before; the service empties only out/
     try:
         order = Order(**pages.read((folder / "order.json").read_bytes()))
         program, network = os.environ.get("BETTERLEAKS"), os.environ.get("HIVE_COMPOSER_NETWORK")
@@ -231,6 +247,9 @@ def main(argv: list[str] | None = None) -> int:
         (out / reading.SAID).write_text(f"{stopped}\n", encoding="utf-8")
         print(stopped, file=sys.stderr)
         return reading.STOPPED
+    except _several() as found:
+        (out / reading.SETUPS).write_text(json.dumps(found.listed, ensure_ascii=False) + "\n", encoding="utf-8")
+        return 0
     write(out, built, extra)
     return 0
 
