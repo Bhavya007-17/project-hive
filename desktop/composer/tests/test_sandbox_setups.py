@@ -1,0 +1,238 @@
+"""Which setups the code holds, with a box that answers what the test says. The real sandbox is in test_sandbox_walls.py."""
+
+import importlib.util
+import json
+from pathlib import Path
+
+import pytest
+from hive_composer.read.intake import Intake, Taken, kind_of
+from hive_composer.read.redact import Cleaned
+from hive_composer.sandbox import setups
+from hive_composer.sandbox.box import JobFailed
+
+spec = importlib.util.spec_from_file_location("job", Path(setups.__file__).with_name("image") / "job.py")
+job = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(job)
+
+BODY = b"<robot name='r'><link name='base'/></robot>"
+PACKAGE = {"my_robot/package.xml": "<package><name>my_robot</name></package>"}
+
+
+class FakeBox:
+    """`choices`: launch file to what each set of arguments gives. A set with the same word starts the same robot."""
+
+    def __init__(self, choices: dict | None = None, bodies: dict | None = None, fails: dict | None = None) -> None:
+        self.choices, self.bodies, self.fails, self.asked = choices or {}, bodies or {}, fails or {}, []
+
+    def run(self, order, code):
+        self.asked.append((order["do"], order["file"], order["arguments"]))
+        name = Path(order["file"]).name
+        if name in self.fails or "*" in self.fails:
+            raise JobFailed(*self.fails.get(name, self.fails.get("*")))
+        given = order["arguments"]
+        if order["do"] in ("compare", "fingerprint"):
+            sets = self.choices.get(name, [({}, name)])
+            if order["do"] == "fingerprint":
+                sets = [(given, next((key for one, key in sets if one == given), f"{name} {given}"))]
+            return {"result.json": json.dumps({"left_out": 0, "sets": [{"arguments": one, "hash": key} for one, key in sets]}).encode()}
+        body = {"robot_1.urdf": self.bodies[name]} if name in self.bodies else {}
+        return {"result.json": b'{"version": "1.2.3"}'} | body
+
+
+class Robot:
+    def __init__(self, folder: Path, files: dict[str, str], xacro: dict[str, list[str] | None] | None = None) -> None:
+        self.known = folder / "setups.json"
+        repo = folder / "clean/repo1"
+        for name, text in (PACKAGE | files).items():
+            (repo / name).parent.mkdir(parents=True, exist_ok=True)
+            (repo / name).write_text(text, "utf-8")
+        listed = {name: {"kind": kind_of(name, text.encode())} for name, text in (PACKAGE | files).items()}
+        taken = [Taken("code1", "code", ".", "", folder=repo, files=listed)]
+        self.message = {"inputs": [{"kind": "code", "path": "."}]}
+        for number, (name, given) in enumerate((xacro or {}).items(), 1):
+            taken.append(Taken(f"urdf{number}", "urdf", name, "", folder=repo, files={name: listed[name]}))
+            self.message["inputs"].append({"kind": "urdf", "path": name} | ({"xacro_args": given} if given else {}))
+        self.taken = Intake("rover-01", tuple(taken), (), (), ())
+        self.cleaned = Cleaned({one.id: repo for one in taken}, (), (), {})
+
+    def jobs(self, box, picked=""):
+        return setups.jobs(self.message, self.taken, self.cleaned, picked, self.known, box)
+
+    def listed(self, box):
+        with pytest.raises(setups.Several) as several:
+            self.jobs(box)
+        return {one["title"]: one["setup_id"] for one in several.value.listed}
+
+
+def launch(*names):
+    return {f"my_robot/launch/{name}": "" for name in names}
+
+
+# How many setups there are
+
+
+def test_one_setup_goes_on_without_a_question(tmp_path):
+    box = FakeBox({"a.launch.py": [({}, "same"), ({"debug": "true"}, "same")]}, {"a.launch.py": BODY})
+    [done] = Robot(tmp_path, launch("a.launch.py")).jobs(box)
+    assert (done.program, done.version, done.file, done.arguments, done.why) == ("launch", "1.2.3", "my_robot/launch/a.launch.py", {}, "")
+    assert done.made_from == ("code1",) and done.files["robot_1.urdf"] == BODY
+
+
+def test_no_launch_file_is_no_setup(tmp_path):
+    assert Robot(tmp_path, {"my_robot/a.py": "x = 1"}).jobs(FakeBox()) == []
+
+
+def test_two_different_results_are_asked_and_the_pick_fixes_the_arguments(tmp_path):
+    robot = Robot(tmp_path, launch("a.launch.py", "b.launch.py"))
+    box = FakeBox({"a.launch.py": [({}, "1"), ({"arm": "true"}, "2")], "b.launch.py": [({}, "1")]})
+    listed = robot.listed(box)
+    assert list(listed) == ["my_robot/launch/a.launch.py", "my_robot/launch/a.launch.py arm:=true"]  # b is the same as a
+    box.asked.clear()
+    [done] = robot.jobs(box, listed["my_robot/launch/a.launch.py arm:=true"])
+    assert done.arguments == {"arm": "true"}
+    assert box.asked == [("launch", "repo1/my_robot/launch/a.launch.py", {"arm": "true"})]  # nothing is compared again
+    robot.known.unlink()  # a reading that starts anew finds the same names
+    assert robot.jobs(box, listed["my_robot/launch/a.launch.py arm:=true"]) == [done]
+
+
+def test_a_pick_that_is_not_there_stops(tmp_path):
+    robot = Robot(tmp_path, launch("a.launch.py", "b.launch.py"))
+    robot.listed(FakeBox())
+    with pytest.raises(ValueError, match="not in the code"):
+        robot.jobs(FakeBox(), "s000000000000")
+
+
+def test_what_the_robot_does_not_run_is_no_setup(tmp_path):
+    files = launch("a.launch.py") | {"my_robot/test/t.launch.py": "", "my_robot/examples/e.launch.py": "", ".github/x.launch.py": "",
+                                     "old/COLCON_IGNORE": "", "old/launch/o.launch.py": ""}
+    assert len(Robot(tmp_path, files).jobs(FakeBox())) == 1
+
+
+# Start scripts
+
+
+SCRIPT = """#!/bin/bash
+# ros2 launch my_robot old.launch.py
+source install/setup.bash && ros2 launch my_robot a.launch.py arm:=true name:="my robot" &
+echo "ros2 launch my_robot c.launch.py"
+ros2 launch ./my_robot/launch/b.launch.py
+"""
+
+
+def test_a_start_script_is_one_setup_with_all_its_launch_files(tmp_path):
+    robot = Robot(tmp_path, launch("a.launch.py", "b.launch.py", "c.launch.py") | {"start.sh": SCRIPT})
+    listed = robot.listed(FakeBox())
+    first = "start.sh: my_robot/launch/a.launch.py arm:=true name:=my robot, my_robot/launch/b.launch.py"
+    assert list(listed) == [first, *(f"my_robot/launch/{name}.launch.py" for name in "abc")]
+    done = robot.jobs(FakeBox(), listed[first])
+    assert [(one.file[-11:], one.arguments) for one in done] == [("a.launch.py", {"arm": "true", "name": "my robot"}), ("b.launch.py", {})]
+
+
+def test_each_branch_of_a_script_is_a_setup_of_its_own(tmp_path):
+    script = ("ros2 launch my_robot a.launch.py\nif [ -f x ]; then echo; fi\nif [ \"$1\" = lidar ]; then\n  ros2 launch my_robot b.launch.py\n"
+              "else\n  ros2 launch my_robot c.launch.py\nfi\n")
+    listed = Robot(tmp_path, launch("a.launch.py", "b.launch.py", "c.launch.py") | {"start.sh": script}).listed(FakeBox())
+    assert list(listed)[:2] == [f"start.sh: my_robot/launch/a.launch.py, my_robot/launch/{name}.launch.py" for name in "bc"]
+
+
+@pytest.mark.parametrize(("name", "text"), [
+    ("Dockerfile", 'FROM ros:jazzy\nCMD ["ros2", "launch", "my_robot", "a.launch.py", "arm:=true"]\n'),
+    ("docker-compose.yml", "services:\n  robot:\n    command: ros2 launch my_robot a.launch.py arm:=true\n"),
+    ("robot.service", "[Service]\nExecStart=/bin/bash -c 'ros2 launch my_robot a.launch.py arm:=true'\n"),
+    ("start.sh", 'tmux send-keys "ros2 launch --noninteractive my_robot \\\n   a.launch.py arm:=true" C-m\n')])
+def test_where_a_start_command_can_stand(tmp_path, name, text):
+    listed = Robot(tmp_path, launch("a.launch.py") | {name: text}).listed(FakeBox())
+    assert list(listed) == [f"{name}: my_robot/launch/a.launch.py arm:=true", "my_robot/launch/a.launch.py"]
+
+
+@pytest.mark.parametrize("line", ["ros2 launch my_robot $1", "ros2 launch my_robot a.launch.py arm:=$ARM", "ros2 launch nav2_bringup nav.launch.py",
+                                  "ros2 launch my_robot gone.launch.py"])
+def test_a_start_line_that_nobody_can_follow_is_a_gap(tmp_path, line):
+    done, gap = Robot(tmp_path, launch("a.launch.py") | {"start.sh": line}).jobs(FakeBox())
+    assert not done.why and gap.file == "start.sh" and line.removeprefix("ros2 launch ") in gap.why
+
+
+# What cannot be expanded
+
+
+def test_a_file_that_fails_can_still_be_picked_and_is_a_gap_then(tmp_path):
+    robot = Robot(tmp_path, launch("a.launch.py", "b.launch.py"))
+    box = FakeBox(fails={"b.launch.py": ("job", "The package nav2 is neither in the code nor in the sandbox.")})
+    listed = robot.listed(box)
+    [done] = robot.jobs(box, listed["my_robot/launch/b.launch.py (could not be expanded)"])
+    assert "nav2" in done.why and not done.files and done.file == "my_robot/launch/b.launch.py"
+
+
+def test_without_the_sandbox_nothing_runs_and_everything_is_a_gap(tmp_path):
+    robot = Robot(tmp_path, launch("a.launch.py", "b.launch.py"))
+    box = FakeBox(fails={"*": ("no_box", "gVisor did not start.")})
+    listed = robot.listed(box)
+    assert len(listed) == 2 and len(box.asked) == 1  # asked once, not for every file
+    [done] = robot.jobs(box, next(iter(listed.values())))
+    assert done.why == "gVisor did not start."
+
+
+@pytest.mark.parametrize("result", [b"", b"[]", b'{"sets": []}', b'{"left_out": 0, "sets": [{"arguments": {"a": 1}}]}',
+                                    b'{"left_out": 0, "sets": [{"arguments": {}, "hash": 1}]}', b'{"left_out": 0, "sets": [{}]}'])
+def test_a_result_that_robot_code_spoiled_counts_as_failed(tmp_path, result):
+    class Spoiled(FakeBox):
+        def run(self, order, code):
+            return {"result.json": result}
+    [done] = Robot(tmp_path, launch("a.launch.py")).jobs(Spoiled())
+    assert "cannot be read" in done.why
+
+
+# The body
+
+
+XACRO = {"my_robot/urdf/r.urdf.xacro": "<robot/>"}
+
+
+def test_the_given_arguments_of_the_real_robot_make_the_body(tmp_path):
+    robot = Robot(tmp_path, launch("a.launch.py") | XACRO, {"my_robot/urdf/r.urdf.xacro": ["arm:=true", "name:=a:=b"]})
+    launched, body = robot.jobs(FakeBox(bodies={"r.urdf.xacro": BODY}))
+    assert (launched.program, body.program, body.arguments) == ("launch", "xacro", {"arm": "true", "name": "a:=b"})
+
+
+@pytest.mark.parametrize(("given", "expanded", "why"), [
+    (None, BODY, None), (["arm:=true"], b"<!-- made --><robot name='r'>\n  <link name='base'/>\n</robot>", None),
+    (["arm:=true"], b"<robot name='other'/>", setups.OTHER_BODY)])
+def test_the_body_that_the_launch_file_makes_comes_first(tmp_path, given, expanded, why):
+    robot = Robot(tmp_path, launch("a.launch.py") | XACRO, {"my_robot/urdf/r.urdf.xacro": given})
+    first, *more = robot.jobs(FakeBox(bodies={"a.launch.py": BODY, "r.urdf.xacro": expanded}))
+    assert first.files["robot_1.urdf"] == BODY and [one.why for one in more] == ([why] if why else [])
+
+
+def test_a_body_with_open_arguments_is_asked(tmp_path):
+    choices = {"r.urdf.xacro": [({}, "1"), ({"arm": "true"}, "2")]}
+    xacro = {"my_robot/urdf/r.urdf.xacro": None}
+    (tmp_path / "one").mkdir()
+    (tmp_path / "two").mkdir()
+    listed = Robot(tmp_path / "one", XACRO, xacro).listed(FakeBox(choices))
+    assert list(listed) == ["my_robot/urdf/r.urdf.xacro", "my_robot/urdf/r.urdf.xacro arm:=true"]
+    _, gap = Robot(tmp_path / "two", launch("a.launch.py") | XACRO, xacro).jobs(FakeBox(choices))
+    assert gap.why == setups.ASKS.format("arm")
+
+
+# The choices of the arguments, as the program in the sandbox makes them
+
+
+def argument(name, default, *choices, value=None):
+    return {"name": name, "default": default, "value": value, "choices": list(choices)}
+
+
+def test_every_known_choice_is_made():
+    sets, left_out = job.variations([argument("arm", "true"), argument("mode", "slow", "slow", "fast", "crawl"), argument("port", "/dev/a"),
+                                     argument("given", "false"), argument("arm", "false"), argument("needed", None)], {"given": "true"})
+    assert left_out == 0 and sets[0] == {} and len(sets) == 6
+    assert {"arm": "false", "mode": "fast"} in sets and {"mode": "crawl"} in sets
+    assert not any("port" in one or "given" in one for one in sets)
+
+
+def test_too_many_combinations_are_counted():
+    sets, left_out = job.variations([argument(f"a{number}", "False") for number in range(6)], {})
+    assert sets == [{}, *({f"a{number}": "True"} for number in range(6))] and left_out == 64 - 7
+
+
+def test_the_two_programs_agree_on_the_longest_list():
+    assert job.MOST == setups.MOST

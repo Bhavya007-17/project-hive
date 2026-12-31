@@ -1,20 +1,28 @@
 """Runs inside the sandbox as its only program: expands one xacro file or walks one launch file, and writes text to /out.
+"fingerprint" and "compare" do the same, but only hashes of the results come out.
 
 It starts no node. Actions that would start a program are written down and never executed.
 Do not run it anywhere else: loading a launch file runs the robot's code.
 """
 
+import itertools
 import json
+import math
 import os
 import random
 import re
+import shutil
 import sys
 import tempfile
+from hashlib import sha256
+from importlib.metadata import version
 from pathlib import Path
 
 CODE, OUT, ROBOT = Path("/code"), Path("/out"), Path("/tmp/robot")
 SKIP = {".git", "build", "install", "log"}
 NO_BOX, FAILED = 70, 3
+MOST = 32  # sets of arguments that are compared for one file; chosen
+OTHER = {"true": ["false"], "false": ["true"], "True": ["False"], "False": ["True"]}
 
 
 def main() -> int:
@@ -24,7 +32,8 @@ def main() -> int:
     order = json.loads(sys.argv[1])
     try:
         prepare()
-        done = {"xacro": expand_xacro, "launch": walk_launch}[order["do"]](CODE / order["file"], order["arguments"])
+        done = {"xacro": expand_xacro, "launch": walk_launch, "compare": compare, "fingerprint": fingerprint}[order["do"]](
+            CODE / order["file"], order["arguments"])
     except BaseException as wrong:  # also SystemExit and what a robot's own code raises
         print(f"\n{reason(wrong)}", file=sys.stderr)
         return FAILED
@@ -66,7 +75,7 @@ def expand_xacro(path: Path, arguments: dict[str, str]) -> dict:
 
     document = xacro.process_file(str(path), mappings=dict(arguments))
     write("robot_1.urdf", document.toprettyxml(indent="  "))
-    return {"urdf": "robot_1.urdf"}
+    return {"version": version("xacro"), "urdf": "robot_1.urdf"}
 
 
 def walk_launch(path: Path, arguments: dict[str, str]) -> dict:
@@ -78,7 +87,79 @@ def walk_launch(path: Path, arguments: dict[str, str]) -> dict:
     context = LaunchContext(argv=[f"{name}:={value}" for name, value in arguments.items()])
     walk = Walk(context)
     walk.through([IncludeLaunchDescription(top, launch_arguments=list(arguments.items()))])
-    return {"declared": walk.declared, "nodes": walk.nodes, "processes": walk.processes, "not_followed": walk.not_followed}
+    return {"version": version("launch"), "declared": walk.declared, "nodes": walk.nodes, "processes": walk.processes, "not_followed": walk.not_followed}
+
+
+def fingerprint(path: Path, arguments: dict[str, str]) -> dict:
+    """The hash of what exactly these arguments give. Two results with one hash start the same robot."""
+    first = apart(path, arguments)
+    if "why" in first:
+        raise RuntimeError(first["why"])
+    return {"left_out": 0, "sets": [{"arguments": arguments, "hash": first["hash"]}]}
+
+
+def compare(path: Path, arguments: dict[str, str]) -> dict:
+    """The same for every known choice of the other arguments."""
+    first = apart(path, arguments)
+    if "why" in first:
+        raise RuntimeError(first["why"])
+    sets, left_out = variations(first["declared"], arguments)
+    found = [first, *(apart(path, arguments | one) for one in sets[1:])]
+    return {"left_out": left_out, "sets": [{"arguments": arguments | one, key: result[key]} for one, result in
+                                           zip(sets, found, strict=True) for key in ("hash", "why") if key in result]}
+
+
+def variations(declared: list[dict], given: dict[str, str]) -> tuple[list[dict[str, str]], int]:
+    """The defaults first, then every known choice of the arguments that were not given, and how many sets are left out.
+
+    A choice is known when the file lists it, or when the default is true or false. All combinations are made as long as
+    they are few, otherwise each change by itself.
+    """
+    others = {}
+    for one in declared:
+        default = one["default"] if one["value"] is None else one["value"]
+        listed = [choice for choice in one["choices"] if choice != default] or OTHER.get(default, [])
+        if one["name"] not in given and listed:
+            others.setdefault(one["name"], [{}, *({one["name"]: choice} for choice in listed)])
+    count = math.prod(map(len, others.values()))
+    if count <= MOST:
+        sets = [{name: value for one in row for name, value in one.items()} for row in itertools.product(*others.values())]
+    else:
+        sets = [{}, *(one for choices in others.values() for one in choices[1:])][:MOST]
+    return sorted(sets, key=len), count - len(sets)
+
+
+def apart(path: Path, arguments: dict[str, str]) -> dict:
+    """One walk in its own process, so that it leaves nothing behind for the next one."""
+    global OUT
+    before = set(Path("/tmp").iterdir())
+    folder = Path("/tmp/apart")
+    folder.mkdir()
+    if (child := os.fork()) == 0:
+        try:
+            OUT = folder
+            done = (expand_xacro if path.suffix == ".xacro" else walk_launch)(path, arguments)
+            declared = done.pop("declared") if "declared" in done else xacro_arguments(path)
+            texts = {file.name: file.read_text() for file in sorted(folder.iterdir())}
+            words = json.dumps([done, texts], sort_keys=True, default=str)
+            said = {"hash": sha256(words.encode()).hexdigest(), "declared": declared}
+        except BaseException as wrong:
+            said = {"why": reason(wrong)}
+        (folder / "said.json").write_text(json.dumps(said, default=str))
+        os._exit(0)
+    os.waitpid(child, 0)
+    said = folder / "said.json"
+    result = json.loads(said.read_text()) if said.is_file() else {"why": "The file ended the program that read it."}
+    for left in set(Path("/tmp").iterdir()) - before:  # the next walk gets the same names for its files
+        shutil.rmtree(left) if left.is_dir() else left.unlink()
+    return result
+
+
+def xacro_arguments(path: Path) -> list[dict]:
+    from xml.etree import ElementTree
+
+    return [{"name": one.get("name"), "value": None, "default": one.get("default"), "choices": []}
+            for one in ElementTree.parse(path).iter("{http://www.ros.org/wiki/xacro}arg")]
 
 
 class Walk:

@@ -1,0 +1,278 @@
+"""Finds the setups that the code holds, asks a person when there are several, and expands the files of the chosen one.
+
+A setup is what somebody starts on the robot: the launch files of a start script, or one launch file with a choice of its
+arguments. Two that give the same result are one. Hive never picks between two different ones.
+"""
+
+import json
+import re
+from dataclasses import asdict, dataclass
+from hashlib import sha256
+from pathlib import Path
+
+from lxml import etree
+
+from ..read.intake import Intake
+from ..read.parse import NOT_BUILT, SKIPPED
+from ..read.parse_setup import RESULT, Job
+from ..read.redact import Cleaned
+from .box import Box, JobFailed
+
+SCRIPTS = (".sh", ".bash", ".service")
+COMPOSE = ("docker-compose", "compose.")
+LAUNCH = re.compile(r"\bros2\s+launch\s+([^&;|#)]+)")
+ARGUMENT = re.compile(r"""([A-Za-z_]\w*):=(?:"([^"]*)"|'([^']*)'|([^\s"']*))""")
+WORDS = re.compile(r"""[^\s"']+""")
+OPENS, CLOSES = re.compile(r"(if|case|select|for|while|until)\b"), re.compile(r"(^|;\s*)(fi|esac|done)\b")
+IN_BRACKETS = ("CMD", "ENTRYPOINT", "command:", "entrypoint:")  # Docker writes a command as a list of words, too
+MOST = 32  # as in image/job.py
+ASKS = "Its arguments make different bodies ({}). Give the ones of this robot when you add it."
+OTHER_BODY = "With the arguments that were given it makes another body than the chosen launch files. Theirs is used."
+
+
+@dataclass(frozen=True)
+class Start:
+    """One file that is expanded: `file` as the sandbox sees it, such as repo1/my_robot/launch/bringup.launch.py."""
+
+    file: str
+    arguments: dict[str, str]
+    program: str = "launch"  # or xacro
+
+    def words(self) -> str:
+        return " ".join([self.file.partition("/")[2], *(f"{name}:={value}" for name, value in self.arguments.items())])
+
+
+@dataclass(frozen=True)
+class Setup:
+    starts: tuple[Start, ...]
+    script: str = ""  # the start script that says so
+    read: bool = True  # False: the sandbox could not expand it, so nobody knows whether it equals another one
+
+    @property
+    def title(self) -> str:
+        words = ", ".join(start.words() for start in self.starts)
+        return (f"{self.script}: " if self.script else "") + words + ("" if self.read else " (could not be expanded)")
+
+    @property
+    def setup_id(self) -> str:
+        """The same in every reading of the same files."""
+        words = json.dumps([self.script, [asdict(start) for start in self.starts]], sort_keys=True)
+        return f"s{sha256(words.encode()).hexdigest()[:12]}"
+
+
+class Several(Exception):
+    """A person has to pick. `listed` goes into the run as hive.onboarding_run/v1 `setups`."""
+
+    def __init__(self, setups: list[Setup]) -> None:
+        super().__init__("The code holds several setups.")
+        self.listed = [{"setup_id": one.setup_id, "title": one.title} for one in setups]
+
+
+def jobs(message: dict, taken: Intake, cleaned: Cleaned, picked: str, known: Path, box: Box | None = None) -> list[Job]:
+    """One job for each launch and xacro file of the chosen setup, a failed one with its reason. Several: a person picks.
+
+    `message` is the hive.intake/v1. `known` is a file that keeps what each setup means until the pick comes.
+    """
+    work = _Work(message, taken, cleaned, box or Box())
+    if picked and known.is_file():
+        setups, notes = _load(known)
+    else:
+        setups, notes = work.setups(), work.notes
+        known.write_text(json.dumps({"setups": [asdict(one) for one in setups], "notes": notes}), encoding="utf-8")
+    chosen = [one for one in setups if one.setup_id == picked] if picked else setups
+    if picked and not chosen:
+        raise ValueError("The picked setup is not in the code any more.")
+    if len(chosen) > 1:
+        raise Several(chosen)
+    done = [work.expand(start) for one in chosen for start in one.starts]
+    return done + work.bodies(done) + [work.failed(file, why) for file, why in notes]
+
+
+class _Work:
+    """One reading: the folders of the clean copy and the sandbox."""
+
+    def __init__(self, message: dict, taken: Intake, cleaned: Cleaned, box: Box) -> None:
+        self.box, self.no_box = box, ""
+        self.code = {folder.name: folder for folder in cleaned.folders.values()}
+        self.made_from = tuple(one.id for one in taken.taken if one.kind in ("code", "urdf"))
+        self.xacro = []  # the body files that a person handed in, with the arguments of the real robot if they gave some
+        for entry, one in zip(message["inputs"], taken.taken, strict=True):
+            given = dict(words.split(":=", 1) for words in entry.get("xacro_args", []))
+            if one.kind == "urdf" and len(one.files) == 1 and (given or one.path.endswith(".xacro")):
+                self.xacro.append(Start(f"{cleaned.folders[one.id].name}/{next(iter(one.files))}", given, "xacro"))
+        self.files = _files(taken, cleaned)
+        self.packages = _packages(self.files, self.code)
+        self.notes: list[tuple[str, str]] = []  # file and sentence of what is not certain about the list
+
+    # What the code holds
+
+    def setups(self) -> list[Setup]:
+        """Every setup once: those of start scripts, the launch files as they are, then their other choices."""
+        found: dict[str, Setup] = {}
+        for one in self._scripts():
+            results = [self._compare("fingerprint", start)[0] for start in one.starts]
+            key = " ".join(key for _, key, _ in results)
+            found.setdefault(key, Setup(one.starts, one.script, all(read for *_, read in results)))
+        plain = [Start(file, {}) for file, kind in self.files.items() if kind == "launch"]
+        if not plain and not found and len(self.xacro) == 1 and not self.xacro[0].arguments:
+            plain = self.xacro
+        for start in plain:
+            for one, key, read in self._compare("compare", start):
+                found.setdefault(key, Setup((one,), read=read))
+        return sorted(found.values(), key=lambda one: 0 if one.script else 1 + len(one.starts[0].arguments))
+
+    def _scripts(self) -> list[Setup]:
+        found = []
+        for file, kind in self.files.items():
+            folder, _, name = file.partition("/")
+            if not name.endswith(SCRIPTS) and not Path(name).name.startswith(COMPOSE) and kind != "deploy_config":
+                continue
+            always, sometimes = [], []
+            for line, inside in _lines((self.code[folder] / name).read_text("utf-8", errors="replace")):
+                for said in LAUNCH.finditer(line):
+                    if start := self._start(name, said[1]):
+                        (sometimes if inside else always).append(start)
+            for branch in [[one] for one in sometimes] or [[]]:  # only one of the branches runs
+                if always or branch:
+                    found.append(Setup((*always, *branch), name))
+        return found
+
+    def _start(self, script: str, words: str) -> Start | None:
+        """What stands behind `ros2 launch`: a package and its launch file, or only a file, and the arguments."""
+        line = " ".join(words.split())[:200]
+        if "$" in line or "`" in line:
+            self.notes.append((script, f"It launches '{line}', and only a run knows some of these words."))
+            return None
+        values = {one[1]: one[2] or one[3] or one[4] or "" for one in ARGUMENT.finditer(words)}
+        named = [word for word in WORDS.findall(ARGUMENT.sub(" ", words)) if not word.startswith("-")]
+        top, name = "", named[0].rpartition("/")[2] if named else ""
+        if len(named) > 1 and not name.endswith((".py", ".xml", ".yaml", ".launch")):
+            top, name = self.packages.get(named[0], "?") + "/", named[1]
+        places = [file for file, kind in self.files.items() if kind == "launch" and file.startswith(top) and
+                  file.endswith(f"/{name}")]
+        if len(places) == 1:
+            return Start(places[0], values)
+        self.notes.append((script, f"It launches '{line}', and the code holds {len(places) or 'no'} launch files of that name."))
+        return None
+
+    # The sandbox
+
+    def _compare(self, do: str, start: Start) -> list[tuple[Start, str, bool]]:
+        """(what is started, what its result is known by, whether it was read), for "compare" once for each known choice."""
+        try:
+            result = _result(self._files_of(do, start))
+        except JobFailed:
+            return [(start, json.dumps(asdict(start)), False)]  # it stays in the list; once chosen it is a gap
+        if result["left_out"]:
+            self.notes.append((start.words(), f"{result['left_out']} combinations of its arguments were not compared."))
+        return [(Start(start.file, one["arguments"], start.program), one.get("hash") or json.dumps(one), "hash" in one)
+                for one in result["sets"]]
+
+    def _files_of(self, do: str, start: Start) -> dict[str, bytes]:
+        if self.no_box:  # it will not come back within this reading
+            raise JobFailed("no_box", self.no_box)
+        try:
+            return self.box.run({"do": do, "file": start.file, "arguments": start.arguments}, self.code)
+        except JobFailed as wrong:
+            self.no_box = str(wrong) if wrong.why == "no_box" else ""
+            raise
+
+    def expand(self, start: Start) -> Job:
+        try:
+            files = self._files_of(start.program, start)
+            version = _result(files)["version"]
+        except JobFailed as wrong:
+            return self.failed(start.words(), str(wrong))
+        return Job(self.made_from, start.program, version, start.file.partition("/")[2], start.arguments, files)
+
+    def failed(self, file: str, why: str) -> Job:
+        return Job(self.made_from, "launch", "", file, {}, {}, why)
+
+    def bodies(self, done: list[Job]) -> list[Job]:
+        """The xacro files that a person handed in, unless the chosen files made the body already."""
+        made, found = _bodies(done), []
+        expanded = {(job.program, job.file) for job in done}
+        for start in self.xacro:
+            if ("xacro", start.file.partition("/")[2]) in expanded or made and not start.arguments:
+                continue
+            sets = {} if start.arguments else {key: one for one, key, _ in self._compare("compare", start)}
+            if len(sets) > 1:
+                names = sorted({name for one in sets.values() for name in one.arguments})
+                found.append(self.failed(start.words(), ASKS.format(", ".join(names))))
+                continue
+            job = self.expand(start)
+            if made and _bodies([job]) - made:
+                found.append(self.failed(start.words(), OTHER_BODY))
+            elif not made or job.why:
+                found.append(job)
+        return found
+
+
+def _files(taken: Intake, cleaned: Cleaned) -> dict[str, str]:
+    """Every file that belongs to the robot, as the sandbox sees it, with its kind."""
+    listed = {f"{cleaned.folders[one.id].name}/{name}": about["kind"] for one in taken.taken for name, about in one.files.items()
+              if (cleaned.folders[one.id] / name).is_file()}
+    ignored = tuple(file.rpartition("/")[0] + "/" for file in listed if file.rpartition("/")[2] in NOT_BUILT)
+    return {file: kind for file, kind in sorted(listed.items()) if not file.startswith(ignored or ("//",))
+            and not any(part in SKIPPED or part.startswith(".") for part in file.split("/")[1:-1])}
+
+
+def _packages(files: dict[str, str], code: dict[str, Path]) -> dict[str, str]:
+    """The folder of each package."""
+    found = {}
+    for file in files:
+        folder, _, name = file.partition("/")
+        if name.rpartition("/")[2] == "package.xml":
+            text = (code[folder] / name).read_text("utf-8", errors="replace")
+            if said := re.search(r"<name>\s*([A-Za-z0-9_-]+)\s*</name>", text):
+                found[said[1]] = file.rpartition("/")[0]
+    return found
+
+
+def _lines(text: str):
+    """The lines that run something, each with whether it stands in a branch."""
+    depth = 0
+    for line in text.replace("\\\n", " ").splitlines():
+        line = line.strip()
+        if line.startswith(IN_BRACKETS):
+            line = re.sub(r'[\[\]",]+', " ", line)
+        opens = bool(OPENS.match(line))
+        depth += opens
+        if not line.startswith(("#", "echo ")):
+            yield line, depth > 0
+        if CLOSES.search(line):
+            depth = max(depth - 1, 0)
+
+
+def _result(files: dict[str, bytes]) -> dict:
+    """result.json. The robot's code ran beside the program that wrote it, so it is checked like any stranger's file."""
+    try:
+        result = json.loads(files[RESULT])
+        if "version" in result:
+            return {"version": str(result["version"])}
+        sets = result["sets"]
+        words = [word for one in sets for word in (one.get("hash", ""), *one["arguments"].keys(), *one["arguments"].values())]
+        if not 0 < len(sets) <= MOST or not all(isinstance(word, str) and len(word) < 300 for word in words):
+            raise ValueError
+        return {"left_out": int(result["left_out"]), "sets": sets}
+    except (KeyError, TypeError, ValueError, AttributeError) as wrong:
+        raise JobFailed("output", "The sandbox gave a result that cannot be read.") from wrong
+
+
+def _bodies(done: list[Job]) -> set[bytes]:
+    return {_plain(content) for job in done for name, content in job.files.items() if name.endswith(".urdf")}
+
+
+def _plain(body: bytes) -> bytes:
+    """A body without its comments and its layout, to compare two."""
+    parser = etree.XMLParser(remove_blank_text=True, remove_comments=True, resolve_entities=False, no_network=True)
+    try:
+        return etree.tostring(etree.fromstring(body, parser), method="c14n")
+    except etree.XMLSyntaxError:
+        return body
+
+
+def _load(known: Path) -> tuple[list[Setup], list[tuple[str, str]]]:
+    kept = json.loads(known.read_text("utf-8"))
+    setups = [Setup(tuple(Start(**start) for start in one["starts"]), one["script"], one["read"]) for one in kept["setups"]]
+    return setups, [tuple(note) for note in kept["notes"]]

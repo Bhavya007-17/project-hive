@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>small_robot</name>
+  <version>0.0.0</version>
+  <description>Made by hand for the tests of the setups. It is no real robot.</description>
+  <maintainer email="nobody@example.com">Hive</maintainer>
+  <license>MIT</license>
+</package>
