@@ -29,9 +29,22 @@
   - name: vertical_speed
     unit: m/s
     value:
-      margin: 0.2
-      unit: m/s
-      stated_in: contracts/start-values.json creep-drone
+      lowest_of:
+      - base.vertical.speed_limit
+      - margin: 0.2
+        unit: m/s
+        stated_in: contracts/start-values.json creep-drone
+  - name: height
+    unit: m
+    value:
+      lowest_of:
+      - base.altitude_limit
+      - margin: 1.5
+        unit: m
+        stated_in: contracts/start-values.json confirm-hover
+    fills:
+    - param: height_m
+      as: maximum
   card:
     description: Climb from the pad to a low hover with rising position targets.
     params:
@@ -47,6 +60,7 @@
         height_m:
           type: number
           description: Height of the hover above the floor.
+          minimum: 0
     before:
     - pred: pose_known
       args:
@@ -100,6 +114,8 @@
     setting: speed
   - quantity: vertical_speed
     setting: vertical_speed
+  - quantity: altitude
+    setting: height
   uses:
   - name: MAVSDK
     version: 4.7.0
@@ -136,9 +152,11 @@
   - name: vertical_speed
     unit: m/s
     value:
-      margin: 0.2
-      unit: m/s
-      stated_in: contracts/start-values.json creep-drone
+      lowest_of:
+      - base.vertical.speed_limit
+      - margin: 0.2
+        unit: m/s
+        stated_in: contracts/start-values.json creep-drone
   card:
     description: Fly to a hover pose in checked position steps.
     params:
@@ -283,9 +301,11 @@
   - name: vertical_speed
     unit: m/s
     value:
-      margin: 0.2
-      unit: m/s
-      stated_in: contracts/start-values.json creep-drone
+      lowest_of:
+      - base.vertical.speed_limit
+      - margin: 0.2
+        unit: m/s
+        stated_in: contracts/start-values.json creep-drone
   card:
     description: 'Look for things in this room: turn and look around with both cameras, fly over what may fit and check it
       from above. The drone gets no corners, no size and no place: it sees the walls and the floor itself. Report every thing
@@ -423,9 +443,11 @@
   - name: vertical_speed
     unit: m/s
     value:
-      margin: 0.2
-      unit: m/s
-      stated_in: contracts/start-values.json creep-drone
+      lowest_of:
+      - base.vertical.speed_limit
+      - margin: 0.2
+        unit: m/s
+        stated_in: contracts/start-values.json creep-drone
   - name: step_distance
     unit: m
     value:
@@ -565,9 +587,11 @@
   - name: vertical_speed
     unit: m/s
     value:
-      margin: 0.2
-      unit: m/s
-      stated_in: contracts/start-values.json creep-drone
+      lowest_of:
+      - base.vertical.speed_limit
+      - margin: 0.2
+        unit: m/s
+        stated_in: contracts/start-values.json creep-drone
   card:
     description: Fly over the own pad, land there and switch the motors off.
     params:
@@ -667,9 +691,11 @@
   - name: vertical_speed
     unit: m/s
     value:
-      margin: 0.2
-      unit: m/s
-      stated_in: contracts/start-values.json creep-drone
+      lowest_of:
+      - base.vertical.speed_limit
+      - margin: 0.2
+        unit: m/s
+        stated_in: contracts/start-values.json creep-drone
   card:
     description: Leave the path of another robot. Code picks the place. A landed drone never moves aside. Not used in the
       first demo.
@@ -782,7 +808,23 @@
     - intrinsics
     - frame
     proof: true
-  settings: []
+  settings:
+  - name: speed
+    unit: m/s
+    value:
+      lowest_of:
+      - base.speed_limit
+      - margin: 0.25
+        unit: m/s
+        stated_in: contracts/start-values.json creep-drone
+  - name: vertical_speed
+    unit: m/s
+    value:
+      lowest_of:
+      - base.vertical.speed_limit
+      - margin: 0.2
+        unit: m/s
+        stated_in: contracts/start-values.json creep-drone
   card:
     description: Hover where it is and take fresh pictures of a target. The asked check is judged on them.
     params:
@@ -822,8 +864,13 @@
     kind: flight_motion
     tier: 2
     what: Hold a low hover and send pictures.
-    checks: []
-  limits: []
+    checks:
+    - base.speed_limit
+  limits:
+  - quantity: speed
+    setting: speed
+  - quantity: vertical_speed
+    setting: vertical_speed
   uses:
   - name: MAVSDK
     version: 4.7.0

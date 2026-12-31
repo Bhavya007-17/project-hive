@@ -1,0 +1,399 @@
+# Drafts. Only a person approves a brick.
+- id: flight.crazyflie_arm
+  role: base.flight_arm
+  bodies:
+  - multirotor
+  what: The Crazyflie server offers a service to arm.
+  recognizer:
+    interface:
+      in: facts
+      kind: service
+      direction: serves
+      message_type: crazyflie_interfaces/srv/Arm
+      value:
+        like: .*arm
+      package: $package
+    context:
+    - in: packages
+      name: $package
+      depends:
+        name: crazyflie_interfaces
+    never: []
+  reads: []
+  modules:
+  - fly_step
+  - fly_to
+  - give_view_flight
+  - hold_flight
+  - land
+  - move_aside_flight
+  - search_area
+  - take_off
+  safe_test: Call it with a person at the robot and nothing within its reach.
+  seen_in:
+  - repository: https://github.com/IMRCLab/crazyswarm2
+    commit: 71c633c0ca00e89574e53ea3455f7209bbb55aa7
+    license: MIT
+    file: crazyflie_server_cflib/crazyflie_server_cflib/crazyflie_server.py
+    lines:
+    - 426
+    - 426
+  versions: {}
+  approved: null
+- id: flight.crazyflie_full_state
+  role: base.position_setpoint
+  bodies:
+  - multirotor
+  what: The Crazyflie server takes a stream of full states.
+  recognizer:
+    interface:
+      in: facts
+      kind: topic
+      direction: subscribes
+      message_type: crazyflie_interfaces/msg/FullState
+      package: $package
+    context:
+    - in: packages
+      name: $package
+      depends:
+        name: crazyflie_interfaces
+    never: []
+  reads: []
+  modules:
+  - fly_step
+  - fly_to
+  - hold_flight
+  - move_aside_flight
+  - search_area
+  - take_off
+  safe_test: Call it with a person at the robot and nothing within its reach.
+  seen_in:
+  - repository: https://github.com/IMRCLab/crazyswarm2
+    commit: 71c633c0ca00e89574e53ea3455f7209bbb55aa7
+    license: MIT
+    file: crazyflie_server_cpp/src/crazyflie_server.cpp
+    lines:
+    - 1347
+    - 1347
+  versions: {}
+  approved: null
+- id: flight.crazyflie_goto
+  role: base.goto_command
+  bodies:
+  - multirotor
+  what: The Crazyflie server offers a service to go to a place.
+  recognizer:
+    interface:
+      in: facts
+      kind: service
+      direction: serves
+      message_type: crazyflie_interfaces/srv/GoTo
+      value:
+        like: .*go_to
+      package: $package
+    context:
+    - in: packages
+      name: $package
+      depends:
+        name: crazyflie_interfaces
+    never: []
+  reads: []
+  modules: []
+  safe_test: Call it with a person at the robot and nothing within its reach.
+  seen_in:
+  - repository: https://github.com/IMRCLab/crazyswarm2
+    commit: 71c633c0ca00e89574e53ea3455f7209bbb55aa7
+    license: MIT
+    file: crazyflie_server_cflib/crazyflie_server_cflib/crazyflie_server.py
+    lines:
+    - 429
+    - 429
+  versions: {}
+  approved: null
+- id: flight.crazyflie_land
+  role: base.land_command
+  bodies:
+  - multirotor
+  what: The Crazyflie server offers a service to land.
+  recognizer:
+    interface:
+      in: facts
+      kind: service
+      direction: serves
+      message_type: crazyflie_interfaces/srv/Land
+      value:
+        like: .*land
+      package: $package
+    context:
+    - in: packages
+      name: $package
+      depends:
+        name: crazyflie_interfaces
+    never: []
+  reads: []
+  modules:
+  - land
+  safe_test: Call it with a person at the robot and nothing within its reach.
+  seen_in:
+  - repository: https://github.com/IMRCLab/crazyswarm2
+    commit: 71c633c0ca00e89574e53ea3455f7209bbb55aa7
+    license: MIT
+    file: crazyflie_server_cflib/crazyflie_server_cflib/crazyflie_server.py
+    lines:
+    - 428
+    - 428
+  versions: {}
+  approved: null
+- id: flight.crazyflie_takeoff
+  role: base.takeoff_command
+  bodies:
+  - multirotor
+  what: The Crazyflie server offers a service to take off.
+  recognizer:
+    interface:
+      in: facts
+      kind: service
+      direction: serves
+      message_type: crazyflie_interfaces/srv/Takeoff
+      value:
+        like: .*takeoff
+      package: $package
+    context:
+    - in: packages
+      name: $package
+      depends:
+        name: crazyflie_interfaces
+    never: []
+  reads: []
+  modules: []
+  safe_test: Call it with a person at the robot and nothing within its reach.
+  seen_in:
+  - repository: https://github.com/IMRCLab/crazyswarm2
+    commit: 71c633c0ca00e89574e53ea3455f7209bbb55aa7
+    license: MIT
+    file: crazyflie_server_cflib/crazyflie_server_cflib/crazyflie_server.py
+    lines:
+    - 427
+    - 427
+  versions: {}
+  approved: null
+- id: flight.px4_arm
+  role: base.flight_arm
+  bodies:
+  - multirotor
+  what: PX4 arms on the ARM_DISARM command.
+  recognizer:
+    interface:
+      in: facts
+      kind: parameter
+      name: $mpc_RC_IN_MODE
+    context:
+    - in: facts
+      kind: parameter
+      name: SYS_AUTOSTART
+    never: []
+  reads: []
+  modules:
+  - fly_step
+  - fly_to
+  - give_view_flight
+  - hold_flight
+  - land
+  - move_aside_flight
+  - search_area
+  - take_off
+  safe_test: With the propellers off, send it once and read the answer.
+  seen_in:
+  - repository: https://github.com/PX4/PX4-Autopilot
+    commit: 935addf1d6bec6e955b155494a52e7eb4b750eb3
+    license: BSD-3-Clause
+    file: ROMFS/px4fmu_common/init.d-posix/airframes/4001_gz_x500
+    lines:
+    - 14
+    - 14
+  versions:
+    firmware:
+    - '1.18'
+  approved: null
+  endpoint:
+    kind: mavlink_message
+    name: COMMAND_LONG
+    message_type: MAV_CMD_COMPONENT_ARM_DISARM
+    direction: subscribes
+    source:
+      repository: https://github.com/mavlink/mavlink
+      commit: bff594dc0c72b3b9f30d39e2947273a3edfe8bbc
+      license: MIT (XML files)
+      file: message_definitions/v1.0/common.xml
+      lines:
+      - 1796
+      - 1796
+  release:
+    package: PX4
+    versions: '1.18'
+- id: flight.px4_land
+  role: base.land_command
+  bodies:
+  - multirotor
+  what: PX4 lands on the NAV_LAND command.
+  recognizer:
+    interface:
+      in: facts
+      kind: parameter
+      name: $mpc_LAND_SPEED
+    context:
+    - in: facts
+      kind: parameter
+      name: SYS_AUTOSTART
+    never: []
+  reads: []
+  modules:
+  - land
+  safe_test: With the propellers off, send it once and read the answer.
+  seen_in:
+  - repository: https://github.com/PX4/PX4-Autopilot
+    commit: 935addf1d6bec6e955b155494a52e7eb4b750eb3
+    license: BSD-3-Clause
+    file: ROMFS/px4fmu_common/init.d-posix/airframes/4001_gz_x500
+    lines:
+    - 14
+    - 14
+  versions:
+    firmware:
+    - '1.18'
+  approved: null
+  endpoint:
+    kind: mavlink_message
+    name: COMMAND_LONG
+    message_type: MAV_CMD_NAV_LAND
+    direction: subscribes
+    source:
+      repository: https://github.com/mavlink/mavlink
+      commit: bff594dc0c72b3b9f30d39e2947273a3edfe8bbc
+      license: MIT (XML files)
+      file: message_definitions/v1.0/common.xml
+      lines:
+      - 1173
+      - 1173
+  release:
+    package: PX4
+    versions: '1.18'
+- id: flight.px4_mode
+  role: base.flight_mode
+  bodies:
+  - multirotor
+  what: PX4 changes its flight mode on the DO_SET_MODE command.
+  recognizer:
+    interface:
+      in: facts
+      kind: parameter
+      name: $mpc_OBL_RC_ACT
+    context:
+    - in: facts
+      kind: parameter
+      name: SYS_AUTOSTART
+    never: []
+  reads: []
+  modules:
+  - fly_step
+  - fly_to
+  - give_view_flight
+  - hold_flight
+  - land
+  - move_aside_flight
+  - search_area
+  - take_off
+  safe_test: With the propellers off, send it once and read the answer.
+  seen_in:
+  - repository: https://github.com/PX4/PX4-Autopilot
+    commit: 935addf1d6bec6e955b155494a52e7eb4b750eb3
+    license: BSD-3-Clause
+    file: ROMFS/px4fmu_common/init.d-posix/airframes/4001_gz_x500
+    lines:
+    - 14
+    - 14
+  versions:
+    firmware:
+    - '1.18'
+  approved: null
+  endpoint:
+    kind: mavlink_message
+    name: COMMAND_LONG
+    message_type: MAV_CMD_DO_SET_MODE
+    direction: subscribes
+    source:
+      repository: https://github.com/mavlink/mavlink
+      commit: bff594dc0c72b3b9f30d39e2947273a3edfe8bbc
+      license: MIT (XML files)
+      file: message_definitions/v1.0/common.xml
+      lines:
+      - 1375
+      - 1375
+  release:
+    package: PX4
+    versions: '1.18'
+- id: flight.px4_position_setpoint
+  role: base.position_setpoint
+  bodies:
+  - multirotor
+  what: PX4 follows position targets in Offboard mode.
+  recognizer:
+    interface:
+      in: facts
+      kind: parameter
+      name: $mpc_XY_VEL_MAX
+    context:
+    - in: facts
+      kind: parameter
+      name: SYS_AUTOSTART
+    never: []
+  reads:
+  - fact: speed_limit
+    from:
+      in: facts
+      kind: parameter
+      name: $mpc_XY_VEL_MAX
+    unit: m/s
+  - fact: speed_limit
+    from:
+      in: facts
+      kind: parameter
+      name: $mpc_Z_VEL_MAX_UP
+    unit: m/s
+    name: vertical
+  modules:
+  - fly_step
+  - fly_to
+  - hold_flight
+  - move_aside_flight
+  - search_area
+  - take_off
+  safe_test: With the propellers off, send it once and read the answer.
+  seen_in:
+  - repository: https://github.com/PX4/PX4-Autopilot
+    commit: 935addf1d6bec6e955b155494a52e7eb4b750eb3
+    license: BSD-3-Clause
+    file: ROMFS/px4fmu_common/init.d-posix/airframes/4001_gz_x500
+    lines:
+    - 14
+    - 14
+  versions:
+    firmware:
+    - '1.18'
+  approved: null
+  endpoint:
+    kind: mavlink_message
+    name: SET_POSITION_TARGET_LOCAL_NED
+    message_type: mavlink/SET_POSITION_TARGET_LOCAL_NED
+    direction: subscribes
+    source:
+      repository: https://github.com/mavlink/mavlink
+      commit: bff594dc0c72b3b9f30d39e2947273a3edfe8bbc
+      license: MIT (XML files)
+      file: message_definitions/v1.0/common.xml
+      lines:
+      - 5853
+      - 5853
+  release:
+    package: PX4
+    versions: '1.18'

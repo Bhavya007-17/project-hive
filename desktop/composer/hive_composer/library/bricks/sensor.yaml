@@ -1,0 +1,359 @@
+# Drafts. Only a person approves a brick.
+- id: sensor.driver_laser_scan
+  role: sensor.laser_scan
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  - multirotor
+  - fixed_arm
+  what: A driver with a hardware connection publishes a LaserScan.
+  recognizer:
+    interface:
+      in: facts
+      kind: topic
+      direction: publishes
+      message_type: sensor_msgs/msg/LaserScan
+      package: $package
+    context:
+    - in: facts
+      kind: parameter
+      name:
+        like: (serial_port|serial_baudrate|port_name|video_device|lidar_ip|sensor_hostname|serial_no|device_type|tcp_ip|udp_ip|serial_number)
+      package: $package
+    never:
+    - in: facts
+      kind: topic
+      direction: subscribes
+      message_type: sensor_msgs/msg/PointCloud2
+      package: $package
+  reads: []
+  modules:
+  - dock_to
+  - map_area
+  - move_aside
+  - navigate_to
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/Slamtec/sllidar_ros2
+    commit: 34300099fadfc772965962dec837bf436706188f
+    license: BSD-2-Clause
+    file: src/sllidar_node.cpp
+    lines:
+    - 62
+    - 62
+  versions: {}
+  approved: null
+- id: sensor.imu_broadcaster
+  role: sensor.imu
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  - multirotor
+  - fixed_arm
+  what: The IMU broadcaster publishes an IMU of the hardware.
+  recognizer:
+    interface:
+      in: facts
+      kind: parameter
+      name: $controller.type
+      value: imu_sensor_broadcaster/IMUSensorBroadcaster
+    context:
+    - in: facts
+      kind: parameter
+      name: sensor_name
+      node: $controller
+    never: []
+  reads: []
+  modules: []
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/ROBOTIS-GIT/turtlebot3_manipulation
+    commit: d9892409da89a44ab1de0945a2ca3ea3fa87385f
+    license: Apache-2.0
+    file: turtlebot3_manipulation_bringup/config/gazebo_controller_manager.yaml
+    lines:
+    - 10
+    - 10
+  - repository: https://github.com/husarion/husarion_ugv_ros
+    commit: 559e784b84c05c813b6ecfce02751d8b3966528a
+    license: Apache-2.0
+    file: husarion_ugv_controller/config/WH01_controller.yaml
+    lines:
+    - 11
+    - 11
+  - repository: https://github.com/husarion/rosbot_ros
+    commit: 9291521c8b6075eed313ce63612889a3ec1b7b61
+    license: Apache-2.0
+    file: rosbot_controller/config/rosbot/controllers.yaml
+    lines:
+    - 12
+    - 12
+  versions:
+    ros_distro:
+    - jazzy
+  approved: null
+  endpoint:
+    kind: topic
+    name: /$controller/imu
+    message_type: sensor_msgs/msg/Imu
+    direction: publishes
+    source:
+      repository: https://github.com/ros-controls/ros2_controllers
+      commit: bee185cbb98815116af9cfb00ff595b0b800e91a
+      license: Apache-2.0
+      file: imu_sensor_broadcaster/src/imu_sensor_broadcaster.cpp
+      lines:
+      - 53
+      - 53
+  release:
+    package: imu_sensor_broadcaster
+    versions: '4'
+- id: sensor.lidar_motor_service
+  role: sensor.lidar_motor
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  - multirotor
+  - fixed_arm
+  what: The LiDAR driver offers start_motor and stop_motor.
+  recognizer:
+    interface:
+      in: facts
+      kind: service
+      direction: serves
+      message_type: std_srvs/srv/Empty
+      package: $package
+      value:
+        like: .*(start|stop)_motor
+    context:
+    - in: facts
+      kind: parameter
+      name:
+        like: (serial_port|serial_baudrate|port_name|video_device|lidar_ip|sensor_hostname|serial_no|device_type|tcp_ip|udp_ip|serial_number)
+      package: $package
+    never: []
+  reads: []
+  modules: []
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/Slamtec/sllidar_ros2
+    commit: 34300099fadfc772965962dec837bf436706188f
+    license: BSD-2-Clause
+    file: src/sllidar_node.cpp
+    lines:
+    - 305
+    - 306
+  versions: {}
+  approved: null
+- id: sensor.ouster_imu
+  role: sensor.imu
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  - multirotor
+  - fixed_arm
+  what: The released Ouster driver publishes its IMU.
+  recognizer:
+    interface:
+      in: launch_nodes
+      package: ouster_ros
+      program: os_driver
+    context:
+    - in: launch_nodes
+      package: ouster_ros
+      program: os_driver
+    never: []
+  reads: []
+  modules: []
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/clearpathrobotics/clearpath_robot
+    commit: cf167c6357a2bca09f745b592a80e1b7748417a8
+    license: BSD-3-Clause
+    file: clearpath_sensors/launch/ouster_os1.launch.py
+    lines:
+    - 68
+    - 77
+  - repository: https://github.com/ouster-lidar/ouster-ros
+    commit: 73cf03684ae3576b40a263ae31bb64a617268aca
+    license: BSD-3-Clause
+    file: ouster-ros/launch/driver.launch.py
+    lines:
+    - 46
+    - 53
+  versions: {}
+  approved: null
+  endpoint:
+    kind: topic
+    name: imu
+    message_type: sensor_msgs/msg/Imu
+    direction: publishes
+    source:
+      repository: https://github.com/ouster-lidar/ouster-ros
+      commit: 73cf03684ae3576b40a263ae31bb64a617268aca
+      license: BSD-3-Clause
+      file: ouster-ros/src/os_driver_node.cpp
+      lines:
+      - 82
+      - 82
+  release:
+    package: ouster_ros
+    versions: '0'
+- id: sensor.ouster_points
+  role: sensor.point_cloud
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  - multirotor
+  - fixed_arm
+  what: The released Ouster driver publishes a point cloud.
+  recognizer:
+    interface:
+      in: launch_nodes
+      package: ouster_ros
+      program: os_driver
+    context:
+    - in: launch_nodes
+      package: ouster_ros
+      program: os_driver
+    never: []
+  reads: []
+  modules: []
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/clearpathrobotics/clearpath_robot
+    commit: cf167c6357a2bca09f745b592a80e1b7748417a8
+    license: BSD-3-Clause
+    file: clearpath_sensors/launch/ouster_os1.launch.py
+    lines:
+    - 68
+    - 77
+  - repository: https://github.com/ouster-lidar/ouster-ros
+    commit: 73cf03684ae3576b40a263ae31bb64a617268aca
+    license: BSD-3-Clause
+    file: ouster-ros/launch/driver.launch.py
+    lines:
+    - 46
+    - 53
+  versions: {}
+  approved: null
+  endpoint:
+    kind: topic
+    name: points
+    message_type: sensor_msgs/msg/PointCloud2
+    direction: publishes
+    source:
+      repository: https://github.com/ouster-lidar/ouster-ros
+      commit: 73cf03684ae3576b40a263ae31bb64a617268aca
+      license: BSD-3-Clause
+      file: ouster-ros/src/os_driver_node.cpp
+      lines:
+      - 103
+      - 103
+  release:
+    package: ouster_ros
+    versions: '0'
+- id: sensor.usb_cam_image
+  role: sensor.color_image
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  - multirotor
+  - fixed_arm
+  what: The released usb_cam driver publishes pictures.
+  recognizer:
+    interface:
+      in: launch_nodes
+      package: usb_cam
+      program: usb_cam_node_exe
+    context:
+    - in: launch_nodes
+      package: usb_cam
+      program: usb_cam_node_exe
+    never: []
+  reads: []
+  modules:
+  - give_view
+  - give_view_flight
+  - pick
+  - place
+  - search_area
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/ros-drivers/usb_cam
+    commit: 772b25f4e2e8f94f54501a32d36c3bffca56141d
+    license: BSD
+    file: launch/camera.launch.py
+    lines:
+    - 67
+    - 73
+  versions: {}
+  approved: null
+  endpoint:
+    kind: topic
+    name: image_raw
+    message_type: sensor_msgs/msg/Image
+    direction: publishes
+    source:
+      repository: https://github.com/ros-drivers/usb_cam
+      commit: 772b25f4e2e8f94f54501a32d36c3bffca56141d
+      license: BSD
+      file: src/usb_cam_node.cpp
+      lines:
+      - 37
+      - 37
+  release:
+    package: usb_cam
+    versions: '0'
+- id: sensor.usb_cam_info
+  role: sensor.camera_info
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  - multirotor
+  - fixed_arm
+  what: The released usb_cam driver publishes the lens values.
+  recognizer:
+    interface:
+      in: launch_nodes
+      package: usb_cam
+      program: usb_cam_node_exe
+    context:
+    - in: launch_nodes
+      package: usb_cam
+      program: usb_cam_node_exe
+    never: []
+  reads: []
+  modules:
+  - give_view
+  - give_view_flight
+  - pick
+  - place
+  - search_area
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/ros-drivers/usb_cam
+    commit: 772b25f4e2e8f94f54501a32d36c3bffca56141d
+    license: BSD
+    file: launch/camera.launch.py
+    lines:
+    - 67
+    - 73
+  versions: {}
+  approved: null
+  endpoint:
+    kind: topic
+    name: camera_info
+    message_type: sensor_msgs/msg/CameraInfo
+    direction: publishes
+    source:
+      repository: https://github.com/ros-drivers/usb_cam
+      commit: 772b25f4e2e8f94f54501a32d36c3bffca56141d
+      license: BSD
+      file: src/usb_cam_node.cpp
+      lines:
+      - 195
+      - 195
+  release:
+    package: usb_cam
+    versions: '0'

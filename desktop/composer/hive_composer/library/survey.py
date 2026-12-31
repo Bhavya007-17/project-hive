@@ -28,8 +28,15 @@ def survey(source: dict, work: Path, out: Path) -> str:
     folder, started = work / name, time.monotonic()
     try:
         found = parse.read_folder(folder)
-        code = Taken("code1", "code", ".", "sha256:" + hashlib.sha256(source["commit"].encode()).hexdigest(),
-                     commit=source["commit"], repository=source["repo"], folder=folder)
+        code = Taken(
+            "code1",
+            "code",
+            ".",
+            "sha256:" + hashlib.sha256(source["commit"].encode()).hexdigest(),
+            commit=source["commit"],
+            repository=source["repo"],
+            folder=folder,
+        )
         built = facts.build(found, Intake("rover-01", (code,), (), (), ()), "rover-01")
         (out / f"{name}.json").write_text(shapes.write(built), encoding="utf-8")
     except Exception as error:  # one unreadable repository must not hide the others; it is reported and counted

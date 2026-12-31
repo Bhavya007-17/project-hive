@@ -10,6 +10,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from hive_composer import shapes
+
 NESTED = ("depends", "programs", "settings", "renames")
 VARIABLE = re.compile(r"\$[a-z_]+")
 
@@ -21,7 +23,7 @@ class Hit:
     bindings: dict
     endpoint: dict | None  # the endpoint of the released package, variables filled in
     sources: list  # hive.source/v1 of every entry used
-    reads: dict  # fact kind to the ids of all facts that say the value; which one counts is decided later
+    reads: dict  # shapes.read_key to the ids of all facts that say the value; which one counts is decided later
 
 
 def word(pattern, actual, bindings: dict) -> dict | None:
@@ -110,7 +112,7 @@ def reads_of(brick: dict, facts: dict, bindings: dict) -> dict:
     for read in brick["reads"]:
         for _, entry in matches(read["from"], facts, bindings):
             if "id" in entry:
-                found.setdefault(read["fact"], set()).add(entry["id"])
+                found.setdefault(shapes.read_key(read), set()).add(entry["id"])
     return {kind: sorted(ids) for kind, ids in found.items()}
 
 

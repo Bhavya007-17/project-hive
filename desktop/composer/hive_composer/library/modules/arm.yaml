@@ -273,7 +273,6 @@
       required:
       - object
       - face
-      - yaw_rad
       properties:
         object:
           type: string
@@ -284,10 +283,6 @@
           enum:
           - front_back
           - left_right
-        yaw_rad:
-          type: number
-          description: Turn of the jaws against the box face. 0 is square to the face. The turn of the box itself is already
-            counted.
     before:
     - pred: refound
       args:

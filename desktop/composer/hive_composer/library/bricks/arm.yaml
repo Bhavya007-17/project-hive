@@ -1,0 +1,923 @@
+# Drafts. Only a person approves a brick.
+- id: arm.dynamixel_torque
+  role: arm.torque_enable
+  bodies:
+  - wheeled_base_with_arm
+  - fixed_arm
+  what: The Dynamixel hardware interface switches the motor torque.
+  recognizer:
+    interface:
+      in: facts
+      kind: service
+      direction: calls
+      message_type: std_srvs/srv/SetBool
+      value:
+        like: .*set_dxl_torque
+      package: $package
+    context:
+    - in: packages
+      name: $package
+      depends:
+        name:
+          like: (rclcpp|rclpy)
+    - in: facts
+      kind: service
+      direction: calls
+      value:
+        like: .*set_dxl_torque
+      package: $package
+    never: []
+  reads: []
+  modules: []
+  safe_test: Call it with a person at the robot and nothing within its reach.
+  seen_in:
+  - repository: https://github.com/ROBOTIS-GIT/open_manipulator
+    commit: 17efe42bd1df178fa44d49c43250fc4304343dbb
+    license: Apache-2.0
+    file: open_manipulator_gui/src/omx_f/qnode.cpp
+    lines:
+    - 75
+    - 76
+  versions: {}
+  approved: null
+- id: arm.group_effort_command
+  role: arm.effort_command
+  bodies:
+  - wheeled_base_with_arm
+  - fixed_arm
+  what: A group controller takes efforts for the listed joints.
+  recognizer:
+    interface:
+      in: facts
+      kind: parameter
+      name: $controller.type
+      value: effort_controllers/JointGroupEffortController
+    context:
+    - in: facts
+      kind: parameter
+      name: joints
+      value:
+        like: .*(shoulder|elbow|wrist|panda_joint|fr3_joint|fr3v|forearm|upper_arm|waist|^joint_?[1-7]$|_joint_?[1-7]$|_[Aa][1-7]$|^[Aa][1-7]$).*
+      node: $controller
+    never: []
+  reads: []
+  modules: []
+  safe_test: A person checks that zero effort is safe for this arm before anything is sent.
+  seen_in:
+  - repository: https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver
+    commit: b3c599ece67487ebb81ee490ffbda2409b2e1255
+    license: BSD-3-Clause
+    file: ur_robot_driver/config/ur_controllers.yaml
+    lines:
+    - 25
+    - 25
+  versions:
+    ros_distro:
+    - jazzy
+  approved: null
+  endpoint:
+    kind: topic
+    name: /$controller/commands
+    message_type: std_msgs/msg/Float64MultiArray
+    direction: subscribes
+    source:
+      repository: https://github.com/ros-controls/ros2_controllers
+      commit: bee185cbb98815116af9cfb00ff595b0b800e91a
+      license: Apache-2.0
+      file: forward_command_controller/src/forward_controllers_base.cpp
+      lines:
+      - 75
+      - 75
+  release:
+    package: forward_command_controller
+    versions: '4'
+- id: arm.group_position_command
+  role: arm.position_command
+  bodies:
+  - wheeled_base_with_arm
+  - fixed_arm
+  what: A group controller takes positions for the listed joints.
+  recognizer:
+    interface:
+      in: facts
+      kind: parameter
+      name: $controller.type
+      value: position_controllers/JointGroupPositionController
+    context:
+    - in: facts
+      kind: parameter
+      name: joints
+      value:
+        like: .*(shoulder|elbow|wrist|panda_joint|fr3_joint|fr3v|forearm|upper_arm|waist|^joint_?[1-7]$|_joint_?[1-7]$|_[Aa][1-7]$|^[Aa][1-7]$).*
+      node: $controller
+    never: []
+  reads: []
+  modules: []
+  safe_test: 'Send the present joint positions: nothing may move.'
+  seen_in:
+  - repository: https://github.com/ROBOTIS-GIT/open_manipulator
+    commit: 17efe42bd1df178fa44d49c43250fc4304343dbb
+    license: Apache-2.0
+    file: open_manipulator_bringup/config/omx_l_leader_ai/hardware_controller_manager.yaml
+    lines:
+    - 13
+    - 13
+  - repository: https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver
+    commit: b3c599ece67487ebb81ee490ffbda2409b2e1255
+    license: BSD-3-Clause
+    file: ur_robot_driver/config/ur_controllers.yaml
+    lines:
+    - 28
+    - 28
+  - repository: https://github.com/lbr-stack/lbr_fri_ros2_stack
+    commit: d37b75142d5390132a6092305e6753f569e21f6a
+    license: Apache-2.0
+    file: lbr_ros2_control/config/controllers/gazebo.yaml
+    lines:
+    - 17
+    - 17
+  - repository: https://github.com/neobotix/neo_mpo_700-2
+    commit: 7f55472be8d891be5f19cc65281bdecd9c6b2e0b
+    license: BSD (named in the package file)
+    file: configs/ur/ur_controllers.yaml
+    lines:
+    - 25
+    - 25
+  - repository: https://github.com/ros-physical-ai/ros2_so_arm
+    commit: e166df9d51f43b24da9b99047c6c51c306bda74f
+    license: BSD-3-Clause
+    file: so_arm100_description/control/ros2_controllers.yaml
+    lines:
+    - 12
+    - 12
+  versions:
+    ros_distro:
+    - jazzy
+  approved: null
+  endpoint:
+    kind: topic
+    name: /$controller/commands
+    message_type: std_msgs/msg/Float64MultiArray
+    direction: subscribes
+    source:
+      repository: https://github.com/ros-controls/ros2_controllers
+      commit: bee185cbb98815116af9cfb00ff595b0b800e91a
+      license: Apache-2.0
+      file: forward_command_controller/src/forward_controllers_base.cpp
+      lines:
+      - 75
+      - 75
+  release:
+    package: forward_command_controller
+    versions: '4'
+- id: arm.group_velocity_command
+  role: arm.velocity_command
+  bodies:
+  - wheeled_base_with_arm
+  - fixed_arm
+  what: A group controller takes velocities for the listed joints.
+  recognizer:
+    interface:
+      in: facts
+      kind: parameter
+      name: $controller.type
+      value: velocity_controllers/JointGroupVelocityController
+    context:
+    - in: facts
+      kind: parameter
+      name: joints
+      value:
+        like: .*(shoulder|elbow|wrist|panda_joint|fr3_joint|fr3v|forearm|upper_arm|waist|^joint_?[1-7]$|_joint_?[1-7]$|_[Aa][1-7]$|^[Aa][1-7]$).*
+      node: $controller
+    never: []
+  reads: []
+  modules: []
+  safe_test: 'Send zero speed: nothing may move.'
+  seen_in:
+  - repository: https://github.com/Kinovarobotics/ros2_kortex
+    commit: 462dab9aa4732d733be55e1846530dd920c7c7d3
+    license: BSD-3-Clause
+    file: kortex_description/arms/gen3/6dof/config/ros2_controllers.yaml
+    lines:
+    - 12
+    - 12
+  - repository: https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver
+    commit: b3c599ece67487ebb81ee490ffbda2409b2e1255
+    license: BSD-3-Clause
+    file: ur_robot_driver/config/ur_controllers.yaml
+    lines:
+    - 22
+    - 22
+  - repository: https://github.com/neobotix/neo_mpo_700-2
+    commit: 7f55472be8d891be5f19cc65281bdecd9c6b2e0b
+    license: BSD (named in the package file)
+    file: configs/ur/ur_controllers.yaml
+    lines:
+    - 22
+    - 22
+  versions:
+    ros_distro:
+    - jazzy
+  approved: null
+  endpoint:
+    kind: topic
+    name: /$controller/commands
+    message_type: std_msgs/msg/Float64MultiArray
+    direction: subscribes
+    source:
+      repository: https://github.com/ros-controls/ros2_controllers
+      commit: bee185cbb98815116af9cfb00ff595b0b800e91a
+      license: Apache-2.0
+      file: forward_command_controller/src/forward_controllers_base.cpp
+      lines:
+      - 75
+      - 75
+  release:
+    package: forward_command_controller
+    versions: '4'
+- id: arm.joint_state_broadcaster
+  role: arm.joint_state
+  bodies:
+  - wheeled_base_with_arm
+  - fixed_arm
+  what: The joint state broadcaster publishes the joint states of an arm.
+  recognizer:
+    interface:
+      in: facts
+      kind: parameter
+      name: $controller.type
+      value: joint_state_broadcaster/JointStateBroadcaster
+    context:
+    - in: facts
+      kind: parameter
+      name: joints
+      value:
+        like: .*(shoulder|elbow|wrist|panda_joint|fr3_joint|fr3v|forearm|upper_arm|waist|^joint_?[1-7]$|_joint_?[1-7]$|_[Aa][1-7]$|^[Aa][1-7]$).*
+    never: []
+  reads: []
+  modules:
+  - arm_step
+  - move_arm
+  - pick
+  - place
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/Interbotix/interbotix_ros_manipulators
+    commit: 01c557d65f781697c3a05bffebafbd3404e03eab
+    license: BSD-3-Clause
+    file: interbotix_ros_xsarms/interbotix_xsarm_ros_control/config/controllers/mobile_px100_controllers.yaml
+    lines:
+    - 10
+    - 10
+  - repository: https://github.com/Kinovarobotics/ros2_kortex
+    commit: 462dab9aa4732d733be55e1846530dd920c7c7d3
+    license: BSD-3-Clause
+    file: kortex_description/arms/gen3/6dof/config/ros2_controllers.yaml
+    lines:
+    - 6
+    - 6
+  - repository: https://github.com/ROBOTIS-GIT/open_manipulator
+    commit: 17efe42bd1df178fa44d49c43250fc4304343dbb
+    license: Apache-2.0
+    file: open_manipulator_bringup/config/omx_f/hardware_controller_manager.yaml
+    lines:
+    - 7
+    - 7
+  - repository: https://github.com/ROBOTIS-GIT/turtlebot3_manipulation
+    commit: d9892409da89a44ab1de0945a2ca3ea3fa87385f
+    license: Apache-2.0
+    file: turtlebot3_manipulation_bringup/config/gazebo_controller_manager.yaml
+    lines:
+    - 7
+    - 7
+  - repository: https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver
+    commit: b3c599ece67487ebb81ee490ffbda2409b2e1255
+    license: BSD-3-Clause
+    file: ur_robot_driver/config/ur_controllers.yaml
+    lines:
+    - 4
+    - 4
+  - repository: https://github.com/clearpathrobotics/clearpath_common
+    commit: 3ef850050f5b55a4b6672e94fee2fa372be74405
+    license: BSD-3-Clause
+    file: clearpath_control/config/a200/control/diff_4wd.yaml
+    lines:
+    - 6
+    - 6
+  - repository: https://github.com/frankarobotics/franka_ros2
+    commit: e3dc9aca67ec0a8e0150bebe20ad6cbcf98fe50c
+    license: Apache-2.0
+    file: franka_bringup/config/controllers.yaml
+    lines:
+    - 62
+    - 62
+  - repository: https://github.com/husarion/rosbot_ros
+    commit: 9291521c8b6075eed313ce63612889a3ec1b7b61
+    license: Apache-2.0
+    file: rosbot_controller/config/rosbot/controllers.yaml
+    lines:
+    - 14
+    - 14
+  - repository: https://github.com/lbr-stack/lbr_fri_ros2_stack
+    commit: d37b75142d5390132a6092305e6753f569e21f6a
+    license: Apache-2.0
+    file: lbr_demos/lbr_dual_arm/lbr_dual_arm/config/dual_arm_controllers.yaml
+    lines:
+    - 9
+    - 9
+  - repository: https://github.com/neobotix/neo_mpo_700-2
+    commit: 7f55472be8d891be5f19cc65281bdecd9c6b2e0b
+    license: BSD (named in the package file)
+    file: configs/ur/ur_controllers.yaml
+    lines:
+    - 4
+    - 4
+  - repository: https://github.com/ros-physical-ai/ros2_so_arm
+    commit: e166df9d51f43b24da9b99047c6c51c306bda74f
+    license: BSD-3-Clause
+    file: so_arm100_description/control/ros2_controllers.yaml
+    lines:
+    - 9
+    - 9
+  - repository: https://github.com/xArm-Developer/xarm_ros2
+    commit: fb9e3547713d39bb0d68ea70a3cb5363b07d62f6
+    license: BSD-3-Clause
+    file: demo/mbot_demo/config/ros2_controllers.yaml
+    lines:
+    - 6
+    - 6
+  versions:
+    ros_distro:
+    - jazzy
+  approved: null
+  endpoint:
+    kind: topic
+    name: /joint_states
+    message_type: sensor_msgs/msg/JointState
+    direction: publishes
+    source:
+      repository: https://github.com/ros-controls/ros2_controllers
+      commit: bee185cbb98815116af9cfb00ff595b0b800e91a
+      license: Apache-2.0
+      file: joint_state_broadcaster/src/joint_state_broadcaster.cpp
+      lines:
+      - 142
+      - 142
+  release:
+    package: joint_state_broadcaster
+    versions: '4'
+- id: arm.pose_broadcaster
+  role: arm.tool_pose
+  bodies:
+  - wheeled_base_with_arm
+  - fixed_arm
+  what: The pose broadcaster publishes where the tool is.
+  recognizer:
+    interface:
+      in: facts
+      kind: parameter
+      name: $controller.type
+      value: pose_broadcaster/PoseBroadcaster
+    context:
+    - in: facts
+      kind: parameter
+      name:
+        like: pose_name|frame_id
+      node: $controller
+    never: []
+  reads: []
+  modules: []
+  safe_test: Call it with a person at the robot and nothing within its reach.
+  seen_in:
+  - repository: https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver
+    commit: b3c599ece67487ebb81ee490ffbda2409b2e1255
+    license: BSD-3-Clause
+    file: ur_robot_driver/config/ur_controllers.yaml
+    lines:
+    - 43
+    - 43
+  - repository: https://github.com/neobotix/neo_mpo_700-2
+    commit: 7f55472be8d891be5f19cc65281bdecd9c6b2e0b
+    license: BSD (named in the package file)
+    file: configs/ur/ur_controllers.yaml
+    lines:
+    - 37
+    - 37
+  versions:
+    ros_distro:
+    - jazzy
+  approved: null
+  endpoint:
+    kind: topic
+    name: /$controller/pose
+    message_type: geometry_msgs/msg/PoseStamped
+    direction: publishes
+    source:
+      repository: https://github.com/ros-controls/ros2_controllers
+      commit: bee185cbb98815116af9cfb00ff595b0b800e91a
+      license: Apache-2.0
+      file: pose_broadcaster/src/pose_broadcaster.cpp
+      lines:
+      - 21
+      - 21
+  release:
+    package: pose_broadcaster
+    versions: '4'
+- id: arm.trajectory_action
+  role: arm.trajectory_action
+  bodies:
+  - wheeled_base_with_arm
+  - fixed_arm
+  what: A joint trajectory controller offers FollowJointTrajectory.
+  recognizer:
+    interface:
+      in: facts
+      kind: parameter
+      name: $controller.type
+      value: joint_trajectory_controller/JointTrajectoryController
+    context:
+    - in: facts
+      kind: parameter
+      name: joints
+      value:
+        like: .*(shoulder|elbow|wrist|panda_joint|fr3_joint|fr3v|forearm|upper_arm|waist|^joint_?[1-7]$|_joint_?[1-7]$|_[Aa][1-7]$|^[Aa][1-7]$).*
+      node: $controller
+    never: []
+  reads: []
+  modules:
+  - arm_step
+  - move_arm
+  - pick
+  - place
+  safe_test: Move one joint a few degrees at 10 percent speed and read it back.
+  seen_in:
+  - repository: https://github.com/Interbotix/interbotix_ros_manipulators
+    commit: 01c557d65f781697c3a05bffebafbd3404e03eab
+    license: BSD-3-Clause
+    file: interbotix_ros_xsarms/interbotix_xsarm_ros_control/config/controllers/mobile_px100_controllers.yaml
+    lines:
+    - 6
+    - 6
+  - repository: https://github.com/Kinovarobotics/ros2_kortex
+    commit: 462dab9aa4732d733be55e1846530dd920c7c7d3
+    license: BSD-3-Clause
+    file: kortex_description/arms/gen3/6dof/config/ros2_controllers.yaml
+    lines:
+    - 9
+    - 9
+  - repository: https://github.com/ROBOTIS-GIT/open_manipulator
+    commit: 17efe42bd1df178fa44d49c43250fc4304343dbb
+    license: Apache-2.0
+    file: open_manipulator_bringup/config/omx_f/hardware_controller_manager.yaml
+    lines:
+    - 10
+    - 10
+  - repository: https://github.com/ROBOTIS-GIT/turtlebot3_manipulation
+    commit: d9892409da89a44ab1de0945a2ca3ea3fa87385f
+    license: Apache-2.0
+    file: turtlebot3_manipulation_bringup/config/gazebo_controller_manager.yaml
+    lines:
+    - 13
+    - 13
+  - repository: https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver
+    commit: b3c599ece67487ebb81ee490ffbda2409b2e1255
+    license: BSD-3-Clause
+    file: ur_robot_driver/config/ur_controllers.yaml
+    lines:
+    - 16
+    - 16
+  - repository: https://github.com/clearpathrobotics/clearpath_common
+    commit: 3ef850050f5b55a4b6672e94fee2fa372be74405
+    license: BSD-3-Clause
+    file: clearpath_manipulators_description/config/arm/franka/control.yaml
+    lines:
+    - 9
+    - 9
+  - repository: https://github.com/frankarobotics/franka_ros2
+    commit: e3dc9aca67ec0a8e0150bebe20ad6cbcf98fe50c
+    license: Apache-2.0
+    file: franka_fr3_moveit_config/config/fr3_ros_controllers.yaml
+    lines:
+    - 13
+    - 13
+  - repository: https://github.com/husarion/rosbot_ros
+    commit: 9291521c8b6075eed313ce63612889a3ec1b7b61
+    license: Apache-2.0
+    file: rosbot_controller/config/rosbot_xl/controllers.yaml
+    lines:
+    - 28
+    - 28
+  - repository: https://github.com/lbr-stack/lbr_fri_ros2_stack
+    commit: d37b75142d5390132a6092305e6753f569e21f6a
+    license: Apache-2.0
+    file: lbr_demos/lbr_dual_arm/lbr_dual_arm/config/dual_arm_controllers.yaml
+    lines:
+    - 13
+    - 13
+  - repository: https://github.com/neobotix/neo_mpo_700-2
+    commit: 7f55472be8d891be5f19cc65281bdecd9c6b2e0b
+    license: BSD (named in the package file)
+    file: configs/ur/ur_controllers.yaml
+    lines:
+    - 16
+    - 16
+  - repository: https://github.com/ros-physical-ai/ros2_so_arm
+    commit: e166df9d51f43b24da9b99047c6c51c306bda74f
+    license: BSD-3-Clause
+    file: so_arm100_description/control/ros2_controllers.yaml
+    lines:
+    - 6
+    - 6
+  - repository: https://github.com/xArm-Developer/xarm_ros2
+    commit: fb9e3547713d39bb0d68ea70a3cb5363b07d62f6
+    license: BSD-3-Clause
+    file: xarm_controller/config/lite6_controllers.yaml
+    lines:
+    - 9
+    - 9
+  versions:
+    ros_distro:
+    - jazzy
+  approved: null
+  endpoint:
+    kind: action
+    name: /$controller/follow_joint_trajectory
+    message_type: control_msgs/action/FollowJointTrajectory
+    direction: serves
+    source:
+      repository: https://github.com/ros-controls/ros2_controllers
+      commit: bee185cbb98815116af9cfb00ff595b0b800e91a
+      license: Apache-2.0
+      file: joint_trajectory_controller/src/joint_trajectory_controller.cpp
+      lines:
+      - 1091
+      - 1091
+  release:
+    package: joint_trajectory_controller
+    versions: '4'
+- id: arm.trajectory_topic
+  role: arm.trajectory_topic
+  bodies:
+  - wheeled_base_with_arm
+  - fixed_arm
+  what: A joint trajectory controller takes a JointTrajectory message.
+  recognizer:
+    interface:
+      in: facts
+      kind: parameter
+      name: $controller.type
+      value: joint_trajectory_controller/JointTrajectoryController
+    context:
+    - in: facts
+      kind: parameter
+      name: joints
+      value:
+        like: .*(shoulder|elbow|wrist|panda_joint|fr3_joint|fr3v|forearm|upper_arm|waist|^joint_?[1-7]$|_joint_?[1-7]$|_[Aa][1-7]$|^[Aa][1-7]$).*
+      node: $controller
+    never: []
+  reads: []
+  modules: []
+  safe_test: Move one joint a few degrees at 10 percent speed and read it back.
+  seen_in:
+  - repository: https://github.com/Interbotix/interbotix_ros_manipulators
+    commit: 01c557d65f781697c3a05bffebafbd3404e03eab
+    license: BSD-3-Clause
+    file: interbotix_ros_xsarms/interbotix_xsarm_ros_control/config/controllers/mobile_px100_controllers.yaml
+    lines:
+    - 6
+    - 6
+  - repository: https://github.com/Kinovarobotics/ros2_kortex
+    commit: 462dab9aa4732d733be55e1846530dd920c7c7d3
+    license: BSD-3-Clause
+    file: kortex_description/arms/gen3/6dof/config/ros2_controllers.yaml
+    lines:
+    - 9
+    - 9
+  - repository: https://github.com/ROBOTIS-GIT/open_manipulator
+    commit: 17efe42bd1df178fa44d49c43250fc4304343dbb
+    license: Apache-2.0
+    file: open_manipulator_bringup/config/omx_f/hardware_controller_manager.yaml
+    lines:
+    - 10
+    - 10
+  - repository: https://github.com/ROBOTIS-GIT/turtlebot3_manipulation
+    commit: d9892409da89a44ab1de0945a2ca3ea3fa87385f
+    license: Apache-2.0
+    file: turtlebot3_manipulation_bringup/config/gazebo_controller_manager.yaml
+    lines:
+    - 13
+    - 13
+  - repository: https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver
+    commit: b3c599ece67487ebb81ee490ffbda2409b2e1255
+    license: BSD-3-Clause
+    file: ur_robot_driver/config/ur_controllers.yaml
+    lines:
+    - 16
+    - 16
+  - repository: https://github.com/clearpathrobotics/clearpath_common
+    commit: 3ef850050f5b55a4b6672e94fee2fa372be74405
+    license: BSD-3-Clause
+    file: clearpath_manipulators_description/config/arm/franka/control.yaml
+    lines:
+    - 9
+    - 9
+  - repository: https://github.com/frankarobotics/franka_ros2
+    commit: e3dc9aca67ec0a8e0150bebe20ad6cbcf98fe50c
+    license: Apache-2.0
+    file: franka_fr3_moveit_config/config/fr3_ros_controllers.yaml
+    lines:
+    - 13
+    - 13
+  - repository: https://github.com/husarion/rosbot_ros
+    commit: 9291521c8b6075eed313ce63612889a3ec1b7b61
+    license: Apache-2.0
+    file: rosbot_controller/config/rosbot_xl/controllers.yaml
+    lines:
+    - 28
+    - 28
+  - repository: https://github.com/lbr-stack/lbr_fri_ros2_stack
+    commit: d37b75142d5390132a6092305e6753f569e21f6a
+    license: Apache-2.0
+    file: lbr_demos/lbr_dual_arm/lbr_dual_arm/config/dual_arm_controllers.yaml
+    lines:
+    - 13
+    - 13
+  - repository: https://github.com/neobotix/neo_mpo_700-2
+    commit: 7f55472be8d891be5f19cc65281bdecd9c6b2e0b
+    license: BSD (named in the package file)
+    file: configs/ur/ur_controllers.yaml
+    lines:
+    - 16
+    - 16
+  - repository: https://github.com/ros-physical-ai/ros2_so_arm
+    commit: e166df9d51f43b24da9b99047c6c51c306bda74f
+    license: BSD-3-Clause
+    file: so_arm100_description/control/ros2_controllers.yaml
+    lines:
+    - 6
+    - 6
+  - repository: https://github.com/xArm-Developer/xarm_ros2
+    commit: fb9e3547713d39bb0d68ea70a3cb5363b07d62f6
+    license: BSD-3-Clause
+    file: xarm_controller/config/lite6_controllers.yaml
+    lines:
+    - 9
+    - 9
+  versions:
+    ros_distro:
+    - jazzy
+  approved: null
+  endpoint:
+    kind: topic
+    name: /$controller/joint_trajectory
+    message_type: trajectory_msgs/msg/JointTrajectory
+    direction: subscribes
+    source:
+      repository: https://github.com/ros-controls/ros2_controllers
+      commit: bee185cbb98815116af9cfb00ff595b0b800e91a
+      license: Apache-2.0
+      file: joint_trajectory_controller/src/joint_trajectory_controller.cpp
+      lines:
+      - 1037
+      - 1037
+  release:
+    package: joint_trajectory_controller
+    versions: '4'
+- id: arm.ur_freedrive
+  role: arm.torque_enable
+  bodies:
+  - wheeled_base_with_arm
+  - fixed_arm
+  what: The freedrive controller of Universal Robots lets a person move the arm.
+  recognizer:
+    interface:
+      in: facts
+      kind: parameter
+      name: $controller.type
+      value: ur_controllers/FreedriveModeController
+    context:
+    - in: facts
+      kind: parameter
+      name:
+        like: tf_prefix|joints
+      node: $controller
+    never: []
+  reads: []
+  modules: []
+  safe_test: Call it with a person at the robot and nothing within its reach.
+  seen_in:
+  - repository: https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver
+    commit: b3c599ece67487ebb81ee490ffbda2409b2e1255
+    license: BSD-3-Clause
+    file: ur_robot_driver/config/ur_controllers.yaml
+    lines:
+    - 37
+    - 37
+  - repository: https://github.com/neobotix/neo_mpo_700-2
+    commit: 7f55472be8d891be5f19cc65281bdecd9c6b2e0b
+    license: BSD (named in the package file)
+    file: configs/ur/ur_controllers.yaml
+    lines:
+    - 31
+    - 31
+  versions:
+    ros_distro:
+    - jazzy
+  approved: null
+  endpoint:
+    kind: topic
+    name: /$controller/enable_freedrive_mode
+    message_type: std_msgs/msg/Bool
+    direction: subscribes
+    source:
+      repository: https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver
+      commit: b3c599ece67487ebb81ee490ffbda2409b2e1255
+      license: BSD-3-Clause
+      file: ur_controllers/src/freedrive_mode_controller.cpp
+      lines:
+      - 89
+      - 89
+  release:
+    package: ur_controllers
+    versions: '3'
+- id: arm.ur_scaled_trajectory_action
+  role: arm.trajectory_action
+  bodies:
+  - wheeled_base_with_arm
+  - fixed_arm
+  what: The scaled joint trajectory controller of Universal Robots offers FollowJointTrajectory.
+  recognizer:
+    interface:
+      in: facts
+      kind: parameter
+      name: $controller.type
+      value: ur_controllers/ScaledJointTrajectoryController
+    context:
+    - in: facts
+      kind: parameter
+      name:
+        like: speed_scaling_interface_name|joints
+      node: $controller
+    never: []
+  reads: []
+  modules:
+  - arm_step
+  - move_arm
+  - pick
+  - place
+  safe_test: Move one joint a few degrees at 10 percent speed and read it back.
+  seen_in:
+  - repository: https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver
+    commit: b3c599ece67487ebb81ee490ffbda2409b2e1255
+    license: BSD-3-Clause
+    file: ur_robot_driver/config/ur_controllers.yaml
+    lines:
+    - 19
+    - 19
+  - repository: https://github.com/neobotix/neo_mpo_700-2
+    commit: 7f55472be8d891be5f19cc65281bdecd9c6b2e0b
+    license: BSD (named in the package file)
+    file: configs/ur/ur_controllers.yaml
+    lines:
+    - 19
+    - 19
+  versions:
+    ros_distro:
+    - jazzy
+  approved: null
+  endpoint:
+    kind: action
+    name: /$controller/follow_joint_trajectory
+    message_type: control_msgs/action/FollowJointTrajectory
+    direction: serves
+    source:
+      repository: https://github.com/ros-controls/ros2_controllers
+      commit: bee185cbb98815116af9cfb00ff595b0b800e91a
+      license: Apache-2.0
+      file: joint_trajectory_controller/src/joint_trajectory_controller.cpp
+      lines:
+      - 1091
+      - 1091
+  release:
+    package: joint_trajectory_controller
+    versions: '4'
+- id: arm.ur_tool_io
+  role: arm.tool_io_command
+  bodies:
+  - wheeled_base_with_arm
+  - fixed_arm
+  what: The GPIO controller of Universal Robots sets outputs.
+  recognizer:
+    interface:
+      in: facts
+      kind: parameter
+      name: $controller.type
+      value: ur_controllers/GPIOController
+    context:
+    - in: facts
+      kind: parameter
+      name: tf_prefix
+      node: $controller
+    never: []
+  reads: []
+  modules: []
+  safe_test: Call it with a person at the robot and nothing within its reach.
+  seen_in:
+  - repository: https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver
+    commit: b3c599ece67487ebb81ee490ffbda2409b2e1255
+    license: BSD-3-Clause
+    file: ur_robot_driver/config/ur_controllers.yaml
+    lines:
+    - 7
+    - 7
+  - repository: https://github.com/neobotix/neo_mpo_700-2
+    commit: 7f55472be8d891be5f19cc65281bdecd9c6b2e0b
+    license: BSD (named in the package file)
+    file: configs/ur/ur_controllers.yaml
+    lines:
+    - 7
+    - 7
+  versions:
+    ros_distro:
+    - jazzy
+  approved: null
+  endpoint:
+    kind: service
+    name: /$controller/set_io
+    message_type: ur_msgs/srv/SetIO
+    direction: serves
+    source:
+      repository: https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver
+      commit: b3c599ece67487ebb81ee490ffbda2409b2e1255
+      license: BSD-3-Clause
+      file: ur_controllers/src/gpio_controller.cpp
+      lines:
+      - 301
+      - 301
+  release:
+    package: ur_controllers
+    versions: '3'
+- id: arm.wrench_broadcaster
+  role: arm.wrench_state
+  bodies:
+  - wheeled_base_with_arm
+  - fixed_arm
+  what: The force torque broadcaster publishes the wrench at the wrist.
+  recognizer:
+    interface:
+      in: facts
+      kind: parameter
+      name: $controller.type
+      value: force_torque_sensor_broadcaster/ForceTorqueSensorBroadcaster
+    context:
+    - in: facts
+      kind: parameter
+      name:
+        like: sensor_name|frame_id|state_interface_names.*|interface_names.*
+      node: $controller
+    never: []
+  reads: []
+  modules: []
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver
+    commit: b3c599ece67487ebb81ee490ffbda2409b2e1255
+    license: BSD-3-Clause
+    file: ur_robot_driver/config/ur_controllers.yaml
+    lines:
+    - 13
+    - 13
+  - repository: https://github.com/lbr-stack/lbr_fri_ros2_stack
+    commit: d37b75142d5390132a6092305e6753f569e21f6a
+    license: Apache-2.0
+    file: lbr_ros2_control/config/controllers/hardware.yaml
+    lines:
+    - 13
+    - 13
+  - repository: https://github.com/neobotix/neo_mpo_700-2
+    commit: 7f55472be8d891be5f19cc65281bdecd9c6b2e0b
+    license: BSD (named in the package file)
+    file: configs/ur/ur_controllers.yaml
+    lines:
+    - 13
+    - 13
+  versions:
+    ros_distro:
+    - jazzy
+  approved: null
+  endpoint:
+    kind: topic
+    name: /$controller/wrench
+    message_type: geometry_msgs/msg/WrenchStamped
+    direction: publishes
+    source:
+      repository: https://github.com/ros-controls/ros2_controllers
+      commit: bee185cbb98815116af9cfb00ff595b0b800e91a
+      license: Apache-2.0
+      file: force_torque_sensor_broadcaster/src/force_torque_sensor_broadcaster.cpp
+      lines:
+      - 120
+      - 120
+  release:
+    package: force_torque_sensor_broadcaster
+    versions: '4'

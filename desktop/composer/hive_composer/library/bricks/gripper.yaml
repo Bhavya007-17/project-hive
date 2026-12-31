@@ -1,0 +1,206 @@
+# Drafts. Only a person approves a brick.
+- id: gripper.action_controller
+  role: gripper.command
+  bodies:
+  - wheeled_base_with_arm
+  - fixed_arm
+  what: A gripper action controller offers GripperCommand.
+  recognizer:
+    interface:
+      in: facts
+      kind: parameter
+      name: $controller.type
+      value:
+        one_of:
+        - position_controllers/GripperActionController
+        - effort_controllers/GripperActionController
+    context:
+    - in: facts
+      kind: parameter
+      name: joint
+      node: $controller
+    never: []
+  reads: []
+  modules:
+  - pick
+  - place
+  safe_test: Open and close the empty gripper once.
+  seen_in:
+  - repository: https://github.com/Kinovarobotics/ros2_kortex
+    commit: 462dab9aa4732d733be55e1846530dd920c7c7d3
+    license: BSD-3-Clause
+    file: kortex_description/arms/gen3_lite/6dof/config/ros2_controllers.yaml
+    lines:
+    - 21
+    - 21
+  - repository: https://github.com/ROBOTIS-GIT/open_manipulator
+    commit: 17efe42bd1df178fa44d49c43250fc4304343dbb
+    license: Apache-2.0
+    file: open_manipulator_bringup/config/omx_f/hardware_controller_manager.yaml
+    lines:
+    - 13
+    - 13
+  - repository: https://github.com/ROBOTIS-GIT/turtlebot3_manipulation
+    commit: d9892409da89a44ab1de0945a2ca3ea3fa87385f
+    license: Apache-2.0
+    file: turtlebot3_manipulation_bringup/config/gazebo_controller_manager.yaml
+    lines:
+    - 16
+    - 16
+  - repository: https://github.com/clearpathrobotics/clearpath_common
+    commit: 3ef850050f5b55a4b6672e94fee2fa372be74405
+    license: BSD-3-Clause
+    file: clearpath_manipulators_description/config/gripper/franka_gripper/gazebo_control.yaml
+    lines:
+    - 9
+    - 9
+  versions:
+    ros_distro:
+    - jazzy
+  approved: null
+  endpoint:
+    kind: action
+    name: /$controller/gripper_cmd
+    message_type: control_msgs/action/GripperCommand
+    direction: serves
+    source:
+      repository: https://github.com/ros-controls/ros2_controllers
+      commit: bee185cbb98815116af9cfb00ff595b0b800e91a
+      license: Apache-2.0
+      file: gripper_controllers/include/gripper_controllers/gripper_action_controller_impl.hpp
+      lines:
+      - 300
+      - 300
+  release:
+    package: gripper_controllers
+    versions: '4'
+- id: gripper.parallel_action_controller
+  role: gripper.command
+  bodies:
+  - wheeled_base_with_arm
+  - fixed_arm
+  what: The parallel gripper controller offers ParallelGripperCommand.
+  recognizer:
+    interface:
+      in: facts
+      kind: parameter
+      name: $controller.type
+      value: parallel_gripper_action_controller/GripperActionController
+    context:
+    - in: facts
+      kind: parameter
+      name: joint
+      node: $controller
+    never: []
+  reads: []
+  modules:
+  - pick
+  - place
+  safe_test: Open and close the empty gripper once.
+  seen_in:
+  - repository: https://github.com/Kinovarobotics/ros2_kortex
+    commit: 462dab9aa4732d733be55e1846530dd920c7c7d3
+    license: BSD-3-Clause
+    file: kortex_description/arms/gen3/6dof/config/ros2_controllers.yaml
+    lines:
+    - 18
+    - 18
+  - repository: https://github.com/PickNikRobotics/ros2_robotiq_gripper
+    commit: 5cede13bf15d66c016931e9b1da559599c982f9e
+    license: BSD-3-Clause
+    file: robotiq_description/config/robotiq_controllers.yaml
+    lines:
+    - 8
+    - 8
+  - repository: https://github.com/frankarobotics/franka_ros2
+    commit: e3dc9aca67ec0a8e0150bebe20ad6cbcf98fe50c
+    license: Apache-2.0
+    file: franka_description_extensions/franka_vision_and_manipulation_kit/config/robotiq_controllers.yaml
+    lines:
+    - 9
+    - 9
+  - repository: https://github.com/ros-physical-ai/ros2_so_arm
+    commit: e166df9d51f43b24da9b99047c6c51c306bda74f
+    license: BSD-3-Clause
+    file: so_arm100_description/control/ros2_controllers.yaml
+    lines:
+    - 15
+    - 15
+  versions:
+    ros_distro:
+    - jazzy
+  approved: null
+  endpoint:
+    kind: action
+    name: /$controller/gripper_cmd
+    message_type: control_msgs/action/ParallelGripperCommand
+    direction: serves
+    source:
+      repository: https://github.com/ros-controls/ros2_controllers
+      commit: bee185cbb98815116af9cfb00ff595b0b800e91a
+      license: Apache-2.0
+      file: parallel_gripper_controller/include/parallel_gripper_controller/parallel_gripper_action_controller_impl.hpp
+      lines:
+      - 401
+      - 401
+  release:
+    package: parallel_gripper_controller
+    versions: '4'
+- id: gripper.robotiq_activation
+  role: gripper.activate
+  bodies:
+  - wheeled_base_with_arm
+  - fixed_arm
+  what: The Robotiq activation controller reactivates the gripper.
+  recognizer:
+    interface:
+      in: facts
+      kind: parameter
+      name: $controller.type
+      value: robotiq_controllers/RobotiqActivationController
+    context:
+    - in: facts
+      kind: parameter
+      name:
+        like: .*\.type
+      value:
+        like: .*RobotiqActivationController
+    never: []
+  reads: []
+  modules: []
+  safe_test: Activate with empty jaws.
+  seen_in:
+  - repository: https://github.com/PickNikRobotics/ros2_robotiq_gripper
+    commit: 5cede13bf15d66c016931e9b1da559599c982f9e
+    license: BSD-3-Clause
+    file: robotiq_description/config/robotiq_controllers.yaml
+    lines:
+    - 10
+    - 10
+  - repository: https://github.com/frankarobotics/franka_ros2
+    commit: e3dc9aca67ec0a8e0150bebe20ad6cbcf98fe50c
+    license: Apache-2.0
+    file: franka_description_extensions/franka_vision_and_manipulation_kit/config/robotiq_controllers.yaml
+    lines:
+    - 11
+    - 11
+  versions:
+    ros_distro:
+    - jazzy
+  approved: null
+  endpoint:
+    kind: service
+    name: /$controller/reactivate_gripper
+    message_type: std_srvs/srv/Trigger
+    direction: serves
+    source:
+      repository: https://github.com/PickNikRobotics/ros2_robotiq_gripper
+      commit: 5cede13bf15d66c016931e9b1da559599c982f9e
+      license: BSD-3-Clause
+      file: robotiq_controllers/src/robotiq_activation_controller.cpp
+      lines:
+      - 72
+      - 72
+  release:
+    package: robotiq_controllers
+    versions: '0'
