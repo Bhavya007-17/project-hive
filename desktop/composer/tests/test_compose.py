@@ -202,3 +202,63 @@ def test_sigterm_ends_the_run_through_its_finally_blocks(tmp_path, monkeypatch):
     finally:
         program.kill()
     assert (folder / "cleaned").exists()
+
+
+def with_ros(distro):
+    return {"rover-01": NETWORK["rover-01"] | {"ros_distro": distro}}
+
+
+def test_the_ros_of_the_network_settings_is_handed_to_the_match(tmp_path, monkeypatch):
+    seen = []
+    real = compose.find.match
+    monkeypatch.setattr(
+        compose.find, "match", lambda *given, **named: seen.append(named.get("ros_distro")) or real(*given, **named)
+    )
+    built, _ = compose.compose(order(), tmp_path, settings(network=with_ros("humble")))
+    assert "humble" in seen
+    assert "compose.ros_distro" not in {gap["id"] for gap in built.package["gaps"]}
+
+
+def test_without_a_ros_in_the_settings_the_bundle_says_why_no_driver_is_proven(tmp_path):
+    built, _ = compose.compose(order(), tmp_path, settings())
+    assert "compose.ros_distro" in {gap["id"] for gap in built.package["gaps"]}
+    assert any("ROS distribution" in warning["says"] for warning in built.bundle["warnings"])
+
+
+PUBLIC = frozenset({made_up.ADDRESS + "silent_lidar"})
+
+
+def meaning_gap(built):
+    said = [gap["text"] for gap in built.package["gaps"] if gap["id"] == "compose.meaning"]
+    return said[0] if said else ""
+
+
+def test_private_code_goes_to_no_model_and_the_gap_says_so(tmp_path, monkeypatch):
+    async def never(*given, **named):
+        raise AssertionError("private code must not reach a model")
+
+    monkeypatch.setattr(compose.meaning, "add", never)
+    built, _ = compose.compose(order(), tmp_path, settings(client=object(), models={}))
+    assert "not on the list of public code" in meaning_gap(built)
+
+
+def test_public_code_is_searched_by_meaning(tmp_path, monkeypatch):
+    seen = []
+
+    async def add(matches, facts, library, body, folders, public, *rest, **named):
+        seen.append(public)
+        return matches
+
+    monkeypatch.setattr(compose.meaning, "add", add)
+    built, _ = compose.compose(order(), tmp_path, settings(public=PUBLIC, client=object(), models={}))
+    assert seen == [PUBLIC] and meaning_gap(built) == ""
+
+
+def test_a_campus_that_does_not_answer_is_a_gap_in_the_bundle_and_no_stop(tmp_path, monkeypatch):
+    async def add(*given, **named):
+        raise compose.Stopped("the model did not answer: no route")
+
+    monkeypatch.setattr(compose.meaning, "add", add)
+    built, _ = compose.compose(order(), tmp_path, settings(public=PUBLIC, client=object(), models={}))
+    assert "no route" in meaning_gap(built)
+    assert any("no route" in warning["says"] for warning in built.bundle["warnings"])

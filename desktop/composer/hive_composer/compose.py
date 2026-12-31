@@ -5,11 +5,14 @@
 
 The folder holds order.json (work.Order); out/ gets the files of service/reading.py. A step that fails stops the run
 with one sentence in out/stopped.txt. Nothing is skipped in silence: what this run does not do is a gap.
-From the environment: BETTERLEAKS (the secret filter) and HIVE_COMPOSER_NETWORK (a JSON file, robot id to address).
+From the environment: BETTERLEAKS (the secret filter) and HIVE_COMPOSER_NETWORK (a JSON file, robot id to host_name,
+ip, ros_domain_id and ros_distro). For the campus models, which see public code only: HIVE_COMPOSER_PUBLIC (a JSON file,
+the list of the repositories that are public), HIVE_SLOTS and CREDENTIALS_DIRECTORY as the Executive has them.
 """
 
 from __future__ import annotations
 
+import asyncio
 import importlib
 import json
 import os
@@ -22,15 +25,19 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from hive_common import pages
+from hive_common.model_services import CAMPUS_URL
+from hive_common.model_slots import Keys, SlotReader
+from hive_common.models import ModelClient
 from hive_models.clean_copy import NotClean
+from hive_models.code_readers import CHECKER, READER, Stopped
 from hive_models.read_robot import NoCode, fetch
 
 from . import shapes
 from .describe import manifest
 from .library import load
-from .match import find
+from .match import embedding, find, meaning
 from .outputs import agent_package, gap_report, join_record, remote_list, stream_cards, test_plan
-from .read import pipeline
+from .read import fill_gaps, pipeline
 from .service import reading
 from .service.work import Built, NotRead, Order, hash_of
 
@@ -48,7 +55,7 @@ STOPS = (
 )
 NOT_DONE = {  # what this command leaves out today; each is a gap of every run
     "compose.launch_files": "Launch and xacro files were not expanded: nothing ran them. What hangs on them is unsure.",
-    "compose.models": "No model was asked about code, documents or matches, and no body prompt was written.",
+    "compose.models": "No model was asked about unsettled code or documents, and no body prompt was written.",
 }
 
 
@@ -61,6 +68,10 @@ class Settings:
     fetcher: Callable = fetch
     configure: Callable | None = None
     now: Callable[[], float] = time.time
+    public: frozenset[str] = frozenset()  # repositories that a person listed as public
+    client: ModelClient | None = None
+    models: dict[str, str] | None = None  # job: model; None when no models are set up
+    embed: Callable = embedding.embed
 
 
 def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]:
@@ -81,7 +92,13 @@ def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]
         step = "match"
         library = load(drafts=settings.drafts)
         body = body_of(facts, order.intake, library)
-        matches = find.match(facts, library, body, order.intake)
+        matches = find.match(facts, library, body, order.intake, ros_distro=network.get("ros_distro"))
+        step = "search by meaning"
+        matches, unsure = _by_meaning(matches, facts, library, body, read.cleaned.folders, place, settings)
+        if not network.get("ros_distro"):
+            unsure["compose.ros_distro"] = (
+                "The network settings name no ROS distribution for this robot, so no released driver is proven."
+            )
         step = "describe"
         description = manifest.describe(facts, matches, library, order.robot_id, body)
         step = "stream cards"
@@ -96,7 +113,7 @@ def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]
         remote, remote_gaps = remote_list.build(
             join, description, made["limits"], found, max(stated, default=0) or settings.now()
         )
-        gaps = [found, remote_gaps, _left_out(unsaid)]
+        gaps = [found, remote_gaps, _left_out(unsaid, unsure)]
         step = "gap report"
         report = gap_report.build(order.robot_id, order.version, made["skills"], *gaps)
         step = "package"
@@ -122,7 +139,7 @@ def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]
         step = "test plan"
         plan, graph, untested = test_plan.build(order.run_id, package, facts)
         step = "review bundle"
-        bundle = _bundle(order, package, graph, plan, matches, read.cleaned.hidden)
+        bundle = _bundle(order, package, graph, plan, matches, read.cleaned.hidden, unsure)
     except (NotRead, *_several()):
         raise
     except STOPS as error:
@@ -148,6 +165,38 @@ def _several() -> tuple[type[Exception], ...]:
         return ()
 
 
+def _by_meaning(matches, facts, library, body, folders, place, settings) -> tuple[dict, dict]:
+    """Two campus models for the roles that no code fits. When they cannot be asked, one sentence says why."""
+    open_roles = sorted({one["role"] for one in matches["matches"] if one["brick"] is None})
+    if not open_roles:
+        return matches, {}
+    if not any(one.get("repository") in settings.public for one in facts["inputs"]):
+        why = "the code is not on the list of public code"
+    elif settings.client is None or settings.models is None:
+        why = "no campus models are set up"
+    else:
+        try:  # the answers are kept beside work/, so that the next reading of the run does not ask again
+            found = asyncio.run(
+                meaning.add(
+                    matches,
+                    facts,
+                    library,
+                    body,
+                    folders,
+                    settings.public,
+                    settings.client,
+                    settings.models,
+                    settings.embed,
+                    place.parent / "meaning",
+                )
+            )
+            return found, {}
+        except (Stopped, embedding.NoModel) as error:
+            why = str(error)
+    said = f"No model was asked for the roles that no code fits, because {why}: {', '.join(open_roles)}."
+    return matches, {"compose.meaning": said}
+
+
 def body_of(facts: dict, intake: dict, library) -> str:
     """The kind of body, from what the files show: a firmware means it flies, otherwise the roles that a brick names."""
     if "firmware" in intake:
@@ -161,9 +210,9 @@ def body_of(facts: dict, intake: dict, library) -> str:
     raise NotRead("The files show neither a base nor an arm, and no firmware was named: the kind of body is unknown.")
 
 
-def _left_out(sentences: list[str]) -> list[dict]:
+def _left_out(sentences: list[str], unsure: dict[str, str]) -> list[dict]:
     """The gaps of what stream cards could not say, and of what this command does not do."""
-    said = NOT_DONE | {f"compose.stream{number}": text for number, text in enumerate(sentences, 1)}
+    said = NOT_DONE | unsure | {f"compose.stream{number}": text for number, text in enumerate(sentences, 1)}
     return [
         {
             "id": ident,
@@ -183,7 +232,7 @@ def _software(matches: dict) -> list[dict]:
     return [{"name": name, "version": version} for name, version in sorted(found.items())]
 
 
-def _bundle(order: Order, package: dict, graph: dict, plan: dict, matches: dict, hidden: tuple) -> dict:
+def _bundle(order: Order, package: dict, graph: dict, plan: dict, matches: dict, hidden: tuple, unsure: dict) -> dict:
     """What a person has to settle: today the L2 matches. A conflict stays a gap until its choices can be offered."""
     questions = [
         {
@@ -198,6 +247,9 @@ def _bundle(order: Order, package: dict, graph: dict, plan: dict, matches: dict,
     warnings = [
         {"input_id": one["input"], "line": max(one.get("line", 1), 1), "says": str(one["why"])[:200]} for one in hidden
     ]
+    # the bundle has no other place for a sentence about the whole reading; it names the first input
+    first = package["inputs"][0]["id"]
+    warnings += [{"input_id": first, "line": 1, "says": said[:300]} for said in unsure.values()]
     bundle = {
         "schema": "hive.review_bundle/v1",
         "run_id": order.run_id,
@@ -219,6 +271,19 @@ def write(out: Path, built: Built, extra: dict) -> None:
         (out / name).write_text(json.dumps(content, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
+def _campus() -> tuple[ModelClient | None, dict | None]:
+    """The model client of the Composer. Nothing when the slots, the key or one of the two choices is missing."""
+    slots_file, folder = os.environ.get("HIVE_SLOTS"), os.environ.get("CREDENTIALS_DIRECTORY")
+    if not slots_file or not folder:
+        return None, None
+    slots = SlotReader(Path(slots_file))
+    chosen = {job: slots.slot(job) for job in (READER, CHECKER)}
+    if not all(chosen.values()):
+        return None, None
+    client = ModelClient("composer", slots, Keys.load(Path(folder), {"arc": CAMPUS_URL}))
+    return client, fill_gaps.models_for(chosen[READER]["model"], chosen[CHECKER]["model"])
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) not in (1, 2) or argv[1:] not in ([], ["--drafts"]):
@@ -236,11 +301,16 @@ def main(argv: list[str] | None = None) -> int:
         program, network = os.environ.get("BETTERLEAKS"), os.environ.get("HIVE_COMPOSER_NETWORK")
         if not program or not network:
             raise NotRead("BETTERLEAKS and HIVE_COMPOSER_NETWORK have to be set before a robot can be read.")
+        public = os.environ.get("HIVE_COMPOSER_PUBLIC")
+        client, models = _campus()
         settings = Settings(
             Path(program),
             pages.read(Path(network).read_bytes()),
             drafts=bool(argv[1:]),
             uploads=folder.parent.parent / "uploads",
+            public=frozenset(pages.read(Path(public).read_bytes())) if public else frozenset(),
+            client=client,
+            models=models,
         )
         built, extra = compose(order, folder / "work", settings)
     except NotRead as stopped:
