@@ -1,0 +1,4 @@
+{
+  "pixhawk_platform": {"autopilot": "px4", "version": "1.18.0", "build_target": "made_up", "airframe": "4001"},
+  "px4_ros_com": {"autopilot": "px4", "version": "1.18.0", "build_target": "made_up", "airframe": "4001"}
+}
