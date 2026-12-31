@@ -621,7 +621,7 @@
     - in: facts
       kind: parameter
       name:
-        like: .*(wheel|track_width|wheelbase|wheel_base|ticks_per|encoder|port_name|serial|baud|can_(port|device|interface|bus)|(^|_)port$).*
+        like: .*(wheel|track_width|wheelbase|wheel_base|ticks_per|encoder|port_name|serial|baud|can_(port|device|interface|bus)).*
       package: $package
     never:
     - in: facts
