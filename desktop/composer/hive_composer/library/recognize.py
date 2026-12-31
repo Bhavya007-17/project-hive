@@ -14,6 +14,7 @@ from hive_composer import shapes
 
 NESTED = ("depends", "programs", "settings", "renames")
 VARIABLE = re.compile(r"\$[a-z_]+")
+LIMIT = re.compile(r"(?P<prefix>(.*\.)?)(max|min)_(?P<quantity>velocity|acceleration|jerk|effort|position)")
 
 
 @dataclass(frozen=True)
@@ -119,11 +120,23 @@ def fill(text: str, bindings: dict) -> str:
     return VARIABLE.sub(lambda found: bindings[found.group()], text)
 
 
+def switched_off(entry: dict, facts: dict) -> bool:
+    """ros2_control ignores `max_velocity` and its like while `has_velocity_limits` beside it is false."""
+    found = LIMIT.fullmatch(entry.get("name", ""))
+    if not found:
+        return False
+    flag = f"{found['prefix']}has_{found['quantity']}_limits"
+    return any(
+        one.get("name") == flag and one.get("value") is False and one.get("node") == entry.get("node")
+        for one in facts["facts"]
+    )
+
+
 def reads_of(brick: dict, facts: dict, bindings: dict) -> dict:
     found: dict[str, set] = {}
     for read in brick["reads"]:
         for _, entry in matches(read["from"], facts, bindings):
-            if "id" in entry:
+            if "id" in entry and not switched_off(entry, facts):
                 found.setdefault(shapes.read_key(read), set()).add(entry["id"])
     return {kind: sorted(ids) for kind, ids in found.items()}
 

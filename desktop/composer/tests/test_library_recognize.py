@@ -136,3 +136,12 @@ def test_a_brick_without_its_role_is_refused(tmp_path, brick):
     write_library(tmp_path, brick, role)
     with pytest.raises(library.BadLibrary, match="no role"):
         library.load(drafts=True, folder=tmp_path)
+
+
+@pytest.mark.parametrize("flag, node, counts", [(False, "base", False), (True, "base", True), (False, "other", True)])
+def test_a_limit_counts_only_while_it_is_switched_on(flag, node, counts):
+    entries = [
+        {"id": "a", "name": "linear.x.max_velocity", "node": "base", "value": 0.5},
+        {"id": "b", "name": "linear.x.has_velocity_limits", "node": node, "value": flag},
+    ]
+    assert recognize.switched_off(entries[0], {"facts": entries}) is not counts

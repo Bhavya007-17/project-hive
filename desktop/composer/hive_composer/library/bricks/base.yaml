@@ -621,7 +621,7 @@
     - in: facts
       kind: parameter
       name:
-        like: .*(odom|wheel|timeout|track|base_frame|max_vel|max_lin_vel).*
+        like: .*(wheel|track_width|wheelbase|wheel_base|ticks_per|encoder|port_name|serial|baud|can_(port|device|interface|bus)|(^|_)port$).*
       package: $package
     never:
     - in: facts
@@ -683,13 +683,6 @@
     lines:
     - 55
     - 58
-  - repository: https://github.com/hello-robot/stretch_ros2
-    commit: a0866b77ff2e732d01af14634213ff114b98bc38
-    license: Apache-2.0 for the driver
-    file: stretch_simulation/stretch_mujoco_driver/stretch_mujoco_driver.py
-    lines:
-    - 1223
-    - 1229
   versions: {}
   approved: null
 - id: base.own_driver_twist_with_odometry
