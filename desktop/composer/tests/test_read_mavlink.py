@@ -6,6 +6,8 @@ import pytest
 
 from hive_composer.read import facts, mavlink, parse
 from hive_composer.read.intake import Intake, Taken
+from hive_composer.read.code import File
+from hive_composer.read.items import Found
 
 PARAMS = Path(__file__).parent / "drone/made_up_px4_1.18.0.params"
 
@@ -67,3 +69,12 @@ def test_a_list_of_parameters_built_at_run_time_is_not_lost(tmp_path):
     found = parse.read_folder(tmp_path)
     taken = Intake("rover-01", (Taken("code1", "code", ".", "sha256:" + "0" * 64),), (), (), ())
     assert facts.build(found, taken, "Rover")["unclear"]
+
+
+def test_the_firmware_of_an_export_header_is_kept_and_another_version_than_the_intake_stops_motion():
+    text = b"# Stack: PX4\n# Version: 1.15.4\n1\t1\tASPD_SCALE_1\t1.0\t9\n"
+    for given, stopped in (("1.15.4", False), ("1.18.0", True)):
+        found = Found()
+        mavlink.parameters(File("px4", "a.params", text), found, given)
+        assert [(value, source["lines"][0]) for value, source in found.firmware] == [("1.15.4", 2)]
+        assert any(gap["id"].startswith("px4_version") and gap["blocks"] == "all_motion" for gap in found.gaps) == stopped

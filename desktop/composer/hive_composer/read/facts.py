@@ -172,6 +172,8 @@ class _Builder:
                            hint=self.found.hints.get(name))
 
     def _messages(self) -> None:
+        for value, source in self.found.firmware:
+            self._fact("px4.firmware_version", "firmware_version", value, [source])
         for one in self.found.messages:
             hangs = [self._condition(one.condition, one.source, one.package)] if one.condition else []
             self._fact(one.name, "mavlink_message", one.name, [one.source], one.package, direction=one.direction,

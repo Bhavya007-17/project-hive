@@ -131,6 +131,7 @@ class Found:
     actuators: list = field(default_factory=list)
     messages: list = field(default_factory=list)  # MAVLink
     guarded: dict = field(default_factory=dict)  # (input, file, link or joint, name): the xacro condition around it
+    firmware: list = field(default_factory=list)  # (version, source) that a parameter export states
     stamps: list = field(default_factory=list)
     sensors: list = field(default_factory=list)
     hints: dict = field(default_factory=dict)  # PX4 parameter: what its release says about it

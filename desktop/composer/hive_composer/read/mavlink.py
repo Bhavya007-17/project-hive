@@ -28,6 +28,7 @@ def parameters(file: File, found: Found, version: str) -> None:
     if not table:
         found.gaps.append(_gap(f"px4_metadata.{len(found.gaps) + 1}", "unreadable_source", "firmware_version",
                                f"Hive has no parameter table for PX4 {version or 'of an unknown version'}.", "all_motion"))
+    _header(file, found, version)
     for number, line in enumerate(file.lines, 1):
         if not line.strip() or line.startswith("#"):
             continue
@@ -44,6 +45,20 @@ def parameters(file: File, found: Found, version: str) -> None:
             continue
         found.settings.append((name, value, "", where, ""))
         found.hints[name] = _hint(about)
+
+
+def _header(file: File, found: Found, version: str) -> None:
+    """A ground station writes the firmware above the values, as `# Stack: PX4` and `# Version: 1.15.4`."""
+    said = {key.strip(): (value.strip(), number) for number, line in enumerate(file.lines, 1)
+            if line.startswith("#") for key, colon, value in [line[1:].partition(":")] if colon}
+    if not said.get("Stack", ("",))[0].startswith("PX4") or not said.get("Version", ("",))[0]:
+        return
+    value, number = said["Version"]
+    found.firmware.append((value, file.source(number, kind="param_file")))
+    if version and value.split()[0] != version:
+        found.gaps.append(_gap(f"px4_version{number}", "unreadable_source", "firmware_version",
+                               f"The export says PX4 {value}, the intake says {version}.", "all_motion",
+                               file.source(number, kind="param_file")))
 
 
 def companion(file: File, package: str, found: Found) -> None:
