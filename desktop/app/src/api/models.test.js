@@ -1,8 +1,9 @@
 // Tests the requests of the Models page: addresses with and without a robot, the saved page, and the long time limit.
+import fs from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { checkPage } from "../../dev/pages.mjs";
 import { example } from "../testing/fixtures.js";
-import { clearSlot, listSlots, saveSlot, testSlot } from "./models.js";
+import { clearSlot, listSlots, saveSlot, TEST_MS, testSlot } from "./models.js";
 import { setName } from "./session.js";
 
 let calls;
@@ -53,12 +54,18 @@ describe("saveSlot", () => {
     checkPage(calls[0].body);
   });
 
-  it("waits 10 minutes for the test steps", async () => {
+  it("waits longer than two rounds of the code checker", () => {
+    const python = fs.readFileSync(new URL("../../../common/hive_common/models.py", import.meta.url), "utf8");
+    const checkerMs = 1000 * Number(/^CHECKER_QUIET_S = ([\d.]+)/m.exec(python)[1]);
+    expect(TEST_MS).toBeGreaterThan(2 * checkerMs);
+  });
+
+  it("waits 30 minutes for the test steps", async () => {
     vi.useFakeTimers();
     reply = null;
     const failed = vi.fn();
     saveSlot(example("executive", "model_slot--decide")).catch(failed);
-    await vi.advanceTimersByTimeAsync(9.9 * 60 * 1000);
+    await vi.advanceTimersByTimeAsync(29.9 * 60 * 1000);
     expect(calls).toHaveLength(1);
     expect(failed).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(10 * 1000);

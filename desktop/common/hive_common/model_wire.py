@@ -15,10 +15,10 @@ from .model_types import ModelAsk
 ERROR_CHARS = 300  # hive.model_check/v1: `words` holds at most 300 characters
 MAX_PICTURES = 8  # hive.model_call/v1 and ARC's decision address
 NO_STATE = "The evidence is in the pictures."
+FORM_WORDS = "Answer with one JSON object that fits this JSON schema, and nothing else:\n"
 
 # Anything that looks like a key or an Authorization header, whoever it belongs to.
 _KEY_LIKE = re.compile(r"(?i)\bbearer\s+[^\s\"',}]+|\bsk-[A-Za-z0-9_*.-]{4,}|\bAIza[A-Za-z0-9_-]{10,}")
-_THINKING = re.compile(r"^.*</think>", re.DOTALL)
 
 
 def texts(messages: Iterable[dict]) -> list[str]:
@@ -38,19 +38,21 @@ def pictures(messages: Iterable[dict]) -> list[str]:
             for part in message["content"] if part.get("type") == "image_url"]
 
 
-def chat_body(model_id: str, ask: ModelAsk, thinking: str | None, json_schema: bool) -> dict:
-    """One streamed chat request. Without `json_schema` the form of the answer stands in the prompt."""
+def chat_body(model_id: str, ask: ModelAsk, thinking: str | None, cloud: bool = False) -> dict:
+    """One streamed chat request. The form of a JSON answer stands in the prompt, and the caller checks the answer.
+
+    The strict way, `response_format` with `json_schema`, is not used. With it DeepSeek-V4.1-Flash on the campus service
+    cut quotes at a double quote and at times wrote empty lines up to the token limit (seen on December 30, 2026).
+
+    `cloud`: GPT-6 Sol at HokieAI refuses `max_tokens` and every temperature but its own (HTTP 400, same day).
+    """
+    limits = {"max_completion_tokens": ask.max_output} if cloud else {"temperature": ask.temperature, "max_tokens": ask.max_output}
     body: dict[str, Any] = {
-        "model": model_id, "messages": list(ask.messages), "temperature": ask.temperature, "max_tokens": ask.max_output,
-        "stream": True, "stream_options": {"include_usage": True},
+        "model": model_id, "messages": list(ask.messages), **limits, "stream": True, "stream_options": {"include_usage": True},
     }
     if thinking:
         body["reasoning_effort"] = thinking
-    if ask.schema is None:
-        return body
-    if json_schema:
-        body["response_format"] = {"type": "json_schema", "json_schema": {"name": ask.job, "schema": ask.schema}}
-    else:
+    if ask.schema is not None:
         body["response_format"] = {"type": "json_object"}
         body["messages"] = _with_form(body["messages"], ask.schema)
     return body
@@ -58,7 +60,7 @@ def chat_body(model_id: str, ask: ModelAsk, thinking: str | None, json_schema: b
 
 def _with_form(messages: list[dict], schema: dict) -> list[dict]:
     """The schema as part of the first message, so that the part in front of the question stays the same each time."""
-    form = "Answer with one JSON object that fits this JSON schema, and nothing else:\n" + json.dumps(schema)
+    form = FORM_WORDS + json.dumps(schema)
     first = messages[0] if messages else {}
     if first.get("role") == "system" and isinstance(first.get("content"), str):
         return [first | {"content": f"{first['content']}\n\n{form}"}, *messages[1:]]
@@ -106,6 +108,11 @@ class StreamReader:
         return self.finish == "length"
 
     @property
+    def stopped(self) -> bool:
+        """The service ended the answer itself, for example its content filter."""
+        return self.finish not in (None, "stop", "length")
+
+    @property
     def done(self) -> bool:
         """The answer is complete. A stream that closes before this broke off."""
         return not self.error and (self.ended or self.finish is not None)
@@ -149,17 +156,30 @@ def whole(text: str) -> str:
 
 
 def read_json(text: str) -> dict | None:
-    """The one JSON object in an answer: plain, in a code fence, or after the thinking of the model."""
-    text = _THINKING.sub("", text)
+    """The one JSON object in an answer: plain, in a code fence, or after the thinking of the model.
+
+    None when a second one began or a key stands there twice: nobody can say which one the model meant.
+    """
+    if text.count("</think>") > 1:
+        return None
+    text = text.rpartition("</think>")[2]
     start = text.find("{")
-    if start < 0 or text.lstrip().startswith("["):
+    if start < 0 or "<think>" in text or text[:start].rstrip().endswith("["):
         return None
     try:
-        data, _ = json.JSONDecoder(parse_constant=_no_constant).raw_decode(text, start)
+        data, end = json.JSONDecoder(parse_constant=_no_constant, object_pairs_hook=_no_key_twice).raw_decode(text, start)
+        if "{" in text[end:] or "}" in text[end:]:
+            return None
         json.dumps(data, ensure_ascii=False, allow_nan=False).encode()  # 1e999 and half a character cannot be stored or sent on
     except (ValueError, RecursionError):
         return None
     return data
+
+
+def _no_key_twice(pairs: list[tuple[str, Any]]) -> dict:
+    if len(dict(pairs)) < len(pairs):
+        raise ValueError("A key stands there twice.")
+    return dict(pairs)
 
 
 def _no_constant(name: str) -> None:
@@ -174,6 +194,17 @@ def error_text(body: Any) -> str:
     found = [error.get("message") or error.get("reason")] if isinstance(error, dict) else [error]
     found += [body.get("message"), body.get("detail")]
     return next((text for text in found if isinstance(text, str) and text), "")
+
+
+def key_refusal(endpoint: str, status: int, said: str) -> str:
+    """What a 401 or 403 means, with the service's own words. Pass the result through `clean` before it is shown."""
+    if status == 403 and "VT Campus VPN" in said:
+        means = f"The VT Campus VPN is off: {endpoint} refused the call."
+    elif status == 403 and "not allowed for this subscription" in said:  # HokieAI
+        means = f"The key for {endpoint} may not use this model, or the model has another name there."
+    else:
+        means = f"The key for {endpoint} is wrong or switched off."
+    return f"{means} HTTP {status}: {said}".removesuffix(": ")
 
 
 def retry_after(header: str | None, body: Any) -> float | None:

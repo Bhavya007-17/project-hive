@@ -1,0 +1,26 @@
+# SAM 2.1-small for the drone's color camera. Prepared for after the first demo; no program loads it yet.
+#
+# It can say:    the thing inside this rectangle has this outline, so with the depth picture this place and size.
+# It cannot say: - what the thing is. It outlines whatever is in the rectangle, a wrong one too.
+#                - a color. The red test counts the pixels inside the outline, and only on a color picture.
+#                - that nothing is there. Without a rectangle or a point from another filter it has nothing to outline.
+#                - that a step worked. Without a calibration it only suggests.
+# Single pictures only, never its video mode.
+schema: hive.filter_card/v1
+filter_id: sam2_outline
+version: "0.1"
+title: Outlines the thing inside a given rectangle and measures its place and size with the depth picture. It only suggests.
+made_of: model
+trigger: [on_demand]
+reads: [color_camera, depth_camera]
+writes: [detection]
+properties: [pose, size]
+takes_words: false
+timeout_s: 2 # guess: 178 ms for 12 boxes on an RTX 5070 laptop, never timed on the RTX 3060
+calibrations: [] # needs real lab pictures, measured for each camera and set of weights
+model:
+  repo: https://huggingface.co/facebook/sam2.1-hiera-small
+  weights_hash: sha256:0a4067b11ce1e23d5229203f11c718a823060d15a4b23fa2372a7d4b77cbbc60 # model.safetensors, read 2026-12-27
+  code_license: Apache-2.0
+  weights_license: Apache-2.0
+  gpu_memory_mb: 1300 # 1,240 MiB on an RTX 5070 laptop

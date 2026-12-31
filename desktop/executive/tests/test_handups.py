@@ -124,12 +124,18 @@ async def test_where_next_goes_to_the_model_as_a_job():
     assert "What now?" in ask.messages[-1]["content"]
 
 
-async def test_a_silent_model_ends_the_job_with_quiet():
+async def test_a_model_that_stays_silent_ends_the_job_after_its_one_repeat():
     ctx = asking(DRIVE, "where_next", irreversible=False)
-    ctx.models.answers = [ModelAnswer("quiet", reason="No answer in 30 s.")]
+    ctx.models.answers = [ModelAnswer("quiet", reason="No answer in 30 s.")] * 2
     await handups.settle(ctx, DRIVE)
     assert await ctx.jobs.pop(f"handup:{DRIVE}") == HandUpModelDone(DRIVE, "quiet")
-    assert len(ctx.models.calls) == 1
+    assert len(ctx.models.calls) == 2
+
+
+async def test_a_silent_model_may_still_answer_the_repeat():
+    ctx = build.make_ctx()
+    ctx.models.answers = [ModelAnswer("quiet"), ModelAnswer("answered", data={"kind": "clarify", "words": "Go left."})]
+    assert (await handups.by_model(ctx.models, "", {"kind": "unsure", "words": "Where next?"}))[0] == "answered"
 
 
 @pytest.mark.parametrize("answer", [

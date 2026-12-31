@@ -88,7 +88,7 @@ class Service:
 def make(tmp_path, *answers, slots=None, **over):
     """A client on a scripted service, with its clock."""
     path = tmp_path / "slots.json"
-    path.write_text(json.dumps(slots or [slot(job) for job in ("decide", "look", "planner", "done_judge", "veto")]), "utf-8")
+    path.write_text(json.dumps(slots or [slot(job) for job in ("decide", "look", "planner", "done_judge", "veto", "code_checker")]), "utf-8")
     service, clock = Service(*answers), Clock()
     client = ModelClient("executive", SlotReader(path), Keys({ARC: SECRET}), clock=clock,
                          http=httpx.AsyncClient(transport=httpx.MockTransport(service)), **over)
@@ -116,7 +116,7 @@ async def test_an_answer_in_pieces(tmp_path):
     assert (answer.result, answer.data, answer.text) == ("answered", {"tool": "pick"}, '{"tool": "pick"}')
     assert str(service.requests[0].url) == ARC + "/chat/completions"
     assert service.requests[0].headers["Authorization"] == f"Bearer {SECRET}"
-    assert service.bodies[0]["response_format"]["type"] == "json_schema"
+    assert service.bodies[0]["response_format"] == {"type": "json_object"}
     assert pieces.closed
 
 
@@ -267,8 +267,9 @@ async def test_busy_for_too_long_is_quiet(tmp_path):
 
 
 @pytest.mark.parametrize("answer, result, words", [
-    (httpx.Response(401), "refused", f"The key for {ARC} was not accepted."),
-    (httpx.Response(403, text=f"key {SECRET} is off"), "refused", f"The key for {ARC} was not accepted."),
+    (httpx.Response(401), "refused", f"The key for {ARC} is wrong or switched off."),
+    (httpx.Response(403, text=f"key {SECRET} is off"), "refused", f"The key for {ARC} is wrong or switched off."),
+    (httpx.Response(403, json={"detail": "restricted to the VT Campus VPN"}), "refused", "The VT Campus VPN is off"),
     (httpx.Response(404, json={"error": {"message": f"No such model; key {SECRET}"}}), "refused", "HTTP 404: No such model; key [key]"),
     (httpx.Response(307, headers={"Location": "https://evil.example/"}), "refused", "HTTP 307: Temporary Redirect"),
     (httpx.Response(503, text="down " * 200), "quiet", "HTTP 503: down down"),
@@ -285,6 +286,13 @@ async def test_no_answer_says_why_and_shows_no_key(tmp_path, answer, result, wor
     assert len(service.requests) == 1
     assert pages.check(got.record)["result"] == result
     assert SECRET not in repr(got) + repr(client) + calls.read_text("utf-8")
+
+
+async def test_an_answer_that_the_service_stopped_itself_does_not_count(tmp_path):
+    """content_filter: what stands there can be a valid object and still miss the end."""
+    client, _, _ = make(tmp_path, good('{"yes": true}', "content_filter"))
+    got = await client.ask(ask())
+    assert got.result == "unreadable" and got.data is None and "content_filter" in got.reason
 
 
 DEEP = "[" * 100_000
@@ -359,12 +367,12 @@ async def test_nothing_is_sent_without_a_slot_a_key_or_with_too_many_pictures(tm
     assert service.requests == []
 
 
-async def test_a_model_that_takes_only_plain_json(tmp_path):
-    no = httpx.Response(400, json={"error": {"message": "response_format json_schema is not supported"}})
-    client, service, _ = make(tmp_path, no, good, good)
-    assert (await client.ask(ask())).result == "answered"
-    assert (await client.ask(ask())).result == "answered"
-    assert [b["response_format"]["type"] for b in service.bodies] == ["json_schema", "json_object", "json_object"]
+async def test_a_refused_request_is_not_sent_in_another_form(tmp_path):
+    no = httpx.Response(400, json={"error": {"message": "response_format is not supported"}})
+    client, service, _ = make(tmp_path, no, good)
+    refused = await client.ask(ask())
+    assert (refused.result, refused.reason) == ("refused", "HTTP 400: response_format is not supported")
+    assert len(service.bodies) == 1
 
 
 async def test_thinking_goes_out_only_where_it_is_not_in_the_name(tmp_path):
@@ -374,6 +382,17 @@ async def test_thinking_goes_out_only_where_it_is_not_in_the_name(tmp_path):
     await client.ask(ask("look"))
     assert ["reasoning_effort" in body for body in service.bodies] == [False, True]
     assert first.record["thinking"] == "high"
+
+
+async def test_a_cloud_model_gets_the_words_that_openai_takes(tmp_path):
+    """Seen on December 30, 2026: GPT-6 Sol at HokieAI answers HTTP 400 to `max_tokens` and to a temperature of 0."""
+    client, service, _ = make(tmp_path, good, slots=[slot(), slot("look", runs_on="cloud")])
+    await client.ask(ask())
+    await client.ask(ask("look"))
+    campus, cloud = service.bodies
+    assert "max_tokens" in campus and "temperature" in campus and "max_completion_tokens" not in campus
+    assert cloud["max_completion_tokens"] == campus["max_tokens"]
+    assert "max_tokens" not in cloud and "temperature" not in cloud
 
 
 async def test_the_veto_gives_a_number_with_its_limits(tmp_path):
@@ -475,3 +494,21 @@ async def test_a_long_question_keeps_its_end(tmp_path):
     client, _, _ = make(tmp_path, good)
     answer = await client.ask(ask(messages=[{"role": "user", "content": "x" * 90_000 + "GOAL"}]))
     assert pages.check(answer.record)["saw"]["text"].endswith("xGOAL")
+
+
+@pytest.mark.parametrize("job, age_s, result", [
+    ("code_checker", 600.0, "answered"), ("code_checker", 721.0, "quiet"), ("planner", 181.0, "quiet"),
+])
+async def test_only_the_code_checker_may_wait_in_the_campus_queue(tmp_path, job, age_s, result):
+    waited = asyncio.Event()
+
+    async def queued():
+        await waited.wait()
+
+    client, _, clock = make(tmp_path, lambda: httpx.Response(200, stream=Pieces(queued, chunk('{"tool": "a"}', "stop"))))
+    waiting = asyncio.create_task(client.ask(ask(job)))
+    await asyncio.sleep(0.01)
+    clock.t = age_s
+    await asyncio.sleep(0.01)
+    waited.set()
+    assert (await waiting).result == result

@@ -8,6 +8,7 @@ import { setName } from "../api/session.js";
 import { getStore, setSlices } from "../api/store.js";
 import { values } from "../api/words.js";
 import { example, logEvents, missionStateAt } from "../testing/fixtures.js";
+import { candidatesFor } from "./modelsModel.js";
 import ModelsPage from "./ModelsPage.jsx";
 
 let state;
@@ -46,6 +47,14 @@ it("shows one place for every job, and a robot's own setting beside the common o
   expect(brain.getByText("DeepSeek-V4.1-Flash-thinking-max")).toBeTruthy();
   expect(brain.getByText("Decide for drone-01")).toBeTruthy();
   expect(group("Planner").getByText("No model does this job.")).toBeTruthy();
+});
+
+it("lists every candidate with its score, cost and license", async () => {
+  await open();
+  const table = within(screen.getByRole("region", { name: "Candidates" }));
+  const rows = table.getAllByRole("row").slice(1);
+  expect(rows.length).toBe(values("executive:model_job").flatMap(({ value }) => candidatesFor(value)).length);
+  expect(table.getByText("GLM-5.3").closest("tr").textContent).toMatch(/Code checker.*free on the campus service.*license/);
 });
 
 it("says that it is loading before the first answer", async () => {
@@ -117,7 +126,7 @@ it("says that the Executive is down, keeps what it knew, and reads again when it
   answers = () => ({ status: 502 });
   act(() => setSlices(execConn(false)));
   expect(await screen.findByText("The Executive does not answer.")).toBeTruthy();
-  expect(screen.getByText("DeepSeek-V4.1-Flash-thinking-max")).toBeTruthy();
+  expect(group("Robot brain").getByText("DeepSeek-V4.1-Flash-thinking-max")).toBeTruthy();
   answers = works;
   const before = calls.length;
   act(() => setSlices(execConn(true)));
@@ -177,12 +186,13 @@ it("does not ask again by itself while the Executive is down", async () => {
 
 it("lists the fixed numbers, read only", async () => {
   await open();
-  expect(screen.queryByRole("table")).toBeNull();
+  const numbers = group("Fixed numbers");
+  expect(numbers.queryByRole("table")).toBeNull();
   fireEvent.click(button(/Fixed numbers/));
   expect(screen.getByText(/Who signed them is not reported/)).toBeTruthy();
-  const rows = within(screen.getByRole("table")).getAllByRole("row");
+  const rows = within(numbers.getByRole("table")).getAllByRole("row");
   expect(rows).toHaveLength(values("executive:margin").length + 1);
   const row = rows.find((found) => found.textContent.includes("M-dwell-lidar"));
   expect(row.textContent).toContain("2 to 3");
-  expect(screen.getByRole("table").querySelector("input")).toBeNull();
+  expect(numbers.getByRole("table").querySelector("input")).toBeNull();
 });

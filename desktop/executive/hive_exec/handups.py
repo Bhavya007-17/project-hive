@@ -7,7 +7,7 @@ from pathlib import Path
 from hive_common import pages
 from hive_common.model_types import ModelAsk
 
-from . import envelope, repair, worldq
+from . import envelope, planner, repair, worldq
 from .ctx import Ctx
 from .errors import Refused
 from .events import HandUpModelDone
@@ -90,15 +90,16 @@ def by_code(attempt: AttemptRec, facts: list[dict], margins: Margins, now: float
 
 async def by_model(models: ModelsPort, facts: str, hand_up: dict, *, attempt_id: str | None = None,
                    calls_file: Path | None = None) -> tuple[str, dict | None]:
-    """One try of the planner's model, with sentences only. Returns answered, passed or quiet, and the kind and words.
+    """One question to the planner's model, with sentences only. Returns answered, passed or quiet, and the kind and words.
 
     `attempt_id` and `calls_file`: the attempt that asks, and where the record of the call is kept (hive.model_call/v1).
     """
     asked = {key: hand_up[key] for key in ("question", "words", "about", "tried", "known", "missing", "suggestion") if key in hand_up}
     messages = [{"role": "system", "content": _SYSTEM},
                 {"role": "user", "content": f"Facts:\n{facts}\n\nThe question, written by the robot's agent:\n{json.dumps(asked, ensure_ascii=False)}"}]
-    answer = await models.ask(ModelAsk(job="planner", messages=messages, schema=_SCHEMA, max_output=MODEL_OUTPUT_TOKENS,
-                                       prompt_version=PROMPT_VERSION, attempt_id=attempt_id, calls_file=calls_file))
+    answer = await planner.ask(models, ModelAsk(
+        job="planner", messages=messages, schema=_SCHEMA, max_output=MODEL_OUTPUT_TOKENS, prompt_version=PROMPT_VERSION,
+        attempt_id=attempt_id, calls_file=calls_file))
     if answer.result == "quiet":
         return "quiet", None
     said = answer.data if answer.result == "answered" else None

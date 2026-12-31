@@ -3,6 +3,7 @@
 A handler looks first and writes last, so a refused request leaves no row in the log.
 """
 
+import asyncio
 import re
 from collections.abc import Iterable
 from contextlib import suppress
@@ -47,6 +48,9 @@ async def on_start(ctx: Ctx, request: dict) -> None:
         raise Refused("robot_not_ready", "No robot is live. Approve a robot in the Composer first.")
     if why_not := ctx.planner_ok():
         raise Refused("planner_down", why_not)
+    for robot_id in robots:
+        if why_not := ctx.robot_ok(robot_id) or ctx.fleet.failed_check(robot_id):
+            raise Refused("robot_not_ready", why_not)
     mission_id = ctx.ids.mission()
     try:
         opened = await ctx.world.call("open_mission", {"mission_id": mission_id, "robot_ids": robots})
@@ -57,6 +61,7 @@ async def on_start(ctx: Ctx, request: dict) -> None:
     _drop_planner(ctx)
     ctx.mem.map_session = opened["answer"]["map_session"]
     ctx.open_log(mission_id, opened["folder"])
+    ctx.mem.planner_test_due = True  # after open_log: it starts new notes for the mission
     words = request["words"]
     said = words[0].lower() + words[1:] if words[1:2].islower() else words
     ctx.write("mission_created", _short(f"Mission {mission_id}: {said}"),
@@ -194,7 +199,16 @@ async def ask_planner(ctx: Ctx, recovery: tuple[str, str, str] | None = None) ->
     def compile_(made: dict) -> tuple[dict | None, list[str]]:
         return compile_plan(made, replace(frame, made_at=ctx.clock.now()), live, known)
 
+    test_due = ctx.mem.planner_test_due
+
     async def job(gen: int) -> PlannerDone:
+        if test_due:
+            planner_says, robots_say = await asyncio.gather(ctx.planner_check(), ctx.robots_check([card.robot_id for card in live]))
+            if planner_says:
+                return PlannerDone(gen, PlannerResult("check_failed", findings=(planner_says,)))
+            if robots_say:
+                return PlannerDone(gen, PlannerResult("robot_check_failed", findings=(robots_say,)))
+            ctx.mem.planner_test_due = False  # here, not with the answer: a dropped question must not bring the test again
         calls = ctx.settings.missions_dir / frame.mission_id / "calls" / "executive.jsonl"
         return PlannerDone(gen, await planner.plan(ctx.models, ctx.slots, facts, compile_, calls_file=calls))
 
@@ -304,6 +318,12 @@ async def on_planner_done(ctx: Ctx, gen: int, result: PlannerResult) -> None:
         return
     rec = state.tasks[task_id] if repairs else None
     ctx.mem.findings = list(result.findings)
+    if result.kind == "check_failed":
+        await _suspend(ctx, "model_outage", words=" ".join(["The planner's model did not pass its test. The mission is suspended.", *result.findings]))
+        return
+    if result.kind == "robot_check_failed":
+        await _suspend(ctx, "model_outage", words=" ".join(["The model of a robot did not pass its test. The mission is suspended.", *result.findings]))
+        return
     if result.kind == "quiet":
         await _suspend(ctx, "model_outage", words=" ".join(["The planner model does not answer. The mission is suspended.", *result.findings]))
     elif result.kind == "too_big":

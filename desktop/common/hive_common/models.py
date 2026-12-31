@@ -28,6 +28,8 @@ log = logging.getLogger(__name__)
 
 SLOW_S = 90.0  # start value of the margin M-slow
 QUIET_S = 180.0  # start value of the margin M-quiet
+# GLM-5.3 can wait 9 minutes in the campus queue (site/notes/software/models.md), then answers within the usual 3. Chosen.
+CHECKER_QUIET_S = 720.0
 BUSY_WAITS_S = (2.0, 4.0, 8.0)  # chosen; used when the service does not say how long to wait
 SHORTEST_WAIT_S = 1.0  # chosen; also when the service asks for less, so that a full service does not get a flood of repeats
 TICK_S = 0.25  # chosen; how often a running call looks at the clock
@@ -62,7 +64,9 @@ class _Gates:
     @asynccontextmanager
     async def share(self, slot: dict, job: str) -> AsyncIterator[None]:
         """Waits for the model first and for the total last, so a busy model holds up no other."""
-        key = (slot["endpoint"].removesuffix("/"), slot["model_id"])
+        # The campus service has the thinking level in the model's name, and nothing says that the levels have limits of
+        # their own. So they share the share of their model.
+        key = (slot["endpoint"].removesuffix("/"), slot["model_id"].partition("-thinking-")[0])
         model = self._models.setdefault(key, asyncio.Semaphore(self._shares.per_model))
         async with self._veto if job == "veto" else nullcontext(), model, self._total:
             yield
@@ -118,7 +122,6 @@ class ModelClient:
         self._slow_s, self._quiet_s = slow_s, quiet_s
         self._gates = _Gates(shares)
         self._numbers = _Numbers()
-        self._plain_json: set[tuple[str, str]] = set()  # models that refused `json_schema`
 
     def with_slots(self, slots: SlotReader) -> "ModelClient":
         """The same client with other slots, to test a choice. It counts against the same shares."""
@@ -159,12 +162,13 @@ class ModelClient:
         return ModelAnswer(answer.result, answer.text, answer.data, answer.reason, record)
 
     async def _watch(self, call: _Call, talk: asyncio.Task[ModelAnswer]) -> ModelAnswer:
+        quiet_s = max(self._quiet_s, CHECKER_QUIET_S) if call.ask.job == "code_checker" else self._quiet_s
         told = False
         while not talk.done():
             age = self._clock.monotonic() - call.started
-            if age >= self._quiet_s:
+            if age >= quiet_s:
                 return ModelAnswer("quiet", reason=self._keys.clean(
-                    f"No complete answer after {self._quiet_s:.0f} s. {call.busy}"))
+                    f"No complete answer after {quiet_s:.0f} s. {call.busy}"))
             if age >= self._slow_s and not told:
                 told = True
                 if self._on_slow:
@@ -182,11 +186,9 @@ class ModelClient:
     async def _send(self, call: _Call) -> ModelAnswer:
         slot, veto = call.slot, call.ask.job == "veto"
         url = slot["endpoint"].removesuffix("/") + ("/systemone" if veto else "/chat/completions")
-        name = (slot["endpoint"].removesuffix("/"), slot["model_id"])
         busy, was_down = 0, False
         while True:
-            with_schema = not veto and call.ask.schema is not None and name not in self._plain_json
-            body = self._body(call, with_schema)
+            body = self._body(call)
             if veto and len(json.dumps(body)) > VETO_BODY_BYTES:
                 return ModelAnswer("refused", reason="The pictures are too big for one request; ARC takes 8 MiB.")
             async with self._http.stream("POST", url, json=body, headers=self._keys.header(slot["endpoint"]),
@@ -204,20 +206,20 @@ class ModelClient:
                 busy += 1
             elif veto and status == 502 and not was_down:
                 was_down = True  # this copy of the veto model is down, so the question may reach another one; once
-            elif with_schema and status in (400, 422) and re.search(r"response_format|schema", text):
-                self._plain_json.add(name)  # the request was turned down before any model ran
             elif status in (401, 403):
-                return ModelAnswer("refused", reason=f"The key for {slot['endpoint']} was not accepted.")
+                said_text = model_wire.error_text(said) or text
+                return ModelAnswer("refused", reason=self._keys.clean(
+                    model_wire.key_refusal(slot["endpoint"], status, said_text)))
             else:
                 return ModelAnswer("quiet" if status >= 500 else "refused", reason=words)
 
-    def _body(self, call: _Call, with_schema: bool) -> dict:
+    def _body(self, call: _Call) -> dict:
         model_id = call.slot["model_id"]
         if call.ask.job == "veto":
             return model_wire.decision_body(model_id, call.ask)
         # The campus service has the thinking level in the model's name (hive.model_slot/v1, thinking).
         thinking = None if call.slot["runs_on"] == "campus" else call.slot.get("thinking")
-        return model_wire.chat_body(model_id, call.ask, thinking, with_schema)
+        return model_wire.chat_body(model_id, call.ask, thinking, cloud=call.slot["runs_on"] == "cloud")
 
     async def _pause(self, seconds: float) -> None:
         until = self._clock.monotonic() + seconds
@@ -238,6 +240,8 @@ class ModelClient:
             return ModelAnswer("unreadable", reason="The answer repeated a key, so it was not kept.")
         if reader.cut:
             return ModelAnswer("unreadable", text, reason=f"The answer was cut at {call.ask.max_output} tokens.")
+        if reader.stopped:
+            return ModelAnswer("unreadable", text, reason=self._keys.clean(f"The service stopped the answer: {reader.finish}"))
         if not text.strip():
             return ModelAnswer("unreadable", text, reason="The answer was empty.")
         if call.ask.schema is None:

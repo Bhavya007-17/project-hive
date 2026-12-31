@@ -38,7 +38,8 @@ def home(tmp_path, monkeypatch):
     monkeypatch.setenv("HIVE_SLOTS", str(tmp_path / "slots.json"))
     with socket.create_server(("127.0.0.1", 0)) as free:  # an Executive may run on this computer while the tests run
         monkeypatch.setenv("HIVE_EXEC_PORT", str(free.getsockname()[1]))
-    for name in ("HIVE_HOKIEAI_URL", "CREDENTIALS_DIRECTORY", "NOTIFY_SOCKET"):
+    monkeypatch.setenv("HOME", str(tmp_path))  # no settings file of this computer counts
+    for name in ("CREDENTIALS_DIRECTORY", "NOTIFY_SOCKET"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr("hive_exec.settings.import_module", lambda name: object())
     return tmp_path
@@ -206,9 +207,17 @@ class Slots:
     def planner_ok(self) -> str | None:
         return None
 
-    async def canary(self) -> list[dict]:
+    async def check_keys(self) -> None:
         self.tested += 1
-        return []
+
+    async def check_planner(self) -> str | None:
+        return None
+
+    def robot_ok(self, robot_id) -> str | None:
+        return None
+
+    async def check_robots(self, robot_ids) -> str | None:
+        return None
 
 
 class Client:
@@ -253,8 +262,11 @@ def test_build_joins_the_parts(home, monkeypatch, parts):
     assert parts["HttpAgents args"][0]["mule-01"] == "http://127.0.0.1:8802"
     assert parts["HttpGateways args"][0]["drone-01"] == "http://127.0.0.1:8813"
     assert parts["HttpComposer args"] == ("http://127.0.0.1:8789",)
-    assert set(engine.ports) == {"agents", "gateways", "composer", "world", "models", "slots", "planner_ok"}
+    assert set(engine.ports) == {"agents", "gateways", "composer", "world", "models", "slots", "planner_ok", "planner_check",
+                                 "robot_ok", "robots_check"}
     assert engine.ports["planner_ok"] == slots.planner_ok
+    assert engine.ports["planner_check"] == slots.check_planner
+    assert (engine.ports["robot_ok"], engine.ports["robots_check"]) == (slots.robot_ok, slots.check_robots)
     settings, loaded, clock, ids = engine.args
     assert settings == Settings.from_env()
     assert isinstance(loaded, margins.Margins) and isinstance(ids, RealIds)
@@ -391,14 +403,14 @@ async def test_the_jobs_of_the_start_end_before_the_engine_stops_and_a_broken_on
             ended.append(list(engine.did))
 
     async def broken() -> list[dict]:
-        raise RuntimeError("the canary broke")
+        raise RuntimeError("the key check broke")
 
     monkeypatch.setattr(main, "tell_systemd", forever)
-    slots.canary = broken
+    slots.check_keys = broken
     async with main.running(engine, slots, FakeClock()):
         for _ in range(5):
             await asyncio.sleep(0)
-        assert "the canary broke" in caplog.text
+        assert "the key check broke" in caplog.text
     assert ended == [["start"]]
     assert engine.did == ["start", "stop"]
 

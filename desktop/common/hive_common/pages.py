@@ -77,6 +77,15 @@ def errors(message, name=None):
         return ["$: it is nested too deep"]
 
 
+def broken_rule(message, name):
+    """Where a message breaks its page and which rule, without the value: a person can have pasted a key there. Empty: it fits."""
+    try:
+        wrong = next(_judges()[name].iter_errors(message), None)
+    except RecursionError:
+        return "it is nested too deep"
+    return "" if wrong is None else f"{wrong.json_path} breaks the rule {wrong.validator}"
+
+
 def check(message, name=None):
     """Return the message when it fits its page, else raise BadMessage with the first error."""
     if wrong := errors(message, name):

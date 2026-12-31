@@ -9,6 +9,7 @@ import { ActionError } from "../ui/ActionError.jsx";
 import { Button } from "../ui/Button.jsx";
 import { Fold } from "../ui/Fold.jsx";
 import { ServiceDown } from "../ui/ServiceDown.jsx";
+import { CandidateTable } from "./CandidateTable.jsx";
 import { JobGroup } from "./JobGroup.jsx";
 import { dayOf, dayText, groupSlots, lockReason, startText } from "./modelsModel.js";
 
@@ -116,6 +117,7 @@ export default function ModelsPage() {
           ))}
         </div>
       )}
+      <CandidateTable slots={slots} />
       <FixedNumbers />
     </div>
   );

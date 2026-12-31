@@ -42,7 +42,6 @@ WATCHDOG_S = 3.0  # the unit's WatchdogSec is 10 s, so two calls may be late
 STEP_LATE_S = 5.0  # a tick comes every rules.TICK_S, and a call to a silent program ends after 1 s; chosen, a guess
 READY_LOOK_S = 0.2  # how often the start looks whether the engine is ready; chosen
 CLOSE_S = 2  # how long a stop waits for open event streams, which never end by themselves; chosen
-ARC_URL = "https://llm-api.arc.vt.edu/api/v1"  # contracts/executive/examples/model_slot--decide.json
 WRITE_MARGINS = 'python -m hive_exec.main --write-margins "<name>"'
 NOT_SET = "not set"  # contracts/executive/lists.json, list margin: a start value is a number, a range or these words
 
@@ -142,6 +141,7 @@ def server_config(app: FastAPI, port: int) -> uvicorn.Config:
 
 def build(settings: Settings) -> FastAPI:
     """Puts the real parts together. The imports stand here so that the checks and --write-margins work without ROS 2."""
+    from hive_common.model_services import CAMPUS_URL
     from hive_common.model_slots import Keys, SlotReader
     from hive_common.models import ModelClient
 
@@ -155,7 +155,7 @@ def build(settings: Settings) -> FastAPI:
 
     try:
         # The name of a file in the credentials folder is the name in LoadCredential= of the unit.
-        keys = Keys.load(settings.credentials_dir, {"arc": ARC_URL, "hokieai": settings.hokieai_url})
+        keys = Keys.load(settings.credentials_dir, {"arc": CAMPUS_URL, "hokieai": settings.hokieai_url})
     except (OSError, ValueError) as error:
         raise NotStarted(f"A key file cannot be used: {error}") from error
     clock = RealClock()
@@ -169,7 +169,8 @@ def build(settings: Settings) -> FastAPI:
                     agents=HttpAgents(local_urls(robots, rules.AGENT_PORTS)),
                     gateways=HttpGateways(local_urls(robots, rules.GATEWAY_PORTS)),
                     composer=HttpComposer(rules.COMPOSER_URL), world=RosWorld(), models=models, slots=reader,
-                    planner_ok=slots.planner_ok)
+                    planner_ok=slots.planner_ok, planner_check=slots.check_planner,
+                    robot_ok=slots.robot_ok, robots_check=slots.check_robots)
     app = create_app(engine, slots, Presence(engine.put))
     app.router.lifespan_context = lambda _: running(engine, slots, clock)
     return app
@@ -184,7 +185,7 @@ def possible_robots() -> list[str]:
 async def running(engine: "Engine", slots: "SlotStore", clock: Clock) -> AsyncIterator[None]:
     """From the start of the engine to its stop. uvicorn runs the end of it before it hands a SIGTERM on."""
     await engine.start()
-    jobs = [asyncio.create_task(tell_systemd(engine, clock)), asyncio.create_task(slots.canary())]
+    jobs = [asyncio.create_task(tell_systemd(engine, clock)), asyncio.create_task(slots.check_keys())]
     for job in jobs:
         job.add_done_callback(_log_failure)
     try:

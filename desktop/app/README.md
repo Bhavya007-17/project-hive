@@ -17,6 +17,7 @@ npm run dev
 Run the last two in two windows, open http://localhost:5173 and type any goal. The robots are pretend, you need no key.
 
 - Something goes wrong on purpose: `npm run play -- --case grip-fails`
+- The Models page with the VPN off: `npm run play -- --models vpn-off` (also `wrong-key`, `no-key`, `planner-fails`)
 - All options: `npm run play -- --help`
 
 Rules:

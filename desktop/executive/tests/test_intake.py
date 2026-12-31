@@ -10,10 +10,12 @@ from hive_common import pages, plans
 from hive_common.model_types import ModelAnswer
 
 from hive_exec import cards, dispatch, draft, fold, intake
+from hive_exec.engine import Engine
+from hive_exec.settings import Settings
 from hive_exec.errors import Refused
 from hive_exec.margins import Margins
 from hive_exec.testing import build
-from hive_exec.testing.fakes import FakeModels, FakeSlots, FakeWorld
+from hive_exec.testing.fakes import FakeAgents, FakeComposer, FakeGateways, FakeModels, FakeSlots, FakeWorld
 from hive_exec.types import AttemptRec, Fleet, PlannerResult, RobotNow
 
 sys.path.append(str(Path(__file__).parent))  # pytest's import mode "importlib" does not add it
@@ -115,7 +117,7 @@ def let_planner_answer(ctx, *pages_: dict) -> None:
 
 def question_to_planner(ctx) -> str:
     """The facts that the waiting job sends."""
-    ctx.models = FakeModels([ModelAnswer("quiet")])
+    ctx.models = FakeModels([ModelAnswer("refused")])
     do(ctx.jobs.pop("planner"))
     return ctx.models.calls[0][1].messages[1]["content"]
 
@@ -228,6 +230,15 @@ def _no_planner(ctx):
     ctx.planner_ok = lambda: "The slot of the planner is empty."
 
 
+def _robot_without_a_model(ctx):
+    ctx.robot_ok = lambda robot_id: f"No model is chosen that drives {robot_id}." if robot_id == "mule-01" else None
+
+
+def _robot_with_a_failed_check(ctx):
+    ctx.fleet.robots["drone-01"].heartbeat["model_checks"] = [
+        {"job": "decide", "model_id": "m", "at": 1798111801.2, "passed": False, "words": "The service no longer lists this name."}]
+
+
 def _world_down(ctx):
     ctx.world.down = True
 
@@ -242,6 +253,8 @@ def _world_refuses(ctx):
     (_nobody_live, "robot_not_ready", "No robot is live"),
     (_read_only, "robot_not_ready", "No robot is live"),
     (_no_planner, "planner_down", "The slot of the planner is empty."),
+    (_robot_without_a_model, "robot_not_ready", "No model is chosen that drives mule-01."),
+    (_robot_with_a_failed_check, "robot_not_ready", "model check of drone-01 failed: The service no longer lists this name."),
     (_world_down, "robot_not_ready", "Shared perception did not answer"),
     (_world_refuses, "robot_not_ready", "The old mission is still being closed."),
 ])
@@ -1059,6 +1072,100 @@ def test_after_a_resume_every_plan_goes_to_the_lead(ctx):
     assert ctx.rows[-1]["words"] == "Plan version 2: Load it on the mule and bring it home. Prove from the air that it is there."
     do(intake.on_approval(ctx, decision(ctx.state.proposed)))
     assert (ctx.rows[-1]["event"], ctx.state.state, ctx.state.agents_suspended) == ("replan_approved", "executing", False)
+
+
+def checking(ctx, *results):
+    """Makes the test steps of the planner give these results, one per run; keeps a mark for each run."""
+    ran, left = [], list(results)
+
+    async def check() -> str | None:
+        ran.append(True)
+        return left.pop(0)
+
+    ctx.planner_check = check
+    return ran
+
+
+def test_the_planner_gets_its_test_steps_before_the_first_question_of_a_mission(ctx):
+    ran = checking(ctx, None)
+    do(intake.on_start(ctx, REQUEST))
+    do(intake.ask_planner(ctx))
+    assert not ran and not ctx.models.calls
+    let_planner_answer(ctx, build.derive_draft(plan_1()))
+    assert ran and ctx.state.state == "awaiting_approval"
+    do(intake.ask_planner(ctx))  # a later question of the same mission needs no new test
+    let_planner_answer(ctx, build.derive_draft(plan_1()))
+    assert len(ran) == 1
+
+
+def test_a_planner_that_fails_its_test_suspends_the_mission_without_a_question(ctx):
+    checking(ctx, "Test step 2 of 3: a wrong answer")
+    do(intake.on_start(ctx, REQUEST))
+    do(intake.ask_planner(ctx))
+    event = do(ctx.jobs.pop("planner"))
+    do(intake.on_planner_done(ctx, event.gen, event.result))
+    assert not ctx.models.calls
+    assert (ctx.state.state, ctx.state.suspend_cause) == ("suspended", "model_outage")
+    assert "did not pass its test" in ctx.rows[-1]["words"] and "step 2 of 3" in ctx.rows[-1]["words"]
+    assert ctx.mem.planner_test_due
+
+
+async def test_the_models_of_the_live_robots_are_tested_together_with_the_planner(ctx):
+    """Each of the two tests waits here for the other one, so one after the other would never end."""
+    planner_runs, robots_run, asked = asyncio.Event(), asyncio.Event(), []
+
+    async def planner_check() -> None:
+        planner_runs.set()
+        await robots_run.wait()
+
+    async def robots_check(robot_ids: list[str]) -> str:
+        asked.extend(robot_ids)
+        robots_run.set()
+        await planner_runs.wait()
+        return "The model of mule-01 failed its test: Test step 2 of 3: a wrong answer"
+
+    ctx.planner_check, ctx.robots_check = planner_check, robots_check
+    await intake.on_start(ctx, REQUEST)
+    await intake.ask_planner(ctx)
+    event = await asyncio.wait_for(ctx.jobs.pop("planner"), 5)
+    await intake.on_planner_done(ctx, event.gen, event.result)
+    assert asked == list(ROBOTS) and not ctx.models.calls
+    assert (ctx.state.state, ctx.state.suspend_cause) == ("suspended", "model_outage")
+    assert ctx.rows[-1]["words"].startswith("The model of a robot did not pass its test.") and "mule-01" in ctx.rows[-1]["words"]
+    assert ctx.mem.planner_test_due
+
+
+async def test_a_mission_start_on_the_real_engine_runs_the_test_of_the_planner(tmp_path):
+    """The engine starts new notes when it makes the log of a mission, so a mark set before that is lost."""
+    ran = []
+
+    async def check() -> str | None:
+        ran.append(True)
+        return "Test step 2 of 3: a wrong answer"
+
+    made = world()
+    (tmp_path / "m12").mkdir()
+    made.answers["open_mission"] = [{"folder": str(tmp_path / "m12")}]
+    models = FakeModels()
+    engine = Engine(Settings(missions_dir=tmp_path), Margins(build.margins()), made.clock, build.FakeIds(), agents=FakeAgents(),
+                    gateways=FakeGateways(), composer=FakeComposer(), world=made, models=models, slots=FakeSlots(),
+                    planner_check=check)
+    engine.ctx.fleet = Fleet({r: robot(r) for r in ROBOTS}, composer_ok=True)
+    await intake.on_start(engine.ctx, REQUEST)
+    await engine._settle()
+    await engine.drain()
+    assert ran and not models.calls
+
+
+def test_a_question_that_is_dropped_does_not_bring_the_test_again(ctx):
+    ran = checking(ctx, None, None)
+    do(intake.on_start(ctx, REQUEST))
+    do(intake.ask_planner(ctx))
+    ctx.models = FakeModels([ModelAnswer("refused")])
+    do(ctx.jobs.pop("planner"))  # the test passed; a message then drops the question before its answer counts
+    do(intake.ask_planner(ctx))
+    let_planner_answer(ctx, build.derive_draft(plan_1()))
+    assert len(ran) == 1
 
 
 @pytest.mark.parametrize("relations, place", [

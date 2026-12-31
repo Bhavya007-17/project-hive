@@ -1,0 +1,26 @@
+# OmDet-Turbo Swin-T for the drone's color camera. Prepared for after the first demo; no program loads it yet.
+#
+# It can say:    a thing with this name may be here (a rectangle, placed with the depth picture of the same moment).
+# It cannot say: - a color. It returned ten "red box" rectangles on every gray picture (perception research, T18-C17).
+#                  Ask for "box", never for "red box". The red test on a color picture says red, a gray picture never can.
+#                - that nothing is there. At score 0.3 it found 7 of 36 boxes on computer-made pictures.
+#                - how many boxes a dense stack has. It found none in a stack of 30.
+#                - that a step worked. Without a calibration it only suggests where to look.
+schema: hive.filter_card/v1
+filter_id: omdet_turbo
+version: "0.1"
+title: Finds things by name in a color picture and places them with the depth picture. It only suggests.
+made_of: model
+trigger: [continuous, on_demand]
+reads: [color_camera, depth_camera]
+writes: [detection]
+properties: [class, pose]
+takes_words: true
+timeout_s: 2 # guess: 58 ms on an RTX 5070 laptop, never timed on the RTX 3060
+calibrations: [] # needs real lab pictures, measured for each word, camera and set of weights
+model:
+  repo: https://huggingface.co/omlab/omdet-turbo-swin-tiny-hf
+  weights_hash: sha256:439d1575d7e237ad565ed6969ea2a2dfcedf2086155e9ca3ac96cd6180a48cfd # model.safetensors, read 2026-12-27
+  code_license: Apache-2.0
+  weights_license: Apache-2.0
+  gpu_memory_mb: 812 # 774 MiB on an RTX 5070 laptop

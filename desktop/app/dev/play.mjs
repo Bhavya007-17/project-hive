@@ -9,7 +9,7 @@ import { createDoor2 } from "./door2.mjs";
 import { createFleetState } from "./fleetState.mjs";
 import { createGateways } from "./gateways.mjs";
 import { createMissionState } from "./missionState.mjs";
-import { createModels } from "./models.mjs";
+import { MODEL_FAULTS, createModels } from "./models.mjs";
 import { checkPage, schemas } from "./pages.mjs";
 import { createPerson, createPlayer } from "./player.mjs";
 import { GRAY_JPEG, createNames, httpOf, listCases, loadScript, pageAt, readJson, readMission, readPackages, robotsBeforeResume } from "./script.mjs";
@@ -43,7 +43,7 @@ function staticFile(dist, address) {
 
 /** origins: more pages that may use the server, next to its own page and the one of "npm run dev". dist: the folder of the built app. */
 export async function createPlay(options = {}) {
-  const { caseId = null, speed = 10, at = 0, port = 0, onboarding = ONBOARDING[0], quiet = true, origins = [], dist = DIST } = options;
+  const { caseId = null, speed = 10, at = 0, port = 0, onboarding = ONBOARDING[0], modelsFault, quiet = true, origins = [], dist = DIST } = options;
   const say = quiet ? () => {} : (words) => console.log(words);
   const { lines, epoch, ends } = loadScript({ caseId });
   const names = createNames();
@@ -117,7 +117,7 @@ export async function createPlay(options = {}) {
     params: readJson("gateway/examples/flight_settings--read.json"),
     buttons: (id) => packages[id].remote_control.controls.map((control) => control.id),
   });
-  const models = createModels({ now: player.now, missionState: () => mission.state().state });
+  const models = createModels({ now: player.now, missionState: () => mission.state().state, fault: modelsFault });
 
   // ---- streams
 
@@ -260,6 +260,7 @@ export async function createPlay(options = {}) {
 
 const HELP = `npm run play -- [--case <id>] [--speed <mission seconds per second, 10>] [--at <second>] [--port 8780]
                 [--onboarding ${ONBOARDING.join("|")}]
+                [--models ${MODEL_FAULTS.join("|")}]
 The cases:
 ${listCases().map(({ id, title }) => `  ${id.padEnd(20)}${title}`).join("\n")}`;
 
@@ -270,7 +271,7 @@ function stopWith(words) {
 
 function readOptions() {
   const text = { type: "string" };
-  const options = { case: text, speed: text, at: text, port: text, onboarding: text, help: { type: "boolean" } };
+  const options = { case: text, speed: text, at: text, port: text, onboarding: text, models: text, help: { type: "boolean" } };
   try {
     return parseArgs({ options }).values;
   } catch (error) {
@@ -279,12 +280,13 @@ function readOptions() {
 }
 
 async function main() {
-  const { case: caseId, speed = "10", at = "0", port = "8780", onboarding = ONBOARDING[0], help } = readOptions();
+  const { case: caseId, speed = "10", at = "0", port = "8780", onboarding = ONBOARDING[0], models: modelsFault, help } = readOptions();
   if (help) return console.log(HELP);
   if (caseId !== undefined && !listCases().some(({ id }) => id === caseId)) stopWith(`There is no case "${caseId}".\n${HELP}`);
   if (![speed, at, port].every((n) => /^\d+(\.\d+)?$/.test(n)) || !ONBOARDING.includes(onboarding)) stopWith(HELP);
+  if (modelsFault !== undefined && !MODEL_FAULTS.includes(modelsFault)) stopWith(HELP);
   try {
-    const play = await createPlay({ caseId, speed: Number(speed), at: Number(at), port: Number(port), onboarding, quiet: false });
+    const play = await createPlay({ caseId, speed: Number(speed), at: Number(at), port: Number(port), onboarding, modelsFault, quiet: false });
     console.log(`The play server runs on ${play.url}. It plays: ${loadScript({ caseId }).title}. Stop it with Ctrl+C.`);
     console.log("Nothing it shows is evidence that a robot works. It has no robot, no AI model and no camera.");
     console.log("It plays the goal, the plan and the pictures of the shared mission, whatever you type.");

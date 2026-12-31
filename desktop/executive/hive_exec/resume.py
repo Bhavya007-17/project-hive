@@ -119,6 +119,7 @@ async def on_resume(ctx: Ctx, act: dict) -> None:
         return
     ctx.write("resume_requested", f"{act['operator_name']} pressed Resume.", operator_name=act["operator_name"])
     ctx.mem.tried.clear()  # every step may be tried at once
+    ctx.mem.planner_test_due = True
 
 
 async def _same_map(ctx: Ctx) -> bool:

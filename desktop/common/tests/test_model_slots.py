@@ -69,6 +69,16 @@ def test_a_key_in_the_file_is_not_shown(tmp_path, caplog):
     assert "sk-1234567890abcdef" not in reader.problem + caplog.text
 
 
+@pytest.mark.parametrize("field", ["endpoint", "job", "runs_on"])
+def test_a_key_in_the_wrong_field_is_not_shown_even_without_a_known_beginning(tmp_path, caplog, field):
+    """The text of the format check repeats the value. Only the place and the rule may be told."""
+    path = tmp_path / "slots.json"
+    path.write_text(json.dumps([slot(**{field: "Zq8vK3nT5wLx2RbY9cHd"})]), "utf-8")
+    reader = SlotReader(path)
+    assert reader.all() == [] and field in reader.problem
+    assert "Zq8vK3nT5wLx2RbY9cHd" not in reader.problem + caplog.text
+
+
 @pytest.mark.parametrize("text", [SECRET, f"ARC_API_KEY={SECRET}\n", f'\nexport KEY="{SECRET}"\n'])
 def test_key_files(tmp_path, text):
     (tmp_path / "arc").write_text(text, "utf-8")
@@ -76,6 +86,15 @@ def test_key_files(tmp_path, text):
     assert keys.header(ARC) == {"Authorization": f"Bearer {SECRET}"}
     assert keys.header(ARC + "/") == keys.header(ARC)
     assert not keys.has(OTHER)
+
+
+def test_hokieai_gets_its_key_in_its_own_header(tmp_path):
+    """Seen on December 30, 2026: with `Authorization: Bearer` HokieAI answers 401, with `api-key` it takes the key."""
+    for name in ("arc", "hokieai"):
+        (tmp_path / name).write_text(f"{SECRET}-{name}", "utf-8")
+    keys = Keys.load(tmp_path, {"arc": ARC, "hokieai": OTHER})
+    assert keys.header(ARC) == {"Authorization": f"Bearer {SECRET}-arc"}
+    assert keys.header(OTHER) == keys.header(OTHER + "/") == {"api-key": f"{SECRET}-hokieai"}
 
 
 @pytest.mark.parametrize("address", [
@@ -107,3 +126,9 @@ def test_missing_and_bad_key_files(tmp_path):
     with pytest.raises(ValueError) as wrong:
         Keys.load(tmp_path, {"arc": ARC})
     assert SECRET not in str(wrong.value)
+
+
+def test_a_key_file_without_an_address_is_said(tmp_path, caplog):
+    (tmp_path / "hokieai").write_text(SECRET, "utf-8")
+    keys = Keys.load(tmp_path, {"arc": ARC, "hokieai": ""})
+    assert keys.addresses() == [] and "hokieai.json" in caplog.text and SECRET not in caplog.text

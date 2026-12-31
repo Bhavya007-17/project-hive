@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { getStore, useSlice } from "../src/api/store.js";
 import { example } from "../src/testing/fixtures.js";
 import { useWorld } from "../src/api/world.js";
+import { MODEL_FAULTS } from "./models.mjs";
 import { checkPage } from "./pages.mjs";
 import { createPlay } from "./play.mjs";
 import { CONTRACTS, GRAY_JPEG, listCases, loadScript } from "./script.mjs";
@@ -269,4 +270,19 @@ it("starts the app against the server, and puts everything back", async () => {
   await closers.pop()();
   expect(globalThis.fetch).toBe(realFetch);
   expect(document.body.textContent).toBe("");
+});
+
+describe("the model faults of the play server", () => {
+  const slotsOf = async (modelsFault) => {
+    const play = await open({ modelsFault });
+    return (await fetch(`${play.url}/api/exec/llm/slots`)).json();
+  };
+
+  it.each(MODEL_FAULTS)("shows %s as a failed check of its slots, and every slot still fits its page", async (fault) => {
+    const slots = await slotsOf(fault);
+    for (const slot of slots) checkPage(slot);
+    const failed = slots.filter((slot) => slot.last_check?.passed === false && slot.last_check.words.length > 20);
+    expect(failed.map((slot) => slot.job)).toContain("planner");
+    expect(failed.some((slot) => slot.key_present === false)).toBe(fault === "no-key");
+  });
 });
