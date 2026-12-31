@@ -136,14 +136,14 @@ def _joined(facts: dict, places: list[Place]) -> list[Place]:
         first.evidence = _once(first.evidence + one.evidence)
         for who, reads in one.held.items():
             here = first.held.setdefault(who, {})
-            first.held[who] = {key: here.get(key, []) + reads.get(key, []) for key in {*here, *reads}}
+            first.held[who] = {key: here.get(key, []) + reads.get(key, []) for key in sorted({*here, *reads})}
     entries = {one["id"]: one for one in facts["facts"]}
     for one in joined.values():
         everyone = set(one.held)
         if "endpoint" not in one.brick and not one.wrong:
             everyone |= startup.holders(facts, one.name, entries[one.interface[0]])
         one.reads = {key: sorted({ident for reads in one.held.values() for ident in reads[key]})
-                     for key in {key for reads in one.held.values() for key in reads}
+                     for key in sorted({key for reads in one.held.values() for key in reads})
                      if all(one.held.get(who, {}).get(key) for who in everyone)}
     return list(joined.values())
 
