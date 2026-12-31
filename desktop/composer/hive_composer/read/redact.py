@@ -5,6 +5,7 @@ every other one. The originals that intake fetched are removed here, so that onl
 """
 
 import os
+import re
 import shutil
 import stat
 from dataclasses import dataclass
@@ -12,7 +13,7 @@ from pathlib import Path
 
 import pdfplumber
 from hive_models.clean_copy import NotClean as NotClean
-from hive_models.clean_copy import make
+from hive_models.clean_copy import HIDDEN, make
 
 from .intake import Intake, freeze, is_pdf
 
@@ -39,6 +40,7 @@ def clean(taken: Intake, place: Path, program: Path) -> Cleaned:
             shutil.copytree(folder, stage / folder.name, symlinks=True, ignore=shutil.ignore_patterns(".git"))
         unread, pdfs = _stage_pdfs(taken, stage)
         copy = make(stage, target, program)
+        secrets = _secrets(stage, target)
     finally:
         remove_original(stage, place)
         for folder in originals:
@@ -65,6 +67,12 @@ def clean(taken: Intake, place: Path, program: Path) -> Cleaned:
         else:
             documents.setdefault(input_id, {})[name] = texts
     remove_original(target / PAGES, target)
+    named = _drop_named(target, secrets)
+    left_out = [entry for entry in left_out if not _holds(entry["file"], secrets)]
+    hidden = [entry for entry in hidden if not _holds(entry["file"], secrets)]
+    documents = {one: {name: texts for name, texts in files.items() if not _holds(name, secrets)}
+                 for one, files in documents.items()}
+    left_out += [{"input": owner.get(top, ""), "file": "(a file)", "why": "Its name holds a hidden value."} for top in named]
     freeze(target)
     folders = {one.id: target / one.folder.name for one in taken.taken}
     return Cleaned(folders, tuple(hidden), tuple(left_out), documents)
@@ -85,25 +93,63 @@ def remove_original(folder: Path, place: Path) -> None:
 def _stage_pdfs(taken: Intake, stage: Path) -> tuple[list[dict], list[tuple]]:
     """Takes every PDF out of the staged files and puts its page texts there. Returns (unread, [(input, file, texts)])."""
     unread, pdfs = [], []
-    for one in taken.taken:
-        for name in one.files:
-            staged = stage / one.folder.name / name
-            if not staged.is_file() or staged.is_symlink() or not is_pdf(name, staged.read_bytes()[:1024]):
-                continue
-            try:
-                with pdfplumber.open(staged) as pdf:
-                    texts = [page.extract_text() or "" for page in pdf.pages]
-            except Exception as wrong:  # a broken file of a stranger fails in many ways, and none may stop the run
-                texts, why = [], f"The PDF cannot be read: {type(wrong).__name__}."
-            else:
-                why = "The PDF has no text, such as a scan."
-            staged.unlink()
-            if not any(text.strip() for text in texts):
-                unread.append({"input": one.id, "file": name, "why": why})
-                continue
-            folder = stage / PAGES / str(len(pdfs))
-            folder.mkdir(parents=True)
-            for number, text in enumerate(texts, 1):
-                (folder / f"page{number:04d}.txt").write_text(text, "utf-8")
-            pdfs.append((one.id, name, texts))
+    owner = {one.folder.name: one.id for one in reversed(taken.taken)}
+    for path in sorted(stage.rglob("*")):  # every file of the copy, also beside the folders that were handed in
+        if not path.is_file() or path.is_symlink() or not is_pdf(path.name, path.read_bytes()[:1024]):
+            continue
+        top, _, name = path.relative_to(stage).as_posix().partition("/")
+        input_id = owner[top]
+        try:
+            with pdfplumber.open(path) as pdf:
+                texts = [page.extract_text() or "" for page in pdf.pages]
+        except Exception as wrong:  # a broken file of a stranger fails in many ways, and none may stop the run
+            texts, why = [], f"The PDF cannot be read: {type(wrong).__name__}."
+        else:
+            why = "The PDF has no text, such as a scan."
+        path.unlink()
+        if not any(text.strip() for text in texts):
+            unread.append({"input": input_id, "file": name, "why": why})
+            continue
+        folder = stage / PAGES / str(len(pdfs))
+        folder.mkdir(parents=True)
+        for number, text in enumerate(texts, 1):
+            (folder / f"page{number:04d}.txt").write_text(text, "utf-8")
+        pdfs.append((input_id, name, texts))
     return unread, pdfs
+
+
+def _secrets(stage: Path, target: Path) -> set[str]:
+    """The values that were hidden, to look for them in the names of files. They are never stored or returned."""
+    values = set()
+    for path in target.rglob("*"):
+        if not path.is_file() or HIDDEN.encode() not in path.read_bytes():
+            continue
+        clean_lines = path.read_bytes().decode("latin-1").split("\n")
+        original = (stage / path.relative_to(target)).read_bytes().decode("latin-1").split("\n")
+        for before, after in zip(original, clean_lines):
+            if HIDDEN not in after:
+                continue
+            pattern = "(.*?)".join(map(re.escape, after.split(HIDDEN)))
+            if match := re.fullmatch(pattern, before, re.DOTALL):
+                values |= {value.strip().strip("\"'") for value in match.groups()}
+    # A short or plain word, such as the name of the robot, would take honest files with it.
+    return {value for value in values if len(value) >= 8 and re.search(r"\d", value) and re.search(r"[A-Za-z]", value)}
+
+
+def _holds(name: str, secrets: set[str]) -> bool:
+    return any(secret in name for secret in secrets)
+
+
+def _drop_named(target: Path, secrets: set[str]) -> list[str]:
+    """Removes every file and folder whose name holds a hidden value. Returns the input folder of each removed file."""
+    dropped = []
+    for path in sorted(target.rglob("*"), reverse=True):  # a folder comes after what is in it
+        inside = path.relative_to(target).as_posix()
+        if not _holds(inside, secrets):
+            continue
+        if path.is_dir():
+            path.rmdir()
+        else:
+            path.unlink()
+            dropped.append(inside.partition("/")[0])
+    return dropped

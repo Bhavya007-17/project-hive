@@ -14,7 +14,8 @@ from hive_common import pages
 from hive_models.read_robot import NoCode, fetch
 
 # No other form: git reads "-..." and "ext::..." as orders. A login in the address would be kept with the facts.
-REPOSITORY = re.compile(r"(https://[^\s/@]+(/\S*)?|ssh://([\w.-]+@)?[\w.-]+(:\d+)?/\S*|git@[\w.-]+:\S+)")
+REPOSITORY = re.compile(  # no "?", "#", "@" or second ":" after the host: a token can stand there
+    r"(https://[\w.-]+(:\d+)?(/[^\s?#@]*)?|ssh://([\w.-]+@)?[\w.-]+(:\d+)?/[^\s?#@]*|git@[\w.-]+:[^\s?#@:]+)")
 REQUIRED = ("code", "urdf", "param_file", "deploy_config")
 BLOCKS_MOTION = ("code", "urdf", "param_file")  # without them nothing may move
 SOURCES = {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".ipp", ".tpp", ".ino", ".py"}
@@ -75,7 +76,7 @@ def take(message: dict, place: Path, uploads: Path | None = None, fetcher=fetch)
             raise BadIntake(f"{entry['path']}: an input needs repo and commit, or content_hash.")
         files, skipped = _files(folder, path)
         left_out += [{"file": one["file"], "why": one["why"], "input": ident} for one in skipped]
-        if not files:
+        if all(file["kind"] == "binary" for file in files.values()):  # an archive is as good as nothing
             gaps.append(_gap(f"{ident}.empty", "unreadable_source", kind, f"{entry['path']} holds no readable file.", kind))
         content = entry.get("content_hash") or _tree_hash(files, path, folder)
         taken.append(Taken(ident, kind, entry["path"], content, entry.get("commit", ""), entry.get("repo", ""), folder, files))
