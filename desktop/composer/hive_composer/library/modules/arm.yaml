@@ -20,6 +20,9 @@
     value:
       share: 0.1
       of: arm.velocity_limit
+  - name: joint_range
+    unit: rad
+    value: arm.position_limit
   card:
     description: Move the arm to a named pose while the base stands still.
     params:
@@ -77,6 +80,8 @@
   limits:
   - quantity: joint_speed
     setting: joint_speed
+  - quantity: joint_position
+    setting: joint_range
   uses:
   - name: moveit2
     version: 2.12.4
@@ -138,6 +143,9 @@
     - param: turn_rad
       as: minimum
       negative: true
+  - name: joint_range
+    unit: rad
+    value: arm.position_limit
   card:
     description: One short arm correction, with the base standing still.
     params:
@@ -215,6 +223,8 @@
     setting: step_distance
   - quantity: step_angle
     setting: step_angle
+  - quantity: joint_position
+    setting: joint_range
   uses:
   - name: moveit2
     version: 2.12.4
@@ -267,6 +277,9 @@
   - name: grip_width
     unit: m
     value: gripper.gripper_opening
+  - name: joint_range
+    unit: rad
+    value: arm.position_limit
   card:
     description: Measure the box with LiDAR and wrist camera, grasp it from the front and lift it.
     params:
@@ -364,6 +377,8 @@
     setting: joint_speed
   - quantity: grip_width
     setting: grip_width
+  - quantity: joint_position
+    setting: joint_range
   uses:
   - name: moveit2
     version: 2.12.4
@@ -416,6 +431,9 @@
   - name: grip_width
     unit: m
     value: gripper.gripper_opening
+  - name: joint_range
+    unit: rad
+    value: arm.position_limit
   card:
     description: Set the held box on a surface, open the jaws, move the arm back and leave it still for a look.
     params:
@@ -507,6 +525,8 @@
     setting: joint_speed
   - quantity: grip_width
     setting: grip_width
+  - quantity: joint_position
+    setting: joint_range
   uses:
   - name: moveit2
     version: 2.12.4

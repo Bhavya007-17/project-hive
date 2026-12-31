@@ -43,6 +43,9 @@
   - name: silence
     unit: s
     value: base.command_timeout
+  - name: footprint
+    unit: m
+    value: base.footprint
   card:
     description: Drive to a pose on a path that the desktop has checked. Stops by itself at an obstacle.
     params:
@@ -185,6 +188,9 @@
   - name: silence
     unit: s
     value: base.command_timeout
+  - name: footprint
+    unit: m
+    value: base.footprint
   card:
     description: Leave the path of another robot. Code picks the place. Not used in the first demo.
     params:
@@ -313,6 +319,9 @@
   - name: silence
     unit: s
     value: base.command_timeout
+  - name: footprint
+    unit: m
+    value: base.footprint
   card:
     description: Drive round a zone so that shared perception can build the map. Code gives the next open edge.
     params:
@@ -436,6 +445,9 @@
   - name: silence
     unit: s
     value: base.command_timeout
+  - name: footprint
+    unit: m
+    value: base.footprint
   card:
     description: Creep nose first to the parked rover until the gap is right for its arm.
     params:
@@ -603,6 +615,9 @@
   - name: silence
     unit: s
     value: base.command_timeout
+  - name: footprint
+    unit: m
+    value: base.footprint
   card:
     description: 'One short correction: drive at this speed and turn rate for this time, then stop and look.'
     params:

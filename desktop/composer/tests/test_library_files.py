@@ -74,3 +74,15 @@ def test_a_controller_brick_names_the_package_of_its_plugin():
             namespace = clause["value"].split("/")[0]
             package = {"parallel_gripper_action_controller": "parallel_gripper_controller"}.get(namespace, namespace)
             assert brick["release"]["package"] == package, brick["id"]
+
+
+def test_arm_skills_need_the_joint_ranges_and_driving_skills_the_footprint():
+    """site/notes/software/composer.md, "Capability modules": joint limits for a pose, a footprint to drive."""
+    for module in library.load(drafts=True).modules.values():
+        used = {t for s in module["settings"] for t in terms(s["value"]) if isinstance(t, str)}
+        roles = {need["role"] for need in module["roles"]}
+        if "arm.trajectory_action" in roles:
+            assert "arm.position_limit" in used, module["id"]
+            assert "joint_position" in {limit["quantity"] for limit in module["limits"]}, module["id"]
+        if "base.velocity_command" in roles and module["hazard"] != "none":
+            assert "base.footprint" in used, module["id"]
