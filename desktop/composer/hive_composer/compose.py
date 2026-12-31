@@ -97,7 +97,8 @@ def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]
             order.intake, place, settings.program, order.robot_id, settings.uploads, settings.fetcher, jobs=jobs
         )
         step = "fill gaps"
-        facts, unsure, orders = _fill_gaps(read.facts, read.cleaned.folders, place, settings, campus)
+        found = read.facts | ({"picked": True} if order.setup_id else {})  # only a person picks
+        facts, unsure, orders = _fill_gaps(found, read.cleaned.folders, place, settings, campus)
         step = "match"
         library = load(drafts=settings.drafts)
         body = body_of(facts, order.intake, library)
