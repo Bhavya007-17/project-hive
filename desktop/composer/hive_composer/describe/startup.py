@@ -205,7 +205,10 @@ def spawned(facts: dict, controller: str) -> bool | None:
 
 def controller_node(facts: dict, controller: str, manager: dict) -> dict:
     """The controller as a node: in the namespace of its manager, with the names that the command line of the manager and
-    the --controller-ros-args of its spawner give it."""
+    the --controller-ros-args of its spawner give it.
+
+    As determine_controller_node_options of ros2_control (jazzy) does: the manager's rules stand before the spawner's, and
+    a __ns or __node of the manager's command line is not handed on."""
     renames, moves, unread = [], [], []
     for node in started(facts):
         arguments = node.get("arguments", [])
@@ -215,8 +218,8 @@ def controller_node(facts: dict, controller: str, manager: dict) -> dict:
             moves += given.moves
             renames += [{"from": old, "to": new, "source": node["source"]} for old, new, only in given.renames
                         if only in ("", controller)]
-    moves += [move for move in ros_args.node(manager.get("arguments", [])).moves if move[2] == controller]
-    renames += [{key: value for key, value in one.items() if key != "node" or value != controller} for one in manager["renames"]]
+    own = [{key: value for key, value in one.items() if key != "node" or value != controller} for one in manager["renames"]]
+    renames = own + renames
     changed, _ = ros_args.moved(moves, controller)
     renames = [{"from": UNREAD, "to": UNREAD, "source": source} for source in unread] + renames
     return manager | {"name": controller, "renames": renames} | changed
