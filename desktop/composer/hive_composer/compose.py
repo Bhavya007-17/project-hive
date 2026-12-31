@@ -41,6 +41,9 @@ from .read import fill_gaps, pipeline
 from .service import reading
 from .service.work import Built, NotRead, Order, hash_of
 
+# Off by the lead's decision of 2027-01-01: the check of the search by meaning found that a name out of a private file can
+# reach the models. Turn on when that check (T25) has passed.
+CAMPUS_OPEN = False
 # What a step raises when the robot's files or the settings do not allow it to go on. Any other error is a mistake.
 STOPS = (
     pages.BadMessage,
@@ -174,7 +177,7 @@ def _by_meaning(matches, facts, library, body, folders, place, settings) -> tupl
     if not any(one.get("repository") in settings.public for one in facts["inputs"]):
         why = "the code is not on the list of public code"
     elif settings.client is None or settings.models is None:
-        why = "no campus models are set up"
+        why = "the call of the campus models is switched off or not set up"
     else:
         try:  # the answers are kept beside work/, so that the next reading of the run does not ask again
             found = asyncio.run(
@@ -234,7 +237,8 @@ def _software(matches: dict) -> list[dict]:
 
 
 def _asks(match: dict) -> str:
-    place = ", ".join(match["interface"]) or "the code"
+    lines = "; ".join(f"{one['file']} line {one['lines'][0]}" for one in match["evidence"] if "lines" in one)
+    place = f"{', '.join(match['interface']) or 'the code'} ({lines})"
     return f"Is {place} the {match['role']} of the {match['part']}, as {match['brick']}?"
 
 
@@ -297,6 +301,8 @@ def write(out: Path, built: Built, extra: dict) -> None:
 
 def _campus() -> tuple[ModelClient | None, dict | None]:
     """The model client of the Composer. Nothing when the slots, the key or one of the two choices is missing."""
+    if not CAMPUS_OPEN:
+        return None, None
     slots_file, folder = os.environ.get("HIVE_SLOTS"), os.environ.get("CREDENTIALS_DIRECTORY")
     if not slots_file or not folder:
         return None, None
