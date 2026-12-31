@@ -11,10 +11,12 @@ import pytest
 from hive_common import pages
 
 import hive_models.clean_copy
-from hive_composer import compose
+from hive_composer import compose, level, shapes
 from hive_composer.service import work
 
 from .robots import made_up
+from .test_level import BOTH, tried
+from .test_level import match as a_match
 
 NETWORK = {"rover-01": {"host_name": "rover-01.hive.lan", "ip": "10.42.0.11", "ros_domain_id": 11}}
 
@@ -174,7 +176,7 @@ def test_several_setups_are_written_for_the_person_to_pick(tmp_path, monkeypatch
 
 SLOW = """
 import pathlib, sys, time
-from hive_composer import compose
+from hive_composer import compose, level, shapes
 
 def slow(order, place, settings):
     try:
@@ -281,3 +283,42 @@ def test_the_made_up_px4_drone_ends_in_a_package_of_a_multirotor(tmp_path):
         one for one in extra["facts.json"]["facts"] if one["value"] == "COM_DL_LOSS_T" or "COM_DL_LOSS_T" in str(one)
     ]
     assert read, "no fact of the made-up parameter file"
+
+
+def l2_match():
+    return level.decide(a_match(tried("structure", False), tried("meaning"), **BOTH) | {"part": "base"})
+
+
+def answer(question, said, at=5.0):
+    return {"question": question, "answer": said, "by": "Tester", "at": at}
+
+
+def test_a_confirmed_l2_match_binds_and_is_not_asked_again():
+    matches = {"matches": [l2_match()]}
+    (question,) = compose.questions(matches, ())
+    after = compose.confirmed(matches, (answer(question, "confirm"),))
+    assert shapes.binds(after["matches"][0]) and after["matches"][0]["confirmed"] == {"by": "Tester", "at": 5.0}
+    assert compose.questions(after, (answer(question, "confirm"),)) == []
+
+
+def test_a_rejected_l2_match_does_not_bind_and_is_not_asked_again():
+    matches = {"matches": [l2_match()]}
+    (question,) = compose.questions(matches, ())
+    said = (answer(question, "confirm"), answer(question, "reject", 6.0))  # the last answer counts
+    after = compose.confirmed(matches, said)
+    assert not shapes.binds(after["matches"][0]) and compose.questions(after, said) == []
+
+
+def test_an_answer_about_something_else_binds_nothing():
+    matches = {"matches": [l2_match()]}
+    (question,) = compose.questions(matches, ())
+    other = (answer(question | {"asks": "Is /other the base.velocity_command of the base?"}, "confirm"),)
+    assert not shapes.binds(compose.confirmed(matches, other)["matches"][0])
+    assert len(compose.questions(matches, other)) == 1
+
+
+def test_a_yes_does_not_count_for_another_brick_at_the_same_place():
+    matches = {"matches": [l2_match()]}
+    (question,) = compose.questions(matches, ())
+    other = {"matches": [matches["matches"][0] | {"brick": "base.another_brick"}]}
+    assert len(compose.questions(other, (answer(question, "confirm"),))) == 1

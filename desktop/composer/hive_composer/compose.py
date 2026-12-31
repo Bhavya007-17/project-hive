@@ -32,7 +32,7 @@ from hive_models.clean_copy import NotClean
 from hive_models.code_readers import CHECKER, READER, Stopped
 from hive_models.read_robot import NoCode, fetch
 
-from . import shapes
+from . import level, shapes
 from .describe import manifest
 from .library import load
 from .match import embedding, find, meaning
@@ -99,6 +99,7 @@ def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]
             unsure["compose.ros_distro"] = (
                 "The network settings name no ROS distribution for this robot, so no released driver is proven."
             )
+        matches = shapes.check_against(confirmed(matches, order.answers), facts)
         step = "describe"
         description = manifest.describe(facts, matches, library, order.robot_id, body)
         step = "stream cards"
@@ -232,18 +233,41 @@ def _software(matches: dict) -> list[dict]:
     return [{"name": name, "version": version} for name, version in sorted(found.items())]
 
 
+def _asks(match: dict) -> str:
+    place = ", ".join(match["interface"]) or "the code"
+    return f"Is {place} the {match['role']} of the {match['part']}, as {match['brick']}?"
+
+
+def _said(answers: tuple) -> dict:
+    """What a person said last about each match. The sentence of the question names what was looked at, so an answer
+    holds only as long as the files still lead to the same question."""
+    return {one["question"]["asks"]: one for one in answers if one["question"]["kind"] == "l2_match"}
+
+
+def confirmed(matches: dict, answers: tuple) -> dict:
+    """The matches with what a person confirmed. Only this binds an L2 match; a rejected one stays unbound."""
+    said = _said(answers)
+    result = []
+    for one in matches["matches"]:
+        given = said.get(_asks(one)) if one["level"] == "L2" else None
+        if given and given["answer"] == "confirm":
+            one = level.confirm(one, given["by"], given["at"])
+        result.append(one)
+    return matches | {"matches": result}
+
+
+def questions(matches: dict, answers: tuple) -> list[dict]:
+    """The L2 matches that nobody has said anything about."""
+    said = _said(answers)
+    wanted = [one for one in matches["matches"] if one["level"] == "L2" and _asks(one) not in said]
+    return [
+        {"item_id": f"q{number}", "kind": "l2_match", "about": one["role"], "skills": [], "asks": _asks(one)}
+        for number, one in enumerate(wanted, 1)
+    ]
+
+
 def _bundle(order: Order, package: dict, graph: dict, plan: dict, matches: dict, hidden: tuple, unsure: dict) -> dict:
     """What a person has to settle: today the L2 matches. A conflict stays a gap until its choices can be offered."""
-    questions = [
-        {
-            "item_id": f"q{number}",
-            "kind": "l2_match",
-            "about": one["role"],
-            "skills": [],
-            "asks": f"Is {', '.join(one['interface']) or one['brick']} the {one['role']} of the {one['part']}?",
-        }  # fmt: skip
-        for number, one in enumerate((m for m in matches["matches"] if m["level"] == "L2"), 1)
-    ]
     warnings = [
         {"input_id": one["input"], "line": max(one.get("line", 1), 1), "says": str(one["why"])[:200]} for one in hidden
     ]
@@ -258,7 +282,7 @@ def _bundle(order: Order, package: dict, graph: dict, plan: dict, matches: dict,
         "package_hash": package["package_hash"],
         "graph_hash": shapes.content_hash(graph),
         "plan_hash": plan["plan_hash"],
-        "questions": questions,
+        "questions": questions(matches, order.answers),
         "warnings": warnings,
     }
     return pages.check(bundle | {"bundle_hash": hash_of(bundle, "bundle_hash")})
