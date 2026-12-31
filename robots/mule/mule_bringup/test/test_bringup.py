@@ -32,6 +32,14 @@ def nodes(**arguments):
     return context, {node._Node__node_name: node for node in found if isinstance(node, Node)}
 
 
+@pytest.mark.parametrize("name", ["start_joint_state_broadcaster", "start_diff_drive_controller"])
+def test_a_lost_answer_does_not_hold_up_the_start_for_long(name):
+    """ROS can lose an answer of the controller manager. The spawner asks again only when this time is over."""
+    words = nodes(sim="true")[1][name]._Node__arguments
+    switch_s, answer_s = (float(words[words.index(name) + 1]) for name in ("--switch-timeout", "--service-call-timeout"))
+    assert switch_s < answer_s <= 30
+
+
 def filter_settings(sim):
     """All settings of the position filter. A later one replaces an earlier one, as in ROS."""
     context, found = nodes(sim=sim)

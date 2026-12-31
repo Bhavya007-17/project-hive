@@ -12,7 +12,8 @@ from launch_ros.actions import Node
 NAME = "rover_01"
 CONTROLLERS = ["joint_state_broadcaster", "diff_drive_controller", "arm_controller", "gripper_controller"]
 TF = [("/tf", "tf"), ("/tf_static", "tf_static")]
-WAIT = ["--controller-manager-timeout", "90", "--switch-timeout", "90", "--service-call-timeout", "100"]
+# ROS can lose an answer, and only after the last of these times the spawner asks again. The longest answer took 5.4 s.
+WAIT = ["--controller-manager-timeout", "90", "--switch-timeout", "25", "--service-call-timeout", "30"]
 
 
 def start(context):
