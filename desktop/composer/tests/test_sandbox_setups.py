@@ -177,6 +177,11 @@ A, B = "ros2 launch my_robot a.launch.py", "ros2 launch my_robot b.launch.py"
     (f"{A} name:=\"x; exit\"\n{B}", ["a b"]),
     (f"echo -e \"#!/bin/bash\nsource x\n{A}\" > start.sh", ["a"]),
     (f"echo '{A}' | sudo tee start.sh", ["a"]),
+    (f"if ! {A}; then exit 1; fi\n{B}", ["a b"]),
+    (f"if [ x ]; then {A}; elif {B}; then echo; fi", ["a", "b"]),
+    (f"go() ( {A} )\nfar()\n(\n  cd ws; exit\n)\nfar\ngo\n{B}", ["a b"]),
+    (f"go()\n{{\n  (cd ws)\n  {A}\n}}\ngo\n{B}", ["a b"]),
+    (f"screen -X stuff \"{A}\\n\"\nscreen -X stuff '{B}^M'\nscreen -X stuff $'{B}\\015'", ["a b b"]),
     (f"alias arm='{A}'\necho \"alias arm='{A}'\" >> ~/.bashrc\n{B}", ["b"]),
     (f"echo \"now {A}\" >> robot.log\necho \"{A}\" >&2\n{B}", ["b"]),
 ])

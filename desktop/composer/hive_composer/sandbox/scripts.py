@@ -11,6 +11,7 @@ LAUNCH = re.compile(r"\bros2\s+launch\s+([^#)]+)")
 # Everything that can end a command, or a quoted text or a $( ) in which nothing ends it.
 SIGN = re.compile(r"""\\.|['"`]|[$=<>]\(|\(\)|\(\(|[()]|(?:^|(?<=\s))\#[^\n]*|[<>]&|&>|;;|&&|\|\||[;&|\n]""", re.DOTALL | re.MULTILINE)
 QUOTED = re.compile(r"""'([^']*)'|"((?:[^"\\]|\\.)*)\"""", re.DOTALL)
+ENTER = re.compile(r"\\(?:[nr]|01[25])|\^M")  # how a script presses Enter in the text for another window
 BEFORE_A_COMMAND = ("", "then", "do", "else", "if", "elif", "while", "until", "!", "{")
 FUNCTION = re.compile(r"(?:function\s+)?([\w-]+)\s*\(\)\s*|function\s+([\w-]+)\s*")
 CASE = re.compile(r"case\s.*?\sin\b\s*")
@@ -29,7 +30,7 @@ ON, RETURN, END, FAILED = "on", "return", "end", "failed"
 class _Block:
     kind: str  # script, if, case, function, group or shell
     branches: list[list] = field(default_factory=lambda: [[]])  # only one of them runs
-    complete: bool = False  # False for if and case: maybe none of them runs
+    complete: bool = False  # False for if and case: maybe none of them runs; for a function: its { was read
     name: str = ""
 
 
@@ -88,7 +89,8 @@ class _Script:
             self._piece(piece.strip(), maybe, after in ("&", "|"))
             self.waits |= after == ";;"
             if after == "(":
-                self.stack.append(_Block("shell", complete=not maybe))
+                body = self.stack[-1].kind == "function" and not self.stack[-1].complete
+                self.stack.append(_Block("shell", complete=body or not maybe, name=self.stack[-1].name if body else ""))
             while after == ")" and self._close() != "shell":
                 pass
         while len(self.stack) > 1:
@@ -134,7 +136,8 @@ class _Script:
         yield sign, text[begin:], ";"
 
     def _starts_shell(self, before: str) -> bool:
-        return not self.waits and before.strip() in BEFORE_A_COMMAND
+        before = before.strip()
+        return not self.waits and (before in BEFORE_A_COMMAND or bool(FUNCTION.fullmatch(before)))
 
     def _piece(self, piece: str, maybe: bool, apart: bool) -> None:
         while piece:
@@ -147,6 +150,9 @@ class _Script:
                 block.complete |= choice[1].strip() == "*"
                 self.waits, piece = False, piece[choice.end():]
             elif word in ("then", "do", "!", "time"):
+                if (word, block.kind, len(block.branches)) == ("then", "if", 1):  # what it asks runs in every way
+                    self.stack[-2].branches[-1].extend(block.branches[0])
+                    block.branches[0] = []
                 piece = rest.strip()
             elif word == "if":
                 self.stack.append(_Block("if"))
@@ -159,13 +165,13 @@ class _Script:
                 self.stack.append(_Block("case", []))
                 self.waits, piece = True, piece[start.end():]
             elif start := FUNCTION.match(piece):
-                self.stack.append(_Block("function", complete=True, name=start[1] or start[2]))
-                piece = piece[start.end():].removeprefix("{").strip()
-            elif word == "{" and not (block.kind == "function" and not block.branches[0]):
+                self.stack.append(_Block("function", name=start[1] or start[2]))
+                piece = piece[start.end():]
+            elif word == "{" and (block.kind != "function" or block.complete):
                 self.stack.append(_Block("group", complete=not maybe))
                 piece = rest.strip()
             elif word == "{":
-                piece = rest.strip()
+                block.complete, piece = True, rest.strip()
             elif (word, block.kind) in (("fi", "if"), ("esac", "case"), ("}", "group"), ("}", "function")):
                 self._close()
                 piece = rest.strip()
@@ -197,7 +203,7 @@ class _Script:
             return [("launch", said[1].strip())]
         done = []
         for one in texts:
-            script = _Script(one[1] or re.sub(r'\\(["\\$`])', r"\1", one[2]))
+            script = _Script(ENTER.sub("\n", one[1] or re.sub(r'\\(["\\$`])', r"\1", one[2])))
             found = script.follow(script.top.branches[0])
             self.more |= script.more
             done.append(("ways", [[("launch", words) for words in launched] for launched, _ in found]))
@@ -211,6 +217,8 @@ class _Script:
         else:
             ways = [[("shell", block.branches[0])]] if block.kind == "shell" else block.branches
             self.stack[-1].branches[-1].append(("ways", ways + ([] if block.complete else [[]])))
+        if block.kind == "shell" and block.name:  # it was the body of this function
+            self._close()
         return block.kind
 
     # Following
