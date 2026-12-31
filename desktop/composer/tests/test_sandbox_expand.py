@@ -3,6 +3,7 @@
 It needs gVisor; HIVE_TEST_GVISOR_PLATFORM as in test_sandbox_walls.py.
 """
 
+import json
 import os
 import shutil
 from pathlib import Path
@@ -78,3 +79,31 @@ def test_the_arguments_of_the_real_robot_stand_against_the_launch_file(asked):
     folder, listed = asked
     done = read(folder, listed[BRINGUP], xacro_args=["arm:=true"])
     assert joints(done) == [] and any("another body" in one["text"] for one in done.facts["gaps"])
+
+
+def run(folder: Path, name: str, text: str) -> dict:
+    """result.json of one file with this content."""
+    (folder / name).write_text(text, "utf-8", newline="\n")
+    return json.loads(BOX.run({"do": name.rpartition(".")[2].replace("py", "launch"), "file": f"code1/{name}", "arguments": {}},
+                              {"code1": folder})["result.json"])
+
+
+def test_a_body_that_asks_for_a_variable_of_the_robot_says_so(asked, tmp_path):
+    result = run(tmp_path, "body.xacro", '<robot name="$(optenv ROBOT_MODEL small)" xmlns:xacro="http://www.ros.org/wiki/xacro"/>')
+    assert ["ROBOT_MODEL" in one for one in result["unsure"]] == [True]
+
+
+def test_only_what_the_files_of_the_robot_ask_for_is_unsure(asked, tmp_path):
+    """launch itself and the other packages ask for many variables, and a program whose end stops everything starts nothing."""
+    result = run(tmp_path, "up.launch.py", """import os
+from launch import LaunchDescription
+from launch.actions import Shutdown
+from launch_ros.actions import Node
+
+
+def generate_launch_description():
+    model = os.environ["ROBOT_MODEL"] if "ROBOT_MODEL" in os.environ else os.getenv("OTHER_MODEL", "small")
+    return LaunchDescription([Node(package="a", executable=model, on_exit=Shutdown(), parameters=[{"home": os.environ["HOME"]}])])
+""")
+    assert [one.split()[2] for one in result["unsure"]] == ["ROBOT_MODEL", "OTHER_MODEL"]
+    assert [one["program"] for one in result["nodes"]] == ["small"] and result["not_followed"] == []

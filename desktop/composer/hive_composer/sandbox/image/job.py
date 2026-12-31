@@ -22,7 +22,26 @@ CODE, OUT, ROBOT = Path("/code"), Path("/out"), Path("/tmp/robot")
 SKIP = {".git", "build", "install", "log"}
 NO_BOX, FAILED = 70, 3
 MOST = 32  # sets of arguments that are compared for one file; chosen
+ASKED = "environment_variable.py", "substitution_args.py"  # launch and xacro read a variable here for the robot's file
 OTHER = {"true": ["false"], "false": ["true"], "True": ["False"], "False": ["True"]}
+
+
+class Watched(type(os.environ)):
+    """The environment, with a note of each variable that the robot's files ask for and that is not set here."""
+
+    missing = {}  # in place of a set, because it keeps the order
+
+    def __getitem__(self, name):
+        try:
+            return super().__getitem__(name)
+        except KeyError:
+            asking = sys._getframe(1)
+            while asking.f_back and asking.f_code.co_filename.startswith("<frozen "):  # os and Mapping.get
+                asking = asking.f_back
+            file = Path(asking.f_code.co_filename)
+            if file.name in ASKED or file.is_relative_to(CODE) or "share" in file.parts:
+                self.missing[str(name)] = None
+            raise
 
 
 def main() -> int:
@@ -55,6 +74,7 @@ def prepare() -> None:
             sys.path.insert(0, str(folder))
     os.environ["AMENT_PREFIX_PATH"] = f"{ROBOT}:{os.environ['AMENT_PREFIX_PATH']}"
     os.environ["PYTHONPATH"] = ":".join(path for path in sys.path if path)
+    os.environ.__class__ = Watched
     random.seed(0)
     tempfile._name_sequence = (f"{number:04}" for number in range(10**4))
 
@@ -77,7 +97,7 @@ def expand_xacro(path: Path, arguments: dict[str, str]) -> dict:
 
     document = xacro.process_file(str(path), mappings=dict(arguments))
     write("robot_1.urdf", document.toprettyxml(indent="  "))
-    return {"version": version("xacro"), "urdf": "robot_1.urdf"}
+    return {"version": version("xacro"), "urdf": "robot_1.urdf", "unsure": without_variables()}
 
 
 def walk_launch(path: Path, arguments: dict[str, str]) -> dict:
@@ -89,7 +109,13 @@ def walk_launch(path: Path, arguments: dict[str, str]) -> dict:
     context = LaunchContext(argv=[f"{name}:={value}" for name, value in arguments.items()])
     walk = Walk(context)
     walk.through([IncludeLaunchDescription(top, launch_arguments=list(arguments.items()))])
-    return {"version": version("launch"), "declared": walk.declared, "nodes": walk.nodes, "processes": walk.processes, "not_followed": walk.not_followed}
+    return {"version": version("launch"), "declared": walk.declared, "nodes": walk.nodes, "processes": walk.processes,
+            "not_followed": walk.not_followed, "unsure": walk.unsure + without_variables()}
+
+
+def without_variables() -> list[str]:
+    """Only the robot knows its variables. What the files do without them is a guess about this robot."""
+    return [f"The variable {name} of the robot's computer is not known. The files were read as if it is not set." for name in Watched.missing]
 
 
 def fingerprint(path: Path, arguments: dict[str, str]) -> dict:
@@ -170,13 +196,13 @@ class Walk:
     def __init__(self, context):
         self.context = context
         self.start = dict(context.environment)
-        self.declared, self.nodes, self.processes, self.not_followed = [], [], [], []
+        self.declared, self.nodes, self.processes, self.not_followed, self.unsure = [], [], [], [], []
         self.texts = {}  # text of an exported file -> its name
 
     def through(self, entities) -> None:
         from launch.action import Action
         from launch.actions import DeclareLaunchArgument, EmitEvent, ExecuteLocal, OpaqueCoroutine, RegisterEventHandler
-        from launch.actions import PopLaunchConfigurations, PushLaunchConfigurations, TimerAction
+        from launch.actions import PopLaunchConfigurations, PushLaunchConfigurations, Shutdown, TimerAction
         from launch_ros.actions import LifecycleTransition, LoadComposableNodes, Node
 
         for entity in entities or []:
@@ -190,7 +216,9 @@ class Walk:
                 continue
             elif isinstance(entity, Node):
                 self.node(entity)
+                self.afterwards(entity)
             elif isinstance(entity, ExecuteLocal):
+                self.afterwards(entity)
                 command = getattr(entity, "cmd", None) or entity.process_description.cmd
                 self.processes.append({"command": [self.text(word) for word in command]} | self.environment())
             elif isinstance(entity, LoadComposableNodes):
@@ -199,7 +227,7 @@ class Walk:
                 self.through([PushLaunchConfigurations(), *entity.actions, PopLaunchConfigurations()])
             elif isinstance(entity, RegisterEventHandler):
                 self.event_handler(entity.event_handler)
-            else:
+            elif not isinstance(entity, Shutdown):  # that one starts nothing
                 self.not_followed.append(type(entity).__name__)
 
     def declare(self, entity) -> None:
@@ -207,6 +235,14 @@ class Walk:
         default = None if entity.default_value is None else self.text(entity.default_value)
         self.declared.append({"name": name, "value": self.context.launch_configurations.get(name), "default": default,
                               "choices": [str(one) for one in entity.choices or []], "says": entity.description})
+
+    def afterwards(self, entity) -> None:
+        """What starts when this program ends. A function is not called: it wants to see how the program ended."""
+        then = entity._ExecuteLocal__on_exit
+        if callable(then):
+            self.not_followed.append("what a function for on_exit gives")
+        elif then:
+            self.through(then if isinstance(then, (list, tuple)) else [then])
 
     def event_handler(self, handler) -> None:
         from launch.event_handlers import OnShutdown
@@ -220,6 +256,8 @@ class Walk:
             self.not_followed.append(type(handler).__name__)
 
     def node(self, node) -> None:
+        from launch_ros.utilities import evaluate_parameters
+
         node._perform_substitutions(self.context)
         namespace, _, name = node.node_name.rpartition("/")
         entry = {"what": "node", "package": self.text(node.node_package), "program": self.text(node.node_executable),
@@ -233,6 +271,9 @@ class Walk:
         self.nodes.append(entry | {"arguments": [self.text(word) for word in words], "settings": settings,
                                    "renames": renames} | self.environment())
         self.components(getattr(node, "_ComposableNodeContainer__composable_node_descriptions", None) or [])
+        for file in evaluate_parameters(self.context, node._Node__parameters or []):
+            if isinstance(file, Path) and not file.is_file():  # launch only warns
+                self.unsure.append(f"{entry['program']} gets its settings from {self.place(file)}, and that file is not there.")
 
     def components(self, descriptions) -> None:
         from launch_ros.actions.load_composable_nodes import get_composable_node_load_request
@@ -254,8 +295,7 @@ class Walk:
 
         path = Path(name)
         if not path.is_relative_to("/tmp") or path.is_relative_to(ROBOT):
-            real = path.resolve()
-            return [{"file": str(real.relative_to(CODE) if real.is_relative_to(CODE) else real)}]
+            return [{"file": self.place(path)}]
         text = path.read_text()
         loader = type("Loader", (yaml.SafeLoader,), {})  # launch writes a list as !!python/tuple
         loader.add_constructor("tag:yaml.org,2002:python/tuple", yaml.SafeLoader.construct_yaml_seq)
@@ -263,6 +303,10 @@ class Walk:
         if path.name.startswith("launch_params_") and list(content) in (["/**"], [node]):  # values given in the launch file
             return [self.setting(key, value) for key, value in flat(next(iter(content.values()))["ros__parameters"])]
         return [{"file": self.export(text, "params", "yaml")}]
+
+    def place(self, path: Path) -> str:
+        real = path.resolve()
+        return str(real.relative_to(CODE) if real.is_relative_to(CODE) else real)
 
     def parameter(self, name: str, value: str) -> list[dict]:
         import yaml
