@@ -1,0 +1,120 @@
+"""Two campus models read what the parsers could not settle, and only in public code.
+
+The questions, the quote check and the comparison are the ones of hive_models.code_readers. The code is read twice;
+only what both runs confirm becomes a fact. Code is public only when its repository is on the list of the settings.
+"""
+
+import asyncio
+import json
+import tempfile
+from collections.abc import Collection
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from hive_models.clean_copy import CleanCopy
+from hive_models.code_readers import (CHECKER, CODE_CHARS, READER, Asker, compare, read_code, read_spots)
+
+from .. import shapes
+from . import check_quotes
+
+RUNS = 2
+AT_ONCE = 2  # calls running at the same time on each model, the Composer's share of the campus
+SPOTS_PER_QUESTION = 10  # so that the answer fits into the 8,000 tokens of one call
+CARRIED = ("message_type", "direction", "name", "node", "of", "joint_type", "parent", "child", "hangs_on")
+
+
+@dataclass
+class Filled:
+    facts: dict
+    disagreed: list = field(default_factory=list)  # for review: id, question, what each side said
+    orders_in_the_code: list = field(default_factory=list)  # text in the code that reads like an order to an AI
+
+
+class Limited:
+    """A model client that keeps to the Composer's share of calls."""
+
+    def __init__(self, client, models: dict[str, str]):
+        self.client, self.models = client, models
+        self.slots = {model: asyncio.Semaphore(AT_ONCE) for model in models.values()}
+
+    async def ask(self, ask):
+        async with self.slots[self.models[ask.job]]:
+            return await self.client.ask(ask)
+
+
+async def fill(facts: dict, folders: dict[str, Path], public: Collection[str], client, models: dict[str, str],
+               place: Path, say=print, wait_s: float = 30.0) -> Filled:
+    """`client` is a model client, `models` names the reader and the checker. Stopped when a model does not answer;
+    start again with the same `place` and it goes on from the kept answers."""
+    result = Filled(facts)
+    repositories = {one["id"]: one.get("repository") for one in facts["inputs"]}
+    limited = Limited(client, models)
+    for input_id in sorted({one["source"]["input"] for one in facts["unclear"]}):
+        if repositories.get(input_id) not in public:
+            continue  # no model reads private code; its spots stay unclear
+        wanted = shapes.spots(result.facts, input_id, list(public))
+        if wanted is None:
+            continue
+        for number, batch in enumerate(_batches(wanted, folders[input_id], result), 1):
+            runs = []
+            for run in range(1, RUNS + 1):
+                asker = Asker(limited, models, place / f"{input_id}-{number}-run{run}", wait_s, say)
+                copy = CleanCopy(folders[input_id], [], [])
+                runs.append(await read_code(asker, _spots(batch), copy))
+            _take(result, runs, input_id)
+    result.facts = check_quotes.verify(result.facts, folders)
+    return result
+
+
+def _spots(wanted: dict):
+    """Through read_spots, so that the same checks hold as for a list a person wrote."""
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "spots.json"
+        path.write_text(json.dumps(wanted), "utf-8")
+        return read_spots(path)
+
+
+def _batches(wanted: dict, folder: Path, result: Filled):
+    """Parts of the list that each fit into one question per package. A file too big on its own is a gap."""
+    sizes = {name: (folder / name).stat().st_size for spot in wanted["spots"] for name in spot["files"]}
+    batch: list = []
+    for spot in wanted["spots"]:
+        spot = spot | {"files": [name for name in spot["files"] if sizes[name] <= CODE_CHARS]}
+        if not spot["files"]:
+            result.facts["gaps"].append({"id": f"too_big{len(result.facts['gaps']) + 1}", "kind": "unreadable_source",
+                                         "about": spot["id"], "text": f"The file of {spot['id']} is too big to ask about.",
+                                         "blocks": "nothing", "closed_by": "person"})
+            continue
+        together = batch + [spot]
+        same = [one for one in together if one["package"] == spot["package"]]
+        chars = sum(sizes[name] for name in {name for one in same for name in one["files"]})
+        if batch and (len(same) > SPOTS_PER_QUESTION or chars > CODE_CHARS):
+            yield wanted | {"spots": batch}
+            together = [spot]
+        batch = together
+    if batch:
+        yield wanted | {"spots": batch}
+
+
+def _take(result: Filled, runs: list[dict], input_id: str) -> None:
+    first, second = runs
+    both = compare(first, second)
+    found = {fact["id"]: fact for fact in first["facts"] if fact["id"] in both["same_facts"]}
+    unclear = {one["id"]: one for one in result.facts["unclear"]}
+    facts = list(result.facts["facts"])
+    for ident, answer in found.items():
+        asked = unclear[ident]
+        sources = [source | {"input": input_id} for source in answer["sources"]]
+        fact = {"id": ident, "kind": answer["kind"], "value": answer["value"], "status": "confirmed",
+                "sources": sources, "package": asked["package"]}
+        fact |= {"unit": answer["unit"]} if "unit" in answer else {}
+        facts.append(fact | {key: asked[key] for key in CARRIED if key in asked})
+    result.facts = result.facts | {"facts": facts, "unclear": [one for one in result.facts["unclear"]
+                                                               if one["id"] not in found]}
+    result.disagreed += [one for one in first["for_a_person"]] + both["different"]
+    result.orders_in_the_code += [order for run in runs for order in run["orders_in_the_code"]
+                                  if order not in result.orders_in_the_code]
+
+
+def models_for(reader: str, checker: str) -> dict[str, str]:
+    return {READER: reader, CHECKER: checker}
