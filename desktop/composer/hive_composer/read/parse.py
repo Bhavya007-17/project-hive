@@ -9,6 +9,7 @@ from .items import Found
 from .redact import Cleaned
 
 EXAMPLES = {"example", "examples"}
+NOT_BUILT = {"COLCON_IGNORE", "AMENT_IGNORE", "CATKIN_IGNORE"}  # colcon leaves out the folder that holds one
 SKIPPED = {"test", "tests", "doc", "docs"} | EXAMPLES  # what a robot does not run
 CPP_ENDS = (".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".ipp", ".tpp", ".ino")
 
@@ -30,13 +31,18 @@ def read_folder(folder: Path, input_id: str = "code1", under: str = "") -> Found
     paths = sorted(path for path in folder.rglob("*") if path.is_file() and ".git" not in path.parts)
     named = [(path.relative_to(folder).as_posix(), path) for path in paths]
     return read_files([(input_id, folder, name, kind_of(name, path.read_bytes()))
-                       for name, path in named if name.startswith(under) or name.endswith("package.xml")], under)
+                       for name, path in named if name.startswith(under) or name.endswith("package.xml")
+                       or path.name in NOT_BUILT], under)
 
 
 def read_files(listed: list[tuple[str, Path, str, str]], under: str = "", firmware: str = "") -> Found:
     found = Found()
     files = []
+    ignored = [(input_id, name.rpartition("/")[0]) for input_id, _, name, _ in listed
+               if name.rpartition("/")[2] in NOT_BUILT]
     for input_id, folder, name, kind in listed:
+        if any(input_id == one and (not top or name.startswith(top + "/")) for one, top in ignored):
+            continue
         path = folder / name
         if path.is_file() and not _skipped(name, SKIPPED - EXAMPLES):
             files.append((File(input_id, name, path.read_bytes()), kind))

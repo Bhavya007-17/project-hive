@@ -46,6 +46,7 @@ class LaunchNode:
     launch_file: str
     what: str = "node"  # node, component or include
     file: str = ""  # of an include: the path as the code writes it
+    group: str = ""  # what a launch group around it sets: a namespace or a rename that is not applied
     arguments: tuple[str, ...] = ()  # a word that nobody can read is its code in braces, as in name, namespace, remaps
 
 
@@ -114,6 +115,7 @@ class MavMessage:
     command: str  # MAV_CMD_..., when the message carries one
     package: str
     source: dict
+    condition: str = ""
 
 
 @dataclass
@@ -128,6 +130,7 @@ class Found:
     programs: list = field(default_factory=list)  # package name, program, files, source
     actuators: list = field(default_factory=list)
     messages: list = field(default_factory=list)  # MAVLink
+    guarded: dict = field(default_factory=dict)  # (input, file, link or joint, name): the xacro condition around it
     stamps: list = field(default_factory=list)
     sensors: list = field(default_factory=list)
     hints: dict = field(default_factory=dict)  # PX4 parameter: what its release says about it

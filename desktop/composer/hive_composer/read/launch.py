@@ -2,6 +2,7 @@
 
 import re
 import shlex
+from dataclasses import replace
 
 import yaml
 from lxml import etree
@@ -12,6 +13,9 @@ from .items import Found, LaunchNode
 from .python import arguments, called, literal
 
 NODES = ("Node", "ComposableNode", "LifecycleNode", "ComposableNodeContainer")
+# What a launch group sets for everything in it, by its Python, XML and YAML names.
+SETS = ("PushRosNamespace", "PushROSNamespace", "SetRemap", "push-ros-namespace", "push_ros_namespace",
+        "set_remap")
 
 
 def read(file: File, package: str, found: Found) -> None:
@@ -29,6 +33,8 @@ def _python(file: File, package: str, found: Found) -> None:
     for node in tree.walk(root):
         if node.type == "assignment" and node.child_by_field_name("left").type == "identifier" and node.child_by_field_name("right"):
             names[tree.text(node.child_by_field_name("left"))] = node.child_by_field_name("right")
+    before = len(found.launch)
+    group = next((tree.text(node)[:80] for node in tree.walk(root) if node.type == "call" and called(node) in SETS), "")
     for node in tree.walk(root):
         if node.type != "call":
             continue
@@ -43,6 +49,8 @@ def _python(file: File, package: str, found: Found) -> None:
             _node(file, package, found, node, names)
         elif called(node) == "IncludeLaunchDescription":
             _include(file, found, node, names)
+    if group:  # which nodes the group holds is not followed, so each of the file waits for the expanded one
+        found.launch[before:] = [replace(one, group=group) for one in found.launch[before:]]
 
 
 def _braced(code: str) -> str:
@@ -212,7 +220,8 @@ def _xml(file: File, package: str, found: Found) -> None:
         if element.get("file"):
             found.launch.append(LaunchNode(
                 "", "", "", "", (), (), _condition(element),
-                xmlfiles.source_of(file, element, "include", "code_line"), file.name, "include", element.get("file")))
+                xmlfiles.source_of(file, element, "include", "code_line"), file.name, "include", element.get("file"),
+                group=_group(element)))
     for element in root.iter("node"):
         start = xmlfiles.source_of(file, element, "node", "code_line")
         remaps, settings = [], []
@@ -231,7 +240,15 @@ def _xml(file: File, package: str, found: Found) -> None:
             settled(element.get("pkg", ""), start), settled(element.get("exec", element.get("type", "")), start),
             named(element.get("name", ""), start), named(element.get("namespace", element.get("ns", "")), start),
             tuple(remaps), tuple(settings), conditional, start, file.name,
-            arguments=_split(element.get("args", ""))))
+            arguments=_split(element.get("args", "")), group=_group(element)))
+
+
+def _group(element) -> str:
+    """What a group around it, or the file itself, sets for it."""
+    for around in element.iterancestors():
+        for child in around.iterchildren(*SETS):
+            return f"{child.tag} {' '.join(child.attrib.values())}"[:80]
+    return ""
 
 
 def _condition(element) -> str:
@@ -243,21 +260,67 @@ def _condition(element) -> str:
 
 
 def _yaml(file: File, package: str, found: Found) -> None:
+    loader = yaml.SafeLoader(file.data.decode("utf-8", errors="replace"))
     try:
-        data = yaml.safe_load(file.data.decode("utf-8", errors="replace"))
-    except yaml.YAMLError:
-        data = None
-    if not isinstance(data, dict) or not isinstance(data.get("launch"), list):
-        return
-    lines = [number for number, line in enumerate(file.lines, 1) if re.match(r"\s*-\s*node\s*:", line)]
-    nodes = [entry["node"] for entry in data["launch"] if isinstance(entry, dict) and isinstance(entry.get("node"), dict)]
-    for node, line in zip(nodes, lines):
-        start = file.source(line)
-        conditional = next((f"{key} {node[key]}"[:80] for key in ("if", "unless") if key in node), "")
-        words = {key: str(node.get(key, "")) for key in ("pkg", "exec", "name", "namespace")}
-        for key, value in words.items():
-            if "$(" in value:
-                found.unsettled(value[:80], "A launch argument or run-time value sets it.", package, start)
-                words[key] = _substituted(value) if key in ("name", "namespace") else ""
-        found.launch.append(LaunchNode(words["pkg"], words["exec"], words["name"], words["namespace"], (), (),
-                                       conditional, start, file.name, arguments=_split(str(node.get("args", "")))))
+        root = loader.get_single_node()
+        top = _pairs(root).get("launch") if root is not None else None
+        if top is not None:
+            _yaml_entries(file, package, found, loader, top[1], "", "")
+    except (yaml.YAMLError, ValueError, RecursionError):
+        found.gaps.append({"id": f"{file.input}.launch{len(found.gaps) + 1}", "kind": "unreadable_source",
+                           "about": file.name[:200], "text": f"{file.name} is not readable YAML."[:300],
+                           "blocks": "nothing", "closed_by": "person"})
+    finally:
+        loader.dispose()
+
+
+def _pairs(node) -> dict:
+    """key: (key node, value node) of a YAML mapping."""
+    if not isinstance(node, yaml.MappingNode):
+        return {}
+    return {key.value: (key, value) for key, value in node.value if isinstance(key, yaml.ScalarNode)}
+
+
+def _yaml_entries(file, package, found, loader, node, conditional: str, group: str) -> None:
+    """The entries of a launch list or of a group, in their order."""
+    entries = [_pairs(one) for one in node.value] if isinstance(node, yaml.SequenceNode) else []
+    group = group or next((f"{key}" for entry in entries for key in entry if key in SETS), "")
+    for entry in entries:
+        for what, (key, value) in entry.items():
+            inner = loader.construct_object(value, deep=True)
+            if not isinstance(inner, dict | list):
+                continue
+            own = next((f"{word} {inner[word]}"[:80] for word in ("if", "unless")
+                        if isinstance(inner, dict) and word in inner), conditional)
+            start = file.source(key.start_mark.line + 1)
+            if what == "group":
+                children = _pairs(value).get("children", (None, value))[1]
+                _yaml_entries(file, package, found, loader, children, own, group)
+            elif what == "include" and isinstance(inner, dict) and inner.get("file"):
+                found.launch.append(LaunchNode("", "", "", "", (), (), own, start, file.name, "include",
+                                               str(inner["file"]), group=group))
+            elif what == "node" and isinstance(inner, dict):
+                found.launch.append(_yaml_node(file, package, found, inner, own, group, start))
+
+
+def _yaml_node(file, package, found, node: dict, conditional: str, group: str, start: dict) -> LaunchNode:
+    words = {key: str(node.get(key, "")) for key in ("pkg", "exec", "name", "namespace")}
+    for key, value in words.items():
+        if "$(" in value:
+            found.unsettled(value[:80], "A launch argument or run-time value sets it.", package, start)
+            words[key] = _substituted(value) if key in ("name", "namespace") else ""
+    listed = {key: [one for one in node.get(key) or [] if isinstance(one, dict)] for key in ("remap", "param")}
+    remaps = tuple((_substituted(str(one.get("from", ""))), _substituted(str(one.get("to", ""))), start)
+                   for one in listed["remap"] if one.get("from") and one.get("to"))
+    settings = []
+    for one in listed["param"]:
+        if "from" in one:
+            settings.append((None, "" if "$(" in str(one["from"]) else str(one["from"]), start))
+        elif "name" in one:
+            value = one.get("value")
+            if "$(" in str(value):
+                found.unsettled(str(value)[:80], "A launch argument or run-time value sets it.", package, start)
+                value = None
+            settings.append((str(one["name"]), value, start))
+    return LaunchNode(words["pkg"], words["exec"], words["name"], words["namespace"], remaps, tuple(settings),
+                      conditional, start, file.name, arguments=_split(str(node.get("args", ""))), group=group)

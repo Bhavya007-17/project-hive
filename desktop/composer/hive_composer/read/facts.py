@@ -173,17 +173,19 @@ class _Builder:
 
     def _messages(self) -> None:
         for one in self.found.messages:
+            hangs = [self._condition(one.condition, one.source, one.package)] if one.condition else []
             self._fact(one.name, "mavlink_message", one.name, [one.source], one.package, direction=one.direction,
-                       name=one.command)
+                       name=one.command, hangs_on=hangs)
 
     def _links(self) -> None:
         for name, source in self.found.links:
-            self._fact(name, "link", name, [source], self._package_of(source), hangs_on=self._placeholder(name, source, "link"))
+            self._fact(name, "link", name, [source], self._package_of(source),
+                       hangs_on=self._placeholder(name, source, "link") + self._guarded("link", name, source))
 
     def _joints(self) -> None:
         for joint in self.found.joints:
             package = self._package_of(joint.source)
-            hangs = self._placeholder(joint.name, joint.source, "joint")
+            hangs = self._placeholder(joint.name, joint.source, "joint") + self._guarded("joint", joint.name, joint.source)
             ident = self._fact(joint.name, "joint", joint.name, [joint.source], package, joint_type=joint.type,
                                parent=joint.parent, child=joint.child, axis=list(joint.axis), hangs_on=hangs)
             self.joints.setdefault((joint.source["input"], joint.source["file"], joint.name), ident)
@@ -208,6 +210,10 @@ class _Builder:
         if unread := sorted(key for key, value in limits.items() if value is None):
             self.gaps.append(_gap(f"no_number{len(self.gaps) + 1}", joint.limit_source,
                                   f"The limits {', '.join(unread)} of the joint {joint.name} are no plain numbers."))
+
+    def _guarded(self, what: str, name: str, source: dict) -> list:
+        text = self.found.guarded.get((source["input"], source["file"], what, name))
+        return [self._condition(text, source, self._package_of(source))] if text else []
 
     def _placeholder(self, name: str, source: dict, kind: str) -> list:
         if "${" not in name and "$(" not in name:
@@ -248,6 +254,14 @@ class _Builder:
                 self._ask(str(name), "parameter", "text", "launch_argument",
                           f"Which value does the launch file give the setting {name} when nobody changes an argument?",
                           source, self._package_of(source), name=str(name))
+        if node.group:
+            package = self._package_of(node.source)
+            if (package, node.group) not in self.conditions:
+                self.conditions[package, node.group] = self._ask(
+                    f"group_{node.group}", "parameter", "text", "other",
+                    f"Which namespace or rename does the launch group `{node.group}` give what stands in it?",
+                    node.source, package, name=node.group)
+            hangs.append(self.conditions[package, node.group])
         if node.what != "include" and (not node.package or not node.executable):
             hangs.append(self._ask(f"node_{node.name or node.executable or 'unnamed'}", "parameter", "text", "built_name",
                                    "Which program does this launch entry start?", node.source,

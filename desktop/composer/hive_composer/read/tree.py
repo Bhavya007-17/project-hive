@@ -32,14 +32,45 @@ def last_line(node: Node) -> int:
 
 
 def condition(node: Node) -> str:
-    """The condition around it that decides whether it runs at all, or ""."""
+    """The condition around it that decides whether it runs or is built at all, or ""."""
+    inside = True  # still in the same function or class: there an `if` around it counts
     while node := node.parent:
         if node.type in ("function_definition", "class_definition", "class_specifier"):
-            return ""
-        if node.type in ("if_statement", "conditional_expression", "switch_statement", "while_statement", "for_statement"):
+            inside = False
+        elif inside and node.type in ("if_statement", "conditional_expression", "switch_statement", "while_statement",
+                                      "for_statement"):
             decides = node.child_by_field_name("condition") or node.child_by_field_name("right")
             return text(decides).strip("() ")[:80] if decides else node.type
+        elif built := _built_if(node):
+            return built[:80]
     return ""
+
+
+def _built_if(node: Node) -> str:
+    """The build setting of an #ifdef or #if block. An include guard and `#if 0 ... #else` are none."""
+    if node.type == "preproc_ifdef":
+        name = node.child_by_field_name("name")
+        guard = text(node).startswith("#ifndef") and any(
+            one.type == "preproc_def" and text(one.child_by_field_name("name")) == text(name)
+            for one in node.named_children)
+        return "" if guard else f"{text(node).split()[0]} {text(name)}"
+    if node.type == "preproc_if":
+        decides = text(node.child_by_field_name("condition")).strip()
+        return "" if decides in ("0", "1") else f"#if {decides}"
+    return ""
+
+
+def dead(node: Node) -> bool:
+    """Inside `#if 0`, or in the `#else` of `#if 1`: the compiler never sees it."""
+    child = node
+    while node := child.parent:
+        if node.type == "preproc_if":
+            decides = text(node.child_by_field_name("condition")).strip()
+            other = child == node.child_by_field_name("alternative")
+            if decides == "0" and not other or decides == "1" and other:
+                return True
+        child = node
+    return False
 
 
 def function(node: Node) -> Node:

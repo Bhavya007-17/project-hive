@@ -45,13 +45,19 @@ def source_of(file: File, element, ref: str, kind: str = "urdf_element", whole: 
     return file.source(first, last, kind, ref=ref)
 
 
+def _ros1_only(element) -> bool:
+    """condition="$ROS_VERSION == 1". Another condition is not judged, and the dependency stays."""
+    words = "".join(element.get("condition", "").split()).replace('"', "").replace("'", "")
+    return words in ("$ROS_VERSION==1", "$ROS_VERSION!=2")
+
+
 def package_xml(file: File, found: Found) -> Package | None:
     root = parse(file, found)
     if root is None or tag_of(root) != "package" or (name := root.find("name")) is None:
         return None
     version, license_ = root.find("version"), root.find("license")
     depends = [((one.text or "").strip(), kind, file.source(start_line(file, one), one.sourceline))
-               for kind in DEPENDS for one in root.findall(kind) if (one.text or "").strip()]
+               for kind in DEPENDS for one in root.findall(kind) if (one.text or "").strip() if not _ros1_only(one)]
     folder = file.name.rpartition("/")[0]
     return Package((name.text or "").strip(), (version.text or "").strip() if version is not None else "",
                    (license_.text or "").strip() if license_ is not None else "",
@@ -65,6 +71,10 @@ def urdf(file: File, found: Found, package: str) -> bool:
         return False
     for element in root.iter(etree.Element):
         tag, name = tag_of(element), element.get("name", "")
+        if tag in ("link", "joint") and name:
+            around = next((one for one in element.iterancestors() if tag_of(one) in ("xacro:if", "xacro:unless")), None)
+            if around is not None:
+                found.guarded[file.input, file.name, tag, name] = f"{tag_of(around)} {around.get('value', '')}"[:80]
         if tag == "link" and name:
             found.links.append((name, source_of(file, element, f"link[@name='{name}']")))
             _placeholder(found, package, name, source_of(file, element, f"link[@name='{name}']"))

@@ -94,6 +94,8 @@ def constants(file: File) -> list[tuple[str, str, dict]]:
     """Name, value and line of every word that a file fixes outside of functions: const, constexpr and #define."""
     result = []
     for node in tree.walk(tree.CPP.parse(file.data).root_node):
+        if tree.dead(node):
+            continue
         if node.type == "preproc_def":
             name, value = node.child_by_field_name("name"), node.child_by_field_name("value")
             words = tree.text(value).strip() if value else ""
@@ -117,7 +119,7 @@ def read(file: File, package: str, found: Found, fixed: dict | None = None) -> N
     known = aliases(root)
     stamps(file, package, found, root, literal, "call_expression")
     for node in tree.walk(root):
-        if node.type != "call_expression":
+        if node.type != "call_expression" or tree.dead(node):
             continue
         name, template, function = function_of(node)
         if name in ("make_shared", "make_unique") and template.lstrip().startswith("message_filters::Subscriber<"):

@@ -1,13 +1,23 @@
 """Parameter files: every setting with its name, value and line."""
 
+import re
+
 import yaml
 
 from .code import File
 from .items import Found
 
 
+class _Loader(yaml.SafeLoader):
+    """ROS reads 1e-3 as a number. PyYAML wants a dot."""
+
+
+_Loader.add_implicit_resolver("tag:yaml.org,2002:float", re.compile(r"^[-+]?(\.\d+|\d+(\.\d*)?)[eE][-+]?\d+$"),
+                              list("-+.0123456789"))
+
+
 def read(file: File, found: Found, package: str) -> None:
-    loader = yaml.SafeLoader(file.data.decode("utf-8", errors="replace"))
+    loader = _Loader(file.data.decode("utf-8", errors="replace"))
     try:
         while loader.check_node():
             _walk(file, found, package, loader, loader.get_node(), [], set(), "")

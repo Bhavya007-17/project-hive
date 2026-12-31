@@ -4,6 +4,7 @@ import json
 import math
 import re
 
+from . import tree
 from .code import File
 from .items import Found, MavMessage
 from .px4_metadata import TABLES
@@ -47,16 +48,26 @@ def parameters(file: File, found: Found, version: str) -> None:
 
 def companion(file: File, package: str, found: Found) -> None:
     """MAVLink messages that code sends or waits for, by their names in the calls."""
+    built = {}  # line: the node that starts there, to see the build settings around it
+    if not file.name.endswith(".py"):
+        for node in tree.walk(tree.CPP.parse(file.data).root_node):
+            if node.is_named and node.type != "translation_unit":
+                built.setdefault(tree.line(node), node)
     for number, line in enumerate(file.lines, 1):
+        here = built.get(number)
+        if here is not None and tree.dead(here):
+            continue
+        only_if = tree.condition(here) if here is not None and here.type != "if_statement" else ""
+        only_if = only_if if only_if.startswith("#") else ""
         code = line.split("//")[0].split("#")[0] if not line.lstrip().startswith("#") else ""
         where = file.source(number)
         for match in SENDS.finditer(code):
             name = (match[1] or match[2]).upper()
             command = COMMAND.search(" ".join(file.lines[number - 1:number + 4]))
             found.messages.append(MavMessage(name, "publishes", command[0] if command and name.startswith("COMMAND")
-                                             else "", package, where))
+                                             else "", package, where, only_if))
         for match in RECEIVES.finditer(code):
-            found.messages.append(MavMessage((match[1] or match[2]).upper(), "subscribes", "", package, where))
+            found.messages.append(MavMessage((match[1] or match[2]).upper(), "subscribes", "", package, where, only_if))
 
 
 def ground_stations(file: File, found: Found) -> None:
