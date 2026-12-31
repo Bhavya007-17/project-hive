@@ -83,6 +83,14 @@ def test_no_launch_file_is_no_setup(tmp_path):
     assert Robot(tmp_path, {"my_robot/a.py": "x = 1"}).jobs(FakeBox()) == []
 
 
+def test_a_python_file_beside_the_launch_files_is_no_setup(tmp_path):
+    """`launch/__init__.py` and helpers stand in many packages. ros2 launch refuses a file without generate_launch_description."""
+    text = "def generate_launch_description():\n    return LaunchDescription([])\n"
+    files = {"my_robot/launch/__init__.py": "", "my_robot/launch/tools.py": "def ports():\n    return []\n", "my_robot/launch/up.py": text}
+    [done] = Robot(tmp_path, files).jobs(FakeBox())
+    assert done.file == "my_robot/launch/up.py"
+
+
 def test_two_different_results_are_asked_and_the_pick_fixes_the_arguments(tmp_path):
     robot = Robot(tmp_path, launch("a.launch.py", "b.launch.py"))
     box = FakeBox({"a.launch.py": [({}, "1"), ({"arm": "true"}, "2")], "b.launch.py": [({}, "1")]})

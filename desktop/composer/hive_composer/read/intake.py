@@ -126,7 +126,8 @@ def kind_of(name: str, content: bytes) -> str:
     named_launch = ".launch" in path.name or path.name.endswith("_launch.py")
     if end in {".yaml", ".yml"} and not named_launch and b"ros__parameters" in content:
         return "parameter"
-    if named_launch or "launch" in path.parts[:-1] and end in {".py", ".xml", ".yaml"}:
+    starts = end in {".xml", ".yaml"} or end == ".py" and b"generate_launch_description" in content  # not a helper beside it
+    if named_launch or "launch" in path.parts[:-1] and starts:
         return "launch"
     if end in {".urdf", ".xacro", ".srdf", ".sdf"}:
         return "urdf"
