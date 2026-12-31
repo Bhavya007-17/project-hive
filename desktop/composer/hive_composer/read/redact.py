@@ -5,10 +5,8 @@ every other one. The originals that intake fetched are removed here, so that onl
 """
 
 import logging
-import os
 import re
 import shutil
-import stat
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,7 +14,7 @@ import pdfplumber
 from hive_models.clean_copy import NotClean as NotClean
 from hive_models.clean_copy import HIDDEN, make
 
-from .intake import Intake, freeze, is_pdf
+from .intake import Intake, freeze, is_pdf, remove_original
 
 PAGES = "_pages"  # the folder of the PDF texts beside the folders of the inputs
 logging.getLogger("pdfminer").setLevel(logging.ERROR)  # it warns about fonts, in words from the file
@@ -28,6 +26,7 @@ class Cleaned:
     hidden: tuple[dict, ...]  # input, file, line and why; never the value
     left_out: tuple[dict, ...]
     documents: dict[str, dict]  # input id: {file of a PDF: text of each page}, only PDFs without a secret
+    gaps: tuple[dict, ...] = ()  # those of intake, which was written from the originals, without a name that holds a secret
 
 
 def clean(taken: Intake, place: Path, program: Path) -> Cleaned:
@@ -77,19 +76,9 @@ def clean(taken: Intake, place: Path, program: Path) -> Cleaned:
     left_out += [{"input": owner.get(top, ""), "file": "(a file)", "why": "Its name holds a hidden value."} for top in named]
     freeze(target)
     folders = {one.id: target / one.folder.name for one in taken.taken}
-    return Cleaned(folders, tuple(hidden), tuple(left_out), documents)
-
-
-def remove_original(folder: Path, place: Path) -> None:
-    """Deletes a folder that stands right under `place`, and nothing else."""
-    if folder.parent.resolve() != place.resolve() or not folder.exists():
-        return
-
-    def writable(function, path, _):
-        os.chmod(path, stat.S_IWRITE)  # git writes its files read-only, which Windows does not delete
-        function(path)
-
-    shutil.rmtree(folder, onexc=writable)
+    unnamed = "A file or folder that could not be taken is not named here: its name holds a hidden value."
+    gaps = tuple(one | {"text": unnamed} if _holds(one["text"], secrets) else one for one in taken.gaps)
+    return Cleaned(folders, tuple(hidden), tuple(left_out), documents, gaps)
 
 
 def _stage_pdfs(taken: Intake, stage: Path) -> tuple[list[dict], list[tuple]]:

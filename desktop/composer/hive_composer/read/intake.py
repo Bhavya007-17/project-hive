@@ -4,7 +4,9 @@ The originals are only hashed. What Hive stores and reads is the clean copy (red
 """
 
 import hashlib
+import os
 import re
+import shutil
 import stat
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -58,7 +60,19 @@ class Intake:
 
 
 def take(message: dict, place: Path, uploads: Path | None = None, fetcher=fetch) -> Intake:
-    """Fetches the code at its commit, hashes every input and lists what is missing. BadIntake with the first error."""
+    """Fetches the code at its commit, hashes every input and lists what is missing. BadIntake with the first error.
+
+    When it stops, what it had already fetched or written goes away again: no filter has seen it."""
+    made: list[Path] = []
+    try:
+        return _take(message, place, uploads, fetcher, made)
+    except BaseException:
+        for folder in made:
+            remove_original(folder, place)
+        raise
+
+
+def _take(message: dict, place: Path, uploads: Path | None, fetcher, made: list) -> Intake:
     if wrong := pages.errors(message, "hive.intake/v1"):
         raise BadIntake(wrong[0])
     given = {one["kind"] for one in message["inputs"]}
@@ -70,9 +84,10 @@ def take(message: dict, place: Path, uploads: Path | None = None, fetcher=fetch)
         numbers[kind] = numbers.get(kind, 0) + 1
         ident = f"{kind}{numbers[kind]}"
         if "repo" in entry and "commit" in entry:
-            folder = _checkout(entry["repo"], entry["commit"], place, repos, fetcher)
+            folder = _checkout(entry["repo"], entry["commit"], place, repos, fetcher, made)
             path = _inside(folder, entry["path"])
         elif "content_hash" in entry:
+            made.append(place / ident)
             folder, path = _upload(uploads, entry, place / ident)
         else:
             raise BadIntake(f"{entry['path']}: an input needs repo and commit, or content_hash.")
@@ -129,6 +144,18 @@ def is_pdf(name: str, content: bytes) -> bool:
     return name.lower().endswith(".pdf") or b"%PDF-" in content[:1024]
 
 
+def remove_original(folder: Path, place: Path) -> None:
+    """Deletes a folder that stands right under `place`, and nothing else."""
+    if folder.parent.resolve() != place.resolve() or not folder.exists():
+        return
+
+    def writable(function, path, _):
+        os.chmod(path, stat.S_IWRITE)  # git writes its files read-only, which Windows does not delete
+        function(path)
+
+    shutil.rmtree(folder, onexc=writable)
+
+
 def freeze(folder: Path) -> None:
     """Makes every file of a copy read-only, so that nobody changes what was hashed."""
     for path in folder.rglob("*"):
@@ -136,11 +163,12 @@ def freeze(folder: Path) -> None:
             path.chmod(path.stat().st_mode & ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH))
 
 
-def _checkout(repo: str, commit: str, place: Path, repos: dict, fetcher) -> Path:
+def _checkout(repo: str, commit: str, place: Path, repos: dict, fetcher, made: list) -> Path:
     if not REPOSITORY.fullmatch(repo):
         raise BadIntake("This is not a repository address: it starts with https://, ssh:// or git@host:, without a password.")
     if (repo, commit) not in repos:
         folder = place / f"repo{len(repos) + 1}"
+        made.append(folder)
         try:
             fetcher(repo, commit, folder)
         except NoCode as wrong:

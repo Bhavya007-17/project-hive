@@ -103,6 +103,11 @@ uv run pytest desktop/composer/tests/test_sandbox_walls.py     # needs Podman an
 
 Tests that need the clones of real robots or `BETTERLEAKS` say "NOT RUN" when these are missing. On a small computer, run the test files you changed and not everything at once.
 
+## Limits to know
+
+- **No rover or arm can be read by the real service until a person has approved bricks** (step 8 above). Only a drone whose firmware is named gets as far as the review.
+- **Uploaded files stay on the disk as they came, unfiltered,** for as long as a run waits for a person, readable for the user of the service only. An answer starts the next reading, and the hash is that of the original.
+
 ## What nobody has tried
 
 - **The sandbox with gVisor's normal way (`systrap`).** It cannot start in WSL with mirrored networking. All walls held with the older way (`ptrace`), and only with test files we wrote. No robot's code has been run in the sandbox.
