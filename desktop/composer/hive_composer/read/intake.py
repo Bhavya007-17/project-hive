@@ -64,7 +64,7 @@ def take(message: dict, place: Path, uploads: Path | None = None, fetcher=fetch)
             folder = _checkout(entry["repo"], entry["commit"], place, repos, fetcher)
             path = _inside(folder, entry["path"])
         elif "content_hash" in entry:
-            folder, path = _upload(uploads, entry)
+            folder, path = _upload(uploads, entry, place / ident)
         else:
             raise BadIntake(f"{entry['path']}: an input needs repo and commit, or content_hash.")
         files, skipped = _files(folder, path)
@@ -140,15 +140,19 @@ def _inside(folder: Path, name: str) -> Path:
     return path
 
 
-def _upload(uploads: Path | None, entry: dict) -> tuple[Path, Path]:
-    """An uploaded file stands in `uploads` under the 64 signs of its hash."""
+def _upload(uploads: Path | None, entry: dict, folder: Path) -> tuple[Path, Path]:
+    """An uploaded file stands in `uploads` under the 64 signs of its hash. It is read into `folder` under its name."""
     name = entry["content_hash"].removeprefix("sha256:")
-    path = uploads / name if uploads else None
-    if path is None or not path.is_file() or path.is_symlink():
+    sent = uploads / name if uploads else None
+    if sent is None or not sent.is_file() or sent.is_symlink():
         raise BadIntake(f"{entry['path']}: no file with its hash was sent.")
-    if file_hash(path.read_bytes()) != entry["content_hash"]:
+    content = sent.read_bytes()
+    if file_hash(content) != entry["content_hash"]:
         raise BadIntake(f"{entry['path']}: the file does not have the hash it was sent under.")
-    return uploads, path
+    path = folder / Path(entry["path"]).name
+    folder.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(content)
+    return folder, path
 
 
 def _files(folder: Path, path: Path) -> tuple[dict, list]:
