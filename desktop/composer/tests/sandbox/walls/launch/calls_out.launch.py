@@ -13,4 +13,5 @@ def generate_launch_description():
             return LaunchDescription([])
         except OSError as wrong:
             errors.append(f"{host} {wrong.strerror or wrong}")
-    raise RuntimeError("no network: " + ", ".join(errors))
+    cards = [line.split(":")[0].strip() for line in open("/proc/net/dev") if ":" in line]
+    raise RuntimeError(f"no network, cards: {cards}, " + ", ".join(errors))

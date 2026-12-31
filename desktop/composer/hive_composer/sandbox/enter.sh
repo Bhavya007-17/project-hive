@@ -1,6 +1,6 @@
 #!/bin/sh
 # enter.sh VIEW EVENTS COMMAND...: runs the command where this scope is the top of the control groups, then writes to
-# EVENTS what the memory limit did.
+# EVENTS what the limits of memory and processes did.
 # gVisor writes its limits from the top down, and a normal user may only write below the own scope.
 set -eu
 view=$1
@@ -16,4 +16,5 @@ done
 code=0
 "$@" || code=$?
 cat /sys/fs/cgroup/memory.events >"$events"
+sed "s/^/pids_/" /sys/fs/cgroup/pids.events >>"$events"
 exit "$code"

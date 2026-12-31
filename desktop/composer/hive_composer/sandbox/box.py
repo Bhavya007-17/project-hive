@@ -22,6 +22,7 @@ from pathlib import Path
 HERE = Path(__file__).parent
 RUNSC = Path.home() / ".local/bin/runsc"
 RUNSC_VERSION = "release-20261223.0"
+PLATFORM = "systrap"  # how gVisor catches the calls of the job
 IMAGE = "localhost/hive-sandbox:jazzy"
 SECONDS = 120
 MEMORY_MB = 4096
@@ -31,7 +32,7 @@ OUT_MB = 64  # all files that a job may write
 OUT_FILES = 500
 START_S = 60  # what Podman and gVisor may take around the job itself
 NO_BOX = 70  # exit code of job.py when it does not run under gVisor
-WHY = ("no_box", "time", "memory", "output", "job")
+WHY = ("no_box", "time", "memory", "processes", "output", "job")
 
 
 class JobFailed(Exception):
@@ -49,6 +50,7 @@ class Box:
     runsc: Path = RUNSC
     image: str = IMAGE
     seconds: int = SECONDS
+    platform: str = PLATFORM  # only the tests of the walls ever name another one
 
     def image_id(self) -> str:
         """Checks that everything is there, before robot code gets near it. Returns the image as sha256:..."""
@@ -72,12 +74,12 @@ class Box:
             out.mkdir()
             view.mkdir()
             command = around(name, view, events, self.seconds)
-            command += podman(name, self.runsc, image, order, code, out, self.seconds)
+            command += podman(name, self, image, order, code, out)
             try:
                 ended = _watch(command, name, out, self.seconds + START_S)
             finally:
                 _tell(["podman", "rm", "--force", "--ignore", "--time", "0", name])
-            _judge(ended, _out_of_memory(events), self.seconds)
+            _judge(ended, _limits_hit(events), self.seconds)
             return collect(out)
 
 
@@ -99,16 +101,16 @@ def around(name: str, view: Path, events: Path, seconds: int) -> list[str]:
             "sh", str(HERE / "enter.sh"), str(view), str(events)]
 
 
-def podman(name: str, runsc: Path, image: str, order: dict, code: dict[str, Path], out: Path, seconds: int) -> list[str]:
+def podman(name: str, box: Box, image: str, order: dict, code: dict[str, Path], out: Path) -> list[str]:
     """The container: nothing it can write but /out and a small /tmp, no network, no rights, limits on everything."""
     mounts = [f"type=bind,source={_plain(folder)},target=/code/{_plain(key)},ro=true" for key, folder in code.items()]
     mounts.append(f"type=bind,source={_plain(out)},target=/out")
-    return ["podman", "--cgroup-manager=cgroupfs", f"--runtime={runsc}", "--runtime-flag=device-cgroup=best-effort",
-            "run", f"--name={name}", "--pull=never", "--network=none", "--http-proxy=false", "--no-hosts",
+    return ["podman", "--cgroup-manager=cgroupfs", f"--runtime={box.runsc}", "--runtime-flag=device-cgroup=best-effort",
+            f"--runtime-flag=platform={box.platform}", "run", f"--name={name}", "--pull=never", "--network=none", "--http-proxy=false", "--no-hosts",
             "--hostname=box", "--read-only", "--read-only-tmpfs=false", "--tmpfs=/tmp:rw,size=256m,nosuid,nodev",
             "--cap-drop=all", "--security-opt=no-new-privileges", f"--security-opt=seccomp={HERE / 'seccomp.json'}",
             f"--memory={MEMORY_MB}m", f"--memory-swap={MEMORY_MB}m", f"--cpus={CORES}", f"--pids-limit={PROCESSES}",
-            f"--timeout={seconds}", "--ulimit=core=0:0", "--ulimit=nofile=1024:1024",
+            f"--timeout={box.seconds}", "--ulimit=core=0:0", "--ulimit=nofile=1024:1024",
             f"--ulimit=fsize={OUT_MB * 2**20}:{OUT_MB * 2**20}", "--log-driver=none", "--systemd=false",
             *(f"--mount={mount}" for mount in mounts), image, json.dumps(order)]
 
@@ -180,25 +182,30 @@ def _stop(name: str, job: subprocess.Popen) -> None:
     job.kill()
 
 
-def _judge(ended: Ended, out_of_memory: bool, seconds: int) -> None:
+def _judge(ended: Ended, hit: set[str], seconds: int) -> None:
     lines = [line.strip() for line in re.sub(r"[^\x20-\x7e\n]", "?", ended.tail).split("\n") if line.strip()]
     says = lines[-1][:200] if lines else ""  # job.py ends with its reason
     if ended.stopped == "output":
         raise JobFailed("output", f"The job wrote more than {OUT_MB} MB and was stopped.")
     if ended.stopped == "time" or ended.code != 0 and ended.took_s >= seconds:
         raise JobFailed("time", f"The job ran longer than {seconds} s and was stopped.")
-    if out_of_memory:
+    if "memory" in hit:
         raise JobFailed("memory", f"The job needed more than {MEMORY_MB} MB of memory and was stopped.")
+    if "processes" in hit and ended.code != 0:
+        raise JobFailed("processes", f"The job started more than {PROCESSES} processes and was stopped.")
     if ended.code in (NO_BOX, 125, 126, 127):  # 125 to 127: Podman or gVisor failed before the job began
         raise JobFailed("no_box", f"The sandbox did not start: {says}")
     if ended.code != 0:
         raise JobFailed("job", says or f"The job ended with the code {ended.code}.")
 
 
-def _out_of_memory(events: Path) -> bool:
-    """Whether the kernel ended a process of the scope because of its memory limit. enter.sh wrote the counters."""
-    found = re.search(r"^oom_kill (\d+)$", events.read_text() if events.is_file() else "", re.MULTILINE)
-    return bool(found) and int(found[1]) > 0
+def _limits_hit(events: Path) -> set[str]:
+    """Which limits the kernel had to enforce on the scope. enter.sh wrote the counters.
+
+    Kernels before 6.11 count a refused process only in the group of the container, which is gone by then."""
+    counters = {"memory": "oom_kill", "processes": "pids_max"}
+    text = events.read_text() if events.is_file() else ""
+    return {limit for limit, name in counters.items() if re.search(rf"^{name} [1-9]", text, re.MULTILINE)}
 
 
 def _keep_tail(stream, ended: Ended) -> None:
