@@ -1,0 +1,210 @@
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from hive_common import pages
+from hive_composer import shapes
+from hive_composer.describe import manifest
+
+HERE = Path(__file__).parent / "shapes"
+SPEED, RENAMED = "base.speed_limit", "base.velocity_command.topic"
+
+
+def example(shape):
+    return json.loads((HERE / f"{shape}.json").read_text("utf-8"))
+
+
+def entry(facts, ident):
+    return next(one for where in ("facts", "launch_nodes") for one in facts[where] if one["id"] == ident)
+
+
+def described(change=None, brick=None, reads=None):
+    """The description of the tiny robot after a change of its facts."""
+    facts, found, known = example("facts"), example("matches"), example("brick")
+    if change:
+        change(facts)
+    known |= brick or {}
+    if reads is not None:
+        found["matches"][0]["reads"] = reads
+    library = SimpleNamespace(hash=found["library_hash"], bricks={known["id"]: known})
+    found["facts_hash"] = shapes.content_hash(facts)
+    return manifest.describe(facts, found, library, "rover-01", "wheeled_base")
+
+
+def of(description, ident):
+    return next((one for one in description["facts"] if one["id"] == ident), None)
+
+
+def gap(description, ident):
+    return next((one for one in description["gaps"] if one["id"] == ident), None)
+
+
+def test_every_value_has_a_source_and_the_rest_is_a_gap():
+    description = described()
+    for fact in description["facts"]:
+        assert fact["sources"] and not pages.errors(fact["sources"][0], "hive.source/v1")
+    assert gap(description, "missing.base.command_timeout")["about"] == "base.command_timeout"
+    assert gap(description, "unclear.odom.topic") and gap(description, "missing.deploy_config")
+    assert of(description, "base.command_timeout") is None
+
+
+def test_a_topic_has_the_name_that_the_launch_file_gives_it():
+    fact = of(described(), RENAMED)
+    assert (fact["value"], fact["status"]) == ("/tiny/cmd_vel", "set_by_rule")
+    assert [one["lines"][0] for one in fact["sources"]] == [11, 13]
+    fact = of(described(lambda facts: entry(facts, "tiny_base.tiny_base_node").update(renames=[])), RENAMED)
+    assert (fact["value"], fact["status"]) == ("/cmd_vel", "confirmed")
+
+
+def test_a_relative_topic_stands_in_the_namespace():
+    def change(facts):
+        entry(facts, "cmd_vel.topic")["value"] = "cmd_vel"
+        entry(facts, "tiny_base.tiny_base_node").update(renames=[], namespace="left")
+    assert of(described(change), RENAMED)["value"] == "/left/cmd_vel"
+
+
+def test_a_name_that_hangs_on_a_condition_is_a_conflict():
+    description = described(lambda facts: entry(facts, "tiny_base.tiny_base_node").update(hangs_on=["publish_body.parameter"]))
+    assert of(description, RENAMED)["status"] == "conflict"
+    assert gap(description, f"conflict.{RENAMED}")["closed_by"] == "person"
+
+
+def test_two_programs_with_two_names_are_a_conflict():
+    def change(facts):
+        node = entry(facts, "tiny_base.tiny_base_node")
+        facts["launch_nodes"].append(node | {"id": "tiny_base.second", "name": "second", "renames": []})
+    assert of(described(change), RENAMED)["value"] == "/tiny/cmd_vel or /cmd_vel"
+
+
+@pytest.mark.parametrize("code, written, kept", [(0.3, 0.25, 0.25), (0.3, 2.0, 0.3)])
+def test_the_lower_limit_wins_and_all_sources_stay(code, written, kept):
+    def change(facts):
+        entry(facts, "max_speed.parameter")["value"] = code
+        entry(facts, "max_speed_2.parameter")["value"] = written
+    fact = of(described(change), SPEED)
+    assert (fact["value"], fact["status"], fact["unit"]) == (kept, "set_by_rule", "m/s")
+    assert fact["derived_from"] == {"rule": "min_of_sources", "facts": ["max_speed.parameter", "max_speed_2.parameter"]}
+    assert [one["kind"] for one in fact["sources"]] == ["code_line", "param_file"]
+
+
+def test_a_lower_limit_in_the_launch_file_wins_too():
+    def change(facts):
+        node = entry(facts, "tiny_base.tiny_base_node")
+        node["settings"].append({"name": "max_speed", "value": 0.1, "source": node["source"]})
+    fact = of(described(change), SPEED)
+    assert fact["value"] == 0.1 and len(fact["sources"]) == 3
+
+
+def test_a_limit_that_a_launch_argument_sets_is_not_known():
+    def change(facts):
+        node = entry(facts, "tiny_base.tiny_base_node")
+        node["settings"].append({"name": "max_speed", "source": node["source"]})
+    assert of(described(change), SPEED)["status"] == "conflict"
+
+
+@pytest.mark.parametrize("value", ["fast", True, [0.1, "x"]])
+def test_a_limit_that_is_no_number_is_not_used(value):
+    fact = of(described(lambda facts: entry(facts, "max_speed_2.parameter").update(value=value)), SPEED)
+    assert fact["status"] == "conflict" and isinstance(fact["value"], str)
+
+
+TIMEOUT = {"fact": "command_timeout", "unit": "ms", "times": 0.001, "why": "This driver counts in milliseconds.",
+           "from": {"in": "facts", "kind": "parameter", "package": "$package", "name": "command_timeout"}}
+
+
+def with_timeouts(*values, loaded=True, unit="ms"):
+    """The default in the code, then one parameter file for each further value."""
+    def change(facts):
+        first = entry(facts, "command_timeout.parameter")
+        first["value"] = values[0]
+        node = entry(facts, "tiny_base.tiny_base_node")
+        node["settings"] = node["settings"] if loaded else []
+        for number, value in enumerate(values[1:], 2):
+            source = entry(facts, "max_speed_2.parameter")["sources"][0]
+            file = source["file"] if number == 2 else source["file"].replace("tiny_base.yaml", f"more_{number}.yaml")
+            facts["facts"].append(first | {"id": f"command_timeout_{number}.parameter", "value": value,
+                                           "sources": [source | {"file": file}]})
+            if loaded and number > 2:
+                node["settings"].append({"file": file, "source": node["source"]})
+    ids = ["command_timeout.parameter", *(f"command_timeout_{n}.parameter" for n in range(2, len(values) + 1))]
+    way = TIMEOUT if unit == "ms" else {k: v for k, v in TIMEOUT.items() if k not in ("times", "why")} | {"unit": "s"}
+    return of(described(change, {"reads": [way]}, {"command_timeout": ids}), "base.command_timeout")
+
+
+def test_what_is_no_limit_follows_the_launch_order():
+    fact = with_timeouts(500, 800)
+    assert (fact["value"], fact["unit"], fact["derived_from"]["rule"]) == (0.8, "s", "launch_order")
+    assert with_timeouts(500, 800, 200)["value"] == 0.2
+
+
+def test_a_parameter_file_that_no_launch_file_loads_settles_nothing():
+    fact = with_timeouts(500, 800, loaded=False)
+    assert (fact["value"], fact["status"]) == ("0.5 or 0.8", "conflict")
+
+
+def test_the_same_value_twice_is_sure():
+    assert with_timeouts(500, 500, loaded=False)["status"] == "confirmed"
+    assert with_timeouts(0.5, unit="s")["value"] == 0.5
+
+
+def test_a_joint_keeps_its_own_limits():
+    read = {"fact": "position_limit", "unit": "rad", "from": {"in": "facts", "kind": "position_limit", "package": "$package"}}
+
+    def change(facts):
+        first = entry(facts, "mast_joint.position_limit")
+        facts["facts"].append(first | {"id": "mast_joint_2.position_limit", "value": [-1.0, 2.0]})
+    fact = of(described(change, {"reads": [read]},
+                        {"position_limit": ["mast_joint.position_limit", "mast_joint_2.position_limit"]}),
+              "base.mast_joint.position_limit")
+    assert (fact["value"], fact["status"]) == ([-1.0, 1.5], "set_by_rule")
+
+
+def test_a_hint_never_becomes_a_sure_value():
+    def change(facts):
+        facts["facts"] = [one for one in facts["facts"] if one["id"] != "max_speed_2.parameter"]
+        entry(facts, "max_speed.parameter").update(status="unconfirmed", sources=[], hint="The manual says 0.3 m/s.")
+    fact = of(described(change, reads={"speed_limit": ["max_speed.parameter"]}), SPEED)
+    assert (fact["status"], fact["hint"], fact["sources"]) == ("unconfirmed", "The manual says 0.3 m/s.", [])
+
+
+def test_nothing_of_a_look_alike_gets_in():
+    facts, found, brick = example("facts"), example("matches"), example("brick")
+    library = SimpleNamespace(hash=found["library_hash"], bricks={brick["id"]: brick})
+    with pytest.raises(shapes.BadShape, match="another robot"):
+        manifest.describe(facts | {"robot": "Look-alike"}, found, library, "rover-01", "wheeled_base")
+    library.hash = "sha256:" + "4" * 64
+    with pytest.raises(manifest.NotSaved, match="another version of the library"):
+        manifest.describe(facts, found, library, "rover-01", "wheeled_base")
+
+
+@pytest.mark.parametrize("change, error", [
+    (lambda d: d["facts"][0].update(sources=[]), "sources|source"),
+    (lambda d: d["facts"][0]["sources"][0].update(input="code9"), "no input of this robot"),
+    (lambda d: d["facts"].append(d["facts"][0]), "twice"),
+    (lambda d: d["facts"][0].update(kind="service"), "does not end in its kind"),
+    (lambda d: d["facts"][0].update(value=None), "value"),
+    (lambda d: d.update(battery=1), "battery"),
+])
+def test_a_wrong_description_is_not_saved(change, error):
+    description = described()
+    change(description)
+    with pytest.raises(manifest.NotSaved, match=error):
+        manifest.check(description)
+
+
+def test_a_new_version_only_adds_sources():
+    old, new = described(), described()
+    of(new, SPEED)["sources"].append(of(new, RENAMED)["sources"][0])
+    assert manifest.check_next(old, new)
+    with pytest.raises(manifest.NotSaved, match="only added"):
+        manifest.check_next(new, old)
+    with pytest.raises(manifest.NotSaved, match="not of rover-01"):
+        manifest.check_next(old, new | {"robot_id": "rover-02"})
+
+
+def test_the_same_code_gives_the_same_description():
+    def turned(facts):
+        for where in ("facts", "unclear", "gaps", "packages"):
+            facts[where].reverse()
+    assert described(turned)["facts"] == described()["facts"]
