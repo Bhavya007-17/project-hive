@@ -104,6 +104,11 @@ def _split(value: str) -> tuple[str, ...]:
         return (_braced(value),)
 
 
+def _words(args: str, ros_args: str) -> tuple[str, ...]:
+    """The words of `args` and, marked as for ROS, those of `ros_args`."""
+    return (*_split(args), *(("--ros-args", *_split(ros_args), "--") if ros_args else ()))
+
+
 def _node(file, package, found, node, names, class_name: str) -> None:
     _, named = arguments(node)
     start = file.source(tree.line(node), tree.last_line(node))
@@ -123,6 +128,10 @@ def _node(file, package, found, node, names, class_name: str) -> None:
         value = _resolve(named.get(key), names)
         if value is None:
             return ()
+        if value.type not in ("list", "tuple", "string"):  # any rename may stand in a list that nobody can read
+            found.unsettled(f"{key} {tree.text(value)[:80]}", "The launch file builds it at run time.", package,
+                            file.source(tree.line(value), tree.last_line(value)))
+            return ("--ros-args", _braced(tree.text(value)), "--")
         listed = value.named_children if value.type in ("list", "tuple") else [value]
         result = []
         for one in (one for one in listed if one.type != "comment"):
@@ -297,7 +306,7 @@ def _xml(file: File, package: str, found: Found) -> None:
             settled(element.get("pkg", ""), start), settled(element.get("exec", element.get("type", "")), start),
             named(element.get("name", ""), start), named(element.get("namespace", element.get("ns", "")), start),
             tuple(remaps), tuple(settings), conditional, start, file.name,
-            arguments=_split(element.get("args", "")), group=_group(element)))
+            arguments=_words(element.get("args", ""), element.get("ros_args", "")), group=_group(element)))
 
 
 def _group(element) -> str:
@@ -383,4 +392,4 @@ def _yaml_node(file, package, found, node: dict, conditional: str, group: str, s
                 value = None
             settings.append((str(one["name"]), value, start))
     return LaunchNode(words["pkg"], words["exec"], words["name"], words["namespace"], remaps, tuple(settings),
-                      conditional, start, file.name, arguments=_split(str(node.get("args", ""))), group=group)
+                      conditional, start, file.name, arguments=_words(str(node.get("args", "")), str(node.get("ros_args", ""))), group=group)

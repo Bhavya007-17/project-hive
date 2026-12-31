@@ -10,7 +10,7 @@ WITH_VALUE = {"--log-level", "--log-config-file", "-e", "--enclave"}  # they cha
 
 @dataclass
 class Given:
-    renames: list = field(default_factory=list)  # (from, to)
+    renames: list = field(default_factory=list)  # (from, to, the only node that it is for, or "")
     settings: list = field(default_factory=list)  # (name, value as written), or (None, parameter file)
     namespace: str = ""
     name: str = ""
@@ -59,7 +59,7 @@ def controllers(words) -> Given:
 
 def _rename(found: Given, rule: str) -> None:
     old, sign, new = rule.partition(":=")
-    old = old.rpartition(":")[2] if ":" in old else old  # "node:from:=to" names the node that it is for
+    only, _, old = old.rpartition(":")  # "node:from:=to" holds only for the node of that name
     if not sign or not old or not new or UNREAD in old:
         found.unread.append(rule or "-r")
     elif old == "__ns":
@@ -67,4 +67,4 @@ def _rename(found: Given, rule: str) -> None:
     elif old in ("__node", "__name"):
         found.name = new
     else:
-        found.renames.append((old, new))
+        found.renames.append((old, new, only))

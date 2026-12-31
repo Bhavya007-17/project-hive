@@ -264,9 +264,9 @@ class _Builder:
         given = ros_args.node(node.arguments)
         unread = [*given.unread, *ros_args.controllers(node.arguments).unread]
         where = node.source
-        remaps = [(old, new, where) for old, new in given.renames]
+        remaps = [(old, new, where, only) for old, new, only in given.renames]
         if given.unread:  # after a name that nobody can read, any name may be another one
-            remaps.insert(0, ("{ros_arguments}", "{ros_arguments}", where))
+            remaps.insert(0, ("{ros_arguments}", "{ros_arguments}", where))  # ROS takes the first rule that fits
         if unread:
             self.gaps.append(_gap(f"ros_args{len(self.gaps) + 1}", where,
                                   f"The arguments of a node hold words that cannot be read: {' '.join(unread)}"))
@@ -274,7 +274,8 @@ class _Builder:
             self.gaps.append(_gap(f"ros_args{len(self.gaps) + 1}", where,
                                   "A spawner gives its controllers settings on its command line, and they are not read."))
         parameters = [(name, value if name is None else params.word(value), where) for name, value in given.settings]
-        return replace(node, remaps=(*node.remaps, *remaps), parameters=(*node.parameters, *parameters),
+        # the command line stands before the renames of the launch file, and its settings before those that count more
+        return replace(node, remaps=(*remaps, *node.remaps), parameters=(*parameters, *node.parameters),
                        namespace=given.namespace or node.namespace, name=given.name or node.name)
 
     def _launch(self, node: LaunchNode) -> None:
@@ -316,7 +317,8 @@ class _Builder:
             ident = f"{label}_{number}"
         self.ids.add(ident)
         entry = {"id": ident, "what": node.what, "source": node.source, "settings": settings,
-                 "renames": [{"from": old, "to": new, "source": where} for old, new, where in node.remaps
+                 "renames": [{"from": old, "to": new, "source": where} | ({"node": only[0]} if any(only) else {})
+                             for old, new, where, *only in node.remaps
                              if not (self._blank(old, "renaming", where) or self._blank(new, "renaming", where))]}
         words = {"package": node.package, "program": node.executable, "name": node.name, "namespace": node.namespace,
                  "file": node.file,

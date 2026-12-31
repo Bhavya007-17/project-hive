@@ -211,7 +211,8 @@ def controller_renames(facts: dict, controller: str) -> list[dict]:
         if node.get("package") == "controller_manager" and controller in arguments:
             given = ros_args.controllers(arguments)
             found += [{"from": UNREAD, "to": UNREAD, "source": node["source"]}] if given.unread else []
-            found += [{"from": old, "to": new, "source": node["source"]} for old, new in given.renames]
+            found += [{"from": old, "to": new, "source": node["source"]} | ({"node": only} if only else {})
+                      for old, new, only in given.renames]
     return found
 
 
