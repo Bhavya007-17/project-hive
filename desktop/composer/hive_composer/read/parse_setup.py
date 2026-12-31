@@ -9,7 +9,7 @@ import json
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from . import params, redact, xmlfiles
+from . import params, redact, safety, xmlfiles
 from .code import File
 from .intake import Intake, Taken, _files, _tree_hash
 from .items import Found, LaunchNode
@@ -49,6 +49,7 @@ def add(found: Found, taken: Intake, jobs: list[Job], place: Path, program: Path
         return found, taken, {}
     cleaned = redact.clean(replace(taken, taken=tuple(one for one, _ in expanded)), place, program)
     bodies, launches = Found(), Found()
+    failed = {job.program for job in jobs if job.why}
     for one, job in expanded:
         folder = cleaned.folders[one.id]
         read = {name: File(one.id, name, (folder / name).read_bytes()) for name in one.files if (folder / name).is_file()}
@@ -58,9 +59,11 @@ def add(found: Found, taken: Intake, jobs: list[Job], place: Path, program: Path
             elif name.endswith(".yaml"):
                 params.read(file, launches, "")
         if job.program == "launch":
-            _walked(read.get(RESULT), job, launches, gaps)
-    _replace_body(found, bodies)
-    _replace_launch(found, launches)
+            if not _walked(read.get(RESULT), job, launches, gaps):
+                failed.add(job.program)
+    # While a file of one program failed, what only its plain code says cannot be told apart, so all plain entries stay.
+    _replace_body(found, bodies, "xacro" not in failed)
+    _replace_launch(found, launches, "launch" not in failed)
     found.gaps.extend(gaps)
     return found, replace(taken, taken=taken.taken + tuple(one for one, _ in expanded)), cleaned.folders
 
@@ -78,7 +81,7 @@ def _write(ident: str, job: Job, folder: Path) -> Taken:
                  folder=folder, files=files, recipe=recipe)
 
 
-def _walked(file: File | None, job: Job, found: Found, gaps: list) -> None:
+def _walked(file: File | None, job: Job, found: Found, gaps: list) -> bool:
     """The nodes of the walked launch file, each quoted from its lines of result.json."""
     try:
         result = json.loads(file.data)
@@ -86,13 +89,20 @@ def _walked(file: File | None, job: Job, found: Found, gaps: list) -> None:
         nodes = [_node(one, file.source(first, last), job.file) for one, (first, last) in
                  zip(result["nodes"], lines, strict=True)]
         skipped = [f"{one}" for one in result["not_followed"]]
-        skipped += [f"the program {' '.join(map(str, one['command']))}" for one in result["processes"]]
+        for one in result["processes"]:
+            command = [str(word) for word in one["command"]]
+            if package := safety.sender(command):
+                where = file.source(1, len(file.lines))
+                nodes.append(LaunchNode(package, command[-1], "", "", (), (), "", where, job.file))
+            else:
+                skipped.append(f"the program {' '.join(command)}")
     except (AttributeError, KeyError, TypeError, ValueError):
         gaps.append(_gap(len(gaps), job.file, f"The result of walking {job.file} cannot be read."))
-        return
+        return False
     found.launch += nodes
     gaps += [_gap(len(gaps) + number, job.file, f"The launch file starts something that was not read: {one}")
              for number, one in enumerate(skipped)]
+    return True
 
 
 def _node_lines(lines: list[str]) -> list[tuple[int, int]]:
@@ -129,9 +139,9 @@ def _plain_body(source: dict) -> bool:
                                                            or source["file"].endswith(BODY_FILES))
 
 
-def _replace_body(found: Found, bodies: Found) -> None:
+def _replace_body(found: Found, bodies: Found, all_expanded: bool) -> None:
     """The expanded body is the robot's body. The plain files still hold macros and names with placeholders."""
-    if bodies.links:
+    if bodies.links and all_expanded:
         found.links = [one for one in found.links if not _plain_body(one[1])]
         found.joints = [one for one in found.joints if not _plain_body(one.source)]
         found.actuators = [one for one in found.actuators if not _plain_body(one.source)]
@@ -141,9 +151,9 @@ def _replace_body(found: Found, bodies: Found) -> None:
         getattr(found, key).extend(getattr(bodies, key))
 
 
-def _replace_launch(found: Found, launches: Found) -> None:
+def _replace_launch(found: Found, launches: Found, all_walked: bool) -> None:
     """A walked launch file has its conditions and arguments settled, so the plain launch entries go."""
-    if launches.launch:
+    if launches.launch and all_walked:
         files = {one.source["file"] for one in found.launch} | {source["file"] for *_, source in found.launch_args}
         found.launch, found.launch_args = [], []
         found.unclear = [one for one in found.unclear if one.source["file"] not in files]

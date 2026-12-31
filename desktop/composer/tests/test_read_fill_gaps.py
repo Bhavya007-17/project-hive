@@ -16,8 +16,8 @@ from hive_models.slots import CALLER, FixedSlots, slot
 TINY = Path(__file__).parent / "shapes/tiny_robot"
 PUBLIC = "https://example.org/made-up/r"
 MODELS = fill_gaps.models_for(DEEPSEEK, GLM)
-ODOM = {"file": "tiny_base/src/tiny_base_node.cpp", "lines": [13, 13],
-        "quote": "create_publisher<nav_msgs::msg::Odometry>(odom_topic_, 10);"}
+ODOM = {"file": "tiny_base/src/tiny_base_node.cpp", "lines": [12, 12],
+        "quote": '"/cmd_vel", 10'}
 
 
 @pytest.fixture
@@ -63,23 +63,23 @@ async def run(read, tmp_path, answer, public=(PUBLIC,)):
 
 
 async def test_what_both_models_confirm_with_a_quote_becomes_a_fact(read, tmp_path):
-    filled = await run(read, tmp_path, answers("odom"))
+    filled = await run(read, tmp_path, answers("/cmd_vel"))
     fact, = [one for one in filled.facts["facts"] if one["id"] == "odom_topic.topic"]
-    assert (fact["value"], fact["message_type"], fact["direction"]) == ("odom", "nav_msgs/msg/Odometry", "publishes")
+    assert (fact["value"], fact["message_type"], fact["direction"]) == ("/cmd_vel", "nav_msgs/msg/Odometry", "publishes")
     assert fact["sources"][0]["input"] == "code1" and fact["sources"][0]["kind"] == "code_line"
     assert "odom_topic.topic" not in {one["id"] for one in filled.facts["unclear"]}
     assert shapes.check("facts", filled.facts)
 
 
 async def test_two_models_that_differ_leave_the_spot_open_for_a_person(read, tmp_path):
-    filled = await run(read, tmp_path, answers("odom", checked="odometry"))
+    filled = await run(read, tmp_path, answers("/cmd_vel", checked="odometry"))
     assert "odom_topic.topic" in {one["id"] for one in filled.facts["unclear"]}
     assert [one["id"] for one in filled.disagreed] == ["odom_topic.topic"] * len(filled.disagreed) and filled.disagreed
 
 
 async def test_private_code_reaches_no_model(read, tmp_path):
     calls = []
-    filled = await run(read, tmp_path, answers("odom", calls=calls), public=())
+    filled = await run(read, tmp_path, answers("/cmd_vel", calls=calls), public=())
     assert calls == [] and filled.facts == read.facts
 
 
@@ -91,13 +91,13 @@ def test_a_settled_entry_holds_nobody_and_a_false_condition_stays():
 
 async def test_every_asked_spot_is_settled_disagreed_or_marked_not_found(read, tmp_path):
     asked = {one["id"] for one in read.facts["unclear"]}
-    filled = await run(read, tmp_path, answers("odom"))
+    filled = await run(read, tmp_path, answers("/cmd_vel"))
     assert asked == {"odom_topic.topic"} | set(filled.not_found)
 
 
 async def test_what_a_parser_could_not_even_name_is_not_asked(read, tmp_path):
     other = read.facts["unclear"][0] | {"id": "made_up.parameter", "why": "other", "question": "What is `NOT_A_PARAM`?"}
     read.facts["unclear"].append(other)
-    filled = await run(read, tmp_path, answers("odom"))
+    filled = await run(read, tmp_path, answers("/cmd_vel"))
     assert "made_up.parameter" in {one["id"] for one in filled.facts["unclear"]}
     assert "made_up.parameter" not in filled.not_found

@@ -6,6 +6,7 @@ only what both runs confirm becomes a fact. Code is public only when its reposit
 
 import asyncio
 import json
+import re
 import tempfile
 from collections.abc import Collection
 from dataclasses import dataclass, field
@@ -107,7 +108,8 @@ def _take(result: Filled, runs: list[dict], input_id: str) -> None:
     both = compare(first, second)
     unclear = {one["id"]: one for one in result.facts["unclear"]}
     found = {fact["id"]: fact for fact in first["facts"] if fact["id"] in both["same_facts"]
-             and not (unclear[fact["id"]]["why"] == "condition" and fact["value"] is False)}
+             and not (unclear[fact["id"]]["why"] == "condition" and fact["value"] is False)
+             and _written(fact) and _fits(fact, unclear[fact["id"]])}
     facts = list(result.facts["facts"])
     for ident, answer in found.items():
         asked = unclear[ident]
@@ -123,6 +125,29 @@ def _take(result: Filled, runs: list[dict], input_id: str) -> None:
     result.disagreed += [one for one in first["for_a_person"]] + both["different"]
     result.orders_in_the_code += [order for run in runs for order in run["orders_in_the_code"]
                                   if order not in result.orders_in_the_code]
+
+
+def _written(answer: dict) -> bool:
+    """A text counts only when a quote writes it whole: as a string, as an element, or as the value in a parameter file.
+    A part of a longer word, such as `odom` in `odom_topic_`, names nothing."""
+    value = answer["value"]
+    if not isinstance(value, str):
+        return True
+    word = re.escape(value)
+    for source in answer["sources"]:
+        whole = [rf"""(["'])({word})\1""", rf">\s*{word}\s*<"]
+        if source["file"].endswith((".yaml", ".yml", ".params")):
+            whole.append(rf"(?m)(^|[:\[,-])\s*{word}\s*(#.*|[,\]].*)?$")
+        if any(re.search(one, source["quote"]) for one in whole):
+            return True
+    return False
+
+
+def _fits(answer: dict, asked: dict) -> bool:
+    """One odd answer of a model leaves its spot open and ends nothing."""
+    fact = {key: asked[key] for key in CARRIED if key in asked} | {
+        key: answer[key] for key in ("id", "kind", "value", "unit") if key in answer}
+    return next(shapes._entry_rules("facts", fact | {"status": "confirmed", "sources": answer["sources"]}, answer["kind"], None), None) is None
 
 
 def _free(entry: dict, settled: dict) -> dict:

@@ -7,11 +7,12 @@ from dataclasses import replace
 import yaml
 from lxml import etree
 
-from . import tree, xmlfiles
+from . import safety, tree, xmlfiles
 from .code import File
 from .items import Found, LaunchNode
 from .python import arguments, called, literal
 
+PROCESSES = ("ExecuteProcess", "ExecuteLocal")
 NODES = ("Node", "ComposableNode", "LifecycleNode", "ComposableNodeContainer")
 # What a launch group sets for everything in it, by its Python, XML and YAML names.
 SETS = ("PushRosNamespace", "PushROSNamespace", "SetRemap", "push-ros-namespace", "push_ros_namespace",
@@ -52,10 +53,26 @@ def _python(file: File, package: str, found: Found) -> None:
                 found.launch_args.append((name, default, package, where))
         elif action(node) in NODES:
             _node(file, package, found, node, names, action(node))
+        elif action(node) in PROCESSES:
+            plain, named = arguments(node)
+            given = named.get("cmd", plain[0] if plain else None)
+            words = [tree.text(one).strip("'\"") for one in tree.walk(given) if one.type == "string"] if given else []
+            _process(file, package, found, words or [tree.text(node)[:80]], file.source(tree.line(node), tree.last_line(node)))
         elif action(node) == "IncludeLaunchDescription":
             _include(file, found, node, names)
     if group:  # which nodes the group holds is not followed, so each of the file waits for the expanded one
         found.launch[before:] = [replace(one, group=group) for one in found.launch[before:]]
+
+
+def _process(file: File, package: str, found: Found, command: list[str], source: dict) -> None:
+    """A program that is started as it is, beside the nodes. A known sender of commands counts as its node."""
+    if name := safety.sender(command):
+        found.launch.append(LaunchNode(name, command[-1], "", "", (), (), "", source, file.name))
+        return
+    said = f"{file.name} starts a program that was not read: {' '.join(command)}"
+    found.gaps.append({"id": f"{file.input}.process{len(found.gaps) + 1}", "kind": "unreadable_source",
+                       "about": file.name[:200], "text": said[:300], "blocks": "nothing", "closed_by": "person",
+                       "source": source})
 
 
 def _other_names(root) -> dict:
@@ -227,6 +244,9 @@ def _xml(file: File, package: str, found: Found) -> None:
         where = xmlfiles.source_of(file, element, f"arg[@name='{element.get('name')}']", "code_line")
         if element.get("name"):
             found.launch_args.append((element.get("name"), element.get("default"), package, where))
+    for element in root.iter("executable"):
+        _process(file, package, found, element.get("cmd", "").split(),
+                 xmlfiles.source_of(file, element, "executable", "code_line"))
     for element in root.iter("include"):
         if element.get("file"):
             found.launch.append(LaunchNode(
@@ -310,6 +330,8 @@ def _yaml_entries(file, package, found, loader, node, conditional: str, group: s
             elif what == "include" and isinstance(inner, dict) and inner.get("file"):
                 found.launch.append(LaunchNode("", "", "", "", (), (), own, start, file.name, "include",
                                                str(inner["file"]), group=group))
+            elif what == "executable" and isinstance(inner, dict):
+                _process(file, package, found, str(inner.get("cmd", "")).split(), start)
             elif what == "node" and isinstance(inner, dict):
                 found.launch.append(_yaml_node(file, package, found, inner, own, group, start))
 

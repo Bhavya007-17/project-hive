@@ -6,6 +6,12 @@ TIMEOUTS = ("cmd_vel_timeout", "command_timeout", "cmd_timeout", "velocity_timeo
 COMMANDERS = ("joy", "joy_linux", "teleop_twist_joy", "teleop_twist_keyboard", "joy_teleop", "teleop_tools")
 
 
+def sender(command: list[str]) -> str:
+    """The known sender of commands that a started program belongs to, or ""."""
+    words = (part.rpartition("/")[2].strip("'\"") for word in command for part in str(word).split())
+    return next((word for word in words if word in COMMANDERS), "")
+
+
 def gaps(facts: list[dict], launch_nodes: list[dict]) -> list[dict]:
     """Gaps of the kinds unsafe_setting and command_source, each with its source."""
     found = []

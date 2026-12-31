@@ -7,6 +7,7 @@ which binds only after a person confirms it.
 """
 
 import math
+import re
 from collections.abc import Callable, Collection
 from pathlib import Path
 
@@ -55,7 +56,7 @@ async def add(matches: dict, facts: dict, library, body: str, folders: dict[str,
     open_inputs = {one["id"] for one in facts["inputs"] if one.get("repository") in set(public)}
     unmatched = {one["fact"] for one in matches["unmatched"]}
     places = [one for one in facts["facts"] if one["id"] in unmatched and one["status"] == "confirmed"
-              and "hangs_on" not in one and one["sources"][0]["input"] in open_inputs
+              and "hangs_on" not in one and all(source["input"] in open_inputs for source in one["sources"])
               and one["sources"][0]["kind"] == "code_line"]
     places = [one for one in places if _size(one, folders) <= CODE_CHARS // CANDIDATES]  # they share one question
     bricks = [one for one in library.bricks.values() if body in one["bodies"] and "release" not in one
@@ -146,7 +147,7 @@ async def _judge(asker: Asker, match: dict, what: str, bricks: list, shown: list
         fact = next((one for one in shown if one["id"] == said["place"]), None)
         sources = [{"input": input_id, "kind": "code_line"} | one for one in said["sources"]]
         stands = bool(sources) and not any(quote_problem(one, folder) for one in said["sources"]) and bool(fact) and any(
-            _touches(one, fact["sources"][0]) for one in sources)
+            _shows(one, fact, folder) for one in sources)
         readers.append({"model": asker.models[job], "brick": said["brick"], "sources": sources, "quotes_stand": stands})
         chosen.add((said["brick"], said["place"]))
     brick, ident = next(iter(chosen)) if len(chosen) == 1 else (None, None)
@@ -193,8 +194,24 @@ def _ask(job: str, version: str, rules: str, text: str, form: dict) -> ModelAsk:
                     messages=[{"role": "system", "content": rules}, {"role": "user", "content": text}])
 
 
-def _touches(quote: dict, place: dict) -> bool:
-    return quote["file"] == place["file"] and quote["lines"][0] <= place["lines"][1] and place["lines"][0] <= quote["lines"][1]
+def _shows(quote: dict, fact: dict, folder: Path) -> bool:
+    """The quote stands on the lines of the place, where it really is and not only in the range that the model named,
+    and it holds the name or the message type that the code writes there."""
+    place = fact["sources"][0]
+    said = [fact["value"].strip("/"), fact["value"].rpartition("/")[2], fact.get("message_type", "").rpartition("/")[2]]
+    if quote["file"] != place["file"] or not any(
+            word and re.search(rf"(?<![A-Za-z0-9]){re.escape(word)}(?![A-Za-z0-9])", quote["quote"]) for word in said):
+        return False
+    lines = (folder / quote["file"]).read_text("utf-8", errors="replace").splitlines()
+    first, last = quote["lines"]
+    text = "\n".join(lines[first - 1:last])
+    found = text.find(quote["quote"])
+    while found >= 0:
+        start = first + text.count("\n", 0, found)
+        if start <= place["lines"][1] and place["lines"][0] <= start + quote["quote"].count("\n"):
+            return True
+        found = text.find(quote["quote"], found + 1)
+    return False
 
 
 def _put_together(matches: dict, facts: dict, done: dict) -> dict:
