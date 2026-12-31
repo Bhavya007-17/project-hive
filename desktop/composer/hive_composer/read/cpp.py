@@ -100,7 +100,7 @@ def _call(file, package, found, node, what, channel, direction, type_) -> None:
     given = arguments(node)
     whole = tree.statement(node)
     where = file.source(tree.line(whole), tree.last_line(whole))
-    conditional = tree.under_if(node)
+    conditional = tree.condition(node)
     if what == "declare_parameters":
         found.unsettled(tree.text(node)[:80], "A list of parameters that the parser cannot read.", package, where)
         return

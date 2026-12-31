@@ -15,7 +15,8 @@ class Interface:
     source: dict
     written: str = ""  # the expression of a name that is not a text in the code
     default: object = None  # of a parameter, only when it is a literal
-    conditional: bool = False  # it stands under an if, so a setting may switch it off
+    condition: str = ""  # the text of the if it stands under, so a setting may switch it off
+    node: str = ""  # of a parameter, only when a parameter file names it
 
 
 @dataclass(frozen=True)
@@ -36,18 +37,29 @@ class LaunchNode:
     remaps: tuple[tuple[str, str, dict], ...]  # from, to, the line that says so
     parameters: tuple[tuple[str, object, dict], ...]  # name, literal value or None, source
     param_files: tuple[str, ...]
-    conditional: bool
+    condition: str
     source: dict
     launch_file: str
+    what: str = "node"  # node or component
 
 
 @dataclass(frozen=True)
 class Package:
     name: str
     version: str
-    dependencies: tuple[str, ...]
+    license: str
+    dependencies: tuple[tuple[str, str, dict], ...]  # name, tag, source
     input: str
     folder: str  # of its package.xml, from the top of the input; "" for the top itself
+    source: dict
+
+
+@dataclass(frozen=True)
+class Actuator:
+    joint: str
+    commands: tuple[str, ...]
+    states: tuple[str, ...]
+    package: str
     source: dict
 
 
@@ -61,6 +73,7 @@ class Joint:
     origin: dict  # xyz and rpy as written
     source: dict  # of the joint tag
     limit_source: dict | None = None
+    axis: tuple = ()
 
 
 @dataclass
@@ -71,7 +84,9 @@ class Found:
     launch_args: list = field(default_factory=list)  # name, default or None, source
     links: list = field(default_factory=list)  # name, source
     joints: list = field(default_factory=list)
-    settings: list = field(default_factory=list)  # name, value, source: every entry of a parameter file
+    settings: list = field(default_factory=list)  # name, value, package, source, node: every entry of a parameter file
+    programs: list = field(default_factory=list)  # package name, program, files, source
+    actuators: list = field(default_factory=list)
     unclear: list = field(default_factory=list)
     gaps: list = field(default_factory=list)
     skipped_joint_tags: int = 0

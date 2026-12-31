@@ -70,7 +70,7 @@ def test_cpp(found):
     assert (rate.name, rate.default, rate.direction) == ("rate", 50, "declare")
     assert (odometry.name, odometry.written, odometry.type) == ("", "topic_name_", "nav_msgs/msg/Odometry")
     assert (twist.name, twist.type, twist.source["lines"]) == ("/cmd_vel", "geometry_msgs/msg/Twist", [6, 7])
-    assert (reset.channel, reset.name, reset.conditional) == ("service", "reset", True)
+    assert (reset.channel, reset.name, reset.condition) == ("service", "reset", "with_tf")
 
 
 def test_python(found):
@@ -87,7 +87,7 @@ def test_a_name_built_at_run_time_is_unclear(found):
 
 def test_launch_file(found):
     node, = found.launch
-    assert (node.package, node.executable, node.conditional) == ("p", "drive", True)
+    assert (node.package, node.executable, node.condition) == ("p", "drive", "IfCondition(x)")
     assert [(a, b) for a, b, _ in node.remaps] == [("/cmd_vel", "/cmd_vel_safe")]
     assert [(name, value) for name, value, _ in node.parameters] == [("rate", None), ("size", 2)]
 
@@ -100,10 +100,10 @@ def test_body(found):
 
 
 def test_parameter_file_and_packages(found):
-    assert [(name, value, source["lines"]) for name, value, _, source in found.settings] == [
-        ("node.timeout_s", 2.0, [3, 3]), ("node.ids", [1, 2], [4, 4])]
+    assert [(name, value, source["lines"]) for name, value, _, source, _ in found.settings] == [
+        ("timeout_s", 2.0, [3, 3]), ("ids", [1, 2], [4, 4])]
     package, = found.packages
-    assert (package.name, package.version, package.dependencies) == ("pkg", "1.0.0", ("rclcpp",))
+    assert (package.name, package.version, [name for name, _, _ in package.dependencies]) == ("pkg", "1.0.0", ["rclcpp"])
     assert not [i for i in found.interfaces if i.name == "/only_in_a_test"]
 
 
@@ -138,9 +138,9 @@ def test_the_three_robots_of_task_s3():
     assert (old, new, where["lines"]) == ("/cmd_vel", "/cmd_vel_intuitive", [105, 105])
     assert {(u.what, u.source["lines"][0]) for u in whole.unclear if u.source["file"].endswith("/osr_launch.py")} == {
         ("enable_odometry", 77), ("publish_transform", 78)}
-    timeout = [s for s in whole.settings if s[0].endswith("velocity_timeout") and "roboclaw" in s[3]["file"]]
+    timeout = [s for s in whole.settings if s[0] == "velocity_timeout" and "roboclaw" in s[3]["file"]]
     assert (timeout[0][1], timeout[0][3]["lines"]) == (2.0, [5, 5])
-    assert sum(1 for s in whole.settings if s[0].endswith(".gear_ratio")) == 6
+    assert sum(1 for s in whole.settings if s[0].endswith("gear_ratio")) == 6
 
     arm = parse.read_folder(REPOS / "ros-physical-ai__ros2_so_arm", under="so_arm101_description/")
     macro = [j for j in arm.joints if j.source["file"].endswith("so_arm101_macro.xacro")]

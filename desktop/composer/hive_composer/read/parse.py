@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from . import cpp, launch, params, python, xmlfiles
+from . import cpp, launch, params, programs, python, xmlfiles
 from .code import File
 from .intake import Intake
 from .items import Found
@@ -53,6 +53,11 @@ def read_files(listed: list[tuple[str, Path, str, str]], under: str = "") -> Fou
 
 def _one(file: File, kind: str, package: str, found: Found) -> None:
     name = file.name.lower()
+    last = name.rpartition("/")[2]
+    if last == "cmakelists.txt":
+        programs.cmake(file, package, found)
+    elif last == "setup.py":
+        programs.setup_py(file, package, found)
     if kind == "source" and (name.endswith(".py") or file.data.startswith(b"#!")):
         python.read(file, package, found)
     elif kind == "source" and name.endswith(CPP_ENDS):

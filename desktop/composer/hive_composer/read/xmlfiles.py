@@ -1,9 +1,11 @@
 """package.xml, URDF and xacro, read with lxml. No entity is resolved and nothing is fetched."""
 
+import math
+
 from lxml import etree
 
 from .code import File
-from .items import Found, Joint, Package
+from .items import Actuator, Found, Joint, Package
 
 DEPENDS = ("depend", "build_depend", "build_export_depend", "buildtool_depend", "exec_depend")
 UNITS = ("lower", "upper", "velocity", "effort")
@@ -47,10 +49,12 @@ def package_xml(file: File, found: Found) -> Package | None:
     root = parse(file, found)
     if root is None or tag_of(root) != "package" or (name := root.find("name")) is None:
         return None
-    version = root.find("version")
-    depends = sorted({(one.text or "").strip() for kind in DEPENDS for one in root.findall(kind)} - {""})
+    version, license_ = root.find("version"), root.find("license")
+    depends = [((one.text or "").strip(), kind, file.source(start_line(file, one), one.sourceline))
+               for kind in DEPENDS for one in root.findall(kind) if (one.text or "").strip()]
     folder = file.name.rpartition("/")[0]
     return Package((name.text or "").strip(), (version.text or "").strip() if version is not None else "",
+                   (license_.text or "").strip() if license_ is not None else "",
                    tuple(depends), file.input, folder, file.source(start_line(file, name), name.sourceline))
 
 
@@ -64,6 +68,8 @@ def urdf(file: File, found: Found, package: str) -> bool:
         if tag == "link" and name:
             found.links.append((name, source_of(file, element, f"link[@name='{name}']")))
             _placeholder(found, package, name, source_of(file, element, f"link[@name='{name}']"))
+        elif tag == "ros2_control":
+            _actuators(file, element, package, found)
         elif tag == "joint" and name:
             if element.get("type") is None:  # <transmission> and <ros2_control> only name a joint
                 found.skipped_joint_tags += 1
@@ -71,6 +77,16 @@ def urdf(file: File, found: Found, package: str) -> bool:
             found.joints.append(_joint(file, element, name))
             _placeholder(found, package, name, source_of(file, element, f"joint[@name='{name}']"))
     return True
+
+
+def _actuators(file: File, block, package: str, found: Found) -> None:
+    """What ros2_control commands and reads for each joint."""
+    for joint in block.iter("joint"):
+        commands = tuple(one.get("name", "") for one in joint.findall("command_interface") if one.get("name"))
+        states = tuple(one.get("name", "") for one in joint.findall("state_interface") if one.get("name"))
+        if joint.get("name") and (commands or states):
+            found.actuators.append(Actuator(joint.get("name"), commands, states, package,
+                                            source_of(file, joint, f"ros2_control/joint[@name='{joint.get('name')}']")))
 
 
 def _joint(file: File, element, name: str) -> Joint:
@@ -82,7 +98,17 @@ def _joint(file: File, element, name: str) -> Joint:
                  child.get("link", "") if child is not None else "", limits,
                  {key: origin.get(key) for key in ("xyz", "rpy") if origin is not None and origin.get(key)},
                  source_of(file, element, ref),
-                 source_of(file, limit, f"{ref}/limit") if limit is not None else None)
+                 source_of(file, limit, f"{ref}/limit") if limit is not None else None, _axis(element))
+
+
+def _axis(joint) -> tuple:
+    element = joint.find("axis")
+    words = element.get("xyz", "").split() if element is not None else []
+    try:
+        values = tuple(float(word) for word in words)
+    except ValueError:  # ${...}
+        return ()
+    return values if len(values) == 3 and all(map(math.isfinite, values)) else ()
 
 
 def _placeholder(found: Found, package: str, name: str, source: dict) -> None:

@@ -29,14 +29,15 @@ def last_line(node: Node) -> int:
     return node.end_point[0] + 1
 
 
-def under_if(node: Node) -> bool:
-    """Whether a condition around it decides that it runs at all."""
+def condition(node: Node) -> str:
+    """The condition around it that decides whether it runs at all, or ""."""
     while node := node.parent:
         if node.type in ("function_definition", "class_definition", "class_specifier"):
-            return False
+            return ""
         if node.type in ("if_statement", "conditional_expression", "switch_statement", "while_statement", "for_statement"):
-            return True
-    return False
+            decides = node.child_by_field_name("condition") or node.child_by_field_name("right")
+            return text(decides).strip("() ")[:80] if decides else node.type
+    return ""
 
 
 def statement(node: Node) -> Node:

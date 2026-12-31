@@ -56,14 +56,12 @@ def _node(file, package, found, node, names) -> None:
                         file.source(tree.line(value), tree.last_line(value)))
         return ""
 
-    conditional = "condition" in named or tree.under_if(node)
-    if conditional:
-        found.unsettled(tree.text(named.get("condition", node))[:80], "The node starts only when a condition holds.",
-                        package, start)
+    conditional = tree.text(named["condition"])[:80] if "condition" in named else tree.condition(node)
     remaps = _remaps(file, package, found, named.get("remappings"), names)
     parameters, files = _parameters(file, package, found, named.get("parameters"), names)
     found.launch.append(LaunchNode(text_of("package"), text_of("executable") or text_of("plugin"), text_of("name"),
-                                   text_of("namespace"), remaps, parameters, files, conditional, start, file.name))
+                                   text_of("namespace"), remaps, parameters, files, conditional, start, file.name,
+                                   "component" if called(node) == "ComposableNode" else "node"))
 
 
 def _resolve(node, names):
@@ -155,17 +153,19 @@ def _xml(file: File, package: str, found: Found) -> None:
                 files.append(child.get("from"))
             elif child.tag == "param" and child.get("name"):
                 settings.append((child.get("name"), settled(child.get("value", ""), where) or None, where))
-        conditional = any(element.get(key) for key in ("if", "unless")) or _inside_condition(element)
-        if conditional:
-            found.unsettled(element.get("pkg", "node"), "The node starts only when a condition holds.", package, start)
+        conditional = _condition(element)
         found.launch.append(LaunchNode(
             settled(element.get("pkg", ""), start), settled(element.get("exec", element.get("type", "")), start),
             settled(element.get("name", ""), start), settled(element.get("namespace", element.get("ns", "")), start),
             tuple(remaps), tuple(settings), tuple(files), conditional, start, file.name))
 
 
-def _inside_condition(element) -> bool:
-    return any(one.get("if") or one.get("unless") for one in element.iterancestors())
+def _condition(element) -> str:
+    for one in (element, *element.iterancestors()):
+        for key in ("if", "unless"):
+            if one.get(key):
+                return f"{key} {one.get(key)}"[:80]
+    return ""
 
 
 def _yaml(file: File, package: str, found: Found) -> None:
@@ -179,9 +179,7 @@ def _yaml(file: File, package: str, found: Found) -> None:
     nodes = [entry["node"] for entry in data["launch"] if isinstance(entry, dict) and isinstance(entry.get("node"), dict)]
     for node, line in zip(nodes, lines):
         start = file.source(line)
-        conditional = "if" in node or "unless" in node
-        if conditional:
-            found.unsettled(str(node.get("pkg", "node")), "The node starts only when a condition holds.", package, start)
+        conditional = next((f"{key} {node[key]}"[:80] for key in ("if", "unless") if key in node), "")
         words = {key: str(node.get(key, "")) for key in ("pkg", "exec", "name", "namespace")}
         for key, value in words.items():
             if "$(" in value:

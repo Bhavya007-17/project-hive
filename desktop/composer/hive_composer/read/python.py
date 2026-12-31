@@ -77,7 +77,7 @@ def _call(file, package, found, node, what, kind, known) -> None:
     channel, direction = kind
     plain, named = arguments(node)
     where = file.source(tree.line(tree.statement(node)), tree.last_line(tree.statement(node)))
-    conditional = tree.under_if(node)
+    conditional = tree.condition(node)
 
     def pick(position, *names):
         for name in names:

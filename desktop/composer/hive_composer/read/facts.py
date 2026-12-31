@@ -1,0 +1,269 @@
+"""One facts file from the findings: the shape `facts` of hive_composer.shapes.
+
+A value that the code does not settle is never filled in: it becomes an entry of `unclear` with a question.
+"""
+
+import math
+import re
+
+from .. import shapes
+from .intake import Intake
+from .items import Found, Interface, LaunchNode
+
+DIRECTIONS = {"publisher": "publishes", "subscriber": "subscribes", "server": "serves", "client": "calls"}
+NO_PACKAGE = "no_package"  # for a file that stands in no folder with a package.xml
+FILE_CHARS = 200_000  # the files of one question; hive_models.code_readers takes 300,000 for one package
+
+
+def build(found: Found, taken: Intake, robot: str, sizes: dict[tuple[str, str], int] | None = None) -> dict:
+    """`sizes` names the length of each file of the clean copy as (input, file); without it a question takes one file."""
+    return _Builder(found, taken, sizes or {}).build(robot)
+
+
+class _Builder:
+    def __init__(self, found: Found, taken: Intake, sizes: dict):
+        self.found, self.taken, self.sizes = found, taken, sizes
+        self.facts, self.unclear, self.nodes, self.gaps = [], [], [], list(taken.gaps) + list(found.gaps)
+        self.ids, self.conditions, self.joints = set(), {}, {}
+
+    def build(self, robot: str) -> dict:
+        self._joints()
+        self._links()
+        for one in self.found.interfaces:
+            self._interface(one)
+        self._settings()
+        self._actuators()
+        self._launch_args()
+        for node in self.found.launch:
+            self._launch(node)
+        self._unsettled_joints()
+        inputs = [one.record() | ({"repository": one.repository} if one.repository else {}) for one in self.taken.taken]
+        return shapes.check("facts", {"robot": robot, "inputs": inputs, "packages": self._packages(), "facts": self.facts,
+                                      "launch_nodes": self.nodes, "unclear": self.unclear, "gaps": self.gaps})
+
+    # Entries.
+
+    def _new_id(self, name: str, kind: str) -> str:
+        ident = shapes.fact_id(name, kind, self.ids)
+        self.ids.add(ident)
+        return ident
+
+    def _fact(self, label: str, kind: str, value, sources: list, package: str = "", **more) -> str:
+        ident = self._new_id(label, kind)
+        unit = more.pop("unit", None) or shapes.pages.entry("package:fact_kind", kind).get("unit")
+        entry = {"id": ident, "kind": kind, "value": value, "status": "confirmed", "sources": sources}
+        entry |= {"package": package} if package else {}
+        entry |= {"unit": unit} if unit else {}
+        self.facts.append(entry | {key: given for key, given in more.items() if given not in (None, "", [])})
+        return ident
+
+    def _ask(self, label: str, kind: str, type_: str, why: str, question: str, source: dict, package: str, **more) -> str:
+        ident = self._new_id(label, kind)
+        entry = {"id": ident, "package": package or NO_PACKAGE, "type": type_, "files": self._files(source, package),
+                 "question": question, "why": why, "source": source}
+        self.unclear.append(entry | {key: given for key, given in more.items() if given not in (None, "", [])})
+        return ident
+
+    def _files(self, source: dict, package: str) -> list[str]:
+        """The file of the question, then the launch and parameter files of its package while they fit."""
+        files = [source["file"]]
+        total = self.sizes.get((source["input"], source["file"]), 0)
+        extra = sorted({one.source["file"] for one in self.found.launch if one.source["input"] == source["input"]}
+                       | {where["file"] for _, _, owner, where, _ in self.found.settings
+                          if where["input"] == source["input"] and owner == package})
+        for name in extra:
+            size = self.sizes.get((source["input"], name))
+            if name not in files and size is not None and total + size <= FILE_CHARS:
+                files.append(name)
+                total += size
+        return files
+
+    def _condition(self, text: str, source: dict, package: str) -> str:
+        """One unclear entry for each condition, however many things hang on it."""
+        key = (package, text)
+        if key not in self.conditions:
+            self.conditions[key] = self._ask(f"if_{text}", "parameter", "yes_no", "condition",
+                                             f"Does the condition `{text}` hold when nobody changes a setting?",
+                                             source, package, name=text)
+        return self.conditions[key]
+
+    # Interfaces of the code.
+
+    def _interface(self, one: Interface) -> None:
+        hangs = [self._condition(one.condition, one.source, one.package)] if one.condition else []
+        if one.channel == "parameter":
+            self._parameter(one, hangs)
+            return
+        direction = DIRECTIONS[one.direction]
+        if not one.type:
+            self.gaps.append(_gap(f"no_type{len(self.gaps) + 1}", one.source,
+                                  f"The message type of the {one.channel} {one.name or one.written} is not in the code."))
+        elif one.name:
+            self._fact(one.name, one.channel, one.name, [one.source], one.package, message_type=one.type,
+                       direction=direction, hangs_on=hangs)
+        else:
+            question = (f"Which name does the {one.channel} have that the code writes as `{one.written}`, when nobody "
+                        "changes a setting?")
+            self._ask(one.written, one.channel, "text", "variable", question, one.source, one.package,
+                      message_type=one.type, direction=direction, hangs_on=hangs)
+
+    def _parameter(self, one: Interface, hangs: list) -> None:
+        if not one.name:
+            self._ask(one.written, "parameter", "text", "built_name",
+                      f"Which name does the parameter have that the code writes as `{one.written}`?", one.source,
+                      one.package, name=one.written, hangs_on=hangs)
+        elif _allowed(one.default):
+            self._fact(one.name, "parameter", one.default, [one.source], one.package, name=one.name, node=one.node,
+                       hangs_on=hangs)
+        else:
+            self._ask(one.name, "parameter", "text", "no_value",
+                      f"Which value does the setting {one.name} have when nobody changes it?", one.source, one.package,
+                      name=one.name, hangs_on=hangs)
+
+    # Parameter files, body and launch files.
+
+    def _settings(self) -> None:
+        for name, value, package, source, node in self.found.settings:
+            if _allowed(value) and "<hidden>" not in str(value):
+                self._fact(name, "parameter", value, [source], package, name=name, node=node.rpartition("/")[2])
+
+    def _links(self) -> None:
+        for name, source in self.found.links:
+            self._fact(name, "link", name, [source], self._package_of(source), hangs_on=self._placeholder(name, source, "link"))
+
+    def _joints(self) -> None:
+        for joint in self.found.joints:
+            package = self._package_of(joint.source)
+            hangs = self._placeholder(joint.name, joint.source, "joint")
+            ident = self._fact(joint.name, "joint", joint.name, [joint.source], package, joint_type=joint.type,
+                               parent=joint.parent, child=joint.child, axis=list(joint.axis), hangs_on=hangs)
+            self.joints.setdefault((joint.source["input"], joint.source["file"], joint.name), ident)
+            if joint.limit_source:
+                self._limits(joint, ident, package, hangs)
+
+    def _limits(self, joint, ident: str, package: str, hangs: list) -> None:
+        sliding = joint.type == "prismatic"
+        limits = {key: _number(value) for key, value in joint.limits.items()}
+        where = [joint.limit_source]
+        for key, kind in (("velocity", "velocity_limit"), ("effort", "effort_limit")):
+            if limits.get(key) is not None:
+                self._fact(joint.name, kind, limits[key], where, package, of=ident, hangs_on=hangs,
+                           unit=shapes.SLIDING[kind] if sliding else None)
+        if joint.type in ("revolute", "prismatic") and None not in (limits.get("lower"), limits.get("upper")):
+            self._fact(joint.name, "position_limit", [limits["lower"], limits["upper"]], where, package, of=ident,
+                       hangs_on=hangs, unit="m" if sliding else None)
+        if unread := sorted(key for key, value in limits.items() if value is None):
+            self.gaps.append(_gap(f"no_number{len(self.gaps) + 1}", joint.limit_source,
+                                  f"The limits {', '.join(unread)} of the joint {joint.name} are no plain numbers."))
+
+    def _placeholder(self, name: str, source: dict, kind: str) -> list:
+        if "${" not in name and "$(" not in name:
+            return []
+        return [self._ask(f"name_{name}", kind if kind == "joint" else "link", "text", "prefix",
+                          f"Which full name has the {kind} written as `{name}` on the real robot?", source,
+                          self._package_of(source), name=name, joint_type="unknown" if kind == "joint" else None)]
+
+    def _actuators(self) -> None:
+        for one in self.found.actuators:
+            of = next((ident for (input_id, _, name), ident in self.joints.items()
+                       if input_id == one.source["input"] and name == one.joint), None)
+            if of:
+                self._fact(one.joint, "actuator", one.joint, [one.source], one.package, of=of,
+                           commands=list(one.commands), states=list(one.states))
+            else:
+                self.gaps.append(_gap(f"no_joint{len(self.gaps) + 1}", one.source,
+                                      f"ros2_control commands the joint {one.joint}, which no body file has."))
+
+    def _launch_args(self) -> None:
+        for name, default, package, source in self.found.launch_args:
+            if default is None:
+                self._ask(f"arg_{name}", "parameter", "text", "launch_argument",
+                          f"Which value does the launch argument {name} have when nobody changes it?", source, package,
+                          name=name)
+
+    def _launch(self, node: LaunchNode) -> None:
+        hangs, settings = [], []
+        if node.condition:
+            hangs.append(self._condition(node.condition, node.source, self._package_of(node.source)))
+        for name, value, source in node.parameters:
+            if _allowed(value):
+                settings.append({"name": str(name), "value": value, "source": source})
+            else:
+                settings.append({"name": str(name), "source": source})
+                hangs.append(self._ask(str(name), "parameter", "text", "launch_argument",
+                                       f"Which value does the launch file give the setting {name} when nobody changes "
+                                       "an argument?", source, self._package_of(source), name=str(name)))
+        settings += [{"file": name, "source": node.source} for name in node.param_files if name]
+        if not node.package or not node.executable:
+            hangs.append(self._ask(f"node_{node.name or node.executable or 'unnamed'}", "parameter", "text", "built_name",
+                                   "Which program does this launch entry start?", node.source,
+                                   self._package_of(node.source), name="program"))
+        label = ".".join(shapes.fact_id(word, "x").removesuffix(".x") for word in (
+            node.launch_file.rsplit("/", 1)[-1].split(".")[0], node.name or node.executable or "node"))
+        ident, number = label, 1
+        while ident in self.ids:
+            number += 1
+            ident = f"{label}_{number}"
+        self.ids.add(ident)
+        entry = {"id": ident, "what": node.what, "source": node.source, "settings": settings,
+                 "renames": [{"from": old, "to": new, "source": where} for old, new, where in node.remaps]}
+        words = {"package": node.package, "program": node.executable, "name": node.name, "namespace": node.namespace}
+        entry |= {key: value for key, value in words.items() if value}
+        self.nodes.append(entry | ({"hangs_on": hangs} if hangs else {}))
+
+    def _unsettled_joints(self) -> None:
+        """What a launch file builds at run time and no entry above stands for."""
+        asked = {one["source"]["file"] + str(one["source"]["lines"]) for one in self.unclear if "lines" in one["source"]}
+        for one in self.found.unclear:
+            if one.why.startswith("The launch file") or one.why.startswith("A renamed") or one.why.startswith("The renamed"):
+                key = one.source["file"] + str(one.source["lines"])
+                if key not in asked:
+                    self._ask(one.what, "parameter", "text", "built_name", f"What is `{one.what}` when nobody changes a "
+                              "setting?", one.source, one.package, name=one.what)
+
+    def _packages(self) -> list:
+        listed = []
+        for one in self.found.packages:
+            programs = [{"name": name, "files": list(files), "source": source}
+                        for owner, name, files, source in self.found.programs
+                        if owner == one.name and source["input"] == one.input]
+            entry = {"name": one.name, "version": one.version or "unknown", "source": one.source, "programs": programs,
+                     "depends": [{"name": name, "tag": tag, "source": source} for name, tag, source in one.dependencies]}
+            listed.append(entry | ({"license": one.license} if one.license else {}))
+        return listed
+
+    def _package_of(self, source: dict) -> str:
+        folders = {(one.input, one.folder): one.name for one in self.found.packages}
+        parts = source["file"].split("/")[:-1]
+        for end in range(len(parts), -1, -1):
+            if name := folders.get((source["input"], "/".join(parts[:end]))):
+                return name
+        return ""
+
+
+def _allowed(value) -> bool:
+    """What the facts file takes as a value: a number, a word, yes or no, or a list of words, numbers and number lists."""
+    if isinstance(value, (bool, str)):
+        return True
+    if isinstance(value, (int, float)):
+        return math.isfinite(value)
+    if isinstance(value, list):
+        return all(isinstance(one, str) or _is_number(one) or isinstance(one, list) and all(map(_is_number, one))
+                   for one in value)
+    return False
+
+
+def _is_number(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _number(text: str) -> float | None:
+    if not re.fullmatch(r"\s*-?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?\s*", text):
+        return None
+    value = float(text)
+    return value if math.isfinite(value) else None
+
+
+def _gap(ident: str, source: dict, text: str) -> dict:
+    return {"id": ident, "kind": "unreadable_source", "about": source["file"], "text": text[:300], "blocks": "nothing",
+            "closed_by": "person", "source": source}
