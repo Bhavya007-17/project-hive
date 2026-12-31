@@ -1,7 +1,11 @@
 """composer.test-plan: the tests that a live robot has to pass, and what should be there when it is on. No AI model.
 
 Every number of a motion comes from the limits of the package or from the table "Test plan and expected graph" of the
-Composer notes. Where neither gives one, no test is written and the sentence about it comes back in `missing`.
+Composer notes. Where neither gives one, no test is written and the sentence about it comes back in `missing`, with the
+skills that it is about.
+
+Nothing moves before every still test that looks at what keeps the robot safe, and no skill moves a base before the skill
+that stops it was tried.
 """
 
 from __future__ import annotations
@@ -17,6 +21,7 @@ FIRST_JOINT_RAD = math.radians(5)  # the same table
 FIRST_HOVER_M = 0.5  # the same table
 PENDING = "granted_pending_test"
 CAMERAS = ("color_camera", "mono_camera", "depth_camera")
+BEFORE_MOTION = ("streams_live", "graph_match", "live_parameters")  # the stop, the time-out and the other senders
 
 # Which test settles a fact of this kind. A kind that is not here is checked by a person in `live_parameters`.
 BY_KIND = {
@@ -79,17 +84,17 @@ STILL = {  # tier 1: nothing moves. In this order.
 }
 
 
-def build(run_id: str, package: dict, facts: dict, skill_cap_s: float | None = None) -> tuple[dict, dict, list[str]]:
-    """(hive.test_plan/v1, hive.expected_graph/v1, missing). `skill_cap_s` is the longest a skill test may run, from
+def build(run_id: str, package: dict, facts: dict, skill_cap_s: float | None = None) -> tuple[dict, dict, list[tuple]]:
+    """(hive.test_plan/v1, hive.expected_graph/v1, missing as (sentence, skills)). `skill_cap_s` is the longest a skill test may run, from
     the settings that a person keeps; a skill card with its own time-out keeps that one."""
     pages.check(package, "hive.package/v1")
-    missing: list[str] = []
+    missing: list[tuple[str, list[str]]] = []
     robot_id, flies = package["robot_id"], package["body"] == "multirotor"
     pending = [card for card in package["skills"] if card["state"] == PENDING]
     motion, about_motion = _motions(package, pending, missing)
     about = _sorted_facts(package, {test["kind"] for test in motion})
     tests = _still(package, about, pending)
-    before = [test["test_id"] for test in tests if test["kind"] == "streams_live"]
+    before = [test["test_id"] for test in tests if test["kind"] in BEFORE_MOTION]
     for test in motion:
         test["needs"] = before
         extra = about.get("motion" if test["kind"] != "arm_motion" else "arm_motion", [])
@@ -97,17 +102,34 @@ def build(run_id: str, package: dict, facts: dict, skill_cap_s: float | None = N
     if not flies and any(card["needs_motion_grant"] and card["motion_class"] != "arm" for card in pending):
         _outline_first(tests, motion, pending)
     tests += motion
-    for card in pending:
+    stops = ("land", "hold") if flies else ("hold",)  # in the order in which they are tried
+    stops = [name for name in stops if any(card["skill"] == name for card in pending)]
+    written: set[str] = set()
+    for card in sorted(pending, key=lambda one: stops.index(one["skill"]) if one["skill"] in stops else len(stops)):
+        name = card["skill"]
         cap = card.get("timeout_s") or skill_cap_s
         if cap is None:
-            missing.append(f"The skill {card['skill']} has no time limit, so no test of it is written.")
+            missing.append((f"The skill {name} has no time limit, so no test of it is written.", [name]))
             continue
         wanted = _motion_of(card, flies)
         needs = [test["test_id"] for test in motion if test["kind"] == wanted]
         if card["needs_motion_grant"] and not needs:
-            missing.append(f"No test of the skill {card['skill']} is written: the small first motion before it has none.")
+            said = f"No test of the skill {name} is written: the small first motion before it has none."
+            missing.append((said, [name]))
             continue
         needs = needs or before
+        if name in stops:
+            first = stops[: stops.index(name)]
+        elif card["needs_motion_grant"] and card["motion_class"] != "arm":
+            first = stops
+        else:
+            first = []
+        if untried := [one for one in first if one not in written]:
+            said = f"No test of the skill {name} is written: {untried[0]}, which stops the robot, has no test."
+            missing.append((said, [name]))
+            continue
+        needs = [*needs, *first]
+        written.add(name)
         tests.append(
             _test(
                 card["skill"],
@@ -184,8 +206,17 @@ def _motion_of(card: dict, flies: bool) -> str:
 def _outline_first(tests: list, motion: list, pending: list) -> None:
     """Before the base of a ground robot moves, its outline is taken, whether or not a source names one."""
     if not any(test["test_id"] == "footprint" for test in tests):
-        tests.append(_test("footprint", "footprint", 1, [], [], [card["skill"] for card in pending],
-                           [{"kind": "observe", "says": STILL["footprint"]}]))
+        tests.append(
+            _test(
+                "footprint",
+                "footprint",
+                1,
+                [],
+                [],
+                [card["skill"] for card in pending],
+                [{"kind": "observe", "says": STILL["footprint"]}],
+            )
+        )
     for test in motion:
         if test["kind"] == "ground_motion":
             test["needs"] = [*test["needs"], "footprint"]
@@ -231,32 +262,41 @@ def _motions(package: dict, pending: list, missing: list) -> tuple[list[dict], d
         return [card["skill"] for card in pending if card["needs_motion_grant"] and _motion_of(card, flies) == kind]
 
     def rows(part: str, quantity: str) -> list[dict]:
-        return [one for one in package["limits"]
-                if one["quantity"] == quantity and one["applies_to"].partition("/")[2] == part]
+        return [
+            one
+            for one in package["limits"]
+            if one["quantity"] == quantity and one["applies_to"].partition("/")[2] == part
+        ]
 
     def least(part: str, quantity: str, side: str = "max", motion_class: str = "") -> float | None:
         """The strictest bound over the pending skills that the test stands for (shapes.bound)."""
         names = skills(motion_class or ("arm" if part in ("arm", "gripper") else "base")) or [None]
-        found = [value for name in names
-                 if (value := shapes.bound(package["limits"], part, quantity, name, side)) is not None]
+        found = [
+            value
+            for name in names
+            if (value := shapes.bound(package["limits"], part, quantity, name, side)) is not None
+        ]
         return (min if side == "max" else max)(found, default=None)
 
     def margin(part: str, quantity: str, motion_class: str) -> bool:
         """A row that holds for one of these skills. Without one only the robot's own top value is there, which no
         test starts at."""
-        return any("max" in one and set(one.get("skills", ())) & set(skills(motion_class)) for one in rows(part, quantity))
+        return any(
+            "max" in one and set(one.get("skills", ())) & set(skills(motion_class)) for one in rows(part, quantity)
+        )
 
-    def have(kind: str, **needed) -> bool:
+    def have(kind: str, motion_class: str, **needed) -> bool:
         lacking = [word.replace("_", " ") for word, there in needed.items() if there is None or there is False]
         if lacking:
-            missing.append(f"No {kind} test is written: the limits lack a {' and a '.join(lacking)}.")
+            said = f"No {kind} test is written: the limits lack a {' and a '.join(lacking)}."
+            missing.append((said, skills(motion_class)))
         return not lacking
 
     time_s = least("base", "step_time")
     if (
         "base" in moved
         and package["body"] != "multirotor"
-        and have("ground motion", speed_margin=margin("base", "speed", "base"), step_time=time_s)
+        and have("ground motion", "base", speed_margin=margin("base", "speed", "base"), step_time=time_s)
     ):
         cap = least("base", "step_distance")
         distance = FIRST_DRIVE_M if cap is None else min(FIRST_DRIVE_M, cap)
@@ -284,10 +324,11 @@ def _motions(package: dict, pending: list, missing: list) -> tuple[list[dict], d
                 ],
             )
         )
-        about["ground_motion"] = [one["id"] for quantity in ("speed", "deceleration")
-                                  for one in rows("base", quantity) if "skills" not in one]
+        about["ground_motion"] = [
+            one["id"] for quantity in ("speed", "deceleration") for one in rows("base", quantity) if "skills" not in one
+        ]
     hover = least("base", "hover_time")
-    if "base" in moved and package["body"] == "multirotor" and have("flight", hover_time=hover):
+    if "base" in moved and package["body"] == "multirotor" and have("flight", "base", hover_time=hover):
         cap = hover
         tests.append(
             _test(
@@ -313,18 +354,24 @@ def _motions(package: dict, pending: list, missing: list) -> tuple[list[dict], d
         )
     if "arm" in moved:
         joint = _joint(package)
-        time_s = (least("arm", "step_time") or least("base", "step_time", motion_class="arm")
-                  or least("base", "step_time") or least("arm", "path_time"))
+        time_s = (
+            least("arm", "step_time")
+            or least("base", "step_time", motion_class="arm")
+            or least("base", "step_time")
+            or least("arm", "path_time")
+        )
         share, own = least("arm", "joint_speed_share"), margin("arm", "joint_speed", "arm")
         if joint is None:
-            missing.append("No arm test is written: no joint of the arm has a velocity limit.")
-        elif have("arm motion", speed_margin=own or share is not None, step_time=time_s):
+            missing.append(("No arm test is written: no joint of the arm has a velocity limit.", skills("arm")))
+        elif have("arm motion", "arm", speed_margin=own or share is not None, step_time=time_s):
             name, velocity = joint
             cap = least("arm", "step_angle")
             angle = round(FIRST_JOINT_RAD if cap is None else min(FIRST_JOINT_RAD, cap), 4)
             speeds = [velocity * share] if share is not None else []
             speeds += [least("arm", "joint_speed")] if rows("arm", "joint_speed") else []
-            width = {side: found for side in ("max", "min") if (found := least("gripper", "grip_width", side)) is not None}
+            width = {
+                side: found for side in ("max", "min") if (found := least("gripper", "grip_width", side)) is not None
+            }
             steps = [
                 {"kind": "person", "says": "Clear the space around the arm and stand at the stop."},
                 {
@@ -358,7 +405,12 @@ def _joint(package: dict) -> tuple[str, float] | None:
     test moves hardware."""
     arms = {part["id"].partition("/")[2] for part in package["parts"] if part["kind"] == "arm"}
     for fact in sorted(package["facts"], key=lambda one: one["id"]):
-        if (fact["kind"] == "velocity_limit" and fact["id"].split(".")[0] in arms and fact.get("unit") == "rad/s" and fact["status"] != "conflict"):
+        if (
+            fact["kind"] == "velocity_limit"
+            and fact["id"].split(".")[0] in arms
+            and fact.get("unit") == "rad/s"
+            and fact["status"] != "conflict"
+        ):
             if isinstance(fact["value"], (int, float)) and fact["value"] > 0:
                 return fact["id"].split(".")[-2], fact["value"]
     return None
@@ -400,7 +452,7 @@ def _graph(package: dict, facts: dict, missing: list) -> dict:
         name = own(name)
         if name not in delivery:
             missing.append(
-                f"The topic {name} is not in the expected graph: the code does not give its delivery setting."
+                (f"The topic {name} is not in the expected graph: the code does not give its delivery setting.", [])
             )
             continue
         entry = {
@@ -435,8 +487,9 @@ def _graph(package: dict, facts: dict, missing: list) -> dict:
                 "firmware": str(said["firmware_version"]),
             }
         else:
-            missing.append(
+            said = (
                 "The expected graph says nothing about MAVLink: the system id or the firmware version of the "
                 "drone is not confirmed."
             )
+            missing.append((said, []))
     return pages.check(graph)

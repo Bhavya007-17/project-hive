@@ -38,7 +38,7 @@ def test_every_pending_skill_and_every_unconfirmed_fact_has_a_test(robot):
 
 def test_the_numbers_of_a_motion_come_from_the_limits_and_the_notes():
     plan, _, _ = test_plan.build("c1", package("rover-01"), NOTHING, skill_cap_s=120)
-    drive, = [step for step in moves(plan) if step["motion"] == "drive"]
+    (drive,) = [step for step in moves(plan) if step["motion"] == "drive"]
     assert (drive["distance_m"], drive["speed_mps"], drive["max_distance_m"], drive["max_time_s"]) == (0.2, 0.1, 0.3, 2)
     assert all(step.get("angle_rad", 0) <= math.radians(5) + 1e-4 for step in moves(plan))
 
@@ -47,9 +47,9 @@ def test_no_limit_means_no_motion_and_no_time_limit_means_no_skill_test():
     given = package("rover-01")
     given["limits"] = [one for one in given["limits"] if not (one["quantity"] == "speed" and "skills" in one)]
     plan, _, missing = test_plan.build("c1", given, NOTHING)
-    assert not moves(plan) and any("speed margin" in one for one in missing)
+    assert not moves(plan) and any("speed margin" in one for one, _ in missing)
     assert not [test for test in plan["tests"] if test["kind"] == "skill"]  # no skill is tried before a small motion
-    assert any("the small first motion" in one for one in missing)
+    assert any("the small first motion" in one for one, _ in missing)
 
 
 def test_the_outline_is_taken_before_every_test_that_moves_the_base():
@@ -58,7 +58,9 @@ def test_the_outline_is_taken_before_every_test_that_moves_the_base():
         given["facts"] = [one for one in given["facts"] if one["kind"] != "footprint"]
         plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=120)
         ids = [test["test_id"] for test in plan["tests"]]
-        base = {card["skill"] for card in given["skills"] if card["motion_class"] == "base" and card["needs_motion_grant"]}
+        base = {
+            card["skill"] for card in given["skills"] if card["motion_class"] == "base" and card["needs_motion_grant"]
+        }
         needs = {test["test_id"]: set(test["needs"]) for test in plan["tests"]}
         for test in plan["tests"]:
             if test["kind"] == "ground_motion":
@@ -74,14 +76,21 @@ def test_every_flying_test_has_a_safety_pilot():
 
 def test_the_graph_takes_only_what_the_code_gives():
     given = package("rover-01")
-    facts = {"facts": [{"id": "scan.topic", "kind": "topic", "value": "unilidar/cloud"},
-                       {"id": "scan_qos.qos", "kind": "qos", "value": "best_effort", "of": "scan.topic"}],
-             "launch_nodes": [{"name": "lidar", "namespace": ""}, {"name": "{n}"},
-                              {"name": "odom", "hangs_on": ["x.parameter"]}]}
+    facts = {
+        "facts": [
+            {"id": "scan.topic", "kind": "topic", "value": "unilidar/cloud"},
+            {"id": "scan_qos.qos", "kind": "qos", "value": "best_effort", "of": "scan.topic"},
+        ],
+        "launch_nodes": [
+            {"name": "lidar", "namespace": ""},
+            {"name": "{n}"},
+            {"name": "odom", "hangs_on": ["x.parameter"]},
+        ],
+    }
     _, graph, missing = test_plan.build("c1", given, facts, skill_cap_s=120)
     assert [(one["name"], one["reliability"]) for one in graph["topics"]] == [("/unilidar/cloud", "best_effort")]
     assert [one["name"] for one in graph["nodes"]] == ["/lidar"]
-    assert any("delivery setting" in one for one in missing)
+    assert any("delivery setting" in one for one, _ in missing)
 
 
 def test_the_rows_are_found_by_what_they_bound_not_by_their_names():
@@ -97,13 +106,30 @@ def test_an_arm_that_may_be_tested_turns_one_joint_slowly_and_closes_the_empty_g
     for card in given["skills"]:
         if card["skill"] == "move_arm":
             card["state"] = "granted_pending_test"
-    given["facts"].append({"id": "arm.elbow.velocity_limit", "kind": "velocity_limit", "value": 2.0, "unit": "rad/s",
-                           "status": "confirmed",
-                           "sources": [{"kind": "urdf_element", "input": "code1", "file": "arm.urdf",
-                                        "lines": [3, 3], "ref": "//joint[@name='elbow']", "quote": "<limit velocity=\"2.0\"/>"}]})
+    given["facts"].append(
+        {
+            "id": "arm.elbow.velocity_limit",
+            "kind": "velocity_limit",
+            "value": 2.0,
+            "unit": "rad/s",
+            "status": "confirmed",
+            "sources": [
+                {
+                    "kind": "urdf_element",
+                    "input": "code1",
+                    "file": "arm.urdf",
+                    "lines": [3, 3],
+                    "ref": "//joint[@name='elbow']",
+                    "quote": '<limit velocity="2.0"/>',
+                }
+            ],
+        }
+    )
     plan, _, missing = test_plan.build("c1", given, NOTHING, skill_cap_s=120)
-    joint, = [step for step in moves(plan) if step["motion"] == "joint"]
-    assert (joint["part"], joint["speed_radps"], joint["angle_rad"]) == ("elbow", 0.2, round(math.radians(5), 4)), missing
+    (joint,) = [step for step in moves(plan) if step["motion"] == "joint"]
+    assert (joint["part"], joint["speed_radps"], joint["angle_rad"]) == ("elbow", 0.2, round(math.radians(5), 4)), (
+        missing
+    )
     assert [step["gap_m"] for step in moves(plan) if step["motion"] == "gripper"] == [0.141, 0.056]  # open, then close
 
 
@@ -112,14 +138,28 @@ def test_a_wheel_is_never_taken_for_the_joint_of_the_arm():
     for card in given["skills"]:
         if card["skill"] == "move_arm":
             card["state"] = "granted_pending_test"
-    given["facts"].append({"id": "base.left_wheel.velocity_limit", "kind": "velocity_limit", "value": 20.0, "unit": "rad/s",
-                           "status": "confirmed",
-                           "sources": [{"kind": "urdf_element", "input": "code1", "file": "base.urdf",
-                                        "lines": [3, 3], "ref": "//joint[@name='left_wheel']",
-                                        "quote": "<limit velocity=\"20\"/>"}]})
+    given["facts"].append(
+        {
+            "id": "base.left_wheel.velocity_limit",
+            "kind": "velocity_limit",
+            "value": 20.0,
+            "unit": "rad/s",
+            "status": "confirmed",
+            "sources": [
+                {
+                    "kind": "urdf_element",
+                    "input": "code1",
+                    "file": "base.urdf",
+                    "lines": [3, 3],
+                    "ref": "//joint[@name='left_wheel']",
+                    "quote": '<limit velocity="20"/>',
+                }
+            ],
+        }
+    )
     plan, _, missing = test_plan.build("c1", given, NOTHING, skill_cap_s=120)
     assert not [step for step in moves(plan) if step["motion"] == "joint"]
-    assert "No arm test is written: no joint of the arm has a velocity limit." in missing
+    assert "No arm test is written: no joint of the arm has a velocity limit." in dict(missing)
 
 
 def test_a_robot_with_nothing_granted_and_no_stream_still_has_the_graph_to_compare():
@@ -127,3 +167,67 @@ def test_a_robot_with_nothing_granted_and_no_stream_still_has_the_graph_to_compa
     given |= {"skills": [dict(card, state="blocked") for card in given["skills"]], "streams": [], "facts": []}
     plan, _, _ = test_plan.build("c1", given, NOTHING)
     assert [test["test_id"] for test in plan["tests"]] == ["graph_match"]
+
+
+def moved(robot):
+    """Every skill that the example grants waits for its test, and what keeps the robot safe is not yet seen."""
+    given = package(robot)
+    for card in given["skills"]:
+        if card["state"] != "blocked":
+            card["state"] = "granted_pending_test"
+    for fact in given["facts"]:
+        if fact["kind"] in ("stop_interface", "command_timeout", "loss_action", "other_command_source"):
+            fact["status"] = "unconfirmed"
+    return given
+
+
+def waits_for(plan):
+    """Every test that each test waits for, directly or through another one."""
+    found = {}
+    for test in plan["tests"]:
+        found[test["test_id"]] = set(test["needs"]).union(*(found[need] for need in test["needs"]))
+    return found
+
+
+@pytest.mark.parametrize("robot", ROBOTS)
+def test_nothing_moves_before_the_stop_the_time_out_and_the_other_senders_are_looked_at(robot):
+    plan, _, _ = test_plan.build("c1", moved(robot), NOTHING, skill_cap_s=60)
+    still = {test["test_id"] for test in plan["tests"] if test["tier"] == 1} & {
+        "streams_live", "graph_match", "live_parameters"
+    }  # fmt: skip
+    assert {"graph_match", "live_parameters"} <= still or robot == "drone-01"
+    needs = waits_for(plan)
+    for test in plan["tests"]:
+        if test["tier"] > 1:
+            assert still <= needs[test["test_id"]], test["test_id"]
+
+
+@pytest.mark.parametrize("robot", ROBOTS)
+def test_the_stop_is_tried_before_every_other_skill_that_moves_the_same_part(robot):
+    given = moved(robot)
+    plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=60)
+    needs = waits_for(plan)
+    stops = [one for one in ("land", "hold") if one in needs]
+    assert "hold" in stops
+    if "land" in stops:
+        assert "land" in needs["hold"]
+    base = [card["skill"] for card in given["skills"]
+            if card["skill"] in needs and card["needs_motion_grant"] and card["motion_class"] != "arm"]  # fmt: skip
+    for skill in set(base) - set(stops):
+        assert set(stops) <= needs[skill], skill
+
+
+@pytest.mark.parametrize("robot", ROBOTS)
+def test_without_a_test_of_the_stop_no_skill_that_moves_the_part_is_tested(robot):
+    given = moved(robot)
+    for card in given["skills"]:
+        card.pop("timeout_s", None)
+        if card["skill"] != "hold":
+            card["timeout_s"] = 5
+    plan, _, missing = test_plan.build("c1", given, NOTHING)
+    tested = {test["test_id"] for test in plan["tests"] if test["kind"] == "skill"}
+    moving = {card["skill"] for card in given["skills"] if card["needs_motion_grant"] and card["motion_class"] != "arm"}
+    assert not tested & (moving - {"land"})
+    named = {skill for _, skills in missing for skill in skills}
+    pending = {card["skill"] for card in given["skills"] if card["state"] == "granted_pending_test"}
+    assert pending - tested <= named
