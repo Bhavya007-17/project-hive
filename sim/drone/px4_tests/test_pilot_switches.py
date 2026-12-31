@@ -10,8 +10,11 @@ from losses import LAND, down_s, fly_up, motors_off, reaction, seconds, wait_unt
 from truth import Truth, told
 
 from hive_sim_drone.drone import HEIGHT_ON_GROUND_M, WORK_HEIGHT_M
+from hive_sim_drone.pilot_radio import RATE_HZ
 
 RADIO_LOST_S = 0.5  # site/notes/software/drone.md
+# PX4 passes sticks that nobody moves on only every 0.3 s (rc_update.cpp), and counts the lost time from there
+EARLY_S = 0.3 + 1 / RATE_HZ
 LATE_S = 0.5  # guess: how much later than its time PX4 may react
 LOW_M = 0.5  # guess: a height from which the drone may fall
 GRAVITY_MPS2 = 9.81
@@ -41,7 +44,7 @@ def test_transmitter_off_in_the_air(simulation):
         f"RADIO LOST: PX4 in mode {mode} after {after_s:.2f} s, on the ground {down_s(truth, since_s) - since_s + after_s:.1f} s "
         f"after the loss; {told(landing)}"
     )
-    assert mode == LAND and RADIO_LOST_S <= after_s <= RADIO_LOST_S + LATE_S
+    assert mode == LAND and RADIO_LOST_S - EARLY_S <= after_s <= RADIO_LOST_S + LATE_S
     assert all(check.ok for check in landing)
 
 

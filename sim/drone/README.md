@@ -31,7 +31,7 @@ ros2 param set --no-daemon /pilot_radio transmitter false
 ros2 param set --no-daemon /pilot_radio kill_switch true
 ```
 
-The first one switches the transmitter off: a drone in Offboard mode lands by itself. The second one flips the kill switch: the motors stop at once and the drone falls. `transmitter true` and `kill_switch false` put them back. Without `--no-daemon` the command can hang in WSL.
+The first one switches the transmitter off: a drone in Offboard mode lands by itself. PX4 waits 0.5 s for that, but with sticks that nobody moves it counts from a message up to 0.35 s before the last one. The second one flips the kill switch: the motors stop at once and the drone falls. `transmitter true` and `kill_switch false` put them back. Without `--no-daemon` the command can hang in WSL.
 
 PX4 v1.18.0 also arms in Offboard mode when there has never been a radio, and then it does not land for the missing one. So your program must check `RC_CHANNELS` itself and refuse to fly without it.
 
