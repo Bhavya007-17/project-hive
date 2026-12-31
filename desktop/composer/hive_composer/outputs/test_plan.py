@@ -109,7 +109,9 @@ def build(run_id: str, package: dict, facts: dict, skill_cap_s: float | None = N
         name = card["skill"]
         cap = card.get("timeout_s") or skill_cap_s
         if cap is None:
-            missing.append((f"The skill {name} has no time limit, so no test of it is written.", [name]))
+            missing.append(
+                (f"The skill {name} has no time limit (skill_test_time_s), so no test of it is written.", [name])
+            )
             continue
         wanted = _motion_of(card, flies)
         needs = [test["test_id"] for test in motion if test["kind"] == wanted]

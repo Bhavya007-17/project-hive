@@ -15,6 +15,7 @@ from __future__ import annotations
 import asyncio
 import importlib
 import json
+import math
 import os
 import shutil
 import signal
@@ -22,6 +23,7 @@ import sys
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
 from hive_common import pages
@@ -65,7 +67,7 @@ NOT_DONE = {  # what this command leaves out today; each is a gap of every run
 @dataclass(frozen=True)
 class Settings:
     program: Path  # Betterleaks
-    network: dict  # robot id: host_name, ip, ros_domain_id
+    network: dict  # robot id: host_name, ip, ros_domain_id; skill_test_time_s once a person has set it
     drafts: bool = False
     uploads: Path | None = None
     fetcher: Callable = fetch
@@ -87,6 +89,7 @@ def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]
         network = settings.network.get(order.robot_id)
         if network is None:
             raise NotRead(f"The network settings have no address for {order.robot_id}.")
+        test_time_s = _test_time(order.robot_id, network)
         step = "read"
         known = place.parent / "setups.json"  # beside work/, which the next reading of the run empties
 
@@ -132,7 +135,8 @@ def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]
         report = gap_report.build(order.robot_id, order.version, made["skills"], *gaps)
         step = "package"
         parent = {} if order.parent_version is None else {"parent_version": order.parent_version}
-        package = agent_package.build(
+        written = partial(
+            agent_package.build,
             robot_id=order.robot_id,
             body=body,
             version=order.version,
@@ -146,12 +150,15 @@ def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]
             limits=made["limits"],
             remote_control=remote,
             join=join,
-            gaps=report["gaps"],
             cannot=made["cannot"],
             **parent,
         )
+        package = written(gaps=report["gaps"])
         step = "test plan"
-        plan, graph, untested = test_plan.build(order.run_id, package, facts)
+        plan, graph, untested = test_plan.build(order.run_id, package, facts, test_time_s)
+        if untested:  # a person sees at the review what no test will show; the plan reads no gap
+            report = gap_report.build(order.robot_id, order.version, made["skills"], *gaps, _untested(untested))
+            package = written(gaps=report["gaps"])
         step = "review bundle"
         bundle = _bundle(order, package, graph, plan, matches, read.cleaned.hidden, unsure, orders)
     except (NotRead, setups.Several):
@@ -250,6 +257,30 @@ def _nothing_approved() -> str:
         f"No brick of the library is approved yet ({waiting} wait), so nothing in the files can be recognised. "
         "A person is asked about them with: python -m hive_composer.library.review approve"
     )
+
+
+def _test_time(robot_id: str, network: dict) -> float | None:
+    """The longest that a skill test may run on this robot. Only a person sets it; no number stands in for it."""
+    seconds = network.get("skill_test_time_s")
+    if seconds is None or (type(seconds) in (int, float) and 0 < seconds < math.inf):
+        return seconds
+    raise NotRead(f"skill_test_time_s of {robot_id} in the network settings is no number of seconds above 0.")
+
+
+def _untested(sentences: list[tuple[str, list[str]]]) -> list[dict]:
+    """One gap for each test that the plan could not write, with the skills that it is about."""
+    return [
+        {
+            "id": f"compose.test{number}",
+            "kind": "calibration_required",
+            "about": skills[0] if skills else f"compose.test{number}",
+            "text": text[:300],
+            "blocks": "nothing",
+            "closed_by": "person",
+        }
+        | ({"skills": sorted(set(skills))} if skills else {})
+        for number, (text, skills) in enumerate(sentences, 1)
+    ]
 
 
 def _left_out(sentences: list[str], unsure: dict[str, str]) -> list[dict]:
