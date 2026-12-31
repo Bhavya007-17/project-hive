@@ -148,33 +148,9 @@ def read_step(answer: ModelAnswer, package: dict, names: tuple[str, ...]) -> Ste
 
 def form_error(answer: ModelAnswer, form: dict) -> str:
     """Why an answer does not have the asked form. Empty when it is exactly one JSON object that fits."""
-    if answer.data is None or not _is_one_object(answer.text):
+    if answer.data is None:
         return "The answer is not exactly one JSON object."
     return first_error(answer.data, form)
-
-
-def _is_one_object(text: str) -> bool:
-    """Whether one whole JSON object stands behind the thinking, no second one began, and no key stands there twice.
-
-    The JSON reader alone would take the first object, and the last value of a repeated key.
-    """
-    if text.count("</think>") > 1:
-        return False
-    text = text.rpartition("</think>")[2]
-    start = text.find("{")
-    if start < 0 or "<think>" in text or text[:start].rstrip().endswith("["):
-        return False
-    try:
-        _, end = json.JSONDecoder(object_pairs_hook=_no_key_twice).raw_decode(text, start)
-    except (ValueError, RecursionError):
-        return False
-    return "{" not in text[end:] and "}" not in text[end:]
-
-
-def _no_key_twice(pairs: list[tuple[str, object]]) -> dict:
-    if len(dict(pairs)) < len(pairs):
-        raise ValueError("A key stands there twice.")
-    return dict(pairs)
 
 
 def first_error(value: dict, form: dict, besides: tuple[str, ...] = ()) -> str:

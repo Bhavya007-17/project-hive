@@ -30,14 +30,17 @@ def hokieai_url(home: Path) -> str:
     try:
         address = json.loads(path.read_text("utf-8"))["endpoint"]
         _check_hokieai_address(address)
-    except (OSError, ValueError, KeyError, TypeError, httpx.InvalidURL) as wrong:
+    except (OSError, ValueError, KeyError, TypeError) as wrong:
         raise ValueError(f'{path.name} must hold {{"endpoint": "https://..."}}: {wrong}') from wrong
     return address.removesuffix("/") + HOKIEAI_PATH
 
 
 def _check_hokieai_address(address: str) -> None:
     """The HokieAI key goes to this address, so it is read the way the client that sends it reads it."""
-    url = httpx.URL(address)
+    try:
+        url = httpx.URL(address)
+    except httpx.InvalidURL:  # its text repeats a part of the address, and a person can have pasted the key there
+        raise ValueError("the address cannot be read") from None
     host = url.host.rstrip(".")
     if " " in address or not host or not (url.scheme == "https" or (url.scheme == "http" and host in _THIS_COMPUTER)):
         raise ValueError("the address does not start with https://")

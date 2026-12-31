@@ -240,6 +240,8 @@ class ModelClient:
             return ModelAnswer("unreadable", reason="The answer repeated a key, so it was not kept.")
         if reader.cut:
             return ModelAnswer("unreadable", text, reason=f"The answer was cut at {call.ask.max_output} tokens.")
+        if reader.stopped:
+            return ModelAnswer("unreadable", text, reason=self._keys.clean(f"The service stopped the answer: {reader.finish}"))
         if not text.strip():
             return ModelAnswer("unreadable", text, reason="The answer was empty.")
         if call.ask.schema is None:

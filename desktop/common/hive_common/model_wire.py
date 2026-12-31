@@ -19,7 +19,6 @@ FORM_WORDS = "Answer with one JSON object that fits this JSON schema, and nothin
 
 # Anything that looks like a key or an Authorization header, whoever it belongs to.
 _KEY_LIKE = re.compile(r"(?i)\bbearer\s+[^\s\"',}]+|\bsk-[A-Za-z0-9_*.-]{4,}|\bAIza[A-Za-z0-9_-]{10,}")
-_THINKING = re.compile(r"^.*</think>", re.DOTALL)
 
 
 def texts(messages: Iterable[dict]) -> list[str]:
@@ -109,6 +108,11 @@ class StreamReader:
         return self.finish == "length"
 
     @property
+    def stopped(self) -> bool:
+        """The service ended the answer itself, for example its content filter."""
+        return self.finish not in (None, "stop", "length")
+
+    @property
     def done(self) -> bool:
         """The answer is complete. A stream that closes before this broke off."""
         return not self.error and (self.ended or self.finish is not None)
@@ -152,17 +156,30 @@ def whole(text: str) -> str:
 
 
 def read_json(text: str) -> dict | None:
-    """The one JSON object in an answer: plain, in a code fence, or after the thinking of the model."""
-    text = _THINKING.sub("", text)
+    """The one JSON object in an answer: plain, in a code fence, or after the thinking of the model.
+
+    None when a second one began or a key stands there twice: nobody can say which one the model meant.
+    """
+    if text.count("</think>") > 1:
+        return None
+    text = text.rpartition("</think>")[2]
     start = text.find("{")
-    if start < 0 or text.lstrip().startswith("["):
+    if start < 0 or "<think>" in text or text[:start].rstrip().endswith("["):
         return None
     try:
-        data, _ = json.JSONDecoder(parse_constant=_no_constant).raw_decode(text, start)
+        data, end = json.JSONDecoder(parse_constant=_no_constant, object_pairs_hook=_no_key_twice).raw_decode(text, start)
+        if "{" in text[end:] or "}" in text[end:]:
+            return None
         json.dumps(data, ensure_ascii=False, allow_nan=False).encode()  # 1e999 and half a character cannot be stored or sent on
     except (ValueError, RecursionError):
         return None
     return data
+
+
+def _no_key_twice(pairs: list[tuple[str, Any]]) -> dict:
+    if len(dict(pairs)) < len(pairs):
+        raise ValueError("A key stands there twice.")
+    return dict(pairs)
 
 
 def _no_constant(name: str) -> None:

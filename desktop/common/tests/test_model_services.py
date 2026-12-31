@@ -108,6 +108,16 @@ def test_an_address_that_must_not_get_the_hokieai_key_is_refused(tmp_path, addre
         model_services.hokieai_url(tmp_path)
 
 
+def test_an_address_that_cannot_be_read_is_not_repeated(tmp_path):
+    """A key pasted behind the colon would else stand in the error."""
+    path = tmp_path / model_services.HOKIEAI_FILE
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"endpoint": "https://h.example:Zq8vK3nT5wLx2RbY9cHd"}), "utf-8")
+    with pytest.raises(ValueError, match="cannot be read") as wrong:
+        model_services.hokieai_url(tmp_path)
+    assert "Zq8vK3nT5wLx2RbY9cHd" not in str(wrong.value)
+
+
 async def model_list(answer):
     http = httpx.AsyncClient(transport=httpx.MockTransport(lambda request: answer))
     return await model_services.model_list(http, Keys({ARC: SECRET}), ARC)

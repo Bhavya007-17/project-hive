@@ -100,6 +100,7 @@ def test_a_piece_in_another_form_breaks_the_stream(data):
     ('<think>maybe {"a": 0}</think>\n{"a": 1}', {"a": 1}),
     ("no json", None), ('{"a": ', None), ('[{"a": 1}]', None), ('{"a": NaN}', None), ("", None),
     ('{"a": 1e999}', None), ('{"a": "\\ud83d"}', None), ('{"a": ' * 100_000, None),
+    ('{"a": 1} {"a": 2}', None), ('{"a": 1}\n{', None), ('{"a": 1, "a": 2}', None), ('x</think>{"a": 1}</think>{"a": 2}', None),
 ])
 def test_read_json(text, data):
     assert wire.read_json(text) == data

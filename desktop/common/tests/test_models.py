@@ -288,6 +288,13 @@ async def test_no_answer_says_why_and_shows_no_key(tmp_path, answer, result, wor
     assert SECRET not in repr(got) + repr(client) + calls.read_text("utf-8")
 
 
+async def test_an_answer_that_the_service_stopped_itself_does_not_count(tmp_path):
+    """content_filter: what stands there can be a valid object and still miss the end."""
+    client, _, _ = make(tmp_path, good('{"yes": true}', "content_filter"))
+    got = await client.ask(ask())
+    assert got.result == "unreadable" and got.data is None and "content_filter" in got.reason
+
+
 DEEP = "[" * 100_000
 
 
