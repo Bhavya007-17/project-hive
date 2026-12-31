@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 from hive_common import pages
 from hive_composer import shapes
-from hive_composer.describe import manifest
+from hive_composer.describe import manifest, startup
 from hive_composer.match import find
 
 from .test_match import ARM, heron, library, source
@@ -343,3 +343,13 @@ def test_two_models_of_one_joint_give_the_range_that_both_allow():
                                                                    "value": [-1.0, 3.0]}]
     limit = of(arm(change), "arm.elbow.position_limit")
     assert (limit["value"], limit["status"]) == ([-1.0, 2.5], "set_by_rule")
+
+
+def test_the_files_of_a_controller_are_looked_up_once_and_not_for_each_setting(monkeypatch):
+    """A stranger's settings file decides how many settings there are, and each look goes through all facts."""
+    facts, asked = heron(), []
+    row = next(one for one in facts["facts"] if one["kind"] == "parameter" and startup.JOINT_NAMES.fullmatch(one["name"]))
+    facts["facts"] += [row | {"id": f"again_{number}.parameter"} for number in range(50)]
+    whole = startup.loading
+    monkeypatch.setattr(startup, "loading", lambda facts, file: asked.append(file) or whole(facts, file))
+    assert startup.joints_named(facts, row["node"]) and len(asked) == 1

@@ -140,8 +140,11 @@ def loading(facts: dict, file: str) -> list[dict]:
 
 def joints_named(facts: dict, controller: str) -> list[str]:
     """The joints that the settings of this controller name, in their order, out of the files that are loaded."""
-    found = [word for one in facts["facts"] if one["kind"] == "parameter" and one.get("node") == controller
-             and JOINT_NAMES.fullmatch(one["name"]) and loading(facts, one["sources"][0].get("file", ""))
+    named = [one for one in facts["facts"] if one["kind"] == "parameter" and one.get("node") == controller
+             and JOINT_NAMES.fullmatch(one["name"])]
+    files = dict.fromkeys(one["sources"][0].get("file", "") for one in named)
+    loaded = {file for file in files if loading(facts, file)}  # each file once: this looks at all facts
+    found = [word for one in named if one["sources"][0].get("file", "") in loaded
              for word in (one["value"] if isinstance(one["value"], list) else [one["value"]]) if isinstance(word, str)]
     return list(dict.fromkeys(found))
 
