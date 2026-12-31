@@ -1,0 +1,205 @@
+"""composer.join-record: identity, address, command inputs, stop and other command sources of one robot.
+
+The address comes from the service's settings, never from the code. The code says how the robot is commanded.
+Measured fields are added when the robot joins; a part that the code does not settle is left out and gets a gap.
+"""
+
+from __future__ import annotations
+
+from hive_common import pages
+
+from .. import shapes
+
+NETWORK = ("host_name", "ip", "ros_domain_id")  # what a person decides for every robot
+CHANNELS = {"topic": "ros_topic", "action": "ros_action", "service": "ros_service", "mavlink_message": "mavlink"}
+MAVLINK_PORT = 14550  # site/notes/software/composer.md, "Join record": drone address udpout://10.42.0.13:14550
+HIVE_SYSTEM, HIVE_COMPONENT = 245, 190  # the same notes: Hive ground station id
+SETPOINT_RATE_HZ = 20  # the same notes, "Rate Hive sends drone setpoints"
+# What Hive needs before it arms a PX4 drone; the same list as contracts/package/examples/join_record--drone.json.
+FAILSAFES = (
+    ("COM_RC_IN_MODE", 0),
+    ("NAV_RCL_ACT", 3),
+    ("COM_RC_LOSS_T", 0.5),
+    ("COM_RCL_EXCEPT", 0),
+    ("COM_OBL_RC_ACT", 4),
+    ("COM_OF_LOSS_T", 1),
+    ("NAV_DLL_ACT", 3),
+    ("COM_DL_LOSS_T", 5),
+    ("COM_DLL_EXCEPT", 0),
+    ("COM_HOME_EN", 0),
+)
+DRONE_STOP = {"trigger": "Hold the present place with position targets, then land", "state_stream": "heartbeat"}
+USABLE = ("confirmed", "set_by_rule")
+
+
+class NoRecord(ValueError):
+    """The record cannot be made. The text says why."""
+
+
+def namespace(robot_id: str) -> str:
+    return "/" + robot_id.replace("-", "_")
+
+
+def build(robot_id: str, body: str, network: dict, facts: dict, description: dict, matches: dict, library) -> tuple:
+    """(hive.join_record/v1, gaps). `description` is what describe.manifest made of these facts and matches."""
+    if missing := [key for key in NETWORK if key not in network]:
+        raise NoRecord(f"The network settings of {robot_id} do not name {', '.join(missing)}.")
+    shapes.check_against(matches, facts)
+    described = {one["id"]: one for one in description["facts"]}
+    by_id = {one["id"]: one for one in facts["facts"]}
+    flies = body == "multirotor"
+    gaps: list[dict] = []
+    inputs, unknown = [], False
+    for match in filter(shapes.binds, matches["matches"]):
+        role = library.roles[match["role"]]
+        if role["direction"] != "robot_takes":
+            continue
+        made = _input(robot_id, network, match, role, described, by_id)
+        if made is None:
+            unknown = True
+            gaps.append(
+                _gap(
+                    f"join.input.{match['part']}.{_word(role)}",
+                    "conflict",
+                    match["role"],
+                    "The code does not settle the name under which this command is taken.",
+                    "nothing",
+                    "person",
+                )
+            )
+            continue
+        if made not in inputs:
+            inputs.append(made)
+    for one in inputs:
+        if "timeout_s" not in one and one["channel"] != "mavlink":
+            gaps.append(
+                _gap(
+                    f"join.timeout.{one['id']}",
+                    "calibration_required",
+                    one["id"],
+                    "The code does not say how long the robot goes on without a new command.",
+                    "nothing",
+                    "live_test",
+                )
+            )
+    sources = [
+        {"what": gap["text"][:200], "declared": False} for gap in facts["gaps"] if gap["kind"] == "command_source"
+    ]
+    security = "unknown" if _secured(facts) else "none"
+    stop = DRONE_STOP if flies and _has(matches, "base.position_setpoint") else _stop(matches, described, robot_id)
+    if not inputs:
+        gaps.append(
+            _gap(
+                "join.no_command_input",
+                "missing_role",
+                "command_inputs",
+                "The code shows no way to command this robot, so Hive only reads.",
+                "all_motion",
+                "person",
+            )
+        )
+    if stop is None:
+        gaps.append(
+            _gap(
+                "join.no_stop",
+                "missing_role",
+                "stop",
+                "The code shows no stop with a state to read, so Hive only reads.",
+                "all_motion",
+                "robot_owner",
+            )
+        )
+    record = {
+        "schema": "hive.join_record/v1",
+        "robot_id": robot_id,
+        "namespace": namespace(robot_id),
+        **{key: network[key] for key in (*NETWORK, "mac", "ros_distro", "middleware") if key in network},
+        "security_mode": security,
+        "may_command": bool(inputs) and not unknown and security == "none" and stop is not None,
+        "command_inputs": inputs,
+        "other_command_sources": sources,
+        "settings_to_change": sorted({gap["text"] for gap in facts["gaps"] if gap["kind"] == "unsafe_setting"}),
+    }
+    for key in ("ros_distro", "middleware"):
+        values = {one["value"] for one in facts["facts"] if one["kind"] == key and one["status"] == "confirmed"}
+        if key not in record and len(values) == 1:
+            record[key] = str(values.pop())
+    if stop is not None:
+        record["stop"] = stop
+    if flies:
+        record["mavlink"] = {
+            "address": f"udpout://{network['ip']}:{MAVLINK_PORT}",
+            "hive_system_id": HIVE_SYSTEM,
+            "hive_component_id": HIVE_COMPONENT,
+            "required_settings": [{"name": name, "want": want} for name, want in FAILSAFES],
+        }
+    return pages.check(record), gaps
+
+
+def _word(role: dict) -> str:
+    return role["id"].partition(".")[2]
+
+
+def _has(matches: dict, role: str) -> bool:
+    return any(match["role"] == role and shapes.binds(match) for match in matches["matches"])
+
+
+def _secured(facts: dict) -> bool:
+    return any(
+        one["kind"] == "security_mode" and str(one["value"]).lower() not in ("none", "false") for one in facts["facts"]
+    )
+
+
+def _target(robot_id: str, name: str) -> str | None:
+    """The name on Hive's side. A name with a brace in it holds a word that nobody could read."""
+    if "{" in name or "}" in name or name.startswith("~"):
+        return None
+    return f"{namespace(robot_id)}/{name.lstrip('/')}"
+
+
+def _input(robot_id: str, network: dict, match: dict, role: dict, described: dict, by_id: dict) -> dict | None:
+    """One command input, or None when its name or type is not settled."""
+    if match["interface"]:
+        kind = by_id[match["interface"][0]]["kind"]
+        fact = described.get(f"{match['role']}.{kind}")
+        if fact is None or fact["status"] not in USABLE:
+            return None
+        name, message_type = fact["value"], by_id[match["interface"][0]].get("message_type")
+    else:
+        endpoint = match["endpoint"]
+        kind, name, message_type = endpoint["kind"], endpoint["name"], endpoint.get("message_type")
+    if kind not in CHANNELS:
+        return None
+    if kind == "mavlink_message":
+        target, message_type = f"udpout://{network['ip']}:{MAVLINK_PORT}", name
+    else:
+        target = _target(robot_id, name)
+    if target is None or not message_type:
+        return None
+    made = {
+        "id": match["role"],
+        "part": f"{robot_id}/{match['part']}",
+        "channel": CHANNELS[kind],
+        "target": target,
+        "message_type": message_type,
+    }
+    if match["role"] == "base.position_setpoint" and kind == "mavlink_message":
+        made["rate_hz"] = SETPOINT_RATE_HZ
+    timeout = described.get(f"{match['part']}.command_timeout")
+    if timeout and timeout["status"] in USABLE and timeout["value"] > 0:
+        made["timeout_s"] = timeout["value"]
+    return made
+
+
+def _stop(matches: dict, described: dict, robot_id: str) -> dict | None:
+    """A stop needs a call that stops and a state that shows it; without both there is none."""
+    trigger = described.get("base.stop_command.service") or described.get("base.stop_command.topic")
+    if not (_has(matches, "base.stop_state") and trigger and trigger["status"] in USABLE):
+        return None
+    target = _target(robot_id, trigger["value"])
+    return None if target is None else {"trigger": target, "state_stream": "e_stop"}
+
+
+def _gap(ident: str, kind: str, about: str, text: str, blocks: str, closed_by: str) -> dict:
+    gap = {"id": ident, "kind": kind, "about": about, "text": text, "blocks": blocks, "closed_by": closed_by}
+    return pages.check(gap, "hive.gap/v1")
