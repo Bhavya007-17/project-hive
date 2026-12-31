@@ -6,6 +6,8 @@ creep value of the notes, or the row's bound when that is lower. Without a row t
 
 from __future__ import annotations
 
+from collections import Counter
+
 from hive_common import pages
 
 # site/notes/software/composer.md, "Remote-control list", Numbers; the first hover: "First drone hover", same notes.
@@ -26,6 +28,7 @@ class _Buttons:
         self.robot_id, self.limits, self.stated_at = robot_id, limits, stated_at
         self.controls: list[dict] = []
         self.gaps: list[dict] = []
+        self.longer: dict[str, tuple[str, str]] = {}  # id of a button: its part, and a label that names more
 
     def rows(self, part: str, *quantities: str) -> list[dict] | None:
         """The rows that hold for hand driving, one for each quantity at least. None, and a gap, when one is missing."""
@@ -61,11 +64,15 @@ class _Buttons:
             "reason": "The creep value for hand driving, a guess until the drive tests.",
         }
 
-    def add(self, ident, label, button, entry, values, rows, on_release, step, source) -> None:
+    def add(self, ident, label, button, entry, values, rows, on_release, step, source, longer="") -> None:
         if entry["id"] != "gripper.command" and values and not any(value for _, value, _ in values):
             self.gap(entry["part"], ident, f"Its limit is zero, so the button {label} would do nothing.")
             return
-        name = ident if all(one["id"] != ident for one in self.controls) else f"{ident}.{entry['part'].split('/')[1]}"
+        part = entry["part"].split("/")[1]
+        name = f"{ident}.{part}" if ident in self.longer else ident
+        if any(one.partition(".")[0] == ident and given == entry["part"] for one, (given, _) in self.longer.items()):
+            raise ValueError(f"The join record names {entry['id']} of {entry['part']} twice.")
+        self.longer[name] = entry["part"], longer or f"{label} {part}"
         self.controls.append(
             {
                 "id": name,
@@ -80,6 +87,19 @@ class _Buttons:
                 "source": source,
             }
         )
+
+    def tell_apart(self) -> None:
+        """No two buttons with one label. One that finds no label of its own, of at most 24 characters, is a gap."""
+        seen = Counter(one["label"] for one in self.controls)
+        for one in self.controls:
+            if seen[one["label"]] > 1:
+                one["label"] = self.longer[one["id"]][1]
+        seen = Counter(one["label"] for one in self.controls)
+        unclear = [one for one in self.controls if seen[one["label"]] > 1 or len(one["label"]) > 24]
+        self.controls = [one for one in self.controls if one not in unclear]
+        for one in unclear:
+            words = "Its label would look like that of another button, so there is no such button."
+            self.gap(self.longer[one["id"]][0], one["id"], words)
 
 
 def _drive(made: _Buttons, entry: dict) -> None:
@@ -113,7 +133,10 @@ def _jog(made: _Buttons, entry: dict, joints: list[tuple[str, str, str]]) -> Non
         short = name if len(name) <= 22 else f"{name[:10]}…{name[-11:]}"  # a label has at most 24 characters
         for sign, way, value in (("+", "plus", step), ("-", "minus", -step)):
             values = [(name, value, "rad")]
-            made.add(f"{joint}_{way}", f"{short} {sign}", "press", entry, values, rows, "nothing", "joint", source)
+            made.add(
+                f"{joint}_{way}", f"{short} {sign}", "press", entry, values, rows, "nothing", "joint", source,
+                longer=f"{joint} {sign}",
+            )  # fmt: skip
 
 
 def _grip(made: _Buttons, entry: dict) -> None:
@@ -203,6 +226,7 @@ def build(join: dict, description: dict, limits: list[dict], facts_gaps: list[di
                 _take_off(made, entry)  # as in the example of the contract: a position target above the start
         else:
             made.gap(part, entry["id"], f"Hive has no button for the command {entry['id']}.")
+    made.tell_apart()
     return pages.check({"stop": words, "controls": made.controls}, "hive.remote_control/v1"), made.gaps
 
 

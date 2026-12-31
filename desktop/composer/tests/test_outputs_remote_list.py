@@ -179,3 +179,46 @@ def test_a_drone_with_its_own_take_off_command_gets_one_button_for_it():
     card, _ = Drone("base.takeoff_command", "base.position_setpoint", "base.land_command").buttons()
     ups = [one for one in card["controls"] if one["id"].startswith("take_off")]
     assert [one["input"] for one in ups] == ["base.takeoff_command"]
+
+
+# A person sees only the label. Two buttons that look the same would move the wrong arm.
+
+
+def labels(card):
+    return {one["id"]: one["label"] for one in card["controls"]}
+
+
+def test_two_long_joint_names_that_differ_only_in_the_middle_get_the_words_of_hive():
+    robot = robots.Arm()
+    robot.facts["arm.shoulder.joint"]["value"] = "robot_arm_left_joint_elbow_pitch"
+    robot.facts["arm.elbow.joint"]["value"] = "robot_arm_right_joint_elbow_pitch"
+    card, gaps = made(robot)
+    assert labels(card) == {"shoulder_plus": "shoulder +", "shoulder_minus": "shoulder -",
+                            "elbow_plus": "elbow +", "elbow_minus": "elbow -"} and not gaps  # fmt: skip
+
+
+def two_grippers(second):
+    join, limits = rover()
+    grip = next(one for one in join["command_inputs"] if one["id"] == "gripper.command")
+    join["command_inputs"] = [grip, grip | {"part": second}]
+    limits += [row | {"id": f"second.{row['id']}", "applies_to": second} for row in limits
+               if row.get("applies_to") == grip["part"]]  # fmt: skip
+    return build(join, limits)
+
+
+def test_two_grippers_say_which_one_they_open():
+    card, gaps = two_grippers("rover-01/left_gripper")
+    assert sorted(labels(card).values()) == ["Close gripper", "Close left_gripper", "Open gripper", "Open left_gripper"]
+    assert not gaps
+
+
+def test_two_buttons_that_cannot_be_told_apart_are_no_buttons():
+    card, gaps = two_grippers("rover-01/the_gripper_of_the_left_arm")
+    assert sorted(labels(card).values()) == ["Close gripper", "Open gripper"]
+    assert {gap["about"] for gap in gaps} == {"gripper_open.the_gripper_of_the_left_arm",
+                                              "gripper_close.the_gripper_of_the_left_arm"}  # fmt: skip
+
+
+def test_a_join_record_that_names_one_command_of_a_part_twice_is_refused():
+    with pytest.raises(ValueError, match="gripper.command"):
+        two_grippers("rover-01/gripper")
