@@ -9,13 +9,15 @@ import stat
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import rfc8785
 from hive_common import pages
 from hive_models.read_robot import NoCode, fetch
 
-REPOSITORY = re.compile(r"(https://|ssh://|git@[\w.-]+:)[^\s]+")  # no other form: git reads "-..." and "ext::..." as orders
+# No other form: git reads "-..." and "ext::..." as orders. A login in the address would be kept with the facts.
+REPOSITORY = re.compile(r"(https://[^\s/@]+(/\S*)?|ssh://([\w.-]+@)?[\w.-]+(:\d+)?/\S*|git@[\w.-]+:\S+)")
 REQUIRED = ("code", "urdf", "param_file", "deploy_config")
 BLOCKS_MOTION = ("code", "urdf", "param_file")  # without them nothing may move
-SOURCES = {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".py"}
+SOURCES = {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".ipp", ".tpp", ".ino", ".py"}
 CONFIG = {".yaml", ".yml", ".json", ".toml", ".conf", ".ini", ".cfg", ".service", ".env", ".sh"}
 DOCUMENTS = {".md", ".txt", ".rst", ".pdf"}
 
@@ -33,6 +35,7 @@ class Taken:
     path: str
     content_hash: str
     commit: str = ""
+    repository: str = ""
     folder: Path | None = None  # where its files stand: the top of the repository, or the folder of one upload
     files: dict[str, dict] = field(default_factory=dict)
 
@@ -55,6 +58,9 @@ def take(message: dict, place: Path, uploads: Path | None = None, fetcher=fetch)
     """Fetches the code at its commit, hashes every input and lists what is missing. BadIntake with the first error."""
     if wrong := pages.errors(message, "hive.intake/v1"):
         raise BadIntake(wrong[0])
+    given = {one["kind"] for one in message["inputs"]}
+    if both := sorted(given & set(message["not_provided"])):
+        raise BadIntake(f"The input {both[0]} is handed in and marked as not provided.")
     taken, gaps, left_out, repos, numbers = [], [], [], {}, {}
     for entry in message["inputs"]:
         kind = entry["kind"]
@@ -72,15 +78,13 @@ def take(message: dict, place: Path, uploads: Path | None = None, fetcher=fetch)
         if not files:
             gaps.append(_gap(f"{ident}.empty", "unreadable_source", kind, f"{entry['path']} holds no readable file.", kind))
         content = entry.get("content_hash") or _tree_hash(files, path, folder)
-        taken.append(Taken(ident, kind, entry["path"], content, entry.get("commit", ""), folder, files))
-    for kind in message["not_provided"]:
-        if kind in REQUIRED:
-            gaps.append(_gap(f"missing.{kind}", "unreadable_source", kind, f"The input {kind} was not provided.", kind))
+        taken.append(Taken(ident, kind, entry["path"], content, entry.get("commit", ""), entry.get("repo", ""), folder, files))
     flies = "firmware" in message
-    given = {one.kind for one in taken} | set(message["not_provided"])
-    for kind in ("code", "param_file") if flies else ("code", "urdf"):
-        if kind not in given:
+    for kind in REQUIRED:
+        if kind not in given and not (flies and kind == "urdf"):
             gaps.append(_gap(f"missing.{kind}", "unreadable_source", kind, f"The input {kind} was not provided.", kind))
+    for folder in sorted({one.folder for one in taken if one.commit}):
+        gaps += _submodules(folder, len(gaps))
     for one in taken:
         gaps += _unreadable(one, left_out)
     return Intake(message["robot_id"], tuple(taken), tuple(message["not_provided"]), tuple(gaps), tuple(left_out))
@@ -94,11 +98,17 @@ def kind_of(name: str, content: bytes) -> str:
     """source, launch, parameter, urdf, deploy_config, document, binary or other."""
     path = Path(name)
     end = path.suffix.lower()
-    if end == ".pdf":
+    if is_pdf(name, content):
         return "document"
     if b"\0" in content:
         return "binary"
-    if ".launch" in path.name or path.name.endswith("_launch.py") or "launch" in path.parts[:-1] and end in {".py", ".xml", ".yaml"}:
+    first = content.partition(b"\n")[0]
+    if not end and first.startswith(b"#!"):
+        return "source" if b"python" in first else "deploy_config"
+    named_launch = ".launch" in path.name or path.name.endswith("_launch.py")
+    if end in {".yaml", ".yml"} and not named_launch and b"ros__parameters" in content:
+        return "parameter"
+    if named_launch or "launch" in path.parts[:-1] and end in {".py", ".xml", ".yaml"}:
         return "launch"
     if end in {".urdf", ".xacro", ".srdf", ".sdf"}:
         return "urdf"
@@ -111,6 +121,11 @@ def kind_of(name: str, content: bytes) -> str:
     return "document" if end in DOCUMENTS else "other"
 
 
+def is_pdf(name: str, content: bytes) -> bool:
+    """A PDF with another ending still has its mark in the first bytes, and no filter can read its streams."""
+    return name.lower().endswith(".pdf") or b"%PDF-" in content[:1024]
+
+
 def freeze(folder: Path) -> None:
     """Makes every file of a copy read-only, so that nobody changes what was hashed."""
     for path in folder.rglob("*"):
@@ -120,13 +135,13 @@ def freeze(folder: Path) -> None:
 
 def _checkout(repo: str, commit: str, place: Path, repos: dict, fetcher) -> Path:
     if not REPOSITORY.fullmatch(repo):
-        raise BadIntake(f"{repo!r} is not a repository address: it starts with https://, ssh:// or git@host:.")
+        raise BadIntake("This is not a repository address: it starts with https://, ssh:// or git@host:, without a password.")
     if (repo, commit) not in repos:
         folder = place / f"repo{len(repos) + 1}"
         try:
             fetcher(repo, commit, folder)
         except NoCode as wrong:
-            raise BadIntake(str(wrong)) from wrong
+            raise BadIntake(str(wrong).replace(repo, "the repository")) from None
         repos[repo, commit] = folder
     return repos[repo, commit]
 
@@ -149,7 +164,10 @@ def _upload(uploads: Path | None, entry: dict, folder: Path) -> tuple[Path, Path
     content = sent.read_bytes()
     if file_hash(content) != entry["content_hash"]:
         raise BadIntake(f"{entry['path']}: the file does not have the hash it was sent under.")
-    path = folder / Path(entry["path"]).name
+    last = Path(entry["path"]).name
+    if last in ("", ".", ".."):
+        raise BadIntake("An uploaded file needs a name, not a folder.")
+    path = folder / last
     folder.mkdir(parents=True, exist_ok=True)
     path.write_bytes(content)
     return folder, path
@@ -181,11 +199,22 @@ def _walk(path: Path, top: Path, skipped: list):
 
 
 def _tree_hash(files: dict, path: Path, folder: Path) -> str:
-    """One file has its own hash. A folder has the hash of the list of its hashes and names."""
+    """One file has its own hash. A folder has the hash of the list of its names and hashes."""
     if path.is_file() and files:
         return next(iter(files.values()))["content_hash"]
-    lines = "".join(f"{one['content_hash']}  {name}\n" for name, one in sorted(files.items()))
-    return file_hash(lines.encode())
+    listed = [[name, one["content_hash"]] for name, one in sorted(files.items())]
+    return file_hash(rfc8785.dumps(listed))  # as JSON, so that no name can pass for two
+
+
+def _submodules(folder: Path, number: int) -> list[dict]:
+    """Git brings the folder of a submodule empty. Without a gap nobody learns that code is missing."""
+    listing = folder / ".gitmodules"
+    if not listing.is_file() or listing.is_symlink():
+        return []
+    paths = re.findall(r"^\s*path\s*=\s*(.+?)\s*$", listing.read_text("utf-8", errors="replace"), re.MULTILINE)
+    empty = [name for name in paths if not ((folder / name).is_dir() and any((folder / name).iterdir()))]
+    return [_gap(f"submodule{number + place}", "unreadable_source", "code",
+                 f"The code of the submodule {name} is not in the copy.", None) for place, name in enumerate(empty, 1)]
 
 
 def _unreadable(one: Taken, left_out: list) -> list[dict]:

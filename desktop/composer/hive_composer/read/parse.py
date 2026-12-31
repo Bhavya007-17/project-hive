@@ -9,7 +9,7 @@ from .items import Found
 from .redact import Cleaned
 
 SKIPPED = {"test", "tests", "doc", "docs", "example", "examples"}  # what a robot does not run
-CPP_ENDS = (".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp")
+CPP_ENDS = (".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".ipp", ".tpp", ".ino")
 
 
 def read(taken: Intake, cleaned: Cleaned) -> Found:
@@ -53,7 +53,7 @@ def read_files(listed: list[tuple[str, Path, str, str]], under: str = "") -> Fou
 
 def _one(file: File, kind: str, package: str, found: Found) -> None:
     name = file.name.lower()
-    if kind == "source" and name.endswith(".py"):
+    if kind == "source" and (name.endswith(".py") or file.data.startswith(b"#!")):
         python.read(file, package, found)
     elif kind == "source" and name.endswith(CPP_ENDS):
         cpp.read(file, package, found)

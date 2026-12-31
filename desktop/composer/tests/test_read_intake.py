@@ -49,7 +49,8 @@ def test_the_same_code_gives_the_same_hashes(tmp_path):
 
 def test_missing_inputs_are_gaps_that_pass_the_format(tmp_path):
     found = intake.take(message(code(), not_provided=["deploy_config"]), tmp_path, fetcher=fetcher(TINY))
-    assert {gap["id"] for gap in found.gaps} == {"missing.deploy_config", "missing.urdf", "code1.binary"}
+    assert {gap["id"] for gap in found.gaps} == {"missing.deploy_config", "missing.param_file",
+                                                  "missing.urdf", "code1.binary"}
     for gap in found.gaps:
         assert pages.errors(gap, "hive.gap/v1") == []
     assert next(g for g in found.gaps if g["id"] == "missing.urdf")["blocks"] == "all_motion"
@@ -61,8 +62,8 @@ def test_a_drone_without_parameters_cannot_move(tmp_path):
     manual = {"kind": "user_doc", "path": "frame.pdf", "content_hash": "sha256:" + name}
     (tmp_path / name).write_bytes(b"x\n")
     found = intake.take(message(manual, not_provided=["param_file"], firmware=firmware), tmp_path / "p", uploads=tmp_path)
-    assert {(g["id"], g["blocks"]) for g in found.gaps} == {("missing.param_file", "all_motion"),
-                                                            ("missing.code", "all_motion")}
+    assert {(g["id"], g["blocks"]) for g in found.gaps} == {
+        ("missing.param_file", "all_motion"), ("missing.code", "all_motion"), ("missing.deploy_config", "nothing")}
 
 
 def test_a_bad_message_is_refused_with_its_first_error(tmp_path):

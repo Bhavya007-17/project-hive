@@ -1,21 +1,21 @@
 """Takes the secrets out before anything is stored or read by a model. The filter is the one of hive_models.
 
-The originals that intake fetched are removed here, so that only the clean copy stays on the disk.
+All inputs of a robot, the pages of its PDFs too, are cleaned in one pass: a password that one file names is hidden in
+every other one. The originals that intake fetched are removed here, so that only the clean copy stays on the disk.
 """
 
 import os
 import shutil
 import stat
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
 import pdfplumber
-from pdfminer.pdfparser import PDFSyntaxError
-from pdfplumber.utils.exceptions import PdfminerException
 from hive_models.clean_copy import NotClean, make
 
-from .intake import Intake, freeze
+from .intake import Intake, freeze, is_pdf
+
+PAGES = "_pages"  # the folder of the PDF texts beside the folders of the inputs
 
 
 @dataclass(frozen=True)
@@ -26,59 +26,51 @@ class Cleaned:
     documents: dict[str, dict]  # input id: {file of a PDF: text of each page}, only PDFs without a secret
 
 
-class SecretInPdf(NotClean):
-    """A page holds a secret, so no model reads this PDF."""
-
-
 def clean(taken: Intake, place: Path, program: Path) -> Cleaned:
     """A read-only clean copy of every folder that intake fetched. NotClean when that is not safe.
 
     The originals go away also when the cleaning fails.
     """
-    folders, hidden, left_out, documents, copies = {}, [], [], {}, {}
+    originals = {one.folder for one in taken.taken}
+    stage, target = place / "stage", place / "clean"
     try:
-        for one in taken.taken:
-            for name, file in one.files.items():
-                if file["kind"] == "document" and name.lower().endswith(".pdf"):
-                    try:
-                        documents.setdefault(one.id, {})[name] = pdf_pages(one.folder / name, program)
-                    except SecretInPdf as wrong:
-                        left_out.append({"input": one.id, "file": name, "why": str(wrong)})
-                    except (PDFSyntaxError, PdfminerException) as wrong:
-                        left_out.append({"input": one.id, "file": name, "why": f"The PDF cannot be read: {type(wrong).__name__}."})
-            if one.folder not in copies:
-                copy = make(one.folder, place / "clean" / one.folder.name, program)
-                copies[one.folder] = copy
-                _drop_pdfs(copy.folder)
-                hidden += [{"input": one.id} | entry for entry in copy.hidden]
-                left_out += [{"input": one.id} | entry for entry in copy.left_out]
-            folders[one.id] = copies[one.folder].folder
-        for copy in copies.values():
-            freeze(copy.folder)
+        for folder in originals:
+            shutil.copytree(folder, stage / folder.name, symlinks=True, ignore=shutil.ignore_patterns(".git"))
+        unread, pdfs = _stage_pdfs(taken, stage)
+        copy = make(stage, target, program)
     finally:
-        for folder in {one.folder for one in taken.taken}:
+        remove_original(stage, place)
+        for folder in originals:
             remove_original(folder, place)
+
+    owner = {one.folder.name: one.id for one in reversed(taken.taken)}
+    hidden, left_out, secret = [], list(unread), {}
+    for entry in copy.hidden:
+        top, _, name = entry["file"].partition("/")
+        if top == PAGES:
+            number, _, page = name.partition("/")
+            secret.setdefault(int(number), []).append(int(Path(page).stem[4:]))
+        else:
+            hidden.append(entry | {"input": owner[top], "file": name})
+    for entry in copy.left_out:
+        top, _, name = entry["file"].partition("/")
+        left_out.append(entry | {"input": owner[top], "file": name})
+    documents = {}
+    for number, (input_id, name, texts) in enumerate(pdfs):
+        if number in secret:
+            pages = ", ".join(map(str, sorted(set(secret[number]))))
+            left_out.append({"input": input_id, "file": name,
+                             "why": f"It has a secret on page {pages}. A person uploads a clean one."})
+        else:
+            documents.setdefault(input_id, {})[name] = texts
+    remove_original(target / PAGES, target)
+    freeze(target)
+    folders = {one.id: target / one.folder.name for one in taken.taken}
     return Cleaned(folders, tuple(hidden), tuple(left_out), documents)
 
 
-def pdf_pages(path: Path, program: Path) -> list[str]:
-    """The text of each page. NotClean when a filter finds a secret: then no model reads this PDF at all."""
-    with pdfplumber.open(path) as pdf:
-        texts = [page.extract_text() or "" for page in pdf.pages]
-    with tempfile.TemporaryDirectory() as temp:
-        source = Path(temp) / "pages"
-        source.mkdir()
-        for number, text in enumerate(texts, 1):
-            (source / f"page{number:04d}.txt").write_text(text, "utf-8")
-        found = make(source, Path(temp) / "clean", program)
-        if found.hidden:
-            numbers = ", ".join(sorted({str(int(Path(entry['file']).stem[4:])) for entry in found.hidden}))
-            raise SecretInPdf(f"{path.name} has a secret on page {numbers}. A person uploads a clean one.")
-    return texts
-
-
 def remove_original(folder: Path, place: Path) -> None:
-    """Deletes a folder that intake made under `place`, and nothing else."""
+    """Deletes a folder that stands right under `place`, and nothing else."""
     if folder.parent.resolve() != place.resolve() or not folder.exists():
         return
 
@@ -89,8 +81,28 @@ def remove_original(folder: Path, place: Path) -> None:
     shutil.rmtree(folder, onexc=writable)
 
 
-def _drop_pdfs(folder: Path) -> None:
-    """A PDF without a zero byte passes for text, but no filter can see into it. It is read page by page instead."""
-    for path in list(folder.rglob("*")):
-        if path.suffix.lower() == ".pdf" and path.is_file():
-            path.unlink()
+def _stage_pdfs(taken: Intake, stage: Path) -> tuple[list[dict], list[tuple]]:
+    """Takes every PDF out of the staged files and puts its page texts there. Returns (unread, [(input, file, texts)])."""
+    unread, pdfs = [], []
+    for one in taken.taken:
+        for name in one.files:
+            staged = stage / one.folder.name / name
+            if not staged.is_file() or staged.is_symlink() or not is_pdf(name, staged.read_bytes()[:1024]):
+                continue
+            try:
+                with pdfplumber.open(staged) as pdf:
+                    texts = [page.extract_text() or "" for page in pdf.pages]
+            except Exception as wrong:  # a broken file of a stranger fails in many ways, and none may stop the run
+                texts, why = [], f"The PDF cannot be read: {type(wrong).__name__}."
+            else:
+                why = "The PDF has no text, such as a scan."
+            staged.unlink()
+            if not any(text.strip() for text in texts):
+                unread.append({"input": one.id, "file": name, "why": why})
+                continue
+            folder = stage / PAGES / str(len(pdfs))
+            folder.mkdir(parents=True)
+            for number, text in enumerate(texts, 1):
+                (folder / f"page{number:04d}.txt").write_text(text, "utf-8")
+            pdfs.append((one.id, name, texts))
+    return unread, pdfs
