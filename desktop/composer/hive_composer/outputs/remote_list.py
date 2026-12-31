@@ -1,0 +1,203 @@
+"""composer.remote-list: the hand-drive buttons of one robot. No matched command, no button.
+
+A button is made from a command input of the join record and the limit rows of its part. It sends one fixed value: the
+creep value of the notes, or the row's bound when that is lower. Without a row there is no button, and a gap says so.
+"""
+
+from __future__ import annotations
+
+from hive_common import pages
+
+# site/notes/software/composer.md, "Remote-control list", Numbers; the first hover: "First drone hover", same notes.
+NOTES = "site/notes/software/composer.md"
+CREEP_SPEED, CREEP_TURN = 0.1, 0.3  # rover and mule
+CREEP_JOINT = 0.0872665  # at most 5 degrees per press
+FLY_SPEED, FLY_VERTICAL = 0.25, 0.2
+FIRST_HOVER = 0.5
+NOTHING_STOPS = "The code shows no stop. Use the robot's own stop switch."
+AIR_STOP = (
+    "In the air: hold the present place, then land after the longest hover. Below 0.5 m: land at once. "
+    "On the ground: motors off."
+)
+
+
+class _Buttons:
+    def __init__(self, robot_id: str, limits: list[dict], stated_at: float):
+        self.robot_id, self.limits, self.stated_at = robot_id, limits, stated_at
+        self.controls: list[dict] = []
+        self.gaps: list[dict] = []
+
+    def rows(self, part: str, *quantities: str) -> list[dict] | None:
+        """The rows that hold for hand driving, one for each quantity at least. None, and a gap, when one is missing."""
+        found = []
+        for quantity in quantities:
+            mine = [
+                row
+                for row in self.limits
+                if row["quantity"] == quantity and row.get("applies_to") == part and "skills" not in row
+            ]
+            if not mine:
+                self.gap(part, quantity, f"No limit of {quantity} holds for {part}, so there is no button for it.")
+                return None
+            found += mine
+        return found
+
+    def gap(self, part: str, what: str, text: str) -> None:
+        ident = f"remote.{part.partition('/')[2]}.{what}"
+        gap = {"id": ident, "kind": "missing_role", "about": what, "text": text[:300], "blocks": "nothing"}
+        if all(one["id"] != ident for one in self.gaps):
+            self.gaps.append(pages.check(gap | {"closed_by": "person"}, "hive.gap/v1"))
+
+    def capped(self, creep: float, rows: list[dict], quantity: str, side: str = "max"):
+        """The creep value or the tightest bound of the rows, the lower one, and where it comes from."""
+        bounds = [row for row in rows if row["quantity"] == quantity and side in row]
+        tightest = min(bounds, key=lambda row: row[side], default=None)
+        if tightest and tightest[side] <= creep:
+            return tightest[side], tightest["source"]
+        return creep, {
+            "kind": "safety_margin",
+            "stated_by": NOTES,
+            "stated_at": self.stated_at,
+            "reason": "The creep value for hand driving, a guess until the drive tests.",
+        }
+
+    def add(self, ident, label, button, entry, values, rows, on_release, step, source) -> None:
+        name = ident if all(one["id"] != ident for one in self.controls) else f"{ident}.{entry['part'].split('/')[1]}"
+        self.controls.append(
+            {
+                "id": name,
+                "label": label,
+                "button": button,
+                "input": entry["id"],
+                "values": [{"field": field, "value": value, "unit": unit} for field, value, unit in values],
+                "limits": [row["id"] for row in rows],
+                "on_release": on_release,
+                "needs_step": step,
+                "passed": False,
+                "source": source,
+            }
+        )
+
+
+def _drive(made: _Buttons, entry: dict) -> None:
+    rows = made.rows(entry["part"], "speed", "turn_rate")
+    if rows is None:
+        return
+    speed, speed_source = made.capped(CREEP_SPEED, rows, "speed")
+    turn, turn_source = made.capped(CREEP_TURN, rows, "turn_rate")
+    for ident, label, value in (("drive_forward", "Forward", speed), ("drive_back", "Back", -speed)):
+        values = [("twist.linear.x", value, "m/s")]
+        made.add(ident, label, "hold", entry, values, rows, "zero_speed", "drive", speed_source)
+    for ident, label, value in (("turn_left", "Turn left", turn), ("turn_right", "Turn right", -turn)):
+        values = [("twist.angular.z", value, "rad/s")]
+        made.add(ident, label, "hold", entry, values, rows, "zero_speed", "turn", turn_source)
+
+
+def _jog(made: _Buttons, entry: dict, joints: list[str]) -> None:
+    if not joints:
+        made.gap(entry["part"], "joints", "The description names no joint of this arm, so there is no jog button.")
+        return
+    rows = made.rows(entry["part"], "joint_speed")
+    if rows is None:
+        return
+    step, source = made.capped(CREEP_JOINT, [], "step_angle")
+    for joint in joints:
+        for sign, way, value in (("+", "plus", step), ("-", "minus", -step)):
+            values = [(joint, value, "rad")]
+            made.add(f"{joint}_{way}", f"{joint} {sign}", "press", entry, values, rows, "nothing", "joint", source)
+
+
+def _grip(made: _Buttons, entry: dict) -> None:
+    rows = made.rows(entry["part"], "grip_width")
+    if rows is None:
+        return
+    for ident, label, side, pick in (("gripper_open", "Open", "max", min), ("gripper_close", "Close", "min", max)):
+        bounds = [row for row in rows if side in row]
+        if not bounds:
+            made.gap(entry["part"], ident, f"No {side} of the grip width is known, so there is no {label} button.")
+            continue
+        row = pick(bounds, key=lambda one: one[side])
+        values = [("position", row[side], "m")]
+        made.add(ident, label, "press", entry, values, [row], "nothing", "gripper", row["source"])
+
+
+def _fly(made: _Buttons, entry: dict) -> None:
+    rows = made.rows(entry["part"], "speed", "vertical_speed")
+    if rows is None:
+        return
+    speed, speed_source = made.capped(FLY_SPEED, rows, "speed")
+    climb, climb_source = made.capped(FLY_VERTICAL, rows, "vertical_speed")
+    for ident, label, field, value, source in (
+        ("fly_forward", "Forward", "target_speed.x", speed, speed_source),
+        ("fly_back", "Back", "target_speed.x", -speed, speed_source),
+        ("fly_left", "Left", "target_speed.y", speed, speed_source),
+        ("fly_right", "Right", "target_speed.y", -speed, speed_source),
+        ("fly_up", "Up", "target_speed.z", climb, climb_source),
+        ("fly_down", "Down", "target_speed.z", -climb, climb_source),
+    ):
+        made.add(ident, label, "hold", entry, [(field, value, "m/s")], rows, "hold_place", "fly", source)
+
+
+def _take_off(made: _Buttons, entry: dict) -> None:
+    rows = made.rows(entry["part"], "altitude", "vertical_speed")
+    if rows is None:
+        return
+    height, source = made.capped(FIRST_HOVER, rows, "altitude")
+    made.add("take_off", "Take off", "press", entry, [("height", height, "m")], rows, "nothing", "take_off", source)
+
+
+def _land(made: _Buttons, entry: dict) -> None:
+    rows = made.rows(entry["part"], "vertical_speed")
+    if rows is not None:
+        _, source = made.capped(FLY_VERTICAL, rows, "vertical_speed")
+        made.add("land", "Land", "press", entry, [], rows, "nothing", "land", source)
+
+
+MAKERS = {
+    "base.velocity_command": _drive,
+    "gripper.command": _grip,
+    "base.position_setpoint": _fly,
+    "base.takeoff_command": _take_off,
+    "base.land_command": _land,
+}
+ARM_PATHS = ("arm.trajectory_action", "arm.trajectory_topic")  # the first that the part has
+
+
+def build(join: dict, description: dict, limits: list[dict], facts_gaps: list[dict], stated_at: float) -> tuple:
+    """(hive.remote_control/v1, gaps). `limits` are the limit rows of the package, `facts_gaps` all gaps found before:
+    while a command timeout is off there is no motion button at all."""
+    pages.check(join, "hive.join_record/v1")
+    made = _Buttons(join["robot_id"], limits, stated_at)
+    stop = join.get("stop")
+    if stop is None:
+        words = NOTHING_STOPS
+    elif "mavlink" in join:
+        words = AIR_STOP
+    else:
+        words = f"Calls {stop['trigger']}."
+    unsafe = [gap for gap in facts_gaps if gap["kind"] == "unsafe_setting"]
+    jogged: set[str] = set()
+    for entry in join["command_inputs"]:
+        part = entry["part"]
+        if unsafe:
+            made.gap(part, entry["id"], f"No motion button: {unsafe[0]['text']}")
+        elif entry["id"] in ARM_PATHS:
+            if part not in jogged:
+                jogged.add(part)
+                _jog(made, entry, _joints(description, part.partition("/")[2]))
+        elif maker := MAKERS.get(entry["id"]):
+            maker(made, entry)
+        else:
+            made.gap(part, entry["id"], f"Hive has no button for the command {entry['id']}.")
+    return pages.check({"stop": words, "controls": made.controls}, "hive.remote_control/v1"), made.gaps
+
+
+def _joints(description: dict, part: str) -> list[str]:
+    """The joints of a part whose speed limit the description holds."""
+    found = []
+    for fact in description["facts"]:
+        words = fact["id"].split(".")
+        if len(words) == 3 and words[0] == part and words[2] == "velocity_limit":
+            if fact["status"] in ("confirmed", "set_by_rule"):
+                found.append(words[1])
+    return found
