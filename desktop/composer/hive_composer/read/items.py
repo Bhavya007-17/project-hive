@@ -1,0 +1,81 @@
+"""What the parsers find. Plain records; a value that the code does not settle goes on the unclear list."""
+
+from dataclasses import dataclass, field
+
+
+@dataclass(frozen=True)
+class Interface:
+    """One call that makes a topic, service, action or parameter. One entry for each call, never merged by name."""
+
+    channel: str  # topic, service, action or parameter
+    direction: str  # publisher, subscriber, server, client or declare
+    name: str  # as written in the code; "" when it is built at run time, then `written` says how
+    type: str  # package/msg/Name, or "" for a parameter
+    package: str
+    source: dict
+    written: str = ""  # the expression of a name that is not a text in the code
+    default: object = None  # of a parameter, only when it is a literal
+    conditional: bool = False  # it stands under an if, so a setting may switch it off
+
+
+@dataclass(frozen=True)
+class Unclear:
+    id: str
+    what: str  # the name or expression that the code does not settle
+    why: str
+    package: str
+    source: dict
+
+
+@dataclass(frozen=True)
+class LaunchNode:
+    package: str
+    executable: str
+    name: str
+    namespace: str
+    remaps: tuple[tuple[str, str, dict], ...]  # from, to, the line that says so
+    parameters: tuple[tuple[str, object, dict], ...]  # name, literal value or None, source
+    param_files: tuple[str, ...]
+    conditional: bool
+    source: dict
+    launch_file: str
+
+
+@dataclass(frozen=True)
+class Package:
+    name: str
+    version: str
+    dependencies: tuple[str, ...]
+    input: str
+    folder: str  # of its package.xml, from the top of the input; "" for the top itself
+    source: dict
+
+
+@dataclass(frozen=True)
+class Joint:
+    name: str
+    type: str
+    parent: str
+    child: str
+    limits: dict  # lower, upper (rad or m), velocity (rad/s or m/s), effort (N*m or N)
+    origin: dict  # xyz and rpy as written
+    source: dict  # of the joint tag
+    limit_source: dict | None = None
+
+
+@dataclass
+class Found:
+    packages: list = field(default_factory=list)
+    interfaces: list = field(default_factory=list)
+    launch: list = field(default_factory=list)
+    launch_args: list = field(default_factory=list)  # name, default or None, source
+    links: list = field(default_factory=list)  # name, source
+    joints: list = field(default_factory=list)
+    settings: list = field(default_factory=list)  # name, value, source: every entry of a parameter file
+    unclear: list = field(default_factory=list)
+    gaps: list = field(default_factory=list)
+    skipped_joint_tags: int = 0
+
+    def unsettled(self, what: str, why: str, package: str, source: dict) -> None:
+        ident = f"unclear.{len(self.unclear) + 1}"
+        self.unclear.append(Unclear(ident, what, why, package, source))

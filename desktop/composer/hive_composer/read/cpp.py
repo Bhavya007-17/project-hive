@@ -1,0 +1,116 @@
+"""ROS 2 interfaces in C++ code. Nothing is compiled or run."""
+
+import ast
+import re
+
+from tree_sitter import Node
+
+from . import tree
+from .code import File
+from .items import Found, Interface
+
+CALLS = {"create_publisher": ("topic", "publisher"), "create_subscription": ("topic", "subscriber"),
+         "create_service": ("service", "server"), "create_client": ("service", "client"),
+         "create_server": ("action", "server"), "declare_parameter": ("parameter", "declare"),
+         "declare_parameters": ("parameter", "declare")}
+TYPE = re.compile(r"(\w+)::(msg|srv|action)::(\w+)")
+
+
+def literal(node: Node | None):
+    """(True, value) for a literal, also inside rclcpp::ParameterValue(x), else (False, None)."""
+    if node is None:
+        return False, None
+    if node.type == "string_literal":
+        return True, ast.literal_eval(tree.text(node))
+    if node.type == "number_literal":
+        word = tree.text(node).rstrip("fFuUlL")
+        try:
+            return True, ast.literal_eval(word)
+        except (ValueError, SyntaxError):
+            return False, None
+    if node.type in ("true", "false"):
+        return True, node.type == "true"
+    if node.type == "unary_expression" and tree.text(node).startswith("-"):
+        ok, value = literal(node.child_by_field_name("argument"))
+        return (True, -value) if ok and isinstance(value, (int, float)) else (False, None)
+    if node.type == "call_expression" and "ParameterValue" in tree.text(node.child_by_field_name("function")):
+        inner = arguments(node)
+        return literal(inner[0]) if len(inner) == 1 else (False, None)
+    if node.type == "initializer_list":
+        values = [literal(one) for one in node.named_children if one.type != "comment"]
+        return (True, [v for _, v in values]) if all(ok for ok, _ in values) else (False, None)
+    return False, None
+
+
+def arguments(call: Node) -> list[Node]:
+    listed = call.child_by_field_name("arguments")
+    return [one for one in listed.named_children if one.type != "comment"] if listed else []
+
+
+def function_of(call: Node) -> tuple[str, str, Node]:
+    """The name of what is called, its template argument, and the whole function text node."""
+    function = call.child_by_field_name("function")
+    node = function
+    while node is not None and node.type in ("field_expression", "qualified_identifier", "template_function",
+                                             "template_method"):
+        inner = node.child_by_field_name("field") or node.child_by_field_name("name")
+        if node.type in ("template_function", "template_method"):
+            args = node.child_by_field_name("arguments")
+            name = node.child_by_field_name("name")
+            return tree.text(name).rpartition("::")[2], tree.text(args)[1:-1] if args else "", function
+        node = inner
+    return (tree.text(node) if node is not None else ""), "", function
+
+
+def aliases(root: Node) -> dict[str, str]:
+    """`using Twist = geometry_msgs::msg::Twist;` so that <Twist> is known."""
+    found = {}
+    for node in tree.walk(root):
+        if node.type == "alias_declaration" and (match := TYPE.search(tree.text(node.child_by_field_name("type")))):
+            found[tree.text(node.child_by_field_name("name"))] = "/".join(match.groups())
+        elif node.type == "using_declaration" and (match := TYPE.search(tree.text(node))):
+            found[match[3]] = "/".join(match.groups())
+    return found
+
+
+def message_type(words: str, known: dict[str, str]) -> str:
+    if match := TYPE.search(words):
+        return "/".join(match.groups())
+    return known.get(words.strip(), words.strip())
+
+
+def read(file: File, package: str, found: Found) -> None:
+    root = tree.CPP.parse(file.data).root_node
+    known = aliases(root)
+    for node in tree.walk(root):
+        if node.type != "call_expression":
+            continue
+        name, template, function = function_of(node)
+        if name not in CALLS:
+            continue
+        channel, direction = CALLS[name]
+        if name == "create_client" and "action" in tree.text(function):
+            channel = "action"
+        if name == "create_server" and "action" not in tree.text(function):
+            continue
+        _call(file, package, found, node, name, channel, direction, message_type(template, known) if template else "")
+
+
+def _call(file, package, found, node, what, channel, direction, type_) -> None:
+    given = arguments(node)
+    whole = tree.statement(node)
+    where = file.source(tree.line(whole), tree.last_line(whole))
+    conditional = tree.under_if(node)
+    if what == "declare_parameters":
+        found.unsettled(tree.text(node)[:80], "A list of parameters that the parser cannot read.", package, where)
+        return
+    at = 1 if channel == "action" else 0  # rclcpp_action takes the node first
+    name_node = given[at] if len(given) > at else None
+    ok, value = literal(name_node)
+    name = value if ok and isinstance(value, str) else ""
+    written = "" if name else tree.text(name_node) if name_node is not None else what
+    default = literal(given[1])[1] if channel == "parameter" and len(given) > 1 else None
+    found.interfaces.append(Interface(channel, direction, name, "" if channel == "parameter" else type_, package,
+                                      where, written, default, conditional))
+    if not name:
+        found.unsettled(written, "The name is built at run time.", package, where)

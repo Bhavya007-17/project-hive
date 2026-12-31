@@ -1,0 +1,90 @@
+"""package.xml, URDF and xacro, read with lxml. No entity is resolved and nothing is fetched."""
+
+from lxml import etree
+
+from .code import File
+from .items import Found, Joint, Package
+
+DEPENDS = ("depend", "build_depend", "build_export_depend", "buildtool_depend", "exec_depend")
+UNITS = ("lower", "upper", "velocity", "effort")
+
+
+def parse(file: File, found: Found):
+    """The root element, or None with a gap when the file is no XML."""
+    parser = etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False)
+    try:
+        return etree.fromstring(file.data, parser)
+    except etree.XMLSyntaxError:
+        found.gaps.append({"id": f"{file.input}.xml{len(found.gaps) + 1}", "kind": "unreadable_source", "about": file.name[:200],
+                           "text": f"{file.name} is not readable XML."[:300], "blocks": "nothing", "closed_by": "person"})
+        return None
+
+
+def tag_of(element) -> str:
+    """robot, joint, or xacro:macro."""
+    name = etree.QName(element)
+    return f"{element.prefix}:{name.localname}" if element.prefix else name.localname
+
+
+def start_line(file: File, element) -> int:
+    """lxml names the line where a start tag ends, so the line with "<name" is searched upwards."""
+    line, wanted = element.sourceline, f"<{tag_of(element)}"
+    while line > 1 and wanted not in file.lines[line - 1]:
+        line -= 1
+    return line
+
+
+def source_of(file: File, element, ref: str, kind: str = "urdf_element", whole: bool = False) -> dict:
+    """The start tag of an element, and with `whole` the lines up to its end."""
+    first, last = start_line(file, element), element.sourceline
+    if whole and (closing := f"</{tag_of(element)}>") not in file.lines[last - 1] and len(element):
+        while last < len(file.lines) and closing not in file.lines[last - 1]:
+            last += 1
+    return file.source(first, last, kind, ref=ref)
+
+
+def package_xml(file: File, found: Found) -> Package | None:
+    root = parse(file, found)
+    if root is None or tag_of(root) != "package" or (name := root.find("name")) is None:
+        return None
+    version = root.find("version")
+    depends = sorted({(one.text or "").strip() for kind in DEPENDS for one in root.findall(kind)} - {""})
+    folder = file.name.rpartition("/")[0]
+    return Package((name.text or "").strip(), (version.text or "").strip() if version is not None else "",
+                   tuple(depends), file.input, folder, file.source(start_line(file, name), name.sourceline))
+
+
+def urdf(file: File, found: Found, package: str) -> bool:
+    """Links, joints and limits. False when the file has no robot in it."""
+    root = parse(file, found)
+    if root is None or tag_of(root) != "robot":
+        return False
+    for element in root.iter(etree.Element):
+        tag, name = tag_of(element), element.get("name", "")
+        if tag == "link" and name:
+            found.links.append((name, source_of(file, element, f"link[@name='{name}']")))
+            _placeholder(found, package, name, source_of(file, element, f"link[@name='{name}']"))
+        elif tag == "joint" and name:
+            if element.get("type") is None:  # <transmission> and <ros2_control> only name a joint
+                found.skipped_joint_tags += 1
+                continue
+            found.joints.append(_joint(file, element, name))
+            _placeholder(found, package, name, source_of(file, element, f"joint[@name='{name}']"))
+    return True
+
+
+def _joint(file: File, element, name: str) -> Joint:
+    ref = f"joint[@name='{name}']"
+    parent, child, origin = element.find("parent"), element.find("child"), element.find("origin")
+    limit = element.find("limit")
+    limits = {key: limit.get(key) for key in UNITS if limit is not None and limit.get(key) is not None}
+    return Joint(name, element.get("type"), parent.get("link", "") if parent is not None else "",
+                 child.get("link", "") if child is not None else "", limits,
+                 {key: origin.get(key) for key in ("xyz", "rpy") if origin is not None and origin.get(key)},
+                 source_of(file, element, ref),
+                 source_of(file, limit, f"{ref}/limit") if limit is not None else None)
+
+
+def _placeholder(found: Found, package: str, name: str, source: dict) -> None:
+    if "${" in name or "$(" in name:
+        found.unsettled(name, "The name has a placeholder that only xacro fills in.", package, source)

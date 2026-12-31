@@ -1,0 +1,86 @@
+"""Reads every file of the clean copy into one set of findings. The same files give the same findings."""
+
+from pathlib import Path
+
+from . import cpp, launch, params, python, xmlfiles
+from .code import File
+from .intake import Intake
+from .items import Found
+from .redact import Cleaned
+
+SKIPPED = {"test", "tests", "doc", "docs", "example", "examples"}  # what a robot does not run
+CPP_ENDS = (".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp")
+
+
+def read(taken: Intake, cleaned: Cleaned) -> Found:
+    """Every file of every input once, sorted by name, from the clean copy."""
+    files = {}
+    for one in taken.taken:
+        for name, about in one.files.items():
+            files.setdefault((cleaned.folders[one.id], name), (one.id, about["kind"]))
+    return read_files([(input_id, folder, name, kind) for (folder, name), (input_id, kind) in sorted(
+        files.items(), key=lambda entry: (entry[1][0], entry[0][1]))])
+
+
+def read_folder(folder: Path, input_id: str = "code1", under: str = "") -> Found:
+    """For a folder that is already clean, such as a tiny test folder. `under` limits it to one part of the repository."""
+    from .intake import kind_of
+
+    paths = sorted(path for path in folder.rglob("*") if path.is_file() and ".git" not in path.parts)
+    named = [(path.relative_to(folder).as_posix(), path) for path in paths]
+    return read_files([(input_id, folder, name, kind_of(name, path.read_bytes()))
+                       for name, path in named if name.startswith(under) or name.endswith("package.xml")], under)
+
+
+def read_files(listed: list[tuple[str, Path, str, str]], under: str = "") -> Found:
+    found = Found()
+    files = []
+    for input_id, folder, name, kind in listed:
+        path = folder / name
+        if path.is_file() and not _skipped(name):
+            files.append((File(input_id, name, path.read_bytes()), kind))
+    for file, _ in files:
+        if file.name.rpartition("/")[2] == "package.xml" and (package := xmlfiles.package_xml(file, found)):
+            found.packages.append(package)
+    folders = {(one.input, one.folder): one.name for one in found.packages}
+    for file, kind in files:
+        if under and not file.name.startswith(under):
+            continue
+        _one(file, kind, _package_of(file, folders), found)
+    found.packages = [one for one in found.packages if not under or (one.folder + "/").startswith(under)]
+    return found
+
+
+def _one(file: File, kind: str, package: str, found: Found) -> None:
+    name = file.name.lower()
+    if kind == "source" and name.endswith(".py"):
+        python.read(file, package, found)
+    elif kind == "source" and name.endswith(CPP_ENDS):
+        cpp.read(file, package, found)
+    elif kind == "launch":
+        launch.read(file, package, found)
+        if name.endswith(".py"):
+            python.read(file, package, found)
+    elif kind == "urdf" or name.endswith(".xml") and name.rpartition("/")[2] != "package.xml" and b"<robot" in file.data:
+        xmlfiles.urdf(file, found, package)
+    elif kind == "parameter" and name.endswith((".yaml", ".yml")) and _is_parameters(file):
+        params.read(file, found, package)
+
+
+def _is_parameters(file: File) -> bool:
+    folders = file.name.lower().split("/")[:-1]
+    return b"ros__parameters" in file.data or any(part in ("config", "params", "param", "parameters") for part in folders)
+
+
+def _skipped(name: str) -> bool:
+    parts = name.split("/")
+    return any(part in SKIPPED or part.startswith(".") for part in parts[:-1])
+
+
+def _package_of(file: File, folders: dict) -> str:
+    """The name of the closest folder above the file that has a package.xml."""
+    parts = file.name.split("/")[:-1]
+    for end in range(len(parts), -1, -1):
+        if name := folders.get((file.input, "/".join(parts[:end]))):
+            return name
+    return ""

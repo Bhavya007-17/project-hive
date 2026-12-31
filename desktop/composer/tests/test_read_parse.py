@@ -1,0 +1,149 @@
+"""Tiny made-up files. The last test compares three real robots, when their clones are on this computer."""
+
+from collections import Counter
+from pathlib import Path
+
+import pytest
+
+from hive_composer.read import parse
+
+REPOS = Path.home() / "composer-work/repos"
+
+CPP = '''#include <rclcpp/rclcpp.hpp>
+using Twist = geometry_msgs::msg::Twist;
+void f(rclcpp::Node * node) {
+  node->declare_parameter("rate", rclcpp::ParameterValue(50));
+  pub_ = node->create_publisher<nav_msgs::msg::Odometry>(topic_name_, 50);
+  sub_ = node->create_subscription<Twist>(
+      "/cmd_vel", 5, callback);
+  // old_ = node->create_publisher<Twist>("/light_control", 5);
+  if (with_tf) srv_ = node->create_service<std_srvs::srv::Trigger>("reset", cb);
+}
+'''
+PYTHON = '''from geometry_msgs.msg import Twist
+from nav2_msgs.action import NavigateToPose
+from rclpy.action import ActionServer
+
+class N(Node):
+    def __init__(self):
+        self.declare_parameters(namespace="drive", parameters=[("radius", 0.1), (name, 2)])
+        self.pub = self.create_publisher(Twist, f"/{side}/cmd", 1)
+        self.server = ActionServer(self, NavigateToPose, "go", self.run)
+'''
+LAUNCH = '''from launch_ros.actions import Node
+
+def generate_launch_description():
+    remaps = [("/cmd_vel", "/cmd_vel_safe")]
+    return [Node(package="p", executable="drive", remappings=remaps,
+                 parameters=[{"rate": LaunchConfiguration("rate"), "size": 2}], condition=IfCondition(x))]
+'''
+URDF = '''<robot name="r" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <link name="base"/>
+  <joint name="${prefix}a" type="revolute">
+    <parent link="base"/><child link="b"/>
+    <limit lower="-1.5" upper="1.5" effort="10"
+           velocity="2"/>
+  </joint>
+  <transmission name="t"><joint name="${prefix}a"/></transmission>
+</robot>
+'''
+FILES = {"pkg/package.xml": "<package><name>pkg</name><version>1.0.0</version><depend>rclcpp</depend></package>\n",
+         "pkg/src/n.cpp": CPP, "pkg/pkg/n.py": PYTHON, "pkg/launch/a.launch.py": LAUNCH, "pkg/urdf/r.urdf.xacro": URDF,
+         "pkg/config/p.yaml": "node:\n  ros__parameters:\n    timeout_s: 2.0\n    ids: [1, 2]\n",
+         "pkg/test/t.py": 'x.create_publisher(Twist, "/only_in_a_test", 1)\n'}
+
+
+@pytest.fixture
+def found(tmp_path):
+    for name, text in FILES.items():
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_bytes(text.encode())
+    return parse.read_folder(tmp_path)
+
+
+def interfaces(found, ending):
+    return [i for i in found.interfaces if i.source["file"].endswith(ending)]
+
+
+def test_cpp(found):
+    rate, odometry, twist, reset = interfaces(found, ".cpp")
+    assert (rate.name, rate.default, rate.direction) == ("rate", 50, "declare")
+    assert (odometry.name, odometry.written, odometry.type) == ("", "topic_name_", "nav_msgs/msg/Odometry")
+    assert (twist.name, twist.type, twist.source["lines"]) == ("/cmd_vel", "geometry_msgs/msg/Twist", [6, 7])
+    assert (reset.channel, reset.name, reset.conditional) == ("service", "reset", True)
+
+
+def test_python(found):
+    radius, unknown, publisher, action = interfaces(found, "n.py")
+    assert (radius.name, radius.default) == ("drive.radius", 0.1)
+    assert unknown.name == "" and unknown.written == "(name, 2)"
+    assert publisher.name == "" and publisher.written == 'f"/{side}/cmd"'
+    assert (action.channel, action.name, action.type) == ("action", "go", "nav2_msgs/action/NavigateToPose")
+
+
+def test_a_name_built_at_run_time_is_unclear(found):
+    assert {"topic_name_", "(name, 2)", 'f"/{side}/cmd"', "${prefix}a", "rate"} <= {u.what for u in found.unclear}
+
+
+def test_launch_file(found):
+    node, = found.launch
+    assert (node.package, node.executable, node.conditional) == ("p", "drive", True)
+    assert [(a, b) for a, b, _ in node.remaps] == [("/cmd_vel", "/cmd_vel_safe")]
+    assert [(name, value) for name, value, _ in node.parameters] == [("rate", None), ("size", 2)]
+
+
+def test_body(found):
+    joint, = found.joints
+    assert joint.name == "${prefix}a" and joint.limits == {"lower": "-1.5", "upper": "1.5", "velocity": "2", "effort": "10"}
+    assert joint.limit_source["lines"] == [5, 6] and joint.limit_source["ref"] == "joint[@name='${prefix}a']/limit"
+    assert found.skipped_joint_tags == 1 and [name for name, _ in found.links] == ["base"]
+
+
+def test_parameter_file_and_packages(found):
+    assert [(name, value, source["lines"]) for name, value, _, source in found.settings] == [
+        ("node.timeout_s", 2.0, [3, 3]), ("node.ids", [1, 2], [4, 4])]
+    package, = found.packages
+    assert (package.name, package.version, package.dependencies) == ("pkg", "1.0.0", ("rclcpp",))
+    assert not [i for i in found.interfaces if i.name == "/only_in_a_test"]
+
+
+def test_the_same_files_give_the_same_findings(found, tmp_path):
+    assert parse.read_folder(tmp_path) == found
+
+
+def counts(found):
+    return Counter((i.channel, i.direction) for i in found.interfaces)
+
+
+@pytest.mark.skipif(not REPOS.is_dir(), reason="NOT RUN: the clones of the three robots are not on this computer")
+def test_the_three_robots_of_task_s3():
+    bunker = parse.read_folder(REPOS / "agilexrobotics__bunker_ros2")
+    assert len(bunker.packages) == 2
+    assert counts(bunker) == {("topic", "publisher"): 2, ("topic", "subscriber"): 1, ("parameter", "declare"): 7}
+    speed, = [i for i in bunker.interfaces if i.name == "/cmd_vel"]
+    assert (speed.type, speed.source["lines"]) == ("geometry_msgs/msg/Twist", [52, 55])
+    assert any(u.what == "odom_topic_name_" and 47 in range(u.source["lines"][0], u.source["lines"][1] + 1)
+               for u in bunker.unclear)
+    assert not [i for i in bunker.interfaces if i.name == "/light_control"]
+
+    rover = parse.read_folder(REPOS / "nasa-jpl__osr-rover-code", under="ROS/osr_control/")
+    assert counts(rover) == {("topic", "publisher"): 9, ("topic", "subscriber"): 8, ("service", "client"): 1,
+                             ("parameter", "declare"): 45}
+    speed, = [i for i in rover.interfaces if i.name == "/cmd_vel"]
+    assert (speed.type, speed.source["lines"]) == ("geometry_msgs/msg/Twist", [76, 77])
+    whole = parse.read_folder(REPOS / "nasa-jpl__osr-rover-code")
+    nodes = [n for n in whole.launch if n.launch_file.endswith("/osr_launch.py")]
+    assert len(nodes) == 7
+    (old, new, where), = [r for n in nodes for r in n.remaps]
+    assert (old, new, where["lines"]) == ("/cmd_vel", "/cmd_vel_intuitive", [105, 105])
+    assert {(u.what, u.source["lines"][0]) for u in whole.unclear if u.source["file"].endswith("/osr_launch.py")} == {
+        ("enable_odometry", 77), ("publish_transform", 78)}
+    timeout = [s for s in whole.settings if s[0].endswith("velocity_timeout") and "roboclaw" in s[3]["file"]]
+    assert (timeout[0][1], timeout[0][3]["lines"]) == (2.0, [5, 5])
+    assert sum(1 for s in whole.settings if s[0].endswith(".gear_ratio")) == 6
+
+    arm = parse.read_folder(REPOS / "ros-physical-ai__ros2_so_arm", under="so_arm101_description/")
+    macro = [j for j in arm.joints if j.source["file"].endswith("so_arm101_macro.xacro")]
+    assert Counter(j.type for j in macro) == {"revolute": 6, "fixed": 2}
+    first = next(j for j in macro if j.name == "${prefix}shoulder_pan_joint")
+    assert (first.limits["lower"], first.limits["upper"], first.limit_source["lines"]) == ("-1.91986", "1.91986", [540, 540])
