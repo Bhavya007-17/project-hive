@@ -62,6 +62,14 @@ def test_all_controllers_are_started(sim, more):
     assert started == CONTROLLERS | more
 
 
+def test_a_lost_answer_does_not_hold_up_the_start_for_long():
+    """ROS can lose an answer of the controller manager. The spawner asks again only when this time is over."""
+    context, found = programs(sim="true")
+    words = [perform_substitutions(context, part) for part in program(found, "spawner").cmd]
+    switch_s, answer_s = (float(words[words.index(name) + 1]) for name in ("--switch-timeout", "--service-call-timeout"))
+    assert switch_s < answer_s <= 30
+
+
 @pytest.mark.parametrize("sim, brings_motors, others", [("true", "create", "ros2_control_node"), ("false", "ros2_control_node", "create")])
 def test_motors_are_simulated_or_real_but_never_both(sim, brings_motors, others):
     names = [one.node_executable for one in programs(sim=sim)[1]]

@@ -18,7 +18,8 @@ CLOCK = "/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock"
 # simulated position filter takes only the turning rate from it, which has noise. The real sensor's heading counts.
 ONLY_TURNING_RATE = {"imu0_config": [value == 11 for value in range(15)]}
 # Until every robot's description has arrived, the simulated world stands still. The usual waiting times are too short.
-PATIENCE = ["--controller-manager-timeout", "90", "--switch-timeout", "90", "--service-call-timeout", "100"]
+# But ROS can lose an answer, and only after the last of these times the spawner asks again. The longest answer took 5.4 s.
+PATIENCE = ["--controller-manager-timeout", "90", "--switch-timeout", "25", "--service-call-timeout", "30"]
 
 
 def start(context):
