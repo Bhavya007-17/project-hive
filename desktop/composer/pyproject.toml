@@ -20,9 +20,22 @@ dependencies = [
     "networkx==3.7",
 ]
 
+# The search by meaning. 1.2 GB, so only the service and its own test install it: uv sync --all-packages --extra meaning
+[project.optional-dependencies]
+meaning = [
+    "sentence-transformers==6.3.0",
+    "torch==2.16.0",
+]
+
 [tool.uv.sources]
 hive-common = { workspace = true }
 hive-models = { workspace = true }
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [build-system]
 requires = ["hatchling"]
