@@ -1,0 +1,122 @@
+"""What has to hold before a fitting recognizer counts. Each check gives the first thing that is wrong, or None.
+
+The recognizer says what the code is; these say that it runs, under which name, and that the packages and the robot
+model agree. Nothing here repairs or guesses.
+"""
+
+import re
+
+from ..describe import disagree, startup
+from . import released
+
+PRETENDS = {"fake", "mock", "sim", "simulation", "simulator", "gazebo", "gz"}
+JOINT_NAMES = re.compile(r"(.*[._])?(joints?|joint_names?|wheels?_names?|(left|right)_wheel_names|.*_joint_names?)")
+
+
+def identity(facts: dict, release: dict, firmware: dict) -> str | None:
+    """L4 only: the package is the released one, not the robot's own copy of it."""
+    package, version = release["package"], released.version_of(release["package"])
+    if package in firmware:
+        return f"{package} is firmware and no released ROS 2 package."
+    if any(one["name"] == package for one in facts["packages"]):
+        return f"The robot brings its own copy of {package}, so it is read like the robot's own code."
+    if version is None:
+        return (f"Nothing says which version of {package} the robot has, and it is not in the list of released packages "
+                f"({released.listed()['tag']}).")
+    if not released.fits(version, release["versions"]):
+        return f"{package} is released as {version}, the brick knows {release['versions']}."
+    return None
+
+
+def own_version(facts: dict, release: dict, firmware: dict) -> str | None:
+    """L3 of a brick made from a released package: the robot's own copy, or its firmware, has a version the brick knows."""
+    package = release["package"]
+    copies = [one["version"] for one in facts["packages"] if one["name"] == package]
+    versions = [firmware[package]] if package in firmware else copies
+    if not versions:
+        return identity(facts, release, firmware)
+    wrong = [one for one in versions if not released.fits(one, release["versions"])]
+    return f"The robot has {package} {wrong[0]}, the brick knows {release['versions']}." if wrong else None
+
+
+def is_loaded(facts: dict, entry: dict) -> str | None:
+    """A controller of ros2_control exists when a node that surely starts loads the file that sets it up."""
+    file = entry["sources"][0].get("file", "")
+    return None if startup.loading(facts, file) else f"No node that surely starts loads {file}.{unpicked(facts)}"
+
+
+def is_active(facts: dict, name: str) -> str | None:
+    """It moves nothing until a spawner activates it."""
+    spawned = startup.spawned(facts, name)
+    if spawned is None:
+        return f"A spawner starts with an argument that nobody can read, so {name} may not be active."
+    return None if spawned else f"No launch file surely spawns {name} as active.{unpicked(facts)}"
+
+
+def program(facts: dict, entry: dict) -> str | None:
+    """The robot's own code: a launch file starts the program, and it is no stand-in for a missing robot."""
+    nodes = startup.nodes_of(facts, entry)
+    if nodes is None:
+        return f"Which program holds {entry['value']} is not known."
+    if not nodes:
+        return f"No launch file starts the program that holds {entry['value']}."
+    if all("hangs_on" in node for node in nodes):
+        return f"The program that holds {entry['value']} starts only under a condition that is not settled.{unpicked(facts)}"
+    pretends = [node for node in nodes if PRETENDS & set(re.split(r"[_\W]", f"{node['package']}_{node['program']}".lower()))]
+    if pretends:
+        return f"{pretends[0]['package']}/{pretends[0]['program']} calls itself a stand-in for the robot."
+    return None
+
+
+def loaded(facts: dict, value: dict) -> bool:
+    """A value of a parameter file counts only when a launch file that surely starts loads that file."""
+    return value["kind"] != "parameter" or bool(startup.loading(facts, value["sources"][0].get("file", "")))
+
+
+def unpicked(facts: dict) -> str:
+    """What a reason has to add while the code holds several setups."""
+    if not any(startup.SETUP in node.get("hangs_on", []) for node in startup.started(facts)):
+        return ""
+    return f" The code has {len(startup.setups(facts))} setups, and nobody has picked the one of this robot."
+
+
+def depends(facts: dict, package: str | None, needed: str | None) -> str | None:
+    """The package.xml asks for what the code uses. `package` None: any package of the robot may ask for it."""
+    if not needed or needed == package:
+        return None
+    asking = [one for one in facts["packages"] if package in (None, one["name"])]
+    names = released.names_for(needed)
+    if any(depend["name"] in names for one in asking for depend in one["depends"]):
+        return None
+    return f"The package.xml of {package} does not ask for {needed}." if package else f"No package.xml asks for {needed}."
+
+
+def joints(facts: dict, name: str) -> str | None:
+    """Every joint that the settings of this controller name is in the robot model."""
+    model = {one["value"] for one in facts["facts"] if one["kind"] == "joint"}
+    named = [word for one in facts["facts"] if one["kind"] == "parameter" and one.get("node") == name
+             and JOINT_NAMES.fullmatch(one["name"]) and startup.loading(facts, one["sources"][0].get("file", ""))
+             for word in _words(one["value"])]
+    if named and not model:
+        return "There is no robot model with joints to check the joint names against."
+    missing = [one for one in dict.fromkeys(named) if one not in model]
+    if not missing:
+        return None
+    return f"The robot model has no joint {missing[0]}, which the settings of {name} name.{disagree.unread(facts, 'joint')}"
+
+
+def picture(facts: dict, topic: dict, role: str) -> str | None:
+    """A camera binds only as what its pictures can show. The message type of all of them is the same."""
+    wanted = {"sensor.color_image": "color", "sensor.depth_image": "depth"}.get(role)
+    if not wanted:
+        return None
+    if contradiction := disagree.picture(facts, topic):
+        return contradiction
+    named = [one["value"] for one in disagree.formats(facts, topic)]
+    if not named:
+        return f"The code does not say which format the pictures of {topic['value']} have."
+    return None if disagree.shows(named[0]) == wanted else f"{topic['value']} sends {named[0]}, which is no {wanted}."
+
+
+def _words(value) -> list[str]:
+    return [one for one in (value if isinstance(value, list) else [value]) if isinstance(one, str)]

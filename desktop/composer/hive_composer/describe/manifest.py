@@ -7,9 +7,9 @@ decides; otherwise a person does. What nobody settled is a gap.
 from hive_common import pages
 
 from .. import shapes
-from . import startup
+from . import disagree, startup
 
-LOWEST, ORDER, CHANGED = "min_of_sources", "launch_order", "read_with_unit"
+LOWEST, ORDER, CHANGED, RELEASED = "min_of_sources", "launch_order", "read_with_unit", "brick_endpoint"
 HANGS = "It hangs on a setting that nobody settled."
 OPEN = "is a required property"  # the bundle is complete only at the end; until then its missing parts are no error
 
@@ -27,25 +27,27 @@ def describe(facts: dict, matches: dict, library, robot_id: str, body: str) -> d
     if matches["library_hash"] != library.hash:
         raise NotSaved("The matches were made with another version of the library.")
     entries = {one["id"]: one for one in facts["facts"]}
-    results, values = [], {}
+    results, values, own = [], {}, set()
     for match in filter(shapes.binds, matches["matches"]):
-        for ident in match["interface"]:
-            results.append(interface(facts, entries[ident], f"{match['role']}.{entries[ident]['kind']}"))
+        results.append(interface(facts, match, [entries[ident] for ident in match["interface"]]))
         for read in library.bricks[match["brick"]]["reads"]:
             ids = match["reads"].get(shapes.read_key(read), [])
             for ident in ids:
                 name = _name(match["part"], shapes.read_key(read), entries[ident])
                 values.setdefault(name, {})[ident] = (entries[ident], read)
+                if "release" not in library.bricks[match["brick"]] and entries[ident]["kind"] == "parameter":
+                    own.add(name)
             if not ids:
                 results.append((None, _missing(f"{match['part']}.{shapes.read_key(read)}", match["brick"])))
-    results += [settle(facts, list(found.values()), name) for name, found in values.items()]
+    settled = {name: settle(facts, list(found.values()), name) for name, found in values.items()}
+    results += [_unit_assumed(*one) if name in own else one for name, one in settled.items()]
     found = {fact["id"] for fact, _ in results if fact}
     gaps = {gap["id"]: gap for _, gap in results if gap and (gap["kind"] != "missing_role" or gap["about"] not in found)}
     inputs = [{key: one[key] for key in ("id", "kind", "path", "content_hash", "commit") if key in one}
               for one in facts["inputs"]]
     return check({"schema": "hive.package/v1", "robot_id": robot_id, "body": body, "inputs": inputs,
                   "facts": [fact for fact, _ in results if fact],
-                  "gaps": [*facts["gaps"], *_unclear(facts), *gaps.values()]})
+                  "gaps": [*facts["gaps"], *_unclear(facts), *disagree.gaps(facts), *_not_bound(matches), *gaps.values()]})
 
 
 def check(description: dict) -> dict:
@@ -80,13 +82,19 @@ def check_next(old: dict, new: dict) -> dict:
     return check(new)
 
 
-def interface(facts: dict, entry: dict, name: str) -> tuple[dict, dict | None]:
-    """A topic, service or action under the name it has once the robot has started."""
-    names = startup.names_of(facts, entry)
-    if names is None:
-        return _undecided(name, entry["kind"], [entry["value"]], entry["sources"], "Which program holds it is not known, "
-                          "so a launch file may rename it.")
-    return _one_outcome(names, name, entry["kind"], None, "launch_rename")
+def interface(facts: dict, match: dict, entries: list[dict]) -> tuple[dict, dict | None]:
+    """A topic, service or action of a match under the name it has once the robot has started.
+
+    The endpoint of a released package stands in no code of the robot: the brick knows it, the robot's lines set it up."""
+    if endpoint := match.get("endpoint"):
+        rule = {"rule": RELEASED, "facts": [one["id"] for one in entries]}
+        return _fact(f"{match['role']}.{endpoint['kind']}", endpoint["kind"], endpoint["name"], None, "set_by_rule",
+                     _once(match["evidence"])) | {"derived_from": rule}, None
+    kind, names = entries[0]["kind"], [startup.names_of(facts, one) for one in entries]
+    if None in names:
+        return _undecided(f"{match['role']}.{kind}", kind, [one["value"] for one in entries], entries[0]["sources"],
+                          "Which program holds it is not known, so a launch file may rename it.")
+    return _one_outcome([one for some in names for one in some], f"{match['role']}.{kind}", kind, None, "launch_rename")
 
 
 def settle(facts: dict, found: list[tuple[dict, dict]], name: str) -> tuple[dict, dict | None]:
@@ -100,11 +108,12 @@ def settle(facts: dict, found: list[tuple[dict, dict]], name: str) -> tuple[dict
     unit = next((one["unit"] for one in entries if "unit" in one), pages.entry("package:fact_kind", kind)["unit"])
     values = [_in_unit(entry["value"], way, unit) for entry, way in found]
     if not sure:
-        gap = {"id": f"hint.{name}", "kind": "calibration_required", "about": name, "blocks": "nothing",
-               "closed_by": "live_test", "text": "Only a hint says it, so a test on the robot has to show it."}
+        gap = _to_test(name, "Only a hint says it, so a test on the robot has to show it.")
         return _fact(name, kind, entries[0]["value"], unit, "unconfirmed", sources) | {"hint": entries[0]["hint"]}, gap
     if None in values or any(one.get("unit", unit) != unit for one in entries):
         return _undecided(name, kind, [one["value"] for one in entries], sources, "It is no number with a unit.")
+    if _is_limit(kind) and any(not isinstance(one, list) and one <= 0 for one in values):
+        return _undecided(name, kind, values, sources, "A limit of zero or less often means that there is none.")
     ids = [one["id"] for one in entries]
     setting = entries[0]["kind"] == "parameter"
     if setting and startup.left_open(facts, entries[0]["name"], entries[0].get("package")):
@@ -128,6 +137,19 @@ def settle(facts: dict, found: list[tuple[dict, dict]], name: str) -> tuple[dict
     return _undecided(name, kind, values, sources, HANGS if hanging else "The sources differ.")
 
 
+def _unit_assumed(fact: dict, gap: dict | None) -> tuple[dict, dict | None]:
+    """A parameter of the robot's own program carries no unit in the code, so a test on the robot has to show it."""
+    if gap or not fact.get("unit"):
+        return fact, gap
+    text = f"The code gives no unit. Hive reads {_text(fact['value'])} as {fact['unit']}."
+    return fact | {"status": "unconfirmed", "hint": text}, _to_test(fact["id"], text)
+
+
+def _to_test(name: str, text: str) -> dict:
+    return {"id": f"hint.{name}", "kind": "calibration_required", "about": name, "blocks": "nothing",
+            "closed_by": "live_test", "text": text}
+
+
 def lowest(values: list):
     """The strictest of several limits. A range keeps the part that all allow; None when there is none."""
     if all(isinstance(one, list) and len(one) == 2 for one in values):
@@ -144,7 +166,7 @@ def _one_outcome(outcomes, name, kind, unit, rule, ids=None, sources=None):
     values = [one.value for one in outcomes]
     if None in values or any(value != values[0] for value in values):
         return _undecided(name, kind, values, sources, "Several programs run with different ones.")
-    if any(one.hangs_on for one in outcomes):
+    if all(one.hangs_on for one in outcomes):
         return _undecided(name, kind, values, sources, HANGS)
     if len(sources) == 1:
         return _confirmed(name, kind, values[0], unit, sources, ids, {}), None
@@ -194,6 +216,19 @@ def _name(part: str, key: str, entry: dict) -> str:
     """Values of joints stand apart: arm.elbow.position_limit. All others are one value of the part."""
     joint = entry["of"].rpartition(".")[0] + "." if entry.get("of", "").endswith(".joint") else ""
     return f"{part}.{joint}{key}"
+
+
+def _not_bound(matches: dict) -> list[dict]:
+    """One gap for each role that nothing fills, and one for all the code that no brick fits."""
+    gaps = [{"id": one["gap"], "kind": "missing_role" if one["level"] == "L0" else "low_confidence_match",
+             "about": one["role"], "text": one["why"], "blocks": "nothing", "closed_by": "person"}
+            | ({"source": one["evidence"][0]} if one["evidence"] else {})
+            for one in matches["matches"] if not shapes.binds(one)]
+    if others := [one["fact"] for one in matches["unmatched"]]:
+        gaps.append({"id": "match.no_brick", "kind": "low_confidence_match", "about": "code that no brick fits",
+                     "blocks": "nothing", "closed_by": "person",
+                     "text": f"Hive does not use these {len(others)} places: {', '.join(others)}"[:300]})
+    return gaps
 
 
 def _unclear(facts: dict) -> list[dict]:

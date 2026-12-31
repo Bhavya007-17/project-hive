@@ -1,0 +1,191 @@
+"""Finds the brick for each role of a robot: exact first, then by structure. The level comes from level.py.
+
+A role is looked at when a brick was found for it or when a module for this body needs it. When two different places
+of the code fit one role, the one that leads to the other counts, or the one that a person named as the command
+entry; otherwise nothing binds, and the gap names both.
+"""
+
+from dataclasses import dataclass
+
+from .. import level, shapes
+from ..describe import disagree, startup
+from ..library import recognize
+from . import checks, graph
+
+INTERFACES = ("topic", "service", "action", "mavlink_message", "command_input")
+OWN_FIRMWARE = {"px4": "PX4"}  # the word of hive.intake/v1 and the name in the bricks
+
+
+@dataclass
+class Place:
+    """One place of the code where a brick fits: a name at run time, with everything that shows it."""
+
+    brick: dict
+    name: str
+    interface: list
+    evidence: list
+    reads: dict
+    not_exact: str | None  # why this is no L4; None for a released package that is used as released
+    wrong: str | None  # the first check that fails
+    passed: int  # how many checks hold before it
+
+
+def match(facts: dict, library, body: str, intake: dict | None = None) -> dict:
+    """The matches of one robot, checked. `intake` is its hive.intake/v1: the command entry and the firmware."""
+    shapes.check("facts", facts)
+    intake = intake or {}
+    seen = facts | {"launch_nodes": startup.started(facts)}  # for the recognizers: a node that may not start is no match
+    bricks = [one for one in library.bricks.values() if body in one["bodies"]]
+    needed = {role["role"] for module in library.modules.values() if body in module["bodies"] for role in module["roles"]}
+    stated = intake.get("firmware", {})
+    firmware = {OWN_FIRMWARE[stated["autopilot"]]: stated["version"]} if stated.get("autopilot") in OWN_FIRMWARE else {}
+    places: dict[str, list[Place]] = {}
+    for hit in recognize.run(bricks, seen):
+        brick = library.bricks[hit.brick]
+        entry = next(one for _, one in recognize.matches(brick["recognizer"]["interface"], seen, hit.bindings)
+                     if not hit.interface or one["id"] in hit.interface)
+        places.setdefault(brick["role"], []).append(_place(facts, brick, hit, entry, firmware))
+    paths, unpicked = graph.build(facts), checks.unpicked(facts)
+    matches = []
+    for role in sorted(needed | set(places)):
+        tried = [one for one in bricks if one["role"] == role]
+        part = library.roles[role]["part"]
+        choice = _choose(_joined(places.get(role, [])), tried, paths, intake.get("command_entry"), unpicked)
+        matches.append(level.decide({"role": role, "part": part, **choice}))
+    used = {ident for one in matches for ident in one["interface"]}
+    unmatched = [{"fact": one["id"], "why": "No brick fits it."} for one in facts["facts"]
+                 if one["kind"] in INTERFACES and one["id"] not in used]
+    return shapes.check_against({"robot": facts["robot"], "facts_hash": shapes.content_hash(facts),
+                                 "library_hash": library.hash, "drafts": library.drafts, "matches": matches,
+                                 "unmatched": unmatched}, facts)
+
+
+def _place(facts: dict, brick: dict, hit, entry: dict, firmware: dict) -> Place:
+    """What the checks say about one hit of a recognizer."""
+    release, clause = brick.get("release"), brick["recognizer"]["interface"]
+    not_exact = checks.identity(facts, release, firmware) if release else "It is no released package."
+    problems = [checks.own_version(facts, release, firmware) if release and not_exact else None]
+    if clause["in"] == "launch_nodes":
+        name, more, counts = _driver(facts, brick, hit, entry)
+    elif str(clause.get("name", "")).endswith(".type"):
+        name, more, counts = _controller(facts, brick, hit, entry)
+    elif "endpoint" in brick:
+        name, more, counts = hit.endpoint["name"], [], lambda _: True  # firmware: nothing renames it
+    else:
+        name, more, counts = _own_code(facts, brick, entry)
+    problems += [*more, None if name else "Its name at run time is not settled."]
+    passed = next((at for at, one in enumerate(problems) if one), len(problems))
+    values = {one["id"]: one for one in facts["facts"]}
+    reads = {key: kept for key, ids in hit.reads.items()
+             if (kept := [one for one in ids if values[one]["kind"] != "parameter" or counts(values[one])])}
+    shown = name or (hit.endpoint["name"] if hit.endpoint else entry["value"])
+    return Place(brick, shown, list(hit.interface), _once(hit.sources), reads, not_exact, next(filter(None, problems), None), passed)
+
+
+# For each kind of place: its name at run time, what each check says, and which parameters are its own. A value
+# of another program, or of a file that nobody loads, says nothing about it.
+
+def _driver(facts: dict, brick: dict, hit, node: dict) -> tuple:
+    """A program of a released package that a launch file starts."""
+    name = startup.one_name([_named(hit.endpoint["name"], node)])
+    return name, [checks.depends(facts, None, brick["release"]["package"])], lambda value: checks.loaded(facts, value)
+
+
+def _controller(facts: dict, brick: dict, hit, entry: dict) -> tuple:
+    """A controller of ros2_control. Its topics hang on the node that loads its parameter file."""
+    own = entry["name"].removesuffix(".type")
+    managers = startup.loading(facts, entry["sources"][0].get("file", ""))
+    name = startup.one_name([_named(hit.endpoint["name"], node | {"name": own}) for node in managers])
+    problems = [checks.is_loaded(facts, entry), checks.is_active(facts, own),
+                checks.depends(facts, None, brick["release"]["package"]), checks.joints(facts, own)]
+    return name, problems, lambda value: checks.loaded(facts, value)
+
+
+def _own_code(facts: dict, brick: dict, entry: dict) -> tuple:
+    """A topic, service or action in the robot's own code."""
+    used = entry.get("message_type", "").partition("/")[0]
+    problems = [checks.program(facts, entry), checks.depends(facts, entry.get("package"), used),
+                disagree.frame(facts, entry), checks.picture(facts, entry, brick["role"])]
+    return startup.sure_name(facts, entry), problems, lambda value: startup.set_for(facts, value, entry)
+
+
+def _named(name: str, node: dict) -> startup.Outcome:
+    full, _ = startup.renamed(name.lstrip("/"), node)
+    return startup.Outcome(full, (), (), tuple(node.get("hangs_on", ())))
+
+
+def _joined(places: list[Place]) -> list[Place]:
+    """The same brick at the same name is one place, for example a topic that two branches of the code make."""
+    joined: dict[tuple, Place] = {}
+    for one in places:
+        key = (one.brick["id"], one.name, one.wrong)
+        if key not in joined:
+            joined[key] = one
+            continue
+        first = joined[key]
+        first.interface = _once(first.interface + one.interface)
+        first.evidence = _once(first.evidence + one.evidence)
+        first.reads = {name: sorted({*first.reads.get(name, []), *one.reads.get(name, [])})
+                       for name in {*first.reads, *one.reads}}
+    return list(joined.values())
+
+
+def _choose(places: list[Place], bricks: list[dict], paths, command_entry: str | None, unpicked: str) -> dict:
+    """The place that counts for a role, and a line for every brick that was tried."""
+    good = [one for one in places if not one.wrong]
+    names, chosen, reason = {one.name for one in good}, None, ""
+    if len(names) == 1:
+        chosen = min(names)
+    elif command_entry in names:
+        chosen, reason = command_entry, " The intake names it as the command entry."
+    elif names and (chosen := graph.entry_of(paths, names)):
+        reason = f" It leads to {_listed(names - {chosen})}."
+    fitting = sorted((one for one in good if one.name == chosen), key=lambda one: (
+        one.not_exact is not None, -len(one.brick["recognizer"]["context"]), one.brick["id"]))
+    best = fitting[0] if fitting else None
+    several = f"Several places fit, and nothing says which one counts: {_listed(names)}."
+    tried = []
+    for brick in bricks:
+        own = sorted((one for one in places if one.brick is brick), key=lambda one: -one.passed)
+        if not own:
+            tried.append(_try("structure", brick, False, f"No code that surely starts fits it.{unpicked}"))
+            continue
+        here = next((one for one in fitting if one.brick is brick), None)
+        shown = here or own[0]
+        if "release" in brick:
+            fits = bool(here) and not here.not_exact
+            tried.append(_try("exact", brick, fits, f"The robot uses the released package at {here.name}.{reason}" if fits
+                              else shown.not_exact or shown.wrong or several))
+        if here and here.not_exact:
+            tried.append(_try("structure", brick, True, f"Type, role and context fit at {here.name}, and every check "
+                              f"passes.{reason}"))
+        elif not here:
+            why = own[0].wrong or (several if not chosen else f"{chosen} counts instead of {own[0].name}.{reason}")
+            tried.append(_try("structure", brick, False, why))
+    seen = best or min(places, key=lambda one: (one.wrong is not None, -one.passed, one.brick["id"]), default=None)
+    result = {"brick": seen.brick["id"] if seen else None, "interface": seen.interface if seen else [],
+              "evidence": seen.evidence if seen else [], "tried": tried, "reads": best.reads if best else {}}
+    if best and not best.not_exact:
+        release = best.brick["release"]["package"]
+        result["release"] = {"package": release, "version": checks.released.version_of(release),
+                             "ros_distro": checks.released.listed()["ros_distro"]}
+    if seen and "endpoint" in seen.brick:
+        kind = {key: seen.brick["endpoint"][key] for key in ("kind", "message_type", "direction") if key in seen.brick["endpoint"]}
+        result["endpoint"] = kind | {"name": seen.name}
+    return result
+
+
+def _try(how: str, brick: dict, fits: bool, why: str) -> dict:
+    return {"how": how, "brick": brick["id"], "fits": fits, "why": why[:300]}
+
+
+def _listed(names) -> str:
+    return ", ".join(sorted(names))
+
+
+def _once(things: list) -> list:
+    kept = []
+    for one in things:
+        if one not in kept:
+            kept.append(one)
+    return kept

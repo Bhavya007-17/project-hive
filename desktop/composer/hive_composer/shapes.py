@@ -170,7 +170,7 @@ def _module_form() -> dict:
 def _matches_form() -> dict:
     tried = _form({"how": _one_of(*HOW.values()), "brick": _word(ID), "fits": BOOL, "why": SENTENCE})
     reader = _form({"model": TEXT, "brick": {"type": ["string", "null"]}, "sources": _many(SOURCE), "quotes_stand": BOOL})
-    match = _form({"role": _word(ID), "part": _word(WORD), "level": _one_of(*LEVELS),
+    match = _form({"role": _word(ID), "part": _word(WORD), "level": _one_of(*LEVELS), "why": SENTENCE,
                    "brick": {"type": ["string", "null"]}, "interface": _many(_word(ID)), "evidence": _many(SOURCE),
                    "tried": _many(tried), "reads": {"type": "object", "propertyNames": _word(DOTTED),
                                                     "additionalProperties": _many(_word(ID), 1)}},
@@ -178,7 +178,7 @@ def _matches_form() -> dict:
                    "readers": _many(reader), "counter_example": _form({"model": TEXT, "broke_it": BOOL, "why": SENTENCE}),
                    "confirmed": _form({"by": TEXT, "at": NUMBER}), "gap": _word(DOTTED)})
     return _form({"robot": TEXT, "facts_hash": _word(HASH), "library_hash": _word(HASH), "drafts": BOOL,
-                  "matches": _many(match)})
+                  "matches": _many(match), "unmatched": _many(_form({"fact": _word(ID), "why": SENTENCE}))})
 
 
 def _body() -> dict:
@@ -470,6 +470,9 @@ def _unbounded(module):
 
 def _match_rules(found):
     yield from _twice("matches", [f"{one['part']} {one['role']}" for one in found["matches"]])
+    yield from _twice("unmatched", [one["fact"] for one in found["unmatched"]])
+    for ident in sorted({one["fact"] for one in found["unmatched"]} & {i for m in found["matches"] for i in m["interface"]}):
+        yield f"unmatched: {ident} is the interface of a match"
     for one in found["matches"]:
         here, level = f"{one['part']} {one['role']}", one["level"]
         yield from _sources(here, one["evidence"])
@@ -568,6 +571,8 @@ def check_against(found: dict, facts: dict) -> dict:
         raise BadShape("The matches were made from other facts, perhaps of another robot")
     settled = {one["id"] for one in facts["facts"] if one["status"] == "confirmed" and "hangs_on" not in one}
     known, inputs = {one["id"] for one in facts["facts"]}, [one["id"] for one in facts["inputs"]]
+    if strange := next((one["fact"] for one in found["unmatched"] if one["fact"] not in known), None):
+        raise BadShape(f"unmatched: {strange!r} is no fact")
     for one in found["matches"]:
         here = f"{one['part']} {one['role']}"
         for ident in one["interface"]:

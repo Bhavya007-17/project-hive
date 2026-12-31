@@ -19,12 +19,12 @@ def entry(facts, ident):
     return next(one for where in ("facts", "launch_nodes") for one in facts[where] if one["id"] == ident)
 
 
-def described(change=None, brick=None, reads=None):
-    """The description of the tiny robot after a change of its facts."""
+def described(change=None, brick=None, reads=None, own=False):
+    """The description of the tiny robot after a change of its facts. Its driver is a released one, or its `own`."""
     facts, found, known = example("facts"), example("matches"), example("brick")
     if change:
         change(facts)
-    known |= brick or {}
+    known |= (brick or {}) | ({} if own else {"release": {"package": "tiny_base", "versions": "1"}})
     if reads is not None:
         found["matches"][0]["reads"] = reads
     library = SimpleNamespace(hash=found["library_hash"], bricks={known["id"]: known})
@@ -208,3 +208,19 @@ def test_the_same_code_gives_the_same_description():
         for where in ("facts", "unclear", "gaps", "packages"):
             facts[where].reverse()
     assert described(turned)["facts"] == described()["facts"]
+
+
+def test_a_value_of_the_robots_own_program_has_no_unit_until_a_test_shows_it():
+    description = described(own=True)
+    fact = of(description, SPEED)
+    assert fact["status"] == "unconfirmed" and "gives no unit" in fact["hint"] and fact["sources"]
+    assert gap(description, f"hint.{SPEED}")["closed_by"] == "live_test"
+
+
+@pytest.mark.parametrize("value", [0.0, -1.0])
+def test_a_limit_of_zero_or_less_is_no_limit(value):
+    def change(facts):
+        entry(facts, "max_speed_2.parameter")["value"] = value
+    description = described(change)
+    assert of(description, SPEED)["status"] == "conflict"
+    assert "there is none" in gap(description, f"conflict.{SPEED}")["text"]

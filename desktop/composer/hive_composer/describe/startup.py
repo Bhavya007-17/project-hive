@@ -7,6 +7,11 @@ answer, and the caller makes a gap of it.
 from dataclasses import dataclass, field
 
 PROGRAMS = ("node", "component")  # an include starts nothing by itself
+SETUP = "setup"  # what a node hangs on while nobody has picked one of several launch files
+UNREAD = "{"  # a word of a launch file that nobody can read stands there as {word}
+NOT_ACTIVE = {"--inactive", "--load-only", "--stopped"}  # options of the spawner of controller_manager
+ALONE = {"--activate-as-group", "--switch-asap", "--no-switch-asap", "-u", "--unload-on-kill",
+         "--unload-on-configure-failure", "--no-unload-on-configure-failure"}  # its options without a value
 
 
 @dataclass(frozen=True)
@@ -20,10 +25,23 @@ class Outcome:
 
 
 def started(facts: dict) -> list[dict]:
-    """The launch nodes that count. Once a picked setup was expanded, only what the sandbox saw starting."""
+    """The launch nodes that count. Once a picked setup was expanded, only what the sandbox saw starting.
+
+    Without that, several launch files that nobody includes are several setups, and each node hangs on the choice."""
     expanded = {one["id"] for one in facts["inputs"] if "recipe" in one}
     nodes = [node for node in facts["launch_nodes"] if node["what"] in PROGRAMS]
-    return [node for node in nodes if node["source"]["input"] in expanded] or nodes
+    if seen := [node for node in nodes if node["source"]["input"] in expanded]:
+        return seen
+    if len(setups(facts)) < 2:
+        return nodes
+    return [node | {"hangs_on": list(dict.fromkeys([*node.get("hangs_on", []), SETUP]))} for node in nodes]
+
+
+def setups(facts: dict) -> list[str]:
+    """The launch files that no other launch file includes."""
+    files = {node["source"]["file"] for node in facts["launch_nodes"]}
+    named = [node.get("file") for node in facts["launch_nodes"] if node["what"] == "include"]
+    return sorted(file for file in files if not any(_same_file(name, file) for name in named))
 
 
 def nodes_of(facts: dict, fact: dict) -> list[dict] | None:
@@ -31,10 +49,7 @@ def nodes_of(facts: dict, fact: dict) -> list[dict] | None:
     nodes = [node for node in started(facts) if node.get("package") == fact.get("package")]
     if not nodes:
         return []
-    programs = [one for package in facts["packages"] if package["name"] == fact.get("package")
-                for one in package["programs"]]
-    files = {source.get("file") for source in fact["sources"]}
-    own = {one["name"] for one in programs if files & set(one["files"])}
+    own = programs_of(facts, fact)
     if not own:
         return None
     return [node for node in nodes if node.get("program") in own]
@@ -51,14 +66,82 @@ def names_of(facts: dict, fact: dict) -> list[Outcome] | None:
 
 
 def _named(node: dict, fact: dict) -> Outcome:
-    name, sources = full_name(fact["value"], node), list(fact["sources"])
-    for rename in node["renames"]:
-        if full_name(rename["from"], node) == name:
-            name = full_name(rename["to"], node)
-            sources.append(rename["source"])
-            break
+    name, renames = renamed(fact["value"], node)
     hangs_on = (*fact.get("hangs_on", ()), *node.get("hangs_on", ()))
-    return Outcome(name, tuple(sources), (fact["id"],), hangs_on)
+    return Outcome(name, (*fact["sources"], *renames), (fact["id"],), hangs_on)
+
+
+def renamed(name: str, node: dict) -> tuple[str, list[dict]]:
+    """The full name of a topic of this node, and the source of the rename that made it.
+
+    After a rename that nobody can read, any name may be a different one: it comes back in braces."""
+    full = full_name(name, node)
+    for rename in node["renames"]:
+        if UNREAD in rename["from"]:
+            return f"{{{full}}}", [rename["source"]]
+        if full_name(rename["from"], node) == full:
+            return full_name(rename["to"], node), [rename["source"]]
+    return full, []
+
+
+def sure_name(facts: dict, fact: dict) -> str | None:
+    """The one name that it has wherever it runs. None: no program that surely starts has it, or it is not settled."""
+    return one_name(names_of(facts, fact)) if nodes_of(facts, fact) else None
+
+
+def one_name(names: list[Outcome] | None) -> str | None:
+    found = {one.value for one in names or []}
+    sure = len(found) == 1 and UNREAD not in min(found) and not min(found).startswith("~")
+    return min(found) if sure and not all(one.hangs_on for one in names) else None
+
+
+def set_for(facts: dict, parameter: dict, interface: dict) -> bool:
+    """Whether this parameter is one of the program that holds the interface, and not of another one in its package.
+
+    It stands in the code of that program, or in a parameter file that a launch file gives to it."""
+    if parameter["sources"][0]["kind"] == "code_line":
+        return bool(programs_of(facts, parameter) & programs_of(facts, interface))
+    file = parameter["sources"][0].get("file", "")
+    return any(_same_file(setting.get("file"), file) and _meant_for(parameter, node)
+               for node in nodes_of(facts, interface) or [] for setting in node["settings"])
+
+
+def programs_of(facts: dict, fact: dict) -> set[str]:
+    """The programs of its package that are made from the file in which this fact stands."""
+    files = {source.get("file") for source in fact["sources"]}
+    return {one["name"] for package in facts["packages"] if package["name"] == fact.get("package")
+            for one in package["programs"] if files & set(one["files"])}
+
+
+def loading(facts: dict, file: str) -> list[dict]:
+    """The launch nodes that load this parameter file, as a setting or as an argument of the spawner."""
+    return [node for node in started(facts) if "hangs_on" not in node
+            and (any(_same_file(setting.get("file"), file) for setting in node["settings"])
+                 or any(_same_file(word, file) for word in node.get("arguments", []) if "/" in word))]
+
+
+def spawned(facts: dict, controller: str) -> bool | None:
+    """Whether a launch file starts and activates this controller. None: an argument that nobody can read leaves it open."""
+    answers = [_spawns(node.get("arguments", []), controller) for node in started(facts)
+               if node.get("package") == "controller_manager" and node.get("program", "").startswith("spawner")
+               and "hangs_on" not in node]
+    return True if True in answers else None if None in answers else False
+
+
+def _spawns(arguments: list[str], controller: str) -> bool | None:
+    names, value_next = [], False
+    for word in arguments:
+        if word.startswith("-"):
+            value_next = "=" not in word and word not in NOT_ACTIVE | ALONE
+        elif value_next:
+            value_next = False
+        else:
+            names.append(word)
+    if NOT_ACTIVE & set(arguments):
+        return False
+    if any(UNREAD in word for word in names):
+        return None
+    return controller in names
 
 
 def full_name(name: str, node: dict) -> str:

@@ -8,6 +8,7 @@
    "role": "base.velocity_command",
    "part": "base",
    "level": "L3",
+   "why": "Subscriber, launch node, program and parameter fit.",
    "brick": "base.twist_from_own_driver",
    "interface": [
     "cmd_vel.topic"
@@ -69,6 +70,7 @@
    "role": "base.odometry",
    "part": "base",
    "level": "L0",
+   "why": "The name of the topic is unclear.",
    "brick": null,
    "interface": [],
    "evidence": [],
@@ -83,5 +85,6 @@
    "reads": {},
    "gap": "base.odometry"
   }
- ]
+ ],
+ "unmatched": []
 }
