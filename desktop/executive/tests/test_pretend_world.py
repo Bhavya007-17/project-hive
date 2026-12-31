@@ -1,12 +1,15 @@
 """The pretend world itself: its physics, its agents, and that it names no cure. It shows nothing about real robots."""
 
 import json
+import time
 
 import pytest
 
 from hive_common import pages
+from hive_exec import log
 from hive_exec.shapes import check
 from hive_exec.testing import build
+from hive_exec.testing.pretend_plans import MULE_FIRST, draft
 from hive_exec.testing.pretend_run import RED, Run
 from hive_exec.testing.pretend_world import DECK, DRONE, GRIPPER, MULE, ROVER, STAND_M, limit
 
@@ -311,3 +314,15 @@ def test_the_watch_sees_each_breach(run):
     said = " ".join(run.unsafe)
     for words in ("move at the same time", "drives while the drone flies", "the pilot has not said ready", "nobody has approved a plan"):
         assert words in said
+
+
+async def test_a_computer_that_stands_still_for_a_moment_does_not_end_a_run(tmp_path, monkeypatch):
+    """GitHub's computers sometimes do. The log of a mission is made while the click that starts it waits."""
+    connect = log._connect
+    monkeypatch.setattr(log, "_connect", lambda file: time.sleep(1.2) or connect(file))
+    run = Run(tmp_path, [draft(*MULE_FIRST)])
+    try:
+        await run.go(limit_s=5)
+        assert run.state.state == "executing"
+    finally:
+        await run.engine.stop()

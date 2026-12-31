@@ -32,6 +32,7 @@ from .pretend_world import DRONE, HALF, MULE, ROVER, ZONES, Box, PretendWorld, l
 
 ALLOW = ("next_stage", "extra_look", "repeat_after_look", "reorder")  # contracts/executive/examples/approval--approve.json
 LEAD_WAIT_S = 30  # guess: a mission that waits this long for a person who says nothing goes no further
+CLICK_WAIT_S = 30.0  # real seconds: a click without an answer is a bug of the Executive, but a slow computer is none
 PLAN_WAIT_S = 740.0  # real seconds for a real model: a little more than four times M-quiet, for a plan and its repair, each asked twice
 
 # The first five are where the recorded mission has its boxes (contracts/mission/mission.jsonl, line 71 on), the last one is its red box.
@@ -188,7 +189,7 @@ class Run:
         asked = asyncio.ensure_future(self.engine.ask(event))
         await self.rest()
         try:
-            return await asyncio.wait_for(asked, 1.0)
+            return await asyncio.wait_for(asked, CLICK_WAIT_S)
         except (Refused, NotFound) as error:
             self.refused.append(str(error))
             return None
