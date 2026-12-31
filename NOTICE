@@ -14,6 +14,25 @@ site/fonts
   https://github.com/polarsys/b612
   SIL Open Font License 1.1, its text is in site/fonts/OFL.txt
 
+robots/drone/drone_description/urdf/gazebo.xacro
+  Motor model, propeller mass and inertia, sensor noise and odometry plug-in
+  settings of the x500 models, from PX4-gazebo-models,
+  commit bb0b9cf974acf4f1bcb5f5fcf80b88841562dea9 (as in PX4 v1.18.0)
+  https://github.com/PX4/PX4-gazebo-models
+  BSD 3-Clause License, Copyright (c) 2022 PX4 Autopilot for Drones
+
+robots/drone/drone_description/urdf/drone.urdf.xacro
+  Places of the two D455 lenses from realsense2_description, version 4.58.1
+  https://github.com/realsenseai/realsense-ros
+  Apache License 2.0
+
+robots/rover/rover_description/urdf/rover.urdf.xacro
+  Lengths, joint limits, masses, inertias, speeds and efforts of the arm, from
+  the model of the SO-ARM-102, commit 3ea4f9c
+  https://github.com/roboninecom/SO-ARM102
+  Model: CC BY 4.0, software: Apache License 2.0, Copyright (c) 2026 Robonine.
+  Changed: written as plain values, with own shapes and own jaws
+
 site/js/vendor
   marked, version 18.4.4
   https://github.com/markedjs/marked

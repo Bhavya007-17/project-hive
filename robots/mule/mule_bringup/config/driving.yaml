@@ -1,0 +1,101 @@
+# The way of a motion command: twist_mux, then collision_monitor, then the wheel controller. And the position filter.
+/mule_01/twist_mux:
+  ros__parameters:
+    use_stamped: true
+    topics:
+      autonomous: {topic: autonomous/cmd_vel, timeout: 0.5, priority: 10}
+    # twist_mux sends its health once a second by itself. At the usual 1.0 its library sends every report a second time.
+    diagnostic_updater.period: 1000.0
+
+# Outline of the mule on the floor: front and rear ends of the tyres (0.275), outer sides of the tyres (0.331).
+# test/test_zones.py works it out from the model and compares the zones and the scan filter with it.
+/mule_01/collision_monitor:
+  ros__parameters:
+    base_frame_id: mule_01/base_link
+    odom_frame_id: mule_01/odom
+    cmd_vel_in_topic: cmd_vel_mux
+    cmd_vel_out_topic: diff_drive_controller/cmd_vel
+    enable_stamped_cmd_vel: true
+    state_topic: collision_monitor_state
+    transform_tolerance: 0.1
+    source_timeout: 0.3  # an older scan stops the mule
+    base_shift_correction: true
+    stop_pub_timeout: 2.0
+    observation_sources: [scan]
+    scan: {type: scan, topic: scan}
+    polygons: [stop_zone, brake_zone]
+    # The first zone whose speed range fits the command counts.
+    stop_zone:
+      type: velocity_polygon
+      action_type: stop
+      min_points: 4
+      holonomic: false
+      visualize: true
+      polygon_pub_topic: stop_zone
+      velocity_polygons: [docking, turning, forward, backward]
+      docking:  # outline + 0.02
+        points: "[[0.295, 0.351], [0.295, -0.351], [-0.295, -0.351], [-0.295, 0.351]]"
+        linear_min: -0.05
+        linear_max: 0.05
+        theta_min: -0.1
+        theta_max: 0.1
+      turning:  # the corners sweep a circle of 0.430, + 0.05
+        points: "[[0.480, 0.199], [0.199, 0.480], [-0.199, 0.480], [-0.480, 0.199], [-0.480, -0.199], [-0.199, -0.480], [0.199, -0.480], [0.480, -0.199]]"
+        linear_min: -0.05
+        linear_max: 0.05
+        theta_min: -10.0
+        theta_max: 10.0
+      forward:  # outline + 0.05 in front and at the sides
+        points: "[[0.325, 0.381], [0.325, -0.381], [-0.275, -0.381], [-0.275, 0.381]]"
+        linear_min: 0.05
+        linear_max: 10.0
+        theta_min: -10.0
+        theta_max: 10.0
+      backward:  # outline + 0.05 behind and at the sides
+        points: "[[0.275, 0.381], [0.275, -0.381], [-0.325, -0.381], [-0.325, 0.381]]"
+        linear_min: -10.0
+        linear_max: -0.05
+        theta_min: -10.0
+        theta_max: 10.0
+    # Slows down so that a touch is always at least 1 s away.
+    brake_zone:
+      type: polygon
+      action_type: approach
+      points: "[[0.275, 0.331], [0.275, -0.331], [-0.275, -0.331], [-0.275, 0.331]]"
+      min_points: 4
+      time_before_collision: 1.0
+      simulation_time_step: 0.05
+      visualize: false
+
+/mule_01/collision_monitor_starter:
+  ros__parameters:
+    autostart: true
+    node_names: [collision_monitor]
+
+# Wheels: forward speed, and sideways speed, which is always zero. Motion sensor: heading and turning rate.
+# The wheels skid in a turn, so their turning rate is wrong and stays out.
+/mule_01/position_filter:
+  ros__parameters:
+    qos_overrides:  # as in contracts/gateway/topics.json
+      /mule_01/odometry/filtered:
+        publisher: {reliability: best_effort, history: keep_last, depth: 1}
+    frequency: 50.0
+    two_d_mode: true
+    odom_frame: mule_01/odom
+    base_link_frame: mule_01/base_link
+    world_frame: mule_01/odom
+    publish_tf: true
+    print_diagnostics: false  # true sends every report twice. The report on the filter's own rate comes either way
+    odom0: diff_drive_controller/odom
+    odom0_config: [false, false, false, false, false, false, true, true, false, false, false, false, false, false, false]
+    imu0: imu/data
+    imu0_config: [false, false, false, false, false, true, false, false, false, false, false, true, false, false, false]
+    imu0_relative: true
+
+# Takes the points on the mule itself out of the scan. The box is the outline + 0.01, smaller than the docking zone.
+/mule_01/scan_filter:
+  ros__parameters:
+    filter1:
+      name: mule_itself
+      type: laser_filters/LaserScanBoxFilter
+      params: {box_frame: mule_01/base_link, min_x: -0.285, max_x: 0.285, min_y: -0.341, max_y: 0.341, min_z: 0.0, max_z: 0.5}

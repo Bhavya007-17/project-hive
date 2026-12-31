@@ -1,0 +1,98 @@
+# The way of a motion command: twist_mux, then collision_monitor, then the wheel controller. And the position filter.
+/rover_01/twist_mux:
+  ros__parameters:
+    use_stamped: true
+    topics:
+      autonomous: {topic: autonomous/cmd_vel, timeout: 0.5, priority: 10}
+    # twist_mux sends its health once a second by itself. At the usual 1.0 its library sends every report a second time.
+    diagnostic_updater.period: 1000.0
+
+# Takes the points on the rover itself out of the cloud, so that nothing on it can stop it. The cut is the outline + 0.01.
+/rover_01/cloud_filter:
+  ros__parameters:
+    input_frame: rover_01/base_link
+    negative: true
+    min_x: -0.202
+    max_x: 0.227
+    min_y: -0.335
+    max_y: 0.335
+    min_z: 0.0
+    max_z: 0.6
+
+# Outline from above: wrist camera of the folded arm (-0.192), front end of the LiDAR (0.217), wheels (0.325).
+# test/test_settings.py works it out from the model and compares the zones with it.
+/rover_01/collision_monitor:
+  ros__parameters:
+    base_frame_id: rover_01/base_link
+    odom_frame_id: rover_01/odom
+    cmd_vel_in_topic: cmd_vel_mux
+    cmd_vel_out_topic: diff_drive_controller/cmd_vel
+    enable_stamped_cmd_vel: true
+    state_topic: collision_monitor_state
+    transform_tolerance: 0.1
+    source_timeout: 0.5  # guess: an older cloud stops the rover
+    base_shift_correction: true
+    stop_pub_timeout: 2.0
+    observation_sources: [cloud]
+    cloud: {type: pointcloud, topic: unilidar/cloud_filtered, min_height: 0.05, max_height: 0.48}  # guess: up to the rover's 0.38 + 0.1
+    polygons: [stop_zone, brake_zone]
+    # The first zone whose speed range fits the command counts. The distances to the outline are guesses.
+    stop_zone:
+      type: velocity_polygon
+      action_type: stop
+      min_points: 4  # guess
+      holonomic: false
+      visualize: true
+      polygon_pub_topic: stop_zone
+      velocity_polygons: [turning, forward, backward]
+      turning:  # the wheels sweep a circle of 0.350, + 0.05
+        points: "[[0.400, 0.166], [0.166, 0.400], [-0.166, 0.400], [-0.400, 0.166], [-0.400, -0.166], [-0.166, -0.400], [0.166, -0.400], [0.400, -0.166]]"
+        linear_min: -0.05
+        linear_max: 0.05
+        theta_min: -10.0
+        theta_max: 10.0
+      forward:  # outline + 0.10 in front, + 0.05 at the sides
+        points: "[[0.317, 0.375], [0.317, -0.375], [-0.192, -0.375], [-0.192, 0.375]]"
+        linear_min: 0.05
+        linear_max: 10.0
+        theta_min: -10.0
+        theta_max: 10.0
+      backward:  # outline + 0.05 behind and at the sides
+        points: "[[0.217, 0.375], [0.217, -0.375], [-0.242, -0.375], [-0.242, 0.375]]"
+        linear_min: -10.0
+        linear_max: -0.05
+        theta_min: -10.0
+        theta_max: 10.0
+    # Slows down so that a touch is always at least 1 s away.
+    brake_zone:
+      type: polygon
+      action_type: approach
+      points: "[[0.217, 0.325], [0.217, -0.325], [-0.192, -0.325], [-0.192, 0.325]]"
+      min_points: 4
+      time_before_collision: 1.0
+      simulation_time_step: 0.05
+      visualize: false
+
+/rover_01/collision_monitor_starter:
+  ros__parameters:
+    autostart: true
+    node_names: [collision_monitor]
+
+# Wheels: forward speed, and sideways speed, which is always zero. Without it the uncertainty to the side grows without end.
+# Motion sensor: only the turning rate. The wheels skid in a turn, so their turning rate is wrong.
+/rover_01/position_filter:
+  ros__parameters:
+    qos_overrides:  # as in contracts/gateway/topics.json
+      /rover_01/odometry/filtered:
+        publisher: {reliability: best_effort, history: keep_last, depth: 1}
+    frequency: 50.0
+    two_d_mode: true
+    odom_frame: rover_01/odom
+    base_link_frame: rover_01/base_link
+    world_frame: rover_01/odom
+    publish_tf: true
+    print_diagnostics: false  # true sends every report twice. The report on the filter's own rate comes either way
+    odom0: diff_drive_controller/odom
+    odom0_config: [false, false, false, false, false, false, true, true, false, false, false, false, false, false, false]
+    imu0: imu/data
+    imu0_config: [false, false, false, false, false, false, false, false, false, false, false, true, false, false, false]

@@ -1,0 +1,83 @@
+<?xml version="1.0"?>
+<!-- What Gazebo needs on top of the real rover: the motor plug-in, tire grip and the simulated sensors. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:property name="tire_grip"    value="0.8"/>     <!-- GUESS, rubber on a hall floor -->
+  <!-- Nearly nothing, on purpose: only the grip helper of sim/rover holds a box. With 0.8 (rubber on cardboard) the closed
+       jaws kept a box in the air that the helper had let go. -->
+  <xacro:property name="jaw_grip"     value="0.01"/>
+  <!-- LiDAR: 217 x 24 = 5208 points a cloud, close to the L2's 64 000 points a second at 12.3 clouds a second -->
+  <xacro:property name="lidar_rate"   value="12.3"/>
+  <xacro:property name="lidar_around" value="217"/>
+  <xacro:property name="lidar_up"     value="24"/>
+  <xacro:property name="gyro_noise"   value="0.0052"/>  <!-- GUESS, rad/s, from the ROSbot's BNO055 sheet. The rover has a BNO085 -->
+  <xacro:property name="gyro_offset"  value="${radians(0.5)/60}"/>  <!-- worked out, 0.5 degrees a minute, site/notes/rover.md -->
+
+  <gazebo>
+    <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <parameters>$(arg controllers_file)</parameters>
+      <position_proportional_gain>0.3</position_proportional_gain>  <!-- GUESS: a joint moves at 0.3 of its error per control step -->
+      <ros><namespace>/${ns}</namespace></ros>
+    </plugin>
+  </gazebo>
+
+  <!-- A held box counts as a part of the rover, and Gazebo then only lets the jaws touch it with self_collide.
+       Every moving part has its own bit, so these parts never touch each other, but they touch the base and the world.
+       Only bits 0 to 7 work: a box without a mask of its own has just these. The wheels share one, they are far apart. -->
+  <gazebo><self_collide>true</self_collide></gazebo>
+  <xacro:macro name="touch" params="link bit mu:=1.0">
+    <gazebo reference="${link}"><mu1>${mu}</mu1><mu2>${mu}</mu2>
+      <collision><surface><contact><collide_bitmask>${2**bit}</collide_bitmask></contact></surface></collision>
+    </gazebo>
+  </xacro:macro>
+  <xacro:touch link="fl_wheel" bit="0" mu="${tire_grip}"/><xacro:touch link="fr_wheel" bit="0" mu="${tire_grip}"/>
+  <xacro:touch link="rl_wheel" bit="0" mu="${tire_grip}"/><xacro:touch link="rr_wheel" bit="0" mu="${tire_grip}"/>
+  <xacro:touch link="turret" bit="1"/><xacro:touch link="upper_arm" bit="2"/><xacro:touch link="forearm" bit="3"/>
+  <xacro:touch link="wrist" bit="4"/><xacro:touch link="gripper_body" bit="5"/>
+  <xacro:touch link="left_jaw" bit="6" mu="${jaw_grip}"/><xacro:touch link="right_jaw" bit="7" mu="${jaw_grip}"/>
+
+  <xacro:macro name="motion_sensor" params="link topic rate">
+    <gazebo reference="${link}">
+      <sensor name="${link}_sensor" type="imu">
+        <topic>${ns}/${topic}</topic><gz_frame_id>${ns}/${link}</gz_frame_id>
+        <update_rate>${rate}</update_rate><always_on>1</always_on>
+        <imu><angular_velocity>
+          <x><noise type="gaussian"><mean>0</mean><stddev>${gyro_noise}</stddev><bias_mean>${gyro_offset}</bias_mean><bias_stddev>0</bias_stddev></noise></x>
+          <y><noise type="gaussian"><mean>0</mean><stddev>${gyro_noise}</stddev><bias_mean>${gyro_offset}</bias_mean><bias_stddev>0</bias_stddev></noise></y>
+          <z><noise type="gaussian"><mean>0</mean><stddev>${gyro_noise}</stddev><bias_mean>${gyro_offset}</bias_mean><bias_stddev>0</bias_stddev></noise></z>
+        </angular_velocity></imu>
+      </sensor>
+    </gazebo>
+  </xacro:macro>
+  <xacro:motion_sensor link="imu_link" topic="imu/data" rate="50"/>
+  <xacro:motion_sensor link="unilidar_imu" topic="unilidar/imu" rate="500"/>
+
+  <gazebo reference="unilidar_eye">
+    <sensor name="unilidar" type="gpu_lidar">
+      <topic>${ns}/unilidar</topic><gz_frame_id>${ns}/unilidar_eye</gz_frame_id>
+      <update_rate>${lidar_rate}</update_rate><always_on>1</always_on>
+      <lidar>
+        <scan>
+          <horizontal><samples>${lidar_around}</samples><resolution>1</resolution><min_angle>${-pi}</min_angle><max_angle>${pi*(1 - 2/lidar_around)}</max_angle></horizontal>
+          <vertical><samples>${lidar_up}</samples><resolution>1</resolution><min_angle>${radians(-6)}</min_angle><max_angle>${radians(90)}</max_angle></vertical>
+        </scan>
+        <range><min>0.05</min><max>30.0</max><resolution>0.001</resolution></range>
+        <noise><type>gaussian</type><mean>0</mean><stddev>0.01</stddev></noise>  <!-- GUESS -->
+      </lidar>
+    </sensor>
+  </gazebo>
+
+  <!-- a color camera: the bringup turns the picture gray, as the real camera sends it -->
+  <gazebo reference="wrist_camera">
+    <sensor name="wrist_camera_sensor" type="camera">
+      <topic>${ns}/wrist/color</topic><gz_frame_id>${ns}/wrist_camera_optical</gz_frame_id>
+      <update_rate>10</update_rate><always_on>1</always_on>
+      <camera>
+        <camera_info_topic>${ns}/wrist/camera_info</camera_info_topic>
+        <optical_frame_id>${ns}/wrist_camera_optical</optical_frame_id>
+        <horizontal_fov>${camera_view}</horizontal_fov>
+        <image><width>640</width><height>400</height><format>R8G8B8</format></image>
+        <clip><near>0.02</near><far>10</far></clip>
+      </camera>
+    </sensor>
+  </gazebo>
+</robot>

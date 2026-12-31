@@ -1,0 +1,83 @@
+"""Where everything stands in the room. A seed number decides the places of the six boxes.
+
+World frame: x forward, y left, z up, zero in the middle of the home square. Meters and radians.
+"""
+
+import math
+import random
+
+WORLD = "hive_arena"
+
+BOX_SIZE_M = 0.127
+BOX_MASS_KG = 0.24
+BOX_NAMES = ["red_box", "gray_box_1", "gray_box_2", "gray_box_3", "gray_box_4", "gray_box_5"]
+
+HOME_SIZE_M = 2.0
+PAD_SIZE_M = 1.0  # guess: the taped spot where the drone starts and lands
+PAD_CENTER_M = (0.0, 2.75)
+
+# guess: inner faces of the walls, and their height
+WALL_X_M = (-1.5, 6.5)
+WALL_Y_M = (-3.5, 4.25)
+WALL_HEIGHT_M = 1.0
+
+# (x, y, yaw)
+MULE_START = (0.0, -0.5, 0.0)
+ROVER_START = (0.0, 0.5, 0.0)
+DRONE_START = (*PAD_CENTER_M, 0.0)
+
+# The rules of the arena: a box may stand anywhere on the floor that keeps them.
+BOX_SPACING_M = 0.65
+BOX_CLEARANCE_M = 0.5
+
+BOX_HALF_DIAGONAL_M = BOX_SIZE_M / math.sqrt(2)
+
+
+def square_outline(center, size):
+    return tuple((c - size / 2, c + size / 2) for c in center)
+
+
+# The rover and the mule start inside the home square, the drone on its spot.
+KEEP_AWAY_FROM = [
+    square_outline((0.0, 0.0), HOME_SIZE_M),
+    square_outline(PAD_CENTER_M, PAD_SIZE_M),
+]
+
+
+def distance_to_rectangle(point, rectangle):
+    return math.hypot(*(max(low - p, 0.0, p - high) for p, (low, high) in zip(point, rectangle)))
+
+
+def place_is_free(point, placed):
+    """Checks a new box against the room and the boxes that already stand."""
+    keep = BOX_CLEARANCE_M + BOX_HALF_DIAGONAL_M
+    x, y = point
+    if min(x - WALL_X_M[0], WALL_X_M[1] - x, y - WALL_Y_M[0], WALL_Y_M[1] - y) < keep:
+        return False
+    if any(distance_to_rectangle(point, thing) < keep for thing in KEEP_AWAY_FROM):
+        return False
+    return all(math.dist(point, other) >= BOX_SPACING_M for other in placed)
+
+
+def scatter(rng):
+    """Six places that keep every rule. Starts again when the boxes placed so far leave no room for the next one."""
+    placed = []
+    tries = 0
+    while len(placed) < len(BOX_NAMES):
+        point = (round(rng.uniform(*WALL_X_M), 3), round(rng.uniform(*WALL_Y_M), 3))
+        tries += 1
+        if place_is_free(point, placed):
+            placed.append(point)
+        elif tries >= 500:
+            placed, tries = [], 0
+    return placed
+
+
+def make_room(seed):
+    rng = random.Random(seed)
+    yaws = [round(rng.uniform(0, math.pi / 2), 3) for _ in BOX_NAMES]
+    boxes = [
+        {"name": name, "x_m": x, "y_m": y, "z_m": BOX_SIZE_M / 2, "yaw_rad": yaw}
+        for name, (x, y), yaw in zip(BOX_NAMES, scatter(rng), yaws)
+    ]
+    return {"seed": seed, "world": WORLD, "boxes": boxes}

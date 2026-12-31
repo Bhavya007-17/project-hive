@@ -34,7 +34,8 @@ sudo apt-get install -y \
   ros-jazzy-robot-localization ros-jazzy-moveit \
   ros-jazzy-twist-mux ros-jazzy-domain-bridge \
   ros-jazzy-usb-cam ros-jazzy-xacro ros-jazzy-joint-state-publisher-gui \
-  ros-jazzy-rosbag2-storage-mcap
+  ros-jazzy-rosbag2-storage-mcap \
+  ros-jazzy-laser-filters ros-jazzy-pcl-ros ros-jazzy-depth-image-proc liburdfdom-tools
 
 line='source /opt/ros/jazzy/setup.bash'
 grep -qxF "$line" ~/.bashrc 2>/dev/null || echo "$line" >> ~/.bashrc

@@ -1,0 +1,229 @@
+<?xml version="1.0"?>
+<!-- The mule: frame, four wheels, deck, 2D LiDAR and motion sensor. Meters, kilograms, radians.
+     sim:=false is the real mule, sim:=true the simulated one. The switch changes the motor plug-in and adds what
+     Gazebo needs in place of the sensors. -->
+<robot name="mule" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="name" default="mule_01"/>
+  <xacro:arg name="sim" default="false"/>
+  <xacro:arg name="controllers" default=""/>
+  <xacro:property name="ns" value="$(arg name)"/>
+  <xacro:property name="sim" value="$(arg sim)"/>
+
+  <!-- Sizes. "measure" means: measure it on the finished mule, then change it here and nowhere else. -->
+  <xacro:property name="wheel_radius" value="0.0965"/>        <!-- measure. Also in mule_bringup/config: controllers.yaml, driving.yaml -->
+  <xacro:property name="wheel_track" value="0.610"/>          <!-- measure, "about 610 mm" until the CAD is in. Also in mule_bringup/config: controllers.yaml, driving.yaml -->
+  <xacro:property name="wheel_base" value="0.3556"/>          <!-- measure. Also in mule_bringup/config/driving.yaml -->
+  <xacro:property name="wheel_width" value="0.051"/>          <!-- measure. Also in driving.yaml -->
+  <xacro:property name="deck_height" value="0.2179"/>         <!-- measure, floor to the top of the mat -->
+  <xacro:property name="deck_size" value="0.508"/>            <!-- measure, front edge 0.254 in front of the middle -->
+  <xacro:property name="deck_thickness" value="0.0052"/>      <!-- plate 3.2 mm and mat 2 mm -->
+  <xacro:property name="lip_height" value="0.019"/>           <!-- left, right and rear. The front is open -->
+  <xacro:property name="lip_thickness" value="0.0032"/>
+  <xacro:property name="frame_size" value="0.4572"/>          <!-- 18 in -->
+  <xacro:property name="frame_bottom" value="0.0507"/>        <!-- measure -->
+  <xacro:property name="floor_top" value="0.0794"/>           <!-- top of the floor tiles inside the frame -->
+  <xacro:property name="rail" value="0.0254"/>
+  <xacro:property name="laser_x" value="0.2008"/>             <!-- measure, middle of a C1 flush with the frame -->
+  <xacro:property name="laser_height" value="0.1092"/>        <!-- measure, floor to the beam -->
+  <xacro:property name="imu_height" value="0.0824"/>          <!-- measure. The sensor sits at the turning center -->
+
+  <!-- Masses. The CAD says 14 to 18 kg for the whole mule, estimated by hand. -->
+  <xacro:property name="body_mass" value="11.0"/>             <!-- measure -->
+  <xacro:property name="body_mass_height" value="0.10"/>      <!-- measure -->
+  <xacro:property name="deck_mass" value="2.2"/>              <!-- measure -->
+  <xacro:property name="wheel_mass" value="0.7"/>             <!-- measure -->
+
+  <xacro:property name="wheel_torque" value="9.0"/>           <!-- N m, what the coupling must carry all the time -->
+  <xacro:property name="wheel_speed" value="4.97"/>           <!-- rad/s, the limit in the wheel firmware -->
+
+  <xacro:macro name="box_inertial" params="mass x y z px:=0 pz:=0">
+    <inertial>
+      <origin xyz="${px} 0 ${pz}"/>
+      <mass value="${mass}"/>
+      <inertia ixx="${mass*(y*y+z*z)/12}" iyy="${mass*(x*x+z*z)/12}" izz="${mass*(x*x+y*y)/12}" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </xacro:macro>
+  <xacro:macro name="box" params="kind x y z px:=0 py:=0 pz:=0 color:=''">
+    <xacro:element xacro:name="${kind}">
+      <origin xyz="${px} ${py} ${pz}"/>
+      <geometry><box size="${x} ${y} ${z}"/></geometry>
+      <xacro:if value="${color != ''}"><material name="${color}"/></xacro:if>
+    </xacro:element>
+  </xacro:macro>
+  <xacro:macro name="fixed" params="child x:=0 z:=0">
+    <joint name="${child}_joint" type="fixed">
+      <parent link="base_link"/><child link="${child}"/><origin xyz="${x} 0 ${z}"/>
+    </joint>
+  </xacro:macro>
+
+  <material name="silver"><color rgba="0.6 0.6 0.62 1"/></material>
+  <material name="yellow"><color rgba="0.85 0.7 0.1 1"/></material>
+  <material name="black"><color rgba="0.1 0.1 0.1 1"/></material>
+
+  <!-- base_link is on the floor, in the middle between the four wheels. -->
+  <link name="base_link"/>
+
+  <!-- The front bay between floor and top rails stays open, so the LiDAR sees the front. -->
+  <xacro:property name="top_rails" value="${deck_height - deck_thickness - rail}"/>
+  <link name="body">
+    <xacro:box_inertial mass="${body_mass}" x="${frame_size}" y="${frame_size}" z="0.16" pz="${body_mass_height}"/>
+    <xacro:box kind="visual" color="silver" x="${frame_size}" y="${frame_size}" z="${floor_top - frame_bottom}" pz="${(floor_top + frame_bottom)/2}"/>
+    <xacro:box kind="visual" color="silver" x="${frame_size}" y="${frame_size}" z="${rail}" pz="${top_rails + rail/2}"/>
+    <xacro:box kind="visual" color="yellow" x="0.35" y="0.36" z="${top_rails - floor_top}" px="-0.05" pz="${(top_rails + floor_top)/2}"/>
+    <xacro:box kind="collision" x="${frame_size}" y="${frame_size}" z="${top_rails + rail - frame_bottom}" pz="${(top_rails + rail + frame_bottom)/2}"/>
+  </link>
+  <xacro:fixed child="body"/>
+
+  <!-- The deck frame is on top of the mat, in the middle of the plate. -->
+  <link name="deck">
+    <xacro:box_inertial mass="${deck_mass}" x="${deck_size}" y="${deck_size}" z="${deck_thickness}" pz="${-deck_thickness/2}"/>
+    <xacro:macro name="deck_part" params="x y z px py pz color">
+      <xacro:box kind="visual" color="${color}" x="${x}" y="${y}" z="${z}" px="${px}" py="${py}" pz="${pz}"/>
+      <xacro:box kind="collision" x="${x}" y="${y}" z="${z}" px="${px}" py="${py}" pz="${pz}"/>
+    </xacro:macro>
+    <xacro:property name="lip_z" value="${lip_height/2 - 0.002}"/>
+    <xacro:property name="lip_at" value="${(deck_size - lip_thickness)/2}"/>
+    <xacro:deck_part color="black" x="${deck_size}" y="${deck_size}" z="${deck_thickness}" px="0" py="0" pz="${-deck_thickness/2}"/>
+    <xacro:deck_part color="silver" x="${deck_size}" y="${lip_thickness}" z="${lip_height}" px="0" py="${lip_at}" pz="${lip_z}"/>
+    <xacro:deck_part color="silver" x="${deck_size}" y="${lip_thickness}" z="${lip_height}" px="0" py="${-lip_at}" pz="${lip_z}"/>
+    <xacro:deck_part color="silver" x="${lip_thickness}" y="${deck_size}" z="${lip_height}" px="${-lip_at}" py="0" pz="${lip_z}"/>
+  </link>
+  <xacro:fixed child="deck" z="${deck_height}"/>
+
+  <!-- Simulated wheels are not exactly as big as the controller thinks, so the wheel odometry drifts like a real one. -->
+  <xacro:property name="wheel_error" value="${0.005 if sim else 0.0}"/>   <!-- guess -->
+  <xacro:macro name="wheel" params="name front left">
+    <xacro:property name="radius" value="${wheel_radius*(1 + left*wheel_error)}"/>
+    <link name="${name}_wheel">
+      <inertial>
+        <origin rpy="${pi/2} 0 0"/>
+        <mass value="${wheel_mass}"/>
+        <xacro:property name="side_inertia" value="${wheel_mass*(3*radius*radius + wheel_width*wheel_width)/12}"/>
+        <inertia ixx="${side_inertia}" iyy="${side_inertia}" izz="${wheel_mass*radius*radius/2}" ixy="0" ixz="0" iyz="0"/>
+      </inertial>
+      <visual>
+        <origin rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="${radius}" length="${wheel_width}"/></geometry>
+        <material name="black"/>
+      </visual>
+      <collision>
+        <origin rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="${radius}" length="${wheel_width}"/></geometry>
+      </collision>
+    </link>
+    <joint name="${name}_wheel_joint" type="continuous">
+      <parent link="base_link"/><child link="${name}_wheel"/>
+      <origin xyz="${front*wheel_base/2} ${left*wheel_track/2} ${wheel_radius}"/>
+      <axis xyz="0 1 0"/>
+      <limit effort="${wheel_torque}" velocity="${wheel_speed}"/>
+    </joint>
+  </xacro:macro>
+  <xacro:wheel name="fl" front="1" left="1"/>
+  <xacro:wheel name="fr" front="1" left="-1"/>
+  <xacro:wheel name="rl" front="-1" left="1"/>
+  <xacro:wheel name="rr" front="-1" left="-1"/>
+
+  <link name="laser">
+    <xacro:box kind="visual" color="black" x="0.0556" y="0.0556" z="0.02" pz="${floor_top - laser_height + 0.01}"/>
+  </link>
+  <xacro:fixed child="laser" x="${laser_x}" z="${laser_height}"/>
+  <link name="imu"/>
+  <xacro:fixed child="imu" z="${imu_height}"/>
+
+  <ros2_control name="${ns}_wheels" type="system">
+    <hardware>
+      <xacro:if value="${sim}"><plugin>gz_ros2_control/GazeboSimSystem</plugin></xacro:if>
+      <xacro:unless value="${sim}">
+        <plugin>rosbot_hardware_interfaces/RosbotSystem</plugin>
+        <param name="connection_timeout_ms">25000</param>
+        <param name="connection_check_period_ms">20</param>
+        <param name="velocity_command_joint_order">fl_wheel_joint, fr_wheel_joint, rl_wheel_joint, rr_wheel_joint</param>
+      </xacro:unless>
+    </hardware>
+    <xacro:macro name="motor" params="name">
+      <joint name="${name}_wheel_joint">
+        <command_interface name="velocity"/>
+        <state_interface name="position"/>
+        <state_interface name="velocity"/>
+        <state_interface name="effort"/>
+      </joint>
+    </xacro:macro>
+    <xacro:motor name="fl"/>
+    <xacro:motor name="fr"/>
+    <xacro:motor name="rl"/>
+    <xacro:motor name="rr"/>
+  </ros2_control>
+
+  <xacro:unless value="${sim}">
+    <!-- The motion sensor hangs on the wheel board and comes through its link. -->
+    <ros2_control name="${ns}_motion_sensor" type="sensor">
+      <hardware>
+        <plugin>rosbot_hardware_interfaces/RosbotImuSensor</plugin>
+        <param name="connection_timeout_ms">25000</param>
+        <param name="connection_check_period_ms">20</param>
+      </hardware>
+      <sensor name="imu">
+        <xacro:macro name="states" params="group axes">
+          <xacro:if value="${len(axes) > 0}">
+            <state_interface name="${group}.${axes[0]}"/>
+            <xacro:states group="${group}" axes="${axes[1:]}"/>
+          </xacro:if>
+        </xacro:macro>
+        <xacro:states group="orientation" axes="xyzw"/>
+        <xacro:states group="angular_velocity" axes="xyz"/>
+        <xacro:states group="linear_acceleration" axes="xyz"/>
+      </sensor>
+    </ros2_control>
+  </xacro:unless>
+
+  <xacro:if value="${sim}">
+    <gazebo>
+      <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+        <parameters>$(arg controllers)</parameters>
+        <ros><namespace>/${ns}</namespace></ros>
+      </plugin>
+    </gazebo>
+    <gazebo reference="laser">
+      <sensor name="laser" type="gpu_lidar">
+        <topic>${ns}/scan_raw</topic>
+        <gz_frame_id>${ns}/laser</gz_frame_id>
+        <update_rate>10</update_rate>
+        <always_on>1</always_on>
+        <lidar>
+          <!-- RPLIDAR C1: 5000 points a second, so 500 in one turn, 0.05 to 12 m. The noise is a guess. -->
+          <scan><horizontal>
+            <samples>500</samples><resolution>1</resolution><min_angle>${-pi}</min_angle><max_angle>${pi - 2*pi/500}</max_angle>
+          </horizontal></scan>
+          <range><min>0.05</min><max>12.0</max><resolution>0.01</resolution></range>
+          <noise><type>gaussian</type><mean>0</mean><stddev>0.01</stddev></noise>
+        </lidar>
+      </sensor>
+    </gazebo>
+    <gazebo reference="imu">
+      <sensor name="imu" type="imu">
+        <topic>${ns}/imu/data</topic>
+        <gz_frame_id>${ns}/imu</gz_frame_id>
+        <update_rate>50</update_rate>
+        <always_on>1</always_on>
+        <!-- Noise of the ROSbot's simulated motion sensor. The one of the BNO085 is still to measure. The gyro's offset
+             is worked out from site/notes/software/mule.md: 0.5 degrees a minute. -->
+        <xacro:property name="gyro_offset" value="${radians(0.5)/60}"/>
+        <xacro:macro name="noise" params="spread offset">
+          <noise type="gaussian"><mean>0</mean><stddev>${spread}</stddev><bias_mean>${offset}</bias_mean></noise>
+        </xacro:macro>
+        <imu>
+          <angular_velocity>
+            <x><xacro:noise spread="5.24e-3" offset="${gyro_offset}"/></x>
+            <y><xacro:noise spread="5.24e-3" offset="${gyro_offset}"/></y>
+            <z><xacro:noise spread="5.24e-3" offset="${gyro_offset}"/></z>
+          </angular_velocity>
+          <linear_acceleration>
+            <x><xacro:noise spread="1.86e-3" offset="1.0e-3"/></x>
+            <y><xacro:noise spread="1.86e-3" offset="1.0e-3"/></y>
+            <z><xacro:noise spread="1.86e-3" offset="1.0e-3"/></z>
+          </linear_acceleration>
+        </imu>
+      </sensor>
+    </gazebo>
+  </xacro:if>
+</robot>

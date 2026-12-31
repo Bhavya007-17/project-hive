@@ -1,0 +1,40 @@
+# PX4 settings for our way of flying, copied from site/notes/drone.md.
+# They stand in for robots/drone/px4/hive.params until that file exists. Then this file goes away.
+#
+# Settings of the notes that are left out here:
+# - SER_TEL1_BAUD, SER_GPS1_BAUD, GPS_1_CONFIG, UXRCE_DDS_CFG, DSHOT_MOT_POLn, DSHOT_TEL_CFG, BAT1_A_PER_V: serial ports,
+#   motor controller and current sensor of the real board. The simulated PX4 does not have these settings.
+# - RC_MAP_KILL_SW: which channel the real transmitter uses is not decided. px4_simulation.yaml has the simulated one.
+# - BAT_CRIT_THR: nothing here tests a low battery.
+# - EKF2_NOAID_TOUT, COM_RCL_EXCEPT, COM_DLL_EXCEPT, COM_FAIL_ACT_T, CBRK_FLIGHTTERM, CP_DIST, MAN_OVERRIDE_SPD,
+#   SYS_VEHICLE_RESP, MPC_XY_VEL_ALL: the notes keep PX4's defaults. px4_tests/test_no_gps.py reads them back.
+
+# No GPS and no compass: position, height and heading come from the tracking alone.
+EKF2_EV_CTRL: 11        # use position, height and heading of the tracking
+EKF2_HGT_REF: 3         # height counts from the tracking, not from air pressure
+EKF2_OF_CTRL: 0         # no optical flow sensor
+SYS_HAS_MAG: 0
+SYS_HAS_GPS: 0
+EKF2_GPS_CTRL: 0
+COM_HOME_EN: 0          # a home place needs GPS
+
+# Every loss ends in a landing.
+COM_OBL_RC_ACT: 4       # position targets stop: land
+COM_OF_LOSS_T: 1.0
+NAV_DLL_ACT: 3          # ground station gone: land
+COM_DL_LOSS_T: 5
+NAV_RCL_ACT: 3          # radio gone: land. PX4's default is Return
+COM_RC_LOSS_T: 0.5
+COM_RC_IN_MODE: 0       # only the pilot's radio counts, no joystick over MAVLink
+GF_ACTION: 5            # fence: land. No fence is loaded
+COM_LOW_BAT_ACT: 2      # critical battery: land
+
+# The room is small, so the drone flies slowly. The notes call all of these numbers guesses.
+MPC_XY_VEL_MAX: 1.0
+MPC_VEL_MANUAL: 1.0
+MPC_XY_CRUISE: 1.0
+MPC_Z_VEL_MAX_UP: 0.5
+MPC_Z_VEL_MAX_DN: 0.5
+MPC_TILTMAX_AIR: 20.0
+MPC_ACC_HOR: 2.0
+MPC_LAND_SPEED: 0.6

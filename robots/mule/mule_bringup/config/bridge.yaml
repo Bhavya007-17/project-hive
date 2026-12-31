@@ -1,0 +1,4 @@
+# Simulation only: what the sensor drivers send on the real mule comes from Gazebo.
+# SENSOR_DATA is best effort. It and the length of the queue are the qos of the topic in contracts/gateway/topics.json.
+- {ros_topic_name: /mule_01/imu/data, gz_topic_name: /mule_01/imu/data, ros_type_name: sensor_msgs/msg/Imu, gz_type_name: gz.msgs.IMU, direction: GZ_TO_ROS, qos_profile: SENSOR_DATA, publisher_queue: 1}
+- {ros_topic_name: /mule_01/scan_raw, gz_topic_name: /mule_01/scan_raw, ros_type_name: sensor_msgs/msg/LaserScan, gz_type_name: gz.msgs.LaserScan, direction: GZ_TO_ROS}

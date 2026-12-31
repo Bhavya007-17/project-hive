@@ -1,0 +1,80 @@
+# Start and scorer of the simulation
+
+## Start
+
+1. Install ROS 2, Gazebo and PX4 v1.18.0 as the [setup guide](https://bhavya007-17.github.io/project-hive/#setup) says under ROS 2 and PX4.
+2. Set `PX4_DIR` to the folder of the built PX4. Without it the programs look in `~/PX4-Autopilot`. When PX4 is missing or has another version, the start says so and starts nothing.
+3. Build, then start the room, the mule, the rover with MoveIt and its grip helper, and the drone with PX4, with a window:
+
+```
+tools/test-ros.sh hive_sim_bringup
+source ~/.cache/hive-build/install/setup.bash
+ros2 launch hive_sim_bringup everything.launch.py
+```
+
+In WSL run this line in every terminal first, otherwise the robots appear and never move:
+
+```
+export ROS_AUTOMATIC_DISCOVERY_RANGE=SYSTEM_DEFAULT FASTDDS_BUILTIN_TRANSPORTS=SHM
+```
+
+After a start in WSL some programs never hear the others, for example the wheels of the mule never get ready? Stop everything and start again. On the laptop this was built on, WSL set the clock forward by 2.9 s about every 35 s. When that fell 1.4 to 1.7 s after the start, the robots were cut off from each other in 3 of 4 tries. `journalctl -b -u systemd-resolved | grep -c "Clock change"` counts these jumps.
+
+| Argument | Meaning | Default |
+|---|---|---|
+| `seed` | number of the room | `1` |
+| `gui` | `false`: without a window | `true` |
+| `rover_domain` | ROS domain of the rover, of the Gazebo server and of all controllers | `11` |
+| `mule_domain` | ROS domain of the mule | `12` |
+| `drone_domain` | ROS domain of the drone | `13` |
+| `px4` | folder of the built PX4 | `PX4_DIR` |
+
+Run on one laptop with software rendering (`LIBGL_ALWAYS_SOFTWARE=1`): all three robots send their topics, stand at their start places and do not move, and each ROS domain has one clock. With a window it was last run on the older room with the drone's pad. Not run: with the graphics card.
+
+Mule and rover stand side by side in the home square, the mule at the right, and the drone on its taped spot. Nothing moves until a command comes, and the wheels are locked until a person re-arms them, see [`sim`](../README.md#the-wheels-start-locked). Each robot has its topics in its own domain, for example `ROS_DOMAIN_ID=12 ros2 topic list`. The rover's domain also shows the topics of the mule's controllers, because Gazebo runs the controllers of both robots in one program.
+
+## Scorer
+
+In the simulation that runs now, in the same Gazebo partition (`GZ_PARTITION`, normally not set):
+
+```
+ros2 run hive_sim_bringup score
+```
+
+It watches the true places for 1.2 s, prints four checks and the verdict, and ends with 0 when the red box is delivered, with 1 when it is not, and with 2 when it cannot say. It changes nothing.
+
+`hive_sim_bringup.scorer` looks only at the end: does the red box stand on the mule in the home square? It does not know how it got there. `score(track)` takes the true positions of at least the last second and returns four checks. The box is delivered when all four are ok:
+
+| Check | Rule |
+|---|---|
+| Box in the home square | the middle of the box is inside |
+| Box on the mule's deck | gap at most 0.03 m, at least 90 % of the box over the deck, box and mule tilted by at most 0.1 rad (our guess) |
+| Box stands still, mule stands still | below 0.005 m/s and 0.017 rad/s for the last 1.0 s |
+
+`score_landing(track)` looks at the drone after a flight. It has landed when all three are ok:
+
+| Check | Rule |
+|---|---|
+| Drone is where it started | its middle is at most 0.3 m from its start place |
+| Drone stands on the ground | at most 0.03 m higher or lower than on its feet, tilted by at most 0.1 rad (our guess) |
+| Drone stands still | as above |
+
+`score_hover(track, begin_s, end_s)` says whether the drone kept its height: at least 20 s, never more than 0.2 m from 2.25 m. `hover_flight` prints both times (`HOVER BEGIN`, `HOVER END`). The task has no limit for the way to the side, so the text only tells it.
+
+- The rules are the checks `in_zone`, `on` and `still` of `contracts/executive/lists.json` with the start values of their margins. A test compares the numbers. The numbers of the hover and the 0.3 m of the landing are those of [the task](https://bhavya007-17.github.io/project-hive/#tasks/s9).
+- A missing position or a track that is too short is an error. So is a gap between two positions of more than 0.1 s in the second that shows that a thing stands still, or of more than 0.5 s in the hover (both our guess).
+- A box may lie on any of its sides. Its tilt is the angle to the nearest side.
+- The scorer uses the simulator's true positions. No robot program may read its output.
+
+`hive_sim_arena.true_places` reads the positions from Gazebo. The rules have their own tests on made-up positions. `test/test_score_command.py` and the flight tests of [`sim/drone`](../drone/) use them on the places in Gazebo.
+
+## Test
+
+| Check | What it shows | State |
+|---|---|---|
+| `test/test_scorer.py` | the rules of the scorer on made-up positions | run |
+| `test/test_score_command.py` | the command in a real simulation, in ROS domain 99: the test puts the red box on the standing mule, beside it on the floor, and a gray one in its place. No robot brings a box here | run |
+| `test/test_launch_everything.py` | one Gazebo server, one clock per ROS domain, one wheel board each for rover and mule, every robot in its own domain and at its own start place, with and without a window, and a clear error when PX4 is missing. Starts no program | run |
+| `test/test_everything.py` | starts it without a window, in the ROS domains 85 to 87: all three robots stand at their start places, one clock and only its own topics in every domain, the grip helper runs. Needs PX4: without `PX4_DIR` it is skipped and says so | run |
+
+`tools/test-ros.sh hive_sim_bringup` runs them, and also the tests of the packages it builds on. Many of those start Gazebo. Without `PX4_DIR` the test of the whole start is skipped. It must end with `0 errors, 0 failures`.

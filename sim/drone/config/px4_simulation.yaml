@@ -1,0 +1,24 @@
+# PX4 settings that exist only because this drone is simulated.
+
+# Where our motors sit, in meters from the middle: x to the front, y to the right.
+# Order and turning direction are those of PX4's example drone x500, which starts first (airframe 4001).
+CA_ROTOR0_PX: 0.219
+CA_ROTOR0_PY: 0.219
+CA_ROTOR1_PX: -0.219
+CA_ROTOR1_PY: -0.219
+CA_ROTOR2_PX: 0.219
+CA_ROTOR2_PY: -0.219
+CA_ROTOR3_PX: -0.219
+CA_ROTOR3_PY: 0.219
+
+# 2.8 kg on four motors of 22.55 N, worked out. The real value comes from the first real hover.
+MPC_THR_HOVER: 0.47
+
+# The channels of the simulated radio (pilot_radio.py). Guesses of task s7, for the simulator only: the real numbers come
+# from the real transmitter.
+RC_CHAN_CNT: 8
+RC_MAP_ROLL: 1
+RC_MAP_PITCH: 2
+RC_MAP_THROTTLE: 3
+RC_MAP_YAW: 4
+RC_MAP_KILL_SW: 5
