@@ -87,7 +87,7 @@ def jobs(message: dict, taken: Intake, cleaned: Cleaned, picked: str, known: Pat
     if len(chosen) > 1:
         raise Several(chosen)
     done = [work.expand(start) for one in chosen for start in one.starts]
-    return done + work.bodies(done) + [work.failed(file, why) for file, why in notes]
+    return done + work.bodies(done) + [work.note(file, why) for file, why in notes]
 
 
 class _Work:
@@ -193,11 +193,12 @@ class _Work:
             files = self._files_of(start.program, start)
             version = _result(files)["version"]
         except JobFailed as wrong:
-            return self.failed(start.words(), str(wrong))
+            return Job(self.made_from, start.program, "", start.file, start.arguments, {}, str(wrong))
         return Job(self.made_from, start.program, version, start.file.partition("/")[2], start.arguments, files)
 
-    def failed(self, file: str, why: str) -> Job:
-        return Job(self.made_from, "launch", "", file, {}, {}, why)
+    def note(self, file: str, why: str) -> Job:
+        """What a person has to know about this file. No run stands behind it, and it does not say that the file was chosen."""
+        return Job(self.made_from, "", "", file, {}, {}, why)
 
     def bodies(self, done: list[Job]) -> list[Job]:
         """The xacro files that a person handed in, unless the chosen files made the body already."""
@@ -209,11 +210,11 @@ class _Work:
             sets = {} if start.arguments else {key: one for one, key, _ in self._compare("compare", start)}
             if len(sets) > 1:
                 names = sorted({name for one in sets.values() for name in one.arguments})
-                found.append(self.failed(start.words(), ASKS.format(", ".join(names))))
+                found.append(self.note(start.words(), ASKS.format(", ".join(names))))
                 continue
             job = self.expand(start)
             if made and _bodies([job]) - made:
-                found.append(self.failed(start.words(), OTHER_BODY))
+                found.append(self.note(start.words(), OTHER_BODY))
             elif not made or job.why:
                 found.append(job)
         return found

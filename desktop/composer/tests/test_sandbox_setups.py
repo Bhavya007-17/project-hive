@@ -237,7 +237,7 @@ def test_a_file_that_fails_can_still_be_picked_and_is_a_gap_then(tmp_path):
     box = FakeBox(fails={"b.launch.py": ("job", "The package nav2 is neither in the code nor in the sandbox.")})
     listed = robot.listed(box)
     [done] = robot.jobs(box, listed["my_robot/launch/b.launch.py (not expanded)"])
-    assert "nav2" in done.why and not done.files and done.file == "my_robot/launch/b.launch.py"
+    assert "nav2" in done.why and not done.files and done.file == "repo1/my_robot/launch/b.launch.py"
 
 
 def test_the_same_launch_is_compared_once(tmp_path):

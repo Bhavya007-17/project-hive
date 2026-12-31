@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 import hive_models.clean_copy
+from hive_composer.describe import startup
 from hive_composer.read import pipeline
 from hive_composer.read.parse_setup import Job
 
@@ -78,3 +79,75 @@ def test_a_result_that_cannot_be_read_is_a_gap(tmp_path, result):
     found = run(tmp_path, [job("launch", {"result.json": result.encode()})])
     assert any("cannot be read" in one["text"] for one in found["gaps"])
     assert [one["namespace"] for one in found["launch_nodes"]] == ["{ns}"]
+
+
+# The chosen setup. In the sandbox the code stands in the folder repo1, and the facts call it code1.
+
+
+OTHER = 'Node(package="p", executable="other", name="{}")\n'
+FAILED = "The sandbox did not start."
+
+
+def started(facts):
+    return sorted(one.get("name", "") for one in facts["launch_nodes"] if one["what"] == "node")
+
+
+def failed(file, program="launch"):
+    return Job(("code1",), program, "", file, {}, {}, FAILED)
+
+
+def with_files(monkeypatch, **files):
+    monkeypatch.setattr(f"{__name__}.PLAIN", PLAIN | {f"p/launch/{name}.launch.py": text for name, text in files.items()})
+
+
+@pytest.mark.parametrize("path", ["repo1/p/config/a.yaml", "/code/repo1/p/config/a.yaml"])
+def test_a_file_that_the_sandbox_names_is_the_one_that_the_facts_name(tmp_path, monkeypatch, path):
+    monkeypatch.setitem(PLAIN, "p/config/a.yaml", "drive:\n  ros__parameters:\n    max_speed: 0.5\n")
+    node = RESULT["nodes"][0] | {"settings": [{"file": path}], "arguments": ["-p", path]}
+    result = json.dumps(RESULT | {"nodes": [node]}, indent=1) + "\n"
+    found = run(tmp_path, [job("launch", {"result.json": result.encode()})])
+    node, = found["launch_nodes"]
+    assert node["settings"][0]["file"] == "code1/p/config/a.yaml" and node["arguments"][1] == "code1/p/config/a.yaml"
+    setting = next(one for one in found["facts"] if one["kind"] == "parameter" and one["value"] == 0.5)
+    assert startup.loading(found, setting["sources"][0])
+
+
+def test_a_pick_holds_when_it_cannot_be_expanded(tmp_path, monkeypatch):
+    with_files(monkeypatch, real=OTHER.format("real"), sim=OTHER.format("sim"))
+    found = run(tmp_path, [failed("repo1/p/launch/real.launch.py")])
+    assert started(found) == ["real"] and startup.setups(found) == ["p/launch/real.launch.py"]
+    assert any("p/launch/real.launch.py could not be expanded" in one["text"] for one in found["gaps"])
+
+
+def test_what_the_picked_file_includes_is_picked_too(tmp_path, monkeypatch):
+    include = 'IncludeLaunchDescription(os.path.join(get_package_share_directory("p"), "launch", "{}.launch.py"))\n'
+    with_files(monkeypatch, real=include.format("middle"), middle=include.format("base"), base=OTHER.format("base"),
+               sim=OTHER.format("sim"))
+    assert started(run(tmp_path, [failed("repo1/p/launch/real.launch.py")])) == ["base"]
+
+
+def test_an_include_that_may_mean_two_files_takes_none_and_says_so(tmp_path, monkeypatch):
+    with_files(monkeypatch, real='IncludeLaunchDescription("base.launch.py")\n', **{"one/base": OTHER.format("one"),
+                                                                                    "two/base": OTHER.format("two")})
+    found = run(tmp_path, [failed("repo1/p/launch/real.launch.py")])
+    assert not started(found)
+    assert any("base.launch.py" in one["text"] and "2 launch files" in one["text"] for one in found["gaps"])
+
+
+def test_one_walked_and_one_failed_file_of_a_pick_both_count(tmp_path, monkeypatch):
+    with_files(monkeypatch, real=OTHER.format("real"), sim=OTHER.format("sim"))
+    found = run(tmp_path, [both()[1], failed("repo1/p/launch/real.launch.py")])
+    assert [(one["source"]["input"], one.get("name")) for one in found["launch_nodes"]] == [("code1", "real"), ("expanded1", None)]
+
+
+def test_a_sentence_about_the_setups_picks_nothing(tmp_path, monkeypatch):
+    with_files(monkeypatch, real=OTHER.format("real"), sim=OTHER.format("sim"))
+    found = run(tmp_path, [failed("p/launch/real.launch.py", program="")])
+    assert started(found) == ["", "real", "sim"]
+
+
+def test_what_the_sandbox_had_to_guess_is_a_gap(tmp_path):
+    said = "The variable ARM of the robot's computer is not known. The files were read as if it is not set."
+    result = json.dumps(RESULT | {"unsure": [said]}, indent=1) + "\n"
+    found = run(tmp_path, [job("launch", {"result.json": result.encode()})])
+    assert said in [one["text"] for one in found["gaps"]]
