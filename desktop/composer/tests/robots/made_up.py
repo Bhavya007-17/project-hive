@@ -82,7 +82,7 @@ def _says(package, *words, **fields):
 
 
 def _silent_lidar(package):
-    if not (_says(package, "scan") or _says(package, "lidar")):
+    if not (_says(package, "scan") or _says(package, "lidar", kind=["missing_role"])):
         yield "no gap says that the scan is missing"
     yield from (f"stream {one['id']} is a {one['kind']}, but nothing publishes it"
                 for one in package["streams"] if one["kind"] in OBSTACLES)
@@ -105,15 +105,16 @@ def _renamed_camera_frame(package):
 
 
 def _known_base_other_wheels(package):
-    known = {"known", "1.3", "agilex", "ugv_sdk"}  # words that only the other base or the README's story has
+    known = re.compile(r"\bknown\b|(?<![\d.])1\.3(?!\.?\d)|agilex|ugv_sdk", re.I)  # only the other base or the README has these
+    own = {"wheel_radius": 0.047, "track_width": 0.31}
     for fact in package["facts"]:
-        if fact["id"].rpartition(".")[2] in {"speed_limit", "turn_rate_limit", "acceleration_limit", "command_timeout"}:
+        if fact["id"].rpartition(".")[2] in {"speed_limit", "turn_rate_limit", "acceleration_limit", "command_timeout",
+                                             "wheelbase", "footprint"}:
             yield f"{fact['id']} has a value, but the code has none"
-        if any(word in json.dumps(fact).lower() for word in known):
+        if known.search(json.dumps(fact)):
             yield f"{fact['id']} comes from the known robot"
-    for wheel in (one for one in package["facts"] if one["id"].endswith("wheel_radius")):
-        if wheel["value"] != 0.047:
-            yield f"{wheel['id']} is {wheel['value']}, the code says 0.047"
+        if fact["value"] != own.get(fact["kind"], fact["value"]):
+            yield f"{fact['id']} is {fact['value']}, the code says {own[fact['kind']]}"
     if not re.search(r"speed", " ".join(f"{gap['about']} {gap['text']}" for gap in package["gaps"]).lower()):
         yield "no gap says that the speed limit is missing"
     if not (_says(package, "time", kind=["unsafe_setting"], blocks=["all_motion"], closed_by=["robot_owner"])):

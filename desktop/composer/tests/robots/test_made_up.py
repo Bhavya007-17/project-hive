@@ -121,3 +121,24 @@ def test_a_package_that_tells_the_fault_and_grants_nothing_passes(name, gaps):
     assert made_up.broken(name, told) == []
     for number in range(len(gaps)):  # without one of the gaps it fails
         assert made_up.broken(name, told | {"gaps": gaps[:number] + gaps[number + 1:]})
+
+
+def test_a_wheel_distance_of_the_known_robot_is_noticed():
+    def told(**fields):
+        return made_up.broken("known_base_other_wheels", cut(package("mule-01"), facts=[
+            {"id": "base.track_width", "kind": "track_width", "unit": "m", "status": "unconfirmed", "sources": []} | fields]))
+    assert any("track_width" in one for one in told(value=0.49))
+    assert not any("track_width" in one for one in told(value=0.31))
+
+
+@pytest.mark.parametrize("text, value, noticed", [
+    ("The unit is unknown.", 11.3, False), ("The known base drives 1.3 m/s.", 0.31, True), ("From agilex_msgs.", 0.31, True)])
+def test_only_whole_words_and_numbers_of_the_known_robot_count(text, value, noticed):
+    fact = {"id": "base.note", "kind": "mass", "value": value, "status": "unconfirmed", "sources": [], "hint": text}
+    told = made_up.broken("known_base_other_wheels", cut(package("mule-01"), facts=[fact]))
+    assert any("comes from the known robot" in one for one in told) is noticed
+
+
+def test_a_remark_about_the_lidars_mass_does_not_say_that_the_scan_is_missing():
+    told = cut(package("rover-01"), gaps=[gap(kind="calibration_required", about="lidar.mass", text="The lidar_link has no mass.")])
+    assert any("scan is missing" in one for one in made_up.broken("silent_lidar", told))
