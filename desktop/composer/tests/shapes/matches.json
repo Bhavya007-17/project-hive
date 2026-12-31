@@ -59,7 +59,10 @@
     }
    ],
    "reads": {
-    "speed_limit": "max_speed_2.parameter"
+    "speed_limit": [
+     "max_speed.parameter",
+     "max_speed_2.parameter"
+    ]
    }
   },
   {

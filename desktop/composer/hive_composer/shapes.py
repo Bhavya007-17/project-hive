@@ -66,7 +66,8 @@ def _facts_form() -> dict:
     entry = _form({"id": _word(DOTTED), "kind": _list("onboarding:input_kind"), "path": TEXT, "content_hash": _word(HASH)},
                   {"repository": TEXT, "commit": _word(COMMIT),
                    "recipe": _form({"made_from": _many(_word(DOTTED), 1), "program": TEXT, "version": TEXT,
-                                    "arguments": {"type": "object", "additionalProperties": {"type": "string"}}})})
+                                    "arguments": {"type": "object", "additionalProperties": {"type": "string"}}},
+                                   {"ros_distro": TEXT, "image": _word(HASH)})})
     package = _form({"name": TEXT, "version": TEXT, "depends": _many(_form({"name": TEXT, "tag": TEXT, "source": SOURCE})),
                      "programs": _many(_form({"name": TEXT, "files": _many(TEXT, 1), "source": SOURCE})), "source": SOURCE},
                     {"license": TEXT})
@@ -74,6 +75,7 @@ def _facts_form() -> dict:
                   "settings": _many(_form({"source": SOURCE}, {"name": TEXT, "value": value, "file": TEXT})),
                   "renames": _many(_form({"from": TEXT, "to": TEXT, "source": SOURCE}))},
                  {"package": TEXT, "program": TEXT, "name": TEXT, "namespace": TEXT, "arguments": _many(TEXT, 1),
+                  "file": TEXT,
                   "hangs_on": _many(_word(ID), 1)})
     fact = _form({"id": _word(ID), "kind": kind, "value": value, "status": _one_of("confirmed", "unconfirmed"),
                   "sources": _many(SOURCE)}, about | {"unit": TEXT, "hint": SENTENCE})
@@ -106,7 +108,7 @@ def _clause_form() -> dict:
                                       "parent", "child", "commands", "states", "of"), word)
               | {"kind": _list("package:fact_kind")},
               "packages": {"name": word, "version": word, "depends": nested["depends"], "programs": nested["programs"]},
-              "launch_nodes": dict.fromkeys(("what", "package", "program", "name", "namespace", "arguments"), word)
+              "launch_nodes": dict.fromkeys(("what", "package", "program", "name", "namespace", "arguments", "file"), word)
               | {"settings": nested["settings"], "renames": nested["renames"]}}
     return {"type": "object", "required": ["in"], "properties": {"in": _one_of(*fields)}, "minProperties": 2,
             "allOf": [{"if": {"properties": {"in": {"const": name}}},
@@ -157,7 +159,7 @@ def _matches_form() -> dict:
     match = _form({"role": _word(ID), "part": _word(WORD), "level": _one_of(*LEVELS),
                    "brick": {"type": ["string", "null"]}, "interface": _many(_word(ID)), "evidence": _many(SOURCE),
                    "tried": _many(tried), "reads": {"type": "object", "propertyNames": _list("package:fact_kind"),
-                                                    "additionalProperties": _word(ID)}},
+                                                    "additionalProperties": _many(_word(ID), 1)}},
                   {"endpoint": _form({"kind": _one_of(*ENDPOINTS), "name": TEXT}, {"message_type": TEXT, "direction": TEXT}),
                    "readers": _many(reader), "counter_example": _form({"model": TEXT, "broke_it": BOOL, "why": SENTENCE}),
                    "confirmed": _form({"by": TEXT, "at": NUMBER}), "gap": _word(DOTTED)})
@@ -210,8 +212,9 @@ def _facts_rules(facts):
     for where, one in entries:
         yield from _entry_rules(where, one, one["id"].rpartition(".")[2], kinds.get(one.get("of")))
     for node in facts["launch_nodes"]:
-        if not {"package", "program"} <= set(node) and "hangs_on" not in node:
-            yield f"launch_nodes {node['id']}: package or program is missing and hangs_on does not say why"
+        needed = {"file"} if node["what"] == "include" else {"package", "program"}
+        if not needed <= set(node) and "hangs_on" not in node:
+            yield f"launch_nodes {node['id']}: {' or '.join(sorted(needed))} is missing and hangs_on does not say why"
     for where, one in _with_sources(facts):
         yield from _sources(where, one, inputs)
     for gap in facts["gaps"]:
@@ -351,7 +354,7 @@ def _twice(where, ids):
 
 
 def _no_battery(message):
-    if "battery" in json.dumps(message).lower():
+    if "battery" in json.dumps({key: value for key, value in message.items() if key != "seen_in"}).lower():
         yield f"{message['id']}: Hive does not track batteries"
 
 
@@ -416,8 +419,10 @@ def write(facts: dict) -> str:
 def spots(facts: dict, input_id: str) -> dict | None:
     """The unclear entries of one input as hive_models.code_readers.read_spots takes them. None when nothing is unclear."""
     code = next(one for one in facts["inputs"] if one["id"] == input_id)
-    asked = [{key: one[key] for key in ("id", "package", "type", "files", "question")}
-             for one in facts["unclear"] if one["source"]["input"] == input_id]
+    set_elsewhere = {(one.get("package"), one["name"]) for one in facts["facts"] if one["kind"] == "parameter"}
+    asked = [{key: one[key] for key in ("id", "package", "type", "files", "question")} for one in facts["unclear"]
+             if one["source"]["input"] == input_id
+             and not (one["why"] == "no_value" and (one["package"], one.get("name")) in set_elsewhere)]
     if not asked:
         return None
     if not {"repository", "commit"} <= set(code):

@@ -79,6 +79,24 @@ def test_the_unclear_list_passes_read_spots_and_its_quotes_stand(tmp_path):
             assert source["kind"] == "urdf_element" or not code_readers.quote_problem(source, HERE / "tiny_robot")
 
 
+def test_a_setting_that_a_parameter_file_sets_is_not_asked():
+    facts = example("facts")
+    yaml = entry(facts, "max_speed_2.parameter")
+    facts["facts"].append(yaml | {"id": "odom_topic_2.parameter", "name": "odom_topic", "value": "/odom"})
+    assert "odom_topic.parameter" not in [one["id"] for one in shapes.spots(facts, "code1")["spots"]]
+
+
+def test_an_included_launch_file_needs_its_name_only():
+    facts = example("facts")
+    node = {"id": "nav.include", "what": "include", "settings": [], "renames": [],
+            "source": entry(facts, "tiny_base.tiny_base_node")["source"]}
+    facts["launch_nodes"].append(node | {"file": "launch/nav.launch.py"})
+    shapes.check("facts", facts)
+    facts["launch_nodes"][-1] = node
+    with pytest.raises(shapes.BadShape, match="file is missing"):
+        shapes.check("facts", facts)
+
+
 def test_nothing_unclear_asks_nothing_and_private_code_asks_never():
     facts = example("facts")
     assert shapes.spots(facts | {"unclear": []}, "code1") is None
