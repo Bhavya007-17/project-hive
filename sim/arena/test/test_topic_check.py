@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 import rclpy
+from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus
 from geometry_msgs.msg import TransformStamped, TwistStamped
 from hive_sim_arena import topic_check
 from hive_sim_arena.topic_check import check_topics, rate_hz, rate_is_right
@@ -58,14 +59,26 @@ ROWS = [
 ]
 
 
-def pretend_robot(node, while_measuring):
-    """Its clock ticks every 10 ms. What is odd about its topics:
+# Ticks from one health report to the next. The list says 5 a second. At half speed that is every 20 ticks by the
+# computer's clock and every 40 by the simulation's.
+HEALTH_EVERY = {
+    ("health", "by the computer's clock"): 20,
+    ("health", "by the simulation's clock"): 40,
+    ("health_too_often", "driver"): 5,
+    ("health_too_seldom", "driver"): 80,
+}
+HEALTH_TOPICS = sorted({name for name, _ in HEALTH_EVERY})
+
+
+def pretend_robot(node, while_measuring, speed):
+    """Its clock ticks every 10 ms, by 10 ms times speed. What is odd about its topics:
 
     imu/data comes at 25 Hz instead of 50. falls_silent stops after 3 s. scan has the wrong type. pressure is missing.
     in_bursts comes 25 messages at a time, as after a hiccup of the computer.
     never_speaks, robot_description and never_changes have a sender that says nothing.
     not_kept is sent all the time, but not kept for late listeners.
     The names with by_mistake and one_of_two_reliable have a sender with another delivery setting than the list.
+    The names with health carry health reports, see HEALTH_EVERY.
 
     while_measuring: functions that are called 2.5 s after somebody listens. The check listens for 2 s before it measures."""
     clock = node.create_publisher(Clock, "/clock", 10)
@@ -91,13 +104,14 @@ def pretend_robot(node, while_measuring):
     node.create_service(Trigger, "reset", lambda _, answer: answer)
     silent = node.create_publisher(JointState, "falls_silent", 10)
     bursts, waiting = node.create_publisher(JointState, "in_bursts", 100), []
+    health = {name: node.create_publisher(DiagnosticArray, name, 10) for name in HEALTH_TOPICS}
     ticks = sent = 0
 
     def tick():
         nonlocal ticks, sent
         ticks += 1
         now = Clock()
-        now.clock.sec, now.clock.nanosec = divmod(ticks * 10_000_000, 1_000_000_000)
+        now.clock.sec, now.clock.nanosec = divmod(int(ticks * 10_000_000 * speed), 1_000_000_000)
         clock.publish(now)
         if ticks % 2 == 0:
             message = JointState()
@@ -129,12 +143,18 @@ def pretend_robot(node, while_measuring):
             imu.publish(message)
         if ticks % 100 == 0:
             changes.publish(String())
+        for (name, driver), every in HEALTH_EVERY.items():
+            if ticks % every == 0:
+                report = DiagnosticArray(status=[DiagnosticStatus(name=driver)])
+                report.header.stamp = now.clock
+                health[name].publish(report)
 
     node.create_timer(0.01, tick)
 
 
 @pytest.fixture
-def robot():
+def robot(request):
+    """Its parameter: how fast the simulation runs, as a share of real time. Without one it is 1."""
     context = rclpy.Context()
     rclpy.init(context=context, domain_id=DOMAIN)
     node = rclpy.create_node("pretend_robot", namespace="mule_01", context=context)
@@ -142,7 +162,7 @@ def robot():
     rclpy.init(context=other, domain_id=DOMAIN)
     other_node = rclpy.create_node("other_program", namespace="mule_01", context=other)
     while_measuring = [lambda: other_node.create_publisher(Imu, "two_types", 10)]
-    pretend_robot(node, while_measuring)
+    pretend_robot(node, while_measuring, getattr(request, "param", 1))
     executor = SingleThreadedExecutor(context=context)
     executor.add_node(node)
 
@@ -232,6 +252,22 @@ def test_finds_what_is_wrong(robot, topics_file, capsys, monkeypatch):
 def test_measures_messages_without_a_time_stamp(robot, quick_file):
     results = {name: state for name, state, _ in check_topics(quick_file, "mule_01", DOMAIN, FRAMES, measure_s=3)}
     assert results["/mule_01/hardware/e_stop"] == "ok"
+
+
+@pytest.mark.parametrize("robot", [0.5], indirect=True)
+def test_health_may_keep_its_rate_by_the_computers_clock(robot, tmp_path):
+    """twist_mux does so, and a slow computer simulates slower than real time. All other topics have no such choice."""
+    file = tmp_path / "health.json"
+    kind = "diagnostic_msgs/msg/DiagnosticArray"
+    health = [row(f"/mule_01/{name}", type_=kind, rate_hz=5) for name in HEALTH_TOPICS]
+    file.write_text(json.dumps([*health, row("/mule_01/joint_states", rate_hz=50)]))
+    results = {name: state for name, state, _ in check_topics(file, "mule_01", DOMAIN, FRAMES, measure_s=3)}
+    assert results == {
+        "/mule_01/health": "ok",
+        "/mule_01/health_too_often": "wrong",
+        "/mule_01/health_too_seldom": "wrong",
+        "/mule_01/joint_states": "wrong",  # 50 a second by the computer's clock, 100 by the simulation's
+    }
 
 
 def test_misses_a_frame_that_nobody_sends(robot, quick_file):

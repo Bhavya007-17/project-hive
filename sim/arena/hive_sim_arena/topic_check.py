@@ -96,7 +96,8 @@ def check_topics(topics_file, robot, domain, frames, skip=None, renamed=None, me
 
     frames: the child frames that have to come in the robot's tf. skip: {name without the robot: reason}, for rows the
     simulation cannot have. renamed: {name without the robot: name on the robot}. Rates are measured over measure_s of
-    simulation time, limit_s is real time. RuntimeError when not exactly one program sends /clock in the domain."""
+    simulation time, limit_s is real time. A health report may keep its rate in real time instead.
+    RuntimeError when not exactly one program sends /clock in the domain."""
     rows, skip, renamed = rows_of(topics_file, robot), skip or {}, renamed or {}
     if not rows:
         raise ValueError(f"no row for {robot} in {topics_file}")
@@ -167,11 +168,13 @@ def _compare(node, executor, to_check, frames, measure_s, end):
         return node.get_clock().now().nanoseconds * 1e-9
 
     heard = {name: defaultdict(list) for name in to_check}
+    arrived = {name: defaultdict(list) for name in to_check}  # the same messages in real time
 
     def listen(name, how):
         def hear(message):
             for what, at_s in stamps(message, now()):
                 heard[name][what].append(at_s)
+                arrived[name][what].append(time.monotonic())
 
         node.create_subscription(get_message(types[name][0]), name, hear, how)
 
@@ -190,6 +193,7 @@ def _compare(node, executor, to_check, frames, measure_s, end):
     spin_until(lambda: all(heard[name] for name in with_rate) or time.monotonic() > connected_until)
     for name in with_rate:
         heard[name].clear()
+        arrived[name].clear()
     _refuse_other_than_one_clock(node)
     start = now()
     measured = spin_until(lambda: now() - start >= measure_s)
@@ -201,7 +205,7 @@ def _compare(node, executor, to_check, frames, measure_s, end):
     types = {name: sorted({*types[name], *_found(node, name, row)}) for name, row in to_check.items()}
     results = []
     for name, row in to_check.items():
-        state, text = _judge(row, types[name], heard[name], frames, window)
+        state, text = _judge(row, types[name], heard[name], arrived[name], frames, window)
         other = other_delivery(row, node.get_publishers_info_by_topic(name)) if name in listening else None
         if other and state != "wrong":
             state, text = "delivery", f"{other}; {text}"
@@ -209,7 +213,7 @@ def _compare(node, executor, to_check, frames, measure_s, end):
     return results
 
 
-def _judge(row, types, heard, frames, window):
+def _judge(row, types, heard, arrived, frames, window):
     if not types:
         return "wrong", "not there"
     if types != [row["type"]]:
@@ -235,5 +239,9 @@ def _judge(row, types, heard, frames, window):
             return "wrong", f"{what} silent for {silent_s:.1f} s at the start or the end".strip()
     rates = {what: rate_hz(times) for what, times in heard.items()}
     wrong = {what: rate for what, rate in rates.items() if not rate_is_right(rate, row["rate_hz"])}
+    if row["type"] == "diagnostic_msgs/msg/DiagnosticArray":
+        # twist_mux sends its health by the computer's clock. In a slow simulation that looks too often.
+        real_rates = {what: rate_hz(times) for what, times in arrived.items()}
+        wrong = {what: rate for what, rate in wrong.items() if not rate_is_right(real_rates[what], row["rate_hz"])}
     shown = ", ".join(f"{what} {rate:.1f} Hz".strip() for what, rate in sorted((wrong or rates).items()))
     return ("wrong" if wrong else "ok"), f"{shown}, the list says {row['rate_hz']} Hz"
