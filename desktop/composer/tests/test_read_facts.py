@@ -61,7 +61,7 @@ def test_the_same_code_gives_the_same_facts_file(tmp_path, no_scanner):
 
 def test_the_spots_of_the_unclear_list_pass_read_spots(tmp_path, no_scanner):
     facts = run(tmp_path, TINY).facts
-    spots = shapes.spots(facts, "code1")
+    spots = shapes.spots(facts, "code1", ["https://example.org/made-up/r"])
     (tmp_path / "spots.json").write_text(json.dumps(spots))
     assert len(read_spots(tmp_path / "spots.json").spots) == len(facts["unclear"])
 

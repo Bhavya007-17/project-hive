@@ -7,6 +7,7 @@ import math
 import re
 
 from .. import shapes
+from . import safety
 from .intake import Intake
 from .items import Found, Interface, LaunchNode
 
@@ -38,6 +39,7 @@ class _Builder:
         for node in self.found.launch:
             self._launch(node)
         self._unsettled_joints()
+        self.gaps += safety.gaps(self.facts, self.nodes)
         inputs = [one.record() | ({"repository": one.repository} if one.repository else {}) for one in self.taken.taken]
         return shapes.check("facts", {"robot": robot, "inputs": inputs, "packages": self._packages(), "facts": self.facts,
                                       "launch_nodes": self.nodes, "unclear": self.unclear, "gaps": self.gaps})
