@@ -33,24 +33,35 @@ def _python(file: File, package: str, found: Found) -> None:
     for node in tree.walk(root):
         if node.type == "assignment" and node.child_by_field_name("left").type == "identifier" and node.child_by_field_name("right"):
             names[tree.text(node.child_by_field_name("left"))] = node.child_by_field_name("right")
+    other = _other_names(root)
+
+    def action(node) -> str:
+        return other.get(called(node), called(node))
+
     before = len(found.launch)
-    group = next((tree.text(node)[:80] for node in tree.walk(root) if node.type == "call" and called(node) in SETS), "")
+    group = next((tree.text(node)[:80] for node in tree.walk(root) if node.type == "call" and action(node) in SETS), "")
     for node in tree.walk(root):
         if node.type != "call":
             continue
-        if called(node) == "DeclareLaunchArgument":
+        if action(node) == "DeclareLaunchArgument":
             plain, named = arguments(node)
             ok, name = literal(named.get("name", plain[0] if plain else None))
             default = literal(named.get("default_value", plain[1] if len(plain) > 1 else None))[1]
             where = file.source(tree.line(node), tree.last_line(node))
             if ok:
                 found.launch_args.append((name, default, package, where))
-        elif called(node) in NODES:
-            _node(file, package, found, node, names)
-        elif called(node) == "IncludeLaunchDescription":
+        elif action(node) in NODES:
+            _node(file, package, found, node, names, action(node))
+        elif action(node) == "IncludeLaunchDescription":
             _include(file, found, node, names)
     if group:  # which nodes the group holds is not followed, so each of the file waits for the expanded one
         found.launch[before:] = [replace(one, group=group) for one in found.launch[before:]]
+
+
+def _other_names(root) -> dict:
+    """`from x import Node as RosNode`: the other name, and the name that it stands for."""
+    return {tree.text(one.child_by_field_name("alias")): tree.text(one.child_by_field_name("name")).rpartition(".")[2]
+            for one in tree.walk(root) if one.type == "aliased_import"}
 
 
 def _braced(code: str) -> str:
@@ -71,7 +82,7 @@ def _split(value: str) -> tuple[str, ...]:
         return (_braced(value),)
 
 
-def _node(file, package, found, node, names) -> None:
+def _node(file, package, found, node, names, class_name: str) -> None:
     _, named = arguments(node)
     start = file.source(tree.line(node), tree.last_line(node))
 
@@ -106,7 +117,7 @@ def _node(file, package, found, node, names) -> None:
     parameters = _parameters(file, package, found, named.get("parameters"), names)
     found.launch.append(LaunchNode(text_of("package"), text_of("executable") or text_of("plugin"), text_of("name", True),
                                    text_of("namespace", True), remaps, parameters, conditional, start, file.name,
-                                   "component" if called(node) == "ComposableNode" else "node", arguments=words()))
+                                   "component" if class_name == "ComposableNode" else "node", arguments=words()))
 
 
 def _include(file, found, node, names) -> None:

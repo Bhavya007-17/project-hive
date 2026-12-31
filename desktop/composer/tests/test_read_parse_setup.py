@@ -39,7 +39,8 @@ def run(tmp_path, jobs):
 
     message = {"schema": "hive.intake/v1", "robot_id": "rover-01", "not_provided": ["deploy_config"], "by": "Tester",
                "inputs": [{"kind": "code", "repo": "https://example.org/made-up/r", "commit": "1" * 40, "path": "."}]}
-    return pipeline.read(message, tmp_path, Path("betterleaks"), "Tiny", fetcher=fetch, jobs=jobs).facts
+    return pipeline.read(message, tmp_path, Path("betterleaks"), "Tiny", fetcher=fetch,
+                         jobs=lambda taken, cleaned: jobs).facts
 
 
 def job(program, files, why=""):

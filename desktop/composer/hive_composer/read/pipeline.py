@@ -1,5 +1,6 @@
 """From what a person handed in to the facts file: intake, clean copy, parsers."""
 
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -18,13 +19,15 @@ class Read:
 
 
 def read(message: dict, place: Path, program: Path, robot: str, uploads: Path | None = None, fetcher=fetch,
-         jobs: list | None = None) -> Read:
-    """`program` is Betterleaks. `jobs` are the sandbox runs of the chosen setup. The same code gives the same facts."""
+         jobs: Callable[[Intake, Cleaned], list] | None = None) -> Read:
+    """`program` is Betterleaks. The same code gives the same facts.
+
+    `jobs` is asked for the sandbox runs of the chosen setup once the clean copy is there, and its errors go through."""
     taken = take(message, place, uploads, fetcher)
     cleaned = clean(taken, place, program)
     firmware = message.get("firmware", {}).get("version", "")
     found = parse.read(taken, cleaned, firmware)
-    found, taken, expanded = parse_setup.add(found, taken, jobs or [], place, program)
+    found, taken, expanded = parse_setup.add(found, taken, jobs(taken, cleaned) if jobs else [], place, program)
     cleaned = replace(cleaned, folders=cleaned.folders | expanded)
     sizes = {(one.id, name): (cleaned.folders[one.id] / name).stat().st_size
              for one in taken.taken for name in one.files if (cleaned.folders[one.id] / name).is_file()}
