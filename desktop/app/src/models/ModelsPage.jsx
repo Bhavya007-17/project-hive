@@ -117,7 +117,7 @@ export default function ModelsPage() {
           ))}
         </div>
       )}
-      <CandidateTable />
+      <CandidateTable slots={slots} />
       <FixedNumbers />
     </div>
   );

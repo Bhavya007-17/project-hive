@@ -14,6 +14,18 @@ vi.mock("../../../models/candidates.json", () => {
   };
 });
 
+it("shows the model that is in use now, not the one that was once recommended", () => {
+  const inUse = (slots) => {
+    const { container, unmount } = render(<CandidateTable slots={slots} />);
+    const cells = [...container.querySelectorAll("tbody tr")].map((row) => row.lastChild.textContent);
+    unmount();
+    return cells;
+  };
+  expect(inUse([{ job: "planner", model_id: "unscored", endpoint: "https://a.example/v1" }])).toEqual(["no", "in use"]);
+  expect(inUse([{ job: "look", model_id: "unscored", endpoint: "https://a.example/v1" }])).toEqual(["no", "no"]);
+  expect(inUse(undefined)).toEqual(["not reported", "not reported"]);
+});
+
 it("says next to a score what the test was made of", () => {
   render(<CandidateTable />);
   const text = (name) => screen.getByText(name).closest("tr").textContent;
