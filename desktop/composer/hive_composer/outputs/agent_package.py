@@ -7,6 +7,8 @@ approves it in the review.
 
 from __future__ import annotations
 
+import re
+
 from hive_common import pages
 from hive_models import body_prompt
 from hive_models.code_readers import Asker
@@ -15,6 +17,8 @@ from .. import shapes
 from .gap_report import stops
 
 USABLE = ("confirmed", "set_by_rule")
+NAMED = ("topic", "service", "action")  # the kinds whose value is a name, which a campus model may read
+NAME = re.compile(r"/?\w+(/\w+)*", re.ASCII)
 GRANTED = ("granted_pending_test", "tested")
 
 
@@ -25,7 +29,9 @@ class BadPackage(ValueError):
 def checked_rows(facts: list[dict], limits: list[dict]) -> list[dict]:
     """What the body prompt may say: the settled facts and the limits, each as id, value and unit."""
     rows = [
-        {key: one[key] for key in ("id", "value", "unit") if key in one} for one in facts if one["status"] in USABLE
+        {key: one[key] for key in ("id", "value", "unit") if key in one}
+        for one in facts
+        if one["status"] in USABLE and _sayable(one)
     ]
     for limit in limits:
         rows += [
@@ -34,6 +40,15 @@ def checked_rows(facts: list[dict], limits: list[dict]) -> list[dict]:
             if side in limit
         ]
     return rows
+
+
+def _sayable(fact: dict) -> bool:
+    """A number or a name. Any other text is a piece of the code, which may be private, and stays out."""
+    value = fact.get("value")
+    if isinstance(value, str):
+        return fact["kind"] in NAMED and bool(NAME.fullmatch(value))
+    values = value if isinstance(value, list) else [value]
+    return all(isinstance(one, (int, float)) for one in values)
 
 
 async def write_prompt(asker: Asker, facts: list[dict], limits: list[dict]) -> dict:
