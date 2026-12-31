@@ -235,14 +235,15 @@ class _Builder:
         if node.condition:
             hangs.append(self._condition(node.condition, node.source, self._package_of(node.source)))
         for name, value, source in node.parameters:
-            if _allowed(value):
+            if name is None:  # a parameter file
+                settings.append(({"file": value} if value else {}) | {"source": source})
+            elif _allowed(value):
                 settings.append({"name": str(name), "value": value, "source": source})
             else:
                 settings.append({"name": str(name), "source": source})  # the node starts anyway: it hangs on nothing
                 self._ask(str(name), "parameter", "text", "launch_argument",
                           f"Which value does the launch file give the setting {name} when nobody changes an argument?",
                           source, self._package_of(source), name=str(name))
-        settings += [({"file": name} if name else {}) | {"source": source} for name, source in node.param_files]
         if node.what != "include" and (not node.package or not node.executable):
             hangs.append(self._ask(f"node_{node.name or node.executable or 'unnamed'}", "parameter", "text", "built_name",
                                    "Which program does this launch entry start?", node.source,

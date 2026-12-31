@@ -95,9 +95,9 @@ def _node(file, package, found, node, names) -> None:
 
     conditional = tree.text(named["condition"])[:80] if "condition" in named else tree.condition(node)
     remaps = _remaps(file, package, found, named.get("remappings"), names)
-    parameters, files = _parameters(file, package, found, named.get("parameters"), names)
+    parameters = _parameters(file, package, found, named.get("parameters"), names)
     found.launch.append(LaunchNode(text_of("package"), text_of("executable") or text_of("plugin"), text_of("name", True),
-                                   text_of("namespace", True), remaps, parameters, files, conditional, start, file.name,
+                                   text_of("namespace", True), remaps, parameters, conditional, start, file.name,
                                    "component" if called(node) == "ComposableNode" else "node", arguments=words()))
 
 
@@ -110,7 +110,7 @@ def _include(file, found, node, names) -> None:
     words = [tree.text(one).strip("\"'") for one in tree.walk(_followed(target, names)) if one.type == "string"]
     path = "/".join(word for word in words if word) or tree.text(target)[:120]
     conditional = tree.text(named["condition"])[:80] if "condition" in named else tree.condition(node)
-    found.launch.append(LaunchNode("", "", "", "", (), (), (), conditional,
+    found.launch.append(LaunchNode("", "", "", "", (), (), conditional,
                                    file.source(tree.line(node), tree.last_line(node)), file.name, "include", path))
 
 
@@ -156,12 +156,12 @@ def _remaps(file, package, found, value, names) -> tuple:
     return tuple(result)
 
 
-def _parameters(file, package, found, value, names) -> tuple[tuple, tuple]:
+def _parameters(file, package, found, value, names) -> tuple:
     value = _resolve(value, names)
     if value is None:
-        return (), ()
+        return ()
     listed = value.named_children if value.type in ("list", "tuple") else [value]
-    settings, files = [], []
+    settings = []
     for entry in (one for one in listed if one.type != "comment"):
         real = _resolve(entry, names)
         if real.type == "dictionary":
@@ -176,11 +176,11 @@ def _parameters(file, package, found, value, names) -> tuple[tuple, tuple]:
                                     package, where)
         else:
             text = _paths(real)
-            files.append((text, file.source(tree.line(entry), tree.last_line(entry))))
+            settings.append((None, text, file.source(tree.line(entry), tree.last_line(entry))))
             if not text:
                 found.unsettled(tree.text(entry)[:80], "The parameter file is named at run time.", package,
                                 file.source(tree.line(entry), tree.last_line(entry)))
-    return tuple(settings), tuple(files)
+    return tuple(settings)
 
 
 def _paths(node) -> str:
@@ -211,11 +211,11 @@ def _xml(file: File, package: str, found: Found) -> None:
     for element in root.iter("include"):
         if element.get("file"):
             found.launch.append(LaunchNode(
-                "", "", "", "", (), (), (), _condition(element),
+                "", "", "", "", (), (), _condition(element),
                 xmlfiles.source_of(file, element, "include", "code_line"), file.name, "include", element.get("file")))
     for element in root.iter("node"):
         start = xmlfiles.source_of(file, element, "node", "code_line")
-        remaps, settings, files = [], [], []
+        remaps, settings = [], []
         for child in element.iterchildren(etree.Element):
             where = xmlfiles.source_of(file, child, child.tag, "code_line")
             if child.tag == "remap":
@@ -223,14 +223,14 @@ def _xml(file: File, package: str, found: Found) -> None:
                 if all(pair):
                     remaps.append((*pair, where))
             elif child.tag == "param" and child.get("from"):
-                files.append(("" if "$(" in child.get("from") else child.get("from"), where))
+                settings.append((None, "" if "$(" in child.get("from") else child.get("from"), where))
             elif child.tag == "param" and child.get("name"):
                 settings.append((child.get("name"), settled(child.get("value", ""), where) or None, where))
         conditional = _condition(element)
         found.launch.append(LaunchNode(
             settled(element.get("pkg", ""), start), settled(element.get("exec", element.get("type", "")), start),
             named(element.get("name", ""), start), named(element.get("namespace", element.get("ns", "")), start),
-            tuple(remaps), tuple(settings), tuple(files), conditional, start, file.name,
+            tuple(remaps), tuple(settings), conditional, start, file.name,
             arguments=_split(element.get("args", ""))))
 
 
@@ -259,5 +259,5 @@ def _yaml(file: File, package: str, found: Found) -> None:
             if "$(" in value:
                 found.unsettled(value[:80], "A launch argument or run-time value sets it.", package, start)
                 words[key] = _substituted(value) if key in ("name", "namespace") else ""
-        found.launch.append(LaunchNode(words["pkg"], words["exec"], words["name"], words["namespace"], (), (), (),
+        found.launch.append(LaunchNode(words["pkg"], words["exec"], words["name"], words["namespace"], (), (),
                                        conditional, start, file.name, arguments=_split(str(node.get("args", "")))))

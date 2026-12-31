@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from hive_composer.read import parse
+from hive_composer.read import facts, parse
+from hive_composer.read.intake import Intake, Taken
 
 REPOS = Path.home() / "composer-work/repos"
 
@@ -89,7 +90,7 @@ def test_launch_file(found):
     node, = found.launch
     assert (node.package, node.executable, node.condition) == ("p", "drive", "IfCondition(x)")
     assert [(a, b) for a, b, _ in node.remaps] == [("/cmd_vel", "/cmd_vel_safe")]
-    assert [(name, value) for name, value, _ in node.parameters] == [("rate", None), ("size", 2)]
+    assert [(name, value) for name, value, _ in node.parameters if name] == [("rate", None), ("size", 2)]
 
 
 def test_body(found):
@@ -217,3 +218,13 @@ def test_a_name_from_a_constant_of_the_package_is_read_with_both_lines(tmp_path)
     first, second, third = parse.read_folder(tmp_path).interfaces
     assert (first.name, second.name, third.name) == ("cmd_vel", "arm", "")  # two values: nobody knows which
     assert [one["file"] for one in first.also] == ["p/include/t.hpp"]
+
+
+def test_the_settings_of_a_node_stay_in_the_order_of_the_launch_file(tmp_path):
+    write(tmp_path, "a.launch.py", 'Node(package="p", executable="e", parameters=["base.yaml", {"max_speed": 2.0}])\n')
+    write(tmp_path, "b.launch.xml", '<launch><node pkg="p" exec="f"><param from="base.yaml"/>'
+          '<param name="max_speed" value="2.0"/></node></launch>')
+    taken = Intake("rover-01", (Taken("code1", "code", ".", "sha256:" + "0" * 64),), (), (), ())
+    nodes = facts.build(parse.read_folder(tmp_path), taken, "Rover")["launch_nodes"]
+    assert [[one.get("file") or one.get("name") for one in node["settings"]] for node in nodes] == [
+        ["base.yaml", "max_speed"]] * 2

@@ -116,10 +116,10 @@ def _node(one: dict, source: dict, launch_file: str) -> LaunchNode:
             raise TypeError("A word of a node is no text.")
         return value or ""
 
-    settings = tuple((text(each["name"]), each["value"], source) for each in one["settings"] if "value" in each)
-    files = tuple((text(each["file"]), source) for each in one["settings"] if "file" in each)
+    settings = tuple((None, text(each["file"]), source) if "file" in each else
+                     (text(each["name"]), each["value"], source) for each in one["settings"])
     return LaunchNode(text(one["package"]), text(one["program"]), text(one["name"]), text(one["namespace"]),
-                      tuple((text(each["from"]), text(each["to"]), source) for each in one["renames"]), settings, files,
+                      tuple((text(each["from"]), text(each["to"]), source) for each in one["renames"]), settings,
                       "", source, launch_file, "component" if one["what"] == "component" else "node",
                       arguments=tuple(word for word in map(text, one["arguments"]) if word))
 

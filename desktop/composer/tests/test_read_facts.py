@@ -122,7 +122,7 @@ def test_a_setting_that_nobody_can_read_does_not_make_its_node_hang(tmp_path, no
         '     {"use_sim_time": LaunchConfiguration("sim")}])\n')})
     node, = facts["launch_nodes"]
     assert "hangs_on" not in node
-    assert [sorted(one) for one in node["settings"]] == [["name", "source"], ["source"]]
+    assert [sorted(one) for one in node["settings"]] == [["source"], ["name", "source"]]
     names = [one["name"] for one in facts["unclear"]]  # the parameter file named at run time is open too
     assert names == ["use_sim_time", 'LaunchConfiguration("params_file")']
 

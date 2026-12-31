@@ -37,8 +37,9 @@ class LaunchNode:
     name: str
     namespace: str
     remaps: tuple[tuple[str, str, dict], ...]  # from, to, the line that says so
-    parameters: tuple[tuple[str, object, dict], ...]  # name, literal value or None, source
-    param_files: tuple[str, ...]
+    # in the order of the launch file, since the last one counts: name, literal value or None, source.
+    # A parameter file has the name None and its path, or "", as the value.
+    parameters: tuple[tuple[str | None, object, dict], ...]
     condition: str
     source: dict
     launch_file: str
