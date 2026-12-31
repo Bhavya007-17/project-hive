@@ -311,6 +311,16 @@ async def test_an_upload_goes_when_no_open_run_needs_it(bench):
     assert not bench.files
 
 
+async def test_an_upload_goes_with_the_first_click(bench):
+    upload = {"kind": "param_file", "path": "drone.params", "content_hash": f"sha256:{'a' * 64}"}
+    bench.files.add(upload["content_hash"])
+    bench.runs.add(made.intake(inputs=[upload], not_provided=[]))
+    await bench.settle("c1")
+    assert (bench.runs.run("c1")["state"], len(bench.files)) == ("reviewing", 1), "an answer starts the next reading, and that one opens the upload again"
+    bench.runs.review("c1", made.decision("approve", bench.bundle()))
+    assert bench.runs.run("c1")["state"] == "ready" and not bench.files
+
+
 # What comes back from the reading
 
 

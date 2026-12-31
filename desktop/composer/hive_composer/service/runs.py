@@ -34,8 +34,7 @@ class Runs:
         self._one_at_a_time = asyncio.Lock()  # a reading takes up to 4 GB for its sandbox
 
     def start(self) -> None:
-        for one in self._files.old() - self._needed():
-            self._files.forget(one)
+        self._forget(self._files.old() - self._needed())
         for run in self._store.newest(RUN):
             if run["state"] == "reading":
                 self._begin(run["run_id"])
@@ -114,7 +113,9 @@ class Runs:
         plan = self._store.last(PLAN, run["run_id"])
         ready = self._moved(run, "ready", waits_for="robot_join", tests=[{"test_id": one["test_id"]} for one in plan["tests"]],
                             says=f"Reviewed by {decision['by']}. The robot has to join the network next. {NOT_BUILT}")
+        needed = self._needed()
         self._save(decision, approval, _may_command(robot, review.not_known(package["join"])), ready, run_id=run["run_id"])
+        self._forget(needed - self._needed())
         return self.run(run["run_id"])
 
     def _end(self, run: dict, says: str, asked: dict) -> dict:
@@ -127,8 +128,7 @@ class Runs:
         self._save(asked, self._moved(run, "closed", says=says), robot, run_id=run["run_id"])
         if job := self._jobs.get(run["run_id"]):
             job.cancel()
-        for one in needed - self._needed():
-            self._files.forget(one)
+        self._forget(needed - self._needed())
         return self.run(run["run_id"])
 
     def _read_again(self, run: dict, asked: dict) -> dict:
@@ -203,10 +203,14 @@ class Runs:
                 raise Refused("unknown_id", f"The file of input {number + 1} was not uploaded.")
 
     def _needed(self) -> set[str]:
-        """The uploads that the open runs read. The others go: they are the originals, which may hold a password."""
-        open_ones = [run["run_id"] for run in self._store.newest(RUN) if not is_over(run)]
+        """The uploads that a reading may still open. The others go: they are the originals, which may hold a password."""
+        open_ones = [run["run_id"] for run in self._store.newest(RUN) if not is_over(run) and run["state"] != "ready"]
         return {one["content_hash"] for run_id in open_ones for one in self._store.last(INTAKE, run_id)["inputs"]
                 if "content_hash" in one}
+
+    def _forget(self, uploads: set[str]) -> None:
+        for one in uploads:
+            self._files.forget(one)
 
     def _open(self, run_id: str) -> dict:
         run = self.run(run_id)

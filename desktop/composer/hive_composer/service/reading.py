@@ -2,7 +2,8 @@
 
 The folder of the run is the only thing between the two. The service writes order.json (work.Order) and an empty folder out/.
 The program ends with 0 and leaves in out/ either setups.json or the five files of FILES. It ends with STOPPED and leaves
-stopped.txt, one sentence for the person. Every other end is a mistake of the program.
+stopped.txt, one sentence for the person. Every other end is a mistake of the program. Unless it ended with 0, its folder
+work/ goes: the code may stand in there as it came, with passwords in it.
 """
 
 import asyncio
@@ -23,14 +24,18 @@ FILES = {"package": "package.json", "graph": "expected-graph.json", "plan": "tes
 SETUPS = "setups.json"
 SAID = "stopped.txt"
 STOPPED = 3
+LONGEST_S = 3600  # chosen: the 119 launch files of the largest mined robot take about 18 minutes, and models come on top
 QUIET_END_S = 90  # chosen: the sandbox removes its container first, and Podman may take START_S of box.py for it
 
 
 class Reading:
-    """`command` gets the folder of the run as its last word. Cancelling ends the program and everything it started."""
+    """`command` gets the folder of the run as its last word. Cancelling ends the program and everything it started.
 
-    def __init__(self, runs: Path, command: list[str]) -> None:
-        self._runs, self._command = runs, command
+    The time limit holds for every step at once. The limit of memory is in the systemd unit of the service.
+    """
+
+    def __init__(self, runs: Path, command: list[str], longest_s: float = LONGEST_S) -> None:
+        self._runs, self._command, self._longest_s = runs, command, longest_s
 
     async def __call__(self, order: Order) -> Setups | Built:
         folder = self._runs / order.run_id
@@ -38,27 +43,49 @@ class Reading:
         await asyncio.to_thread(shutil.rmtree, out, ignore_errors=True)
         out.mkdir(parents=True)
         (folder / "order.json").write_text(json.dumps(dataclasses.asdict(order), ensure_ascii=False, indent=1), encoding="utf-8")
-        ended = await self._run(folder)
+        try:
+            await self._read(folder)
+        except BaseException:  # also when the run was closed
+            if (folder / "work").exists():
+                await asyncio.to_thread(shutil.rmtree, folder / "work")
+            raise
+        return await asyncio.to_thread(_found, out)
+
+    async def _read(self, folder: Path) -> None:
+        try:
+            ended = await self._run(folder)
+        except TimeoutError:
+            raise NotRead(f"Reading this code took longer than {self._longest_s / 60:.0f} minutes and was ended.") from None
+        if ended == -signal.SIGKILL:
+            raise NotRead("The computer ended the reading of this code. It does that when a program needs too much memory.")
         if ended == STOPPED:
-            raise NotRead((out / SAID).read_text(encoding="utf-8").strip())
+            raise NotRead((folder / "out" / SAID).read_text(encoding="utf-8").strip())
         if ended != 0:
             raise RuntimeError(f"the program that reads a robot ended with {ended}")
-        return await asyncio.to_thread(_found, out)
 
     async def _run(self, folder: Path) -> int:
         program = await asyncio.create_subprocess_exec(*self._command, str(folder), stdin=asyncio.subprocess.DEVNULL,
                                                        start_new_session=True)  # its own group, to end it as a whole
         try:
-            return await program.wait()
-        except asyncio.CancelledError:
-            _tell(program.pid, signal.SIGTERM)
-            try:
-                async with asyncio.timeout(QUIET_END_S):
-                    await program.wait()
-            except TimeoutError:
-                _tell(program.pid, signal.SIGKILL)
+            async with asyncio.timeout(self._longest_s):
+                return await program.wait()
+        finally:
+            if program.returncode is None:
+                await _end(program)
+            elif program.returncode == -signal.SIGKILL:
+                _tell(program.pid, signal.SIGKILL)  # what it had started goes on without it
+
+
+async def _end(program: asyncio.subprocess.Process) -> None:
+    _tell(program.pid, signal.SIGTERM)
+    try:
+        with contextlib.suppress(TimeoutError):
+            async with asyncio.timeout(QUIET_END_S):
                 await program.wait()
-            raise
+    finally:
+        if program.returncode is None:
+            _tell(program.pid, signal.SIGKILL)
+            await program.wait()
 
 
 def _tell(group: int, what: signal.Signals) -> None:
