@@ -131,8 +131,6 @@ def build(run_id: str, package: dict, facts: dict, skill_cap_s: float | None = N
         test["robot_id"] = robot_id
         if flies and test["tier"] > 1:
             test["pilot"] = True
-    if not tests:
-        missing.append("There is nothing to test, so there is no plan.")
     plan = {
         "schema": "hive.test_plan/v1",
         "run_id": run_id,
@@ -200,8 +198,7 @@ def _still(package: dict, about: dict, pending: list) -> list[dict]:
         ids = about.get(kind, [])
         if kind == "streams_live" and not (package["streams"] or ids):
             continue
-        if kind == "graph_match" and not (ids or pending):
-            continue
+        # graph_match is owed by every robot: a node or a second sender that the code does not show has to come out
         if kind not in ("streams_live", "graph_match") and not ids:
             continue
         skills = [card["skill"] for card in pending]

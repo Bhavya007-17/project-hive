@@ -105,3 +105,10 @@ def test_an_arm_that_may_be_tested_turns_one_joint_slowly_and_closes_the_empty_g
     joint, = [step for step in moves(plan) if step["motion"] == "joint"]
     assert (joint["part"], joint["speed_radps"], joint["angle_rad"]) == ("elbow", 0.2, round(math.radians(5), 4)), missing
     assert [step["gap_m"] for step in moves(plan) if step["motion"] == "gripper"] == [0.141, 0.056]  # open, then close
+
+
+def test_a_robot_with_nothing_granted_and_no_stream_still_has_the_graph_to_compare():
+    given = package("rover-01")
+    given |= {"skills": [dict(card, state="blocked") for card in given["skills"]], "streams": [], "facts": []}
+    plan, _, _ = test_plan.build("c1", given, NOTHING)
+    assert [test["test_id"] for test in plan["tests"]] == ["graph_match"]
