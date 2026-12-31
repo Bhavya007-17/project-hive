@@ -1,0 +1,64 @@
+# Drafts. Only a person approves a module.
+- id: give_view
+  skill: give_view
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  - fixed_arm
+  roles:
+  - role: sensor.color_image
+    min_level: L3
+  - role: sensor.camera_info
+    min_level: L3
+  streams:
+  - kind: color_camera
+    needs:
+    - encoding
+    - resolution
+    - intrinsics
+    - frame
+    proof: true
+  settings: []
+  card:
+    description: Take fresh pictures of a target without moving. The asked check is judged on them.
+    params:
+      type: object
+      additionalProperties: false
+      required:
+      - target
+      properties:
+        target:
+          type: string
+          description: Object, part or zone to look at.
+    before:
+    - pred: still
+      args:
+      - '{robot}'
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    during:
+    - pred: still
+      args:
+      - '{robot}'
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    after: []
+    body_conditions: []
+    motion_class: none
+    needs_motion_grant: false
+    contact: false
+    resources: []
+    retry_ways: []
+  hazard: none
+  safe_test:
+    kind: streams_live
+    tier: 1
+    what: See that the pictures arrive with their rate and size.
+    checks: []
+  limits: []
+  uses: []
+  approved: null

@@ -1,0 +1,923 @@
+# The roles: the jobs that a piece of a robot's code can do. Written by hand; bricks tie code to them.
+- id: base.velocity_command
+  part: base
+  what: Drives the base with a forward speed, a side speed where it can, and a turn rate.
+  direction: robot_takes
+  units:
+    linear: m/s
+    angular: rad/s
+  frame: base_link
+  rate_hz: null
+  on_silence: robot_stops
+  needs:
+  - base.odometry
+  written_in:
+  - https://www.ros.org/reps/rep-0103.html
+  - https://www.ros.org/reps/rep-0105.html
+- id: base.ackermann_command
+  part: base
+  what: Drives a car-like base with a speed and a steering angle.
+  direction: robot_takes
+  units:
+    speed: m/s
+    steering_angle: rad
+  frame: base_link
+  rate_hz: null
+  on_silence: robot_stops
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0103.html
+- id: base.wheel_command
+  part: base
+  what: Sets the speed of each wheel directly.
+  direction: robot_takes
+  units:
+    velocity: rad/s
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0103.html
+- id: base.navigate_action
+  part: base
+  what: Drives to a pose on the robot's own navigation.
+  direction: robot_takes
+  units:
+    position: m
+    yaw: rad
+  frame: map
+  rate_hz: null
+  on_silence: keeps_going
+  needs:
+  - base.odometry
+  written_in:
+  - https://www.ros.org/reps/rep-0105.html
+- id: base.follow_path_action
+  part: base
+  what: Follows a given path with the robot's own controller.
+  direction: robot_takes
+  units:
+    position: m
+  frame: map
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0105.html
+- id: base.dock_command
+  part: base
+  what: Docks the base on its own.
+  direction: robot_takes
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - site/notes/software/composer.md
+- id: base.undock_command
+  part: base
+  what: Leaves the dock on its own.
+  direction: robot_takes
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - site/notes/software/composer.md
+- id: base.stop_command
+  part: base
+  what: Stops all motion at once by a call of its own.
+  direction: robot_takes
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: robot_holds
+  needs: []
+  written_in:
+  - site/notes/software/composer.md
+- id: base.motor_enable
+  part: base
+  what: Switches the motors on or off.
+  direction: robot_takes
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - site/notes/software/composer.md
+- id: base.initial_pose
+  part: base
+  what: Tells the robot's localisation where it starts.
+  direction: robot_takes
+  units:
+    position: m
+    yaw: rad
+  frame: map
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0105.html
+- id: base.light_command
+  part: base
+  what: Sets the lights of the robot.
+  direction: robot_takes
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - site/notes/software/composer.md
+- id: base.odometry
+  part: base
+  what: Where the base thinks it is and how fast it moves, from its own wheels and sensors.
+  direction: robot_gives
+  units:
+    position: m
+    linear: m/s
+    angular: rad/s
+  frame: odom
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0103.html
+  - https://www.ros.org/reps/rep-0105.html
+- id: base.pose_estimate
+  part: base
+  what: The pose of the base in the map.
+  direction: robot_gives
+  units:
+    position: m
+    yaw: rad
+  frame: map
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0105.html
+- id: base.occupancy_map
+  part: base
+  what: A grid map that the robot builds or serves.
+  direction: robot_gives
+  units:
+    resolution: m
+  frame: map
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0105.html
+- id: base.wheel_state
+  part: base
+  what: Position and speed of the wheels.
+  direction: robot_gives
+  units:
+    position: rad
+    velocity: rad/s
+  frame: null
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0103.html
+- id: base.transforms
+  part: base
+  what: The chain of frames of the robot.
+  direction: robot_gives
+  units:
+    position: m
+  frame: null
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0105.html
+- id: base.stop_state
+  part: base
+  what: Whether the software stop is set.
+  direction: robot_gives
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - site/notes/software/composer.md
+- id: base.driver_state
+  part: base
+  what: What the motor drivers report about themselves.
+  direction: robot_gives
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - site/notes/software/composer.md
+- id: base.robot_status
+  part: base
+  what: The mode and the faults the robot reports.
+  direction: robot_gives
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - site/notes/software/composer.md
+- id: base.bumper_state
+  part: base
+  what: Whether a bumper or cliff sensor is hit.
+  direction: robot_gives
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - site/notes/software/composer.md
+- id: base.dock_state
+  part: base
+  what: Whether the base sits on its dock.
+  direction: robot_gives
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - site/notes/software/composer.md
+- id: base.joystick_input
+  part: base
+  what: Commands from a hand controller, another source of motion.
+  direction: robot_gives
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - site/notes/software/composer.md
+- id: base.flight_arm
+  part: base
+  what: Arms or disarms the drone.
+  direction: robot_takes
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - https://mavlink.io/en/messages/common.html
+  - https://docs.px4.io/main/en/
+- id: base.flight_mode
+  part: base
+  what: Sets the flight mode.
+  direction: robot_takes
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - https://mavlink.io/en/messages/common.html
+  - https://docs.px4.io/main/en/
+- id: base.takeoff_command
+  part: base
+  what: Climbs from the ground to a given height.
+  direction: robot_takes
+  units:
+    height: m
+  frame: null
+  rate_hz: null
+  on_silence: robot_holds
+  needs: []
+  written_in:
+  - https://mavlink.io/en/messages/common.html
+- id: base.land_command
+  part: base
+  what: Lands where the drone is.
+  direction: robot_takes
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - https://mavlink.io/en/messages/common.html
+- id: base.goto_command
+  part: base
+  what: Flies to a place and stays there.
+  direction: robot_takes
+  units:
+    position: m
+    yaw: rad
+  frame: null
+  rate_hz: null
+  on_silence: robot_holds
+  needs: []
+  written_in:
+  - https://mavlink.io/en/messages/common.html
+- id: base.position_setpoint
+  part: base
+  what: A stream of target positions that the drone follows.
+  direction: robot_takes
+  units:
+    position: m
+    yaw: rad
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - https://mavlink.io/en/messages/common.html
+  - https://docs.px4.io/main/en/
+- id: base.velocity_setpoint
+  part: base
+  what: A stream of target speeds that the drone follows.
+  direction: robot_takes
+  units:
+    linear: m/s
+    angular: rad/s
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - https://mavlink.io/en/messages/common.html
+  - https://docs.px4.io/main/en/
+- id: base.attitude_setpoint
+  part: base
+  what: A stream of target attitudes and thrust.
+  direction: robot_takes
+  units:
+    angle: rad
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - https://mavlink.io/en/messages/common.html
+  - https://docs.px4.io/main/en/
+- id: base.control_heartbeat
+  part: base
+  what: The sign of life that keeps outside control active.
+  direction: robot_takes
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - https://docs.px4.io/main/en/
+- id: base.vehicle_command
+  part: base
+  what: One call that carries any MAVLink command, among them arm, mode and land.
+  direction: robot_takes
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - https://mavlink.io/en/messages/common.html
+- id: base.external_pose_input
+  part: base
+  what: A pose from outside that the drone's estimator uses.
+  direction: robot_takes
+  units:
+    position: m
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - https://mavlink.io/en/messages/common.html
+  - https://docs.px4.io/main/en/
+- id: base.geofence_command
+  part: base
+  what: Loads the fence that the drone must stay in.
+  direction: robot_takes
+  units:
+    position: m
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - https://mavlink.io/en/messages/common.html
+- id: base.flight_odometry
+  part: base
+  what: The drone's own estimate of position and speed.
+  direction: robot_gives
+  units:
+    position: m
+    linear: m/s
+  frame: null
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0103.html
+  - https://mavlink.io/en/messages/common.html
+- id: base.global_position
+  part: base
+  what: The place on earth, from satellites.
+  direction: robot_gives
+  units:
+    altitude: m
+  frame: null
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - https://mavlink.io/en/messages/common.html
+- id: base.attitude
+  part: base
+  what: The tilt and heading of the drone.
+  direction: robot_gives
+  units:
+    angle: rad
+  frame: null
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - https://mavlink.io/en/messages/common.html
+- id: base.flight_state
+  part: base
+  what: Armed or not, flight mode, landed or flying.
+  direction: robot_gives
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - https://mavlink.io/en/messages/common.html
+  - https://docs.px4.io/main/en/
+- id: base.rc_state
+  part: base
+  what: What the pilot's transmitter sends.
+  direction: robot_gives
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - https://mavlink.io/en/messages/common.html
+- id: arm.trajectory_action
+  part: arm
+  what: Moves the joints along a timed path, as one action.
+  direction: robot_takes
+  units:
+    position: rad
+    time: s
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0103.html
+  - site/notes/software/composer.md
+- id: arm.trajectory_topic
+  part: arm
+  what: Moves the joints along a timed path, sent as a message.
+  direction: robot_takes
+  units:
+    position: rad
+    time: s
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0103.html
+  - site/notes/software/composer.md
+- id: arm.position_command
+  part: arm
+  what: Sets joint positions directly.
+  direction: robot_takes
+  units:
+    position: rad
+  frame: null
+  rate_hz: null
+  on_silence: robot_holds
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0103.html
+- id: arm.velocity_command
+  part: arm
+  what: Sets joint speeds directly.
+  direction: robot_takes
+  units:
+    velocity: rad/s
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0103.html
+- id: arm.effort_command
+  part: arm
+  what: Sets joint torques directly.
+  direction: robot_takes
+  units:
+    effort: N*m
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0103.html
+- id: arm.cartesian_velocity_command
+  part: arm
+  what: Moves the tool with a speed and a turn rate, as for jogging.
+  direction: robot_takes
+  units:
+    linear: m/s
+    angular: rad/s
+  frame: null
+  rate_hz: null
+  on_silence: robot_stops
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0103.html
+- id: arm.joint_jog_command
+  part: arm
+  what: Jogs single joints.
+  direction: robot_takes
+  units:
+    velocity: rad/s
+  frame: null
+  rate_hz: null
+  on_silence: robot_stops
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0103.html
+- id: arm.cartesian_pose_command
+  part: arm
+  what: Sends the tool to a pose.
+  direction: robot_takes
+  units:
+    position: m
+    angle: rad
+  frame: null
+  rate_hz: null
+  on_silence: robot_holds
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0103.html
+- id: arm.motion_planning
+  part: arm
+  what: Plans and runs a motion that avoids collisions.
+  direction: robot_takes
+  units:
+    position: rad
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - site/notes/software/composer.md
+- id: arm.torque_enable
+  part: arm
+  what: Switches the arm's motors stiff or free.
+  direction: robot_takes
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - site/notes/software/composer.md
+- id: arm.controller_switch
+  part: arm
+  what: Changes which controller owns the joints.
+  direction: robot_takes
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - site/notes/software/composer.md
+- id: arm.program_control
+  part: arm
+  what: Starts, stops or recovers the arm's own program.
+  direction: robot_takes
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - site/notes/software/composer.md
+- id: arm.tool_io_command
+  part: arm
+  what: Sets an output at the tool.
+  direction: robot_takes
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - site/notes/software/composer.md
+- id: arm.joint_state
+  part: arm
+  what: Position, speed and effort of the joints.
+  direction: robot_gives
+  units:
+    position: rad
+    velocity: rad/s
+    effort: N*m
+  frame: null
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0103.html
+- id: arm.wrench_state
+  part: arm
+  what: Force and torque at the wrist.
+  direction: robot_gives
+  units:
+    force: N
+    torque: N*m
+  frame: null
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0103.html
+- id: arm.safety_state
+  part: arm
+  what: Whether a protective or emergency stop is set.
+  direction: robot_gives
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - site/notes/software/composer.md
+- id: arm.tool_pose
+  part: arm
+  what: Where the tool is.
+  direction: robot_gives
+  units:
+    position: m
+  frame: null
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0105.html
+- id: gripper.command
+  part: gripper
+  what: Opens or closes the gripper to a width or angle, as one action.
+  direction: robot_takes
+  units:
+    position: m
+    effort: N
+  frame: null
+  rate_hz: null
+  on_silence: robot_holds
+  needs: []
+  written_in:
+  - site/notes/software/composer.md
+- id: gripper.position_command
+  part: gripper
+  what: Sets the finger position directly.
+  direction: robot_takes
+  units:
+    position: m
+  frame: null
+  rate_hz: null
+  on_silence: robot_holds
+  needs: []
+  written_in:
+  - site/notes/software/composer.md
+- id: gripper.grasp_command
+  part: gripper
+  what: Closes on an object with a force.
+  direction: robot_takes
+  units:
+    force: N
+    width: m
+  frame: null
+  rate_hz: null
+  on_silence: robot_holds
+  needs: []
+  written_in:
+  - site/notes/software/composer.md
+- id: gripper.activate
+  part: gripper
+  what: Activates the gripper before use.
+  direction: robot_takes
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - site/notes/software/composer.md
+- id: gripper.state
+  part: gripper
+  what: Width, force and whether something is held.
+  direction: robot_gives
+  units:
+    position: m
+    effort: N
+  frame: null
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - site/notes/software/composer.md
+- id: sensor.color_image
+  part: sensor
+  what: Pictures of a color camera.
+  direction: robot_gives
+  units: {}
+  frame: optical
+  rate_hz: null
+  on_silence: not_a_command
+  needs:
+  - sensor.camera_info
+  written_in:
+  - https://www.ros.org/reps/rep-0103.html
+  - https://www.ros.org/reps/rep-0118.html
+- id: sensor.mono_image
+  part: sensor
+  what: Gray or infrared pictures.
+  direction: robot_gives
+  units: {}
+  frame: optical
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0103.html
+- id: sensor.depth_image
+  part: sensor
+  what: Depth pictures.
+  direction: robot_gives
+  units:
+    depth: m
+  frame: optical
+  rate_hz: null
+  on_silence: not_a_command
+  needs:
+  - sensor.camera_info
+  written_in:
+  - https://www.ros.org/reps/rep-0118.html
+- id: sensor.compressed_image
+  part: sensor
+  what: Pictures sent compressed.
+  direction: robot_gives
+  units: {}
+  frame: optical
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0103.html
+- id: sensor.camera_info
+  part: sensor
+  what: The lens values of a camera.
+  direction: robot_gives
+  units: {}
+  frame: optical
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0103.html
+  - https://www.ros.org/reps/rep-0118.html
+- id: sensor.point_cloud
+  part: sensor
+  what: 3D points from a LiDAR or depth camera.
+  direction: robot_gives
+  units:
+    position: m
+  frame: null
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0103.html
+- id: sensor.laser_scan
+  part: sensor
+  what: Ranges of a 2D LiDAR in one plane.
+  direction: robot_gives
+  units:
+    range: m
+    angle: rad
+  frame: null
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0103.html
+- id: sensor.imu
+  part: sensor
+  what: Acceleration, turn rate and attitude.
+  direction: robot_gives
+  units:
+    acceleration: m/s^2
+    angular: rad/s
+  frame: null
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0145.html
+- id: sensor.magnetic_field
+  part: sensor
+  what: The magnetic field.
+  direction: robot_gives
+  units:
+    field: T
+  frame: null
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0145.html
+- id: sensor.gps_fix
+  part: sensor
+  what: A satellite position.
+  direction: robot_gives
+  units:
+    altitude: m
+  frame: null
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - site/notes/software/composer.md
+- id: sensor.range
+  part: sensor
+  what: One distance from an ultrasonic or time of flight sensor.
+  direction: robot_gives
+  units:
+    range: m
+  frame: null
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0103.html
+- id: sensor.temperature
+  part: sensor
+  what: A temperature.
+  direction: robot_gives
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - https://www.ros.org/reps/rep-0103.html
+- id: sensor.disparity
+  part: sensor
+  what: A disparity picture of a stereo camera.
+  direction: robot_gives
+  units: {}
+  frame: optical
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - site/notes/software/composer.md
+- id: sensor.lidar_motor
+  part: sensor
+  what: Starts or stops the motor of a LiDAR.
+  direction: robot_takes
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - site/notes/software/composer.md
+- id: sensor.camera_control
+  part: sensor
+  what: Changes settings of a camera.
+  direction: robot_takes
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs: []
+  written_in:
+  - site/notes/software/composer.md

@@ -1,0 +1,722 @@
+# Drafts. Only a person approves a module.
+- id: navigate_to
+  skill: navigate_to
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  roles:
+  - role: base.velocity_command
+    min_level: L3
+  - role: base.odometry
+    min_level: L3
+  - role: sensor.laser_scan
+    min_level: L3
+  streams:
+  - kind: odometry
+    needs:
+    - stream_rate
+    - frame
+    proof: true
+  - kind: lidar_2d
+    needs:
+    - stream_rate
+    - frame
+    - range_limits
+    proof: false
+  settings:
+  - name: speed
+    unit: m/s
+    value:
+      lowest_of:
+      - base.speed_limit
+      - margin: 0.1
+        unit: m/s
+        stated_in: contracts/start-values.json creep-base
+  - name: turn_rate
+    unit: rad/s
+    value:
+      lowest_of:
+      - base.turn_rate_limit
+      - margin: 0.3
+        unit: rad/s
+        stated_in: contracts/start-values.json creep-base
+  - name: silence
+    unit: s
+    value: base.command_timeout
+  card:
+    description: Drive to a pose on a path that the desktop has checked. Stops by itself at an obstacle.
+    params:
+      type: object
+      additionalProperties: false
+      required:
+      - pose
+      properties:
+        pose:
+          type: object
+          additionalProperties: false
+          required:
+          - x_m
+          - y_m
+          - yaw_rad
+          properties:
+            x_m:
+              type: number
+              description: Forward in the common frame, in metres.
+            y_m:
+              type: number
+              description: Left in the common frame, in metres.
+            yaw_rad:
+              type: number
+              description: Heading, in radians.
+    before:
+    - pred: pose_known
+      args:
+      - '{robot}'
+      - M-sigma-pose
+      - M-sigma-yaw
+      fresh:
+        after: goal_sent
+        max_age: M-age-telemetry
+      prover: executive
+    during: []
+    after:
+    - pred: at
+      args:
+      - '{robot}'
+      - '{pose}'
+      - M-at-tol
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    - pred: still
+      args:
+      - '{robot}'
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    body_conditions:
+    - arm_folded
+    motion_class: base
+    needs_motion_grant: true
+    contact: false
+    resources: []
+    retry_ways:
+    - way: plan_around
+      after:
+      - PATH_BLOCKED
+      bins:
+      - param: blocked_spot_m
+    - way: other_side
+      bins:
+      - param: side
+    - way: short_moves
+      bins: []
+    - way: fresh_view
+      bins:
+      - param: view_place_m
+      - param: view_heading_rad
+  hazard: moving
+  safe_test:
+    kind: ground_motion
+    tier: 2
+    what: Drive to a pose one step ahead at creep speed and compare with the odometry.
+    checks:
+    - base.speed_limit
+    - base.command_timeout
+  limits:
+  - quantity: speed
+    setting: speed
+  - quantity: turn_rate
+    setting: turn_rate
+  uses:
+  - name: nav2
+    version: 1.3.14
+    license: Apache-2.0
+    link: https://github.com/ros-navigation/navigation2
+  - name: twist_mux
+    version: 4.5.0
+    license: Apache-2.0
+    link: https://github.com/ros-teleop/twist_mux
+  approved: null
+- id: move_aside
+  skill: move_aside
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  roles:
+  - role: base.velocity_command
+    min_level: L3
+  - role: base.odometry
+    min_level: L3
+  - role: sensor.laser_scan
+    min_level: L3
+  streams:
+  - kind: odometry
+    needs:
+    - stream_rate
+    - frame
+    proof: true
+  - kind: lidar_2d
+    needs:
+    - stream_rate
+    - frame
+    - range_limits
+    proof: false
+  settings:
+  - name: speed
+    unit: m/s
+    value:
+      lowest_of:
+      - base.speed_limit
+      - margin: 0.1
+        unit: m/s
+        stated_in: contracts/start-values.json creep-base
+  - name: turn_rate
+    unit: rad/s
+    value:
+      lowest_of:
+      - base.turn_rate_limit
+      - margin: 0.3
+        unit: rad/s
+        stated_in: contracts/start-values.json creep-base
+  - name: silence
+    unit: s
+    value: base.command_timeout
+  card:
+    description: Leave the path of another robot. Code picks the place. Not used in the first demo.
+    params:
+      type: object
+      additionalProperties: false
+      required:
+      - pose
+      properties:
+        pose:
+          type: object
+          additionalProperties: false
+          required:
+          - x_m
+          - y_m
+          - yaw_rad
+          properties:
+            x_m:
+              type: number
+              description: Forward in the common frame, in metres.
+            y_m:
+              type: number
+              description: Left in the common frame, in metres.
+            yaw_rad:
+              type: number
+              description: Heading, in radians.
+    before:
+    - pred: pose_known
+      args:
+      - '{robot}'
+      - M-sigma-pose
+      - M-sigma-yaw
+      fresh:
+        after: goal_sent
+        max_age: M-age-telemetry
+      prover: executive
+    during: []
+    after:
+    - pred: at
+      args:
+      - '{robot}'
+      - '{pose}'
+      - M-at-tol
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    - pred: still
+      args:
+      - '{robot}'
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    body_conditions:
+    - arm_folded
+    motion_class: base
+    needs_motion_grant: true
+    contact: false
+    resources: []
+    retry_ways: []
+  hazard: moving
+  safe_test:
+    kind: ground_motion
+    tier: 2
+    what: Drive to a pose one step aside at creep speed and compare with the odometry.
+    checks:
+    - base.speed_limit
+    - base.command_timeout
+  limits:
+  - quantity: speed
+    setting: speed
+  - quantity: turn_rate
+    setting: turn_rate
+  uses:
+  - name: nav2
+    version: 1.3.14
+    license: Apache-2.0
+    link: https://github.com/ros-navigation/navigation2
+  - name: twist_mux
+    version: 4.5.0
+    license: Apache-2.0
+    link: https://github.com/ros-teleop/twist_mux
+  approved: null
+- id: map_area
+  skill: map_area
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  roles:
+  - role: base.velocity_command
+    min_level: L3
+  - role: base.odometry
+    min_level: L3
+  - role: sensor.laser_scan
+    min_level: L3
+  streams:
+  - kind: odometry
+    needs:
+    - stream_rate
+    - frame
+    proof: true
+  - kind: lidar_2d
+    needs:
+    - stream_rate
+    - frame
+    - range_limits
+    proof: false
+  settings:
+  - name: speed
+    unit: m/s
+    value:
+      lowest_of:
+      - base.speed_limit
+      - margin: 0.1
+        unit: m/s
+        stated_in: contracts/start-values.json creep-base
+  - name: turn_rate
+    unit: rad/s
+    value:
+      lowest_of:
+      - base.turn_rate_limit
+      - margin: 0.3
+        unit: rad/s
+        stated_in: contracts/start-values.json creep-base
+  - name: silence
+    unit: s
+    value: base.command_timeout
+  card:
+    description: Drive round a zone so that shared perception can build the map. Code gives the next open edge.
+    params:
+      type: object
+      additionalProperties: false
+      required:
+      - zone
+      properties:
+        zone:
+          type: string
+          description: Zone to map, such as arena.
+    before:
+    - pred: pose_known
+      args:
+      - '{robot}'
+      - M-sigma-pose
+      - M-sigma-yaw
+      fresh:
+        after: goal_sent
+        max_age: M-age-telemetry
+      prover: executive
+    during: []
+    after:
+    - pred: mapped
+      args:
+      - '{zone}'
+      - M-coverage
+      fresh:
+        after: move_end
+        max_age: M-age-box
+      prover: self
+    - pred: still
+      args:
+      - '{robot}'
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    body_conditions:
+    - arm_folded
+    motion_class: base
+    needs_motion_grant: true
+    contact: false
+    resources: []
+    retry_ways:
+    - way: plan_around
+      after:
+      - PATH_BLOCKED
+      bins:
+      - param: blocked_spot_m
+    - way: other_side
+      bins:
+      - param: side
+    - way: short_moves
+      bins: []
+    - way: fresh_view
+      bins:
+      - param: view_place_m
+      - param: view_heading_rad
+  hazard: moving
+  safe_test:
+    kind: ground_motion
+    tier: 2
+    what: Drive one short edge at creep speed while the map grows.
+    checks:
+    - base.speed_limit
+    - base.command_timeout
+  limits:
+  - quantity: speed
+    setting: speed
+  - quantity: turn_rate
+    setting: turn_rate
+  uses:
+  - name: nav2
+    version: 1.3.14
+    license: Apache-2.0
+    link: https://github.com/ros-navigation/navigation2
+  approved: null
+- id: dock_to
+  skill: dock_to
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  roles:
+  - role: base.velocity_command
+    min_level: L3
+  - role: base.odometry
+    min_level: L3
+  - role: sensor.laser_scan
+    min_level: L3
+  streams:
+  - kind: odometry
+    needs:
+    - stream_rate
+    - frame
+    proof: true
+  - kind: lidar_2d
+    needs:
+    - stream_rate
+    - frame
+    - range_limits
+    proof: false
+  settings:
+  - name: speed
+    unit: m/s
+    value:
+      lowest_of:
+      - base.speed_limit
+      - margin: 0.1
+        unit: m/s
+        stated_in: contracts/start-values.json creep-base
+  - name: turn_rate
+    unit: rad/s
+    value:
+      lowest_of:
+      - base.turn_rate_limit
+      - margin: 0.3
+        unit: rad/s
+        stated_in: contracts/start-values.json creep-base
+  - name: silence
+    unit: s
+    value: base.command_timeout
+  card:
+    description: Creep nose first to the parked rover until the gap is right for its arm.
+    params:
+      type: object
+      additionalProperties: false
+      required:
+      - partner
+      - pose
+      properties:
+        partner:
+          type: string
+          description: Part to stop at, such as the base of another robot.
+        pose:
+          type: object
+          additionalProperties: false
+          required:
+          - x_m
+          - y_m
+          - yaw_rad
+          properties:
+            x_m:
+              type: number
+              description: Forward in the common frame, in metres.
+            y_m:
+              type: number
+              description: Left in the common frame, in metres.
+            yaw_rad:
+              type: number
+              description: Heading, in radians.
+    before:
+    - pred: pose_known
+      args:
+      - '{robot}'
+      - M-sigma-pose
+      - M-sigma-yaw
+      fresh:
+        after: goal_sent
+        max_age: M-age-telemetry
+      prover: executive
+    - pred: still
+      args:
+      - '{partner}'
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: executive
+    during:
+    - pred: still
+      args:
+      - '{partner}'
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: executive
+    after:
+    - pred: at
+      args:
+      - '{robot}'
+      - '{pose}'
+      - M-at-tol
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    - pred: docked
+      args:
+      - '{deck}'
+      - '{partner}'
+      - M-deck-gap
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    - pred: still
+      args:
+      - '{robot}'
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    body_conditions: []
+    motion_class: base
+    needs_motion_grant: true
+    contact: false
+    resources: []
+    retry_ways:
+    - way: back_off_and_creep
+      bins:
+      - param: gap_m
+      - param: heading_rad
+  hazard: moving
+  safe_test:
+    kind: ground_motion
+    tier: 2
+    what: Creep to a box standing for the partner, stop short of it.
+    checks:
+    - base.speed_limit
+    - base.command_timeout
+  limits:
+  - quantity: speed
+    setting: speed
+  - quantity: turn_rate
+    setting: turn_rate
+  uses:
+  - name: nav2
+    version: 1.3.14
+    license: Apache-2.0
+    link: https://github.com/ros-navigation/navigation2
+  approved: null
+- id: drive_step
+  skill: drive_step
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  roles:
+  - role: base.velocity_command
+    min_level: L3
+  - role: base.odometry
+    min_level: L3
+  streams:
+  - kind: odometry
+    needs:
+    - stream_rate
+    - frame
+    proof: true
+  settings:
+  - name: speed
+    unit: m/s
+    value:
+      lowest_of:
+      - base.speed_limit
+      - margin: 0.1
+        unit: m/s
+        stated_in: contracts/start-values.json creep-base
+    fills:
+    - param: speed_mps
+      as: maximum
+    - param: speed_mps
+      as: minimum
+      negative: true
+  - name: turn_rate
+    unit: rad/s
+    value:
+      lowest_of:
+      - base.turn_rate_limit
+      - margin: 0.3
+        unit: rad/s
+        stated_in: contracts/start-values.json creep-base
+    fills:
+    - param: turn_rate_radps
+      as: maximum
+    - param: turn_rate_radps
+      as: minimum
+      negative: true
+  - name: step_time
+    unit: s
+    value:
+      margin: 2
+      unit: s
+      stated_in: contracts/start-values.json test-step-cap
+    fills:
+    - param: time_s
+      as: maximum
+  - name: silence
+    unit: s
+    value: base.command_timeout
+  card:
+    description: 'One short correction: drive at this speed and turn rate for this time, then stop and look.'
+    params:
+      type: object
+      additionalProperties: false
+      required:
+      - speed_mps
+      - turn_rate_radps
+      - time_s
+      properties:
+        speed_mps:
+          type: number
+          description: Forward speed; backwards is negative.
+          minimum: 0
+          maximum: 0
+        turn_rate_radps:
+          type: number
+          description: Turn rate; left is positive.
+          minimum: 0
+          maximum: 0
+        time_s:
+          type: number
+          description: Time until the stop.
+          exclusiveMinimum: 0
+          maximum: 0
+    before: []
+    during: []
+    after:
+    - pred: still
+      args:
+      - '{robot}'
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    body_conditions:
+    - arm_folded
+    motion_class: base
+    needs_motion_grant: true
+    contact: false
+    resources: []
+    retry_ways: []
+    timeout_s: 2
+  hazard: moving
+  safe_test:
+    kind: ground_motion
+    tier: 2
+    what: 'Drive one step at creep speed, then send nothing: the base has to stop by itself.'
+    checks:
+    - base.speed_limit
+    - base.command_timeout
+  limits:
+  - quantity: speed
+    setting: speed
+  - quantity: turn_rate
+    setting: turn_rate
+  - quantity: step_time
+    setting: step_time
+  uses:
+  - name: twist_mux
+    version: 4.5.0
+    license: Apache-2.0
+    link: https://github.com/ros-teleop/twist_mux
+  approved: null
+- id: hold
+  skill: hold
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  roles:
+  - role: base.velocity_command
+    min_level: L3
+  - role: base.odometry
+    min_level: L3
+  streams:
+  - kind: odometry
+    needs:
+    - stream_rate
+    - frame
+    proof: true
+  settings:
+  - name: silence
+    unit: s
+    value: base.command_timeout
+  card:
+    description: Stop and stay where you are.
+    params:
+      type: object
+      additionalProperties: false
+      required: []
+      properties: {}
+    before: []
+    during: []
+    after:
+    - pred: still
+      args:
+      - '{robot}'
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    body_conditions: []
+    motion_class: safety
+    needs_motion_grant: false
+    contact: false
+    resources: []
+    retry_ways: []
+  hazard: none
+  safe_test:
+    kind: zero_command
+    tier: 1
+    what: Send a command that asks for no motion and see that nothing moves.
+    checks:
+    - base.command_timeout
+  limits: []
+  uses:
+  - name: twist_mux
+    version: 4.5.0
+    license: Apache-2.0
+    link: https://github.com/ros-teleop/twist_mux
+  approved: null

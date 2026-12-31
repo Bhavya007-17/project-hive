@@ -1,0 +1,887 @@
+# Drafts. Only a person approves a module.
+- id: take_off
+  skill: take_off
+  bodies:
+  - multirotor
+  roles:
+  - role: base.flight_arm
+    min_level: L3
+  - role: base.flight_mode
+    min_level: L3
+  - role: base.flight_odometry
+    min_level: L3
+  - role: base.position_setpoint
+    min_level: L3
+  streams:
+  - kind: robot_state
+    needs:
+    - stream_rate
+    proof: true
+  settings:
+  - name: speed
+    unit: m/s
+    value:
+      lowest_of:
+      - base.speed_limit
+      - margin: 0.25
+        unit: m/s
+        stated_in: contracts/start-values.json creep-drone
+  - name: vertical_speed
+    unit: m/s
+    value:
+      margin: 0.2
+      unit: m/s
+      stated_in: contracts/start-values.json creep-drone
+  card:
+    description: Climb from the pad to a low hover with rising position targets.
+    params:
+      type: object
+      additionalProperties: false
+      required:
+      - pad
+      - height_m
+      properties:
+        pad:
+          type: string
+          description: Zone it stands on.
+        height_m:
+          type: number
+          description: Height of the hover above the floor.
+    before:
+    - pred: pose_known
+      args:
+      - '{robot}'
+      - M-sigma-pose
+      - M-sigma-yaw
+      fresh:
+        after: goal_sent
+        max_age: M-age-telemetry
+      prover: executive
+    - pred: landed
+      args:
+      - '{robot}'
+      - '{pad}'
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    during: []
+    after:
+    - pred: airborne
+      args:
+      - '{robot}'
+      fresh:
+        after: take_off_end
+        max_age: M-age-telemetry
+      prover: self
+    - pred: still
+      args:
+      - '{robot}'
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    body_conditions:
+    - preflight_passed
+    motion_class: flight_transit
+    needs_motion_grant: true
+    contact: false
+    resources: []
+    retry_ways: []
+  hazard: moving
+  safe_test:
+    kind: flight_motion
+    tier: 2
+    what: Climb to a low hover at creep speed and hold it.
+    checks:
+    - base.speed_limit
+  limits:
+  - quantity: speed
+    setting: speed
+  - quantity: vertical_speed
+    setting: vertical_speed
+  uses:
+  - name: MAVSDK
+    version: 4.7.0
+    license: BSD-3-Clause
+    link: https://github.com/mavlink/MAVSDK
+  approved: null
+- id: fly_to
+  skill: fly_to
+  bodies:
+  - multirotor
+  roles:
+  - role: base.flight_arm
+    min_level: L3
+  - role: base.flight_mode
+    min_level: L3
+  - role: base.flight_odometry
+    min_level: L3
+  - role: base.position_setpoint
+    min_level: L3
+  streams:
+  - kind: robot_state
+    needs:
+    - stream_rate
+    proof: true
+  settings:
+  - name: speed
+    unit: m/s
+    value:
+      lowest_of:
+      - base.speed_limit
+      - margin: 0.25
+        unit: m/s
+        stated_in: contracts/start-values.json creep-drone
+  - name: vertical_speed
+    unit: m/s
+    value:
+      margin: 0.2
+      unit: m/s
+      stated_in: contracts/start-values.json creep-drone
+  card:
+    description: Fly to a hover pose in checked position steps.
+    params:
+      type: object
+      additionalProperties: false
+      required:
+      - pose
+      properties:
+        pose:
+          type: object
+          additionalProperties: false
+          required:
+          - x_m
+          - y_m
+          - z_m
+          - yaw_rad
+          properties:
+            x_m:
+              type: number
+              description: Forward in the common frame, in metres.
+            y_m:
+              type: number
+              description: Left in the common frame, in metres.
+            z_m:
+              type: number
+              description: Height above the floor, in metres.
+            yaw_rad:
+              type: number
+              description: Heading, in radians.
+    before:
+    - pred: airborne
+      args:
+      - '{robot}'
+      fresh:
+        after: take_off_end
+        max_age: M-age-telemetry
+      prover: self
+    - pred: pose_known
+      args:
+      - '{robot}'
+      - M-sigma-pose
+      - M-sigma-yaw
+      fresh:
+        after: goal_sent
+        max_age: M-age-telemetry
+      prover: executive
+    during:
+    - pred: airborne
+      args:
+      - '{robot}'
+      fresh:
+        after: take_off_end
+        max_age: M-age-telemetry
+      prover: self
+    after:
+    - pred: at
+      args:
+      - '{robot}'
+      - '{pose}'
+      - M-at-tol-drone
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    - pred: still
+      args:
+      - '{robot}'
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    body_conditions: []
+    motion_class: flight_transit
+    needs_motion_grant: true
+    contact: false
+    resources: []
+    retry_ways:
+    - way: plan_around
+      after:
+      - PATH_BLOCKED
+      bins:
+      - param: blocked_spot_m
+    - way: other_side
+      bins:
+      - param: side
+  hazard: moving
+  safe_test:
+    kind: flight_motion
+    tier: 2
+    what: Fly a short way at creep speed, hold, and compare with the estimate.
+    checks:
+    - base.speed_limit
+  limits:
+  - quantity: speed
+    setting: speed
+  - quantity: vertical_speed
+    setting: vertical_speed
+  uses:
+  - name: MAVSDK
+    version: 4.7.0
+    license: BSD-3-Clause
+    link: https://github.com/mavlink/MAVSDK
+  approved: null
+- id: search_area
+  skill: search_area
+  bodies:
+  - multirotor
+  roles:
+  - role: base.flight_arm
+    min_level: L3
+  - role: base.flight_mode
+    min_level: L3
+  - role: base.flight_odometry
+    min_level: L3
+  - role: base.position_setpoint
+    min_level: L3
+  - role: sensor.color_image
+    min_level: L3
+  - role: sensor.camera_info
+    min_level: L3
+  streams:
+  - kind: robot_state
+    needs:
+    - stream_rate
+    proof: true
+  - kind: color_camera
+    needs:
+    - encoding
+    - resolution
+    - intrinsics
+    - frame
+    proof: true
+  settings:
+  - name: speed
+    unit: m/s
+    value:
+      lowest_of:
+      - base.speed_limit
+      - margin: 0.25
+        unit: m/s
+        stated_in: contracts/start-values.json creep-drone
+  - name: vertical_speed
+    unit: m/s
+    value:
+      margin: 0.2
+      unit: m/s
+      stated_in: contracts/start-values.json creep-drone
+  card:
+    description: 'Look for things in this room: turn and look around with both cameras, fly over what may fit and check it
+      from above. The drone gets no corners, no size and no place: it sees the walls and the floor itself. Report every thing
+      that fits the description.'
+    params:
+      type: object
+      additionalProperties: false
+      required:
+      - zone
+      - object_class
+      - color
+      properties:
+        zone:
+          type: string
+          description: What to search. search_area means the whole room, whatever room it is.
+        object_class:
+          type: string
+          description: Kind of thing.
+          enum:
+          - box
+        color:
+          type: string
+          description: Colour it must have.
+          enum:
+          - red
+          - blue
+    before:
+    - pred: airborne
+      args:
+      - '{robot}'
+      fresh:
+        after: take_off_end
+        max_age: M-age-telemetry
+      prover: self
+    - pred: pose_known
+      args:
+      - '{robot}'
+      - M-sigma-pose
+      - M-sigma-yaw
+      fresh:
+        after: goal_sent
+        max_age: M-age-telemetry
+      prover: executive
+    during:
+    - pred: airborne
+      args:
+      - '{robot}'
+      fresh:
+        after: take_off_end
+        max_age: M-age-telemetry
+      prover: self
+    after:
+    - pred: located
+      args:
+      - target
+      - M-sigma-object
+      fresh:
+        after: goal_sent
+        max_age: M-age-relation
+      prover: self
+    - pred: class
+      args:
+      - target
+      - '{object_class}'
+      fresh:
+        after: goal_sent
+        max_age: M-age-relation
+      prover: self
+    - pred: color
+      args:
+      - target
+      - '{color}'
+      fresh:
+        after: goal_sent
+        max_age: M-age-relation
+      prover: self
+    body_conditions: []
+    motion_class: flight_transit
+    needs_motion_grant: true
+    contact: false
+    resources: []
+    retry_ways:
+    - way: new_viewpoint
+      bins:
+      - param: view_place_m
+      - param: view_heading_rad
+    - way: other_robot_view
+      bins:
+      - param: robot
+  hazard: moving
+  safe_test:
+    kind: flight_motion
+    tier: 2
+    what: Fly a short way at creep speed with the camera on.
+    checks:
+    - base.speed_limit
+  limits:
+  - quantity: speed
+    setting: speed
+  - quantity: vertical_speed
+    setting: vertical_speed
+  uses:
+  - name: MAVSDK
+    version: 4.7.0
+    license: BSD-3-Clause
+    link: https://github.com/mavlink/MAVSDK
+  approved: null
+- id: fly_step
+  skill: fly_step
+  bodies:
+  - multirotor
+  roles:
+  - role: base.flight_arm
+    min_level: L3
+  - role: base.flight_mode
+    min_level: L3
+  - role: base.flight_odometry
+    min_level: L3
+  - role: base.position_setpoint
+    min_level: L3
+  streams:
+  - kind: robot_state
+    needs:
+    - stream_rate
+    proof: true
+  settings:
+  - name: speed
+    unit: m/s
+    value:
+      lowest_of:
+      - base.speed_limit
+      - margin: 0.25
+        unit: m/s
+        stated_in: contracts/start-values.json creep-drone
+  - name: vertical_speed
+    unit: m/s
+    value:
+      margin: 0.2
+      unit: m/s
+      stated_in: contracts/start-values.json creep-drone
+  - name: step_distance
+    unit: m
+    value:
+      margin: 0.5
+      unit: m
+      stated_in: contracts/package/examples/package--drone-01.json step.distance
+    fills:
+    - param: x_m
+      as: maximum
+    - param: y_m
+      as: maximum
+    - param: z_m
+      as: maximum
+    - param: x_m
+      as: minimum
+      negative: true
+    - param: y_m
+      as: minimum
+      negative: true
+    - param: z_m
+      as: minimum
+      negative: true
+  - name: step_angle
+    unit: rad
+    value:
+      margin: 0.524
+      unit: rad
+      stated_in: contracts/package/examples/package--drone-01.json step.angle
+    fills:
+    - param: yaw_rad
+      as: maximum
+    - param: yaw_rad
+      as: minimum
+      negative: true
+  card:
+    description: One short correction from the present place, then hover and look.
+    params:
+      type: object
+      additionalProperties: false
+      required:
+      - x_m
+      - y_m
+      - z_m
+      - yaw_rad
+      properties:
+        x_m:
+          type: number
+          description: Forward.
+          minimum: 0
+          maximum: 0
+        y_m:
+          type: number
+          description: Left.
+          minimum: 0
+          maximum: 0
+        z_m:
+          type: number
+          description: Up.
+          minimum: 0
+          maximum: 0
+        yaw_rad:
+          type: number
+          description: Turn to the left.
+          minimum: 0
+          maximum: 0
+    before:
+    - pred: airborne
+      args:
+      - '{robot}'
+      fresh:
+        after: take_off_end
+        max_age: M-age-telemetry
+      prover: self
+    during:
+    - pred: airborne
+      args:
+      - '{robot}'
+      fresh:
+        after: take_off_end
+        max_age: M-age-telemetry
+      prover: self
+    after:
+    - pred: still
+      args:
+      - '{robot}'
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    body_conditions: []
+    motion_class: flight_transit
+    needs_motion_grant: true
+    contact: false
+    resources: []
+    retry_ways: []
+  hazard: moving
+  safe_test:
+    kind: flight_motion
+    tier: 2
+    what: Fly one step at creep speed and hold.
+    checks:
+    - base.speed_limit
+  limits:
+  - quantity: speed
+    setting: speed
+  - quantity: vertical_speed
+    setting: vertical_speed
+  - quantity: step_distance
+    setting: step_distance
+  - quantity: step_angle
+    setting: step_angle
+  uses:
+  - name: MAVSDK
+    version: 4.7.0
+    license: BSD-3-Clause
+    link: https://github.com/mavlink/MAVSDK
+  approved: null
+- id: land
+  skill: land
+  bodies:
+  - multirotor
+  roles:
+  - role: base.flight_arm
+    min_level: L3
+  - role: base.flight_mode
+    min_level: L3
+  - role: base.flight_odometry
+    min_level: L3
+  - role: base.land_command
+    min_level: L3
+  streams:
+  - kind: robot_state
+    needs:
+    - stream_rate
+    proof: true
+  settings:
+  - name: vertical_speed
+    unit: m/s
+    value:
+      margin: 0.2
+      unit: m/s
+      stated_in: contracts/start-values.json creep-drone
+  card:
+    description: Fly over the own pad, land there and switch the motors off.
+    params:
+      type: object
+      additionalProperties: false
+      required:
+      - pad
+      properties:
+        pad:
+          type: string
+          description: Zone of the pad.
+    before:
+    - pred: airborne
+      args:
+      - '{robot}'
+      fresh:
+        after: take_off_end
+        max_age: M-age-telemetry
+      prover: self
+    - pred: located
+      args:
+      - '{pad}'
+      - M-sigma-object
+      fresh:
+        after: goal_sent
+        max_age: M-age-relation
+      prover: self
+    - pred: clear
+      args:
+      - '{pad}'
+      fresh:
+        after: goal_sent
+        max_age: M-age-relation
+      prover: executive
+    during: []
+    after:
+    - pred: landed
+      args:
+      - '{robot}'
+      - '{pad}'
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    body_conditions: []
+    motion_class: flight_transit
+    needs_motion_grant: true
+    contact: false
+    resources: []
+    retry_ways:
+    - way: new_viewpoint
+      bins:
+      - param: view_place_m
+      - param: view_heading_rad
+  hazard: moving
+  safe_test:
+    kind: flight_motion
+    tier: 2
+    what: Land from a low hover.
+    checks: []
+  limits:
+  - quantity: vertical_speed
+    setting: vertical_speed
+  uses:
+  - name: MAVSDK
+    version: 4.7.0
+    license: BSD-3-Clause
+    link: https://github.com/mavlink/MAVSDK
+  approved: null
+- id: move_aside_flight
+  skill: move_aside
+  bodies:
+  - multirotor
+  roles:
+  - role: base.flight_arm
+    min_level: L3
+  - role: base.flight_mode
+    min_level: L3
+  - role: base.flight_odometry
+    min_level: L3
+  - role: base.position_setpoint
+    min_level: L3
+  streams:
+  - kind: robot_state
+    needs:
+    - stream_rate
+    proof: true
+  settings:
+  - name: speed
+    unit: m/s
+    value:
+      lowest_of:
+      - base.speed_limit
+      - margin: 0.25
+        unit: m/s
+        stated_in: contracts/start-values.json creep-drone
+  - name: vertical_speed
+    unit: m/s
+    value:
+      margin: 0.2
+      unit: m/s
+      stated_in: contracts/start-values.json creep-drone
+  card:
+    description: Leave the path of another robot. Code picks the place. A landed drone never moves aside. Not used in the
+      first demo.
+    params:
+      type: object
+      additionalProperties: false
+      required:
+      - pose
+      properties:
+        pose:
+          type: object
+          additionalProperties: false
+          required:
+          - x_m
+          - y_m
+          - z_m
+          - yaw_rad
+          properties:
+            x_m:
+              type: number
+              description: Forward in the common frame, in metres.
+            y_m:
+              type: number
+              description: Left in the common frame, in metres.
+            z_m:
+              type: number
+              description: Height above the floor, in metres.
+            yaw_rad:
+              type: number
+              description: Heading, in radians.
+    before:
+    - pred: airborne
+      args:
+      - '{robot}'
+      fresh:
+        after: take_off_end
+        max_age: M-age-telemetry
+      prover: self
+    - pred: pose_known
+      args:
+      - '{robot}'
+      - M-sigma-pose
+      - M-sigma-yaw
+      fresh:
+        after: goal_sent
+        max_age: M-age-telemetry
+      prover: executive
+    during:
+    - pred: airborne
+      args:
+      - '{robot}'
+      fresh:
+        after: take_off_end
+        max_age: M-age-telemetry
+      prover: self
+    after:
+    - pred: at
+      args:
+      - '{robot}'
+      - '{pose}'
+      - M-at-tol-drone
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    body_conditions: []
+    motion_class: flight_transit
+    needs_motion_grant: true
+    contact: false
+    resources: []
+    retry_ways: []
+  hazard: moving
+  safe_test:
+    kind: flight_motion
+    tier: 2
+    what: Fly a short way aside at creep speed.
+    checks:
+    - base.speed_limit
+  limits:
+  - quantity: speed
+    setting: speed
+  - quantity: vertical_speed
+    setting: vertical_speed
+  uses:
+  - name: MAVSDK
+    version: 4.7.0
+    license: BSD-3-Clause
+    link: https://github.com/mavlink/MAVSDK
+  approved: null
+- id: give_view_flight
+  skill: give_view
+  bodies:
+  - multirotor
+  roles:
+  - role: base.flight_arm
+    min_level: L3
+  - role: base.flight_mode
+    min_level: L3
+  - role: base.flight_odometry
+    min_level: L3
+  - role: sensor.color_image
+    min_level: L3
+  - role: sensor.camera_info
+    min_level: L3
+  streams:
+  - kind: color_camera
+    needs:
+    - encoding
+    - resolution
+    - intrinsics
+    - frame
+    proof: true
+  settings: []
+  card:
+    description: Hover where it is and take fresh pictures of a target. The asked check is judged on them.
+    params:
+      type: object
+      additionalProperties: false
+      required:
+      - target
+      properties:
+        target:
+          type: string
+          description: Object, part or zone to look at.
+    before:
+    - pred: airborne
+      args:
+      - '{robot}'
+      fresh:
+        after: take_off_end
+        max_age: M-age-telemetry
+      prover: self
+    during:
+    - pred: airborne
+      args:
+      - '{robot}'
+      fresh:
+        after: take_off_end
+        max_age: M-age-telemetry
+      prover: self
+    after: []
+    body_conditions: []
+    motion_class: hover_hold
+    needs_motion_grant: false
+    contact: false
+    resources: []
+    retry_ways: []
+  hazard: moving
+  safe_test:
+    kind: flight_motion
+    tier: 2
+    what: Hold a low hover and send pictures.
+    checks: []
+  limits: []
+  uses:
+  - name: MAVSDK
+    version: 4.7.0
+    license: BSD-3-Clause
+    link: https://github.com/mavlink/MAVSDK
+  approved: null
+- id: hold_flight
+  skill: hold
+  bodies:
+  - multirotor
+  roles:
+  - role: base.flight_arm
+    min_level: L3
+  - role: base.flight_mode
+    min_level: L3
+  - role: base.flight_odometry
+    min_level: L3
+  - role: base.position_setpoint
+    min_level: L3
+  streams:
+  - kind: robot_state
+    needs:
+    - stream_rate
+    proof: true
+  settings: []
+  card:
+    description: Stay at the present place in the air. After the longest hover the drone lands.
+    params:
+      type: object
+      additionalProperties: false
+      required: []
+      properties: {}
+    before: []
+    during: []
+    after:
+    - pred: still
+      args:
+      - '{robot}'
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    body_conditions: []
+    motion_class: safety
+    needs_motion_grant: false
+    contact: false
+    resources: []
+    retry_ways: []
+  hazard: none
+  safe_test:
+    kind: zero_command
+    tier: 1
+    what: Ask the drone to hold while it stands on the floor, disarmed.
+    checks: []
+  limits: []
+  uses:
+  - name: MAVSDK
+    version: 4.7.0
+    license: BSD-3-Clause
+    link: https://github.com/mavlink/MAVSDK
+  approved: null

@@ -1,0 +1,516 @@
+# Drafts. Only a person approves a module.
+- id: move_arm
+  skill: move_arm
+  bodies:
+  - wheeled_base_with_arm
+  - fixed_arm
+  roles:
+  - role: arm.trajectory_action
+    min_level: L3
+  - role: arm.joint_state
+    min_level: L3
+  streams:
+  - kind: joint_states
+    needs:
+    - stream_rate
+    proof: true
+  settings:
+  - name: joint_speed
+    unit: rad/s
+    value:
+      share: 0.1
+      of: arm.velocity_limit
+  card:
+    description: Move the arm to a named pose while the base stands still.
+    params:
+      type: object
+      additionalProperties: false
+      required:
+      - pose
+      properties:
+        pose:
+          type: string
+          description: Name of the pose.
+          enum:
+          - folded
+          - look_down
+          - show
+    before:
+    - pred: still
+      args:
+      - '{robot}'
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    during:
+    - pred: still
+      args:
+      - '{robot}'
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    after:
+    - pred: still
+      args:
+      - '{robot}'
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    body_conditions:
+    - base_still
+    motion_class: arm
+    needs_motion_grant: true
+    contact: false
+    resources: []
+    retry_ways: []
+  hazard: moving
+  safe_test:
+    kind: arm_motion
+    tier: 2
+    what: Move one joint a few degrees at 10 percent speed and read it back.
+    checks:
+    - arm.velocity_limit
+  limits:
+  - quantity: joint_speed
+    setting: joint_speed
+  uses:
+  - name: moveit2
+    version: 2.12.4
+    license: BSD-3-Clause
+    link: https://github.com/moveit/moveit2
+  approved: null
+- id: arm_step
+  skill: arm_step
+  bodies:
+  - wheeled_base_with_arm
+  - fixed_arm
+  roles:
+  - role: arm.trajectory_action
+    min_level: L3
+  - role: arm.joint_state
+    min_level: L3
+  streams:
+  - kind: joint_states
+    needs:
+    - stream_rate
+    proof: true
+  settings:
+  - name: joint_speed
+    unit: rad/s
+    value:
+      share: 0.1
+      of: arm.velocity_limit
+  - name: step_distance
+    unit: m
+    value:
+      margin: 0.02
+      unit: m
+      stated_in: contracts/package/examples/package--rover-01.json arm_step.distance
+    fills:
+    - param: x_m
+      as: maximum
+    - param: y_m
+      as: maximum
+    - param: z_m
+      as: maximum
+    - param: x_m
+      as: minimum
+      negative: true
+    - param: y_m
+      as: minimum
+      negative: true
+    - param: z_m
+      as: minimum
+      negative: true
+  - name: step_angle
+    unit: rad
+    value:
+      margin: 0.0872665
+      unit: rad
+      stated_in: contracts/start-values.json creep-arm
+    fills:
+    - param: turn_rad
+      as: maximum
+    - param: turn_rad
+      as: minimum
+      negative: true
+  card:
+    description: One short arm correction, with the base standing still.
+    params:
+      type: object
+      additionalProperties: false
+      required:
+      - x_m
+      - y_m
+      - z_m
+      - turn_rad
+      properties:
+        x_m:
+          type: number
+          description: Forward.
+          minimum: 0
+          maximum: 0
+        y_m:
+          type: number
+          description: Left.
+          minimum: 0
+          maximum: 0
+        z_m:
+          type: number
+          description: Up.
+          minimum: 0
+          maximum: 0
+        turn_rad:
+          type: number
+          description: Turn of the wrist.
+          minimum: 0
+          maximum: 0
+    before:
+    - pred: still
+      args:
+      - '{robot}'
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    during:
+    - pred: still
+      args:
+      - '{robot}'
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    after:
+    - pred: still
+      args:
+      - '{robot}'
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    body_conditions:
+    - base_still
+    motion_class: arm
+    needs_motion_grant: true
+    contact: false
+    resources: []
+    retry_ways: []
+  hazard: moving
+  safe_test:
+    kind: arm_motion
+    tier: 2
+    what: Jog the tool one step at 10 percent speed and read the joints back.
+    checks:
+    - arm.velocity_limit
+  limits:
+  - quantity: joint_speed
+    setting: joint_speed
+  - quantity: step_distance
+    setting: step_distance
+  - quantity: step_angle
+    setting: step_angle
+  uses:
+  - name: moveit2
+    version: 2.12.4
+    license: BSD-3-Clause
+    link: https://github.com/moveit/moveit2
+  approved: null
+- id: pick
+  skill: pick
+  bodies:
+  - wheeled_base_with_arm
+  - fixed_arm
+  roles:
+  - role: arm.trajectory_action
+    min_level: L3
+  - role: arm.joint_state
+    min_level: L3
+  - role: gripper.command
+    min_level: L3
+  - role: sensor.color_image
+    min_level: L3
+  - role: sensor.camera_info
+    min_level: L3
+  - role: sensor.depth_image
+    min_level: L3
+  streams:
+  - kind: joint_states
+    needs:
+    - stream_rate
+    proof: true
+  - kind: color_camera
+    needs:
+    - encoding
+    - resolution
+    - intrinsics
+    - frame
+    proof: true
+  - kind: depth_camera
+    needs:
+    - encoding
+    - resolution
+    - intrinsics
+    - frame
+    proof: false
+  settings:
+  - name: joint_speed
+    unit: rad/s
+    value:
+      share: 0.1
+      of: arm.velocity_limit
+  - name: grip_width
+    unit: m
+    value: gripper.gripper_opening
+  card:
+    description: Measure the box with LiDAR and wrist camera, grasp it from the front and lift it.
+    params:
+      type: object
+      additionalProperties: false
+      required:
+      - object
+      - face
+      - yaw_rad
+      properties:
+        object:
+          type: string
+          description: Id of the box, such as box_17.
+        face:
+          type: string
+          description: Which pair of box faces the jaws take.
+          enum:
+          - front_back
+          - left_right
+        yaw_rad:
+          type: number
+          description: Turn of the jaws against the box face. 0 is square to the face. The turn of the box itself is already
+            counted.
+    before:
+    - pred: refound
+      args:
+      - '{object}'
+      - '{robot}'
+      fresh:
+        after: move_end
+        max_age: M-age-relation
+      prover: self
+    - pred: still
+      args:
+      - '{robot}'
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    during:
+    - pred: still
+      args:
+      - '{robot}'
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    after:
+    - pred: held_by
+      args:
+      - '{object}'
+      - '{gripper}'
+      fresh:
+        after: grasp_end
+        max_age: M-age-relation
+      prover: self
+    - pred: empty
+      args:
+      - '{old_spot}'
+      fresh:
+        after: grasp_end
+        max_age: M-age-relation
+      prover: executive
+    body_conditions:
+    - base_still
+    - jaws_empty
+    motion_class: arm
+    needs_motion_grant: true
+    contact: true
+    resources: []
+    retry_ways:
+    - way: other_face
+      after:
+      - GRASP_FAILED
+      bins:
+      - param: face
+    - way: other_yaw
+      after:
+      - GRASP_FAILED
+      bins:
+      - param: yaw_rad
+    - way: move_base
+      bins:
+      - param: place_m
+      - param: heading_rad
+    - way: look_first
+      bins:
+      - param: view_place_m
+      - param: view_heading_rad
+  hazard: contact
+  safe_test:
+    kind: arm_motion
+    tier: 3
+    what: A dry run on a stand-in box with a person watching.
+    checks:
+    - arm.velocity_limit
+  limits:
+  - quantity: joint_speed
+    setting: joint_speed
+  - quantity: grip_width
+    setting: grip_width
+  uses:
+  - name: moveit2
+    version: 2.12.4
+    license: BSD-3-Clause
+    link: https://github.com/moveit/moveit2
+  approved: null
+- id: place
+  skill: place
+  bodies:
+  - wheeled_base_with_arm
+  - fixed_arm
+  roles:
+  - role: arm.trajectory_action
+    min_level: L3
+  - role: arm.joint_state
+    min_level: L3
+  - role: gripper.command
+    min_level: L3
+  - role: sensor.color_image
+    min_level: L3
+  - role: sensor.camera_info
+    min_level: L3
+  - role: sensor.depth_image
+    min_level: L3
+  streams:
+  - kind: joint_states
+    needs:
+    - stream_rate
+    proof: true
+  - kind: color_camera
+    needs:
+    - encoding
+    - resolution
+    - intrinsics
+    - frame
+    proof: true
+  - kind: depth_camera
+    needs:
+    - encoding
+    - resolution
+    - intrinsics
+    - frame
+    proof: false
+  settings:
+  - name: joint_speed
+    unit: rad/s
+    value:
+      share: 0.1
+      of: arm.velocity_limit
+  - name: grip_width
+    unit: m
+    value: gripper.gripper_opening
+  card:
+    description: Set the held box on a surface, open the jaws, move the arm back and leave it still for a look.
+    params:
+      type: object
+      additionalProperties: false
+      required:
+      - object
+      - surface
+      properties:
+        object:
+          type: string
+          description: Id of the held box.
+        surface:
+          type: string
+          description: Part it goes on, such as the deck of another robot.
+    before:
+    - pred: held_by
+      args:
+      - '{object}'
+      - '{gripper}'
+      fresh:
+        after: grasp_end
+        max_age: M-age-relation
+      prover: self
+    - pred: still
+      args:
+      - '{surface}'
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: executive
+    - pred: empty
+      args:
+      - '{surface}'
+      fresh:
+        after: move_end
+        max_age: M-age-relation
+      prover: executive
+    during:
+    - pred: still
+      args:
+      - '{robot}'
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: self
+    - pred: still
+      args:
+      - '{surface}'
+      fresh:
+        after: move_end
+        max_age: M-age-telemetry
+      prover: executive
+    after:
+    - pred: 'on'
+      args:
+      - '{object}'
+      - '{surface}'
+      fresh:
+        after: release_end
+        max_age: M-age-relation
+      prover: executive
+    body_conditions:
+    - base_still
+    - box_held
+    motion_class: arm
+    needs_motion_grant: true
+    contact: true
+    resources:
+    - mule_deck
+    retry_ways:
+    - way: other_spot
+      bins:
+      - param: place_m
+    - way: look_first
+      bins:
+      - param: view_place_m
+      - param: view_heading_rad
+  hazard: contact
+  safe_test:
+    kind: arm_motion
+    tier: 3
+    what: A dry run on a stand-in box with a person watching.
+    checks:
+    - arm.velocity_limit
+  limits:
+  - quantity: joint_speed
+    setting: joint_speed
+  - quantity: grip_width
+    setting: grip_width
+  uses:
+  - name: moveit2
+    version: 2.12.4
+    license: BSD-3-Clause
+    link: https://github.com/moveit/moveit2
+  approved: null
