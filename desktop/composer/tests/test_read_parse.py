@@ -206,3 +206,14 @@ def test_a_message_filters_subscriber_and_an_empty_std_string(tmp_path):
     imu, mode = parse.read_folder(tmp_path).interfaces
     assert (imu.direction, imu.name, imu.type) == ("subscriber", "imu", "sensor_msgs/msg/Imu")
     assert mode.default == ""
+
+
+def test_a_name_from_a_constant_of_the_package_is_read_with_both_lines(tmp_path):
+    write(tmp_path, "p/package.xml", "<package><name>p</name><version>1</version></package>")
+    write(tmp_path, "p/include/t.hpp", 'const char TWIST[] = "cmd_vel";\n#define ARM "arm"\nconst char TWO[] = "a";\n')
+    write(tmp_path, "p/src/other.hpp", 'constexpr char TWO[] = "b";\n')
+    write(tmp_path, "p/src/n.cpp", "void f() {\n" + "".join(
+        f"  create_publisher<std_msgs::msg::String>({name}, 1);\n" for name in ("TWIST", "ARM", "TWO")) + "}\n")
+    first, second, third = parse.read_folder(tmp_path).interfaces
+    assert (first.name, second.name, third.name) == ("cmd_vel", "arm", "")  # two values: nobody knows which
+    assert [one["file"] for one in first.also] == ["p/include/t.hpp"]

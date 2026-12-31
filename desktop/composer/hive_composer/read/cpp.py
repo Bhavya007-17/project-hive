@@ -82,7 +82,29 @@ def message_type(words: str, known: dict[str, str]) -> str:
     return known.get(words.strip(), words.strip())
 
 
-def read(file: File, package: str, found: Found) -> None:
+def constants(file: File) -> list[tuple[str, str, dict]]:
+    """Name, value and line of every word that a file fixes outside of functions: const, constexpr and #define."""
+    result = []
+    for node in tree.walk(tree.CPP.parse(file.data).root_node):
+        if node.type == "preproc_def":
+            name, value = node.child_by_field_name("name"), node.child_by_field_name("value")
+            words = tree.text(value).strip() if value else ""
+            if words.startswith('"') and words.endswith('"') and words.count('"') == 2:
+                result.append((tree.text(name), words[1:-1], file.source(tree.line(node))))
+        elif node.type == "declaration" and tree.function(node).type != "function_definition" and any(
+                tree.text(one) in ("const", "constexpr") for one in node.children if one.type == "type_qualifier"):
+            for one in (one for one in node.children if one.type == "init_declarator"):
+                name = one.child_by_field_name("declarator")
+                while name is not None and name.type != "identifier":
+                    name = name.child_by_field_name("declarator")
+                ok, value = literal(one.child_by_field_name("value"))
+                if name is not None and ok and isinstance(value, str):
+                    result.append((tree.text(name), value, file.source(tree.line(node), tree.last_line(node))))
+    return result
+
+
+def read(file: File, package: str, found: Found, fixed: dict | None = None) -> None:
+    """`fixed` maps each constant of the package that has one value to (value, source)."""
     root = tree.CPP.parse(file.data).root_node
     known = aliases(root)
     stamps(file, package, found, root, literal, "call_expression")
@@ -92,7 +114,7 @@ def read(file: File, package: str, found: Found) -> None:
         name, template, function = function_of(node)
         if name in ("make_shared", "make_unique") and template.lstrip().startswith("message_filters::Subscriber<"):
             _call(file, package, found, node, name, "topic", "subscriber",
-                  message_type(template.partition("<")[2].rpartition(">")[0], known), 1)  # the node comes first
+                  message_type(template.partition("<")[2].rpartition(">")[0], known), 1, fixed)  # the node comes first
             continue
         if name not in CALLS:
             continue
@@ -101,10 +123,12 @@ def read(file: File, package: str, found: Found) -> None:
             channel = "action"
         if name == "create_server" and "action" not in tree.text(function):
             continue
-        _call(file, package, found, node, name, channel, direction, message_type(template, known) if template else "")
+        _call(file, package, found, node, name, channel, direction, message_type(template, known) if template else "",
+              fixed=fixed)
 
 
-def _call(file, package, found, node, what, channel, direction, type_, at: int | None = None) -> None:
+def _call(file, package, found, node, what, channel, direction, type_, at: int | None = None,
+          fixed: dict | None = None) -> None:
     given = arguments(node)
     whole = tree.statement(node)
     where = file.source(tree.line(whole), tree.last_line(whole))
@@ -117,10 +141,13 @@ def _call(file, package, found, node, what, channel, direction, type_, at: int |
     name_node = given[at] if len(given) > at else None
     ok, value = literal(name_node)
     name = value if ok and isinstance(value, str) else ""
+    also: tuple = ()
+    if not name and name_node is not None and name_node.type == "identifier" and tree.text(name_node) in (fixed or {}):
+        name, also = fixed[tree.text(name_node)][0], (fixed[tree.text(name_node)][1],)
     written = "" if name else tree.text(name_node) if name_node is not None else what
     default = literal(given[1])[1] if channel == "parameter" and len(given) > 1 else None
     found.interfaces.append(Interface(channel, direction, name, "" if channel == "parameter" else type_, package,
                                       where, written, default, conditional,
-                                      holder=tree.holder(node) if direction == "publisher" else ""))
+                                      holder=tree.holder(node) if direction == "publisher" else "", also=also))
     if not name:
         found.unsettled(written, "The name is built at run time.", package, where)

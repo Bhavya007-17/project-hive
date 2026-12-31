@@ -18,6 +18,7 @@ class Interface:
     condition: str = ""  # the text of the if it stands under, so a setting may switch it off
     node: str = ""  # of a parameter, only when a parameter file names it
     holder: str = ""  # of a publisher: the variable that keeps it, such as image_pub
+    also: tuple = ()  # further sources, such as the line of the constant that holds the name
 
 
 @dataclass(frozen=True)

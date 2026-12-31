@@ -45,16 +45,30 @@ def read_files(listed: list[tuple[str, Path, str, str]], under: str = "", firmwa
         if file.name.rpartition("/")[2] == "package.xml" and (package := xmlfiles.package_xml(file, found)):
             found.packages.append(package)
     folders = {(one.input, one.folder): one.name for one in found.packages}
+    fixed = _constants(files, folders)
     for file, kind in files:
         if under and not file.name.startswith(under):
             continue
-        _one(file, kind, _package_of(file, folders), found, firmware)
+        package = _package_of(file, folders)
+        _one(file, kind, package, found, firmware, fixed.get((file.input, package), {}))
     programs.reach(found, {file.name: file for file, _ in files})
     found.packages = [one for one in found.packages if not under or (one.folder + "/").startswith(under)]
     return found
 
 
-def _one(file: File, kind: str, package: str, found: Found, firmware: str) -> None:
+def _constants(files: list, folders: dict) -> dict:
+    """For each package the C++ constants that have one value everywhere in it."""
+    seen: dict = {}
+    for file, kind in files:
+        if kind == "source" and file.name.lower().endswith(CPP_ENDS):
+            names = seen.setdefault((file.input, _package_of(file, folders)), {})
+            for name, value, source in cpp.constants(file):
+                names.setdefault(name, {}).setdefault(value, source)
+    return {key: {name: next(iter(values.items())) for name, values in names.items() if len(values) == 1}
+            for key, names in seen.items()}
+
+
+def _one(file: File, kind: str, package: str, found: Found, firmware: str, fixed: dict) -> None:
     name = file.name.lower()
     last = name.rpartition("/")[2]
     if last == "cmakelists.txt":
@@ -71,7 +85,7 @@ def _one(file: File, kind: str, package: str, found: Found, firmware: str) -> No
     if kind == "source" and (name.endswith(".py") or file.data.startswith(b"#!")):
         python.read(file, package, found)
     elif kind == "source" and name.endswith(CPP_ENDS):
-        cpp.read(file, package, found)
+        cpp.read(file, package, found, fixed)
     elif kind == "launch":
         launch.read(file, package, found)
         if name.endswith(".py"):
