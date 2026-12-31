@@ -86,8 +86,7 @@ def build(run_id: str, package: dict, facts: dict, skill_cap_s: float | None = N
     missing: list[str] = []
     robot_id, flies = package["robot_id"], package["body"] == "multirotor"
     pending = [card for card in package["skills"] if card["state"] == PENDING]
-    limits = {one["id"]: one for one in package["limits"]}
-    motion, about_motion = _motions(package, limits, pending, missing)
+    motion, about_motion = _motions(package, pending, missing)
     about = _sorted_facts(package, {test["kind"] for test in motion})
     tests = _still(package, about, pending)
     before = [test["test_id"] for test in tests if test["kind"] == "streams_live"]
@@ -201,7 +200,7 @@ def _still(package: dict, about: dict, pending: list) -> list[dict]:
     return tests
 
 
-def _motions(package: dict, limits: dict, pending: list, missing: list) -> tuple[list[dict], dict]:
+def _motions(package: dict, pending: list, missing: list) -> tuple[list[dict], dict]:
     """One small motion for each part that a pending skill moves."""
     moved = {card["motion_class"] for card in pending if card["needs_motion_grant"]}
     tests, about = [], {}
@@ -209,19 +208,34 @@ def _motions(package: dict, limits: dict, pending: list, missing: list) -> tuple
     def skills(motion_class: str) -> list[str]:
         return [card["skill"] for card in pending if card["motion_class"] == motion_class]
 
-    def have(kind: str, *names: str) -> bool:
-        lacking = [name for name in names if "max" not in limits.get(name, {})]
+    def rows(part: str, quantity: str) -> list[dict]:
+        return [one for one in package["limits"]
+                if one["quantity"] == quantity and one["applies_to"].partition("/")[2] == part]
+
+    def least(part: str, quantity: str, side: str = "max") -> float | None:
+        """The strictest of every row, also of the margins of skills: a first test is as careful as any of them."""
+        found = [one[side] for one in rows(part, quantity) if side in one]
+        return (min if side == "max" else max)(found, default=None)
+
+    def margin(part: str, quantity: str) -> bool:
+        """A row that holds for skills. Without one only the robot's own top value is there, which no test starts at."""
+        return any("skills" in one and "max" in one for one in rows(part, quantity))
+
+    def have(kind: str, **needed) -> bool:
+        lacking = [word.replace("_", " ") for word, there in needed.items() if there is None or there is False]
         if lacking:
-            missing.append(f"No {kind} test is written: the limits {', '.join(lacking)} are not there.")
+            missing.append(f"No {kind} test is written: the limits lack a {' and a '.join(lacking)}.")
         return not lacking
 
+    time_s = least("base", "step_time")
     if (
         "base" in moved
         and package["body"] != "multirotor"
-        and have("ground motion", "creep.speed", "step.distance", "step.time")
+        and have("ground motion", speed_margin=margin("base", "speed"), step_time=time_s)
     ):
-        distance = min(FIRST_DRIVE_M, limits["step.distance"]["max"])
-        speed = min(limits[name]["max"] for name in ("creep.speed", "base.speed") if "max" in limits.get(name, {}))
+        cap = least("base", "step_distance")
+        distance = FIRST_DRIVE_M if cap is None else min(FIRST_DRIVE_M, cap)
+        speed = least("base", "speed")
         tests.append(
             _test(
                 "base_motion",
@@ -238,16 +252,18 @@ def _motions(package: dict, limits: dict, pending: list, missing: list) -> tuple
                         "motion": "drive",
                         "distance_m": distance,
                         "speed_mps": speed,
-                        "max_distance_m": limits["step.distance"]["max"],
-                        "max_time_s": limits["step.time"]["max"],
+                        "max_distance_m": distance if cap is None else cap,
+                        "max_time_s": time_s,
                     },
                     {"kind": "compute", "says": "Work out the speed, the delay and the stopping distance."},
                 ],
             )
         )
-        about["ground_motion"] = [name for name in ("base.speed", "base.deceleration") if name in limits]
-    if "base" in moved and package["body"] == "multirotor" and have("flight", "flight.hover_time"):
-        cap = limits["flight.hover_time"]["max"]
+        about["ground_motion"] = [one["id"] for quantity in ("speed", "deceleration")
+                                  for one in rows("base", quantity) if "skills" not in one]
+    hover = least("base", "hover_time")
+    if "base" in moved and package["body"] == "multirotor" and have("flight", hover_time=hover):
+        cap = hover
         tests.append(
             _test(
                 "flight_motion",
@@ -272,11 +288,17 @@ def _motions(package: dict, limits: dict, pending: list, missing: list) -> tuple
         )
     if "arm" in moved:
         joint = _joint(package)
+        time_s = least("arm", "step_time") or least("base", "step_time") or least("arm", "path_time")
+        share, own = least("arm", "joint_speed_share"), margin("arm", "joint_speed")
         if joint is None:
             missing.append("No arm test is written: no joint of the arm has a velocity limit.")
-        elif have("arm motion", "arm.speed_share", "arm_step.angle", "step.time"):
+        elif have("arm motion", speed_margin=own or share is not None, step_time=time_s):
             name, velocity = joint
-            angle = round(min(FIRST_JOINT_RAD, limits["arm_step.angle"]["max"]), 4)
+            cap = least("arm", "step_angle")
+            angle = round(FIRST_JOINT_RAD if cap is None else min(FIRST_JOINT_RAD, cap), 4)
+            speeds = [velocity * share] if share is not None else []
+            speeds += [least("arm", "joint_speed")] if rows("arm", "joint_speed") else []
+            width = {side: found for side in ("max", "min") if (found := least("gripper", "grip_width", side)) is not None}
             steps = [
                 {"kind": "person", "says": "Clear the space around the arm and stand at the stop."},
                 {
@@ -285,19 +307,18 @@ def _motions(package: dict, limits: dict, pending: list, missing: list) -> tuple
                     "motion": "joint",
                     "part": name,
                     "angle_rad": angle,
-                    "speed_radps": round(velocity * limits["arm.speed_share"]["max"], 4),
-                    "max_angle_rad": limits["arm_step.angle"]["max"],
-                    "max_time_s": limits["step.time"]["max"],
+                    "speed_radps": round(min(speeds), 4),
+                    "max_angle_rad": angle if cap is None else cap,
+                    "max_time_s": time_s,
                 },
             ]
-            width = limits.get("gripper.width", {})
             steps += [
                 {
                     "kind": "move",
                     "says": f"{word} the empty gripper.",
                     "motion": "gripper",
                     "gap_m": width[side],
-                    "max_time_s": limits["step.time"]["max"],
+                    "max_time_s": time_s,
                 }
                 for word, side in (("Open", "max"), ("Close", "min"))
                 if side in width

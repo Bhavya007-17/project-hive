@@ -117,8 +117,17 @@ def _ros(cards: dict, missing: list, robot_id: str, name: str, message_type: str
     ident = _ident(match["part"] if match else fact["id"].rpartition(".")[0], cards)
     card = {"id": ident, "kind": kind, **values, "can_prove": PROVES.get(kind, [])}
     if match and re.fullmatch(r"[a-z][a-z0-9_]*", match["part"]):
-        card["part"] = f"{robot_id}/{match['part']}"
+        card["part"] = f"{robot_id}/{_part(match)}"
     cards[ident] = card | {"field_status": _status(groups, kind, values)}
+
+
+def _part(match: dict) -> str:
+    """A sensor is its own part, named after its role, so that each has one frame. The pictures of a camera and its
+    lens values are one part, `camera`."""
+    if match["part"] != "sensor":
+        return match["part"]
+    word = match["role"].partition(".")[2]
+    return "camera" if word in ("color_image", "depth_image", "camera_info") else word
 
 
 def _camera(encodings: set, role_kind: str | None, name: str) -> str:

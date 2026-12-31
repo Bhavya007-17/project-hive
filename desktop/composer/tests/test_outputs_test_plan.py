@@ -45,9 +45,9 @@ def test_the_numbers_of_a_motion_come_from_the_limits_and_the_notes():
 
 def test_no_limit_means_no_motion_and_no_time_limit_means_no_skill_test():
     given = package("rover-01")
-    given["limits"] = [one for one in given["limits"] if one["id"] != "creep.speed"]
+    given["limits"] = [one for one in given["limits"] if not (one["quantity"] == "speed" and "skills" in one)]
     plan, _, missing = test_plan.build("c1", given, NOTHING)
-    assert not moves(plan) and any("creep.speed" in one for one in missing)
+    assert not moves(plan) and any("speed margin" in one for one in missing)
     assert [test["test_id"] for test in plan["tests"] if test["kind"] == "skill"] == ["drive_step"]  # it has 2 s
     assert any("no time limit" in one for one in missing)
 
@@ -67,3 +67,26 @@ def test_the_graph_takes_only_what_the_code_gives():
     assert [(one["name"], one["reliability"]) for one in graph["topics"]] == [("/unilidar/cloud", "best_effort")]
     assert [one["name"] for one in graph["nodes"]] == ["/lidar"]
     assert any("delivery setting" in one for one in missing)
+
+
+def test_the_rows_are_found_by_what_they_bound_not_by_their_names():
+    given = package("rover-01")
+    for number, row in enumerate(given["limits"]):
+        row["id"] = f"row{number}.{row['quantity']}"
+    plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=120)
+    assert {step["motion"] for step in moves(plan)} == {"drive"}  # the arm skills of this robot are blocked
+
+
+def test_an_arm_that_may_be_tested_turns_one_joint_slowly_and_closes_the_empty_gripper():
+    given = package("rover-01")
+    for card in given["skills"]:
+        if card["skill"] == "move_arm":
+            card["state"] = "granted_pending_test"
+    given["facts"].append({"id": "arm.elbow.velocity_limit", "kind": "velocity_limit", "value": 2.0, "unit": "rad/s",
+                           "status": "confirmed",
+                           "sources": [{"kind": "urdf_element", "input": "code1", "file": "arm.urdf",
+                                        "lines": [3, 3], "ref": "//joint[@name='elbow']", "quote": "<limit velocity=\"2.0\"/>"}]})
+    plan, _, missing = test_plan.build("c1", given, NOTHING, skill_cap_s=120)
+    joint, = [step for step in moves(plan) if step["motion"] == "joint"]
+    assert (joint["part"], joint["speed_radps"], joint["angle_rad"]) == ("elbow", 0.2, round(math.radians(5), 4)), missing
+    assert [step["gap_m"] for step in moves(plan) if step["motion"] == "gripper"] == [0.141, 0.056]  # open, then close
