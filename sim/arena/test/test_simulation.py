@@ -1,7 +1,10 @@
 """The helper that starts and stops programs for the tests, with plain programs in place of Gazebo and ROS."""
 
+import contextlib
+import ctypes
 import os
 import signal
+import time
 
 import pytest
 from hive_sim_arena import simulation
@@ -51,6 +54,26 @@ def test_says_what_it_could_not_stop(two, monkeypatch):
     with pytest.raises(RuntimeError, match=f"still there after SIGKILL: sleep 60 .process group {second.pid}."):
         with two:
             pass
+
+
+
+@pytest.fixture
+def nobody_collects():
+    """As in GitHub's container: whoever inherits a program without a parent never collects it after its end."""
+    prctl, subreaper = ctypes.CDLL(None, use_errno=True).prctl, 36
+    assert prctl(subreaper, 1, 0, 0, 0) == 0
+    yield
+    prctl(subreaper, 0, 0, 0, 0)
+    with contextlib.suppress(ChildProcessError):
+        while os.waitpid(-1, os.WNOHANG)[0]:
+            pass
+
+
+def test_an_ended_program_that_nobody_collects_is_not_still_there(two, nobody_collects):
+    parent = two.start("bash", "-c", "sleep 60 & wait")
+    with two:
+        time.sleep(0.3)  # until bash has started its child
+    assert not group_lives(parent.pid)
 
 
 @pytest.fixture

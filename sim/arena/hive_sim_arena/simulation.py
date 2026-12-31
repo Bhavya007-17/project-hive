@@ -76,7 +76,17 @@ def set_pose(world, name, x_m, y_m, z_m, yaw_rad=0.0, env=None):
 
 
 def group_lives(group):
-    return send(group, 0)
+    """An ended program that nobody has collected yet does not count. In GitHub's container some are never collected."""
+    if not send(group, 0):
+        return False
+    for file in Path("/proc").glob("[0-9]*/stat"):
+        try:
+            state, _, its_group = file.read_text(errors="replace").rpartition(")")[2].split()[:3]
+        except (FileNotFoundError, ProcessLookupError):  # it ended while we looked
+            continue
+        if int(its_group) == group and state not in "ZX":
+            return True
+    return False
 
 
 def send(group, stop):
