@@ -4,6 +4,7 @@ All inputs of a robot, the pages of its PDFs too, are cleaned in one pass: a pas
 every other one. The originals that intake fetched are removed here, so that only the clean copy stays on the disk.
 """
 
+import logging
 import os
 import re
 import shutil
@@ -18,6 +19,7 @@ from hive_models.clean_copy import HIDDEN, make
 from .intake import Intake, freeze, is_pdf
 
 PAGES = "_pages"  # the folder of the PDF texts beside the folders of the inputs
+logging.getLogger("pdfminer").setLevel(logging.ERROR)  # it warns about fonts, in words from the file
 
 
 @dataclass(frozen=True)

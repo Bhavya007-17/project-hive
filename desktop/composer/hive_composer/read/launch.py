@@ -135,7 +135,7 @@ def _parameters(file, package, found, value, names) -> tuple[tuple, tuple]:
                                     package, where)
         else:
             text = _paths(real)
-            files.append(text)
+            files.append((text, file.source(tree.line(entry), tree.last_line(entry))))
             if not text:
                 found.unsettled(tree.text(entry)[:80], "The parameter file is named at run time.", package,
                                 file.source(tree.line(entry), tree.last_line(entry)))
@@ -178,7 +178,7 @@ def _xml(file: File, package: str, found: Found) -> None:
                 if all(pair):
                     remaps.append((*pair, where))
             elif child.tag == "param" and child.get("from"):
-                files.append(child.get("from"))
+                files.append(("" if "$(" in child.get("from") else child.get("from"), where))
             elif child.tag == "param" and child.get("name"):
                 settings.append((child.get("name"), settled(child.get("value", ""), where) or None, where))
         conditional = _condition(element)

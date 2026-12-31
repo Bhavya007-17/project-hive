@@ -12,6 +12,7 @@ from .intake import Intake
 from .items import Found, Interface, LaunchNode
 
 DIRECTIONS = {"publisher": "publishes", "subscriber": "subscribes", "server": "serves", "client": "calls"}
+TYPE = re.compile(r"\w+/(msg|srv|action)/\w+")
 NO_PACKAGE = "no_package"  # for a file that stands in no folder with a package.xml
 FILE_CHARS = 200_000  # the files of one question; hive_models.code_readers takes 300,000 for one package
 
@@ -98,17 +99,18 @@ class _Builder:
             self._parameter(one, hangs)
             return
         direction = DIRECTIONS[one.direction]
-        if not one.type:
+        type_ = one.type if TYPE.fullmatch(one.type) else ""  # a bare `T` or `Twist` is no type
+        if one.name and not type_:
             self.gaps.append(_gap(f"no_type{len(self.gaps) + 1}", one.source,
-                                  f"The message type of the {one.channel} {one.name or one.written} is not in the code."))
+                                  f"The message type of the {one.channel} {one.name} is not in the code."))
         elif one.name:
-            self._fact(one.name, one.channel, one.name, [one.source], one.package, message_type=one.type,
+            self._fact(one.name, one.channel, one.name, [one.source], one.package, message_type=type_,
                        direction=direction, hangs_on=hangs)
         else:
             question = (f"Which name does the {one.channel} have that the code writes as `{one.written}`, when nobody "
                         "changes a setting?")
             self._ask(one.written, one.channel, "text", "variable", question, one.source, one.package,
-                      message_type=one.type, direction=direction, hangs_on=hangs)
+                      message_type=type_, direction=direction, hangs_on=hangs)
 
     def _parameter(self, one: Interface, hangs: list) -> None:
         if not one.name:
@@ -153,6 +155,10 @@ class _Builder:
     def _limits(self, joint, ident: str, package: str, hangs: list) -> None:
         sliding = joint.type == "prismatic"
         limits = {key: _number(value) for key, value in joint.limits.items()}
+        limits = {key: None if key in ("velocity", "effort") and value is not None and value < 0 else value
+                  for key, value in limits.items()}
+        if None not in (limits.get("lower"), limits.get("upper")) and limits["lower"] > limits["upper"]:
+            limits |= {"lower": None, "upper": None}
         where = [joint.limit_source]
         for key, kind in (("velocity", "velocity_limit"), ("effort", "effort_limit")):
             if limits.get(key) is not None:
@@ -198,11 +204,11 @@ class _Builder:
             if _allowed(value):
                 settings.append({"name": str(name), "value": value, "source": source})
             else:
-                settings.append({"name": str(name), "source": source})
-                hangs.append(self._ask(str(name), "parameter", "text", "launch_argument",
-                                       f"Which value does the launch file give the setting {name} when nobody changes "
-                                       "an argument?", source, self._package_of(source), name=str(name)))
-        settings += [{"file": name, "source": node.source} for name in node.param_files if name]
+                settings.append({"name": str(name), "source": source})  # the node starts anyway: it hangs on nothing
+                self._ask(str(name), "parameter", "text", "launch_argument",
+                          f"Which value does the launch file give the setting {name} when nobody changes an argument?",
+                          source, self._package_of(source), name=str(name))
+        settings += [({"file": name} if name else {}) | {"source": source} for name, source in node.param_files]
         if node.what != "include" and (not node.package or not node.executable):
             hangs.append(self._ask(f"node_{node.name or node.executable or 'unnamed'}", "parameter", "text", "built_name",
                                    "Which program does this launch entry start?", node.source,

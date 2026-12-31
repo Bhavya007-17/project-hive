@@ -99,8 +99,9 @@ def _batches(wanted: dict, folder: Path, result: Filled):
 def _take(result: Filled, runs: list[dict], input_id: str) -> None:
     first, second = runs
     both = compare(first, second)
-    found = {fact["id"]: fact for fact in first["facts"] if fact["id"] in both["same_facts"]}
     unclear = {one["id"]: one for one in result.facts["unclear"]}
+    found = {fact["id"]: fact for fact in first["facts"] if fact["id"] in both["same_facts"]
+             and not (unclear[fact["id"]]["why"] == "condition" and fact["value"] is False)}
     facts = list(result.facts["facts"])
     for ident, answer in found.items():
         asked = unclear[ident]
@@ -109,11 +110,22 @@ def _take(result: Filled, runs: list[dict], input_id: str) -> None:
                 "sources": sources, "package": asked["package"]}
         fact |= {"unit": answer["unit"]} if "unit" in answer else {}
         facts.append(fact | {key: asked[key] for key in CARRIED if key in asked})
-    result.facts = result.facts | {"facts": facts, "unclear": [one for one in result.facts["unclear"]
-                                                               if one["id"] not in found]}
+    result.facts = result.facts | {
+        "facts": [_free(one, found) for one in facts],
+        "launch_nodes": [_free(one, found) for one in result.facts["launch_nodes"]],
+        "unclear": [_free(one, found) for one in result.facts["unclear"] if one["id"] not in found]}
     result.disagreed += [one for one in first["for_a_person"]] + both["different"]
     result.orders_in_the_code += [order for run in runs for order in run["orders_in_the_code"]
                                   if order not in result.orders_in_the_code]
+
+
+def _free(entry: dict, settled: dict) -> dict:
+    """`hangs_on` names unclear entries only."""
+    if "hangs_on" not in entry:
+        return entry
+    left = [one for one in entry["hangs_on"] if one not in settled]
+    rest = {key: value for key, value in entry.items() if key != "hangs_on"}
+    return rest | ({"hangs_on": left} if left else {})
 
 
 def models_for(reader: str, checker: str) -> dict[str, str]:

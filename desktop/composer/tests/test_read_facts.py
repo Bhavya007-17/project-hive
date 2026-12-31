@@ -107,3 +107,32 @@ def test_a_drone_gives_a_valid_facts_file(tmp_path, no_scanner):
     facts = pipeline.read(message, tmp_path / "place", Path("betterleaks"), "made-up drone", uploads=tmp_path).facts
     speed, = [one for one in facts["facts"] if one.get("name") == "MPC_XY_VEL_MAX"]
     assert speed["value"] == 1.0 and "unit m/s" in speed["hint"] and speed["sources"][0]["kind"] == "param_file"
+
+
+def made(tmp_path, files):
+    for name, text in files.items():
+        (tmp_path / "src" / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / "src" / name).write_bytes(text.encode())
+    return run(tmp_path / "place", tmp_path / "src").facts
+
+
+def test_a_setting_that_nobody_can_read_does_not_make_its_node_hang(tmp_path, no_scanner):
+    facts = made(tmp_path, {"a.launch.py": (
+        'Node(package="p", executable="e", parameters=[LaunchConfiguration("params_file"),\n'
+        '     {"use_sim_time": LaunchConfiguration("sim")}])\n')})
+    node, = facts["launch_nodes"]
+    assert "hangs_on" not in node
+    assert [sorted(one) for one in node["settings"]] == [["name", "source"], ["source"]]
+    assert [one["name"] for one in facts["unclear"]] == ["use_sim_time"]
+
+
+def test_a_bare_type_name_and_a_limit_upside_down_become_gaps(tmp_path, no_scanner):
+    facts = made(tmp_path, {
+        "a.cpp": 'void f() { create_publisher<T>("/a", 1); create_subscription<T>(topic_, 1, cb); }\n',
+        "r.urdf": ('<robot name="r"><joint name="j" type="revolute">\n'
+                   '<limit lower="2" upper="1" effort="-1" velocity="1"/></joint></robot>\n')})
+    assert not [one for one in facts["facts"] if one["kind"] in ("topic", "position_limit", "effort_limit")]
+    asked, = facts["unclear"]
+    assert "message_type" not in asked
+    assert any("message type" in gap["text"] for gap in facts["gaps"])
+    assert any("lower, upper" in gap["text"] or "effort" in gap["text"] for gap in facts["gaps"])

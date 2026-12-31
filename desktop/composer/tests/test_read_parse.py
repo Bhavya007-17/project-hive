@@ -147,3 +147,21 @@ def test_the_three_robots_of_task_s3():
     assert Counter(j.type for j in macro) == {"revolute": 6, "fixed": 2}
     first = next(j for j in macro if j.name == "${prefix}shoulder_pan_joint")
     assert (first.limits["lower"], first.limits["upper"], first.limit_source["lines"]) == ("-1.91986", "1.91986", [540, 540])
+
+
+def test_a_program_is_made_of_what_it_includes_links_and_registers(tmp_path):
+    files = {
+        "p/package.xml": "<package><name>p</name><version>1</version></package>\n",
+        "p/CMakeLists.txt": ("add_executable(drive src/main.cpp)\ntarget_link_libraries(drive core)\n"
+                             "add_library(core src/core.cpp)\n"
+                             "add_library(cam src/cam.cpp)\n"
+                             "rclcpp_components_register_node(cam PLUGIN \"p::Cam\" EXECUTABLE camera)\n"),
+        "p/src/main.cpp": '#include "p/messenger.hpp"\n', "p/include/p/messenger.hpp": "#include <p/deep.hpp>\n",
+        "p/include/p/deep.hpp": "int a;\n", "p/src/core.cpp": "int b;\n", "p/src/cam.cpp": "int c;\n",
+        "p/src/other.cpp": "int d;\n"}
+    for name, text in files.items():
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_bytes(text.encode())
+    programs = {name: set(listed) for _, name, listed, _ in parse.read_folder(tmp_path).programs}
+    assert programs == {"drive": {"p/src/main.cpp", "p/include/p/messenger.hpp", "p/include/p/deep.hpp", "p/src/core.cpp"},
+                        "camera": {"p/src/cam.cpp"}}

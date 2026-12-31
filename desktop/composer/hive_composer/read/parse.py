@@ -47,6 +47,7 @@ def read_files(listed: list[tuple[str, Path, str, str]], under: str = "", firmwa
         if under and not file.name.startswith(under):
             continue
         _one(file, kind, _package_of(file, folders), found, firmware)
+    programs.reach(found, {file.name: file for file, _ in files})
     found.packages = [one for one in found.packages if not under or (one.folder + "/").startswith(under)]
     return found
 

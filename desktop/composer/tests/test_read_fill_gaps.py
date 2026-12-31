@@ -81,3 +81,9 @@ async def test_private_code_reaches_no_model(read, tmp_path):
     calls = []
     filled = await run(read, tmp_path, answers("odom", calls=calls), public=())
     assert calls == [] and filled.facts == read.facts
+
+
+def test_a_settled_entry_holds_nobody_and_a_false_condition_stays():
+    entry = {"id": "a.topic", "hangs_on": ["x.parameter", "y.parameter"]}
+    assert fill_gaps._free(entry, {"x.parameter": 1}) == {"id": "a.topic", "hangs_on": ["y.parameter"]}
+    assert fill_gaps._free(entry, {"x.parameter": 1, "y.parameter": 1}) == {"id": "a.topic"}
