@@ -1,5 +1,6 @@
 """Parameter files: every setting with its name, value and line."""
 
+import math
 import re
 
 import yaml
@@ -9,18 +10,39 @@ from .items import Found
 
 
 class Loader(yaml.SafeLoader):
-    """A number is a word that ROS reads as one: the whole word, for strtoll or strtod. So 1e-3 is a number, and 1:30
-    and 1_000, which YAML 1.1 counts as numbers, are text."""
+    """A plain word is a yes or no or a number only where ROS takes it for one: get_value in
+    rcl_yaml_param_parser/src/parse.c of ros2/rcl, branch jazzy, commit a8c02c9b. So y and 1e-3 count, and 1:30, 1_000
+    and a date, which YAML 1.1 reads otherwise, are text."""
 
 
-NUMBERS = ("tag:yaml.org,2002:int", "tag:yaml.org,2002:float")
-Loader.yaml_implicit_resolvers = {first: [one for one in found if one[0] not in NUMBERS]
-                                  for first, found in yaml.SafeLoader.yaml_implicit_resolvers.items()}
-Loader.add_implicit_resolver(NUMBERS[0], re.compile(r"^[-+]?(0[xX][0-9a-fA-F]+|0[0-7]*|[1-9][0-9]*)$"),
-                             list("-+0123456789"))
-Loader.add_implicit_resolver(NUMBERS[1], re.compile(
-    r"^([-+]?(([0-9]+\.[0-9]*|\.[0-9]+)([eE][-+]?[0-9]+)?|[0-9]+[eE][-+]?[0-9]+|\.(inf|Inf|INF))|\.(nan|NaN|NAN))$"),
-    list("-+.0123456789"))
+def _number(loader, node):
+    """strtoll of base 0 takes what fits in 64 bits, and strtod the rest; a word too large for both stays text."""
+    word = loader.construct_scalar(node)
+    if re.fullmatch(INT, word):
+        digits = word.lstrip("+-")
+        base = 16 if digits[1:2] in ("x", "X") else 8 if digits.startswith("0") else 10
+        value = int(word, base)
+        if -2**63 <= value < 2**63:
+            return value
+    decimal = float.fromhex(word) if "x" in word.lower() else float(word.replace(".", "", 1) if word.lstrip("+-")[:4].lower() in (
+        ".inf", ".nan") else word)
+    return word if math.isinf(decimal) and "inf" not in word.lower() else decimal
+
+
+BOOL, INT_TAG, FLOAT = (f"tag:yaml.org,2002:{kind}" for kind in ("bool", "int", "float"))
+YES = ("Y", "y", "yes", "Yes", "YES", "true", "True", "TRUE", "on", "On", "ON")
+NO = ("N", "n", "no", "No", "NO", "false", "False", "FALSE", "off", "Off", "OFF")
+INT = r"[-+]?(0[xX][0-9a-fA-F]+|0[0-7]*|[1-9][0-9]*)"
+DECIMAL = r"[-+]?(([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][-+]?[0-9]+)?|(?i:inf|infinity|nan)|\.(inf|Inf|INF))|\.(nan|NaN|NAN)"
+Loader.yaml_implicit_resolvers = {
+    first: [one for one in found if one[0] not in (BOOL, INT_TAG, FLOAT, "tag:yaml.org,2002:timestamp")]
+    for first, found in yaml.SafeLoader.yaml_implicit_resolvers.items()}
+Loader.add_implicit_resolver(BOOL, re.compile(f"^({'|'.join(YES + NO)})$"), list("yYnNtTfFoO"))
+Loader.add_implicit_resolver(INT_TAG, re.compile(f"^{INT}$"), list("-+0123456789"))
+Loader.add_implicit_resolver(FLOAT, re.compile(f"^({DECIMAL})$"), list("-+.0123456789iInN"))
+Loader.add_constructor(BOOL, lambda loader, node: loader.construct_scalar(node) in YES)
+Loader.add_constructor(INT_TAG, _number)
+Loader.add_constructor(FLOAT, _number)
 
 
 def read(file: File, found: Found, package: str) -> None:

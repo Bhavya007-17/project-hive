@@ -55,6 +55,11 @@ def package_xml(file: File, found: Found) -> Package | None:
     root = parse(file, found)
     if root is None or tag_of(root) != "package" or (name := root.find("name")) is None:
         return None
+    if not (name.text or "").strip():
+        found.gaps.append({"id": f"{file.input}.package{len(found.gaps) + 1}", "kind": "unreadable_source",
+                           "about": file.name[:200], "text": f"{file.name} gives its package no name."[:300],
+                           "blocks": "nothing", "closed_by": "person"})
+        return None
     version, license_ = root.find("version"), root.find("license")
     depends = [((one.text or "").strip(), kind, file.source(start_line(file, one), one.sourceline))
                for kind in DEPENDS for one in root.findall(kind) if (one.text or "").strip() if not _ros1_only(one)]

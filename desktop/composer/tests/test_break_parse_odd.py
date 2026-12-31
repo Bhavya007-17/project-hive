@@ -62,3 +62,15 @@ def test_a_word_that_ros_reads_as_text_is_no_number(tmp_path, text):
     """ROS takes a number only when the whole word is one for strtoll or strtod; PyYAML makes 90 of 1:30."""
     facts = facts_of({"own/config/own.yaml": f"own:\n  ros__parameters:\n    start: {text}\n"}, tmp_path)
     assert [one["value"] for one in facts["facts"] if one["kind"] == "parameter"] in ([text], [])
+
+
+@pytest.mark.parametrize("text, value", [
+    ("y", True), ("N", False), ("on", True), ("1e-3", 0.001), ("010", 8), ("0x1A", 26), ("09", 9.0), ("-.inf", None),
+    ("nan", None), ("0b101", "0b101"), ("+5", 5), ("1e3", 1000.0), ("2001-13-45", "2001-13-45"), ("'y'", "y"), ("9" * 400, "9" * 400), ("18446744073709551616", 2.0**64),
+])
+def test_a_parameter_is_what_ros_makes_of_the_word(tmp_path, text, value):
+    """As get_value in rcl_yaml_param_parser/src/parse.c reads it: ros2/rcl, branch jazzy, commit a8c02c9b, and measured with rcl-yaml-param-parser 9.2.12 in the sandbox image. What ROS
+    reads as infinity or as no number is no fact: the facts file takes finite numbers only."""
+    facts = facts_of({"own/config/own.yaml": f"own:\n  ros__parameters:\n    start: {text}\n"}, tmp_path)
+    found = [one["value"] for one in facts["facts"] if one["kind"] == "parameter"]
+    assert found == ([] if value is None else [value]) and [type(one) for one in found] == [type(value)] * len(found)

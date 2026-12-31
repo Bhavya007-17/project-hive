@@ -101,7 +101,7 @@ class _Builder:
         """A frame or an encoding belongs to the topic whose publisher sends the message."""
         for one in self.found.stamps:
             topic = self.publishers.get((one.source["input"], one.source["file"], one.holder))
-            if not topic:
+            if not topic or one.value and self._blank(one.value, one.kind, one.source):
                 continue
             if one.value:
                 self._fact(f"{topic.rpartition('.')[0]}_{one.kind}", one.kind, one.value, [one.source], one.package,
@@ -153,7 +153,16 @@ class _Builder:
                       message_type=type_, direction=direction, hangs_on=hangs)
         return ""
 
+    def _blank(self, name: str, what: str, source: dict) -> bool:
+        """A name of nothing but spaces is no name: it is said as a gap, and no entry is made of it."""
+        if str(name).strip():
+            return False
+        self.gaps.append(_gap(f"blank_name{len(self.gaps) + 1}", source, f"The name of the {what} here is empty."))
+        return True
+
     def _parameter(self, one: Interface, hangs: list) -> None:
+        if one.name and self._blank(one.name, "setting", one.source):
+            return
         if not one.name:
             self._ask(one.written, "parameter", "text", "built_name",
                       f"Which name does the parameter have that the code writes as `{one.written}`?", one.source,
@@ -170,7 +179,7 @@ class _Builder:
 
     def _settings(self) -> None:
         for name, value, package, source, node in self.found.settings:
-            if _allowed(value) and "<hidden>" not in str(value):
+            if _allowed(value) and "<hidden>" not in str(value) and not self._blank(name, "setting", source):
                 self._fact(name, "parameter", value, [source], package, name=name, node=node.rpartition("/")[2],
                            hint=self.found.hints.get(name))
 
@@ -184,11 +193,15 @@ class _Builder:
 
     def _links(self) -> None:
         for name, source in self.found.links:
+            if self._blank(name, "link", source):
+                continue
             self._fact(name, "link", name, [source], self._package_of(source),
                        hangs_on=self._placeholder(name, source, "link") + self._guarded("link", name, source))
 
     def _joints(self) -> None:
         for joint in self.found.joints:
+            if self._blank(joint.name, "joint", joint.source):
+                continue
             package = self._package_of(joint.source)
             hangs = self._placeholder(joint.name, joint.source, "joint") + self._guarded("joint", joint.name, joint.source)
             ident = self._fact(joint.name, "joint", joint.name, [joint.source], package, joint_type=joint.type,
@@ -252,6 +265,8 @@ class _Builder:
         for name, value, source in node.parameters:
             if name is None:  # a parameter file
                 settings.append(({"file": value} if value else {}) | {"source": source})
+            elif self._blank(name, "setting", source):
+                continue
             elif _allowed(value):
                 settings.append({"name": str(name), "value": value, "source": source})
             else:
@@ -281,9 +296,11 @@ class _Builder:
             ident = f"{label}_{number}"
         self.ids.add(ident)
         entry = {"id": ident, "what": node.what, "source": node.source, "settings": settings,
-                 "renames": [{"from": old, "to": new, "source": where} for old, new, where in node.remaps]}
+                 "renames": [{"from": old, "to": new, "source": where} for old, new, where in node.remaps
+                             if not (self._blank(old, "renaming", where) or self._blank(new, "renaming", where))]}
         words = {"package": node.package, "program": node.executable, "name": node.name, "namespace": node.namespace,
-                 "file": node.file, "arguments": list(node.arguments)}
+                 "file": node.file,
+                 "arguments": [one for one in node.arguments if not self._blank(one, "argument", node.source)]}
         entry |= {key: value for key, value in words.items() if value}
         self.nodes.append(entry | ({"hangs_on": hangs} if hangs else {}))
 
@@ -321,7 +338,7 @@ def _allowed(value) -> bool:
     if isinstance(value, (bool, str)):
         return True
     if isinstance(value, (int, float)):
-        return math.isfinite(value)
+        return _is_number(value)
     if isinstance(value, list):
         return all(isinstance(one, str) or _is_number(one) or isinstance(one, list) and all(map(_is_number, one))
                    for one in value)
@@ -329,7 +346,10 @@ def _allowed(value) -> bool:
 
 
 def _is_number(value) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+    """A finite float, or an integer that fits the 64 bits ROS gives it. A larger one is no number here."""
+    if isinstance(value, float):
+        return math.isfinite(value)
+    return isinstance(value, int) and not isinstance(value, bool) and -2**63 <= value < 2**63
 
 
 def _number(text: str) -> float | None:
