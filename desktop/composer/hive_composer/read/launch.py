@@ -166,8 +166,11 @@ def _include(file, found, node, names) -> None:
                                    file.source(tree.line(node), tree.last_line(node)), file.name, "include", path))
 
 
-def _held(node, seen: frozenset = frozenset()) -> str:
-    """The condition that decides about an action: of an `if`, of an action around it, or of one that holds its variable."""
+def _held(node, seen: set | None = None) -> str:
+    """The condition that decides about an action: of an `if`, of an action around it, or of one that holds its variable.
+
+    `seen` are the variables that were followed on any way: twice the same one, inside each other, would double each time."""
+    seen = set() if seen is None else seen
     if found := tree.condition(node):
         return found
     around, root, variable = node, node, ""
@@ -179,9 +182,10 @@ def _held(node, seen: frozenset = frozenset()) -> str:
             variable = tree.text(around.child_by_field_name("left"))
     if not variable or variable in seen:
         return ""
+    seen.add(variable)
     uses = (one for one in tree.walk(root) if one.type == "identifier" and tree.text(one) == variable
             and not (one.parent.type == "assignment" and one.parent.child_by_field_name("left") == one))
-    return next(filter(None, (_held(one, seen | {variable}) for one in uses)), "")
+    return next(filter(None, (_held(one, seen) for one in uses)), "")
 
 
 def _followed(node, names):
@@ -332,9 +336,9 @@ def _yaml(file: File, package: str, found: Found) -> None:
         top = _pairs(root).get("launch") if root is not None else None
         if top is not None:
             _yaml_entries(file, package, found, loader, top[1], "", "")
-    except (yaml.YAMLError, ValueError, RecursionError):
+    except (yaml.YAMLError, ValueError, RecursionError) as wrong:
         found.gaps.append({"id": f"{file.input}.launch{len(found.gaps) + 1}", "kind": "unreadable_source",
-                           "about": file.name[:200], "text": f"{file.name} is not readable YAML."[:300],
+                           "about": file.name[:200], "text": params.unread(file, wrong),
                            "blocks": "nothing", "closed_by": "person"})
     finally:
         loader.dispose()

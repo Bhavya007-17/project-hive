@@ -12,7 +12,15 @@ from .items import Found
 class Loader(yaml.SafeLoader):
     """A plain word is a yes or no or a number only where ROS takes it for one: get_value in
     rcl_yaml_param_parser/src/parse.c of ros2/rcl, branch jazzy, commit a8c02c9b. So y and 1e-3 count, and 1:30, 1_000
-    and a date, which YAML 1.1 reads otherwise, are text."""
+    and a date, which YAML 1.1 reads otherwise, are text.
+
+    An alias is refused: a few that stand inside each other become millions of entries. ROS refuses it in a parameter
+    file too (line 884 of that file). In a launch file ROS takes it, so there the gap names a limit of this reader."""
+
+    def compose_node(self, parent, index):
+        if self.check_event(yaml.AliasEvent):
+            raise yaml.YAMLError("repeats a part through an alias (*name), which is not followed here. None of it was read.")
+        return super().compose_node(parent, index)
 
 
 def _number(loader, node):
@@ -53,14 +61,22 @@ def word(written: str):
         return written
 
 
+def unread(file: File, wrong: Exception) -> str:
+    """What the gap says. A message of the YAML reader itself would quote the file."""
+    return f"{file.name[:150]} {wrong if type(wrong) is yaml.YAMLError else 'is not readable YAML.'}"
+
+
 def read(file: File, found: Found, package: str) -> None:
     loader = Loader(file.data.decode("utf-8", errors="replace"))
     try:
-        while loader.check_node():
-            _walk(file, found, package, loader, loader.get_node(), [], set(), "")
-    except (yaml.YAMLError, ValueError, RecursionError):
+        documents = []
+        while loader.check_node():  # all of them first: ROS takes nothing of a file that breaks further down
+            documents.append(loader.get_node())
+        for document in documents:
+            _walk(file, found, package, loader, document, [], set(), "")
+    except (yaml.YAMLError, ValueError, RecursionError) as wrong:
         found.gaps.append({"id": f"{file.input}.yaml{len(found.gaps) + 1}", "kind": "unreadable_source",
-                           "about": file.name[:200], "text": f"{file.name} is not readable YAML."[:300],
+                           "about": file.name[:200], "text": unread(file, wrong),
                            "blocks": "nothing", "closed_by": "person"})
     finally:
         loader.dispose()
