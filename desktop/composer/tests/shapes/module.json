@@ -1,0 +1,118 @@
+{
+ "id": "drive_step",
+ "skill": "drive_step",
+ "bodies": [
+  "wheeled_base",
+  "wheeled_base_with_arm"
+ ],
+ "roles": [
+  {
+   "role": "base.velocity_command",
+   "min_level": "L3"
+  },
+  {
+   "role": "base.odometry",
+   "min_level": "L3"
+  }
+ ],
+ "streams": [
+  {
+   "kind": "odometry",
+   "needs": [
+    "stream_rate",
+    "frame"
+   ],
+   "proof": true
+  }
+ ],
+ "settings": [
+  {
+   "name": "speed",
+   "unit": "m/s",
+   "value": {
+    "lowest_of": [
+     "base.speed_limit",
+     {
+      "margin": 0.1,
+      "unit": "m/s",
+      "stated_in": "start-values.json creep-base"
+     }
+    ]
+   },
+   "fills": [
+    {
+     "param": "speed_mps",
+     "as": "maximum"
+    },
+    {
+     "param": "speed_mps",
+     "as": "minimum",
+     "negative": true
+    }
+   ]
+  },
+  {
+   "name": "silence",
+   "unit": "s",
+   "value": "base.command_timeout"
+  }
+ ],
+ "card": {
+  "description": "One short move: drive at this speed for this time, then stop and look.",
+  "params": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "speed_mps"
+   ],
+   "properties": {
+    "speed_mps": {
+     "type": "number",
+     "description": "Forward speed; backwards is negative.",
+     "minimum": 0,
+     "maximum": 0
+    }
+   }
+  },
+  "before": [],
+  "during": [],
+  "after": [
+   {
+    "pred": "still",
+    "args": [
+     "{robot}"
+    ],
+    "fresh": {
+     "after": "move_end",
+     "max_age": "M-age-telemetry"
+    },
+    "prover": "self"
+   }
+  ],
+  "body_conditions": [],
+  "motion_class": "base",
+  "needs_motion_grant": true,
+  "contact": false,
+  "resources": [],
+  "retry_ways": [],
+  "timeout_s": 2
+ },
+ "hazard": "moving",
+ "safe_test": {
+  "kind": "ground_motion",
+  "tier": 2,
+  "what": "Drive 0.2 m at creep speed, stop, and compare with the odometry.",
+  "checks": [
+   "base.speed_limit",
+   "base.command_timeout"
+  ]
+ },
+ "limits": [
+  {
+   "quantity": "speed",
+   "setting": "speed"
+  }
+ ],
+ "uses": [],
+ "approved": null
+}

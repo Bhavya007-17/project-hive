@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>tiny_base</name>
+  <version>0.1.0</version>
+  <description>A made-up robot for the tests of the Composer.</description>
+  <license>Apache-2.0</license>
+  <depend>rclcpp</depend>
+  <depend>geometry_msgs</depend>
+  <depend>nav_msgs</depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+</package>

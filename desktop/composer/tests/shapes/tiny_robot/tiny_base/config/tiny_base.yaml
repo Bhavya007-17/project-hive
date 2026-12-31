@@ -1,0 +1,3 @@
+tiny_base:
+  ros__parameters:
+    max_speed: 0.25

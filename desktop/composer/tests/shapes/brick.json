@@ -1,0 +1,99 @@
+{
+ "id": "base.twist_from_own_driver",
+ "role": "base.velocity_command",
+ "bodies": [
+  "wheeled_base",
+  "wheeled_base_with_arm"
+ ],
+ "what": "The robot's own driver program takes a Twist and drives the wheels.",
+ "recognizer": {
+  "interface": {
+   "in": "facts",
+   "kind": "topic",
+   "message_type": "geometry_msgs/msg/Twist",
+   "direction": "subscribes",
+   "package": "$package",
+   "value": {
+    "like": ".*cmd_vel.*"
+   }
+  },
+  "context": [
+   {
+    "in": "launch_nodes",
+    "package": "$package",
+    "program": "$program"
+   },
+   {
+    "in": "packages",
+    "name": "$package",
+    "programs": {
+     "name": "$program"
+    }
+   },
+   {
+    "in": "facts",
+    "kind": "parameter",
+    "package": "$package",
+    "name": {
+     "like": ".*(timeout|max_speed).*"
+    }
+   }
+  ],
+  "never": [
+   {
+    "in": "facts",
+    "kind": "topic",
+    "package": "$package",
+    "message_type": "geometry_msgs/msg/Twist",
+    "direction": "publishes"
+   }
+  ]
+ },
+ "reads": [
+  {
+   "fact": "speed_limit",
+   "from": {
+    "in": "facts",
+    "kind": "parameter",
+    "package": "$package",
+    "name": "max_speed"
+   },
+   "unit": "m/s"
+  },
+  {
+   "fact": "command_timeout",
+   "from": {
+    "in": "facts",
+    "kind": "parameter",
+    "package": "$package",
+    "name": "command_timeout_ms"
+   },
+   "unit": "ms",
+   "times": 0.001,
+   "why": "This driver writes the time in milliseconds."
+  }
+ ],
+ "modules": [
+  "drive_step"
+ ],
+ "safe_test": "Drive 0.2 m at creep speed, then send nothing: the base has to stop by itself.",
+ "seen_in": [
+  {
+   "repository": "https://example.org/made-up/other_robot",
+   "commit": "2222222222222222222222222222222222222222",
+   "license": "Apache-2.0",
+   "file": "src/base.cpp",
+   "lines": [
+    20,
+    21
+   ]
+  }
+ ],
+ "versions": {
+  "ros_distro": [
+   "humble",
+   "jazzy"
+  ]
+ },
+ "approved": null
+}

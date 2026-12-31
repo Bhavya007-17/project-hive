@@ -1,0 +1,453 @@
+{
+ "facts": [
+  {
+   "id": "base_link.link",
+   "kind": "link",
+   "package": "tiny_base",
+   "sources": [
+    {
+     "input": "urdf1",
+     "kind": "urdf_element",
+     "ref": "robot/link[@name='base_link']"
+    }
+   ],
+   "status": "confirmed",
+   "value": "base_link"
+  },
+  {
+   "direction": "subscribes",
+   "id": "cmd_vel.topic",
+   "kind": "topic",
+   "message_type": "geometry_msgs/msg/Twist",
+   "package": "tiny_base",
+   "sources": [
+    {
+     "file": "tiny_base/src/tiny_base_node.cpp",
+     "input": "code1",
+     "kind": "code_line",
+     "lines": [
+      11,
+      12
+     ],
+     "quote": "command_ = create_subscription<geometry_msgs::msg::Twist>(\n        \"/cmd_vel\", 10, [this](const geometry_msgs::msg::Twist& message) { drive(message); });"
+    }
+   ],
+   "status": "confirmed",
+   "value": "/cmd_vel"
+  },
+  {
+   "id": "command_timeout.parameter",
+   "kind": "parameter",
+   "name": "command_timeout",
+   "node": "tiny_base",
+   "package": "tiny_base",
+   "sources": [
+    {
+     "file": "tiny_base/src/tiny_base_node.cpp",
+     "input": "code1",
+     "kind": "code_line",
+     "lines": [
+      9,
+      9
+     ],
+     "quote": "declare_parameter(\"command_timeout\", 0.5);"
+    }
+   ],
+   "status": "confirmed",
+   "value": 0.5
+  },
+  {
+   "id": "mast.link",
+   "kind": "link",
+   "package": "tiny_base",
+   "sources": [
+    {
+     "input": "urdf1",
+     "kind": "urdf_element",
+     "ref": "robot/link[@name='mast']"
+    }
+   ],
+   "status": "confirmed",
+   "value": "mast"
+  },
+  {
+   "id": "mast_joint.effort_limit",
+   "kind": "effort_limit",
+   "of": "mast_joint.joint",
+   "package": "tiny_base",
+   "sources": [
+    {
+     "input": "urdf1",
+     "kind": "urdf_element",
+     "ref": "robot/joint[@name='mast_joint']/limit/@effort"
+    }
+   ],
+   "status": "confirmed",
+   "unit": "N*m",
+   "value": 2.0
+  },
+  {
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "child": "mast",
+   "id": "mast_joint.joint",
+   "joint_type": "revolute",
+   "kind": "joint",
+   "package": "tiny_base",
+   "parent": "base_link",
+   "sources": [
+    {
+     "input": "urdf1",
+     "kind": "urdf_element",
+     "ref": "robot/joint[@name='mast_joint']"
+    }
+   ],
+   "status": "confirmed",
+   "value": "mast_joint"
+  },
+  {
+   "id": "mast_joint.position_limit",
+   "kind": "position_limit",
+   "of": "mast_joint.joint",
+   "package": "tiny_base",
+   "sources": [
+    {
+     "input": "urdf1",
+     "kind": "urdf_element",
+     "ref": "robot/joint[@name='mast_joint']/limit"
+    }
+   ],
+   "status": "confirmed",
+   "unit": "rad",
+   "value": [
+    -1.5,
+    1.5
+   ]
+  },
+  {
+   "id": "mast_joint.velocity_limit",
+   "kind": "velocity_limit",
+   "of": "mast_joint.joint",
+   "package": "tiny_base",
+   "sources": [
+    {
+     "input": "urdf1",
+     "kind": "urdf_element",
+     "ref": "robot/joint[@name='mast_joint']/limit/@velocity"
+    }
+   ],
+   "status": "confirmed",
+   "unit": "rad/s",
+   "value": 1.0
+  },
+  {
+   "id": "max_speed.parameter",
+   "kind": "parameter",
+   "name": "max_speed",
+   "node": "tiny_base",
+   "package": "tiny_base",
+   "sources": [
+    {
+     "file": "tiny_base/src/tiny_base_node.cpp",
+     "input": "code1",
+     "kind": "code_line",
+     "lines": [
+      8,
+      8
+     ],
+     "quote": "declare_parameter(\"max_speed\", 0.3);"
+    }
+   ],
+   "status": "confirmed",
+   "value": 0.3
+  },
+  {
+   "id": "max_speed_2.parameter",
+   "kind": "parameter",
+   "name": "max_speed",
+   "node": "tiny_base",
+   "package": "tiny_base",
+   "sources": [
+    {
+     "file": "tiny_base/config/tiny_base.yaml",
+     "input": "code1",
+     "kind": "param_file",
+     "lines": [
+      3,
+      3
+     ],
+     "quote": "max_speed: 0.25"
+    }
+   ],
+   "status": "confirmed",
+   "value": 0.25
+  }
+ ],
+ "gaps": [
+  {
+   "about": "deploy_config",
+   "blocks": "nothing",
+   "closed_by": "person",
+   "id": "missing.deploy_config",
+   "kind": "unreadable_source",
+   "text": "The input deploy_config was not provided."
+  }
+ ],
+ "inputs": [
+  {
+   "commit": "1111111111111111111111111111111111111111",
+   "content_hash": "sha256:10eafce43fdf67474f4fb188eba7739013b51277e4712cb93fa511e841f4436c",
+   "id": "code1",
+   "kind": "code",
+   "path": "tiny_base",
+   "repository": "https://example.org/made-up/tiny_robot"
+  },
+  {
+   "commit": "1111111111111111111111111111111111111111",
+   "content_hash": "sha256:3f3cd599f04bb2459583e908effb3ca675914c3abe4c91e2b2c1c3948a258531",
+   "id": "urdf1",
+   "kind": "urdf",
+   "path": "tiny_base/urdf/tiny_base.urdf",
+   "repository": "https://example.org/made-up/tiny_robot"
+  }
+ ],
+ "launch_nodes": [
+  {
+   "hangs_on": [
+    "publish_body.parameter"
+   ],
+   "id": "tiny_base.robot_state_publisher",
+   "package": "robot_state_publisher",
+   "program": "robot_state_publisher",
+   "renames": [],
+   "settings": [],
+   "source": {
+    "file": "tiny_base/launch/tiny_base.launch.py",
+    "input": "code1",
+    "kind": "code_line",
+    "lines": [
+     14,
+     14
+    ],
+    "quote": "Node(package=\"robot_state_publisher\", executable=\"robot_state_publisher\","
+   },
+   "what": "node"
+  },
+  {
+   "id": "tiny_base.tiny_base_node",
+   "name": "tiny_base",
+   "package": "tiny_base",
+   "program": "tiny_base_node",
+   "renames": [
+    {
+     "from": "/cmd_vel",
+     "source": {
+      "file": "tiny_base/launch/tiny_base.launch.py",
+      "input": "code1",
+      "kind": "code_line",
+      "lines": [
+       13,
+       13
+      ],
+      "quote": "remappings=[(\"/cmd_vel\", \"/tiny/cmd_vel\")]),"
+     },
+     "to": "/tiny/cmd_vel"
+    }
+   ],
+   "settings": [
+    {
+     "file": "config/tiny_base.yaml",
+     "source": {
+      "file": "tiny_base/launch/tiny_base.launch.py",
+      "input": "code1",
+      "kind": "code_line",
+      "lines": [
+       12,
+       12
+      ],
+      "quote": "parameters=[\"config/tiny_base.yaml\"],"
+     }
+    }
+   ],
+   "source": {
+    "file": "tiny_base/launch/tiny_base.launch.py",
+    "input": "code1",
+    "kind": "code_line",
+    "lines": [
+     11,
+     11
+    ],
+    "quote": "Node(package=\"tiny_base\", executable=\"tiny_base_node\", name=\"tiny_base\","
+   },
+   "what": "node"
+  }
+ ],
+ "packages": [
+  {
+   "depends": [
+    {
+     "name": "rclcpp",
+     "source": {
+      "file": "tiny_base/package.xml",
+      "input": "code1",
+      "kind": "code_line",
+      "lines": [
+       7,
+       7
+      ],
+      "quote": "<depend>rclcpp</depend>"
+     },
+     "tag": "depend"
+    },
+    {
+     "name": "geometry_msgs",
+     "source": {
+      "file": "tiny_base/package.xml",
+      "input": "code1",
+      "kind": "code_line",
+      "lines": [
+       8,
+       8
+      ],
+      "quote": "<depend>geometry_msgs</depend>"
+     },
+     "tag": "depend"
+    },
+    {
+     "name": "nav_msgs",
+     "source": {
+      "file": "tiny_base/package.xml",
+      "input": "code1",
+      "kind": "code_line",
+      "lines": [
+       9,
+       9
+      ],
+      "quote": "<depend>nav_msgs</depend>"
+     },
+     "tag": "depend"
+    },
+    {
+     "name": "robot_state_publisher",
+     "source": {
+      "file": "tiny_base/package.xml",
+      "input": "code1",
+      "kind": "code_line",
+      "lines": [
+       10,
+       10
+      ],
+      "quote": "<exec_depend>robot_state_publisher</exec_depend>"
+     },
+     "tag": "exec_depend"
+    }
+   ],
+   "license": "Apache-2.0",
+   "name": "tiny_base",
+   "programs": [
+    {
+     "files": [
+      "tiny_base/src/tiny_base_node.cpp"
+     ],
+     "name": "tiny_base_node",
+     "source": {
+      "file": "tiny_base/CMakeLists.txt",
+      "input": "code1",
+      "kind": "code_line",
+      "lines": [
+       4,
+       4
+      ],
+      "quote": "add_executable(tiny_base_node src/tiny_base_node.cpp)"
+     }
+    }
+   ],
+   "source": {
+    "file": "tiny_base/package.xml",
+    "input": "code1",
+    "kind": "code_line",
+    "lines": [
+     3,
+     4
+    ],
+    "quote": "<name>tiny_base</name>\n  <version>0.1.0</version>"
+   },
+   "version": "0.1.0"
+  }
+ ],
+ "robot": "Tiny Base",
+ "unclear": [
+  {
+   "direction": "publishes",
+   "files": [
+    "tiny_base/src/tiny_base_node.cpp",
+    "tiny_base/config/tiny_base.yaml",
+    "tiny_base/launch/tiny_base.launch.py"
+   ],
+   "id": "odom.topic",
+   "message_type": "nav_msgs/msg/Odometry",
+   "package": "tiny_base",
+   "question": "On which topic does the node publish the odometry when nobody changes a setting?",
+   "source": {
+    "file": "tiny_base/src/tiny_base_node.cpp",
+    "input": "code1",
+    "kind": "code_line",
+    "lines": [
+     13,
+     13
+    ],
+    "quote": "odometry_ = create_publisher<nav_msgs::msg::Odometry>(odom_topic_, 10);"
+   },
+   "type": "text",
+   "why": "variable"
+  },
+  {
+   "files": [
+    "tiny_base/src/tiny_base_node.cpp",
+    "tiny_base/config/tiny_base.yaml",
+    "tiny_base/launch/tiny_base.launch.py"
+   ],
+   "id": "odom_topic.parameter",
+   "name": "odom_topic",
+   "node": "tiny_base",
+   "package": "tiny_base",
+   "question": "Which value does the setting odom_topic have when nobody changes it?",
+   "source": {
+    "file": "tiny_base/src/tiny_base_node.cpp",
+    "input": "code1",
+    "kind": "code_line",
+    "lines": [
+     10,
+     10
+    ],
+    "quote": "odom_topic_ = declare_parameter<std::string>(\"odom_topic\");"
+   },
+   "type": "text",
+   "why": "no_value"
+  },
+  {
+   "files": [
+    "tiny_base/launch/tiny_base.launch.py"
+   ],
+   "id": "publish_body.parameter",
+   "name": "publish_body",
+   "package": "tiny_base",
+   "question": "Is the launch argument publish_body on when nobody changes it?",
+   "source": {
+    "file": "tiny_base/launch/tiny_base.launch.py",
+    "input": "code1",
+    "kind": "code_line",
+    "lines": [
+     10,
+     10
+    ],
+    "quote": "DeclareLaunchArgument(\"publish_body\"),"
+   },
+   "type": "yes_no",
+   "why": "launch_argument"
+  }
+ ]
+}

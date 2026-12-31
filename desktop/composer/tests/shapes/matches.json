@@ -1,0 +1,84 @@
+{
+ "robot": "Tiny Base",
+ "facts_hash": "sha256:6b63fdfd9fb25f1fbf6bf46aae29906da4eabc1e46f895ef96cc05889b0a018b",
+ "library_hash": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+ "drafts": true,
+ "matches": [
+  {
+   "role": "base.velocity_command",
+   "part": "base",
+   "level": "L3",
+   "brick": "base.twist_from_own_driver",
+   "interface": [
+    "cmd_vel.topic"
+   ],
+   "evidence": [
+    {
+     "kind": "code_line",
+     "input": "code1",
+     "file": "tiny_base/src/tiny_base_node.cpp",
+     "lines": [
+      11,
+      12
+     ],
+     "quote": "command_ = create_subscription<geometry_msgs::msg::Twist>(\n        \"/cmd_vel\", 10, [this](const geometry_msgs::msg::Twist& message) { drive(message); });"
+    },
+    {
+     "file": "tiny_base/launch/tiny_base.launch.py",
+     "input": "code1",
+     "kind": "code_line",
+     "lines": [
+      11,
+      11
+     ],
+     "quote": "Node(package=\"tiny_base\", executable=\"tiny_base_node\", name=\"tiny_base\","
+    },
+    {
+     "kind": "code_line",
+     "input": "code1",
+     "file": "tiny_base/src/tiny_base_node.cpp",
+     "lines": [
+      8,
+      8
+     ],
+     "quote": "declare_parameter(\"max_speed\", 0.3);"
+    }
+   ],
+   "tried": [
+    {
+     "how": "exact",
+     "brick": "base.diff_drive_controller",
+     "fits": false,
+     "why": "No controller of ros2_controllers is set up."
+    },
+    {
+     "how": "structure",
+     "brick": "base.twist_from_own_driver",
+     "fits": true,
+     "why": "Subscriber, launch node, program and parameter fit."
+    }
+   ],
+   "reads": {
+    "speed_limit": "max_speed_2.parameter"
+   }
+  },
+  {
+   "role": "base.odometry",
+   "part": "base",
+   "level": "L0",
+   "brick": null,
+   "interface": [],
+   "evidence": [],
+   "tried": [
+    {
+     "how": "structure",
+     "brick": "base.odometry_from_own_driver",
+     "fits": false,
+     "why": "The name of the topic is unclear."
+    }
+   ],
+   "reads": {},
+   "gap": "base.odometry"
+  }
+ ]
+}

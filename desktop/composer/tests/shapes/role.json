@@ -1,0 +1,19 @@
+{
+ "id": "base.velocity_command",
+ "part": "base",
+ "what": "Drives the base with a forward speed and a turn rate.",
+ "direction": "robot_takes",
+ "units": {
+  "linear": "m/s",
+  "angular": "rad/s"
+ },
+ "frame": "base_link, x forward, z up",
+ "rate_hz": null,
+ "on_silence": "robot_stops",
+ "needs": [
+  "base.odometry"
+ ],
+ "written_in": [
+  "https://www.ros.org/reps/rep-0103.html"
+ ]
+}

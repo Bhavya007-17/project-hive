@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.8)
+project(tiny_base)
+find_package(rclcpp REQUIRED)
+add_executable(tiny_base_node src/tiny_base_node.cpp)
+install(TARGETS tiny_base_node DESTINATION lib/${PROJECT_NAME})

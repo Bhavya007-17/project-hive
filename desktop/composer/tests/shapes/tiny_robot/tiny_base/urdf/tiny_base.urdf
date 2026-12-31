@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<robot name="tiny_base">
+  <link name="base_link"/>
+  <link name="mast"/>
+  <joint name="mast_joint" type="revolute">
+    <parent link="base_link"/>
+    <child link="mast"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-1.5" upper="1.5" effort="2.0" velocity="1.0"/>
+  </joint>
+</robot>
