@@ -56,12 +56,18 @@ def clean(taken: Intake, place: Path, program: Path) -> Cleaned:
             secret.setdefault(int(number), []).append(int(Path(page).stem[4:]))
         else:
             hidden.append(entry | {"input": owner[top], "file": name})
+    unseen = set()  # PDFs with a page that the filter could not read: nobody has looked for a secret on it
     for entry in copy.left_out:
         top, _, name = entry["file"].partition("/")
-        left_out.append(entry | {"input": owner[top], "file": name})
+        if top == PAGES:
+            unseen.add(int(name.partition("/")[0]))
+        else:
+            left_out.append(entry | {"input": owner[top], "file": name})
     documents = {}
     for number, (input_id, name, texts) in enumerate(pdfs):
-        if number in secret:
+        if number in unseen:
+            left_out.append({"input": input_id, "file": name, "why": "A page of it is no text that the filter can read."})
+        elif number in secret:
             pages = ", ".join(map(str, sorted(set(secret[number]))))
             left_out.append({"input": input_id, "file": name,
                              "why": f"It has a secret on page {pages}. A person uploads a clean one."})

@@ -91,3 +91,25 @@ def test_the_real_program(tmp_path):
     found = redact.clean(taken(tmp_path, files), tmp_path, PROGRAM)
     assert nowhere(tmp_path, token)
     assert (found.folders["code1"] / "src/b.py").read_text().splitlines()[0] == 'URL = "x"'
+
+
+def test_a_pdf_with_a_page_that_the_filter_cannot_read_is_left_out_whole(tmp_path, no_scanner, monkeypatch):
+    """A page with a zero byte is no text, so nobody has looked for a secret on it."""
+    class Page:
+        def __init__(self, text):
+            self.extract_text = lambda: text
+
+    class Pdf:
+        pages = [Page("The payload is 2 kg"), Page(f"\0 password: {SECRET}")]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+    monkeypatch.setattr(redact.pdfplumber, "open", lambda path: Pdf())
+    found = redact.clean(taken(tmp_path, CODE | {"src/manual.pdf": pdf("x")}), tmp_path, PROGRAM)
+    assert found.documents.get("code1", {}) == {}
+    assert any(e["file"] == "src/manual.pdf" and e["input"] == "code1" for e in found.left_out)
+    assert nowhere(tmp_path, SECRET) and SECRET not in repr(found)
