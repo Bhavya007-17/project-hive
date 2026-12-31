@@ -8,7 +8,7 @@ A test bench for the robots in Gazebo until the real ones are built. It is only 
 
 ## Start
 
-1. Install ROS 2 and Gazebo as the [setup guide](https://bhavya007-17.github.io/project-hive/#setup) says. The simulation also needs `ros-jazzy-laser-filters`, `ros-jazzy-pcl-ros`, `ros-jazzy-depth-image-proc` and, for the tests, `liburdfdom-tools`. `tools/setup-ros.sh` does not install these four yet. The drone needs PX4 too, see [`bringup`](bringup).
+1. Install ROS 2 and Gazebo as the [setup guide](https://bhavya007-17.github.io/project-hive/#setup) says. The drone needs PX4 too, see [`bringup`](bringup).
 2. Build. This only builds, `tools/test-ros.sh` also runs all tests, and that takes long:
 
 ```
