@@ -4,7 +4,12 @@ import pytest
 
 from hive_sim_drone import px4
 
-radio = pytest.importorskip("hive_sim_drone.pilot_radio", reason="pymavlink comes with PX4")
+try:
+    from hive_sim_drone import pilot_radio as radio
+except ModuleNotFoundError:
+    radio = None
+# Not importorskip: ROS loads the test files by itself too, and there that skip ends the search for the whole package.
+pytestmark = pytest.mark.skipif(radio is None, reason="pymavlink comes with PX4")
 SETTINGS = px4.read_settings([Path(__file__).parents[1] / "config" / "px4_simulation.yaml"])
 
 
