@@ -1,0 +1,238 @@
+"""Runs inside the sandbox as its only program: expands one xacro file or walks one launch file, and writes text to /out.
+
+It starts no node. Actions that would start a program are written down and never executed.
+Do not run it anywhere else: loading a launch file runs the robot's code.
+"""
+
+import json
+import os
+import random
+import re
+import sys
+import tempfile
+from pathlib import Path
+
+CODE, OUT, ROBOT = Path("/code"), Path("/out"), Path("/tmp/robot")
+SKIP = {".git", "build", "install", "log"}
+NO_BOX, FAILED = 70, 3
+
+
+def main() -> int:
+    if not os.uname().release.endswith("-gvisor"):
+        print("This is not gVisor, so no robot code is loaded.", file=sys.stderr)
+        return NO_BOX
+    order = json.loads(sys.argv[1])
+    try:
+        prepare()
+        done = {"xacro": expand_xacro, "launch": walk_launch}[order["do"]](CODE / order["file"], order["arguments"])
+    except BaseException as wrong:  # also SystemExit and what a robot's own code raises
+        print(f"\n{reason(wrong)}", file=sys.stderr)
+        return FAILED
+    write("result.json", json.dumps({"file": order["file"], "arguments": order["arguments"]} | done, indent=1,
+                                    ensure_ascii=False, default=str) + "\n")
+    return 0
+
+
+def prepare() -> None:
+    """Makes the robot's source folders look installed, because nothing is built here, and makes made-up names repeat."""
+    index = ROBOT / "share/ament_index/resource_index/packages"
+    index.mkdir(parents=True)
+    for name, folder in packages(CODE).items():
+        (index / name).touch()
+        (ROBOT / "share" / name).symlink_to(folder)
+        if (folder / name / "__init__.py").is_file():
+            sys.path.insert(0, str(folder))
+    os.environ["AMENT_PREFIX_PATH"] = f"{ROBOT}:{os.environ['AMENT_PREFIX_PATH']}"
+    os.environ["PYTHONPATH"] = ":".join(path for path in sys.path if path)
+    random.seed(0)
+    tempfile._name_sequence = (f"{number:04}" for number in range(10**4))
+
+
+def packages(top: Path) -> dict[str, Path]:
+    """Every package of the code with its folder. A name that is there twice is left out: nobody knows which one runs."""
+    found, twice = {}, set()
+    for folder, below, names in os.walk(top):
+        below[:] = sorted(set(below) - SKIP)
+        if "package.xml" in names:
+            text = Path(folder, "package.xml").read_text(errors="replace")
+            if name := re.search(r"<name>\s*([A-Za-z0-9_-]+)\s*</name>", text):
+                twice |= {name[1]} & found.keys()
+                found[name[1]] = Path(folder)
+    return {name: folder for name, folder in found.items() if name not in twice}
+
+
+def expand_xacro(path: Path, arguments: dict[str, str]) -> dict:
+    import xacro
+
+    document = xacro.process_file(str(path), mappings=dict(arguments))
+    write("robot_1.urdf", document.toprettyxml(indent="  "))
+    return {"urdf": "robot_1.urdf"}
+
+
+def walk_launch(path: Path, arguments: dict[str, str]) -> dict:
+    from launch import LaunchContext
+    from launch.actions import IncludeLaunchDescription
+    from launch.launch_description_sources import AnyLaunchDescriptionSource
+
+    top = AnyLaunchDescriptionSource(str(path))
+    context = LaunchContext(argv=[f"{name}:={value}" for name, value in arguments.items()])
+    walk = Walk(context)
+    walk.through([IncludeLaunchDescription(top, launch_arguments=list(arguments.items()))])
+    return {"declared": walk.declared, "nodes": walk.nodes, "processes": walk.processes, "not_followed": walk.not_followed}
+
+
+class Walk:
+    """Goes through a launch description the way `ros2 launch` does, but writes down every program instead of starting it."""
+
+    def __init__(self, context):
+        self.context = context
+        self.start = dict(context.environment)
+        self.declared, self.nodes, self.processes, self.not_followed = [], [], [], []
+        self.texts = {}  # text of an exported file -> its name
+
+    def through(self, entities) -> None:
+        from launch.action import Action
+        from launch.actions import DeclareLaunchArgument, EmitEvent, ExecuteLocal, OpaqueCoroutine, RegisterEventHandler
+        from launch.actions import PopLaunchConfigurations, PushLaunchConfigurations, TimerAction
+        from launch_ros.actions import LifecycleTransition, LoadComposableNodes, Node
+
+        for entity in entities or []:
+            held = isinstance(entity, (EmitEvent, ExecuteLocal, LifecycleTransition, LoadComposableNodes, OpaqueCoroutine,
+                                       RegisterEventHandler, TimerAction))
+            if not held:
+                self.through(entity.visit(self.context))
+                if isinstance(entity, DeclareLaunchArgument):
+                    self.declare(entity)
+            elif isinstance(entity, Action) and entity.condition is not None and not entity.condition.evaluate(self.context):
+                continue
+            elif isinstance(entity, Node):
+                self.node(entity)
+            elif isinstance(entity, ExecuteLocal):
+                command = getattr(entity, "cmd", None) or entity.process_description.cmd
+                self.processes.append({"command": [self.text(word) for word in command]} | self.environment())
+            elif isinstance(entity, LoadComposableNodes):
+                self.components(entity._LoadComposableNodes__composable_node_descriptions)
+            elif isinstance(entity, TimerAction):
+                self.through([PushLaunchConfigurations(), *entity.actions, PopLaunchConfigurations()])
+            elif isinstance(entity, RegisterEventHandler):
+                self.event_handler(entity.event_handler)
+            else:
+                self.not_followed.append(type(entity).__name__)
+
+    def declare(self, entity) -> None:
+        name = entity.name
+        default = None if entity.default_value is None else self.text(entity.default_value)
+        self.declared.append({"name": name, "value": self.context.launch_configurations.get(name), "default": default,
+                              "choices": [str(one) for one in entity.choices or []], "says": entity.description})
+
+    def event_handler(self, handler) -> None:
+        from launch.event_handlers import OnShutdown
+
+        if isinstance(handler, OnShutdown):
+            return  # what runs when everything ends is not the robot
+        words, entities = handler.describe()
+        if entities:
+            self.through(entities)
+        else:
+            self.not_followed.append(type(handler).__name__)
+
+    def node(self, node) -> None:
+        node._perform_substitutions(self.context)
+        namespace, _, name = node.node_name.rpartition("/")
+        entry = {"what": "node", "package": self.text(node.node_package), "program": self.text(node.node_executable),
+                 "name": None if name == node.UNSPECIFIED_NODE_NAME else name,
+                 "namespace": None if node.UNSPECIFIED_NODE_NAMESPACE in namespace else namespace or "/"}
+        words = [*(node._Node__arguments or []), *(node._Node__ros_arguments or [])]
+        settings = []
+        for value, is_file in node._Node__expanded_parameter_arguments or []:
+            settings += self.parameter_file(value, node.node_name) if is_file else self.parameter(*value.split(":=", 1))
+        renames = [{"from": old, "to": new} for old, new in node.expanded_remapping_rules or []]
+        self.nodes.append(entry | {"arguments": [self.text(word) for word in words], "settings": settings,
+                                   "renames": renames} | self.environment())
+        self.components(getattr(node, "_ComposableNodeContainer__composable_node_descriptions", None) or [])
+
+    def components(self, descriptions) -> None:
+        from launch_ros.actions.load_composable_nodes import get_composable_node_load_request
+        from rclpy.parameter import parameter_value_to_python
+
+        for one in descriptions:
+            wanted = get_composable_node_load_request(one, self.context)
+            if wanted is None:
+                continue
+            settings = [self.setting(each.name, parameter_value_to_python(each.value)) for each in wanted.parameters]
+            renames = [dict(zip(("from", "to"), rule.split(":=", 1), strict=True)) for rule in wanted.remap_rules]
+            self.nodes.append({"what": "component", "package": wanted.package_name, "program": wanted.plugin_name,
+                               "name": wanted.node_name or None, "namespace": wanted.node_namespace or None,
+                               "arguments": [], "settings": settings, "renames": renames} | self.environment())
+
+    def parameter_file(self, name: str, node: str) -> list[dict]:
+        """A file of the code or of ROS keeps its name. One that launch wrote just now is read or handed out."""
+        import yaml
+
+        path = Path(name)
+        if not path.is_relative_to("/tmp") or path.is_relative_to(ROBOT):
+            real = path.resolve()
+            return [{"file": str(real.relative_to(CODE) if real.is_relative_to(CODE) else real)}]
+        text = path.read_text()
+        loader = type("Loader", (yaml.SafeLoader,), {})  # launch writes a list as !!python/tuple
+        loader.add_constructor("tag:yaml.org,2002:python/tuple", yaml.SafeLoader.construct_yaml_seq)
+        content = yaml.load(text, loader)
+        if path.name.startswith("launch_params_") and list(content) in (["/**"], [node]):  # values given in the launch file
+            return [self.setting(key, value) for key, value in flat(next(iter(content.values()))["ros__parameters"])]
+        return [{"file": self.export(text, "params", "yaml")}]
+
+    def parameter(self, name: str, value: str) -> list[dict]:
+        import yaml
+
+        return [self.setting(name, yaml.safe_load(value))]
+
+    def setting(self, name: str, value) -> dict:
+        if isinstance(value, str) and "<robot" in value[:5000]:
+            return {"name": name, "file": self.export(value, "robot", "urdf")}
+        return {"name": name, "value": value}
+
+    def export(self, text: str, kind: str, end: str) -> str:
+        if text not in self.texts:
+            self.texts[text] = f"{kind}_{1 + sum(name.startswith(kind) for name in self.texts.values())}.{end}"
+            write(self.texts[text], text)
+        return self.texts[text]
+
+    def environment(self) -> dict:
+        now = dict(self.context.environment)
+        changed = {key: now.get(key) for key in sorted(now.keys() | self.start.keys()) if now.get(key) != self.start.get(key)}
+        return {"environment": changed} if changed else {}
+
+    def text(self, value) -> str | None:
+        from launch.utilities import normalize_to_list_of_substitutions, perform_substitutions
+
+        return None if value is None else perform_substitutions(self.context, normalize_to_list_of_substitutions(value))
+
+
+def flat(values: dict, before: str = ""):
+    for key, value in values.items():
+        if isinstance(value, dict):
+            yield from flat(value, f"{before}{key}.")
+        else:
+            yield before + str(key), value
+
+
+def write(name: str, text: str) -> None:
+    (OUT / name).write_text(text, encoding="utf-8")
+
+
+def reason(wrong: BaseException) -> str:
+    """One line for the gap. A missing package is the usual one, so it gets plain words."""
+    while wrong.__cause__ is not None:
+        wrong = wrong.__cause__
+    words = " ".join(str(wrong).split())
+    if type(wrong).__name__ == "PackageNotFoundError":
+        name = re.search(r"[A-Za-z][A-Za-z0-9_]+(?=')|^[A-Za-z0-9_]+$", words)
+        return f"The package {name[0] if name else words[:80]} is neither in the code nor in the sandbox."
+    return f"{type(wrong).__name__}: {words}"[:200]
+
+
+if __name__ == "__main__":
+    code = main()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(code)  # threads that the robot's code left behind may not hold the container open

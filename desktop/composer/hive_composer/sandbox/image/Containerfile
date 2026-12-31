@@ -1,0 +1,19 @@
+# The image of the sandbox. Building it needs the network; running it never has one.
+#   python -m hive_composer.sandbox.build
+# ros:jazzy-ros-core of 2026-12, with launch 3.4.13 and ros2launch 0.26.13 inside. A digest never changes its content.
+FROM docker.io/library/ros@sha256:885b17f20c86b1217a9d4f4caee65069828fa0141d8d64e1bb3b85fa8af61765
+
+# What launch files import. A package that is not here becomes a gap; nothing is downloaded while a job runs.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      'ros-jazzy-xacro=2.2.0-*' ros-jazzy-nav2-common ros-jazzy-moveit-configs-utils ros-jazzy-launch-testing \
+ && rm -rf /var/lib/apt/lists/*
+
+COPY job.py /hive/job.py
+WORKDIR /tmp
+# The same values that `source /opt/ros/jazzy/setup.bash` sets.
+ENV ROS_VERSION=2 ROS_DISTRO=jazzy ROS_PYTHON_VERSION=3 AMENT_PREFIX_PATH=/opt/ros/jazzy \
+    PYTHONPATH=/opt/ros/jazzy/lib/python3.12/site-packages LD_LIBRARY_PATH=/opt/ros/jazzy/lib/x86_64-linux-gnu:/opt/ros/jazzy/lib \
+    PATH=/opt/ros/jazzy/bin:/usr/bin:/bin
+ENV HOME=/tmp ROS_LOG_DIR=/tmp/log PYTHONHASHSEED=0 PYTHONDONTWRITEBYTECODE=1
+ENTRYPOINT ["/usr/bin/python3", "/hive/job.py"]

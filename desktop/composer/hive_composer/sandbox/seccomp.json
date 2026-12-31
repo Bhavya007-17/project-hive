@@ -1,0 +1,17 @@
+{
+  "defaultAction": "SCMP_ACT_ERRNO",
+  "defaultErrnoRet": 1,
+  "architectures": ["SCMP_ARCH_X86_64"],
+  "syscalls": [
+    {"comment": "files", "names": ["access", "chdir", "chmod", "close", "close_range", "copy_file_range", "creat", "dup", "dup2", "dup3", "faccessat", "faccessat2", "fadvise64", "fallocate", "fchdir", "fchmod", "fchmodat", "fcntl", "fdatasync", "flock", "fstat", "fstatfs", "fsync", "ftruncate", "getcwd", "getdents", "getdents64", "ioctl", "lgetxattr", "link", "linkat", "listxattr", "llistxattr", "lseek", "lstat", "getxattr", "mkdir", "mkdirat", "newfstatat", "open", "openat", "openat2", "pipe", "pipe2", "pread64", "preadv", "pwrite64", "pwritev", "read", "readlink", "readlinkat", "readv", "rename", "renameat", "renameat2", "rmdir", "sendfile", "stat", "statfs", "statx", "symlink", "symlinkat", "truncate", "umask", "unlink", "unlinkat", "utime", "utimensat", "utimes", "write", "writev"], "action": "SCMP_ACT_ALLOW"},
+    {"comment": "memory", "names": ["brk", "madvise", "mincore", "mmap", "mprotect", "mremap", "msync", "munmap"], "action": "SCMP_ACT_ALLOW"},
+    {"comment": "processes", "names": ["arch_prctl", "capget", "execve", "exit", "exit_group", "fork", "futex", "futex_waitv", "get_robust_list", "getegid", "geteuid", "getgid", "getgroups", "getpgid", "getpgrp", "getpid", "getppid", "getpriority", "getresgid", "getresuid", "getrlimit", "getrusage", "getsid", "gettid", "getuid", "kill", "membarrier", "prctl", "prlimit64", "rseq", "sched_getaffinity", "sched_getparam", "sched_getscheduler", "sched_yield", "set_robust_list", "set_tid_address", "setpgid", "setrlimit", "setsid", "sysinfo", "tgkill", "times", "tkill", "uname", "vfork", "wait4", "waitid"], "action": "SCMP_ACT_ALLOW"},
+    {"comment": "signals", "names": ["pause", "restart_syscall", "rt_sigaction", "rt_sigpending", "rt_sigprocmask", "rt_sigqueueinfo", "rt_sigreturn", "rt_sigsuspend", "rt_sigtimedwait", "sigaltstack"], "action": "SCMP_ACT_ALLOW"},
+    {"comment": "time", "names": ["alarm", "clock_getres", "clock_gettime", "clock_nanosleep", "getitimer", "gettimeofday", "nanosleep", "setitimer", "time", "timer_create", "timer_delete", "timer_getoverrun", "timer_gettime", "timer_settime", "timerfd_create", "timerfd_gettime", "timerfd_settime"], "action": "SCMP_ACT_ALLOW"},
+    {"comment": "waiting", "names": ["epoll_create", "epoll_create1", "epoll_ctl", "epoll_pwait", "epoll_pwait2", "epoll_wait", "eventfd", "eventfd2", "getrandom", "poll", "ppoll", "pselect6", "select", "signalfd4"], "action": "SCMP_ACT_ALLOW"},
+    {"comment": "pairs of sockets, which Python's asyncio uses to wake itself", "names": ["getpeername", "getsockname", "getsockopt", "recvfrom", "recvmsg", "sendmsg", "sendto", "setsockopt", "shutdown", "socketpair"], "action": "SCMP_ACT_ALLOW"},
+    {"comment": "only sockets inside the box (AF_UNIX), none to a network", "names": ["socket"], "action": "SCMP_ACT_ALLOW", "args": [{"index": 0, "value": 1, "op": "SCMP_CMP_EQ"}]},
+    {"comment": "new processes, but no new namespaces", "names": ["clone"], "action": "SCMP_ACT_ALLOW", "args": [{"index": 0, "value": 2114060288, "valueTwo": 0, "op": "SCMP_CMP_MASKED_EQ"}]},
+    {"comment": "glibc takes clone when clone3 is not there", "names": ["clone3"], "action": "SCMP_ACT_ERRNO", "errnoRet": 38}
+  ]
+}
