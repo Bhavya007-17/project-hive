@@ -1,0 +1,238 @@
+# The mined repositories the library is built from. Pinned commits; the held-out ones are not here.
+# `license` is what the list of 2026-12-25 states; `clones.py` prints the license files it finds.
+sources:
+- repo: https://github.com/PX4/PX4-Autopilot
+  commit: 935addf1d6bec6e955b155494a52e7eb4b750eb3
+  robot: "PX4 with its airframe files"
+  body: "Drone"
+  license: "BSD-3-Clause"
+- repo: https://github.com/PX4/px4_ros_com
+  commit: 86e9aeb20e55a4673fa8a9f1c29ea06a6c5ad1af
+  robot: "PX4 ROS 2 examples"
+  body: "Drone"
+  license: "BSD-3-Clause"
+- repo: https://github.com/Auterion/px4-ros2-interface-lib
+  commit: 3223bb1aae6a7368cf750080464c3d39f69ec373
+  robot: "PX4 ROS 2 interface library"
+  body: "Drone"
+  license: "BSD-3-Clause"
+- repo: https://github.com/mavlink/mavros
+  commit: d8a7fc24822971eb15f3094da024581ef1c08419
+  robot: "MAVROS"
+  body: "Drone"
+  license: "BSD (chosen from its three licenses)"
+- repo: https://github.com/aerostack2/aerostack2
+  commit: 1ef258b430351c4edda2433d504faf07c74fa8fb
+  robot: "Aerostack2 with its PX4 platform"
+  body: "Drone"
+  license: "BSD-3-Clause"
+- repo: https://github.com/aerostack2/as2_platform_pixhawk
+  commit: fcba062219935acef69dfa009c8be376c707ee8a
+  robot: "Aerostack2 with its PX4 platform"
+  body: "Drone"
+  license: "BSD-3-Clause"
+- repo: https://github.com/ctu-mrs/mrs_uav_px4_api
+  commit: b4dcd9d2a114082a98df8b35f3adabe570533ccb
+  robot: "MRS drones, PX4 part"
+  body: "Drone"
+  license: "BSD-3-Clause (named in the package file)"
+- repo: https://github.com/IMRCLab/crazyswarm2
+  commit: 71c633c0ca00e89574e53ea3455f7209bbb55aa7
+  robot: "Crazyswarm2"
+  body: "Drone"
+  license: "MIT"
+- repo: https://github.com/husarion/rosbot_ros
+  commit: 9291521c8b6075eed313ce63612889a3ec1b7b61
+  robot: "Husarion ROSbot"
+  body: "Wheeled or tracked base"
+  license: "Apache-2.0"
+- repo: https://github.com/husarion/husarion_ugv_ros
+  commit: 559e784b84c05c813b6ecfce02751d8b3966528a
+  robot: "Husarion Lynx and Panther"
+  body: "Wheeled or tracked base"
+  license: "Apache-2.0"
+- repo: https://github.com/clearpathrobotics/clearpath_common
+  commit: 3ef850050f5b55a4b6672e94fee2fa372be74405
+  robot: "Clearpath robots"
+  body: "Wheeled or tracked base"
+  license: "BSD-3-Clause"
+- repo: https://github.com/clearpathrobotics/clearpath_robot
+  commit: cf167c6357a2bca09f745b592a80e1b7748417a8
+  robot: "Clearpath robots"
+  body: "Wheeled or tracked base"
+  license: "BSD-3-Clause"
+- repo: https://github.com/turtlebot/turtlebot4
+  commit: 7fd29fb420e906f3aca4a904adb54b69b11c7c00
+  robot: "TurtleBot 4"
+  body: "Wheeled or tracked base"
+  license: "Apache-2.0"
+- repo: https://github.com/turtlebot/turtlebot4_robot
+  commit: 28e115f86930bb3273f1a1aa4738dbd8747513f0
+  robot: "TurtleBot 4"
+  body: "Wheeled or tracked base"
+  license: "Apache-2.0"
+- repo: https://github.com/iRobotEducation/create3_sim
+  commit: 6c305843afcfe094bf8eb2a0c6997f531e526b9d
+  robot: "iRobot Create 3 (simulated)"
+  body: "Wheeled or tracked base"
+  license: "BSD-3-Clause"
+- repo: https://github.com/ROBOTIS-GIT/turtlebot3
+  commit: 0def6a8d61f169a5727846a6aa7d79ebf4406b0a
+  robot: "TurtleBot3"
+  body: "Wheeled or tracked base"
+  license: "Apache-2.0"
+- repo: https://github.com/linorobot/linorobot2
+  commit: e781faab1f15f6178dc32352419db12170d69c3a
+  robot: "linorobot2 with its firmware"
+  body: "Wheeled or tracked base"
+  license: "Apache-2.0"
+- repo: https://github.com/linorobot/linorobot2_hardware
+  commit: 8ba5ea746dfa94c2c7bb5e8d9ec42f83904a63e8
+  robot: "linorobot2 with its firmware"
+  body: "Wheeled or tracked base"
+  license: "Apache-2.0"
+- repo: https://github.com/agilexrobotics/scout_ros2
+  commit: bf0110ff44cc70cdda2931d69f0e2669a3e26b9d
+  robot: "AgileX Scout with its SDK"
+  body: "Wheeled or tracked base"
+  license: "Apache-2.0"
+- repo: https://github.com/agilexrobotics/ugv_sdk
+  commit: f2704eacdc90357078cd93ec60aae08bb4baab35
+  robot: "AgileX Scout with its SDK"
+  body: "Wheeled or tracked base"
+  license: "Apache-2.0"
+- repo: https://github.com/agilexrobotics/bunker_ros2
+  commit: f24f722b245eb1d2572c47d091fc847d9fd68cf4
+  robot: "AgileX Bunker"
+  body: "Wheeled or tracked base"
+  license: "Apache-2.0"
+- repo: https://github.com/agilexrobotics/hunter_ros2
+  commit: 2c932a8d4517e9c91760d0b581b071b3a724838b
+  robot: "AgileX Hunter"
+  body: "Wheeled or tracked base"
+  license: "Apache-2.0"
+- repo: https://github.com/RoverRobotics/roverrobotics_ros2
+  commit: 51aeb0a966040d99fc34bf57b62b91e664c40afe
+  robot: "Rover Robotics bases"
+  body: "Wheeled or tracked base"
+  license: "Apache-2.0"
+- repo: https://github.com/nasa-jpl/osr-rover-code
+  commit: faa36b94af281d5cadaa15355fb0b9bc9d4709d9
+  robot: "NASA JPL Open Source Rover"
+  body: "Wheeled or tracked base"
+  license: "Apache-2.0"
+- repo: https://github.com/joshnewans/diffdrive_arduino
+  commit: bcb3499d638a14f24da5d646d7deffbc21bf3b91
+  robot: "diffdrive_arduino"
+  body: "Wheeled or tracked base"
+  license: "BSD-3-Clause"
+- repo: https://github.com/ROBOTIS-GIT/turtlebot3_manipulation
+  commit: d9892409da89a44ab1de0945a2ca3ea3fa87385f
+  robot: "TurtleBot3 with arm"
+  body: "Base with an arm"
+  license: "Apache-2.0"
+- repo: https://github.com/pal-robotics/tiago_robot
+  commit: 734095ca1844d989c50033833b90c44f6a9264b1
+  robot: "PAL TIAGo"
+  body: "Base with an arm"
+  license: "Apache-2.0"
+- repo: https://github.com/hello-robot/stretch_ros2
+  commit: a0866b77ff2e732d01af14634213ff114b98bc38
+  robot: "Hello Robot Stretch"
+  body: "Base with an arm"
+  license: "Apache-2.0 for the driver"
+- repo: https://github.com/neobotix/neo_mpo_700-2
+  commit: 7f55472be8d891be5f19cc65281bdecd9c6b2e0b
+  robot: "Neobotix MPO-700"
+  body: "Base with an arm"
+  license: "BSD (named in the package file)"
+- repo: https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver
+  commit: b3c599ece67487ebb81ee490ffbda2409b2e1255
+  robot: "Universal Robots arms"
+  body: "Arm or gripper"
+  license: "BSD-3-Clause"
+- repo: https://github.com/UniversalRobots/Universal_Robots_ROS2_Description
+  commit: 8ea2f545ee723b8dbbe9f0509078400228a3e425
+  robot: "Universal Robots arms"
+  body: "Arm or gripper"
+  license: "BSD-3-Clause"
+- repo: https://github.com/frankarobotics/franka_ros2
+  commit: e3dc9aca67ec0a8e0150bebe20ad6cbcf98fe50c
+  robot: "Franka arms"
+  body: "Arm or gripper"
+  license: "Apache-2.0"
+- repo: https://github.com/xArm-Developer/xarm_ros2
+  commit: fb9e3547713d39bb0d68ea70a3cb5363b07d62f6
+  robot: "UFACTORY xArm"
+  body: "Arm or gripper"
+  license: "BSD-3-Clause"
+- repo: https://github.com/lbr-stack/lbr_fri_ros2_stack
+  commit: d37b75142d5390132a6092305e6753f569e21f6a
+  robot: "KUKA LBR arms"
+  body: "Arm or gripper"
+  license: "Apache-2.0"
+- repo: https://github.com/Kinovarobotics/ros2_kortex
+  commit: 462dab9aa4732d733be55e1846530dd920c7c7d3
+  robot: "Kinova Gen3"
+  body: "Arm or gripper"
+  license: "BSD-3-Clause"
+- repo: https://github.com/Interbotix/interbotix_ros_manipulators
+  commit: 01c557d65f781697c3a05bffebafbd3404e03eab
+  robot: "Interbotix arms"
+  body: "Arm or gripper"
+  license: "BSD-3-Clause"
+- repo: https://github.com/ROBOTIS-GIT/open_manipulator
+  commit: 17efe42bd1df178fa44d49c43250fc4304343dbb
+  robot: "ROBOTIS OpenMANIPULATOR"
+  body: "Arm or gripper"
+  license: "Apache-2.0"
+- repo: https://github.com/ros-physical-ai/ros2_so_arm
+  commit: e166df9d51f43b24da9b99047c6c51c306bda74f
+  robot: "SO-100 and SO-101 arms"
+  body: "Arm or gripper"
+  license: "BSD-3-Clause"
+- repo: https://github.com/PickNikRobotics/ros2_robotiq_gripper
+  commit: 5cede13bf15d66c016931e9b1da559599c982f9e
+  robot: "Robotiq grippers"
+  body: "Arm or gripper"
+  license: "BSD-3-Clause"
+- repo: https://github.com/unitreerobotics/unitree_ros2
+  commit: 668d1ec5a05d1c38d3306bdca7d59f2ba3581a88
+  robot: "Unitree Go2, B2 and H1"
+  body: "Walking or underwater robot"
+  license: "BSD-3-Clause"
+- repo: https://github.com/Slamtec/sllidar_ros2
+  commit: 34300099fadfc772965962dec837bf436706188f
+  robot: "Slamtec 2D LiDARs"
+  body: "Sensor driver"
+  license: "BSD-2-Clause"
+- repo: https://github.com/unitreerobotics/unilidar_sdk2
+  commit: 0e3c51f512e6b8ff60b8c32f160b412cb48445c2
+  robot: "Unitree L2 LiDAR"
+  body: "Sensor driver"
+  license: "BSD-3-Clause"
+- repo: https://github.com/realsenseai/realsense-ros
+  commit: 960306819f45006ca3f903aa046bed32c509679a
+  robot: "Intel RealSense cameras"
+  body: "Sensor driver"
+  license: "Apache-2.0"
+- repo: https://github.com/ouster-lidar/ouster-ros
+  commit: 73cf03684ae3576b40a263ae31bb64a617268aca
+  robot: "Ouster 3D LiDARs"
+  body: "Sensor driver"
+  license: "BSD-3-Clause"
+- repo: https://github.com/ros-drivers/usb_cam
+  commit: 772b25f4e2e8f94f54501a32d36c3bffca56141d
+  robot: "USB cameras (usb_cam)"
+  body: "Sensor driver"
+  license: "BSD"
+- repo: https://github.com/odriverobotics/ros_odrive
+  commit: e230203c7836d421687dae432205b27deb722fbd
+  robot: "ODrive motor controllers"
+  body: "Motor control"
+  license: "MIT"
+- repo: https://github.com/ros-controls/ros2_control_demos
+  commit: a4089b736c756065703333389818d1dba20c555e
+  robot: "ros2_control examples"
+  body: "Motor control"
+  license: "Apache-2.0"
