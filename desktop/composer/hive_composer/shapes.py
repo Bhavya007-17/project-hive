@@ -5,6 +5,7 @@ and never repairs it. A made-up example of each shape is in tests/shapes/.
 """
 
 import json
+import math
 import re
 from functools import lru_cache
 from hashlib import sha256
@@ -23,10 +24,20 @@ DIRECTIONS = {"topic": ("publishes", "subscribes"), "service": ("serves", "calls
 NEEDS = {"topic": ("message_type", "direction"), "service": ("message_type", "direction"),
          "action": ("message_type", "direction"), "mavlink_message": ("direction",), "parameter": ("name",),
          "joint": ("joint_type",), "position_limit": ("of",), "velocity_limit": ("of",), "effort_limit": ("of",),
-         "actuator": ("of",), "qos": ("of",), "stream_rate": ("of",), "encoding": ("of",)}
+         "actuator": ("of",), "qos": ("of",), "stream_rate": ("of",), "encoding": ("of",), "frame": ("of",)}
+ABOUT_A_TOPIC = ("qos", "stream_rate", "encoding", "frame")  # their `of` is a topic; of all others it is a joint
+ROS_NAME = r"(~/?|/)?[A-Za-z_{][A-Za-z0-9_/{}]*"
+ROS_TYPE = r"[A-Za-z][A-Za-z0-9_]*/(msg|srv|action)/[A-Z][A-Za-z0-9]*"
 WHY_UNCLEAR = ("variable", "condition", "launch_argument", "prefix", "built_name", "no_value", "other")
 LEVELS = ("L4", "L3", "L2", "L1", "L0")
 HOW = {"L4": "exact", "L3": "structure", "L2": "meaning"}
+OWN_LIMIT = {"speed": "speed_limit", "vertical_speed": "speed_limit", "turn_rate": "turn_rate_limit",
+             "acceleration": "acceleration_limit", "deceleration": "acceleration_limit", "tilt": "tilt_limit",
+             "altitude": "altitude_limit", "reach": "reach_limit", "joint_position": "position_limit",
+             "joint_speed": "velocity_limit", "joint_effort": "effort_limit", "grip_force": "force_limit",
+             "grip_width": "gripper_opening"}  # what the robot itself can take; the other quantities are Hive's own margins
+FLOORS = ("wall_distance", "ceiling_distance", "clearance", "stop_distance")  # here the larger number is the stricter one
+SHOWN_BY = {"color_camera": "encoding", "depth_camera": "encoding"}  # the message type of both is the same
 WORD, ID, DOTTED = r"^[a-z][a-z0-9_]*$", r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$", r"^[a-z][a-z0-9_.]*$"
 HASH, COMMIT = r"^sha256:[0-9a-f]{64}$", r"^[0-9a-f]{40}$"
 
@@ -124,7 +135,7 @@ def _brick_form() -> dict:
     seen = _form({"repository": TEXT, "commit": _word(COMMIT), "license": TEXT, "file": TEXT,
                   "lines": {"type": "array", "items": {"type": "integer", "minimum": 1}, "minItems": 2, "maxItems": 2}})
     read = _form({"fact": _list("package:fact_kind"), "from": clause, "unit": {"type": ["string", "null"]}},
-                 {"times": {"type": "number", "exclusiveMinimum": 0}, "why": SENTENCE})
+                 {"name": _word(WORD), "times": {"type": "number", "exclusiveMinimum": 0}, "why": SENTENCE})
     return _form({"id": _word(ID), "role": _word(ID), "bodies": _many(_body(), 1), "what": SENTENCE,
                   "recognizer": _form({"interface": clause, "context": _many(clause, 1), "never": _many(clause)}),
                   "reads": _many(read), "modules": _many(_word(WORD)), "safe_test": SENTENCE, "seen_in": _many(seen, 1),
@@ -136,8 +147,10 @@ def _brick_form() -> dict:
 
 def _module_form() -> dict:
     term = {"$ref": "#/$defs/term"}
-    terms = {"anyOf": [_word(ID), _form({"margin": NUMBER, "unit": TEXT, "stated_in": TEXT}),
-                       _form({"lowest_of": _many(term, 2)}), _form({"share": {"type": "number", "exclusiveMinimum": 0, "maximum": 1}, "of": term})]}
+    margin = {"type": "number", "exclusiveMinimum": 0}
+    terms = {"anyOf": [_word(ID), _form({"margin": margin, "unit": TEXT, "stated_in": TEXT}),
+                       _form({"lowest_of": _many(term, 2)}), _form({"highest_of": _many(term, 2)}),
+                       _form({"share": margin | {"maximum": 1}, "of": term})]}
     setting = _form({"name": _word(WORD), "unit": TEXT, "value": term},
                     {"fills": _many(_form({"param": _word(WORD), "as": _one_of("minimum", "maximum")},
                                           {"negative": BOOL}), 1)})
@@ -148,7 +161,8 @@ def _module_form() -> dict:
                   "settings": _many(setting), "card": {"type": "object"}, "hazard": _one_of("none", "moving", "contact"),
                   "safe_test": _form({"kind": _list("onboarding:test_kind"), "tier": _one_of(1, 2, 3), "what": SENTENCE,
                                       "checks": _many(_word(ID))}),
-                  "limits": _many(_form({"quantity": _list("package:limit_quantity"), "setting": _word(WORD)})),
+                  "limits": _many(_form({"quantity": _list("package:limit_quantity"), "setting": _word(WORD)},
+                                         {"as": _one_of("minimum", "maximum")})),
                   "uses": _many(_form({"name": TEXT, "version": TEXT, "license": TEXT, "link": TEXT})),
                   "approved": APPROVED}) | {"$defs": {"term": terms}}
 
@@ -158,9 +172,9 @@ def _matches_form() -> dict:
     reader = _form({"model": TEXT, "brick": {"type": ["string", "null"]}, "sources": _many(SOURCE), "quotes_stand": BOOL})
     match = _form({"role": _word(ID), "part": _word(WORD), "level": _one_of(*LEVELS),
                    "brick": {"type": ["string", "null"]}, "interface": _many(_word(ID)), "evidence": _many(SOURCE),
-                   "tried": _many(tried), "reads": {"type": "object", "propertyNames": _list("package:fact_kind"),
+                   "tried": _many(tried), "reads": {"type": "object", "propertyNames": _word(DOTTED),
                                                     "additionalProperties": _many(_word(ID), 1)}},
-                  {"endpoint": _form({"kind": _one_of(*ENDPOINTS), "name": TEXT}, {"message_type": TEXT, "direction": TEXT}),
+                  {"release": _form({"package": TEXT, "version": TEXT}, {"ros_distro": TEXT}), "endpoint": _form({"kind": _one_of(*ENDPOINTS), "name": TEXT}, {"message_type": TEXT, "direction": TEXT}),
                    "readers": _many(reader), "counter_example": _form({"model": TEXT, "broke_it": BOOL, "why": SENTENCE}),
                    "confirmed": _form({"by": TEXT, "at": NUMBER}), "gap": _word(DOTTED)})
     return _form({"robot": TEXT, "facts_hash": _word(HASH), "library_hash": _word(HASH), "drafts": BOOL,
@@ -183,11 +197,19 @@ def check(shape: str, message):
     wrong = next(iter(_judge(shape).iter_errors(message)), None)
     if wrong is not None:
         raise BadShape(f"{wrong.json_path}: {wrong.message}")
+    if not _finite(message):
+        raise BadShape("A number is not finite, and no limit can be compared with it")
     rules = {"facts": _facts_rules, "role": _role_rules, "brick": _brick_rules, "module": _module_rules,
              "matches": _match_rules}
     if problem := next(rules[shape](message), None):
         raise BadShape(problem)
     return message
+
+
+def _finite(part) -> bool:
+    if isinstance(part, dict | list):
+        return all(map(_finite, part.values() if isinstance(part, dict) else part))
+    return not isinstance(part, float) or math.isfinite(part)
 
 
 # The rules that a form cannot say. Each is a generator of errors.
@@ -205,10 +227,13 @@ def _facts_rules(facts):
     for where in ("launch_nodes", "gaps"):
         yield from _twice(where, [one.get("id") for one in facts[where]])
     known, kinds = set(ids), {one["id"]: one.get("joint_type") for _, one in entries}
+    open_ones = {one["id"] for one in facts["unclear"]}
     for where, one in entries + [("launch_nodes", node) for node in facts["launch_nodes"]]:
-        for other in one.get("hangs_on", []) + ([one["of"]] if "of" in one else []):
-            if other not in known:
-                yield f"{where} {one['id']}: it names {other!r}, which is in neither list"
+        for other in one.get("hangs_on", []):
+            if other not in open_ones:
+                yield f"{where} {one['id']}: it hangs on {other!r}, which is not unclear"
+        if "of" in one and one["of"] not in known:
+            yield f"{where} {one['id']}: it names {one['of']!r}, which is in neither list"
     for where, one in entries:
         yield from _entry_rules(where, one, one["id"].rpartition(".")[2], kinds.get(one.get("of")))
     for node in facts["launch_nodes"]:
@@ -227,12 +252,18 @@ def _entry_rules(where, one, kind, joint_type):
         yield f"{here}: the last word of the id is not its kind"
         return
     for field in NEEDS.get(kind, ()):
-        if field not in one:
+        if field not in one and where == "facts":
             yield f"{here}: a {kind} needs {field}"
     if "direction" in one and one["direction"] not in DIRECTIONS.get(kind, ()):
         yield f"{here}: {one['direction']!r} is no direction of a {kind}"
+    if "message_type" in one and kind != "mavlink_message" and not re.fullmatch(ROS_TYPE, one["message_type"]):
+        yield f"{here}: {one['message_type']!r} is not written as package/msg/Type"
+    if "of" in one and one["of"].rpartition(".")[2] != ("topic" if kind in ABOUT_A_TOPIC else "joint"):
+        yield f"{here}: a {kind} is not about {one['of']}"
     if where == "unclear":
         return
+    if problem := _value_problem(kind, one["value"]):
+        yield f"{here}: {problem}, not {one['value']!r}"
     unit = SLIDING.get(kind) if joint_type == "prismatic" else None
     unit = unit or pages.entry("package:fact_kind", kind).get("unit")
     if one.get("unit") != unit and (unit or "unit" in one):
@@ -241,6 +272,26 @@ def _entry_rules(where, one, kind, joint_type):
         yield f"{here}: no source, no fact"
     if one["status"] == "unconfirmed" and "hint" not in one:
         yield f"{here}: an unconfirmed fact needs the hint it comes from"
+
+
+def _value_problem(kind: str, value) -> str | None:
+    entry = pages.entry("package:fact_kind", kind)
+    if kind in ("topic", "service", "action"):
+        return None if isinstance(value, str) and re.fullmatch(ROS_NAME, value) else f"the value of a {kind} is a ROS name"
+    if kind in ("link", "joint", "frame", "actuator", "encoding", "mavlink_message"):
+        return None if isinstance(value, str) and value.strip() else f"the value of a {kind} is a name"
+    if kind == "position_limit" or kind == "altitude_limit" and isinstance(value, list):
+        pair = isinstance(value, list) and len(value) == 2 and all(map(_is_number, value))
+        return None if pair and value[0] <= value[1] else f"a {kind} goes from low to high"
+    if entry["group"] == "limit":
+        return None if _is_number(value) and value >= 0 else f"a {kind} is a number and not negative"
+    if entry.get("unit") and not all(map(_is_number, value if isinstance(value, list) else [value])):
+        return f"a {kind} is in {entry['unit']} and needs numbers"
+    return None
+
+
+def _is_number(value) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool)
 
 
 def _with_sources(facts):
@@ -260,6 +311,10 @@ def _sources(where, sources, inputs=None):
             yield f"{where}: the Composer never writes a source of the kind {source['kind']}"
         elif inputs is not None and source["input"] not in inputs:
             yield f"{where}: its source names {source['input']!r}, which is no input"
+        elif not source.get("quote", "x").strip() or (lines := source.get("lines", [1, 1]))[0] > lines[1]:
+            yield f"{where}: its source has no text, or its lines go backwards"
+        elif re.match(r"[/\\]|[A-Za-z]:|(.*[/\\])?\.\.([/\\]|$)", source.get("file", "")):
+            yield f"{where}: the file {source['file']!r} of its source is outside of the copy"
 
 
 def _role_rules(role):
@@ -273,9 +328,11 @@ def _role_rules(role):
 def _brick_rules(brick):
     yield from _no_battery(brick)
     found = brick["recognizer"]
-    for clause in found["context"]:
-        if clause["in"] == "facts" and set(clause) <= {"in", "kind", "message_type", "direction"}:
-            yield f"{brick['id']}: a message type alone decides nothing, the context needs a name"
+    if not any(_says_something(word) for clause in found["context"] for word in _telling(clause)):
+        yield f"{brick['id']}: a message type alone decides nothing, the context needs a name"
+    for pattern in _patterns(brick["recognizer"]) + _patterns(brick["reads"]):
+        if problem := _pattern_problem(pattern):
+            yield f"{brick['id']}: the pattern {pattern!r} {problem}"
     bound = _variables(found["interface"]) | set().union(*map(_variables, found["context"]))
     interface = found["interface"]
     shown = interface["in"] == "facts" and interface.get("kind") in ENDPOINTS and interface["kind"] != "parameter"
@@ -286,12 +343,61 @@ def _brick_rules(brick):
             yield f"{brick['id']}: only a released package has an endpoint that the robot's code does not show"
         if loose := _variables(brick["endpoint"]) - bound:
             yield f"{brick['id']}: nothing binds {min(loose)} of the endpoint"
+    ways = {}
     for read in brick["reads"]:
-        unit = pages.entry("package:fact_kind", read["fact"]).get("unit")
-        if "value" in read["from"] and read["from"].get("kind") == "parameter":
+        unit = pages.entry("package:fact_kind", read["fact"]).get("unit") or None
+        if any(_says_something(word) for word in _words(read["from"], "value")):
             yield f"{brick['id']}: it says where to read {read['fact']}, never the value"
+        if not _variables(read["from"]) & bound:
+            yield f"{brick['id']}: {read['fact']} is read from any program, not from the one that was found"
         if read["unit"] != unit and "times" not in read:
             yield f"{brick['id']}: {read['fact']} is in {unit}; a value in {read['unit']} needs times"
+        if "times" in read and "why" not in read:
+            yield f"{brick['id']}: {read['fact']} is multiplied and nobody says why"
+        way = (read["unit"], read.get("times", 1))
+        if ways.setdefault(read_key(read), way) != way:
+            yield f"{brick['id']}: {read_key(read)} is read in two units; give one of them a name"
+
+
+def _telling(clause: dict) -> list:
+    """The words of a clause that can tell one robot from another: not its kind, type or direction."""
+    return _words({key: word for key, word in clause.items() if key not in ("in", "kind", "message_type", "direction", "what")})
+
+
+def _words(part, only: str | None = None) -> list:
+    """The words of a clause, those of its inner lists too; with `only` just those of that field."""
+    found = []
+    for key, word in part.items():
+        if isinstance(word, dict) and not set(word) & {"like", "one_of"}:
+            found += _words(word, only)
+        elif key != "in" and only in (None, key):
+            found.append(word)
+    return found
+
+
+def _says_something(word) -> bool:
+    """False for "$package" and for a pattern that fits any text."""
+    if isinstance(word, str):
+        return bool(re.search(r"\w", re.sub(r"\$[a-z_]+", "", word)))
+    if isinstance(word, dict) and "like" in word and not _pattern_problem(word["like"]):
+        return not all(re.fullmatch(word["like"], text) for text in ("Zq7_k", "/zq/7k"))
+    return True
+
+
+def _patterns(part) -> list[str]:
+    if isinstance(part, dict):
+        return [part["like"]] if set(part) == {"like"} else [one for inner in part.values() for one in _patterns(inner)]
+    return [one for inner in part for one in _patterns(inner)] if isinstance(part, list) else []
+
+
+def _pattern_problem(pattern: str) -> str | None:
+    try:
+        re.compile(pattern)
+    except re.error as wrong:
+        return f"is no pattern: {wrong}"
+    if re.search(r"\)[*+{]", pattern) or len(re.findall(r"[*+{]", pattern)) > 4:
+        return "repeats a group or repeats too often, so it may never end"
+    return None
 
 
 def _module_rules(module):
@@ -308,8 +414,12 @@ def _module_rules(module):
             if fill["param"] not in module["card"].get("params", {}).get("properties", {}):
                 yield f"{module['id']}: {one['name']} fills {fill['param']!r}, which is no parameter of the card"
     for limit in module["limits"]:
-        if limit["setting"] not in settings:
-            yield f"{module['id']}: the limit {limit['quantity']} names no setting"
+        yield from (f"{module['id']}: the limit {limit['quantity']} {problem}"
+                    for problem in _limit_problems(limit, settings.get(limit["setting"])))
+    yield from _unbounded(module)
+    for stream in module["streams"]:
+        if SHOWN_BY.get(stream["kind"], "") not in ["", *stream["needs"]]:
+            yield f"{module['id']}: only the {SHOWN_BY[stream['kind']]} shows that a picture is of a {stream['kind']}"
     later = {"skill", "state", "needs_streams", "proof_streams", "limits"}
     if early := later & set(module["card"]):
         yield f"{module['id']}: configure fills {min(early)} of the card, not the module"
@@ -321,6 +431,41 @@ def _module_rules(module):
         yield f"{module['id']}: hazard, motion_class and contact do not fit together"
     if moves and module["safe_test"]["tier"] == 1:
         yield f"{module['id']}: a skill that moves needs a test of tier 2 or 3"
+    if moves and not (module["roles"] and module["limits"]):
+        yield f"{module['id']}: a skill that moves needs a role and a limit"
+
+
+def _limit_problems(limit: dict, setting: dict | None):
+    quantity = limit["quantity"]
+    if setting is None:
+        yield "names no setting"
+        return
+    if setting["unit"] != (unit := pages.entry("package:limit_quantity", quantity)["unit"]):
+        yield f"is in {unit}, not in {setting['unit']}"
+    lowest = side_of(limit) == "minimum"
+    if ("lowest_of" if lowest else "highest_of") in _joins(setting["value"]):
+        yield "takes the looser of two numbers"
+    own = OWN_LIMIT.get(quantity)
+    if own and not lowest and own not in {one.rpartition(".")[2] for one in terms_of(setting["value"])}:
+        yield f"needs the {own} of the robot; without it nothing says what the robot can take"
+
+
+def _joins(term) -> set[str]:
+    if not isinstance(term, dict):
+        return set()
+    return set(term) | {word for inner in term.values() for one in (inner if isinstance(inner, list) else [inner])
+                        for word in _joins(one)}
+
+
+def _unbounded(module):
+    """Every plain number the agent may choose gets its bounds from the robot. A pose is checked with its path."""
+    filled = {(fill["param"], fill["as"]) for one in module["settings"] for fill in one.get("fills", [])}
+    for name, form in module["card"].get("params", {}).get("properties", {}).items():
+        if not isinstance(form, dict) or form.get("type") not in ("number", "integer"):
+            continue
+        lowest = form.get("minimum", form.get("exclusiveMinimum", -1))
+        if (name, "maximum") not in filled or (lowest < 0 and (name, "minimum") not in filled):
+            yield f"{module['id']}: no setting bounds {name} on both sides"
 
 
 def _match_rules(found):
@@ -330,11 +475,23 @@ def _match_rules(found):
         yield from _sources(here, one["evidence"])
         for reader in one.get("readers", []):
             yield from _sources(here, reader["sources"])
+            if reader["quotes_stand"] and not reader["sources"]:
+                yield f"{here}: {reader['model']} quotes nothing, so no quote stands"
+        for key in one["reads"]:
+            if key.count(".") > 1 or key.rpartition(".")[2] not in pages.values("package:fact_kind"):
+                yield f"{here}: {key!r} is no kind of fact"
+        ways = {(t["how"], t["brick"], t["fits"]) for t in one["tried"]}
+        if both := next((way for way in sorted(ways) if way[2] and (*way[:2], False) in ways), None):
+            yield f"{here}: by {both[0]} the brick {both[1]} fits and does not fit"
         if level in ("L4", "L3", "L2"):
             if not one["brick"] or not one["evidence"] or not (one["interface"] or "endpoint" in one):
                 yield f"{here}: {level} needs a brick, an interface and evidence"
             if not any(t["fits"] and t["how"] == HOW[level] and t["brick"] == one["brick"] for t in one["tried"]):
                 yield f"{here}: {level} needs a try by {HOW[level]} that fits the brick"
+        elif one["reads"]:
+            yield f"{here}: {level} names no brick for sure, so it reads nothing"
+        if (level == "L4") != ("release" in one):
+            yield f"{here}: L4 names the released package and its version, and only L4 does"
         if level == "L2":
             readers = one.get("readers", [])
             agree = all(r["brick"] == one["brick"] and r["quotes_stand"] for r in readers)
@@ -380,15 +537,57 @@ def unit_of(term) -> str:
         return term["unit"]
     if "share" in term:
         return unit_of(term["of"])
-    units = {unit_of(one) for one in term["lowest_of"]}
+    units = {unit_of(one) for one in term.get("lowest_of") or term["highest_of"]}
     if len(units) > 1:
-        raise BadShape(f"lowest_of mixes {' and '.join(sorted(units))}")
+        raise BadShape(f"one term mixes {' and '.join(sorted(units))}")
     return units.pop()
 
 
+def terms_of(term) -> list[str]:
+    """The facts of the robot that a module's term works with."""
+    if isinstance(term, str):
+        return [term]
+    inner = term.get("lowest_of") or term.get("highest_of") or ([term["of"]] if "share" in term else [])
+    return [one for part in inner for one in terms_of(part)]
+
+
+def side_of(limit: dict) -> str:
+    """Whether a module's limit is the lowest or the highest allowed value."""
+    return limit.get("as") or ("minimum" if limit["quantity"] in FLOORS else "maximum")
+
+
+def read_key(read: dict) -> str:
+    """The name of a value that a brick reads: speed_limit, or vertical.speed_limit when the read has a name."""
+    return f"{read['name']}.{read['fact']}" if "name" in read else read["fact"]
+
+
+def check_against(found: dict, facts: dict) -> dict:
+    """The matches fit exactly these facts: made from them, and every fact and input they name is there."""
+    check("matches", found)
+    if found["facts_hash"] != content_hash(facts):
+        raise BadShape("The matches were made from other facts, perhaps of another robot")
+    settled = {one["id"] for one in facts["facts"] if one["status"] == "confirmed" and "hangs_on" not in one}
+    known, inputs = {one["id"] for one in facts["facts"]}, [one["id"] for one in facts["inputs"]]
+    for one in found["matches"]:
+        here = f"{one['part']} {one['role']}"
+        for ident in one["interface"]:
+            if ident not in (settled if binds(one) else known):
+                raise BadShape(f"{here}: the interface {ident!r} is no settled fact")
+        for ident in (ident for ids in one["reads"].values() for ident in ids):
+            if ident not in known:
+                raise BadShape(f"{here}: it reads {ident!r}, which is no fact")
+        if wrong := next(_sources(here, one["evidence"], inputs), None):
+            raise BadShape(wrong)
+    return found
+
+
 def content_hash(thing) -> str:
-    """The hash of a file, brick or module without its approval, as canonical JSON (RFC 8785)."""
+    """The hash of a file, brick or module without its approval, as canonical JSON (RFC 8785).
+
+    The order of the lists in a facts file says nothing, so it does not change the hash."""
     content = {k: v for k, v in thing.items() if k != "approved"} if isinstance(thing, dict) else thing
+    if isinstance(content, dict) and {"facts", "launch_nodes"} <= set(content):
+        content = _in_order(content)
     return "sha256:" + sha256(rfc8785.dumps(content)).hexdigest()
 
 
@@ -410,14 +609,19 @@ def fact_id(name: str, kind: str, taken=()) -> str:
 
 def write(facts: dict) -> str:
     """The text of a facts file. The same facts always give the same text."""
-    check("facts", facts)
-    order = {"inputs": lambda one: one["id"], "packages": lambda one: (one["name"], one["source"]["file"])}
-    lists = {k: sorted(v, key=order.get(k, lambda one: one["id"])) for k, v in facts.items() if k != "robot"}
-    return json.dumps({"robot": facts["robot"]} | lists, indent=1, ensure_ascii=False, sort_keys=True) + "\n"
+    return json.dumps(_in_order(check("facts", facts)), indent=1, ensure_ascii=False, sort_keys=True) + "\n"
 
 
-def spots(facts: dict, input_id: str) -> dict | None:
-    """The unclear entries of one input as hive_models.code_readers.read_spots takes them. None when nothing is unclear."""
+def _in_order(facts: dict) -> dict:
+    def place(one):
+        return one["id"] if "id" in one else (one["name"], one["source"]["input"], one["source"]["file"])
+    return {key: sorted(value, key=place) if isinstance(value, list) else value for key, value in facts.items()}
+
+
+def spots(facts: dict, input_id: str, public: list[str]) -> dict | None:
+    """The unclear entries of one input as hive_models.code_readers.read_spots takes them. None when nothing is unclear.
+
+    `public` is the list of repository addresses that a person keeps in the settings. No other code goes to a model."""
     code = next(one for one in facts["inputs"] if one["id"] == input_id)
     set_elsewhere = {(one.get("package"), one["name"]) for one in facts["facts"] if one["kind"] == "parameter"}
     asked = [{key: one[key] for key in ("id", "package", "type", "files", "question")} for one in facts["unclear"]
@@ -425,8 +629,8 @@ def spots(facts: dict, input_id: str) -> dict | None:
              and not (one["why"] == "no_value" and (one["package"], one.get("name")) in set_elsewhere)]
     if not asked:
         return None
-    if not {"repository", "commit"} <= set(code):
-        raise BadShape(f"{input_id}: without repository and commit it is no public code, and no model may read it")
+    if "commit" not in code or code.get("repository") not in public:
+        raise BadShape(f"{input_id}: its repository is not on the list of public code, so no model may read it")
     known = [{"id": one["id"], "value": one["value"]} for one in facts["facts"]
              if one["kind"] in ENDPOINTS + ("frame",) and any(s.get("input") == input_id for s in one["sources"])]
     return {"robot": facts["robot"], "repository": code["repository"], "commit": code["commit"], "known": known,
@@ -434,6 +638,9 @@ def spots(facts: dict, input_id: str) -> dict | None:
 
 
 def package_fact(fact: dict, ident: str) -> dict:
-    """A fact as hive.package/v1 holds it: with its id there (part, dot, kind) and without the Composer's own fields."""
+    """A fact as hive.package/v1 holds it: with its id there (part, dot, kind) and without the Composer's own fields.
+
+    What hangs on something unclear is not confirmed there, because that page cannot say on what it hangs."""
     kept = ("kind", "value", "unit", "status", "sources", "derived_from", "hint")
-    return {"id": ident} | {key: fact[key] for key in kept if key in fact}
+    hanging = {"status": "unconfirmed", "hint": f"It hangs on {', '.join(fact['hangs_on'])}."} if "hangs_on" in fact else {}
+    return {"id": ident} | {key: value for key, value in (fact | hanging).items() if key in kept}

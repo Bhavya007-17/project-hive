@@ -67,9 +67,12 @@ def test_the_joint_of_a_slide_has_its_limits_in_meters():
     shapes.check("facts", facts)
 
 
+PUBLIC = [example("facts")["inputs"][0]["repository"]]
+
+
 def test_the_unclear_list_passes_read_spots_and_its_quotes_stand(tmp_path):
     facts, path = example("facts"), tmp_path / "spots.json"
-    path.write_text(json.dumps(shapes.spots(facts, "code1")), "utf-8")
+    path.write_text(json.dumps(shapes.spots(facts, "code1", PUBLIC)), "utf-8")
     spots = code_readers.read_spots(path)
     assert [one.id for one in spots.spots] == ["odom.topic", "odom_topic.parameter", "publish_body.parameter"]
     assert {"id": "cmd_vel.topic", "value": "/cmd_vel"} in spots.known
@@ -83,7 +86,7 @@ def test_a_setting_that_a_parameter_file_sets_is_not_asked():
     facts = example("facts")
     yaml = entry(facts, "max_speed_2.parameter")
     facts["facts"].append(yaml | {"id": "odom_topic_2.parameter", "name": "odom_topic", "value": "/odom"})
-    assert "odom_topic.parameter" not in [one["id"] for one in shapes.spots(facts, "code1")["spots"]]
+    assert "odom_topic.parameter" not in [one["id"] for one in shapes.spots(facts, "code1", PUBLIC)["spots"]]
 
 
 def test_an_included_launch_file_needs_its_name_only():
@@ -99,10 +102,10 @@ def test_an_included_launch_file_needs_its_name_only():
 
 def test_nothing_unclear_asks_nothing_and_private_code_asks_never():
     facts = example("facts")
-    assert shapes.spots(facts | {"unclear": []}, "code1") is None
-    del facts["inputs"][0]["repository"]
-    with pytest.raises(shapes.BadShape, match="no public code"):
-        shapes.spots(facts, "code1")
+    assert shapes.spots(facts | {"unclear": []}, "code1", PUBLIC) is None
+    facts["inputs"][0]["repository"] = "https://example.org/somebody/private"
+    with pytest.raises(shapes.BadShape, match="not on the list of public code"):
+        shapes.spots(facts, "code1", PUBLIC)
 
 
 def test_the_same_facts_give_the_same_text():
@@ -144,7 +147,7 @@ def test_bad_bricks_are_refused(error):
 
 BAD_MODULES = {
     "speed is in m/s, but its value is in s": lambda m: m["settings"][0].update(value="base.command_timeout"),
-    "lowest_of mixes m/s and s": lambda m: m["settings"][0].update(value={"lowest_of": ["base.speed_limit", "base.command_timeout"]}),
+    "one term mixes m/s and s": lambda m: m["settings"][0].update(value={"lowest_of": ["base.speed_limit", "base.command_timeout"]}),
     "no fact with a unit": lambda m: m["settings"][0].update(value="base.topic"),
     "no parameter of the card": lambda m: m["settings"][0]["fills"][0].update(param="turn"),
     "names no setting": lambda m: m["limits"][0].update(setting="turn"),
@@ -191,7 +194,8 @@ def test_a_match_by_meaning_binds_only_after_a_person():
     assert shapes.binds(shapes.check("matches", found)["matches"][0])
 
 
-SAME = {"brick": "base.twist_from_own_driver", "sources": [], "quotes_stand": True}
+SAME = {"brick": "base.twist_from_own_driver", "sources": example("matches")["matches"][0]["evidence"][:1],
+        "quotes_stand": True}
 
 
 @pytest.mark.parametrize("found, error", [
@@ -228,3 +232,41 @@ def test_a_change_after_the_approval_makes_a_draft_again():
 def test_a_fact_for_the_package_has_none_of_our_own_fields():
     fact = shapes.package_fact(entry(example("facts"), "mast_joint.position_limit"), "arm.position_limit")
     assert set(fact) == {"id", "kind", "value", "unit", "status", "sources"} and fact["id"] == "arm.position_limit"
+
+
+def test_the_example_matches_fit_the_example_facts():
+    assert shapes.check_against(example("matches"), example("facts"))
+    with pytest.raises(shapes.BadShape, match="made from other facts"):
+        shapes.check_against(example("matches"), example("facts") | {"robot": "Another"})
+
+
+def test_a_match_that_binds_takes_no_interface_that_hangs_on_something():
+    facts, found = example("facts"), example("matches")
+    entry(facts, "cmd_vel.topic")["hangs_on"] = ["publish_body.parameter"]
+    found["facts_hash"] = shapes.content_hash(facts)
+    with pytest.raises(shapes.BadShape, match="no settled fact"):
+        shapes.check_against(found, facts)
+
+
+def test_two_speeds_of_one_part_have_two_names():
+    brick = example("brick")
+    up = brick["reads"][0] | {"unit": "cm/s", "times": 0.01, "why": "This firmware counts in centimetres."}
+    brick["reads"].append(up)
+    with pytest.raises(shapes.BadShape, match="read in two units"):
+        shapes.check("brick", brick)
+    brick["reads"][-1] = up | {"name": "vertical"}
+    shapes.check("brick", brick)
+    assert shapes.read_key(brick["reads"][-1]) == "vertical.speed_limit"
+
+
+def test_free_space_takes_the_larger_number():
+    module = example("module")
+    margins = [{"margin": number, "unit": "m", "stated_in": "x"} for number in (0.3, 0.4)]
+    module["settings"].append({"name": "gap", "unit": "m", "value": {"highest_of": margins}})
+    module["limits"].append({"quantity": "clearance", "setting": "gap"})
+    shapes.check("module", module)
+    module["limits"][-1] = {"quantity": "altitude", "setting": "gap", "as": "minimum"}
+    shapes.check("module", module)
+    module["limits"][-1] = {"quantity": "step_distance", "setting": "gap"}
+    with pytest.raises(shapes.BadShape, match="the looser of two numbers"):
+        shapes.check("module", module)
