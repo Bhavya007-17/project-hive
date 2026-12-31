@@ -5,7 +5,10 @@ from dataclasses import dataclass, field
 from hive_common import pages
 
 from .. import shapes
+from .guard import without_value
 from .store import BUNDLE, GRAPH, PACKAGE, PLAN
+
+UNTESTED = ("granted_pending_test", "blocked")  # the only states that a skill can have before the first review
 
 
 @dataclass(frozen=True)
@@ -49,7 +52,7 @@ def check(built: Built, order: Order) -> Built:
         for page, message in ((PACKAGE, built.package), (GRAPH, built.graph), (PLAN, built.plan), (BUNDLE, built.bundle)):
             pages.check(message, page)
     except ValueError as error:
-        raise NotRead(f"The Composer built something that does not fit its format: {str(error)[:200]}") from error
+        raise NotRead(f"The Composer built something that does not fit its format: {without_value(str(error))}") from error
     if built.matches["drafts"]:
         raise NotRead("The package was made with bricks that no person has approved, so nobody may review it.")
     wrong = next(_differences(built, order), None)
@@ -73,6 +76,8 @@ def _differences(built: Built, order: Order):
         yield "the package has another parent version"
     if len({one["item_id"] for one in bundle["questions"]}) != len(bundle["questions"]):
         yield "two questions have the same number"
+    if package["calibrated"] or any(one["state"] not in UNTESTED for one in package["skills"]):
+        yield "the package claims a test or a measurement, and none has run"
     found = {one[key] for one in package["inputs"] for key in ("content_hash", "commit") if key in one}
     if not {one.get("content_hash") or one["commit"] for one in order.intake["inputs"]} <= found:
         yield "the package does not name every file that was handed in"

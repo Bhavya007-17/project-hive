@@ -334,6 +334,12 @@ async def test_what_does_not_belong_to_the_order_never_reaches_a_person(bench, n
     assert bench.bundle() is None and bench.store.lines(PACKAGE) == []
 
 
+async def test_a_format_error_does_not_show_a_line_of_the_robots_code(bench):
+    bench.gives = [lambda order: made.built(order, limits="password = 'planted'")]
+    bench.runs.add(made.intake())
+    assert (await bench.settle())["says"].endswith("$.limits: the value is not of type 'array'")
+
+
 @pytest.mark.parametrize("part", ["package", "graph", "plan", "bundle"])
 async def test_one_changed_word_breaks_the_hashes(bench, part):
     def changed(order):

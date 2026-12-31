@@ -13,6 +13,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from .. import shapes
 from .refused import BadMessage
 
 APP_ORIGINS = ("http://127.0.0.1:8780", "http://localhost:8780")
@@ -90,6 +91,10 @@ async def read_page(request: Request, page: str) -> dict:
         raise BadMessage(["$: the body is no valid JSON"]) from error
     if wrong := pages.errors(body, page):
         raise BadMessage([without_value(wrong[0])])
+    try:
+        shapes.content_hash(body)  # everything is stored with its hash
+    except ValueError as error:
+        raise BadMessage(["$: a number in it is too large to be stored"]) from error
     return body
 
 
