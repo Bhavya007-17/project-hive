@@ -229,6 +229,14 @@ def test_a_start_line_that_nobody_can_follow_is_a_gap(tmp_path, line):
     assert not done.why and gap.file == "start.sh" and line.removeprefix("ros2 launch ") in gap.why
 
 
+def test_a_start_line_with_a_hidden_word_says_that_an_argument_can_be_missing(tmp_path):
+    """The filter hides a password together with what stands behind it in its line."""
+    robot = Robot(tmp_path, launch("a.launch.py") | {"start.sh": "ros2 launch my_robot a.launch.py arm:=true password:=<hidden>\n"})
+    done, gap = robot.jobs(FakeBox(), robot.listed(FakeBox())["start.sh: my_robot/launch/a.launch.py arm:=true password:=<hidden>"])
+    assert done.arguments == {"arm": "true", "password": "<hidden>"}
+    assert gap.file == "start.sh" and "hidden" in gap.why and "can be missing" in gap.why
+
+
 # What cannot be expanded
 
 

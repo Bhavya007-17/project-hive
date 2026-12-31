@@ -10,6 +10,7 @@ from dataclasses import asdict, dataclass
 from hashlib import sha256
 from pathlib import Path
 
+from hive_models.clean_copy import HIDDEN
 from lxml import etree
 
 from ..read.intake import Intake
@@ -29,6 +30,7 @@ ASKS = "Its arguments make different bodies ({}). Give the ones of this robot wh
 LEFT_OUT = (f"Some ways through this script were not followed, so the list can lack a setup: it has more than {scripts.MOST} ways or "
             f"launches, is nested too deeply, or is longer than {scripts.LONGEST} characters.")
 TOO_MANY = f"The code has more than {MOST_COMPARED} starts to compare. The others stand in the list, and nobody looked for equal ones."
+HIDDEN_WORDS = "It launches '{}'. The filter hid a secret there, and what stood behind it in the line, so an argument can be missing."
 OTHER_BODY = "With the arguments that were given it makes another body than the chosen launch files. Theirs is used."
 
 
@@ -151,6 +153,8 @@ class _Work:
         places = [file for file, kind in self.files.items() if kind == "launch" and file.startswith(top) and
                   file.endswith(f"/{name}")]
         if len(places) == 1:
+            if HIDDEN in words:
+                self.notes.append((script, HIDDEN_WORDS.format(line)))
             return Start(places[0], values)
         self.notes.append((script, f"It launches '{line}', and the code holds {len(places) or 'no'} launch files of that name."))
         return None
