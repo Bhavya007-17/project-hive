@@ -40,7 +40,8 @@ def test_topics_of_the_standing_rover(tmp_path):
         names = {"diagnostics": "/diagnostics"}
         results = check_topics(TOPICS, NAME, DOMAIN, moving_frames(), renamed=names)
         states = {name.removeprefix(f"/{NAME}/"): state for name, state, _ in results}
-        assert "wrong" not in states.values(), simulation.logs()
+        wrong = [f"{name}: {text}" for name, state, text in results if state == "wrong"]
+        assert not wrong, simulation.logs() + "\n" + "\n".join(wrong)
         assert {name for name, state in states.items() if state == "silent"} == SILENT
         others = {name: text.partition("; ")[0] for name, state, text in results if state == "delivery"}
         assert others == {f"/{NAME}/{name}": how for name, how in OTHER_DELIVERY.items()}
