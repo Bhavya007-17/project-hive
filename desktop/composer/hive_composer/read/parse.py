@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from . import cpp, launch, params, programs, python, xmlfiles
+from . import cpp, launch, mavlink, params, programs, python, xmlfiles
 from .code import File
 from .intake import Intake
 from .items import Found
@@ -12,14 +12,14 @@ SKIPPED = {"test", "tests", "doc", "docs", "example", "examples"}  # what a robo
 CPP_ENDS = (".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".ipp", ".tpp", ".ino")
 
 
-def read(taken: Intake, cleaned: Cleaned) -> Found:
+def read(taken: Intake, cleaned: Cleaned, firmware: str = "") -> Found:
     """Every file of every input once, sorted by name, from the clean copy."""
     files = {}
     for one in taken.taken:
         for name, about in one.files.items():
             files.setdefault((cleaned.folders[one.id], name), (one.id, about["kind"]))
     return read_files([(input_id, folder, name, kind) for (folder, name), (input_id, kind) in sorted(
-        files.items(), key=lambda entry: (entry[1][0], entry[0][1]))])
+        files.items(), key=lambda entry: (entry[1][0], entry[0][1]))], firmware=firmware)
 
 
 def read_folder(folder: Path, input_id: str = "code1", under: str = "") -> Found:
@@ -32,7 +32,7 @@ def read_folder(folder: Path, input_id: str = "code1", under: str = "") -> Found
                        for name, path in named if name.startswith(under) or name.endswith("package.xml")], under)
 
 
-def read_files(listed: list[tuple[str, Path, str, str]], under: str = "") -> Found:
+def read_files(listed: list[tuple[str, Path, str, str]], under: str = "", firmware: str = "") -> Found:
     found = Found()
     files = []
     for input_id, folder, name, kind in listed:
@@ -46,18 +46,25 @@ def read_files(listed: list[tuple[str, Path, str, str]], under: str = "") -> Fou
     for file, kind in files:
         if under and not file.name.startswith(under):
             continue
-        _one(file, kind, _package_of(file, folders), found)
+        _one(file, kind, _package_of(file, folders), found, firmware)
     found.packages = [one for one in found.packages if not under or (one.folder + "/").startswith(under)]
     return found
 
 
-def _one(file: File, kind: str, package: str, found: Found) -> None:
+def _one(file: File, kind: str, package: str, found: Found, firmware: str) -> None:
     name = file.name.lower()
     last = name.rpartition("/")[2]
     if last == "cmakelists.txt":
         programs.cmake(file, package, found)
     elif last == "setup.py":
         programs.setup_py(file, package, found)
+    if name.endswith((".params", ".parm")):
+        mavlink.parameters(file, found, firmware)
+        return
+    if kind == "source":
+        mavlink.companion(file, package, found)
+    elif kind == "deploy_config":
+        mavlink.ground_stations(file, found)
     if kind == "source" and (name.endswith(".py") or file.data.startswith(b"#!")):
         python.read(file, package, found)
     elif kind == "source" and name.endswith(CPP_ENDS):

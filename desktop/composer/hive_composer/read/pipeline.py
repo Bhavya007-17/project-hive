@@ -23,4 +23,5 @@ def read(message: dict, place: Path, program: Path, robot: str, uploads: Path | 
     cleaned = clean(taken, place, program)
     sizes = {(one.id, name): (cleaned.folders[one.id] / name).stat().st_size
              for one in taken.taken for name in one.files if (cleaned.folders[one.id] / name).is_file()}
-    return Read(taken, cleaned, facts.build(parse.read(taken, cleaned), taken, robot, sizes))
+    firmware = message.get("firmware", {}).get("version", "")
+    return Read(taken, cleaned, facts.build(parse.read(taken, cleaned, firmware), taken, robot, sizes))

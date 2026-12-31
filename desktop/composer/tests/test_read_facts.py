@@ -1,5 +1,6 @@
 """The facts file of the made-up tiny robot, and of the three robots of task s3 when their clones are here."""
 
+import hashlib
 import json
 import os
 import shutil
@@ -91,3 +92,16 @@ def test_three_real_robots_give_a_valid_facts_file(tmp_path, name, path, paramet
                 in_code.append((one["id"].rpartition(".")[2], one.get("direction")))
     assert in_code.count(("topic", "publishes")) == publishers
     assert in_code.count(("parameter", None)) == parameters
+
+
+def test_a_drone_gives_a_valid_facts_file(tmp_path, no_scanner):
+    params = (Path(__file__).parent / "drone/made_up_px4_1.18.0.params").read_bytes()
+    name = hashlib.sha256(params).hexdigest()
+    (tmp_path / name).write_bytes(params)
+    message = {"schema": "hive.intake/v1", "robot_id": "drone-01", "not_provided": ["code", "deploy_config"],
+               "firmware": {"autopilot": "px4", "version": "1.18.0", "build_target": "x", "airframe": "4001_quad_x"},
+               "by": "Tester",
+               "inputs": [{"kind": "param_file", "path": "d.params", "content_hash": "sha256:" + name}]}
+    facts = pipeline.read(message, tmp_path / "place", Path("betterleaks"), "made-up drone", uploads=tmp_path).facts
+    speed, = [one for one in facts["facts"] if one.get("name") == "MPC_XY_VEL_MAX"]
+    assert speed["value"] == 1.0 and "unit m/s" in speed["hint"] and speed["sources"][0]["kind"] == "param_file"

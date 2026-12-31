@@ -1,0 +1,93 @@
+"""A PX4 drone: its parameter file, the MAVLink messages of its companion code and other ground stations."""
+
+import json
+import math
+import re
+
+from .code import File
+from .items import Found, MavMessage
+from .px4_metadata import TABLES
+
+INT, FLOAT = 6, 9  # MAV_PARAM_TYPE_INT32 and REAL32, the two that PX4 has
+SENDS = re.compile(r"\.mav\.(\w+?)_send\s*\(|\bmavlink_msg_(\w+?)_(?:pack|encode|send)(?:_chan)?\s*\(")
+RECEIVES = re.compile(r"recv_match\s*\(\s*(?:type\s*=\s*)?\[?\s*['\"](\w+)['\"]|MAVLINK_MSG_ID_(\w+)")
+COMMAND = re.compile(r"\bMAV_CMD_\w+")
+ENDPOINT = re.compile(r"^\s*\[(?:Udp|Tcp|Uart)Endpoint\b.*\]", re.MULTILINE)
+
+
+def metadata(version: str) -> dict:
+    """The table of this firmware release, or {} when there is none. Another release's names and units are never used."""
+    path = TABLES / f"v{version}.json"
+    return json.loads(path.read_text("utf-8"))["parameters"] if path.is_file() else {}
+
+
+def parameters(file: File, found: Found, version: str) -> None:
+    """Every line: vehicle, component, name, value and type, split by tabs. A line that starts with # is a comment."""
+    table = metadata(version)
+    if not table:
+        found.gaps.append(_gap(f"px4_metadata.{len(found.gaps) + 1}", "unreadable_source", "firmware_version",
+                               f"Hive has no parameter table for PX4 {version or 'of an unknown version'}.", "all_motion"))
+    for number, line in enumerate(file.lines, 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        where = file.source(number, kind="param_file")
+        fields = line.split("\t")
+        value = _value(fields[3], fields[4]) if len(fields) == 5 else None
+        if value is None:
+            found.gaps.append(_gap(f"param_line{number}", "unreadable_source", file.name,
+                                   f"Line {number} of {file.name} is not five fields with a number.", "nothing", where))
+            continue
+        name, about = fields[2], table.get(fields[2])
+        if about is None:
+            found.unsettled(name, "PX4 does not list this parameter for this release.", "", where)
+        found.settings.append((name, value, "", where, ""))
+        if about:
+            found.hints[name] = _hint(about)
+
+
+def companion(file: File, package: str, found: Found) -> None:
+    """MAVLink messages that code sends or waits for, by their names in the calls."""
+    for number, line in enumerate(file.lines, 1):
+        code = line.split("//")[0].split("#")[0] if not line.lstrip().startswith("#") else ""
+        where = file.source(number)
+        for match in SENDS.finditer(code):
+            name = (match[1] or match[2]).upper()
+            command = COMMAND.search(" ".join(file.lines[number - 1:number + 4]))
+            found.messages.append(MavMessage(name, "publishes", command[0] if command and name.startswith("COMMAND")
+                                             else "", package, where))
+        for match in RECEIVES.finditer(code):
+            found.messages.append(MavMessage((match[1] or match[2]).upper(), "subscribes", "", package, where))
+
+
+def ground_stations(file: File, found: Found) -> None:
+    """Every endpoint of mavlink-router may be a second ground station; PX4 counts any heartbeat."""
+    text = "\n".join(file.lines)
+    for match in ENDPOINT.finditer(text):
+        number = text.count("\n", 0, match.start()) + 1
+        found.gaps.append(_gap(f"endpoint.{len(found.gaps) + 1}", "command_source", "other_command_source",
+                               f"mavlink-router has another endpoint in {file.name} line {number}.", "nothing",
+                               file.source(number, kind="deploy_config")))
+
+
+def _value(text: str, kind: str) -> int | float | None:
+    try:
+        number = float(text)
+        if int(kind) == INT:
+            return int(number) if number.is_integer() else None
+        return number if int(kind) == FLOAT and math.isfinite(number) else None
+    except ValueError:
+        return None
+
+
+def _hint(about: dict) -> str:
+    words = [about.get("short", "")]
+    if "unit" in about:
+        words.append(f"unit {about['unit']}")
+    if "min" in about or "max" in about:
+        words.append(f"range {about.get('min', '')} to {about.get('max', '')}")
+    return ", ".join(word for word in words if word)[:300]
+
+
+def _gap(ident: str, kind: str, about: str, text: str, blocks: str, source: dict | None = None) -> dict:
+    gap = {"id": ident, "kind": kind, "about": about[:200], "text": text[:300], "blocks": blocks, "closed_by": "person"}
+    return gap | ({"source": source} if source else {})

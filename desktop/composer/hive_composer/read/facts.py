@@ -34,6 +34,7 @@ class _Builder:
         self._settings()
         self._actuators()
         self._launch_args()
+        self._messages()
         for node in self.found.launch:
             self._launch(node)
         self._unsettled_joints()
@@ -125,7 +126,13 @@ class _Builder:
     def _settings(self) -> None:
         for name, value, package, source, node in self.found.settings:
             if _allowed(value) and "<hidden>" not in str(value):
-                self._fact(name, "parameter", value, [source], package, name=name, node=node.rpartition("/")[2])
+                self._fact(name, "parameter", value, [source], package, name=name, node=node.rpartition("/")[2],
+                           hint=self.found.hints.get(name))
+
+    def _messages(self) -> None:
+        for one in self.found.messages:
+            self._fact(one.name, "mavlink_message", one.name, [one.source], one.package, direction=one.direction,
+                       name=one.command)
 
     def _links(self) -> None:
         for name, source in self.found.links:
@@ -194,12 +201,13 @@ class _Builder:
                                        f"Which value does the launch file give the setting {name} when nobody changes "
                                        "an argument?", source, self._package_of(source), name=str(name)))
         settings += [{"file": name, "source": node.source} for name in node.param_files if name]
-        if not node.package or not node.executable:
+        if node.what != "include" and (not node.package or not node.executable):
             hangs.append(self._ask(f"node_{node.name or node.executable or 'unnamed'}", "parameter", "text", "built_name",
                                    "Which program does this launch entry start?", node.source,
                                    self._package_of(node.source), name="program"))
+        ending = node.file.rsplit("/", 1)[-1].split(".")[0]
         label = ".".join(shapes.fact_id(word, "x").removesuffix(".x") for word in (
-            node.launch_file.rsplit("/", 1)[-1].split(".")[0], node.name or node.executable or "node"))
+            node.launch_file.rsplit("/", 1)[-1].split(".")[0], node.name or node.executable or ending or "node"))
         ident, number = label, 1
         while ident in self.ids:
             number += 1
@@ -207,7 +215,8 @@ class _Builder:
         self.ids.add(ident)
         entry = {"id": ident, "what": node.what, "source": node.source, "settings": settings,
                  "renames": [{"from": old, "to": new, "source": where} for old, new, where in node.remaps]}
-        words = {"package": node.package, "program": node.executable, "name": node.name, "namespace": node.namespace}
+        words = {"package": node.package, "program": node.executable, "name": node.name, "namespace": node.namespace,
+                 "file": node.file}
         entry |= {key: value for key, value in words.items() if value}
         self.nodes.append(entry | ({"hangs_on": hangs} if hangs else {}))
 

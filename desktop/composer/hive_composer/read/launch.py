@@ -39,6 +39,8 @@ def _python(file: File, package: str, found: Found) -> None:
                 found.launch_args.append((name, default, package, where))
         elif called(node) in NODES:
             _node(file, package, found, node, names)
+        elif called(node) == "IncludeLaunchDescription":
+            _include(file, found, node, names)
 
 
 def _node(file, package, found, node, names) -> None:
@@ -62,6 +64,27 @@ def _node(file, package, found, node, names) -> None:
     found.launch.append(LaunchNode(text_of("package"), text_of("executable") or text_of("plugin"), text_of("name"),
                                    text_of("namespace"), remaps, parameters, files, conditional, start, file.name,
                                    "component" if called(node) == "ComposableNode" else "node"))
+
+
+def _include(file, found, node, names) -> None:
+    plain, named = arguments(node)
+    target = named.get("launch_description_source", plain[0] if plain else None)
+    target = _resolve(target, names)
+    if target is None:
+        return
+    words = [tree.text(one).strip("\"'") for one in tree.walk(_followed(target, names)) if one.type == "string"]
+    path = "/".join(word for word in words if word) or tree.text(target)[:120]
+    conditional = tree.text(named["condition"])[:80] if "condition" in named else tree.condition(node)
+    found.launch.append(LaunchNode("", "", "", "", (), (), (), conditional,
+                                   file.source(tree.line(node), tree.last_line(node)), file.name, "include", path))
+
+
+def _followed(node, names):
+    """PythonLaunchDescriptionSource(path) where `path` was set above."""
+    for one in tree.walk(node):
+        if one.type == "identifier" and tree.text(one) in names:
+            return names[tree.text(one)]
+    return node
 
 
 def _resolve(node, names):
@@ -140,6 +163,11 @@ def _xml(file: File, package: str, found: Found) -> None:
         where = xmlfiles.source_of(file, element, f"arg[@name='{element.get('name')}']", "code_line")
         if element.get("name"):
             found.launch_args.append((element.get("name"), element.get("default"), package, where))
+    for element in root.iter("include"):
+        if element.get("file"):
+            found.launch.append(LaunchNode(
+                "", "", "", "", (), (), (), _condition(element),
+                xmlfiles.source_of(file, element, "include", "code_line"), file.name, "include", element.get("file")))
     for element in root.iter("node"):
         start = xmlfiles.source_of(file, element, "node", "code_line")
         remaps, settings, files = [], [], []

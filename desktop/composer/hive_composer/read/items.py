@@ -40,7 +40,8 @@ class LaunchNode:
     condition: str
     source: dict
     launch_file: str
-    what: str = "node"  # node or component
+    what: str = "node"  # node, component or include
+    file: str = ""  # of an include: the path as the code writes it
 
 
 @dataclass(frozen=True)
@@ -76,6 +77,15 @@ class Joint:
     axis: tuple = ()
 
 
+@dataclass(frozen=True)
+class MavMessage:
+    name: str
+    direction: str  # publishes or subscribes
+    command: str  # MAV_CMD_..., when the message carries one
+    package: str
+    source: dict
+
+
 @dataclass
 class Found:
     packages: list = field(default_factory=list)
@@ -87,6 +97,8 @@ class Found:
     settings: list = field(default_factory=list)  # name, value, package, source, node: every entry of a parameter file
     programs: list = field(default_factory=list)  # package name, program, files, source
     actuators: list = field(default_factory=list)
+    messages: list = field(default_factory=list)  # MAVLink
+    hints: dict = field(default_factory=dict)  # PX4 parameter: what its release says about it
     unclear: list = field(default_factory=list)
     gaps: list = field(default_factory=list)
     skipped_joint_tags: int = 0
