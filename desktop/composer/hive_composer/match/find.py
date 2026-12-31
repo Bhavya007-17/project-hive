@@ -100,8 +100,7 @@ def _controller(facts: dict, brick: dict, hit, entry: dict) -> tuple:
     """A controller of ros2_control. Its topics hang on the node that loads its parameter file."""
     own = entry["name"].removesuffix(".type")
     managers = startup.loading(facts, entry["sources"][0])
-    given = startup.controller_renames(facts, own)
-    name = startup.one_name([_named(hit.endpoint["name"], node | {"name": own, "renames": [*given, *node["renames"]]})
+    name = startup.one_name([_under(hit.endpoint["name"], own, startup.controller_node(facts, own, node))
                              for node in managers])
     problems = [checks.is_loaded(facts, entry), checks.is_active(facts, own),
                 checks.depends(facts, None, brick["release"]["package"]), checks.joints(facts, own)]
@@ -115,6 +114,13 @@ def _own_code(facts: dict, brick: dict, entry: dict) -> tuple:
                 disagree.frame(facts, entry), checks.picture(facts, entry, brick["role"])]
     return startup.sure_name(facts, entry), problems, {
         node["id"]: partial(startup.set_for, facts, node=node) for node in startup.nodes_of(facts, entry) or []}
+
+
+def _under(name: str, own: str, controller: dict) -> startup.Outcome:
+    """The topic of a controller, under the name that it has: a rename of the controller itself moves its private topics."""
+    if name.lstrip("/").startswith(own + "/"):
+        name = controller["name"] + name.lstrip("/")[len(own):]
+    return _named(name, controller)
 
 
 def _named(name: str, node: dict) -> startup.Outcome:

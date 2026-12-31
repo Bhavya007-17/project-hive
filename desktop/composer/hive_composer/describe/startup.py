@@ -203,17 +203,23 @@ def spawned(facts: dict, controller: str) -> bool | None:
     return True if True in answers else None if None in answers else False
 
 
-def controller_renames(facts: dict, controller: str) -> list[dict]:
-    """The new names that a spawner hands to this controller with --controller-ros-args."""
-    found = []
+def controller_node(facts: dict, controller: str, manager: dict) -> dict:
+    """The controller as a node: in the namespace of its manager, with the names that the command line of the manager and
+    the --controller-ros-args of its spawner give it."""
+    renames, moves, unread = [], [], []
     for node in started(facts):
         arguments = node.get("arguments", [])
         if node.get("package") == "controller_manager" and controller in arguments:
             given = ros_args.controllers(arguments)
-            found += [{"from": UNREAD, "to": UNREAD, "source": node["source"]}] if given.unread else []
-            found += [{"from": old, "to": new, "source": node["source"]} | ({"node": only} if only else {})
-                      for old, new, only in given.renames]
-    return found
+            unread += [node["source"]] if given.unread else []
+            moves += given.moves
+            renames += [{"from": old, "to": new, "source": node["source"]} for old, new, only in given.renames
+                        if only in ("", controller)]
+    moves += [move for move in ros_args.node(manager.get("arguments", [])).moves if move[2] == controller]
+    renames += [{key: value for key, value in one.items() if key != "node" or value != controller} for one in manager["renames"]]
+    changed, _ = ros_args.moved(moves, controller)
+    renames = [{"from": UNREAD, "to": UNREAD, "source": source} for source in unread] + renames
+    return manager | {"name": controller, "renames": renames} | changed
 
 
 def _spawns(arguments: list[str], controller: str) -> bool | None:

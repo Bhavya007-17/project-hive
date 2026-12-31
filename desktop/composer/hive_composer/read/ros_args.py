@@ -12,8 +12,7 @@ WITH_VALUE = {"--log-level", "--log-config-file", "-e", "--enclave"}  # they cha
 class Given:
     renames: list = field(default_factory=list)  # (from, to, the only node that it is for, or "")
     settings: list = field(default_factory=list)  # (name, value as written), or (None, parameter file)
-    namespace: str = ""
-    name: str = ""
+    moves: list = field(default_factory=list)  # ("namespace" or "name", new word, the only node that it is for, or "")
     unread: list = field(default_factory=list)  # words that may rename something and cannot be read
 
 
@@ -57,14 +56,27 @@ def controllers(words) -> Given:
     return node(given)
 
 
+def moved(moves, name: str) -> tuple[dict, bool]:
+    """(the new namespace and name of the node called `name`, whether a rule may hold for it and nobody knows)."""
+    changed, open_ = {}, False
+    for what, word, only in moves:
+        if only and (not name or UNREAD in only + name):
+            open_ = True
+        elif not only or only == name:
+            changed.setdefault(what, word)  # ROS takes the first rule that fits
+    return changed, open_
+
+
 def _rename(found: Given, rule: str) -> None:
     old, sign, new = rule.partition(":=")
+    for scheme in ("rostopic://", "rosservice://"):
+        old = old.replace(scheme, "")
     only, _, old = old.rpartition(":")  # "node:from:=to" holds only for the node of that name
     if not sign or not old or not new or UNREAD in old:
         found.unread.append(rule or "-r")
     elif old == "__ns":
-        found.namespace = new
+        found.moves.append(("namespace", new, only))
     elif old in ("__node", "__name"):
-        found.name = new
+        found.moves.append(("name", new, only))
     else:
         found.renames.append((old, new, only))

@@ -263,9 +263,10 @@ class _Builder:
         """A node with the names and settings that its command line gives it, beside those of the launch file."""
         given = ros_args.node(node.arguments)
         unread = [*given.unread, *ros_args.controllers(node.arguments).unread]
+        moved, open_ = ros_args.moved(given.moves, node.name)
         where = node.source
         remaps = [(old, new, where, only) for old, new, only in given.renames]
-        if given.unread:  # after a name that nobody can read, any name may be another one
+        if given.unread or open_:  # after a name that nobody can read, any name may be another one
             remaps.insert(0, ("{ros_arguments}", "{ros_arguments}", where))  # ROS takes the first rule that fits
         if unread:
             self.gaps.append(_gap(f"ros_args{len(self.gaps) + 1}", where,
@@ -276,7 +277,7 @@ class _Builder:
         parameters = [(name, value if name is None else params.word(value), where) for name, value in given.settings]
         # the command line stands before the renames of the launch file, and its settings before those that count more
         return replace(node, remaps=(*remaps, *node.remaps), parameters=(*parameters, *node.parameters),
-                       namespace=given.namespace or node.namespace, name=given.name or node.name)
+                       namespace=moved.get("namespace", node.namespace), name=moved.get("name", node.name))
 
     def _launch(self, node: LaunchNode) -> None:
         node = self._with_arguments(node)
