@@ -79,6 +79,8 @@ def build(
     """hive.package/v1. `gaps` are the lists of all steps; the same id twice has to say the same.
 
     Motion cards and worked examples stay empty until the tests ran."""
+    _unique(facts=facts, streams=streams, limits=limits, parts=parts, inputs=inputs)
+    _unique("skill", skills=skills)
     _fit(skills, streams, limits, join, robot_id)
     _points(parts, limits, remote_control, join)
     _obeyed(skills, gaps := _once(gaps))
@@ -113,6 +115,14 @@ def build(
     if wrong := pages.errors(package, "hive.package/v1"):
         raise BadPackage(wrong[0][:300])
     return package
+
+
+def _unique(key: str = "id", **lists: list) -> None:
+    """Whoever looks a row up by its id would find one of two, and nobody knows which."""
+    for name, rows in lists.items():
+        ids = [one[key] for one in rows]
+        if double := sorted({one for one in ids if ids.count(one) > 1}):
+            raise BadPackage(f"{name}: {double[0]} stands there twice."[:300])
 
 
 def _fit(skills: list, streams: list, limits: list, join: dict, robot_id: str) -> None:
