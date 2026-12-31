@@ -6,15 +6,18 @@ license = "Apache-2.0"
 requires-python = ">=3.12"
 dependencies = [
     "hive-common",
+    "hive-models",
     "tree-sitter==0.27.0",
     "tree-sitter-cpp==0.23.4",
     "tree-sitter-python==0.25.0",
     "lxml==6.2.1",
     "PyYAML==6.0.5",
+    "pdfplumber==0.11.11",
 ]
 
 [tool.uv.sources]
 hive-common = { workspace = true }
+hive-models = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]
