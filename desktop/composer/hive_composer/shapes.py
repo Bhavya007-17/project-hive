@@ -264,7 +264,7 @@ def _entry_rules(where, one, kind, joint_type):
         yield f"{here}: a {kind} is not about {one['of']}"
     if where == "unclear":
         return
-    if problem := _value_problem(kind, one["value"]):
+    if problem := value_problem(kind, one["value"]):
         yield f"{here}: {problem}, not {one['value']!r}"
     unit = SLIDING.get(kind) if joint_type == "prismatic" else None
     unit = unit or pages.entry("package:fact_kind", kind).get("unit")
@@ -276,7 +276,8 @@ def _entry_rules(where, one, kind, joint_type):
         yield f"{here}: an unconfirmed fact needs the hint it comes from"
 
 
-def _value_problem(kind: str, value) -> str | None:
+def value_problem(kind: str, value) -> str | None:
+    """Why this cannot be the value of a fact of this kind, or None."""
     entry = pages.entry("package:fact_kind", kind)
     if kind in ("topic", "service", "action"):
         return None if isinstance(value, str) and re.fullmatch(ROS_NAME, value) else f"the value of a {kind} is a ROS name"
@@ -285,6 +286,8 @@ def _value_problem(kind: str, value) -> str | None:
     if kind == "position_limit" or kind == "altitude_limit" and isinstance(value, list):
         pair = isinstance(value, list) and len(value) == 2 and all(map(_is_number, value))
         return None if pair and value[0] <= value[1] else f"a {kind} goes from low to high"
+    if kind == "command_timeout":  # zero and less mean that it is off
+        return None if _is_number(value) else f"a {kind} is one number"
     if entry["group"] == "limit":
         return None if _is_number(value) and value >= 0 else f"a {kind} is a number and not negative"
     if entry.get("unit") and not all(map(_is_number, value if isinstance(value, list) else [value])):

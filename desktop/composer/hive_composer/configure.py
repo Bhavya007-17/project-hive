@@ -6,8 +6,8 @@ skill, and a skill is blocked exactly when a gap stops it, so no skill is blocke
 """
 
 import copy
-import math
 import re
+import sys
 from dataclasses import dataclass
 
 from hive_common import pages
@@ -105,8 +105,10 @@ class _Robot:
                           "person")
         self.bound = {one["role"]: one for one in matches["matches"]
                       if shapes.binds(one) and len(parts[one["role"]]) == 1}
-        self.endless = {one["value"] for one in facts["facts"]
-                        if one["kind"] == "joint" and one["joint_type"] == "continuous"}
+        types = {}
+        for one in (one for one in facts["facts"] if one["kind"] == "joint"):
+            types.setdefault(one["value"], set()).add(one["joint_type"])
+        self.endless = {joint for joint, said in types.items() if said == {"continuous"}}  # every robot model says so
         self.parts = _parts(self, facts)
 
     def set_up(self, module: dict) -> dict:
@@ -125,8 +127,13 @@ class _Robot:
                 self.gaps.stop(skill, f"{match['part']}.frame",
                                f"The robot model does not say in which frame the {match['part']} stands.")
             for name, fact in self.facts.items():
-                if match and name.rpartition(".")[0] == need["role"] and fact["status"] == "conflict":
+                if match is None or name.rpartition(".")[0] != need["role"]:
+                    continue
+                if fact["status"] == "conflict":
                     self.gaps.stop(skill, name, "Its name is not settled.")
+                elif fact["status"] == "unconfirmed" and name not in module["safe_test"]["checks"]:
+                    self.gaps.stop(skill, name, "Its name is not sure, and no test of the skill checks it.",
+                                   "low_confidence_match", ident=f"unsure.{name}")
         if takes and not self.may_command:
             self.gaps.stop(skill, "may_command", "Hive may only read this robot: no skill may send a command.",
                            ident="configure.may_command")
@@ -178,7 +185,7 @@ class _Robot:
         elif fact.get("unit") != unit:
             self.gaps.stop(skill, name, f"It is in {fact.get('unit', 'no unit')}, and the skill counts in {unit}.",
                            "glue_required", "glue", f"unit.{name}")
-        elif not _is_bound(fact["value"]):
+        elif shapes.value_problem(kind, fact["value"]) or not _is_bound(fact["value"]):
             self.gaps.stop(skill, name, f"{fact['value']} {unit} is no value that a skill can keep to.",
                            ident=f"zero.{name}")
         else:
@@ -260,7 +267,7 @@ def _words(thing) -> list[str]:
 def _is_bound(value) -> bool:
     """A number above zero, or a range that is not empty. Zero as a limit often means that there is none."""
     numbers = value if isinstance(value, list) else [value]
-    if any(isinstance(one, bool) or not isinstance(one, (int, float)) or not math.isfinite(one) for one in numbers):
+    if any(isinstance(one, bool) or not isinstance(one, (int, float)) or not abs(one) <= sys.float_info.max for one in numbers):
         return False
     return len(value) == 2 and value[0] < value[1] if isinstance(value, list) else value > 0
 

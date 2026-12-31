@@ -270,6 +270,15 @@ def test_a_time_out_that_nobody_settled_stops_all_motion():
     assert gap(timed("soon"), UNSAFE)
 
 
+def test_a_list_is_no_time_out_and_no_speed_limit():
+    """ros2_control takes such a file, so somebody writes one. A range is a value of its own kind and never one number."""
+    def change(facts):
+        entry(facts, "max_speed.parameter")["value"] = [0.2, 0.4]
+    timeout, speed = timed([0.5, 100.0]), described(change, reads={"speed_limit": ["max_speed.parameter"]})
+    assert of(timeout, "base.command_timeout")["status"] == of(speed, SPEED)["status"] == "conflict"
+    assert gap(timeout, UNSAFE) and "is a number" in gap(speed, f"conflict.{SPEED}")["text"]
+
+
 @pytest.mark.parametrize("own", [True, False])
 def test_a_long_time_out_is_an_open_point_and_no_verdict(own):
     description = timed(2.0, own)

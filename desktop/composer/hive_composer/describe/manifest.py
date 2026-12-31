@@ -134,6 +134,8 @@ def settle(facts: dict, found: list[tuple[dict, dict]], name: str) -> tuple[dict
                                     one.sources, one.facts, one.hangs_on) for one in outcomes]
         sources = _once([*sources, *(source for one in outcomes for source in one.sources)])
     every = values + [one.value for one in outcomes or []]
+    if problem := next((said for one in every if one is not None and (said := shapes.value_problem(kind, one))), None):
+        return _undecided(name, kind, every, sources, f"{problem[0].upper()}{problem[1:]}.")
     hanging = any("hangs_on" in one for one in entries) or any(one.hangs_on for one in outcomes or [])
     if None not in every and all(one == every[0] for one in every) and (shapes.is_limit(kind) or not hanging):
         return _confirmed(name, kind, every[0], unit, sources, ids, read), None
