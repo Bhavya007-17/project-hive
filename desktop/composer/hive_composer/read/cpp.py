@@ -73,13 +73,21 @@ def aliases(root: Node) -> dict[str, str]:
             found[tree.text(node.child_by_field_name("name"))] = "/".join(match.groups())
         elif node.type == "using_declaration" and (match := TYPE.search(tree.text(node))):
             found[match[3]] = "/".join(match.groups())
+    code = tree.text(root)
+    for package, group in re.findall(r"using\s+namespace\s+(\w+)::(msg|srv|action)\s*;", code):
+        # <package/msg/offboard_control_mode.hpp> is what brings OffboardControlMode into that namespace.
+        for name in re.findall(rf"#include\s*[<\"]{package}/{group}/(\w+)\.h(?:pp)?[>\"]", code):
+            found["~" + name.replace("_", "")] = f"{package}/{group}/"
     return found
 
 
 def message_type(words: str, known: dict[str, str]) -> str:
     if match := TYPE.search(words):
         return "/".join(match.groups())
-    return known.get(words.strip(), words.strip())
+    words = words.strip()
+    if words not in known and (start := known.get("~" + words.lower())):
+        return start + words
+    return known.get(words, words)
 
 
 def constants(file: File) -> list[tuple[str, str, dict]]:

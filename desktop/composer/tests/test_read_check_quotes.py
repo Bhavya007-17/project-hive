@@ -67,3 +67,21 @@ def test_what_hangs_on_an_entry_with_a_wrong_quote_goes_with_it(tmp_path, no_sca
         one | {"hangs_on": ["made.up"], "status": "unconfirmed"} if one is first else one for one in read.facts["facts"]]}
     checked = check_quotes.verify(facts, read.cleaned.folders)
     assert first["id"] not in {one["id"] for one in checked["facts"]}  # without its condition it would look certain
+
+
+def test_a_wrong_quote_of_a_package_drops_the_package_only(tmp_path, no_scanner):
+    read = run(tmp_path, TINY)
+    package = read.facts["packages"][0]
+    wrong = package | {"source": package["source"] | {"quote": "no such line"}}
+    checked = check_quotes.verify(read.facts | {"packages": [wrong]}, read.cleaned.folders)
+    assert not checked["packages"]
+    assert [len(checked[key]) for key in ("facts", "launch_nodes", "unclear")] == [
+        len(read.facts[key]) for key in ("facts", "launch_nodes", "unclear")]
+
+
+def test_a_topic_whose_quote_does_not_show_its_name_is_no_fact(tmp_path, no_scanner):
+    read = run(tmp_path, TINY)
+    topic, = [one for one in read.facts["facts"] if one["value"] == "/cmd_vel"]
+    lying = [one | {"value": "/stop"} if one is topic else one for one in read.facts["facts"]]
+    checked = check_quotes.verify(read.facts | {"facts": lying}, read.cleaned.folders)
+    assert topic["id"] not in {one["id"] for one in checked["facts"]}

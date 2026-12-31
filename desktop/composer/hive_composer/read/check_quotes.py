@@ -13,6 +13,7 @@ from .. import shapes
 from .code import File
 
 INNER = ("depends", "programs", "settings", "renames")
+NAMED = ("topic", "service", "action")
 
 
 def problem(source: dict, folders: dict[str, Path]) -> str:
@@ -35,9 +36,10 @@ def verify(facts: dict, folders: dict[str, Path]) -> dict:
     def stands(entry: dict, name: str) -> bool:
         sources = list(entry.get("sources", [])) + ([entry["source"]] if "source" in entry else [])
         sources += [one["source"] for key in INNER for one in entry.get(key, [])]
-        wrong = next((found for source in sources if (found := problem(source, folders))), "")
+        wrong = next((found for source in sources if (found := problem(source, folders))), "") or _unshown(entry)
         if wrong:
-            gone.add(entry.get("id"))
+            if "id" in entry:  # a package has none, and nothing hangs on it
+                gone.add(entry["id"])
             gaps.append(_gap(len(gaps), name, wrong))
         return not wrong
 
@@ -58,6 +60,16 @@ def verify(facts: dict, folders: dict[str, Path]) -> dict:
 def _gap(number: int, name: str, text: str) -> dict:
     return {"id": f"quote{number + 1}", "kind": "unreadable_source", "about": name[:200],
             "text": f"{name}: {text}"[:300], "blocks": "nothing", "closed_by": "person"}
+
+
+def _unshown(entry: dict) -> str:
+    """A name of a topic, service or action has to stand in one of the quoted lines of code."""
+    quotes = [one.get("quote", "") for one in entry.get("sources", []) if one["kind"] == "code_line"]
+    if entry.get("kind") not in NAMED or not quotes or not isinstance(entry.get("value"), str):
+        return ""
+    if any(entry["value"] in quote or HIDDEN in quote for quote in quotes):
+        return ""
+    return "The quoted lines do not show this name."
 
 
 def _element_problem(source: dict, folder: Path) -> str:

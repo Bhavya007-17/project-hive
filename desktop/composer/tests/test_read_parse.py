@@ -228,3 +228,11 @@ def test_the_settings_of_a_node_stay_in_the_order_of_the_launch_file(tmp_path):
     nodes = facts.build(parse.read_folder(tmp_path), taken, "Rover")["launch_nodes"]
     assert [[one.get("file") or one.get("name") for one in node["settings"]] for node in nodes] == [
         ["base.yaml", "max_speed"]] * 2
+
+
+def test_a_type_from_using_namespace_and_the_include_of_its_message(tmp_path):
+    write(tmp_path, "n.cpp", '#include <px4_msgs/msg/offboard_control_mode.hpp>\nusing namespace px4_msgs::msg;\n'
+          'class N { rclcpp::Publisher<OffboardControlMode>::SharedPtr p_ =\n'
+          '  create_publisher<OffboardControlMode>("/mode", 10);\n  int other_; };\n')
+    one, = parse.read_folder(tmp_path).interfaces
+    assert one.type == "px4_msgs/msg/OffboardControlMode" and "int other_" not in one.source["quote"]

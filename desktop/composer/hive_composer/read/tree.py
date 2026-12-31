@@ -58,13 +58,17 @@ def holder(call: Node) -> str:
     while node and node.type not in ("block", "compound_statement", "module"):
         if node.type in ("assignment", "assignment_expression"):
             return last_name(node.child_by_field_name("left"))
+        if node.type == "field_initializer":  # pub_{create_publisher(...)} before a constructor's body
+            return text(node.named_children[0])
         node = node.parent
     return ""
 
 
 def statement(node: Node) -> Node:
-    """The whole statement around a call, so that a quote shows `x = create_subscription(...)`."""
+    """The whole statement around a call, so that a quote shows `x = create_subscription(...)`. A member in the list
+    before a constructor's body, or in a class, is a statement of its own."""
     while node.parent and node.parent.type not in ("block", "compound_statement", "module", "translation_unit",
-                                                   "if_statement", "else_clause"):
+                                                   "if_statement", "else_clause", "field_initializer_list",
+                                                   "field_declaration_list", "declaration_list"):
         node = node.parent
     return node
