@@ -103,7 +103,7 @@ def build(run_id: str, package: dict, facts: dict, skill_cap_s: float | None = N
         _outline_first(tests, motion, pending)
     tests += motion
     stops = ("land", "hold") if flies else ("hold",)  # in the order in which they are tried
-    stops = [name for name in stops if any(card["skill"] == name for card in pending)]
+    state = {card["skill"]: card["state"] for card in package["skills"]}
     written: set[str] = set()
     for card in sorted(pending, key=lambda one: stops.index(one["skill"]) if one["skill"] in stops else len(stops)):
         name = card["skill"]
@@ -120,10 +120,10 @@ def build(run_id: str, package: dict, facts: dict, skill_cap_s: float | None = N
             missing.append((said, [name]))
             continue
         needs = needs or before
-        if name in stops:
-            first = stops[: stops.index(name)]
+        if name in stops:  # it waits only for an earlier stop that is under test itself
+            first = [one for one in stops[: stops.index(name)] if state.get(one) == PENDING]
         elif card["needs_motion_grant"] and card["motion_class"] != "arm":
-            first = stops
+            first = [one for one in stops if state.get(one) != "tested"]  # one that is missing was never tried
         else:
             first = []
         if untried := [one for one in first if one not in written]:

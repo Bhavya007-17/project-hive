@@ -231,3 +231,26 @@ def test_without_a_test_of_the_stop_no_skill_that_moves_the_part_is_tested(robot
     named = {skill for _, skills in missing for skill in skills}
     pending = {card["skill"] for card in given["skills"] if card["state"] == "granted_pending_test"}
     assert pending - tested <= named
+
+
+@pytest.mark.parametrize(("robot", "stop"), [("drone-01", "land"), ("rover-01", "hold"), ("mule-01", "hold")])
+def test_a_stop_that_the_robot_does_not_have_keeps_every_other_move_back(robot, stop):
+    given = moved(robot)
+    for card in given["skills"]:
+        card["state"] = "blocked" if card["skill"] == stop else "granted_pending_test"
+    plan, _, missing = test_plan.build("c1", given, NOTHING, skill_cap_s=60)
+    tested = {test["test_id"] for test in plan["tests"] if test["kind"] == "skill"}
+    moving = {card["skill"] for card in given["skills"] if card["needs_motion_grant"] and card["motion_class"] != "arm"}
+    assert not tested & (moving - {stop})
+    named = {skill for _, skills in missing for skill in skills}
+    assert moving - {stop} <= named
+    assert stop == "hold" or "hold" in tested  # the other stop can still be tried alone
+
+
+def test_a_stop_that_has_passed_its_test_holds_nothing_back():
+    given = moved("rover-01")
+    for card in given["skills"]:
+        if card["skill"] == "hold":
+            card["state"] = "tested"
+    plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=60)
+    assert {"navigate_to", "drive_step"} <= {test["test_id"] for test in plan["tests"]}
