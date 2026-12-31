@@ -109,6 +109,8 @@ def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]
             unsure["compose.ros_distro"] = (
                 "The network settings name no ROS distribution for this robot, so no released driver is proven."
             )
+        if not library.bricks:  # a drone gets this far: its firmware names the body
+            unsure["compose.library"] = _nothing_approved()
         matches = shapes.check_against(confirmed(matches, order.answers), facts)
         step = "describe"
         description = manifest.describe(facts, matches, library, order.robot_id, body)
@@ -229,12 +231,8 @@ def body_of(facts: dict, intake: dict, library) -> str:
     """The kind of body, from what the files show: a firmware means it flies, otherwise the roles that a brick names."""
     if "firmware" in intake:
         return "multirotor"
-    if not library.bricks:  # without --drafts only approved bricks are loaded
-        waiting = len(load(drafts=True).bricks)
-        raise NotRead(
-            f"No brick of the library is approved yet ({waiting} wait), so nothing in the files can be recognised. "
-            "A person is asked about them with: python -m hive_composer.library.review approve"
-        )
+    if not library.bricks:
+        raise NotRead(_nothing_approved())
     found = find.match(facts, library, "wheeled_base_with_arm", intake)["matches"]
     parts = {one["role"].partition(".")[0] for one in found if one["level"] != "L0"}
     if "base" in parts:
@@ -242,6 +240,15 @@ def body_of(facts: dict, intake: dict, library) -> str:
     if "arm" in parts:
         return "fixed_arm"
     raise NotRead("The files show neither a base nor an arm, and no firmware was named: the kind of body is unknown.")
+
+
+def _nothing_approved() -> str:
+    """Said when no brick was loaded: without --drafts only approved ones are."""
+    waiting = len(load(drafts=True).bricks)
+    return (
+        f"No brick of the library is approved yet ({waiting} wait), so nothing in the files can be recognised. "
+        "A person is asked about them with: python -m hive_composer.library.review approve"
+    )
 
 
 def _left_out(sentences: list[str], unsure: dict[str, str]) -> list[dict]:

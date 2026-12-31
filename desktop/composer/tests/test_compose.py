@@ -419,3 +419,18 @@ def test_what_the_models_settle_is_in_the_facts_and_their_warnings_in_the_bundle
 def test_an_unknown_body_is_not_blamed_on_the_files_while_no_brick_is_approved():
     with pytest.raises(compose.NotRead, match=r"No brick .* approved yet \([1-9][0-9]* wait\).*review approve"):
         compose.body_of({}, {}, SimpleNamespace(bricks={}))
+
+
+def test_a_drone_without_an_approved_brick_says_why_nothing_was_recognised(tmp_path, monkeypatch):
+    """Its firmware names the body, so it gets to the review, where "the code shows no command" alone would mislead."""
+    real = compose.load
+    monkeypatch.setattr(
+        compose, "load", lambda drafts=False: real(True) if drafts else replace(real(True), bricks={}, modules={})
+    )
+    message = made_up.message("gray_camera_drone", tmp_path)
+    given = work.Order("c1", message["robot_id"], 1, message)
+    network = {message["robot_id"]: NETWORK["rover-01"]}
+    chosen = settings(network=network, uploads=tmp_path, fetcher=made_up.fetcher, drafts=False)
+    built, _ = compose.compose(given, tmp_path / "work", chosen)
+    assert any("No brick of the library is approved yet" in one["says"] for one in built.bundle["warnings"])
+    assert "compose.library" in {gap["id"] for gap in built.package["gaps"]}
