@@ -69,6 +69,16 @@ def test_a_key_in_the_file_is_not_shown(tmp_path, caplog):
     assert "sk-1234567890abcdef" not in reader.problem + caplog.text
 
 
+@pytest.mark.parametrize("field", ["endpoint", "job", "runs_on"])
+def test_a_key_in_the_wrong_field_is_not_shown_even_without_a_known_beginning(tmp_path, caplog, field):
+    """The text of the format check repeats the value. Only the place and the rule may be told."""
+    path = tmp_path / "slots.json"
+    path.write_text(json.dumps([slot(**{field: "Zq8vK3nT5wLx2RbY9cHd"})]), "utf-8")
+    reader = SlotReader(path)
+    assert reader.all() == [] and field in reader.problem
+    assert "Zq8vK3nT5wLx2RbY9cHd" not in reader.problem + caplog.text
+
+
 @pytest.mark.parametrize("text", [SECRET, f"ARC_API_KEY={SECRET}\n", f'\nexport KEY="{SECRET}"\n'])
 def test_key_files(tmp_path, text):
     (tmp_path / "arc").write_text(text, "utf-8")

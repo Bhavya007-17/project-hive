@@ -236,11 +236,11 @@ def test_a_ruling_about_another_attempt_says_nothing_about_this_proof(outcome):
         after_ruling(PROVED, Ruling("done", "another", outcome))
 
 
-@pytest.mark.parametrize("said", [
-    '{"verdict": "contradicted", "verdict": "no_objection", "words": "Fine."}',
-    '{"verdict": "no_objection", "words": "Fine."}\n{"verdict": "contradicted", "words"',
-    '{"verdict": "no_objection"}',
+@pytest.mark.parametrize("said, words", [
+    ('{"verdict": "contradicted", "verdict": "no_objection", "words": "Fine."}', "not one JSON object"),
+    ('{"verdict": "no_objection", "words": "Fine."}\n{"verdict": "contradicted", "words"', "not one JSON object"),
+    ('{"verdict": "no_objection"}', "asked form"),
 ])
-def test_a_yes_in_another_form_is_no_yes(said):
+def test_a_yes_in_another_form_is_no_yes(said, words):
     ruling, _ = done(Reply(said))
-    assert ruling.outcome == "unproven" and "asked form" in ruling.words
+    assert ruling.outcome == "unproven" and words in ruling.words

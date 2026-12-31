@@ -134,7 +134,6 @@ class SlotReader:
         except (OSError, ValueError) as wrong:
             self._seen = None if isinstance(wrong, OSError) else seen  # an unreadable file is tried again
             # A broken file means that no job has a model. The Executive then starts no mission and says why.
-            # The error can quote the file, and a person can have pasted a key into it.
             self._slots, self.problem = [], f"The slots file {self.path.name} cannot be used: {model_wire.clean(str(wrong), ())}"[:300]
             log.error(self.problem)
 
@@ -142,7 +141,9 @@ class SlotReader:
 def _checked(slots: object) -> list[dict]:
     if not isinstance(slots, list):
         raise ValueError("it is not a list")
-    owners = [(pages.check(slot, "hive.model_slot/v1")["job"], slot.get("robot_id")) for slot in slots]
+    if why := next(filter(None, (pages.broken_rule(slot, "hive.model_slot/v1") for slot in slots)), ""):
+        raise ValueError(why)
+    owners = [(slot["job"], slot.get("robot_id")) for slot in slots]
     if why := next(filter(None, map(google_refusal, slots)), None):
         raise ValueError(why)
     if len(set(owners)) < len(owners):

@@ -3,9 +3,16 @@ import { label } from "../api/words.js";
 import { SectionHead } from "../ui/Section.jsx";
 import { candidatesFor, GROUPS } from "./modelsModel.js";
 
-const COLUMNS = ["Job", "Model", "Score", "Cost", "License", "Picked"];
+const COLUMNS = ["Job", "Model", "Score", "Cost", "License", "In use"];
 
-export function CandidateTable() {
+/** Whether a job, or one robot in it, uses this model now. */
+function inUse(row, slots) {
+  if (!slots) return "not reported";
+  const used = slots.some((slot) => slot.job === row.job && slot.model_id === row.model && (!row.address || slot.endpoint === row.address));
+  return used ? "in use" : "no";
+}
+
+export function CandidateTable({ slots }) {
   const rows = GROUPS.flatMap(([, jobs]) => jobs).flatMap(candidatesFor);
   return (
     <section aria-label="Candidates" className="mt-12">
@@ -34,7 +41,7 @@ export function CandidateTable() {
                 </td>
                 <td className="py-2 pr-4">{row.cost ?? "not reported"}</td>
                 <td className="py-2 pr-4">{row.license}</td>
-                <td className="py-2">{row.picked ? "picked" : "not picked yet"}</td>
+                <td className="py-2">{inUse(row, slots)}</td>
               </tr>
             ))}
           </tbody>
