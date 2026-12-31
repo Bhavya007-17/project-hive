@@ -148,3 +148,31 @@ def test_a_start_script_that_starts_two_launch_files():
          "source": source("code1", "launch/teleop.launch.py", "launch_file")}]
     assert hanging(facts) == [[startup.SETUP]] * 3
     assert hanging(facts | {"picked": True}) == [["if_sim"], [], []]
+
+
+def renamed(topic, *rules, **node):
+    """`rules` are (from, to) or (from, to, the only node it is for)."""
+    renames = [dict(zip(("from", "to", "node"), one)) | {"source": source("code1", "a.launch.py")} for one in rules]
+    return startup.renamed(topic, node | {"renames": renames})[0]
+
+
+def test_a_new_name_for_another_node_changes_nothing_here():
+    assert renamed("/cmd_vel", ("/cmd_vel", "/lidar/cmd_vel", "lidar"), name="base") == "/cmd_vel"
+    assert renamed("/cmd_vel", ("/cmd_vel", "/drive", "base"), name="base") == "/drive"
+
+
+def test_the_first_new_name_that_is_for_this_node_counts():
+    rules = ("/cmd_vel", "/a", "lidar"), ("/cmd_vel", "/b", "base"), ("/cmd_vel", "/c")
+    assert renamed("/cmd_vel", *rules, name="base") == "/b"
+    assert renamed("/cmd_vel", *rules, name="arm") == "/c"
+
+
+@pytest.mark.parametrize("node", [{}, {"name": "{robot_name}"}])
+def test_nobody_knows_the_name_when_the_node_of_the_rule_may_be_this_one(node):
+    assert renamed("/cmd_vel", ("/cmd_vel", "/drive", "base"), **node) == "{/cmd_vel}"
+    assert renamed("/scan", ("/cmd_vel", "/drive", "base"), **node) == "/scan"
+
+
+def test_a_rule_for_another_node_that_nobody_can_read_leaves_this_one_alone():
+    assert renamed("/cmd_vel", ("{words}", "{words}", "lidar"), name="base") == "/cmd_vel"
+    assert renamed("/cmd_vel", ("{words}", "{words}"), name="base") == "{/cmd_vel}"

@@ -84,7 +84,8 @@ def _facts_form() -> dict:
                     {"license": TEXT})
     node = _form({"id": _word(DOTTED), "what": _one_of("node", "component", "include"), "source": SOURCE,
                   "settings": _many(_form({"source": SOURCE}, {"name": TEXT, "value": value, "file": TEXT})),
-                  "renames": _many(_form({"from": TEXT, "to": TEXT, "source": SOURCE}))},
+                  "renames": _many(_form({"from": TEXT, "to": TEXT, "source": SOURCE},
+                                         {"node": TEXT}))},  # it holds only for the node of this name
                  {"package": TEXT, "program": TEXT, "name": TEXT, "namespace": TEXT, "arguments": _many(TEXT, 1),
                   "file": TEXT,
                   "hangs_on": _many(_word(ID), 1)})

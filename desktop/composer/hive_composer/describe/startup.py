@@ -115,13 +115,17 @@ def _named(node: dict, fact: dict) -> Outcome:
 def renamed(name: str, node: dict) -> tuple[str, list[dict]]:
     """The full name of a topic of this node, and the source of the rename that made it.
 
-    After a rename that nobody can read, any name may be a different one: it comes back in braces."""
-    full = full_name(name, node)
+    After a rename that nobody can read, any name may be a different one: it comes back in braces. So it does when the
+    rename is for one node only and nobody knows whether this is the one."""
+    full, own = full_name(name, node), node.get("name", UNREAD)
     for rename in node["renames"]:
+        only = rename.get("node", own)
+        if only != own and UNREAD not in only + own:
+            continue  # it is for another node of the same program
         if UNREAD in rename["from"]:
             return f"{{{full}}}", [rename["source"]]
         if full_name(rename["from"], node) == full:
-            return full_name(rename["to"], node), [rename["source"]]
+            return full_name(rename["to"], node) if only == own else f"{{{full}}}", [rename["source"]]
     return full, []
 
 
