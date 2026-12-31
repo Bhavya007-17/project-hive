@@ -119,8 +119,8 @@ def _node(file, package, found, node, names, class_name: str) -> None:
                         file.source(tree.line(value), tree.last_line(value)))
         return _braced(tree.text(value)) if keep else ""
 
-    def words() -> tuple[str, ...]:
-        value = _resolve(named.get("arguments"), names)
+    def words(key: str) -> tuple[str, ...]:
+        value = _resolve(named.get(key), names)
         if value is None:
             return ()
         listed = value.named_children if value.type in ("list", "tuple") else [value]
@@ -128,18 +128,20 @@ def _node(file, package, found, node, names, class_name: str) -> None:
         for one in (one for one in listed if one.type != "comment"):
             ok, word = literal(one)
             if not ok or not isinstance(word, str):
-                found.unsettled(f"arguments {tree.text(one)[:80]}", "The launch file builds it at run time.", package,
+                found.unsettled(f"{key} {tree.text(one)[:80]}", "The launch file builds it at run time.", package,
                                 file.source(tree.line(one), tree.last_line(one)))
                 word = _braced(tree.text(one))
             result.append(word)
         return tuple(result)
 
-    conditional = tree.text(named["condition"])[:80] if "condition" in named else tree.condition(node)
+    ros = words("ros_arguments")
+    conditional = _held(node) if "condition" not in named else tree.text(named["condition"])[:80]
     remaps = _remaps(file, package, found, named.get("remappings"), names)
     parameters = _parameters(file, package, found, named.get("parameters"), names)
     found.launch.append(LaunchNode(text_of("package"), text_of("executable") or text_of("plugin"), text_of("name", True),
                                    text_of("namespace", True), remaps, parameters, conditional, start, file.name,
-                                   "component" if class_name == "ComposableNode" else "node", arguments=words()))
+                                   "component" if class_name == "ComposableNode" else "node",
+                                   arguments=(*words("arguments"), *(("--ros-args", *ros, "--") if ros else ()))))
 
 
 def _include(file, found, node, names) -> None:
@@ -150,9 +152,27 @@ def _include(file, found, node, names) -> None:
         return
     words = [tree.text(one).strip("\"'") for one in tree.walk(_followed(target, names)) if one.type == "string"]
     path = "/".join(word for word in words if word) or tree.text(target)[:120]
-    conditional = tree.text(named["condition"])[:80] if "condition" in named else tree.condition(node)
+    conditional = _held(node) if "condition" not in named else tree.text(named["condition"])[:80]
     found.launch.append(LaunchNode("", "", "", "", (), (), conditional,
                                    file.source(tree.line(node), tree.last_line(node)), file.name, "include", path))
+
+
+def _held(node, seen: frozenset = frozenset()) -> str:
+    """The condition that decides about an action: of an `if`, of an action around it, or of one that holds its variable."""
+    if found := tree.condition(node):
+        return found
+    around, root, variable = node, node, ""
+    while around := around.parent:
+        root = around
+        if around.type == "call" and "condition" in arguments(around)[1]:
+            return tree.text(arguments(around)[1]["condition"])[:80]
+        if around.type == "assignment" and not variable and around.child_by_field_name("left").type == "identifier":
+            variable = tree.text(around.child_by_field_name("left"))
+    if not variable or variable in seen:
+        return ""
+    uses = (one for one in tree.walk(root) if one.type == "identifier" and tree.text(one) == variable
+            and not (one.parent.type == "assignment" and one.parent.child_by_field_name("left") == one))
+    return next(filter(None, (_held(one, seen | {variable}) for one in uses)), "")
 
 
 def _followed(node, names):

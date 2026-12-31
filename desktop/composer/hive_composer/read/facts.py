@@ -5,9 +5,10 @@ A value that the code does not settle is never filled in: it becomes an entry of
 
 import math
 import re
+from dataclasses import replace
 
 from .. import shapes
-from . import safety
+from . import params, ros_args, safety
 from .intake import Intake
 from .items import Found, Interface, LaunchNode
 
@@ -258,7 +259,26 @@ class _Builder:
                           f"Which value does the launch argument {name} have when nobody changes it?", source, package,
                           name=name)
 
+    def _with_arguments(self, node: LaunchNode) -> LaunchNode:
+        """A node with the names and settings that its command line gives it, beside those of the launch file."""
+        given = ros_args.node(node.arguments)
+        unread = [*given.unread, *ros_args.controllers(node.arguments).unread]
+        where = node.source
+        remaps = [(old, new, where) for old, new in given.renames]
+        if given.unread:  # after a name that nobody can read, any name may be another one
+            remaps.insert(0, ("{ros_arguments}", "{ros_arguments}", where))
+        if unread:
+            self.gaps.append(_gap(f"ros_args{len(self.gaps) + 1}", where,
+                                  f"The arguments of a node hold words that cannot be read: {' '.join(unread)}"))
+        if ros_args.controllers(node.arguments).settings:
+            self.gaps.append(_gap(f"ros_args{len(self.gaps) + 1}", where,
+                                  "A spawner gives its controllers settings on its command line, and they are not read."))
+        parameters = [(name, value if name is None else params.word(value), where) for name, value in given.settings]
+        return replace(node, remaps=(*node.remaps, *remaps), parameters=(*node.parameters, *parameters),
+                       namespace=given.namespace or node.namespace, name=given.name or node.name)
+
     def _launch(self, node: LaunchNode) -> None:
+        node = self._with_arguments(node)
         hangs, settings = [], []
         if node.condition:
             hangs.append(self._condition(node.condition, node.source, self._package_of(node.source)))

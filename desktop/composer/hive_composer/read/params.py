@@ -45,6 +45,14 @@ Loader.add_constructor(INT_TAG, _number)
 Loader.add_constructor(FLOAT, _number)
 
 
+def word(written: str):
+    """A value as ROS takes it from a command line, or the text itself when it is no YAML."""
+    try:
+        return yaml.load(written, Loader=Loader)
+    except (yaml.YAMLError, ValueError, RecursionError):
+        return written
+
+
 def read(file: File, found: Found, package: str) -> None:
     loader = Loader(file.data.decode("utf-8", errors="replace"))
     try:

@@ -100,7 +100,9 @@ def _controller(facts: dict, brick: dict, hit, entry: dict) -> tuple:
     """A controller of ros2_control. Its topics hang on the node that loads its parameter file."""
     own = entry["name"].removesuffix(".type")
     managers = startup.loading(facts, entry["sources"][0])
-    name = startup.one_name([_named(hit.endpoint["name"], node | {"name": own}) for node in managers])
+    given = startup.controller_renames(facts, own)
+    name = startup.one_name([_named(hit.endpoint["name"], node | {"name": own, "renames": [*given, *node["renames"]]})
+                             for node in managers])
     problems = [checks.is_loaded(facts, entry), checks.is_active(facts, own),
                 checks.depends(facts, None, brick["release"]["package"]), checks.joints(facts, own)]
     return name, problems, {own: lambda value: checks.loaded(facts, value)}

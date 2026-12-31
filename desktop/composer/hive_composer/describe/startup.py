@@ -7,6 +7,8 @@ answer, and the caller makes a gap of it.
 import re
 from dataclasses import dataclass, field
 
+from ..read import ros_args
+
 PROGRAMS = ("node", "component")  # an include starts nothing by itself
 SETUP = "setup"  # what a node hangs on while nobody has picked one of several launch files
 UNREAD = "{"  # a word of a launch file that nobody can read stands there as {word}
@@ -197,10 +199,24 @@ def spawned(facts: dict, controller: str) -> bool | None:
     return True if True in answers else None if None in answers else False
 
 
+def controller_renames(facts: dict, controller: str) -> list[dict]:
+    """The new names that a spawner hands to this controller with --controller-ros-args."""
+    found = []
+    for node in started(facts):
+        arguments = node.get("arguments", [])
+        if node.get("package") == "controller_manager" and controller in arguments:
+            given = ros_args.controllers(arguments)
+            found += [{"from": UNREAD, "to": UNREAD, "source": node["source"]}] if given.unread else []
+            found += [{"from": old, "to": new, "source": node["source"]} for old, new in given.renames]
+    return found
+
+
 def _spawns(arguments: list[str], controller: str) -> bool | None:
     names, value_next = [], False
-    for word in arguments:
-        if word.startswith("-"):
+    for before, word in zip(("", *arguments), arguments):
+        if before == ros_args.CONTROLLERS:
+            value_next = False
+        elif word.startswith("-"):
             value_next = "=" not in word and word not in NOT_ACTIVE | ALONE
         elif value_next:
             value_next = False
