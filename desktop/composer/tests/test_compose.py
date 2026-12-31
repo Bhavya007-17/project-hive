@@ -262,3 +262,22 @@ def test_a_campus_that_does_not_answer_is_a_gap_in_the_bundle_and_no_stop(tmp_pa
     built, _ = compose.compose(order(), tmp_path, settings(public=PUBLIC, client=object(), models={}))
     assert "no route" in meaning_gap(built)
     assert any("no route" in warning["says"] for warning in built.bundle["warnings"])
+
+
+def test_the_made_up_px4_drone_ends_in_a_package_of_a_multirotor(tmp_path):
+    """Finish line point 3, the drone: the parameter file is made up (tests/drone), so is the code (tests/robots/made_up)."""
+    message = made_up.message("gray_camera_drone", tmp_path)
+    network = {"drone-01": {"host_name": "drone-01.hive.lan", "ip": "10.42.0.20", "ros_domain_id": 20}}
+    built, extra = compose.compose(
+        work.Order("c1", "drone-01", 1, message),
+        tmp_path / "work",
+        settings(network=network, uploads=tmp_path, fetcher=made_up.fetcher),
+    )
+    assert built.package["body"] == "multirotor" and built.package["join"]["may_command"] is False
+    assert pages.errors(built.package, "hive.package/v1") == []
+    handed = {one["content_hash"] for one in message["inputs"] if "content_hash" in one}
+    assert handed <= {one.get("content_hash") for one in built.package["inputs"]}
+    read = [
+        one for one in extra["facts.json"]["facts"] if one["value"] == "COM_DL_LOSS_T" or "COM_DL_LOSS_T" in str(one)
+    ]
+    assert read, "no fact of the made-up parameter file"
