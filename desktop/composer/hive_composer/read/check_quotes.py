@@ -38,24 +38,26 @@ def verify(facts: dict, folders: dict[str, Path]) -> dict:
         wrong = next((found for source in sources if (found := problem(source, folders))), "")
         if wrong:
             gone.add(entry.get("id"))
-            gaps.append({"id": f"quote{len(gaps) + 1}", "kind": "unreadable_source", "about": name[:200],
-                         "text": f"{name}: {wrong}"[:300], "blocks": "nothing", "closed_by": "person"})
+            gaps.append(_gap(len(gaps), name, wrong))
         return not wrong
 
     result = {key: [one for one in facts[key] if stands(one, one.get("id") or one.get("name", key))]
               for key in ("packages", "facts", "launch_nodes", "unclear")}
-    for key in ("facts", "launch_nodes"):
-        result[key] = [_without(one, gone) for one in result[key] if one.get("of") not in gone]
+    before = None
+    while before != len(gone):  # what hangs on a dropped entry goes too: without it, it would look certain
+        before = len(gone)
+        for key in ("facts", "launch_nodes", "unclear"):
+            for one in result[key]:
+                if one.get("id") not in gone and gone.intersection([one.get("of"), *one.get("hangs_on", [])]):
+                    gone.add(one.get("id"))
+                    gaps.append(_gap(len(gaps), one["id"], "It depends on an entry whose quote does not stand."))
+            result[key] = [one for one in result[key] if one.get("id") not in gone]
     return shapes.check("facts", facts | result | {"gaps": gaps})
 
 
-def _without(entry: dict, gone: set) -> dict:
-    """An entry that hung on a dropped one now hangs on less; a fact of it stays unconfirmed by nobody."""
-    if "hangs_on" not in entry:
-        return entry
-    left = [one for one in entry["hangs_on"] if one not in gone]
-    rest = {key: value for key, value in entry.items() if key != "hangs_on"}
-    return rest | ({"hangs_on": left} if left else {})
+def _gap(number: int, name: str, text: str) -> dict:
+    return {"id": f"quote{number + 1}", "kind": "unreadable_source", "about": name[:200],
+            "text": f"{name}: {text}"[:300], "blocks": "nothing", "closed_by": "person"}
 
 
 def _element_problem(source: dict, folder: Path) -> str:

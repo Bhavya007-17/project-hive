@@ -56,3 +56,14 @@ def test_a_quote_over_the_limit_is_cut_between_words():
     line = "value = " + "abcdefgh " * 60
     source = File("code1", "a.py", line.encode()).source(1)
     assert len(source["quote"]) <= 400 and line.startswith(source["quote"]) and source["quote"].endswith(" ")
+
+
+def test_what_hangs_on_an_entry_with_a_wrong_quote_goes_with_it(tmp_path, no_scanner):
+    read = run(tmp_path, TINY)
+    first = next(one for one in read.facts["facts"] if one["kind"] == "topic")
+    wrong = {"id": "made.up", "kind": "parameter", "why": "condition", "question": "Is it on?", "value_type": "bool",
+             "source": first["sources"][0] | {"quote": "no such line"}}
+    facts = read.facts | {"unclear": read.facts["unclear"] + [wrong], "facts": [
+        one | {"hangs_on": ["made.up"], "status": "unconfirmed"} if one is first else one for one in read.facts["facts"]]}
+    checked = check_quotes.verify(facts, read.cleaned.folders)
+    assert first["id"] not in {one["id"] for one in checked["facts"]}  # without its condition it would look certain
