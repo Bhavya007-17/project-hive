@@ -38,11 +38,11 @@ def parameters(file: File, found: Found, version: str) -> None:
                                    f"Line {number} of {file.name} is not five fields with a number.", "nothing", where))
             continue
         name, about = fields[2], table.get(fields[2])
-        if about is None:
-            found.unsettled(name, "PX4 does not list this parameter for this release.", "", where)
+        if about is None:  # no type and no unit are known, so it is no fact
+            found.unsettled(name, f"PX4 does not list it for this release. The file sets it to {value}.", "", where)
+            continue
         found.settings.append((name, value, "", where, ""))
-        if about:
-            found.hints[name] = _hint(about)
+        found.hints[name] = _hint(about)
 
 
 def companion(file: File, package: str, found: Found) -> None:

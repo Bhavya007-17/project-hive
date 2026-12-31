@@ -43,7 +43,7 @@ class _Builder:
         self._messages()
         for node in self.found.launch:
             self._launch(node)
-        self._unsettled_joints()
+        self._unsettled()
         self.gaps += safety.gaps(self.facts, self.nodes)
         inputs = [one.record() | ({"repository": one.repository} if one.repository else {}) for one in self.taken.taken]
         return shapes.check("facts", {"robot": robot, "inputs": inputs, "packages": self._packages(), "facts": self.facts,
@@ -263,15 +263,14 @@ class _Builder:
         entry |= {key: value for key, value in words.items() if value}
         self.nodes.append(entry | ({"hangs_on": hangs} if hangs else {}))
 
-    def _unsettled_joints(self) -> None:
-        """What a launch file builds at run time and no entry above stands for."""
-        asked = {one["source"]["file"] + str(one["source"]["lines"]) for one in self.unclear if "lines" in one["source"]}
+    def _unsettled(self) -> None:
+        """Everything that a parser could not settle and that no entry above stands for."""
+        asked = {(one["source"]["input"], one["source"]["file"], str(one["source"]["lines"]))
+                 for one in self.unclear if "lines" in one["source"]}
         for one in self.found.unclear:
-            if one.why.startswith("The launch file") or one.why.startswith("A renamed") or one.why.startswith("The renamed"):
-                key = one.source["file"] + str(one.source["lines"])
-                if key not in asked:
-                    self._ask(one.what, "parameter", "text", "built_name", f"What is `{one.what}` when nobody changes a "
-                              "setting?", one.source, one.package, name=one.what)
+            if (one.source["input"], one.source["file"], str(one.source.get("lines"))) not in asked:
+                self._ask(one.what, "parameter", "text", "other", f"What is `{one.what}`? {one.why}", one.source,
+                          one.package, name=one.what)
 
     def _packages(self) -> list:
         listed = []

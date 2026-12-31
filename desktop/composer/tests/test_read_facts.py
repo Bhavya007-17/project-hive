@@ -123,7 +123,8 @@ def test_a_setting_that_nobody_can_read_does_not_make_its_node_hang(tmp_path, no
     node, = facts["launch_nodes"]
     assert "hangs_on" not in node
     assert [sorted(one) for one in node["settings"]] == [["name", "source"], ["source"]]
-    assert [one["name"] for one in facts["unclear"]] == ["use_sim_time"]
+    names = [one["name"] for one in facts["unclear"]]  # the parameter file named at run time is open too
+    assert names == ["use_sim_time", 'LaunchConfiguration("params_file")']
 
 
 def test_a_bare_type_name_and_a_limit_upside_down_become_gaps(tmp_path, no_scanner):

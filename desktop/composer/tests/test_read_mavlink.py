@@ -2,7 +2,10 @@
 
 from pathlib import Path
 
-from hive_composer.read import mavlink, parse
+import pytest
+
+from hive_composer.read import facts, mavlink, parse
+from hive_composer.read.intake import Intake, Taken
 
 PARAMS = Path(__file__).parent / "drone/made_up_px4_1.18.0.params"
 
@@ -46,3 +49,21 @@ def test_companion_messages_and_other_ground_stations(tmp_path):
         ("COMMAND_LONG", "publishes", "MAV_CMD_NAV_TAKEOFF"), ("LOCAL_POSITION_NED", "subscribes", "")]
     gap, = found.gaps
     assert gap["kind"] == "command_source" and gap["source"]["lines"] == [2, 2]
+
+
+@pytest.mark.parametrize("firmware, unknown", [("1.18.0", ["NOT_A_PARAM"]), ("1.17.0", ["MPC_XY_VEL_MAX", "NOT_A_PARAM"])])
+def test_a_parameter_that_the_table_does_not_list_is_unresolved_and_no_fact(tmp_path, firmware, unknown):
+    (tmp_path / "a.params").write_text("1\t1\tMPC_XY_VEL_MAX\t12.0\t9\n1\t1\tNOT_A_PARAM\t1\t6\n", encoding="utf-8")
+    found = parse.read_files([("param_file1", tmp_path, "a.params", "parameter")], firmware=firmware)
+    taken = Intake("drone-01", (Taken("param_file1", "param_file", "a.params", "sha256:" + "0" * 64),), (), (), ())
+    built = facts.build(found, taken, "Drone")
+    assert [one["name"] for one in built["unclear"]] == unknown
+    assert not {one.get("name") for one in built["facts"]} & set(unknown)
+
+
+def test_a_list_of_parameters_built_at_run_time_is_not_lost(tmp_path):
+    (tmp_path / "a.py").write_text("class A(Node):\n    def f(self):\n        self.declare_parameters('', self.listed)\n",
+                                   encoding="utf-8")
+    found = parse.read_folder(tmp_path)
+    taken = Intake("rover-01", (Taken("code1", "code", ".", "sha256:" + "0" * 64),), (), (), ())
+    assert facts.build(found, taken, "Rover")["unclear"]
