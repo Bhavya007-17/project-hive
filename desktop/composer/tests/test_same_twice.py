@@ -135,6 +135,22 @@ def test_what_the_sandbox_says_is_the_same_in_every_run():
     assert "start <id>" in said[0] and said[0].endswith("failed: exit status 128"), said[0]
 
 
+@pytest.mark.parametrize("code, why", [(126, "no_box"), (1, "job"), (70, "no_box")])
+def test_no_gap_of_a_failed_job_names_a_folder_of_this_computer(code, why):
+    import tempfile
+
+    from hive_composer.sandbox import box
+
+    home, temporary, ident = str(Path.home()), tempfile.gettempdir(), "3f9a" * 16
+    mounted = home + "/composer/runs/c7/work/clean/code1"
+    line = f"cannot open {mounted}/own/a.yaml, {home}/.local/bin/runsc, {temporary}/hive-box-a8_x/out, /run/user/1000/c/{ident}"
+    with pytest.raises(box.JobFailed) as stopped:
+        box._judge(box.Ended(code=code, took_s=1, tail=box._stable(line, {"code1": Path(mounted)})), set(), 120)
+    for said in (str(stopped.value), str(box.JobFailed("no_box", f"gVisor is not at {home}/.local/bin/runsc."))):
+        assert not any(word in said for word in (home, temporary + "/", "/run/user/1000", ident, "runs/c7")), said
+    assert stopped.value.why == why and "/code/code1/own/a.yaml" in str(stopped.value)
+
+
 @pytest.mark.parametrize("name", ROBOTS)
 def test_two_runs_give_the_same_package_and_hash(name, tmp_path):
     import json

@@ -15,7 +15,7 @@ import tempfile
 import threading
 import time
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import sha256
 from pathlib import Path
 
@@ -43,11 +43,25 @@ CHANGING = (  # words of Podman and gVisor that are new in each run; a gap with 
 )
 
 
+def _stable(text: str, mounted: dict[str, Path] = {}) -> str:
+    """Without what is new in each run or belongs to this computer: a gap with it names a user and changes the package.
+
+    A path inside the robot's code stays: `mounted` folders become the names under which the job sees them."""
+    for name, folder in mounted.items():
+        text = text.replace(str(folder), f"/code/{name}")
+    text = re.sub(re.escape(tempfile.gettempdir()) + r"(/hive-box-[\w-]+)?", "<temporary>", text)
+    text = text.replace(str(Path.home()), "~")
+    text = re.sub(r"/run/user/\d+", "<run>", text)
+    for changing, stable in CHANGING:
+        text = re.sub(changing, stable, text)
+    return text
+
+
 class JobFailed(Exception):
     """The job gave no result. `why` is a word of WHY; the text is one sentence that a gap can carry."""
 
     def __init__(self, why: str, says: str):
-        super().__init__(says)
+        super().__init__(_stable(says))
         self.why = why
 
 
@@ -86,7 +100,7 @@ class Box:
             finally:
                 _tell(["podman", "rm", "--force", "--ignore", "--time", "0", name])
             try:
-                _judge(ended, _limits_hit(events), self.seconds)
+                _judge(replace(ended, tail=_stable(ended.tail, code)), _limits_hit(events), self.seconds)
             except JobFailed as wrong:
                 if wrong.why == "no_box" and order != NOTHING and self._starts():
                     raise JobFailed("job", f"The robot's code ended the job with the code {ended.code}.") from wrong
@@ -206,10 +220,7 @@ def _stop(name: str, job: subprocess.Popen) -> None:
 
 def _judge(ended: Ended, hit: set[str], seconds: int) -> None:
     lines = [line.strip() for line in re.sub(r"[^\x20-\x7e\n]", "?", ended.tail).split("\n") if line.strip()]
-    says = lines[-1] if lines else ""  # job.py ends with its reason
-    for changing, stable in CHANGING:
-        says = re.sub(changing, stable, says)
-    says = says[:200]
+    says = _stable(lines[-1])[:200] if lines else ""  # job.py ends with its reason
     if ended.stopped or ended.code != 0 and ended.took_s >= seconds:
         raise JobFailed("time", f"The job ran longer than {seconds} s and was stopped.")
     if "memory" in hit:
