@@ -46,8 +46,10 @@ def own_version(facts: dict, release: dict, firmware: dict, ros_distro: str | No
 
 def is_loaded(facts: dict, entry: dict) -> str | None:
     """A controller of ros2_control exists when a node that surely starts loads the file that sets it up."""
-    file = entry["sources"][0].get("file", "")
-    return None if startup.loading(facts, file) else f"No node that surely starts loads {file}.{unpicked(facts)}"
+    source = entry["sources"][0]
+    if startup.loading(facts, source):
+        return None
+    return f"No node that surely starts loads {source.get('file', '')}.{unpicked(facts)}"
 
 
 def is_active(facts: dict, name: str) -> str | None:
@@ -77,7 +79,7 @@ def program(facts: dict, entry: dict) -> str | None:
 
 def loaded(facts: dict, value: dict) -> bool:
     """A value of a parameter file counts only when a launch file that surely starts loads that file."""
-    return value["kind"] != "parameter" or bool(startup.loading(facts, value["sources"][0].get("file", "")))
+    return value["kind"] != "parameter" or bool(startup.loading(facts, value["sources"][0]))
 
 
 def unpicked(facts: dict) -> str:

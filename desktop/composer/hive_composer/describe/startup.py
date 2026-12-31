@@ -32,7 +32,7 @@ def started(facts: dict) -> list[dict]:
     """The launch nodes that count. Once a picked setup was expanded, only what the sandbox saw starting.
 
     Without that, several launch files that nobody includes are several setups, and each node hangs on the choice."""
-    expanded = {one["id"] for one in facts["inputs"] if "recipe" in one}
+    expanded = _expanded(facts)
     nodes = [node for node in facts["launch_nodes"] if node["what"] in PROGRAMS]
     if seen := [node for node in nodes if node["source"]["input"] in expanded]:
         return seen
@@ -43,9 +43,9 @@ def started(facts: dict) -> list[dict]:
 
 def setups(facts: dict) -> list[str]:
     """The launch files that no other launch file includes."""
-    files = {node["source"]["file"] for node in facts["launch_nodes"]}
+    files = {_place(node["source"]): node["source"] for node in facts["launch_nodes"]}
     includes = [node for node in facts["launch_nodes"] if node["what"] == "include"]
-    return sorted(file for file in files if not any(_loads(facts, node, file) for node in includes))
+    return sorted({one["file"] for one in files.values() if not any(_loads(facts, node, one) for node in includes)})
 
 
 def nodes_of(facts: dict, fact: dict) -> list[dict] | None:
@@ -105,8 +105,7 @@ def set_for(facts: dict, parameter: dict, node: dict) -> bool:
     It stands in the code of that program, or in a parameter file that a launch file gives to it."""
     if parameter["sources"][0]["kind"] == "code_line":
         return node.get("package") == parameter.get("package") and node.get("program") in programs_of(facts, parameter)
-    return _meant_for(parameter, node) and any(_loads(facts, setting, parameter["sources"][0].get("file", ""))
-                                               for setting in node["settings"])
+    return _meant_for(parameter, node) and any(_loads(facts, setting, parameter["sources"][0]) for setting in node["settings"])
 
 
 def holders(facts: dict, name: str, like: dict) -> set[str]:
@@ -131,20 +130,20 @@ def programs_of(facts: dict, fact: dict) -> set[str]:
             for one in package["programs"] if files & set(one["files"])}
 
 
-def loading(facts: dict, file: str) -> list[dict]:
-    """The launch nodes that load this parameter file, as a setting or as an argument of the spawner."""
+def loading(facts: dict, source: dict) -> list[dict]:
+    """The launch nodes that load the parameter file of this source, as a setting or as an argument of the spawner."""
     return [node for node in started(facts) if "hangs_on" not in node
-            and (any(_loads(facts, setting, file) for setting in node["settings"])
-                 or any(_loads(facts, node | {"file": word}, file) for word in node.get("arguments", []) if "/" in word))]
+            and (any(_loads(facts, setting, source) for setting in node["settings"])
+                 or any(_loads(facts, node | {"file": word}, source) for word in node.get("arguments", []) if "/" in word))]
 
 
 def joints_named(facts: dict, controller: str) -> list[str]:
     """The joints that the settings of this controller name, in their order, out of the files that are loaded."""
     named = [one for one in facts["facts"] if one["kind"] == "parameter" and one.get("node") == controller
              and JOINT_NAMES.fullmatch(one["name"])]
-    files = dict.fromkeys(one["sources"][0].get("file", "") for one in named)
-    loaded = {file for file in files if loading(facts, file)}  # each file once: this looks at all facts
-    found = [word for one in named if one["sources"][0].get("file", "") in loaded
+    files = {_place(one["sources"][0]): one["sources"][0] for one in named}
+    loaded = {place for place, source in files.items() if loading(facts, source)}  # each once: this looks at all facts
+    found = [word for one in named if _place(one["sources"][0]) in loaded
              for word in (one["value"] if isinstance(one["value"], list) else [one["value"]]) if isinstance(word, str)]
     return list(dict.fromkeys(found))
 
@@ -229,9 +228,9 @@ def left_open(facts: dict, entries: list[dict]) -> bool:
 
 
 def _named_in(facts: dict, written: list[dict]) -> list[dict]:
-    files = {one["sources"][0].get("file", "") for one in written}
+    files = {_place(one["sources"][0]): one["sources"][0] for one in written}.values()
     return [node for node in started(facts)
-            if any(_loads(facts, setting, file) for setting in node["settings"] for file in files)]
+            if any(_loads(facts, setting, source) for setting in node["settings"] for source in files)]
 
 
 def _value_at(facts: dict, node: dict, defaults: list[dict], written: list[dict]) -> Outcome | None:
@@ -252,7 +251,7 @@ def _value_at(facts: dict, node: dict, defaults: list[dict], written: list[dict]
 def _gives(facts: dict, node: dict, setting: dict, entry: dict) -> bool:
     """Whether this setting of the node is the parameter file in which the entry stands, and the entry is meant for it."""
     return (entry["sources"][0]["kind"] != "code_line" and _meant_for(entry, node)
-            and _loads(facts, setting, entry["sources"][0].get("file", "")))
+            and _loads(facts, setting, entry["sources"][0]))
 
 
 def _meant_for(entry: dict, node: dict) -> bool:
@@ -260,35 +259,51 @@ def _meant_for(entry: dict, node: dict) -> bool:
     return own == "**" or "name" not in node or own == node["name"]
 
 
-def _loads(facts: dict, entry: dict, file: str) -> bool:
-    """Whether a setting or an include of a launch file means this file."""
-    named = entry.get("file", "")
-    fitting = _could_be(facts, named)
-    if not fitting(file):
+def _loads(facts: dict, entry: dict, source: dict) -> bool:
+    """Whether a setting or an include of a launch file means the file of this source."""
+    place, fitting = _place(source), _could_be(facts, entry)
+    if not fitting(place):
         return False
-    others = {one for one in _files(facts) if one != file and fitting(one)}
+    file, others = place[1], {one for _, one in filter(fitting, _files(facts)) if one != place[1]}
     home = _home(facts, entry["source"].get("file", ""))
     return not others or file.startswith(home) and not any(one.startswith(home) for one in others)
 
 
-def _could_be(facts: dict, named: str):
-    """Fits the files that these words may mean: config/x.yaml, <package>/config/x.yaml, or /…/share/<package>/config/x.yaml."""
+def _could_be(facts: dict, entry: dict):
+    """Fits the places that the file of this setting or include may mean. In the plain code it says config/x.yaml,
+    <package>/config/x.yaml, or /…/share/<package>/config/x.yaml.
+
+    The sandbox says exactly which file it is: <input>/<file>, or only the name of a file that launch wrote just then."""
+    named, own = entry.get("file", ""), entry["source"].get("input", "")
+    if own in _expanded(facts) and not (named.startswith("/") and "/share/" in named):
+        exact = named.removeprefix("/code/")
+        return lambda place: bool(place[1]) and (exact == "/".join(place) or (own, exact) == place)
     words = named.rpartition("/share/")[2].lstrip("./")
     package, _, rest = words.partition("/")
     folders = [_folder(one) for one in facts["packages"] if one["name"] == package]
     if folders and rest:
-        return lambda file: file in [folder + rest for folder in folders]
-    return lambda file: bool(words) and ("/" + file).endswith("/" + words)
+        return lambda place: place[1] in [folder + rest for folder in folders]
+    return lambda place: bool(words) and ("/" + place[1]).endswith("/" + words)
 
 
 def _is_known(facts: dict, setting: dict) -> bool:
     """Whether the setting is a parameter file that stands in the facts, so that what it sets can be seen."""
-    return any(_loads(facts, setting, file) for file in filter(_could_be(facts, setting.get("file", "")), _files(facts)))
+    return any(_loads(facts, setting, {"input": place[0], "file": place[1]})
+               for place in filter(_could_be(facts, setting), _files(facts)))
 
 
-def _files(facts: dict) -> set[str]:
-    return {source["file"] for one in facts["facts"] for source in one["sources"] if "file" in source} | {
-        one["source"]["file"] for one in (*facts["launch_nodes"], *facts["unclear"]) if "file" in one["source"]}
+def _files(facts: dict) -> set[tuple[str, str]]:
+    return {_place(source) for one in facts["facts"] for source in one["sources"] if "file" in source} | {
+        _place(one["source"]) for one in (*facts["launch_nodes"], *facts["unclear"]) if "file" in one["source"]}
+
+
+def _place(source: dict) -> tuple[str, str]:
+    return source.get("input", ""), source.get("file", "")
+
+
+def _expanded(facts: dict) -> set[str]:
+    """The inputs that the sandbox made."""
+    return {one["id"] for one in facts["inputs"] if "recipe" in one}
 
 
 def _folder(package: dict) -> str:
