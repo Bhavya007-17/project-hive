@@ -14,3 +14,100 @@ Rules:
 - It never makes up a skill, and a robot that looks like a known one doesn't get its skills
 - A person approves the result before the robot goes live
 - The robot's code is untrusted. Read it, never run it outside the sandbox, and remove secrets before you store anything
+
+## Folders
+
+All paths are under `hive_composer/`.
+
+| Folder or file | What it does |
+| --- | --- |
+| `read/` | Takes what a person handed in, makes a copy without secrets, and parses it into facts. Two campus models may read what the parsers could not settle, in public code only |
+| `library/` | Roles, bricks and modules, the tools that mine them, and the command that approves them |
+| `match/` | Finds the brick for each role: a released package, then the code's structure, then a search by meaning with two models |
+| `level.py` | How sure a match is, from L4 to L0. No model sets a level |
+| `describe/` | Puts facts and matches into the facts and gaps of the package |
+| `outputs/` | Stream cards, join record, remote list, gap report, test plan, package |
+| `sandbox/` | Expands launch and xacro files in a Podman container under gVisor, and lists the setups that the code holds |
+| `service/` | The service the app talks to: runs, review, files, events |
+| `compose.py` | One run from the input of a person to the review bundle |
+
+## Start
+
+The computer is the Hive desktop (Linux). Development used WSL with Ubuntu 24.04.
+
+```bash
+uv sync --all-packages --locked
+mkdir -p /var/hive/composer          # or set HIVE_COMPOSER to another folder that exists
+uv run python -m hive_composer.service.main
+```
+
+The service listens on `127.0.0.1` only. It keeps its database, uploads and runs in that one folder, and only one service can use a folder at a time. For every run it starts `python -m hive_composer.compose <run folder>`.
+
+The search by meaning needs more packages (1.2 GB) and its model, fetched once:
+
+```bash
+uv sync --all-packages --extra meaning --locked
+uv run python -m hive_composer.match.embedding
+```
+
+A later `uv sync` without `--extra meaning` removes those packages again. While developing, keep them in an environment of their own by setting `UV_PROJECT_ENVIRONMENT`.
+
+### Settings
+
+| Variable | Meaning | When it is missing |
+| --- | --- | --- |
+| `HIVE_COMPOSER` | The folder of the service. Default `/var/hive/composer` | The service does not start when the folder does not exist |
+| `HIVE_COMPOSER_PORT` | Default 8789 | |
+| `BETTERLEAKS` | The secret filter, a program | A run stops |
+| `HIVE_COMPOSER_NETWORK` | JSON file: robot id to `host_name`, `ip`, `ros_domain_id`, `ros_distro` and, if wanted, `middleware` | A run stops. Without `ros_distro` no released package is proven |
+| `HIVE_COMPOSER_PUBLIC` | JSON file: a list of the addresses of the repositories that are public | No code counts as public, so no model reads any |
+| `HIVE_SLOTS`, `CREDENTIALS_DIRECTORY` | Which models are picked, and their keys, as for the Executive (`desktop/models/README.md`) | No model is asked, and the run says so as a gap |
+
+The call to the campus models is also switched off in the code for now (`CAMPUS_OPEN` in `compose.py`), until the checks of the two model steps have passed.
+
+A network file, with addresses that stand for your own:
+
+```json
+{"rover-01": {"host_name": "rover-01", "ip": "192.0.2.10", "ros_domain_id": 1, "ros_distro": "jazzy"}}
+```
+
+## What a person sets up on the Hive desktop
+
+The steps below that download, build or change the system were not run while this file was written: Betterleaks, Podman, gVisor and the cgroup setting were already there.
+
+1. **Betterleaks 2.0.3.** Download it from its release page, compare it with `checksums.txt`, keep it outside the repository and set `BETTERLEAKS`.
+2. **Podman**, rootless. Version 4.9.3 was used.
+3. **gVisor release-20261223.0** as `~/.local/bin/runsc`. Compare the archive with the published SHA-512 before you unpack it.
+4. **cgroup delegation**, which needs sudo:
+
+   ```bash
+   sudo mkdir -p /etc/systemd/system/user@.service.d
+   printf '[Service]\nDelegate=cpu cpuset io memory pids\n' | sudo tee /etc/systemd/system/user@.service.d/hive-delegate.conf
+   sudo systemctl daemon-reload
+   ```
+
+   Then `cat /sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/cgroup.controllers` must name `cpuset` and `io`.
+5. **The sandbox image** (not run for this file): `uv run python -m hive_composer.sandbox.build`
+6. **The network file and the public list** named above. A person keeps both.
+7. **Campus keys** in `~/.config/hive/`, handed to the service by systemd: `systemd/hive-composer.service` has the two `LoadCredential` lines. Never put a key into the repository or an environment variable.
+8. **Approval.** The service uses approved bricks and modules only, and none is approved yet. `uv run python -m hive_composer.library.review` lists what waits; adding `approve` asks for your name. Only a person runs that (not run for this file).
+
+The systemd unit expects the repository and its environment in `~/hive`.
+
+## Tests
+
+```bash
+uv run pytest desktop/composer
+uv run pytest desktop/composer/tests/test_sandbox_walls.py     # needs Podman and gVisor; skipped with a loud reason otherwise
+```
+
+Tests that need the clones of real robots or `BETTERLEAKS` say "NOT RUN" when these are missing. On a small computer, run the test files you changed and not everything at once.
+
+## What nobody has tried
+
+- **The sandbox with gVisor's normal way (`systrap`).** It cannot start in WSL with mirrored networking. All walls held with the older way (`ptrace`), and only with test files we wrote. No robot's code has been run in the sandbox.
+- **The real campus models.** Every test of a model call uses the pretend campus. How good the search by meaning and the prompts are on real robots is not measured.
+- **A real robot.** Nothing was sent to one, and no result here is a measurement on one.
+- **The Hive desktop.** Everything was run in WSL.
+- **The systemd unit.** Only `systemd-analyze verify`.
+- **Approved bricks and modules.** All are drafts, so the service refuses every package until a person approves them.
