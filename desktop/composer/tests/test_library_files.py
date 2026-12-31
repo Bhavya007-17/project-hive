@@ -64,3 +64,13 @@ def test_a_share_names_its_source_in_the_modules_test():
     for module in library.load(drafts=True).modules.values():
         if any(isinstance(s["value"], dict) and "share" in s["value"] for s in module["settings"]):
             assert "start-values.json creep-arm" in module["safe_test"]["what"], module["id"]
+
+
+def test_a_controller_brick_names_the_package_of_its_plugin():
+    """L4 compares the version of that package; the source line may stand in the package it inherits from."""
+    for brick in library.load(drafts=True).bricks.values():
+        clause = brick["recognizer"]["interface"]
+        if clause.get("name") == "$controller.type" and isinstance(clause["value"], str):
+            namespace = clause["value"].split("/")[0]
+            package = {"parallel_gripper_action_controller": "parallel_gripper_controller"}.get(namespace, namespace)
+            assert brick["release"]["package"] == package, brick["id"]

@@ -314,7 +314,7 @@
       - 75
       - 75
   release:
-    package: forward_command_controller
+    package: velocity_controllers
     versions: '4'
 - id: base.irobot_dock
   role: base.dock_command

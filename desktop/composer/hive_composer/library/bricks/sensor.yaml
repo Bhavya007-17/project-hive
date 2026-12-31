@@ -124,13 +124,20 @@
       message_type: std_srvs/srv/Empty
       package: $package
       value:
-        like: .*(start|stop)_motor
+        like: .*start_motor
     context:
     - in: facts
       kind: parameter
       name:
         like: (serial_port|serial_baudrate|port_name|video_device|lidar_ip|sensor_hostname|serial_no|device_type|tcp_ip|udp_ip|serial_number)
       package: $package
+    - in: facts
+      kind: service
+      direction: serves
+      message_type: std_srvs/srv/Empty
+      package: $package
+      value:
+        like: .*stop_motor
     never: []
   reads: []
   modules: []

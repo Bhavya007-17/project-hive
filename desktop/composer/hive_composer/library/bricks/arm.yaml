@@ -89,7 +89,7 @@
       - 75
       - 75
   release:
-    package: forward_command_controller
+    package: effort_controllers
     versions: '4'
 - id: arm.group_position_command
   role: arm.position_command
@@ -168,7 +168,7 @@
       - 75
       - 75
   release:
-    package: forward_command_controller
+    package: position_controllers
     versions: '4'
 - id: arm.group_velocity_command
   role: arm.velocity_command
@@ -233,7 +233,7 @@
       - 75
       - 75
   release:
-    package: forward_command_controller
+    package: velocity_controllers
     versions: '4'
 - id: arm.joint_state_broadcaster
   role: arm.joint_state
@@ -806,8 +806,8 @@
       - 1091
       - 1091
   release:
-    package: joint_trajectory_controller
-    versions: '4'
+    package: ur_controllers
+    versions: '3'
 - id: arm.ur_tool_io
   role: arm.tool_io_command
   bodies:
