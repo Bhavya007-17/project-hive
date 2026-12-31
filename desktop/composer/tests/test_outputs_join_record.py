@@ -37,7 +37,7 @@ def made():
                 "status": "confirmed",
                 "sources": [],
             },
-        ]
+        ],
     }
     return facts, described, matches
 
@@ -202,3 +202,37 @@ def test_a_time_out_that_the_description_calls_unsafe_is_to_be_changed():
     )  # fmt: skip
     record, _ = build(facts, described, matches)
     assert "The base has no time-out." in record["settings_to_change"]
+
+
+def test_the_action_of_a_released_arm_controller_is_a_command_input():
+    """Its match holds the parameter that loads the controller, and the action stands only in the released package."""
+    facts, described, matches = made()
+    loaded = facts["facts"][0] | {"id": "arm_controller.type", "kind": "parameter", "value": "arm_controller/type"}
+    facts["facts"].append(loaded)
+    matches["facts_hash"] = shapes.content_hash(facts)
+    action = {
+        "kind": "action",
+        "name": "/arm_controller/follow_joint_trajectory",
+        "direction": "serves",
+        "message_type": "control_msgs/action/FollowJointTrajectory",
+    }
+    matches["matches"] = [
+        matches["matches"][0]
+        | {"role": "arm.trajectory_action", "part": "arm", "interface": ["arm_controller.type"], "endpoint": action}
+    ]
+    described["facts"] = [
+        {
+            "id": "arm.trajectory_action.action",
+            "kind": "action",
+            "value": action["name"],
+            "status": "set_by_rule",
+            "sources": [],
+        }
+    ]
+    library = SimpleNamespace(
+        roles={"arm.trajectory_action": {"id": "arm.trajectory_action", "direction": "robot_takes"}}
+    )
+    record, _ = join_record.build(intake(), "fixed_arm", NETWORK, facts, described, matches, library)
+    [arm] = record["command_inputs"]
+    assert (arm["channel"], arm["target"]) == ("ros_action", "/rover_07/arm_controller/follow_joint_trajectory")
+    assert arm["message_type"] == action["message_type"]

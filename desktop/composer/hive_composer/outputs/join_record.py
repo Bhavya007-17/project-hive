@@ -271,15 +271,13 @@ def _target(robot_id: str, name: str) -> str | None:
 
 def _input(robot_id: str, network: dict, match: dict, role: dict, described: dict, by_id: dict) -> dict | None:
     """One command input, or None when its name or type is not settled."""
-    if match["interface"]:
-        kind = by_id[match["interface"][0]]["kind"]
-        fact = described.get(f"{match['role']}.{kind}")
-        if fact is None or fact["status"] not in USABLE:
-            return None
-        name, message_type = fact["value"], by_id[match["interface"][0]].get("message_type")
-    else:
-        endpoint = match["endpoint"]
-        kind, name, message_type = endpoint["kind"], endpoint["name"], endpoint.get("message_type")
+    # The endpoint of a released controller comes first: what the code holds for it is the parameter that loads it.
+    interface = match.get("endpoint") or by_id[match["interface"][0]]
+    kind, message_type = interface["kind"], interface.get("message_type")
+    fact = described.get(f"{match['role']}.{kind}")
+    if fact is None or fact["status"] not in USABLE:
+        return None
+    name = fact["value"]
     if kind not in CHANNELS:
         return None
     if kind == "mavlink_message":
