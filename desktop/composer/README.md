@@ -33,6 +33,8 @@ All paths are under `hive_composer/`.
 
 ## Start
 
+Until a person has approved bricks (step 8 below), the service can bring only a drone whose firmware is named to the review. It cannot read a rover or an arm.
+
 The computer is the Hive desktop (Linux). Development used WSL with Ubuntu 24.04.
 
 ```bash
