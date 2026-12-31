@@ -39,9 +39,9 @@
     value:
       lowest_of:
       - base.altitude_limit
-      - margin: 1.5
+      - margin: 0.5
         unit: m
-        stated_in: contracts/start-values.json confirm-hover
+        stated_in: site/notes/software/composer.md, First drone hover
     fills:
     - param: height_m
       as: maximum
@@ -106,9 +106,10 @@
   safe_test:
     kind: flight_motion
     tier: 2
-    what: Climb to a low hover at creep speed and hold it.
+    what: Climb to a low hover at creep speed and hold it. Climb a little once.
     checks:
     - base.speed_limit
+    - base.vertical.speed_limit
   limits:
   - quantity: speed
     setting: speed
@@ -246,9 +247,10 @@
   safe_test:
     kind: flight_motion
     tier: 2
-    what: Fly a short way at creep speed, hold, and compare with the estimate.
+    what: Fly a short way at creep speed, hold, and compare with the estimate. Climb a little once.
     checks:
     - base.speed_limit
+    - base.vertical.speed_limit
   limits:
   - quantity: speed
     setting: speed
@@ -399,9 +401,10 @@
   safe_test:
     kind: flight_motion
     tier: 2
-    what: Fly a short way at creep speed with the camera on.
+    what: Fly a short way at creep speed with the camera on. Climb a little once.
     checks:
     - base.speed_limit
+    - base.vertical.speed_limit
   limits:
   - quantity: speed
     setting: speed
@@ -453,7 +456,7 @@
     value:
       margin: 0.5
       unit: m
-      stated_in: contracts/package/examples/package--drone-01.json step.distance
+      stated_in: site/notes/software/agent.md, A direct drone step
     fills:
     - param: x_m
       as: maximum
@@ -475,7 +478,7 @@
     value:
       margin: 0.524
       unit: rad
-      stated_in: contracts/package/examples/package--drone-01.json step.angle
+      stated_in: site/notes/software/agent.md, A direct drone step
     fills:
     - param: yaw_rad
       as: maximum
@@ -547,9 +550,10 @@
   safe_test:
     kind: flight_motion
     tier: 2
-    what: Fly one step at creep speed and hold.
+    what: Fly one step at creep speed and hold. Climb a little once.
     checks:
     - base.speed_limit
+    - base.vertical.speed_limit
   limits:
   - quantity: speed
     setting: speed
@@ -651,7 +655,8 @@
     kind: flight_motion
     tier: 2
     what: Land from a low hover.
-    checks: []
+    checks:
+    - base.vertical.speed_limit
   limits:
   - quantity: vertical_speed
     setting: vertical_speed
@@ -771,9 +776,10 @@
   safe_test:
     kind: flight_motion
     tier: 2
-    what: Fly a short way aside at creep speed.
+    what: Fly a short way aside at creep speed. Climb a little once.
     checks:
     - base.speed_limit
+    - base.vertical.speed_limit
   limits:
   - quantity: speed
     setting: speed
@@ -863,9 +869,10 @@
   safe_test:
     kind: flight_motion
     tier: 2
-    what: Hold a low hover and send pictures.
+    what: Hold a low hover and send pictures. Climb a little once.
     checks:
     - base.speed_limit
+    - base.vertical.speed_limit
   limits:
   - quantity: speed
     setting: speed

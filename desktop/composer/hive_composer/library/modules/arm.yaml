@@ -70,7 +70,8 @@
   safe_test:
     kind: arm_motion
     tier: 2
-    what: Move one joint a few degrees at 10 percent speed and read it back.
+    what: Move one joint a few degrees at 10 percent speed and read it back. The arm speed is 10 percent of its limit (contracts/start-values.json
+      creep-arm).
     checks:
     - arm.velocity_limit
   limits:
@@ -108,7 +109,7 @@
     value:
       margin: 0.02
       unit: m
-      stated_in: contracts/package/examples/package--rover-01.json arm_step.distance
+      stated_in: site/notes/software/agent.md, A direct arm step
     fills:
     - param: x_m
       as: maximum
@@ -203,7 +204,8 @@
   safe_test:
     kind: arm_motion
     tier: 2
-    what: Jog the tool one step at 10 percent speed and read the joints back.
+    what: Jog the tool one step at 10 percent speed and read the joints back. The arm speed is 10 percent of its limit (contracts/start-values.json
+      creep-arm).
     checks:
     - arm.velocity_limit
   limits:
@@ -353,7 +355,8 @@
   safe_test:
     kind: arm_motion
     tier: 3
-    what: A dry run on a stand-in box with a person watching.
+    what: A dry run on a stand-in box with a person watching. The arm speed is 10 percent of its limit (contracts/start-values.json
+      creep-arm).
     checks:
     - arm.velocity_limit
   limits:
@@ -495,7 +498,8 @@
   safe_test:
     kind: arm_motion
     tier: 3
-    what: A dry run on a stand-in box with a person watching.
+    what: A dry run on a stand-in box with a person watching. The arm speed is 10 percent of its limit (contracts/start-values.json
+      creep-arm).
     checks:
     - arm.velocity_limit
   limits:

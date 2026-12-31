@@ -34,3 +34,33 @@ def test_a_brick_of_a_released_package_names_the_version_that_jazzy_has():
         if release and release["package"] in released:
             have = released[release["package"]] + "."
             assert have.startswith(release["versions"] + "."), f"{brick['id']}: {release} against {have}"
+
+
+def terms(value):
+    """Every part of a setting's value, the nested ones too."""
+    yield value
+    if isinstance(value, dict):
+        for part in [*value.get("lowest_of", []), *value.get("highest_of", []), *([value["of"]] if "of" in value else [])]:
+            yield from terms(part)
+
+
+def test_no_margin_is_taken_from_a_made_up_example():
+    for module in library.load(drafts=True).modules.values():
+        for setting in module["settings"]:
+            for term in terms(setting["value"]):
+                if isinstance(term, dict) and "stated_in" in term:
+                    assert "examples/" not in term["stated_in"], f"{module['id']}.{setting['name']}"
+
+
+def test_the_safe_test_tries_every_speed_and_time_limit_of_its_module():
+    """An unconfirmed fact grants only when the skill's own test tries it, so a limit left out blocks for ever."""
+    for module in library.load(drafts=True).modules.values():
+        used = {t for s in module["settings"] for t in terms(s["value"]) if isinstance(t, str)}
+        missing = {fact for fact in used if fact.endswith(("speed_limit", "turn_rate_limit", "command_timeout"))}
+        assert missing <= set(module["safe_test"]["checks"]), module["id"]
+
+
+def test_a_share_names_its_source_in_the_modules_test():
+    for module in library.load(drafts=True).modules.values():
+        if any(isinstance(s["value"], dict) and "share" in s["value"] for s in module["settings"]):
+            assert "start-values.json creep-arm" in module["safe_test"]["what"], module["id"]

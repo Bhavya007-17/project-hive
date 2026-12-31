@@ -121,10 +121,11 @@
   safe_test:
     kind: ground_motion
     tier: 2
-    what: Drive to a pose one step ahead at creep speed and compare with the odometry.
+    what: Drive to a pose one step ahead at creep speed and compare with the odometry. Turn once in place.
     checks:
     - base.speed_limit
     - base.command_timeout
+    - base.turn_rate_limit
   limits:
   - quantity: speed
     setting: speed
@@ -248,10 +249,11 @@
   safe_test:
     kind: ground_motion
     tier: 2
-    what: Drive to a pose one step aside at creep speed and compare with the odometry.
+    what: Drive to a pose one step aside at creep speed and compare with the odometry. Turn once in place.
     checks:
     - base.speed_limit
     - base.command_timeout
+    - base.turn_rate_limit
   limits:
   - quantity: speed
     setting: speed
@@ -374,10 +376,11 @@
   safe_test:
     kind: ground_motion
     tier: 2
-    what: Drive one short edge at creep speed while the map grows.
+    what: Drive one short edge at creep speed while the map grows. Turn once in place.
     checks:
     - base.speed_limit
     - base.command_timeout
+    - base.turn_rate_limit
   limits:
   - quantity: speed
     setting: speed
@@ -527,10 +530,11 @@
   safe_test:
     kind: ground_motion
     tier: 2
-    what: Creep to a box standing for the partner, stop short of it.
+    what: Creep to a box standing for the partner, stop short of it. Turn once in place.
     checks:
     - base.speed_limit
     - base.command_timeout
+    - base.turn_rate_limit
   limits:
   - quantity: speed
     setting: speed
@@ -646,10 +650,11 @@
   safe_test:
     kind: ground_motion
     tier: 2
-    what: 'Drive one step at creep speed, then send nothing: the base has to stop by itself.'
+    what: 'Drive one step at creep speed, then send nothing: the base has to stop by itself. Turn once in place.'
     checks:
     - base.speed_limit
     - base.command_timeout
+    - base.turn_rate_limit
   limits:
   - quantity: speed
     setting: speed
