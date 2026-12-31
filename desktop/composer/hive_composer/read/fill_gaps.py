@@ -113,7 +113,8 @@ def _take(result: Filled, runs: list[dict], input_id: str) -> None:
     unclear = {one["id"]: one for one in result.facts["unclear"]}
     found = {fact["id"]: fact for fact in first["facts"] if fact["id"] in both["same_facts"]
              and not (unclear[fact["id"]]["why"] == "condition" and fact["value"] is False)
-             and _written(fact) and _fits(fact, unclear[fact["id"]])}
+             # whether code under a condition runs is no word that stands there; hive_models judges its quote
+             and (unclear[fact["id"]]["why"] == "condition" or _written(fact)) and _fits(fact, unclear[fact["id"]])}
     facts = list(result.facts["facts"])
     for ident, answer in found.items():
         asked = unclear[ident]
@@ -133,10 +134,13 @@ def _take(result: Filled, runs: list[dict], input_id: str) -> None:
 
 def _written(answer: dict) -> bool:
     """A text counts only when a quote writes it whole: as a string, as an element, or as the value in a parameter file.
-    A part of a longer word, such as `odom` in `odom_topic_`, names nothing."""
+    A part of a longer word, such as `odom` in `odom_topic_`, names nothing. A yes or no has to be written as such."""
     value = answer["value"]
+    if isinstance(value, bool):
+        word = "true" if value else "false"
+        return any(re.search(rf"(?i)(?<![A-Za-z0-9_]){word}(?![A-Za-z0-9_])", source["quote"]) for source in answer["sources"])
     if not isinstance(value, str):
-        return True
+        return True  # a number; hive_models looks for it
     word = re.escape(value)
     for source in answer["sources"]:
         whole = [rf"""(["'])({word})\1""", rf">\s*{word}\s*<"]
