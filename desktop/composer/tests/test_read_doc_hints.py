@@ -56,3 +56,15 @@ async def test_an_unusable_answer_is_said_and_a_blank_quote_is_no_hint(tmp_path,
             await client.aclose()
     assert [one["kind"] for one in found] == gaps
     assert all(pages.errors(one, "hive.gap/v1") == [] for one in found)
+
+
+async def test_a_page_number_with_a_point_zero_ends_no_run(tmp_path):
+    said = json.dumps({"hints": [{"page": 1.0, "about": "mass", "quote": "The payload is 2 kg at most."}]})
+    with PretendCampus(lambda body: Reply(said)) as service:
+        client = ModelClient(CALLER, FixedSlots(slot(READER, DEEPSEEK, service.endpoint)), service.keys())
+        try:
+            asker = Asker(client, {READER: DEEPSEEK}, tmp_path, 0.0, lambda _: None)
+            gap, = await doc_hints.hints(CLEANED, {"user_doc1": PUBLIC}, [PUBLIC], asker)
+        finally:
+            await client.aclose()
+    assert "page 1 " in gap["text"]

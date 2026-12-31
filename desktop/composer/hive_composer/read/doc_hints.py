@@ -69,7 +69,7 @@ def _question(name: str, block: list[tuple[int, str]]) -> ModelAsk:
 
 def _stands(hint: dict, texts: list[str]) -> bool:
     """The quote on the cited page. Line breaks of a PDF count as spaces."""
-    page = hint["page"]
+    page = int(hint["page"])  # the form lets 1.0 pass as a whole number
     words = " ".join(hint["quote"].split())
     return bool(words) and 1 <= page <= len(texts) and words in " ".join(texts[page - 1].split())
 
@@ -77,5 +77,5 @@ def _stands(hint: dict, texts: list[str]) -> bool:
 def _gap(number: int, name: str, hint: dict) -> dict:
     words = " ".join(hint["quote"].split())
     return {"id": f"hint{number}", "kind": "calibration_required", "about": hint["about"],
-            "text": f"{name[:150]} page {hint['page']} says something about {hint['about']}: check it on the robot.",
+            "text": f"{name[:150]} page {int(hint['page'])} says something about {hint['about']}: check it on the robot.",
             "blocks": "nothing", "closed_by": "live_test", "hint": words[:300]}
