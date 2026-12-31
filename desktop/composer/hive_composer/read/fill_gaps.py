@@ -60,6 +60,10 @@ async def fill(facts: dict, folders: dict[str, Path], public: Collection[str], c
         # What a parser could not even name (why `other`) has no one value that a quote could carry.
         unnamed = {one["id"] for one in result.facts["unclear"] if one["why"] == "other"}
         wanted = wanted | {"spots": [one for one in wanted["spots"] if one["id"] not in unnamed]}
+        # A known value may be told only when every place it stands in is public, not just this one.
+        private = {one["id"] for one in result.facts["facts"]
+                   if any(repositories.get(source["input"]) not in public for source in one["sources"])}
+        wanted = wanted | {"known": [one for one in wanted["known"] if one["id"] not in private]}
         for number, batch in enumerate(_batches(wanted, folders[input_id], result), 1):
             runs = []
             for run in range(1, RUNS + 1):

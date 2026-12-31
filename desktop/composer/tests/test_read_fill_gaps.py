@@ -101,3 +101,21 @@ async def test_what_a_parser_could_not_even_name_is_not_asked(read, tmp_path):
     filled = await run(read, tmp_path, answers("/cmd_vel"))
     assert "made_up.parameter" in {one["id"] for one in filled.facts["unclear"]}
     assert "made_up.parameter" not in filled.not_found
+
+
+async def test_a_known_value_that_also_stands_in_a_private_file_is_not_shown(read, tmp_path):
+    """The code is public, the name that it uses comes from a parameter file that is not."""
+    secret, asked = "/plant_seven/cmd_vel", []
+    fact = next(one for one in read.facts["facts"] if one["kind"] == "topic" and "cmd_vel" in str(one["value"]))
+    read.facts["inputs"].append({"id": "param_file1", "kind": "param_file", "path": "robot.yaml",
+                                 "content_hash": "sha256:" + "5" * 64})
+    fact["value"] = secret
+    fact["sources"].append({"kind": "param_file", "input": "param_file1", "file": "robot.yaml", "lines": [3, 3],
+                            "quote": f"command_topic: {secret}"})
+
+    def answer(body):
+        asked.append(body["messages"][-1]["content"])
+        return answers("/cmd_vel")(body)
+
+    await run(read, tmp_path, answer)
+    assert asked and not [text for text in asked if secret in text]
