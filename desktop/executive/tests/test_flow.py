@@ -150,6 +150,15 @@ def test_row_2_the_drone_comes_down_before_the_checklist():
     assert every_step(state, flying(fleet())) == [flow.CloseMission()]
 
 
+def test_only_the_last_landing_goes_out_without_an_open_app():
+    state, closed = view("ending", t3="interrupted", t8="waiting"), flying(fleet())
+    closed.app_streams, state.landing = 0, "t8"
+    assert flow.SendTask("t8") in every_step(state, closed)
+    state = view("recovering", t3="interrupted", t8="waiting")
+    assert flow.SendTask("t8") in every_step(state, flying(fleet()))
+    assert flow.SendTask("t8") not in every_step(state, closed)
+
+
 def test_the_last_landing_waits_until_the_work_before_it_has_ended():
     state = view("ending", t8="waiting")
     search = attempt(state, "t3", "working", cancel_asked=True)

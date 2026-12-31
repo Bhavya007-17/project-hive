@@ -64,7 +64,7 @@ def _must_wait(ctx: Ctx, attempt: AttemptRec, resource: str, held: GrantRec | No
             return "A person is on the floor."
         if ctx.fleet.latched(attempt.robot_id):
             return f"{attempt.robot_id} is stopped."
-        return None if ctx.fleet.app_streams else "No app is open."
+        return None if flow.watched(ctx.state, ctx.fleet, ctx.mem, attempt.task_id) else "No app is open."
     mule_id = deck_robot(attempt.goal)
     mule = ctx.fleet.robots.get(mule_id or "")
     motion = ctx.state.held("motion")
@@ -371,6 +371,6 @@ class Renewer:
             return grant.state == "held" and aside.may_step(ctx.state, ctx.fleet, ctx.margins, ctx.clock.mono(), grant.robot_id)
         attempt = ctx.state.attempts.get(grant.holder)  # a holder that is over gives the right back and needs no later end
         return (grant.state == "held" and attempt is not None and attempt.state in LIVE_ATTEMPT_STATES
-                and ctx.fleet.app_streams > 0 and not ctx.fleet.latched(grant.robot_id)
+                and flow.watched(ctx.state, ctx.fleet, ctx.mem, attempt.task_id) and not ctx.fleet.latched(grant.robot_id)
                 and not ctx.state.agents_suspended and (ctx.state.state not in (None, "ending", "ended")
                                                         or attempt.task_id == flow.final_landing(ctx.state, ctx.mem)))

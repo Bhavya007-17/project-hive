@@ -501,7 +501,7 @@ The Executive does not tell a robot which moves to make. It sends one goal: what
 **How it works**
 
 1. Run the check before sending on fresh data, and compute the approval digest again.
-2. Do not send if no app has been open for 10 s, or if the agent already has a live attempt. The agent would answer rejected: busy.
+2. Do not send if no app is open, or if the agent already has a live attempt. The agent would answer rejected: busy. Only the last landing of a drone after "End the mission" goes out without an open app.
 3. Build hive.goal/v1 with a new id, for example m12.r3.t4.a1 (mission, plan version, task, attempt).
 4. Write the goal to the mission log before it is sent.
 5. Send it with PUT /v1/attempts/{attempt_id} to the agent: port 8801 rover, 8802 mule, 8803 drone. A task and a look use the same call, with kind task or observe.
@@ -1114,7 +1114,7 @@ A mission can also end without success: the project lead presses End, or the rov
 **How it works**
 
 1. Every robot is stopped, by its heartbeat.
-2. Drone in the air: it flies back to its start spot and lands. The mission closes only after the drone reports the ground or the pilot has taken over. If the landing fails or the drone no longer reports, the point says "needs a person", and the safety pilot lands it.
+2. Drone in the air: it flies back to its start spot and lands, also when no app is open any more. The mission closes only after the drone reports the ground or the pilot has taken over. If the landing fails or the drone no longer reports, the point says "needs a person", and the safety pilot lands it.
 3. Arm with a load: hold. Nothing opens the gripper to clean up.
 4. Box caught in a handoff: record one of three states: still held; released but contested; on the deck with the arm still over it.
 5. Leases: motion is taken back and confirmed. The deck stays held until the rover confirms the release and the arm is seen clear.
