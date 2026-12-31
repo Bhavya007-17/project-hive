@@ -47,7 +47,7 @@ def test_fires_on_its_source_and_says_where_to_read(brick):
     [hit] = recognize.run([brick], robot(command(), TIMEOUT, MAX))
     assert hit.interface == ("cmd.topic",)
     assert hit.bindings == {"$package": "toy", "$program": "drive"}
-    assert hit.reads == {"speed_limit": "m.parameter", "command_timeout": "t.parameter"}
+    assert hit.reads == {"speed_limit": ["m.parameter"], "command_timeout": ["t.parameter"]}
     assert hit.sources and "0.5" not in str(hit.reads)
 
 
@@ -91,9 +91,9 @@ def test_a_variable_is_the_same_text_in_all_clauses():
     assert hit.endpoint == {"kind": "topic", "name": "/left/cmd_vel"}
 
 
-def test_two_values_for_one_read_are_left_out(brick):
+def test_two_values_for_one_read_are_both_given(brick):
     [hit] = recognize.run([brick], robot(command(), MAX, MAX | {"id": "m_2.parameter"}))
-    assert hit.reads == {}
+    assert hit.reads == {"speed_limit": ["m.parameter", "m_2.parameter"]}
 
 
 def write_library(folder, brick, role):

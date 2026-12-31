@@ -21,7 +21,7 @@ class Hit:
     bindings: dict
     endpoint: dict | None  # the endpoint of the released package, variables filled in
     sources: list  # hive.source/v1 of every entry used
-    reads: dict  # fact kind to the id of the one fact that says the value
+    reads: dict  # fact kind to the ids of all facts that say the value; which one counts is decided later
 
 
 def word(pattern, actual, bindings: dict) -> dict | None:
@@ -111,7 +111,7 @@ def reads_of(brick: dict, facts: dict, bindings: dict) -> dict:
         for _, entry in matches(read["from"], facts, bindings):
             if "id" in entry:
                 found.setdefault(read["fact"], set()).add(entry["id"])
-    return {kind: ids.pop() for kind, ids in found.items() if len(ids) == 1}
+    return {kind: sorted(ids) for kind, ids in found.items()}
 
 
 def run_brick(brick: dict, facts: dict) -> list[Hit]:
