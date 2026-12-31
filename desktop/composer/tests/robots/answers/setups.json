@@ -1,0 +1,8 @@
+{
+  "px4_ros_com": "launch/offboard_control_launch.yaml",
+  "rosbot_scripts": "rosbot_bringup/launch/rosbot.yaml",
+  "sllidar": "launch/sllidar_a1_launch.py",
+  "so101": "so_arm101_description/launch/controllers_bringup.launch.py",
+  "turtlebot3_manipulation": "turtlebot3_manipulation_bringup/launch/hardware.launch.py",
+  "turtlebot3_node": "turtlebot3_bringup/launch/robot.launch.py"
+}

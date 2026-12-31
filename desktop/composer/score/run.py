@@ -3,7 +3,11 @@
     BETTERLEAKS=<program> python -m score.run <answers> <clones> <empty folder> [--counts]
 
 Run it in desktop/composer. <answers> holds one file for each robot in the form of tests/robots/answers.py, <clones> their
-code under the name of `repo`. A file firmware.json beside the answers names the autopilot of each drone, as a person would.
+code under the name of `repo`. Two files beside the answers say what a person says at the start: firmware.json the autopilot
+of each drone, setups.json the launch file that starts the real robot, where the code holds several.
+
+The facts are counted as the parsers read the plain code: the answers name launch files of all setups, and a pick takes the
+others away. Wrong ones are looked for after the pick too.
 
 --counts prints numbers only, no name and no fact.
 
@@ -66,26 +70,34 @@ def asking(answered: list):
     return both
 
 
-def read(answers, clones: Path, firmware: dict, folder: Path) -> tuple[dict, dict | None, dict | None, str]:
-    """(facts, package, skills and gaps with the answers of a person, what one has to know about the run).
+def picked(listed: list[dict], file: str) -> tuple[str, str]:
+    """The id of the setup that a person would pick, and what one has to know about it."""
+    for one in listed:
+        if file and file in one["title"]:
+            return one["setup_id"], f"{one['title']}, picked from {len(listed)} setups"
+    return listed[0]["setup_id"], f"the first of {len(listed)} setups, because {file or 'no file'} is what a person named"
+
+
+def read(answers, clones: Path, firmware: dict, setup: str, folder: Path) -> tuple[list[dict], dict | None, dict | None, str]:
+    """(facts before and after the pick, package, skills and gaps with the answers of a person, what one has to know).
 
     The package is None when the Composer stopped after the facts."""
     order, fetch = order_of(answers, clones, firmware)
+    plain = pipeline.read(order.intake, folder / "work", PROGRAM, "rover-01", fetcher=fetch).facts
     settings = compose.Settings(PROGRAM, NETWORK, drafts=True, fetcher=fetch, configure=asking(answered := []))
     said = ""
     try:
         try:
+            shutil.rmtree(folder / "work")
             built, extra = compose.compose(order, folder / "work", settings)
         except setups.Several as several:
-            said = f"the first of {len(several.listed)} setups"
             shutil.rmtree(folder / "work")
-            order = work.Order("c1", "rover-01", 1, order.intake, setup_id=several.listed[0]["setup_id"])
+            setup_id, said = picked(several.listed, setup)
+            order = work.Order("c1", "rover-01", 1, order.intake, setup_id=setup_id)
             built, extra = compose.compose(order, folder / "work", settings)
-        return extra["facts.json"], built.package, answered[0], said
+        return [plain, extra["facts.json"]], built.package, answered[0], said
     except work.NotRead as stopped:
-        shutil.rmtree(folder / "work", ignore_errors=True)
-        facts = pipeline.read(order.intake, folder / "work", PROGRAM, "rover-01", fetcher=fetch).facts
-        return facts, None, None, f"no package: {stopped}"
+        return [plain], None, None, f"{said}{'; ' if said else ''}no package: {stopped}"
 
 
 def why_not(made: dict, skill: str) -> str:
@@ -100,18 +112,22 @@ def main(words: list[str]) -> int:
         print(__doc__, file=sys.stderr)
         return 2
     listed, clones, out = (Path(one) for one in words if one not in flags)
-    named = json.loads((listed / "firmware.json").read_text("utf-8")) if (listed / "firmware.json").is_file() else {}
+    firmware, starts = (json.loads(one.read_text("utf-8")) if one.is_file() else {}
+                        for one in (listed / "firmware.json", listed / "setups.json"))
     scores, with_answers = [], []
     for path in sorted(listed.glob("*.yaml")):
         answers = right.read(path)
         folder = out / answers.robot
-        facts, package, answered, said = read(answers, clones, named.get(answers.robot), folder)
+        facts, package, answered, said = read(answers, clones, firmware.get(answers.robot), starts.get(answers.robot, ""), folder)
         shutil.rmtree(folder / "work", ignore_errors=True)
-        for name, one in (("facts", facts), ("package", package), ("answered", answered)):
+        for name, one in (("facts", facts[0]), ("facts_after_pick", facts[-1]), ("package", package), ("answered", answered)):
             (folder / f"{name}.json").write_text(json.dumps(one, indent=1), "utf-8")
-        scores.append(one := compare.score(facts, answers, package))
+        scores.append(one := compare.score(facts[0], answers, package))
+        for kind, count in compare.score(facts[-1], answers).kinds.items():
+            known = one.kinds.setdefault(kind, compare.Count()).wrong
+            known.extend(text for text in count.wrong if text not in known)
         if package:
-            with_answers.append(asked := compare.score(facts, answers, package | {"skills": answered["skills"]}))
+            with_answers.append(asked := compare.score(facts[0], answers, package | {"skills": answered["skills"]}))
         if "--counts" in flags:
             continue
         print(f"{one.robot} ({answers.body}){': ' + said if said else ''}", flush=True)
