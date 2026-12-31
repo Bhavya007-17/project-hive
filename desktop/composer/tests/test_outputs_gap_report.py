@@ -35,3 +35,10 @@ def test_two_gaps_under_one_name_are_refused():
 def test_a_stop_of_all_motion_is_no_reason_to_block_a_hold():
     hold = {"skill": "hold", "state": "blocked", "motion_class": "safety"}
     assert not gap_report.stops(GAPS[1], hold) and gap_report.stops(GAPS[1], DRIVE)
+
+
+def test_a_gap_that_blocks_nothing_is_no_reason_even_when_it_is_about_the_skill():
+    note = GAPS[0] | {"about": "drive_step", "blocks": "nothing"}
+    note.pop("skills", None)
+    with pytest.raises(gap_report.NoGap, match="drive_step"):
+        gap_report.build("rover-01", 1, [DRIVE], [note])

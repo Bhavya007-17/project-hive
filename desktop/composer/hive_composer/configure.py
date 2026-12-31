@@ -76,7 +76,7 @@ def configure(facts: dict, matches: dict, description: dict, library, cards: lis
     made = [robot.card(one, values[one["skill"]], rows) for one in modules]
     found = list(robot.gaps.by_id.values())
     for card in made:
-        stopped = any(gap["blocks"] != "nothing" and stops(gap, card) for gap in found)
+        stopped = any(stops(gap, card) for gap in found)
         card["state"] = BLOCKED if stopped else GRANTED
         pages.check(card, "hive.skill_card/v1")
     for name, items in (("hive.limit/v1", rows.values()), ("hive.gap/v1", found)):

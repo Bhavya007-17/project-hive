@@ -16,9 +16,7 @@ def stops(gap: dict, card: dict) -> bool:
     """Whether this gap is a reason that the skill is blocked."""
     if gap["blocks"] == "skills":
         return card["skill"] in gap.get("skills", [])
-    if gap["blocks"] == "all_motion":
-        return card.get("motion_class") in MOVES
-    return gap["about"] == card["skill"]
+    return gap["blocks"] == "all_motion" and card.get("motion_class") in MOVES
 
 
 def build(robot_id: str, version: int, cards: list[dict], *found: list[dict]) -> dict:
