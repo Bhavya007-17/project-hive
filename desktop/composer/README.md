@@ -110,6 +110,8 @@ Tests that need the clones of real robots or `BETTERLEAKS` say "NOT RUN" when th
 - **No rover or arm can be read by the real service until a person has approved bricks** (step 8 above). Only a drone whose firmware is named gets as far as the review.
 - **Uploaded files stay on the disk as they came, unfiltered,** for as long as a run waits for a person, readable for the user of the service only. An answer starts the next reading, and the hash is that of the original.
 
+- **A script beside a launch file is not mentioned.** When a launch file starts a driver and a script starts the same one with `ros2 run ... --ros-args -r`, the Composer takes the launch file and does not say that the script is there. The review shows which launch file was taken.
+
 ## What nobody has tried
 
 - **The sandbox with gVisor's normal way (`systrap`).** It cannot start in WSL with mirrored networking. All walls held with the older way (`ptrace`), and only with test files we wrote. No robot's code has been run in the sandbox.
