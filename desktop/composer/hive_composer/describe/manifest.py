@@ -16,6 +16,9 @@ from .body import not_seen
 LOWEST, ORDER, CHANGED, RELEASED = "min_of_sources", "launch_order", "read_with_unit", "brick_endpoint"
 HANGS = "It hangs on a setting that nobody settled."
 ASKED_TIMEOUT_S = 0.5  # site/notes/software/composer.md, "Ground robot command timeout asked for"
+# Above this a number is hardly a time-out in seconds: milliseconds start near 100. A guess, for a person to confirm: the
+# plan names no bound, and the longest time-out of a base in the collected real robots is 2 s.
+SANE_TIMEOUT_S = 2.0
 OPEN = "is a required property"  # the bundle is complete only at the end; until then its missing parts are no error
 
 
@@ -211,6 +214,10 @@ def _silence(name: str, facts: dict) -> dict | None:
         return gap | {"text": f"The command time-out is not settled, so the base may not stop by itself. In the code: {fact['value']}"[:300]}
     if fact["value"] <= 0:
         return gap | {"text": f"The command time-out is off ({fact['value']}): the base goes on when the commands stop."}
+    if fact["value"] > SANE_TIMEOUT_S:
+        return gap | {"text": f"The command time-out is {fact['value']}. In seconds, the base would go on for that long once the "
+                              f"commands stop, and Hive knows no base with more than {SANE_TIMEOUT_S} s. The owner has to say "
+                              "which unit it is, or make it shorter."}
     if fact["value"] <= ASKED_TIMEOUT_S:
         return None
     return {"id": f"slow.{name}", "kind": "calibration_required", "about": name, "blocks": "nothing", "closed_by": "person",

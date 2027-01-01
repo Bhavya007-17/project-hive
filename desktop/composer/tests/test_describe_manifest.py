@@ -298,6 +298,16 @@ def test_a_long_time_out_is_an_open_point_and_no_verdict(own):
     assert gap(timed(0.5, own), "slow.base.command_timeout") is None
 
 
+@pytest.mark.parametrize("own", [True, False])
+@pytest.mark.parametrize("value", [500, 2.5, 1000.0])
+def test_a_time_out_of_no_sane_size_stops_all_motion_until_the_owner_names_its_unit(value, own):
+    """500 milliseconds and 500 seconds look the same in a file without a unit."""
+    description = timed(value, own)
+    found = gap(description, UNSAFE)
+    assert (found["kind"], found["blocks"], found["closed_by"]) == ("unsafe_setting", "all_motion", "robot_owner")
+    assert str(value) in found["text"] and "unit" in found["text"] and gap(description, "slow.base.command_timeout") is None
+
+
 # The joints of an arm: those that its controller moves, with what the robot model says about each.
 
 ARM_ROLE = DRIVE | {"id": "arm.trajectory_action", "part": "arm", "on_silence": "keeps_going"}

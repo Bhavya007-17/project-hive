@@ -41,10 +41,11 @@ def test_a_motion_skill_of_a_robot_that_hive_may_only_read_is_refused():
 
 
 def test_a_prompt_with_a_number_of_no_fact_is_refused_and_a_true_one_is_taken():
-    given = parts("rover-01")
-    with pytest.raises(agent_package.BadPackage, match="7 m/s"):
-        agent_package.build(**given, prompt="You drive at most 7 m/s.")
-    assert agent_package.build(**given, prompt="You drive at most 0.3 m/s.")["body_prompt"]
+    given = parts("drone-01")  # a person stands for its 120 s, and nobody yet for its 0.8 m/s
+    for wrong in ("7 m/s", "0.8 m/s"):
+        with pytest.raises(agent_package.BadPackage, match=wrong):
+            agent_package.build(**given, prompt=f"You fly at most {wrong}.")
+    assert agent_package.build(**given, prompt="One hover lasts at most 120 s.")["body_prompt"]
 
 
 def changed(key, change):
@@ -98,10 +99,18 @@ def test_the_prompt_writer_gets_numbers_and_names_and_no_free_text_of_the_code()
     assert [row["id"] for row in rows] == ["base.speed_limit", "base.footprint", "base.velocity_command.topic"]
 
 
-def test_the_prompt_writer_never_gets_the_creep_speed_of_hive_as_a_fact_of_the_robot():
-    def row(ident, stated_by):
-        source = {"kind": "safety_margin", "stated_by": stated_by, "stated_at": 0, "reason": "x"}
-        return {"id": ident, "max": 0.1, "unit": "m/s", "source": source}
+def test_the_prompt_writer_gets_only_the_limits_that_are_settled():
+    """A speed without a unit, a margin and the creep speed of Hive say nothing sure about the robot."""
 
-    rows = agent_package.checked_rows([], [row("base.speed", remote_list.NOTES), row("arm.speed", "Tester")])
-    assert [one["id"] for one in rows] == ["arm.speed.max"]
+    def row(ident, status, source):
+        return {"id": ident, "max": 50, "unit": "m/s", "status": status, "source": source}
+
+    code = {"kind": "param_file", "input": "code1", "file": "base.yaml", "lines": [1, 1]}
+    guess = {"kind": "safety_margin", "stated_by": remote_list.NOTES, "stated_at": 0, "reason": "x"}
+    rows = [
+        row("base.speed", "confirmed", code),
+        row("base.turn_rate", "set_by_rule", code),
+        row("arm.speed", "unconfirmed", code),
+        row("creep.speed", "unconfirmed", guess),
+    ]
+    assert [one["id"] for one in agent_package.checked_rows([], rows)] == ["base.speed.max", "base.turn_rate.max"]
