@@ -15,6 +15,10 @@ CALLS = {"create_publisher": ("topic", "publisher"), "create_subscription": ("to
          "declare_parameter": ("parameter", "declare"), "declare_parameters": ("parameter", "declare")}
 
 
+def is_python(file: File) -> bool:
+    return file.name.lower().endswith(".py") or file.data.startswith(b"#!")
+
+
 def literal(node: Node | None):
     """(True, value) for a literal in the code, else (False, None). An f-string is no literal."""
     if node is None or node.type == "interpolation":

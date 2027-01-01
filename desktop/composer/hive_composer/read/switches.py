@@ -72,7 +72,7 @@ def _setting(variable: str, member: bool, fork: Node, file: File, beside: list[F
     """The setting that gives this variable every value it has at this `if`, or ""."""
     method, root = tree.function(fork), _root(fork)
     member = member or root.type != "module" and not any(
-        one.parent.type in ("init_declarator", "declaration") for one in _words(variable, method))
+        one.parent.type in ("init_declarator", "declaration") for one in words(variable, method))
     own = runs.class_of(method) if member else ""
     places, family = [method], set()
     if member:
@@ -89,7 +89,7 @@ def _setting(variable: str, member: bool, fork: Node, file: File, beside: list[F
     return min(settings)[1] if any(order.before(node, fork) for _, node in uses if _root(node) == root) else ""
 
 
-def _words(word: str, place: Node):
+def words(word: str, place: Node):
     """The smallest piece of the code at each place where the word stands."""
     for one in re.finditer(rb"\b%b\b" % word.encode(), place.text):
         yield place.descendant_for_byte_range(place.start_byte + one.start(), place.start_byte + one.end())
@@ -115,7 +115,7 @@ def _uses(variable: str, family: set[str], place: Node, read_literal) -> list[tu
     """Each place that writes the variable: (the node object and the name of the setting it gets there, where), and (None, where)
     for a place where it may get anything else. With a family it is a member of a class, and without one it is of a function."""
     found = []
-    for at in _words(variable, place):
+    for at in words(variable, place):
         if at.type not in ("identifier", "field_identifier"):
             continue
         of = {"attribute": "object", "field_expression": "argument"}.get(at.parent.type)
