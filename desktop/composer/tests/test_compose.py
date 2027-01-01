@@ -444,8 +444,22 @@ def test_code_for_ros_1_is_named_when_nothing_in_it_tells_the_body(asks_for, old
     monkeypatch.setattr(compose.find, "match", lambda *given: {"matches": []})
     packages = [{"name": f"p{number}", "depends": [{"name": name} for name in names]} for number, names in enumerate(asks_for)]
     with pytest.raises(compose.NotRead, match="kind of body is unknown") as stopped:
-        compose.body_of({"packages": packages, "facts": [], "launch_nodes": []}, {}, SimpleNamespace(bricks={"one": None}))
+        compose.body_of({"packages": packages, "facts": [], "launch_nodes": [], "gaps": []}, {}, SimpleNamespace(bricks={"one": None}))
     assert ("for ROS 1, which Hive does not read: catkin builds its packages (2), and none asks for ROS 2" in str(stopped.value)) is old
+
+
+@pytest.mark.parametrize("ident, text, said", [
+    ("setup1", "a.launch.py could not be expanded: The package arm_description is neither in the code nor in the sandbox.", True),
+    ("setup1", "a.launch.py: 120 combinations of its arguments were not compared.", False),
+    ("body1", "a.urdf could not be expanded: it is empty.", False),
+])
+def test_an_unknown_body_names_the_file_that_did_not_open(ident, text, said, monkeypatch):
+    """openarm_ros2 keeps its model in another repository. The run knew the name of it and did not say it."""
+    monkeypatch.setattr(compose.find, "match", lambda *given: {"matches": []})
+    facts = {"packages": [], "facts": [], "launch_nodes": [], "gaps": [{"id": ident, "text": text}]}
+    with pytest.raises(compose.NotRead, match="kind of body is unknown") as stopped:
+        compose.body_of(facts, {}, SimpleNamespace(bricks={"one": None}))
+    assert (text in str(stopped.value)) is said
 
 
 def test_a_drone_without_an_approved_brick_says_why_nothing_was_recognised(tmp_path, monkeypatch):

@@ -266,7 +266,7 @@ def body_of(facts: dict, intake: dict, library) -> str:
     found = find.match(facts, library, "wheeled_base_with_arm", intake)["matches"]
     body, why = body_rule.kind(facts, intake, found)
     if body is None:
-        raise NotRead(why + _for_ros_1(facts["packages"]))
+        raise NotRead(why + (_for_ros_1(facts["packages"]) or _not_opened(facts["gaps"])))
     return body
 
 
@@ -276,6 +276,12 @@ def _for_ros_1(packages: list[dict]) -> str:
     if not old or any(name.startswith("ament_") or name in ("rclcpp", "rclpy") for names in asked for name in names):
         return ""
     return f" The code is for ROS 1, which Hive does not read: catkin builds its packages ({old}), and none asks for ROS 2."
+
+
+def _not_opened(gaps: list[dict]) -> str:
+    """The launch or model file of the picked setup that did not open. What it lacks is often what would tell the body."""
+    texts = [gap["text"] for gap in gaps if gap["id"].startswith("setup") and "could not be expanded" in gap["text"]]
+    return f" One file that may tell it did not open: {texts[0]}" if texts else ""
 
 
 def _nothing_approved() -> str:
