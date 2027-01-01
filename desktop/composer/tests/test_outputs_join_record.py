@@ -152,6 +152,18 @@ def test_the_command_goes_under_the_robots_namespace_with_the_codes_timeout():
     assert record["ip"] == "10.42.0.17" and record["namespace"] == "/rover_07"
 
 
+def test_a_command_that_already_stands_in_the_robots_namespace_gets_no_second_one():
+    facts, described, matches = made()
+    with_stop(described, matches)
+    for row in (*facts["facts"], described["facts"][0]):
+        if row["value"] in ("cmd_vel", "/cmd_vel"):
+            row["value"] = "/rover_07/cmd_vel"
+    matches["facts_hash"] = shapes.content_hash(facts)
+    record, _ = build(facts, described, matches, message=intake(command_entry="/rover_07/cmd_vel"))
+    assert [one["target"] for one in record["command_inputs"] if one["id"] == "base.velocity_command"] == ["/rover_07/cmd_vel"]
+    assert record["may_command"] is True
+
+
 def test_without_a_stop_hive_only_reads():
     record, gaps = build(*made())
     assert record["may_command"] is False and "stop" not in record

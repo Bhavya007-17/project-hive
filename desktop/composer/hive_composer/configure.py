@@ -15,7 +15,7 @@ from hive_common import pages
 from . import shapes
 from .describe import startup
 from .outputs.gap_report import stops
-from .outputs.join_record import namespace
+from .outputs.join_record import namespace, on_hive
 from .service import review
 
 WORD = re.compile(r"\{([a-z_]+)\}")  # a check of a card names a part or an argument of the call in this way
@@ -385,7 +385,7 @@ def _parts(robot: _Robot, facts: dict) -> dict[str, dict]:
         if named := startup.joints_of(facts, match) if role["direction"] == "robot_takes" else []:
             joints.setdefault(match["part"], named)
             if link := _first_link(facts, named):
-                frames.setdefault(match["part"], (kind, f"{space}/{link}"))
+                frames.setdefault(match["part"], (kind, on_hive(robot.id, link)[1:]))
     sends = {}
     for card in robot.cards:
         part = card.get("part", "").partition("/")[2]

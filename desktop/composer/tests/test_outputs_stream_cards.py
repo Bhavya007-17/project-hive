@@ -11,9 +11,10 @@ def fact(ident, kind, value, **more):
     return {"id": ident, "kind": kind, "value": value, "status": "confirmed", "sources": [SOURCE]} | more
 
 
-def build(*found):
+def build(*found, launch=()):
     facts = {"robot": "R", "inputs": [{"id": "code1", "kind": "code", "path": ".", "content_hash": "sha256:" + "0" * 64}],
-             "packages": [], "facts": list(found), "launch_nodes": [], "unclear": [], "gaps": []}
+             "facts": list(found),
+             "packages": [{"name": "lidar", "programs": [{"name": "a.py", "files": ["a.py"]}], "source": SOURCE}], "launch_nodes": list(launch), "unclear": [], "gaps": []}
     matches = {"robot": "R", "facts_hash": shapes.content_hash(facts), "library_hash": "sha256:" + "0" * 64,
                "drafts": False, "matches": [], "unmatched": []}
     return stream_cards.build("rover-01", facts, matches)
@@ -67,3 +68,41 @@ def test_every_sensor_message_gets_a_card_and_battery_data_gets_none():
                      topic("joy.topic", "joy", "sensor_msgs/msg/Joy"))
     assert [(card["kind"], card["topic"]) for card in cards] == [("other", "/rover_01/imu/mag"),
                                                                 ("other", "/rover_01/range")]
+
+
+RENAME = SOURCE | {"file": "robot.launch.py", "lines": [9, 9]}
+
+
+def driver(name, **more):
+    """A launch node that runs the program of the package "lidar", whose code stands in a.py."""
+    return {"what": "node", "package": "lidar", "program": "a.py", "name": name, "arguments": [], "renames": [],
+            "settings": [], "source": RENAME} | more
+
+
+def test_a_name_that_already_stands_in_the_robots_namespace_gets_no_second_one():
+    cards, _ = build(topic("scan.topic", "/rover_01/scan", "sensor_msgs/msg/LaserScan"),
+                     fact("scan.frame", "frame", "rover_01/laser", of="scan.topic"),
+                     topic("other.topic", "/rover_011/imu", "sensor_msgs/msg/Imu"))
+    assert [card["topic"] for card in cards] == ["/rover_01/scan", "/rover_01/rover_011/imu"]
+    assert cards[0]["frame"] == "rover_01/laser"
+
+
+def test_a_card_has_the_name_that_the_launch_file_gives_the_topic():
+    scan = topic("scan.topic", "scan", "sensor_msgs/msg/LaserScan") | {"package": "lidar"}
+    renamed = driver("front", renames=[{"from": "scan", "to": "front/scan", "source": RENAME}])
+    cards, _ = build(scan, launch=[renamed, driver("back", namespace="back")])
+    assert [card["topic"] for card in cards] == ["/rover_01/front/scan", "/rover_01/back/scan"]
+    lines = {field: one["source"]["file"] for one in cards[0]["field_status"] for field in one["fields"] if "source" in one}
+    assert (lines["topic"], lines["message_type"]) == ("robot.launch.py", "a.py")
+
+
+def test_a_topic_of_a_driver_that_may_not_start_is_not_confirmed():
+    scan = topic("scan.topic", "scan", "sensor_msgs/msg/LaserScan") | {"package": "lidar"}
+    cards, _ = build(scan, launch=[driver("front", hangs_on=["use_lidar.parameter"])])
+    assert [status(card)["topic"] for card in cards] == ["unconfirmed"]
+
+
+def test_the_camera_info_belongs_to_the_picture_by_the_names_at_run_time():
+    both = [topic("image.topic", "image_raw", "sensor_msgs/msg/Image"), topic("info.topic", "camera_info", "sensor_msgs/msg/CameraInfo")]
+    cards, _ = build(*(one | {"package": "lidar"} for one in both), launch=[driver("eye", namespace="wrist")])
+    assert [card["intrinsics_topic"] for card in cards if "intrinsics_topic" in card] == ["/rover_01/wrist/camera_info"]

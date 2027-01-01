@@ -76,21 +76,43 @@ def test_every_flying_test_has_a_safety_pilot():
 
 def test_the_graph_takes_only_what_the_code_gives():
     given = package("rover-01")
+    node = {"what": "node", "package": "unilidar", "source": {"input": "code1", "file": "robot.launch.py"}}
     facts = {
         "facts": [
-            {"id": "scan.topic", "kind": "topic", "value": "unilidar/cloud"},
+            {"id": "scan.topic", "kind": "topic", "value": "unilidar/cloud", "sources": []},
             {"id": "scan_qos.qos", "kind": "qos", "value": "best_effort", "of": "scan.topic"},
         ],
         "launch_nodes": [
-            {"name": "lidar", "namespace": ""},
-            {"name": "{n}"},
-            {"name": "odom", "hangs_on": ["x.parameter"]},
+            node | {"name": "lidar", "namespace": ""},
+            node | {"name": "{n}"},
+            node | {"name": "odom", "hangs_on": ["x.parameter"]},
         ],
+        "packages": [],
     }
     _, graph, missing = test_plan.build("c1", given, facts, skill_cap_s=120)
     assert [(one["name"], one["reliability"]) for one in graph["topics"]] == [("/unilidar/cloud", "best_effort")]
     assert [one["name"] for one in graph["nodes"]] == ["/lidar"]
     assert any("delivery setting" in one for one, _ in missing)
+
+
+def test_the_graph_has_the_names_that_the_robot_itself_shows():
+    given = package("rover-01")
+    lidar = next(one for one in given["streams"] if one["topic"].endswith("unilidar/cloud"))
+    source = {"kind": "code_line", "input": "code1", "file": "src/lidar.py", "lines": [1, 1], "quote": "x"}
+    node = {"what": "node", "package": "lidar", "program": "lidar.py", "name": "lidar", "namespace": "rover_01",
+            "arguments": [], "renames": [], "settings": [], "source": source}
+    facts = {
+        "facts": [
+            {"id": "scan.topic", "kind": "topic", "value": "unilidar/cloud", "package": "lidar", "sources": [source]},
+            {"id": "scan_qos.qos", "kind": "qos", "value": "best_effort", "of": "scan.topic"},
+        ],
+        "launch_nodes": [node],
+        "packages": [{"name": "lidar", "programs": [{"name": "lidar.py", "files": ["src/lidar.py"]}]}],
+    }
+    _, graph, _ = test_plan.build("c1", given, facts, skill_cap_s=120)
+    assert lidar["topic"] == "/rover_01/unilidar/cloud"
+    assert [one["name"] for one in graph["topics"]] == ["/rover_01/unilidar/cloud"]
+    assert [one["name"] for one in graph["nodes"]] == ["/rover_01/lidar"]
 
 
 def test_the_rows_are_found_by_what_they_bound_not_by_their_names():

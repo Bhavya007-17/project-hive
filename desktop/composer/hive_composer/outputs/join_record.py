@@ -71,6 +71,12 @@ def namespace(robot_id: str) -> str:
     return "/" + robot_id.replace("-", "_")
 
 
+def on_hive(robot_id: str, name: str) -> str:
+    """The name on Hive's side: in the namespace of the robot. A robot whose own names stand there already keeps them."""
+    space, name = namespace(robot_id), "/" + name.strip("/")
+    return name if name.startswith(f"{space}/") else space + name
+
+
 def build(intake: dict, body: str, network: dict, facts: dict, description: dict, matches: dict, library) -> tuple:
     """(hive.join_record/v1, gaps). `intake` is the person's hive.intake/v1, `description` is what describe.manifest made
     of these facts and matches. A join field that the person left out is unknown, never "none"."""
@@ -277,7 +283,7 @@ def _sources(intake: dict, facts: dict, commands: set[str], types: set[str], gap
 
 def _commands(robot_id: str, inputs: list[dict], matches: dict, by_id: dict) -> set[str]:
     """Every word under which a command is taken: on Hive's side, in the code, and the MAVLink message."""
-    names = {one["target"].removeprefix(namespace(robot_id)) for one in inputs}
+    names = {name for one in inputs for name in (one["target"], one["target"].removeprefix(namespace(robot_id)))}
     names |= {one["message_type"] for one in inputs if one["channel"] == "mavlink"}
     for match in filter(shapes.binds, matches["matches"]):
         if match["role"] in {one["id"] for one in inputs}:
@@ -360,7 +366,7 @@ def _target(robot_id: str, name: str) -> str | None:
     """The name on Hive's side. A name with a brace in it holds a word that nobody could read."""
     if "{" in name or "}" in name or name.startswith("~"):
         return None
-    return f"{namespace(robot_id)}/{name.lstrip('/')}"
+    return on_hive(robot_id, name)
 
 
 def _input(robot_id: str, network: dict, match: dict, role: dict, described: dict, by_id: dict) -> dict | None:

@@ -15,6 +15,8 @@ import math
 from hive_common import pages
 
 from .. import shapes
+from ..describe import startup
+from .join_record import on_hive
 
 FIRST_DRIVE_M = 0.2  # site/notes/software/composer.md, "Test plan and expected graph"
 FIRST_JOINT_RAD = math.radians(5)  # the same table
@@ -421,17 +423,14 @@ def _joint(package: dict) -> tuple[str, float] | None:
 def _graph(package: dict, facts: dict, missing: list) -> dict:
     """What the robot shows when it is on. A topic whose delivery setting the code does not give is left out."""
     join = package["join"]
-    space = join["namespace"]
-
-    def own(name: str) -> str:
-        return "/" + name.removeprefix(f"{space}/").lstrip("/")
-
-    named = {one["id"]: one["value"] for one in facts["facts"] if one["kind"] == "topic"}
-    said: dict[str, set] = {}
+    named = {one["id"]: one for one in facts["facts"] if one["kind"] == "topic"}
+    said: dict[str, set] = {}  # for each name on Hive's side: (the name that the robot itself shows, its delivery setting)
     for one in facts["facts"]:
         if one["kind"] == "qos" and one["of"] in named and "hangs_on" not in one:
-            said.setdefault(own(named[one["of"]]), set()).add(one["value"])
-    delivery = {name: values.pop() for name, values in said.items() if len(values) == 1}  # two settings: neither
+            for name in startup.names_of(facts, named[one["of"]]) or []:
+                shown = "/" + name.value.lstrip("/")
+                said.setdefault(on_hive(package["robot_id"], shown), set()).add((shown, one["value"]))
+    delivery = {name: pairs.pop() for name, pairs in said.items() if len(pairs) == 1}  # two settings: neither
     wanted = [
         (
             one["topic"],
@@ -451,16 +450,16 @@ def _graph(package: dict, facts: dict, missing: list) -> dict:
     ]
     topics = []
     for name, message_type, fact_id, command, rate, required in wanted:
-        name = own(name)
         if name not in delivery:
             missing.append(
                 (f"The topic {name} is not in the expected graph: the code does not give its delivery setting.", [])
             )
             continue
+        shown, reliability = delivery[name]
         entry = {
-            "name": name,
+            "name": shown,
             "type": message_type,
-            "reliability": delivery[name],
+            "reliability": reliability,
             "senders": [],
             "command": command,
             "required": required,

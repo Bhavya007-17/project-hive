@@ -11,7 +11,8 @@ import re
 from hive_common import pages
 
 from .. import shapes
-from .join_record import namespace
+from ..describe import startup
+from .join_record import on_hive
 
 KINDS = {  # message type: kind of stream; a picture gets its kind from its encoding or its role
     "sensor_msgs/msg/Image": "camera", "sensor_msgs/msg/CompressedImage": "camera",
@@ -44,8 +45,8 @@ def build(robot_id: str, facts: dict, matches: dict) -> tuple[list[dict], list[s
     role_of = {ident: match for match in bound for ident in match["interface"]}
     for fact in facts["facts"]:
         if fact["kind"] == "topic" and fact.get("direction") == "publishes":
-            match = role_of.get(fact["id"])
-            _ros(cards, missing, robot_id, fact["value"], fact.get("message_type", ""), match, facts, fact)
+            for name, one in _running(facts, fact):
+                _ros(cards, missing, robot_id, name, fact.get("message_type", ""), role_of.get(fact["id"]), facts, one)
         if fact["kind"] == "mavlink_message" and fact.get("direction") == "subscribes":
             _mavlink(cards, fact)
     for match in bound:  # a released driver sends it; the robot's code does not show the line
@@ -58,11 +59,23 @@ def build(robot_id: str, facts: dict, matches: dict) -> tuple[list[dict], list[s
     return [pages.check(card, "hive.stream_card/v1") for card in cards.values()], missing
 
 
+def _running(facts: dict, topic: dict) -> list[tuple[str, dict]]:
+    """Each name that this topic has when the robot runs, and the topic with what the name hangs on and where it stands.
+
+    When nobody knows which program sends it, or no launch file starts that program, the name of the code is not sure."""
+    nodes = startup.nodes_of(facts, topic)
+    if not nodes:
+        unsure = {"status": "unconfirmed"} if nodes is None or facts["launch_nodes"] else {}
+        return [(topic["value"], topic | unsure)]
+    return [(one.value, {**topic, "sources": list(one.sources)} | ({"hangs_on": list(one.hangs_on)} if one.hangs_on else {}))
+            for one in startup.names_of(facts, topic)]
+
+
 def _listened(facts: dict):
     for fact in facts["facts"]:
         if fact["kind"] == "topic" and fact.get("direction") == "subscribes":
             if kind := KINDS.get(fact.get("message_type", "")):
-                yield fact["value"], kind
+                yield from ((name, kind) for name, _ in _running(facts, fact))
 
 
 def _ros(cards: dict, missing: list, robot_id: str, name: str, message_type: str, match, facts: dict,
@@ -76,7 +89,7 @@ def _ros(cards: dict, missing: list, robot_id: str, name: str, message_type: str
     if "{" in name or name.startswith("~"):
         missing.append(f"The name of the {kind} topic {name} is not settled: no card.")
         return
-    topic = f"{namespace(robot_id)}/{name.strip('/')}"
+    topic = on_hive(robot_id, name)
     if any(card.get("topic") == topic for card in cards.values()):
         return
     about = [one for one in facts["facts"] if fact and one.get("of") == fact["id"] and "hangs_on" not in one]
@@ -87,7 +100,8 @@ def _ros(cards: dict, missing: list, robot_id: str, name: str, message_type: str
             missing.append(f"Nothing says whether the pictures of {name} are color, gray or depth.")
     sure = fact is not None and fact["status"] == "confirmed" and "hangs_on" not in fact
     values = {"topic": topic, "message_type": message_type}
-    groups = [(["topic", "message_type"], "confirmed" if sure else "unconfirmed", fact["sources"][0] if sure else None)]
+    groups = [([field], "confirmed" if sure else "unconfirmed", fact["sources"][at] if sure else None)
+              for field, at in (("topic", -1), ("message_type", 0))]  # the last source is the rename, when there is one
 
     def take(field: str, fact_kind: str, convert) -> None:
         found = [one for one in about if one["kind"] == fact_kind]
@@ -99,7 +113,7 @@ def _ros(cards: dict, missing: list, robot_id: str, name: str, message_type: str
             status = found[0]["status"]
             groups.append(([field], status, found[0]["sources"][0] if status == "confirmed" else None))
 
-    take("frame", "frame", lambda value: f"{namespace(robot_id)[1:]}/{str(value).strip('/')}")
+    take("frame", "frame", lambda value: on_hive(robot_id, str(value))[1:])
     take("rate_hz", "stream_rate", lambda value: value if isinstance(value, (int, float)) and value > 0 else None)
     if kind in ("color_camera", "mono_camera", "depth_camera", "other"):
         take("encoding", "encoding", str)
@@ -107,11 +121,11 @@ def _ros(cards: dict, missing: list, robot_id: str, name: str, message_type: str
             values["compression"] = "none"
             groups.append((["compression"], "set_by_rule", fact["sources"][0]) if sure else
                           (["compression"], "unconfirmed", None))
-        infos = [one["value"] for one in facts["facts"] if one["kind"] == "topic"
-                 and one.get("message_type") == "sensor_msgs/msg/CameraInfo"
-                 and one["value"].rsplit("/", 1)[0].strip("/") == name.rsplit("/", 1)[0].strip("/")]
-        if len(set(infos)) == 1 and "{" not in infos[0]:
-            values["intrinsics_topic"] = f"{namespace(robot_id)}/{infos[0].strip('/')}"
+        infos = {info for one in facts["facts"] if one["kind"] == "topic"
+                 and one.get("message_type") == "sensor_msgs/msg/CameraInfo" for info, _ in _running(facts, one)
+                 if info.rpartition("/")[0].strip("/") == name.rpartition("/")[0].strip("/")}
+        if len(infos) == 1 and "{" not in min(infos):
+            values["intrinsics_topic"] = on_hive(robot_id, min(infos))
             groups.append((["intrinsics_topic"], "unconfirmed", None))
     values["stamp_means"] = "unknown"
     ident = _ident(match["part"] if match else fact["id"].rpartition(".")[0], cards)
