@@ -44,7 +44,7 @@ def test_the_spawner_of_the_controller_hands_its_type_on(flag, manager):
 def test_a_type_that_nobody_hands_on_is_not_known(arguments, manager):
     match = matched(own_type(*arguments, manager=manager))
     assert match["level"] not in ("L3", "L4")
-    assert f"No spawner of arm_controller that surely starts is given {FILE}, where its type stands." in match["why"] or not manager
+    assert f"No spawner of arm_controller that surely starts finds its type in {FILE}." in match["why"] or not manager
 
 
 @pytest.mark.parametrize("arguments, loads", [
@@ -64,6 +64,7 @@ def test_only_the_option_of_a_spawner_loads_settings(arguments, loads, program):
 def test_the_name_of_the_controller_comes_from_the_manager_and_not_from_its_spawner():
     facts = own_type("arm_controller", "-p", FILE, "-c", "/left/controller_manager", manager=True)
     entry(facts, "ros2_control_node")["namespace"] = "/left"
+    entry(facts, "arm_controller_type.parameter")["node_path"] = "/**/arm_controller"
     assert matched(facts)["endpoint"]["name"] == "/left/arm_controller/follow_joint_trajectory"
 
 
@@ -75,7 +76,89 @@ def test_the_name_of_the_controller_comes_from_the_manager_and_not_from_its_spaw
 def test_without_a_manager_the_spawner_says_where_the_controller_runs(words, name):
     """A simulator can start the manager. The spawner runs in its own namespace, and the controller in that of the manager."""
     facts = own_type("arm_controller", "-p", FILE, *words)
+    entry(facts, "arm_controller_type.parameter")["node_path"] = "/**/arm_controller"
     facts["launch_nodes"].remove(entry(facts, "ros2_control_node"))
     match = matched(facts)
     assert name == match.get("endpoint", {}).get("name") if name else match["level"] not in ("L3", "L4")
     assert name or "Its name at run time is not settled." in match["why"]
+
+
+def placed(space, key, *words, manager=None):
+    """The same arm with its spawner in a namespace, this key above the type, and a manager in a namespace, or none."""
+    facts = own_type("arm_controller", "-p", FILE, *words)
+    entry(facts, "spawner")["namespace"] = space or "/"
+    entry(facts, "arm_controller_type.parameter").update({"node_path": key} if "/" in key else {})
+    if manager is None:
+        facts["launch_nodes"].remove(entry(facts, "ros2_control_node"))
+    else:
+        entry(facts, "ros2_control_node")["namespace"] = manager or "/"
+    return matched(facts)
+
+
+ANY, LEFT = "/**/arm_controller", "/left/arm_controller"
+
+
+@pytest.mark.parametrize("space, key, words, manager, name", [
+    ("", "arm_controller", [], "", "/arm_controller"),
+    ("", ANY, [], "", "/arm_controller"),
+    ("left", LEFT, [], "left", LEFT),
+    ("/left", ANY, [], "/left", LEFT),
+    ("left", "/**/left/arm_controller", ["-c", "controller_manager"], "left", LEFT),
+    ("left", LEFT, ["-c", "/left/controller_manager"], "left", LEFT),
+    ("", LEFT, ["-n", "left"], "left", LEFT),
+    ("", LEFT, ["--namespace=left"], None, LEFT),
+    ("left", LEFT, [], None, LEFT),
+])
+def test_a_spawner_asks_the_manager_of_its_namespace(space, key, words, manager, name):
+    match = placed(space, key, *words, manager=manager)
+    assert match["level"] == matched(heron())["level"]
+    assert match["endpoint"]["name"] == f"{name}/follow_joint_trajectory"
+
+
+@pytest.mark.parametrize("space, key, words, manager", [
+    ("left", ANY, ["-c", "/controller_manager"], None),
+    ("left", ANY, [], ""), ("", ANY, ["-n", "left"], ""), ("", "arm_controller", ["-c", "/right/controller_manager"], ""),
+    ("left", "arm_controller", [], "left"), ("", LEFT, [], ""), ("left", "left/arm_controller", [], "left"),
+    ("{side}", LEFT, [], "left"), ("", LEFT, ["-c", "/left/controller_manager"], "left"),
+], ids=["the manager is at the root and nobody shows it", "the spawner asks in its own namespace", "the same by -n", "it asks another manager",
+        "a section without the namespace", "a section of another namespace", "a section inside of another one",
+        "a namespace that nobody can read", "a section that fits the controller and not the spawner"])
+def test_a_spawner_that_asks_elsewhere_or_finds_no_section_makes_no_controller(space, key, words, manager):
+    assert placed(space, key, *words, manager=manager)["level"] not in ("L3", "L4")
+
+
+def second(facts, value, file=FILE):
+    """One more type in a section of the arm's controller."""
+    one = entry(facts, "arm_controller_type.parameter")
+    facts["facts"].append(one | {"id": "second.parameter", "name": "type", "node": "arm_controller", "value": value,
+                                 "sources": [one["sources"][0] | {"file": file}]})
+    return facts
+
+
+def test_a_spawner_writes_its_type_over_the_one_of_the_manager():
+    facts = heron()
+    entry(facts, "spawner")["arguments"] += ["-p", FILE]
+    usual = matched(facts)
+    assert usual["level"] == matched(heron())["level"]
+    match = matched(second(facts, "own/Other"))
+    assert match["level"] not in ("L3", "L4")
+    assert "own/Other" in match["why"]
+
+
+def test_two_files_with_two_types_leave_the_type_open():
+    other = "heron/config/other.yaml"
+    facts = second(own_type("arm_controller", "-p", other, "-p", FILE), "own/Other", other)
+    assert matched(facts)["level"] not in ("L3", "L4")
+    same = second(own_type("arm_controller", "-p", other, "-p", FILE), "joint_trajectory_controller/JointTrajectoryController", other)
+    assert matched(same)["level"] == matched(heron())["level"]
+    assert matched(second(own_type("arm_controller", "-p", FILE), "own/Other", other))["level"] == matched(heron())["level"]
+
+
+def test_a_spawner_without_arguments_ends_nothing():
+    facts = own_type("arm_controller", "-p", FILE)
+    spawner = entry(facts, "spawner")
+    del spawner["arguments"]
+    spawner["settings"] = [{"file": "config/controllers.yaml", "source": spawner["source"]}]
+    assert matched(facts)["level"] not in ("L3", "L4")
+    facts["launch_nodes"].remove(entry(facts, "ros2_control_node"))
+    assert matched(facts)["level"] not in ("L3", "L4")

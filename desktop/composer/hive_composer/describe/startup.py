@@ -12,6 +12,7 @@ from ..read import ros_args
 PROGRAMS = ("node", "component")  # an include starts nothing by itself
 SETUP = "setup"  # what a node hangs on while nobody has picked one of several launch files
 UNREAD = "{"  # a word of a launch file that nobody can read stands there as {word}
+USUAL = "controller_manager"  # the manager, when nobody gives it another name
 NOT_ACTIVE = {"--inactive", "--load-only", "--stopped"}  # options of the spawner of controller_manager
 ALONE = {"--activate-as-group", "--switch-asap", "--no-switch-asap", "-u", "--unload-on-kill",
          "--unload-on-configure-failure", "--no-unload-on-configure-failure"}  # its options without a value
@@ -199,19 +200,57 @@ def controller_of(entry: dict) -> str:
 def hands_type_on(facts: dict, entry: dict) -> bool:
     """Whether the manager learns the type of this controller from the file that is loaded. It never looks into the section
     of a controller: the spawner of that controller does, when it is given the file (spawner.py, jazzy)."""
-    return entry["name"] != "type" or any(_is_spawner(node) and _spawns(node["arguments"], entry["node"]) is not False
-                                          for node in loading(facts, entry["sources"][0]))
+    return entry["name"] != "type" or bool(_handing_on(facts, entry))
+
+
+def own_types(facts: dict, controller: str) -> list[dict]:
+    """The types that the spawner of this controller finds in its own sections. It writes them over the one of the manager."""
+    return [one for one in facts["facts"] if one["kind"] == "parameter" and one["name"] == "type"
+            and one.get("node") == controller and _handing_on(facts, one)]
+
+
+def _handing_on(facts: dict, entry: dict) -> list[dict]:
+    """The spawners that find this type in the section of their controller, each in the namespace that it works in.
+
+    The key has to name that namespace (spawner.py and controller_manager_services.py, jazzy), and the controller itself has
+    to find its settings under the same key."""
+    found = []
+    for node in loading(facts, entry["sources"][0]):
+        words = node.get("arguments", [])
+        if _is_spawner(node) and _spawns(words, entry["node"]) is not False:
+            node = node | {"namespace": ros_args.namespace(words) or node.get("namespace", "")}
+            if all(_finds(entry, space) for space in (node["namespace"], _manager_of(node).rpartition("/")[0])):
+                found.append(node)
+    return found
+
+
+def _finds(entry: dict, space: str) -> bool:
+    name, space = entry["node"], space.strip("/")
+    key = entry.get("node_path") or name
+    return key in ((f"/{space}/{name}", f"/**/{name}", f"/**/{space}/{name}") if space else (name, f"/{name}", f"/**/{name}"))
+
+
+def _manager_of(spawner: dict) -> str:
+    """The full name of the manager that a spawner asks."""
+    return full_name(ros_args.manager(spawner.get("arguments", [])) or USUAL, spawner)
 
 
 def managers(facts: dict, entry: dict) -> list[dict]:
     """The nodes in whose namespace this controller runs: the manager. When no launch file starts one, its spawner, as long
     as that does not speak of a manager somewhere else."""
     nodes = loading(facts, entry["sources"][0])
-    if entry["name"] == "type" and nodes:
-        nodes = [node for node in started(facts) if node.get("package") == "controller_manager"
-                 and node.get("program") == "ros2_control_node" and "hangs_on" not in node] or nodes
-    return [node for node in nodes if not _is_spawner(node)] or [
-        node for node in nodes if ros_args.manager(node["arguments"]).lstrip("/") in ("", "controller_manager")]
+    found = [node for node in nodes if not _is_spawner(node)]
+    spawners = [node | {"namespace": ros_args.namespace(node.get("arguments", [])) or node.get("namespace", "")}
+                for node in nodes if _is_spawner(node)]
+    if entry["name"] == "type":
+        spawners = _handing_on(facts, entry)
+        found = [node for node in started(facts) if node.get("package") == "controller_manager"
+                 and node.get("program") == "ros2_control_node" and "hangs_on" not in node] or found
+        asked = {_manager_of(node) for node in spawners}
+        found, there = [node for node in found if full_name(node.get("name", USUAL), node) in asked], bool(found)
+        if there:
+            return found
+    return found or [node for node in spawners if _manager_of(node) == full_name(USUAL, node)]
 
 
 def joints_named(facts: dict, controller: str) -> list[str]:

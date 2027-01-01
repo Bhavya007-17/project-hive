@@ -58,9 +58,11 @@ def is_loaded(facts: dict, entry: dict) -> str | None:
 def is_typed(facts: dict, entry: dict) -> str | None:
     """The manager makes no controller whose type it does not know."""
     if startup.hands_type_on(facts, entry):
-        return None
-    return (f"No spawner of {entry['node']} that surely starts is given {entry['sources'][0].get('file', '')}, "
-            f"where its type stands.{unpicked(facts)}")
+        name = startup.controller_of(entry)
+        other = next((one["value"] for one in startup.own_types(facts, name) if one["value"] != entry["value"]), None)
+        return other and f"The files of {name} give it the type {other}, too."
+    return (f"No spawner of {entry['node']} that surely starts finds its type in {entry['sources'][0].get('file', '')}."
+            f"{unpicked(facts)}")
 
 
 def is_active(facts: dict, name: str) -> str | None:
