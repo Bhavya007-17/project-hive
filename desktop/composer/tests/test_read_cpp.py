@@ -2,7 +2,8 @@
 
 import pytest
 
-from hive_composer.read import parse
+from hive_composer.read import cpp, parse, tree
+from hive_composer.read.code import File
 
 
 def declared(folder, word):
@@ -50,3 +51,36 @@ def test_a_string_as_a_default(tmp_path, word, value):
 def test_a_text_that_only_cpp_knows_ends_nothing(tmp_path, text):
     (tmp_path / "a.hpp").write_text(f"const auto * NAME = {text};\n", encoding="utf-8")
     assert declared(tmp_path, text) is None
+
+
+GENERATED = """#define GUARD 1
+namespace gen {
+const int kCount = 3;
+class One { void set() { const char* text = "inner"; MergeFrom(other); std::make_shared<Arena>(1); } };
+extern Table table;
+}
+"""
+ASKED = """#define TOPIC "scan"
+const std::string NAME = "imu";
+void f() { create_publisher<std_msgs::msg::Bool>(TOPIC, 1); }
+"""
+
+
+def test_only_a_line_that_could_matter_is_followed_to_the_top_of_its_file(monkeypatch, tmp_path):
+    """One climb is slow in a generated header of a megabyte, and such a header has a hundred thousand calls."""
+    climbs, dead = [], tree.dead
+    monkeypatch.setattr(tree, "dead", lambda node: climbs.append(tree.text(node)) or dead(node))
+    (tmp_path / "g.cpp").write_text(GENERATED * 20, encoding="utf-8")
+    assert parse.read_folder(tmp_path).interfaces == [] and climbs == []
+    (tmp_path / "n.cpp").write_text(ASKED, encoding="utf-8")
+    one, = parse.read_folder(tmp_path).interfaces
+    assert one.name == "scan" and len(climbs) == 3
+
+
+def test_what_the_compiler_never_sees_or_a_function_keeps_for_itself_is_no_constant_and_no_call(tmp_path):
+    hidden = f"#if 0\n{ASKED}#endif\n#if 1\nconst char* LIVE = \"live\";\n#else\n{ASKED}#endif\n"
+    text = hidden + 'void g() { const char* INNER = "inner"; }\n'
+    assert [(name, value, where["lines"]) for name, value, where in cpp.constants(File("code1", "n.cpp", text.encode()))] == [
+        ("LIVE", "live", [7, 7])]
+    (tmp_path / "n.cpp").write_text(text, encoding="utf-8")
+    assert parse.read_folder(tmp_path).interfaces == []

@@ -117,22 +117,39 @@ def constants(file: File) -> list[tuple[str, str, dict]]:
     """Name, value and line of every word that a file fixes outside of functions: const, constexpr and #define."""
     result = []
     for node in tree.walk(tree.CPP.parse(file.data).root_node):
-        if node.type not in ("preproc_def", "declaration") or tree.dead(node):  # asking walks up to the top
-            continue
         if node.type == "preproc_def":
-            name, value = node.child_by_field_name("name"), node.child_by_field_name("value")
-            words = tree.text(value).strip() if value else ""
-            if words.startswith('"') and words.endswith('"') and words.count('"') == 2:
-                result.append((tree.text(name), words[1:-1], file.source(tree.line(node))))
-        elif node.type == "declaration" and tree.function(node).type != "function_definition" and any(
-                tree.text(one) in ("const", "constexpr") for one in node.children if one.type == "type_qualifier"):
-            for one in (one for one in node.children if one.type == "init_declarator"):
-                name = one.child_by_field_name("declarator")
-                while name is not None and name.type != "identifier":
-                    name = name.child_by_field_name("declarator")
-                ok, value = literal(one.child_by_field_name("value"))
-                if name is not None and ok and isinstance(value, str):
-                    result.append((tree.text(name), value, file.source(tree.line(node), tree.last_line(node))))
+            words, last = _defined(node), tree.line(node)
+        elif node.type == "declaration":
+            words, last = _declared(node), tree.last_line(node)
+            if words and tree.function(node).type == "function_definition":
+                continue
+        else:
+            continue
+        if words and not tree.dead(node):  # function and dead climb to the top of the file, so they are asked last
+            result += [(name, value, file.source(tree.line(node), last)) for name, value in words]
+    return result
+
+
+def _defined(node: Node) -> list[tuple[str, str]]:
+    """#define NAME "text"."""
+    value = node.child_by_field_name("value")
+    words = tree.text(value).strip() if value else ""
+    plain = words.startswith('"') and words.endswith('"') and words.count('"') == 2
+    return [(tree.text(node.child_by_field_name("name")), words[1:-1])] if plain else []
+
+
+def _declared(node: Node) -> list[tuple[str, str]]:
+    """const or constexpr with a plain text as its value."""
+    if not any(tree.text(one) in ("const", "constexpr") for one in node.children if one.type == "type_qualifier"):
+        return []
+    result = []
+    for one in (one for one in node.children if one.type == "init_declarator"):
+        name = one.child_by_field_name("declarator")
+        while name is not None and name.type != "identifier":
+            name = name.child_by_field_name("declarator")
+        ok, value = literal(one.child_by_field_name("value"))
+        if name is not None and ok and isinstance(value, str):
+            result.append((tree.text(name), value))
     return result
 
 
@@ -144,14 +161,15 @@ def read(file: File, package: str, found: Found, fixed: dict | None = None) -> N
     broadcasts(file, found, root, lambda node: _fixed(node, fixed or {}), "call_expression")
     _cut_in_two(file, package, found)
     for node in tree.walk(root):
-        if node.type != "call_expression" or tree.dead(node):
+        if node.type != "call_expression":
             continue
         name, template, function = function_of(node)
-        if name in ("make_shared", "make_unique") and template.lstrip().startswith("message_filters::Subscriber<"):
+        filtered = name in ("make_shared", "make_unique") and template.lstrip().startswith("message_filters::Subscriber<")
+        if not filtered and name not in CALLS or tree.dead(node):  # dead climbs to the top of the file: asked last
+            continue
+        if filtered:
             _call(file, package, found, node, name, "topic", "subscriber",
                   message_type(template.partition("<")[2].rpartition(">")[0], known), 1, fixed)  # the node comes first
-            continue
-        if name not in CALLS:
             continue
         channel, direction = CALLS[name]
         if name == "create_client" and "action" in tree.text(function):
