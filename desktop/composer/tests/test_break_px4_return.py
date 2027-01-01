@@ -72,7 +72,7 @@ def test_an_export_that_does_not_plainly_say_land_keeps_the_gap(tmp_path, monkey
 
 
 def test_the_line_of_another_vehicle_does_not_speak_for_this_drone(tmp_path, monkeypatch):
-    assert "NAV_DLL_ACT" in gaps_of(tmp_path, monkeypatch, LINE.replace("1\t1", "2\t1", 1))
+    assert gaps_of(tmp_path, monkeypatch, LINE.replace("1\t1", "2\t1", 1)) == ["px4_failsafes"]  # no line of the file counts
 
 
 @pytest.mark.parametrize(("export", "gaps"), [(LINE, []), (LINE.replace("\t3\t6", "\t2\t6"), ["NAV_DLL_ACT"])])

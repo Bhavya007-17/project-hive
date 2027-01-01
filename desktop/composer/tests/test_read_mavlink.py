@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from hive_composer.read import facts, mavlink, parse
+import hive_models.clean_copy
+from hive_composer.read import facts, mavlink, parse, pipeline
 from hive_composer.read.intake import Intake, Taken
 from hive_composer.read.code import File
 from hive_composer.read.items import Found
@@ -36,10 +37,67 @@ def test_another_release_never_lends_its_table(tmp_path):
     assert found.hints == {} and found.gaps[0]["blocks"] == "all_motion" and mavlink.metadata("1.17.0") == {}
 
 
-def test_a_line_that_is_not_five_fields_with_a_number_is_a_gap(tmp_path):
-    found = read(tmp_path, {"d.params": b"1\t1\tMPC_XY_VEL_MAX\tfast\t9\n1 1 X 2 6\n1\t1\tNOT_A_PX4_NAME\t2\t6\n"})
-    assert [gap["id"] for gap in found.gaps] == ["param_line1", "param_line2"]
+def test_lines_that_are_not_five_fields_with_a_number_are_one_gap_with_their_number(tmp_path):
+    found = read(tmp_path, {"d.params": b"# note\n1\t1\tMPC_XY_VEL_MAX\tfast\t9\n1 1 X 2 6\n1\t1\tNOT_A_PX4_NAME\t2\t6\n"})
+    gap, = found.gaps
+    assert gap["text"] == "2 of the 3 lines of d.params are not five fields with a number. The first is line 2."
+    assert gap["source"]["lines"] == [2, 2] and gap["blocks"] == "nothing"
     assert [u.what for u in found.unclear] == ["NOT_A_PX4_NAME"]
+
+
+ARDUPILOT = "It looks like a parameter file of ArduPilot, which Hive does not read."
+
+
+@pytest.mark.parametrize("text, says, more", [
+    (b"# AAS\nRTL_ALTITUDE     -1\nGPS1_TYPE 0  # No GPS receiver\n\nEK3_ALT_M_NSE 0.5\n", "none of its 3 lines has five fields", True),
+    (b"RTL_ALTITUDE,-1\r\nGPS1_TYPE,0\r\nSCALE,1.5e-05\r\n", "none of its 3 lines has five fields", True),
+    (b"RTL_ALTITUDE -1\nGPS1_TYPE 0\nSERIAL_PASS1 <hidden>\n", "none of its 3 lines has five fields", True),
+    (b"The names are:\nsee the manual\nGPS1_TYPE 0\n", "none of its 3 lines has five fields", False),
+    (b"MPC_XY_VEL_MAX\t1.0\n", "none of its 1 lines has five fields", True),
+    (b"TODO\n", "none of its 1 lines has five fields", False),
+    (b"1 1 NAV_DLL_ACT 3 6\n1 1 NAV_RCL_ACT 3 6\n", "none of its 2 lines has five fields", False),
+    (b"# Stack: PX4\n# Version: 1.15.4\nNAV_DLL_ACT 3\n", "none of its 1 lines has five fields", False),
+    (b"# nothing yet\n\n", "it holds no value", False),
+    (b"", "it holds no value", False),
+    (b"# Stack: ArduPilot\n# Version: 4.6.3\n1\t1\tNAV_DLL_ACT\t3\t6\n1\t1\tMPC_XY_VEL_MAX\t2\t9\n", "its first lines name ArduPilot", False),
+])
+def test_a_file_that_is_no_export_of_px4_is_one_gap_and_gives_no_value(tmp_path, text, says, more):
+    found = read(tmp_path, {"d.params": text})
+    gap, = found.gaps
+    assert gap["text"].startswith(f"d.params is no parameter export of PX4: {says}") and (ARDUPILOT in gap["text"]) == more
+    assert not found.settings and not found.unclear and not found.firmware
+
+
+REAL = b"1\t1\tNAV_DLL_ACT\t3\t6\n"
+
+
+@pytest.mark.parametrize("firmware, files, told", [
+    ("1.17.0", {"a.params": REAL, "b.params": REAL, "c.params": b"RTL_ALTITUDE -1\n"}, ["1.17.0"]),
+    ("1.17.0", {"c.params": b"RTL_ALTITUDE -1\n"}, ["1.17.0"]),
+    ("1.17.0", {"a.py": b"a = 1\n"}, ["1.17.0"]),
+    ("1.18.0", {"a.params": REAL, "a.py": b"a = 1\n"}, []),
+    ("", {"a.params": REAL, "b.params": REAL}, ["of an unknown version"]),
+    ("", {"c.params": b"RTL_ALTITUDE -1\n", "a.py": b"a = 1\n"}, []),
+])
+def test_a_release_without_a_table_is_told_once_also_where_no_file_is_given(tmp_path, firmware, files, told):
+    gaps = [gap for gap in read(tmp_path, files, firmware).gaps if "parameter table" in gap["text"]]
+    assert [gap["text"] for gap in gaps] == [f"Hive has no parameter table for PX4 {one}." for one in told]
+    assert all(gap["blocks"] == "all_motion" for gap in gaps)
+
+
+@pytest.mark.parametrize("autopilot, told", [("px4", True), ("ardupilot", False)])
+def test_the_form_names_the_autopilot_whose_release_has_no_table(tmp_path, monkeypatch, autopilot, told):
+    monkeypatch.setattr(hive_models.clean_copy, "scan", lambda program, folder: [])
+    message = {"schema": "hive.intake/v1", "robot_id": "drone-01", "not_provided": ["urdf", "param_file", "deploy_config"], "by": "Tester",
+               "firmware": {"autopilot": autopilot, "version": "4.6.3", "build_target": "x", "airframe": "4001"},
+               "inputs": [{"kind": "code", "repo": "https://example.org/made-up/r", "commit": "1" * 40, "path": "."}]}
+
+    def fetch(repo, commit, folder):
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "a.py").write_text("a = 1\n", "utf-8")
+
+    built = pipeline.read(message, tmp_path, "betterleaks", "Made Up", fetcher=fetch).facts
+    assert any(gap["text"] == "Hive has no parameter table for PX4 4.6.3." for gap in built["gaps"]) == told
 
 
 def test_companion_messages_and_other_ground_stations(tmp_path):

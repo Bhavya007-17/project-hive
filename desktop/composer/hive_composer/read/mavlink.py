@@ -22,6 +22,7 @@ NAMED = re.compile(r"\s*(\w+)\s*=(?!=)\s*|\s*\*\*")  # an argument with its name
 # What mavgen writes: it defines the messages and sends none.
 LIBRARY = re.compile(r"^static (?:inline \w+ mavlink_msg_|void mavlink_test_)\w+\(|^#define MAVLINK_MSG_ID_\w+ \d"
                      r"|^\s+def heartbeat_(?:send|encode)\(self, type\b[^,]*, autopilot\b", re.MULTILINE)
+NAME_AND_NUMBER = re.compile(r"\s*[A-Z][A-Z0-9_]*(?:\s*,\s*|\s+)-?[\d.]+(?:[eE][-+]?\d+)?\s*(?:#.*)?")  # as ArduPilot keeps them
 GROUND_STATION = {"GCS", "6"}  # MAV_TYPE_GCS is 6
 
 
@@ -33,22 +34,24 @@ def metadata(version: str) -> dict:
 
 def parameters(file: File, found: Found, version: str) -> None:
     """Every line: vehicle, component, name, value and type, split by tabs. A line that starts with # is a comment."""
+    lines = [(number, line) for number, line in enumerate(file.lines, 1) if line.strip() and not line.startswith("#")]
+    if other := _not_of_px4(file, lines):
+        found.gaps.append(_gap(f"no_export{lines[0][0] if lines else 0}", "unreadable_source", file.name,
+                               f"{file.name} is no parameter export of PX4: {other}", "nothing",
+                               file.source(lines[0][0], kind="param_file") if lines else None))
+        return
     table = metadata(version)
-    if not table:
-        found.gaps.append(_gap(f"px4_metadata.{len(found.gaps) + 1}", "unreadable_source", "firmware_version",
-                               f"Hive has no parameter table for PX4 {version or 'of an unknown version'}.", "all_motion"))
+    release(version, found)
     _header(file, found, version)
     if _of_several(file, found):  # nobody can tell which lines are the ones of this drone, so none counts
         return
-    for number, line in enumerate(file.lines, 1):
-        if not line.strip() or line.startswith("#"):
-            continue
+    bad = []
+    for number, line in lines:
         where = file.source(number, kind="param_file")
         fields = line.split("\t")
         value = _value(fields[3], fields[4]) if len(fields) == 5 else None
         if value is None:
-            found.gaps.append(_gap(f"param_line{number}", "unreadable_source", file.name,
-                                   f"Line {number} of {file.name} is not five fields with a number.", "nothing", where))
+            bad.append(where)
             continue
         name, about = fields[2], table.get(fields[2])
         if about is None:  # no type and no unit are known, so it is no fact
@@ -56,6 +59,31 @@ def parameters(file: File, found: Found, version: str) -> None:
             continue
         found.settings.append((name, value, "", where, ""))
         found.hints[name] = _hint(about)
+    if bad:
+        first = bad[0]["lines"][0]
+        found.gaps.append(_gap(f"param_line{first}", "unreadable_source", file.name, f"{len(bad)} of the {len(lines)} lines of "
+                               f"{file.name} are not five fields with a number. The first is line {first}.", "nothing", bad[0]))
+
+
+def release(version: str, found: Found) -> None:
+    """Says once that Hive does not know the parameters of this release."""
+    if not metadata(version) and not any(gap["id"] == "px4_metadata" for gap in found.gaps):
+        found.gaps.append(_gap("px4_metadata", "unreadable_source", "firmware_version",
+                               f"Hive has no parameter table for PX4 {version or 'of an unknown version'}.", "all_motion"))
+
+
+def _not_of_px4(file: File, lines: list[tuple[int, str]]) -> str:
+    """Why the file is no export of PX4, or "". `lines` are the ones that hold a value."""
+    stack = _said(file).get("Stack", ("", 0))[0]
+    if stack and not stack.startswith("PX4"):
+        return f"its first lines name {stack[:40]}, which Hive does not read."
+    if not lines:
+        return "it holds no value."
+    if any(len(line.split("\t")) == 5 for _, line in lines):
+        return ""
+    alike = sum(bool(NAME_AND_NUMBER.fullmatch(line)) for _, line in lines)  # not all: a hidden value is no number
+    more = " It looks like a parameter file of ArduPilot, which Hive does not read." if not stack and 2 * alike > len(lines) else ""
+    return f"none of its {len(lines)} lines has five fields split by tabs.{more}"
 
 
 def _of_several(file: File, found: Found) -> bool:
@@ -75,10 +103,14 @@ def _of_several(file: File, found: Found) -> bool:
     return True
 
 
-def _header(file: File, found: Found, version: str) -> None:
-    """A ground station writes the firmware above the values, as `# Stack: PX4` and `# Version: 1.15.4`."""
-    said = {key.strip(): (value.strip(), number) for number, line in enumerate(file.lines, 1)
+def _said(file: File) -> dict:
+    """A ground station writes the firmware above the values, as `# Stack: PX4` and `# Version: 1.15.4`: word: (value, line)."""
+    return {key.strip(): (value.strip(), number) for number, line in enumerate(file.lines, 1)
             if line.startswith("#") for key, colon, value in [line[1:].partition(":")] if colon}
+
+
+def _header(file: File, found: Found, version: str) -> None:
+    said = _said(file)
     if not said.get("Stack", ("",))[0].startswith("PX4") or not said.get("Version", ("",))[0]:
         return
     value, number = said["Version"]

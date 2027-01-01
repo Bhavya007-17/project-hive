@@ -551,6 +551,26 @@ def test_a_setting_that_the_file_does_not_name_is_unknown_and_never_the_default_
     assert list(gaps) == [name] and gaps[name]["blocks"] == "all_motion" and name in gaps[name]["text"]
 
 
+@pytest.mark.parametrize("given", [True, False])
+def test_a_drone_without_any_value_of_an_export_has_one_gap_and_still_every_setting_to_change(given):
+    facts, described, matches = made()
+    if given:
+        facts["inputs"].append({"id": "param_file1", "kind": "param_file", "path": "d.params", "content_hash": "sha256:" + "0" * 64})
+        matches["facts_hash"] = shapes.content_hash(facts)
+    record, gaps = build(facts, described, matches, body="multirotor")
+    (gap,) = [gap for gap in gaps if gap["id"].startswith("unsafe.px4.")]
+    names = set(RETURNS) | {name for name, _ in join_record.FAILSAFES}
+    assert (gap["kind"], gap["blocks"], gap["closed_by"]) == ("unsafe_setting", "all_motion", "robot_owner")
+    assert str(len(names)) in gap["text"] and ("no value in the parameter file" in gap["text"]) == given
+    assert len(record["settings_to_change"]) == len(names) and gap["text"] not in record["settings_to_change"]
+    assert all(any(name in text for text in record["settings_to_change"]) for name in names)
+
+
+def test_an_export_that_holds_none_of_these_settings_keeps_one_gap_for_each():
+    _, gaps = drone({"SYS_AUTOSTART": 4001})
+    assert set(gaps) == set(RETURNS) | {name for name, _ in join_record.FAILSAFES}
+
+
 @pytest.mark.parametrize(("name", "value", "fits"), [
     ("COM_OF_LOSS_T", 0.5, True), ("COM_OF_LOSS_T", 1.5, False), ("COM_OBL_RC_ACT", 0, True),
     ("COM_OBL_RC_ACT", 5, False), ("NAV_RCL_ACT", 1, False), ("COM_RC_IN_MODE", 1, False),

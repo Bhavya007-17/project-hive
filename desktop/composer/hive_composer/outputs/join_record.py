@@ -180,8 +180,8 @@ def build(intake: dict, body: str, network: dict, facts: dict, description: dict
                 "robot_owner",
             )
         )
-    if flies:
-        gaps += _failsafes(facts)
+    unsafe = _failsafes(facts) if flies else []
+    gaps += _as_one(unsafe, facts)
     record = {
         "schema": "hive.join_record/v1",
         "robot_id": robot_id,
@@ -193,7 +193,7 @@ def build(intake: dict, body: str, network: dict, facts: dict, description: dict
         "command_inputs": inputs,
         "other_command_sources": sources,
         "settings_to_change": sorted(
-            {gap["text"] for gap in [*facts["gaps"], *description["gaps"], *gaps] if gap["kind"] == "unsafe_setting"}
+            {gap["text"] for gap in [*facts["gaps"], *description["gaps"], *unsafe] if gap["kind"] == "unsafe_setting"}
         ),
     }
     for key, (kind, name) in IN_FILES.items():
@@ -263,6 +263,18 @@ def _failsafes(facts: dict) -> list[dict]:
             gap = _gap(ident, "unsafe_setting", name, wrong[0][:300], "all_motion", "robot_owner")
             gaps.append(gap | ({"source": wrong[1]} if wrong[1] else {}))
     return gaps
+
+
+def _as_one(unsafe: list[dict], facts: dict) -> list[dict]:
+    """Where Hive read no value of an export at all, every one of these gaps has the same cause, and one gap says it."""
+    inputs = {one["id"]: one for one in facts["inputs"]}
+    values = (one for one in facts["facts"] if one["kind"] == "parameter" and one["status"] == "confirmed")
+    if not unsafe or any(exported(one, inputs) for one in values):
+        return unsafe
+    given = any(one["kind"] == "param_file" for one in facts["inputs"])
+    cause = "Hive could read no value in the parameter file that was given" if given else "No parameter file was given"
+    text = f"{cause} for this drone, so none of the {len(unsafe)} PX4 settings that say what it does when something fails is known."
+    return [_gap("unsafe.px4.all", "unsafe_setting", "px4_failsafes", text, "all_motion", "robot_owner")]
 
 
 def exported(fact: dict, inputs: dict) -> bool:

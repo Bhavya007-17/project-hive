@@ -28,7 +28,8 @@ def read(message: dict, place: Path, program: Path, robot: str, uploads: Path | 
     said = cleaned.hide(message)
     named = tuple(replace(one, path=entry["path"]) for one, entry in zip(taken.taken, said["inputs"], strict=True))
     taken = replace(taken, taken=named, gaps=cleaned.gaps)
-    firmware = said.get("firmware", {}).get("version", "")
+    firmware = said.get("firmware", {})
+    firmware = firmware["version"] if firmware.get("autopilot") == "px4" else ""
     found = parse.read(taken, cleaned, firmware)
     found, taken, expanded = parse_setup.add(found, taken, jobs(taken, cleaned) if jobs else [], place, program)
     cleaned = replace(cleaned, folders=cleaned.folders | expanded)
