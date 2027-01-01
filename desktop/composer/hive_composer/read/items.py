@@ -98,6 +98,16 @@ class Stamp:
 
 
 @dataclass(frozen=True)
+class Broadcast:
+    """A frame that the code puts into tf itself, under no condition that the reader can see."""
+
+    child: str  # "" when the code builds it at run time, then `written` says how
+    written: str
+    parent: str  # in braces when it is not a plain word
+    source: dict
+
+
+@dataclass(frozen=True)
 class Sensor:
     """A sensor that a body file declares for a simulator."""
 
@@ -136,6 +146,7 @@ class Found:
     guarded: dict = field(default_factory=dict)  # (input, file, link or joint, name): the xacro condition around it
     firmware: list = field(default_factory=list)  # (version, source) that a parameter export states
     stamps: list = field(default_factory=list)
+    broadcasts: list = field(default_factory=list)
     sensors: list = field(default_factory=list)
     hints: dict = field(default_factory=dict)  # PX4 parameter: what its release says about it
     unclear: list = field(default_factory=list)

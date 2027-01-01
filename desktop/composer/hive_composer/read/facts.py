@@ -10,7 +10,7 @@ from dataclasses import replace
 from .. import shapes
 from . import params, ros_args, safety
 from .intake import Intake
-from .items import Found, Interface, LaunchNode
+from .items import Broadcast, Found, Interface, LaunchNode, Stamp
 
 DIRECTIONS = {"publisher": "publishes", "subscriber": "subscribes", "server": "serves", "client": "calls"}
 # The list of fact kinds has no kind for the domain, the discovery range and the peers, so those are settings.
@@ -109,13 +109,21 @@ class _Builder:
             topic = self.publishers.get((one.source["input"], one.source["file"], one.holder))
             if not topic or one.value and self._blank(one.value, one.kind, one.source):
                 continue
+            sent = self._broadcast(one) if one.kind == "frame" else None
+            parent = {"parent": sent.parent} if sent else {}  # only then does the robot itself give the frame its place
             if one.value:
-                self._fact(f"{topic.rpartition('.')[0]}_{one.kind}", one.kind, one.value, [one.source], one.package,
-                           of=topic)
+                self._fact(f"{topic.rpartition('.')[0]}_{one.kind}", one.kind, one.value,
+                           [one.source, *([sent.source] if sent else [])], one.package, of=topic, **parent)
             else:
                 self._ask(f"{topic.rpartition('.')[0]}_{one.kind}", one.kind, "text", "variable",
                           f"Which {one.kind} does the code write as `{one.written}` when nobody changes a setting?",
-                          one.source, one.package, of=topic)
+                          one.source, one.package, of=topic, **parent)
+
+    def _broadcast(self, stamp: Stamp) -> Broadcast | None:
+        """The call that broadcasts this frame: by its name, or for a member of the same file by the same words."""
+        member = re.fullmatch(r"(self\.|this->)\w+|\w+_", stamp.written)
+        return next((one for one in self.found.broadcasts if (one.child == stamp.value if stamp.value else
+                     member and one.written == stamp.written and one.source["file"] == stamp.source["file"])), None)
 
     def _sensors(self) -> None:
         for one in self.found.sensors:

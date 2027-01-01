@@ -8,7 +8,7 @@ from tree_sitter import Node
 from . import node_names, tree
 from .code import File
 from .items import Found, Interface
-from .python import stamps
+from .python import broadcasts, stamps
 
 CALLS = {"create_publisher": ("topic", "publisher"), "create_subscription": ("topic", "subscriber"),
          "create_service": ("service", "server"), "create_client": ("service", "client"),
@@ -118,6 +118,7 @@ def read(file: File, package: str, found: Found, fixed: dict | None = None) -> N
     root = tree.CPP.parse(file.data).root_node
     known = aliases(root)
     stamps(file, package, found, root, literal, "call_expression")
+    broadcasts(file, found, root, lambda node: _fixed(node, fixed or {}), "call_expression")
     _cut_in_two(file, package, found)
     for node in tree.walk(root):
         if node.type != "call_expression" or tree.dead(node):
@@ -136,6 +137,12 @@ def read(file: File, package: str, found: Found, fixed: dict | None = None) -> N
             continue
         _call(file, package, found, node, name, channel, direction, message_type(template, known) if template else "",
               fixed=fixed)
+
+
+def _fixed(node: Node | None, fixed: dict):
+    """A literal, or a constant of the package that has one value."""
+    name = tree.text(node) if node is not None and node.type == "identifier" else ""
+    return (True, fixed[name][0]) if name in fixed else literal(node)
 
 
 def _cut_in_two(file: File, package: str, found: Found) -> None:

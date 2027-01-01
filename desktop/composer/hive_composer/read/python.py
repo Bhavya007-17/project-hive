@@ -7,7 +7,7 @@ from tree_sitter import Node
 
 from . import node_names, tree
 from .code import File
-from .items import Found, Interface, Stamp
+from .items import Broadcast, Found, Interface, Stamp
 
 CALLS = {"create_publisher": ("topic", "publisher"), "create_subscription": ("topic", "subscriber"),
          "create_service": ("service", "server"), "create_client": ("service", "client"),
@@ -69,6 +69,7 @@ def read(file: File, package: str, found: Found) -> None:
     root = tree.PYTHON.parse(file.data).root_node
     known = imports(root)
     stamps(file, package, found, root, literal, "call")
+    broadcasts(file, found, root, literal, "call")
     for node in tree.walk(root):
         if node.type == "call" and (kind := CALLS.get(called(node))):
             _call(file, package, found, node, called(node), kind, known)
@@ -96,6 +97,60 @@ def stamps(file: File, package: str, found: Found, root: Node, read_literal, cal
                                               function.removesuffix(".publish").rpartition(".")[2], package,
                                               file.source(tree.line(node), tree.last_line(node))))
                     break
+
+
+def broadcasts(file: File, found: Found, root: Node, read_literal, call_type: str) -> None:
+    """`message.child_frame_id = "x"`, followed to the sendTransform that sends `message`."""
+    for call in tree.walk(root):
+        sent = call.child_by_field_name("arguments") if call.type == call_type else None
+        if not sent or not re.search(r"\bsendTransform$", tree.text(call.child_by_field_name("function"))):
+            continue
+        if tree.dead(call) or tree.condition(call) or _may_return_before(call):
+            continue
+        for message in _messages(sent):
+            child, parent = (_written_last(f"{message}.{field}", call, root) for field in ("child_frame_id", "header.frame_id"))
+            if child is None:
+                continue
+            (_, name), (_, above) = read_literal(child), read_literal(parent)
+            found.broadcasts.append(Broadcast(
+                name if isinstance(name, str) else "", tree.text(child),
+                above if isinstance(above, str) and above else f"{{{tree.text(parent) if parent else f'{message}.header.frame_id'}}}",
+                file.source(tree.line(call), tree.last_line(call))))
+
+
+def _messages(sent: Node) -> list[str]:
+    """The names of the messages among the arguments: t, self.t, *t, std::move(t), and each one of a list."""
+    found = []
+    for one in sent.named_children:
+        if one.type in ("list", "tuple", "initializer_list"):
+            found += _messages(one)
+        elif match := re.fullmatch(r"(?:std::move\()?\*?([\w.]+)\)?", tree.text(one).replace("->", ".")):
+            found.append(match[1])
+    return found
+
+
+def _may_return_before(call: Node) -> bool:
+    return any(one.type == "return_statement" and tree.line(one) < tree.line(call) for one in tree.walk(tree.function(call)))
+
+
+def _written_last(name: str, call: Node, root: Node) -> Node | None:
+    """What the code last wrote into this field before the call. None when it wrote nothing there, or only perhaps.
+
+    A member may also be filled in another function, when nothing else is ever written into it."""
+    def writes(place: Node) -> list[Node]:
+        return [one for one in tree.walk(place) if one.type in ("assignment", "assignment_expression", "augmented_assignment")
+                and (left := one.child_by_field_name("left")) and one.child_by_field_name("right")
+                and tree.text(left).replace("->", ".") == name]
+
+    here = [one for one in writes(tree.function(call)) if one.end_byte <= call.start_byte]
+    if not here and re.match(r"(self|this)\.|\w+_\.", name):
+        here = writes(root)
+        if len({tree.text(one.child_by_field_name("right")) for one in here}) > 1:
+            return None
+    if not here or tree.condition(here[-1]):
+        return None
+    adds = here[-1].child_by_field_name("operator")  # += leaves a name that stands nowhere
+    return here[-1].child_by_field_name("right") if adds is None or tree.text(adds) == "=" else None
 
 
 def _delivery(node: Node, channel: str, direction: str) -> str:

@@ -40,7 +40,7 @@ def frame(facts: dict, topic: dict) -> str | None:
     for one in facts["facts"]:
         if one["kind"] != "frame" or one["of"] != topic["id"] or one["status"] != "confirmed":
             continue
-        if one["value"] in links | _transformed(facts):
+        if "parent" in one or one["value"] in links | _transformed(facts):  # a parent: the code broadcasts it itself
             continue
         near = get_close_matches(one["value"], sorted(links), n=3, cutoff=0.0)
         there = f"The nearest names there are {', '.join(near)}." if near else "It has no links."
