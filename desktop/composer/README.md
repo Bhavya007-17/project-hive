@@ -107,6 +107,14 @@ uv run pytest desktop/composer
 uv run pytest desktop/composer/tests/test_sandbox_walls.py     # needs Podman and gVisor; skipped with a loud reason otherwise
 ```
 
+The Composer tab of the app, in a headless browser against the real service, on a made-up drone only:
+
+```bash
+<Python with Playwright and its Chromium> desktop/composer/tests/app/tab.py <empty folder>
+```
+
+The head of that file names what it needs. Without the browser its last line says `NOT RUN`.
+
 Tests that need the clones of real robots or `BETTERLEAKS` say "NOT RUN" when these are missing. On a small computer, run the test files you changed and not everything at once.
 
 ## Score
