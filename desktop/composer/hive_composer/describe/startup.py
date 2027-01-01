@@ -146,7 +146,8 @@ def set_for(facts: dict, parameter: dict, node: dict) -> bool:
     It stands in the code of that program, or in a parameter file that a launch file gives to it."""
     if parameter["sources"][0]["kind"] == "code_line":
         return node.get("package") == parameter.get("package") and node.get("program") in programs_of(facts, parameter)
-    return any(_gives(facts, node, setting, parameter) for setting in node["settings"])
+    own = _own_name(node, _declared(facts, parameter["name"], node))
+    return any(_gives(facts, node, setting, parameter, own) for setting in node["settings"])
 
 
 def holders(facts: dict, name: str, like: dict) -> set[str]:
@@ -276,13 +277,12 @@ def left_open(facts: dict, entries: list[dict]) -> bool:
     """Whether a program that has this setting gets it, last of all, from something that nobody can read in the code."""
     named = entries[0]["name"]
     for node in started(facts):
-        runs = any(node.get("package") == one.get("package") and node.get("program") in programs_of(facts, one)
-                   for one in entries if one["sources"][0]["kind"] == "code_line")
-        open_now = False
+        declared = [one for one in _declared(facts, named, node) if one in entries]
+        runs, own, open_now = bool(declared), _own_name(node, declared), False
         for setting in node["settings"]:
             if setting.get("name") == named and node.get("package") == entries[0].get("package"):
                 open_now = "value" not in setting
-            elif given := [sure for one in entries if (sure := _gives(facts, node, setting, one)) is not False]:
+            elif given := [sure for one in entries if (sure := _gives(facts, node, setting, one, own)) is not False]:
                 runs, open_now = True, None in given
             elif "name" not in setting and not _is_known(facts, setting):
                 open_now = True
@@ -299,35 +299,50 @@ def _named_in(facts: dict, written: list[dict]) -> list[dict]:
 
 def _value_at(facts: dict, node: dict, defaults: list[dict], written: list[dict]) -> Outcome | None:
     """`defaults` are those of the program that this node runs. None: nobody can tell which value counts in the end."""
-    name = (defaults or written)[0]["name"]
+    name, own = (defaults or written)[0]["name"], _own_name(node, defaults)
     counts = _outcome(defaults[0]) if defaults and all(one["value"] == defaults[0]["value"] for one in defaults) else None
     for setting in node["settings"]:
         if setting.get("name") == name:
             counts = Outcome(setting["value"], (setting["source"],)) if "value" in setting else None
-        elif given := [(one, sure) for one in written if (sure := _gives(facts, node, setting, one)) is not False]:
-            counts = _outcome(given[-1][0]) if all(sure for _, sure in given) else None
+        elif given := [(one, sure) for one in written if (sure := _gives(facts, node, setting, one, own)) is not False]:
+            settled = own or all(one["value"] == given[0][0]["value"] for one, _ in given)  # else: whose section is it?
+            counts = _outcome(given[-1][0]) if settled and all(sure for _, sure in given) else None
         elif "name" not in setting and not _is_known(facts, setting):
             counts = None
     hangs_on = tuple(node.get("hangs_on", ()))
     return counts and Outcome(counts.value, counts.sources, counts.facts, counts.hangs_on + hangs_on)
 
 
-def _gives(facts: dict, node: dict, setting: dict, entry: dict) -> bool | None:
+def _declared(facts: dict, name: str, node: dict) -> list[dict]:
+    """The places in the code of this node's program that declare the setting of this name."""
+    return [one for one in facts["facts"] if one["kind"] == "parameter" and one["name"] == name
+            and one["sources"][0]["kind"] == "code_line" and one.get("package") == node.get("package")
+            and node.get("program") in programs_of(facts, one)]
+
+
+def _own_name(node: dict, declared: list[dict]) -> str:
+    """The name from the launch file, or else the one that the code gives the node that has the setting. UNREAD: the code
+    does not show it. "": there is no such code to read."""
+    in_code = {one.get("node", UNREAD) for one in declared}
+    return node.get("name") or ("" if not in_code else in_code.pop() if len(in_code) == 1 else UNREAD)
+
+
+def _gives(facts: dict, node: dict, setting: dict, entry: dict, own: str) -> bool | None:
     """Whether this setting of the node is the parameter file in which the entry stands, and the entry is meant for it.
     None: it is that file, and nobody can tell for which node the entry is."""
     if entry["sources"][0]["kind"] == "code_line" or not _loads(facts, setting, entry["sources"][0]):
         return False
-    return _meant_for(entry, node)
+    return _meant_for(entry, node, own)
 
 
-def _meant_for(entry: dict, node: dict) -> bool | None:
+def _meant_for(entry: dict, node: dict, own: str) -> bool | None:
     """Whether ROS gives this entry of a parameter file to the node. None: nobody can tell.
 
     The key has to fit the full name of the node: is_node_name_matched in rclcpp/src/rclcpp/parameter_map.cpp, branch jazzy.
-    A node whose name stands only in its code is taken for the one that the key names."""
+    A node without a name and without code here is taken for the one that the key names."""
     key = entry.get("node_path") or entry.get("node", "/**")
     path, _, short = key.strip("/").rpartition("/")
-    name, space = node.get("name", short.replace("*", "x")), node.get("namespace", "").strip("/")
+    name, space = own or short.replace("*", "x"), node.get("namespace", "").strip("/")
     if UNREAD not in name + space:
         fits = re.escape("/" + key.strip("/")).replace(r"/\*\*", r"(/\w+)*").replace(r"/\*", r"/\w+")
         return re.fullmatch(fits, "/".join(["", *filter(None, [space, name])])) is not None

@@ -33,9 +33,24 @@ NAME, LEFT, SIDE = "name='own', ", "namespace='left', ", "namespace=LaunchConfig
     (NAME + LEFT, "/*", IN_CODE), (NAME + LEFT, "/left/**", IN_FILE), (NAME, "/**/own", IN_FILE), (NAME, "/*/own", IN_CODE),
     (NAME + SIDE, "own", OPEN), (NAME + SIDE, "/**", IN_FILE), (NAME + SIDE, "/**/own", IN_FILE), (NAME + SIDE, "/left/own", OPEN),
     (NAME + SIDE, "other", IN_CODE), (LEFT, "own", IN_CODE), (LEFT, "/**", IN_FILE), ("", "/**", IN_FILE),
+    ("", "own", IN_FILE), ("", "other", IN_CODE), (LEFT, "/left/own", IN_FILE), (LEFT, "/left/other", IN_CODE),
+    (SIDE, "other", IN_CODE), (SIDE, "own", OPEN), (SIDE, "/**/own", IN_FILE),
 ], ids=str)
 def test_the_value_that_ros_takes(tmp_path, node, key, right):
-    facts = facts_of(FILES | {"own/launch/own.launch.py": LAUNCH.format(node),
+    check(FILES, tmp_path, node, key, right)
+
+
+@pytest.mark.parametrize(("node", "key", "right"), [
+    (NAME, "own", IN_FILE), (NAME, "other", IN_CODE), ("", "/**", IN_FILE), ("", "own", OPEN), ("", "other", OPEN),
+    (LEFT, "/left/own", OPEN), (LEFT, "/**", IN_FILE)], ids=str)
+def test_a_name_that_the_code_does_not_show_is_not_guessed(tmp_path, node, key, right):
+    """Without a name from the launch file, whether the key names this node stands nowhere."""
+    text = FILES["own/src/own.cpp"].replace('Own() : Node("own")', "Own(const std::string & name) : Node(name)")
+    check(FILES | {"own/src/own.cpp": text}, tmp_path, node, key, right)
+
+
+def check(files, tmp_path, node, key, right):
+    facts = facts_of(files | {"own/launch/own.launch.py": LAUNCH.format(node),
                               "own/config/own.yaml": f"{key}:\n  ros__parameters:\n    speed: 0.3\n"}, tmp_path)
     entries = [one for one in facts["facts"] if one["kind"] == "parameter" and one["name"] == "speed"]
     assert len(entries) == 2
