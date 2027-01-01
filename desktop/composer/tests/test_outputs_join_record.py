@@ -211,6 +211,63 @@ def test_a_script_that_acts_as_a_ground_station_is_named_by_its_file_or_program(
     assert record["may_command"] is known
 
 
+def mux(inputs, file="twist_mux.yaml", group="topics"):
+    """A change of the facts: a parameter file with these inputs, {name: (topic, priority)}, of a twist_mux."""
+
+    def change(facts):
+        for name, pair in inputs.items():
+            for word, value in zip(("topic", "priority"), pair, strict=False):
+                source = {"kind": "param_file", "input": "code1", "file": file, "lines": [4, 4], "quote": "x"}
+                facts["facts"].append(
+                    {"id": f"mux{len(facts['facts'])}.parameter", "kind": "parameter", "name": f"{group}.{name}.{word}",
+                     "node": "twist_mux", "value": value, "status": "confirmed", "sources": [source]}
+                )  # fmt: skip
+
+    return change
+
+
+JOY, NAV = {"joystick": ("/cmd_vel_joy", 100)}, {"navigation": ("cmd_vel", 10)}
+
+
+@pytest.mark.parametrize("group", ["topics", "cmd_vel_inputs"])
+def test_an_input_of_a_twist_mux_beside_hives_is_a_command_source_and_its_rank_is_told(group):
+    record, gaps = complete(facts_change=mux(NAV | JOY | {"marker": ("marker_vel", 5)}, group=group))
+    assert record["priority"] == ["joystick on /cmd_vel_joy", "Hive on cmd_vel", "marker on marker_vel"]
+    above, below = record["other_command_sources"]
+    assert above["what"].startswith("joystick ") and "above Hive" in above["what"] and above["declared"] is False
+    assert below["what"].startswith("marker ") and "above Hive" not in below["what"]
+    told = [one["text"] for one in gaps if one["kind"] == "command_source"]
+    assert len(told) == 2 and "joystick" in told[0] and "marker" in told[1] and record["may_command"] is False
+
+
+def test_an_input_of_a_twist_mux_that_the_person_names_is_declared():
+    for named in ("the joystick of the safety pilot", "remote on /cmd_vel_joy"):
+        record, _ = complete(intake(other_command_sources=[named]), mux(NAV | JOY))
+        assert record["may_command"] is True and len(record["other_command_sources"]) == 1
+
+
+def test_settings_that_are_no_inputs_of_a_twist_mux_name_no_command_source():
+    for change in (mux(JOY, group="locks"), mux({"scan": ("scan_raw",)}), mux(NAV)):
+        record, _ = complete(facts_change=change)
+        assert record["other_command_sources"] == [] and record["may_command"] is True
+
+
+@pytest.mark.parametrize(
+    "changes, priority",
+    [
+        ([mux(NAV | JOY), mux(NAV | JOY, "other.yaml")], ["joystick on /cmd_vel_joy", "Hive on cmd_vel"]),
+        ([mux(NAV | JOY), mux(NAV | {"joystick": ("/cmd_vel_joy", 1)}, "other.yaml")], None),
+        ([mux(NAV | {"joystick": ("/cmd_vel_joy", "<high>")})], None),
+        ([mux(NAV | JOY | {"key": ("key_vel", 100)})], ["joystick on /cmd_vel_joy, key on key_vel", "Hive on cmd_vel"]),
+        ([], None),
+    ],
+)
+def test_the_order_of_the_command_sources_is_told_only_when_the_files_settle_it(changes, priority):
+    record, gaps = complete(facts_change=lambda facts: [change(facts) for change in changes])
+    assert record.get("priority") == priority
+    assert ("join.priority" in {one["id"] for one in gaps}) is (bool(changes) and priority is None)
+
+
 def test_two_parts_with_one_role_get_no_command_input():
     facts, described, matches = made()
     with_stop(described, matches)

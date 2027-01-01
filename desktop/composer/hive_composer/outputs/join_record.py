@@ -6,6 +6,7 @@ Measured fields are added when the robot joins; a part that the code does not se
 
 from __future__ import annotations
 
+import re
 from pathlib import PurePosixPath
 
 from hive_common import pages
@@ -67,6 +68,8 @@ RETURN = {
 FLIGHT_TIME = "COM_FLT_TIME_MAX"  # seconds; above 0 the drone returns when the time is over
 DRONE_STOP = {"trigger": "Hold the present place with position targets, then land", "state_stream": "heartbeat"}
 USABLE = ("confirmed", "set_by_rule")
+# One input of twist_mux, and of the twist_mux_controller of Husarion, which holds them under cmd_vel_inputs.
+MUX_INPUT = re.compile(r"(?:topics|cmd_vel_inputs)\.([^.]+)\.(topic|priority)")
 
 
 class NoRecord(ValueError):
@@ -141,7 +144,9 @@ def build(intake: dict, body: str, network: dict, facts: dict, description: dict
                     "live_test",
                 )
             )
-    sources, complete = _sources(intake, facts, _commands(robot_id, inputs, matches, by_id), _types(inputs), gaps)
+    commands = _commands(robot_id, inputs, matches, by_id)
+    muxes = _muxes(facts, commands | {intake.get("command_entry", "").removeprefix(namespace(robot_id)).lstrip("/")})
+    sources, complete = _sources(intake, facts, commands, _types(inputs), muxes, gaps)
     secured = _secured(facts)
     security = "unknown" if secured or "security" not in intake else "none"
     if "security" not in intake:
@@ -201,6 +206,12 @@ def build(intake: dict, body: str, network: dict, facts: dict, description: dict
             first = f"The network settings say {record[key]}" if key in record else others.pop()
             text = f"{first}, and {others[0]}."[:300]
             gaps.append(_gap(f"join.{key}", "conflict", key, text, "nothing", "person"))
+    orders = [_order(inputs) for inputs in muxes.values()]
+    if orders and orders[0] and orders.count(orders[0]) == len(orders):
+        record["priority"] = orders[0]
+    elif orders:
+        text = f"The settings in {', '.join(sorted({file for file, _ in muxes}))} do not settle which command source wins."
+        gaps.append(_gap("join.priority", "conflict", "priority", text[:300], "nothing", "person"))
     if stop is not None:
         record["stop"] = stop
     if flies:
@@ -279,23 +290,25 @@ def _unanswered(field: str, text: str, kind: str = "missing_role") -> dict:
     return _gap(f"join.{field}", kind, field, text, "all_motion", "person")
 
 
-def _sources(intake: dict, facts: dict, commands: set[str], types: set[str], gaps: list) -> tuple[list[dict], bool]:
+def _sources(
+    intake: dict, facts: dict, commands: set[str], types: set[str], muxes: dict, gaps: list
+) -> tuple[list[dict], bool]:
     """The senders beside Hive, and whether the person's list holds all that the code shows.
 
     A sender that the code shows counts as named only when the person wrote its program's name."""
     named = intake.get("other_command_sources")
     words = {word.strip(".,:;()").lower() for one in named or [] for word in one.split()}
     found = [(gap["text"], _gap_names(facts, gap)) for gap in facts["gaps"] if gap["kind"] == "command_source"]
-    found += _own_senders(facts, commands) + _unread_senders(facts, types)
+    found += _own_senders(facts, commands) + _unread_senders(facts, types) + _mux_senders(muxes)
     unnamed = list(dict.fromkeys(text for text, called in found if not words & {one.lower() for one in called}))
     sources = [{"what": one, "declared": True} for one in named or []]
     sources += [{"what": text[:200], "declared": False} for text in unnamed]
     if named is None:
         text = "Nobody listed the other senders of commands, so Hive only reads."
         gaps.append(_unanswered("other_command_sources", text, "command_source"))
-    elif unnamed:
-        text = f"The code shows a sender that the list does not name: {unnamed[0]}"[:300]
-        gaps.append(_unanswered("undeclared_source", text, "command_source"))
+    for number, text in enumerate(unnamed if named is not None else [], 1):
+        text = f"The code shows a sender that the list does not name: {text}"[:300]
+        gaps.append(_unanswered(f"undeclared_source{number if number > 1 else ''}", text, "command_source"))
     return sources, named is not None and not unnamed
 
 
@@ -347,6 +360,52 @@ def _unread_senders(facts: dict, types: set[str]) -> list[tuple[str, set[str]]]:
             who, called = _named_as(facts, one.get("package"), [one["source"]])
             found.append((f"{who} sends {one['message_type']} on a name that nobody can read.", called))
     return found
+
+
+def _muxes(facts: dict, hive: set[str]) -> dict[tuple, list[dict]]:
+    """For each (file, node) that sets up a twist_mux its inputs: name, topic, priority, and whether Hive sends there."""
+    muxes: dict[tuple, dict[str, dict]] = {}
+    for one in facts["facts"]:
+        if one["kind"] == "parameter" and (word := MUX_INPUT.fullmatch(one.get("name", ""))):
+            inputs = muxes.setdefault((one["sources"][0]["file"], one.get("node")), {})
+            inputs.setdefault(word[1], {"name": word[1]})[word[2]] = one["value"]
+    found = {}
+    for (file, mux), inputs in muxes.items():
+        nodes = [node for node in startup.started(facts) if mux and node.get("name") == mux]
+        for one in (whole := [one for one in inputs.values() if {"topic", "priority"} <= one.keys()]):
+            topic = str(one["topic"])
+            names = {topic, *(startup.renamed(topic, node)[0] for node in nodes)}
+            one["hive"] = bool(hive & {name.lstrip("/") for name in names})
+        if whole:
+            found[file, mux] = whole
+    return found
+
+
+def _mux_senders(muxes: dict[tuple, list[dict]]) -> list[tuple[str, set[str]]]:
+    """Each input of a twist_mux that is not Hive's: somebody else commands the robot through it."""
+    found = {}
+    for (file, _), inputs in muxes.items():
+        own = [one["priority"] for one in inputs if one["hive"] and _ranks(one)]
+        for one in inputs:
+            above = f", above Hive's {max(own)}," if own and _ranks(one) and one["priority"] > max(own) else ""
+            text = f"{one['name']} can command the robot on {one['topic']} with priority {one['priority']}{above} in {file}."
+            if not one["hive"] and (above or (one["name"], one["topic"]) not in found):
+                found[one["name"], one["topic"]] = text
+    return [(text, {name, str(topic), str(topic).lstrip("/")}) for (name, topic), text in found.items()]
+
+
+def _ranks(mux_input: dict) -> bool:
+    return isinstance(mux_input["priority"], (int, float)) and not isinstance(mux_input["priority"], bool)
+
+
+def _order(inputs: list[dict]) -> list[str] | None:
+    """Who wins, highest first. Inputs of one priority stand together: nothing says which of them wins."""
+    if not all(map(_ranks, inputs)):
+        return None
+    ranks: dict[float, list[str]] = {}
+    for one in sorted(inputs, key=lambda one: -one["priority"]):
+        ranks.setdefault(one["priority"], []).append(f"{'Hive' if one['hive'] else one['name']} on {one['topic']}")
+    return [", ".join(sorted(same)) for same in ranks.values()]
 
 
 def _named_as(facts: dict, package: str | None, sources: list[dict]) -> tuple[str, set[str]]:
