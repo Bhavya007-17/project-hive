@@ -339,7 +339,7 @@ def test_a_wheel_is_never_taken_for_the_joint_of_the_arm():
 
 def test_a_robot_with_nothing_granted_and_no_stream_still_has_the_graph_to_compare():
     given = package("rover-01")
-    given |= {"skills": [dict(card, state="blocked") for card in given["skills"]], "streams": [], "facts": []}
+    given |= {"skills": [dict(card, state="blocked") for card in given["skills"]], "streams": [], "facts": [], "gaps": []}
     plan, _, _ = test_plan.build("c1", given, NOTHING)
     assert [test["test_id"] for test in plan["tests"]] == ["graph_match"]
 
@@ -429,3 +429,89 @@ def test_a_stop_that_has_passed_its_test_holds_nothing_back():
             card["state"] = "tested"
     plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=60)
     assert {"navigate_to", "drive_step"} <= {test["test_id"] for test in plan["tests"]}
+
+
+def gap(about, **more):
+    return {"id": "x.gap", "kind": "calibration_required", "about": about, "text": "Look at it.", "blocks": "nothing",
+            "closed_by": "live_test"} | more
+
+
+def planned(robot="rover-01", gaps=(), **changed):
+    given = package(robot) | {"gaps": list(gaps)} | changed
+    plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=120)
+    return plan["tests"]
+
+
+def holding(tests, ident):
+    return [test for test in tests if ident in test["about"]]
+
+
+@pytest.mark.parametrize("robot", ROBOTS)
+def test_every_gap_that_a_live_test_closes_stands_in_a_test(robot):
+    given = package(robot)
+    plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=120)
+    about = [ident for test in plan["tests"] for ident in test["about"]]
+    said = " ".join(step["says"] for test in plan["tests"] for step in test["steps"])
+    for one in given["gaps"]:
+        assert (one["text"] in said) == (one["closed_by"] == "live_test"), one["id"]
+        if one["closed_by"] == "live_test":
+            assert sum(ident in (one["about"], one["id"]) for ident in about) == 1, one["id"]
+    assert len({test["test_id"] for test in plan["tests"]}) == len(plan["tests"])
+
+
+@pytest.mark.parametrize(
+    "about, test",
+    [
+        ("base.footprint", "footprint"),
+        ("lidar.mount_pose", "lidar_mount"),
+        ("wrist_camera.mount_pose", "camera_mount"),
+        ("base.command_timeout", "live_parameters"),
+        ("base.velocity_command", "live_parameters"),
+        ("stream.odometry", "streams_live"),
+        ("stream.never_seen", "streams_live"),
+        ("base.turn_rate_limit", "base_motion"),
+        ("speed_limit", "base_motion"),
+        ("stop_distance", "base_motion"),
+        ("intrinsics", "lens_values"),
+    ],
+)
+def test_a_gap_goes_to_the_test_that_measures_it(about, test):
+    assert [one["test_id"] for one in holding(planned(gaps=[gap(about)]), about)] == [test]
+
+
+def test_a_gap_about_motion_of_a_robot_that_may_not_move_is_checked_by_a_person():
+    given = [card | {"state": "blocked"} for card in package("rover-01")["skills"]]
+    (test,) = holding(planned(gaps=[gap("base.speed_limit")], skills=given), "base.speed_limit")
+    assert test["test_id"] == "live_parameters" and not moves({"tests": [test]})
+
+
+def test_a_gap_that_a_person_closes_makes_no_test():
+    assert not holding(planned(gaps=[gap("base.footprint", closed_by="person")], facts=[]), "base.footprint")
+
+
+def test_the_words_of_a_document_stand_on_the_card_of_the_person():
+    hint = gap("mount_pose", id="hint1", text="manual.pdf page 3 says something.", hint="The LiDAR sits 31 cm high.")
+    (test,) = holding(planned(gaps=[hint]), "mount_pose")
+    (card,) = [step for step in test["steps"] if step["kind"] == "person"]
+    assert "manual.pdf page 3 says something." in card["says"] and "The LiDAR sits 31 cm high." in card["says"]
+
+
+def test_a_gap_about_no_single_thing_is_named_by_its_own_id():
+    tests = planned(gaps=[gap("size of the retry bins", id="retry_bins")])
+    assert [test["test_id"] for test in holding(tests, "retry_bins")] == ["live_parameters"]
+
+
+@pytest.mark.parametrize("status, tested", [("unconfirmed", True), (None, True), ("confirmed", False)])
+def test_a_camera_whose_lens_topic_is_open_gets_the_lens_test_too(status, tested):
+    given = package("rover-01")
+    camera = next(one for one in given["streams"] if one["kind"] in test_plan.CAMERAS)
+    camera["field_status"] = [{"fields": ["intrinsics_topic"], "status": status, "source": SCAN}] if status else []
+    about = f"stream.{camera['id']}"
+    tests = planned(gaps=[gap(about)], streams=given["streams"], facts=[])
+    assert [one["test_id"] for one in holding(tests, about)] == ["streams_live"] + ["lens_values"] * tested
+
+
+def test_many_hints_still_make_a_plan_that_fits_the_format():
+    hints = [gap("mass", id=f"hint{number}", hint=f"It weighs {number} kg.") for number in range(60)]
+    (test,) = holding(planned(gaps=hints), "mass")
+    assert all(f"It weighs {number} kg." in str(test["steps"]) for number in range(60))

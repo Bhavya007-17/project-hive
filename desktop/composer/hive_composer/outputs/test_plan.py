@@ -11,6 +11,7 @@ that stops it was tried.
 from __future__ import annotations
 
 import math
+import re
 
 from hive_common import pages
 
@@ -23,6 +24,7 @@ FIRST_JOINT_RAD = math.radians(5)  # the same table
 FIRST_HOVER_M = 0.5  # the same table
 PENDING = "granted_pending_test"
 CAMERAS = ("color_camera", "mono_camera", "depth_camera")
+NAME = re.compile(r"[a-z][a-z0-9_.]*")  # what a test may be about. A gap with other words there goes by its own id
 BEFORE_MOTION = ("streams_live", "graph_match", "live_parameters")  # the stop, the time-out and the other senders
 
 # Which test settles a fact of this kind. A kind that is not here is checked by a person in `live_parameters`.
@@ -64,6 +66,7 @@ BY_KIND = {
     "wheel_radius": "motion",
     "track_width": "motion",
     "wheelbase": "motion",
+    "stop_distance": "motion",
     "joint": "arm_motion",
     "position_limit": "arm_motion",
     "velocity_limit": "arm_motion",
@@ -97,13 +100,17 @@ def build(
     robot_id, flies = package["robot_id"], package["body"] == "multirotor"
     pending = [card for card in package["skills"] if card["state"] == PENDING]
     motion, about_motion = _motions(package, pending, missing)
-    about = _sorted_facts(package, {test["kind"] for test in motion})
-    tests = _still(package, about, pending)
+    motions = {test["kind"] for test in motion}
+    about, gaps = _sorted_facts(package, motions), _sorted_gaps(package, motions)
+    for name, ident, _, _ in gaps:
+        about.setdefault(name, []).append(ident)
+    tests = _still(package, about, gaps, pending)
     before = [test["test_id"] for test in tests if test["kind"] in BEFORE_MOTION]
     for test in motion:
         test["needs"] = before
-        extra = about.get("motion" if test["kind"] != "arm_motion" else "arm_motion", [])
-        test["about"] = sorted(set(extra) | set(about_motion.get(test["kind"], [])))
+        name = "motion" if test["kind"] != "arm_motion" else "arm_motion"
+        test["about"] = sorted(set(about.get(name, [])) | set(about_motion.get(test["kind"], [])))
+        test["steps"] += _cards(gaps, name)
     if not flies and any(card["needs_motion_grant"] and card["motion_class"] != "arm" for card in pending):
         _outline_first(tests, motion, pending)
     tests += motion
@@ -186,21 +193,57 @@ def _test(test_id: str, kind: str, tier: int, needs: list, about: list, skills: 
 def _sorted_facts(package: dict, motions: set) -> dict[str, list[str]]:
     """Every unconfirmed fact, under the test that settles it."""
     about: dict[str, list[str]] = {}
-    cameras = {one["id"] for one in package["streams"] if one["kind"] in CAMERAS}
     for fact in package["facts"]:
-        if fact["status"] == "confirmed":
-            continue
-        ident, kind = fact["id"], fact["kind"]
-        owner = ident.partition(".")[0]
-        test = BY_KIND.get(kind, "live_parameters")
-        if kind == "mount_pose":
-            test = "camera_mount" if owner in cameras or "camera" in owner else "lidar_mount"
-        if test == "motion" and not motions & {"ground_motion", "flight_motion"}:
-            test = "live_parameters"
-        if test == "arm_motion" and "arm_motion" not in motions:
-            test = "live_parameters"
-        about.setdefault(test, []).append(ident)
+        if fact["status"] != "confirmed":
+            about.setdefault(_settles(package, motions, fact["id"], fact["kind"]), []).append(fact["id"])
     return about
+
+
+def _settles(package: dict, motions: set, ident: str, kind: str, words: str = "") -> str:
+    """The test for a fact of this kind. `words` say whose mount it is when the id does not."""
+    test = BY_KIND.get(kind, "live_parameters")
+    if kind == "mount_pose":
+        cameras = {one["id"] for one in package["streams"] if one["kind"] in CAMERAS}
+        owner = ident.partition(".")[0] if "." in ident else words.lower()
+        test = "camera_mount" if owner in cameras or "camera" in owner else "lidar_mount"
+    if test == "motion" and not motions & {"ground_motion", "flight_motion"}:
+        test = "live_parameters"
+    if test == "arm_motion" and "arm_motion" not in motions:
+        test = "live_parameters"
+    return test
+
+
+def _sorted_gaps(package: dict, motions: set) -> list[tuple[str, str, str, str]]:
+    """Every gap that a live test closes, the hints of the documents too: (test, what it is about, who looks, what to
+    look at). A camera that does not say where its lens values are needs the test of the lens as well."""
+    no_lens = {
+        f"stream.{card['id']}"
+        for card in package["streams"]
+        if card["kind"] in CAMERAS
+        and not any("intrinsics_topic" in one["fields"] and one["status"] == "confirmed" for one in card["field_status"])
+    }
+    found = []
+    for gap in package["gaps"]:
+        if gap.get("closed_by") != "live_test":
+            continue
+        ident = gap["about"] if NAME.fullmatch(gap["about"]) else gap["id"]
+        words = gap["text"] + (f' It says: "{gap["hint"]}"' if "hint" in gap else "")
+        test = _settles(package, motions, ident, ident.rpartition(".")[2], words)
+        if ident.startswith("stream."):
+            test = "streams_live"
+        who = "person" if "hint" in gap or test == "live_parameters" else "observe"
+        tests = [test, "lens_values"] if ident in no_lens else [test]
+        found += [(one, ident, who, f"{gap['about']}: {words}") for one in tests]
+    return found
+
+
+def _cards(gaps: list[tuple], name: str) -> list[dict]:
+    """The steps that put the words of the gaps in front of the one who looks: Hive itself, or a person."""
+    steps = []
+    for who in ("observe", "person"):
+        if said := [words for test, _, looks, words in gaps if (test, looks) == (name, who)]:
+            steps.append({"kind": who, "says": " ".join(said)})
+    return steps
 
 
 def _motion_of(card: dict, flies: bool) -> str:
@@ -229,7 +272,7 @@ def _outline_first(tests: list, motion: list, pending: list) -> None:
             test["needs"] = [*test["needs"], "footprint"]
 
 
-def _still(package: dict, about: dict, pending: list) -> list[dict]:
+def _still(package: dict, about: dict, gaps: list[tuple], pending: list) -> list[dict]:
     """The tests in which nothing moves."""
     tests = []
     for kind, says in STILL.items():
@@ -243,10 +286,9 @@ def _still(package: dict, about: dict, pending: list) -> list[dict]:
         if kind == "streams_live":
             steps = [{"kind": "observe", "says": says}]
         elif kind == "live_parameters":
-            steps = [
-                {"kind": "observe", "says": says},
-                {"kind": "person", "says": f"Check on the robot what no program reads: {', '.join(sorted(ids))}."},
-            ]
+            steps = [{"kind": "observe", "says": says}]
+            if plain := sorted(set(ids) - {ident for _, ident, _, _ in gaps}):
+                steps.append({"kind": "person", "says": f"Check on the robot what no program reads: {', '.join(plain)}."})
         else:
             steps = [
                 {
@@ -254,7 +296,7 @@ def _still(package: dict, about: dict, pending: list) -> list[dict]:
                     "says": says,
                 }
             ]
-        tests.append(_test(kind, kind, 1, [], ids, skills, steps))
+        tests.append(_test(kind, kind, 1, [], ids, skills, steps + _cards(gaps, kind)))
     return tests
 
 
