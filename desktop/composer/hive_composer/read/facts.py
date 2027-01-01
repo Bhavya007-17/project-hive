@@ -65,7 +65,7 @@ class _Builder:
     def _fact(self, label: str, kind: str, value, sources: list, package: str = "", **more) -> str:
         ident = self._new_id(label, kind)
         unit = more.pop("unit", None) or shapes.pages.entry("package:fact_kind", kind).get("unit")
-        entry = {"id": ident, "kind": kind, "value": value, "status": "confirmed", "sources": sources}
+        entry = {"id": ident, "kind": kind, "value": value, "status": more.pop("status", "confirmed"), "sources": sources}
         entry |= {"package": package} if package else {}
         entry |= {"unit": unit} if unit else {}
         self.facts.append(entry | {key: given for key, given in more.items() if given not in (None, "", [])})
@@ -133,7 +133,8 @@ class _Builder:
             topic = next((fact["id"] for fact in self.facts if fact["kind"] == "topic"
                           and one.topic and fact["value"].strip("/") == one.topic.strip("/")), "")
             if topic:  # an encoding says something about a topic only
-                self._fact(f"{one.name}_encoding", "encoding", one.encoding[0], [one.encoding[1]], one.package, of=topic)
+                self._fact(f"{one.name}_encoding", "encoding", one.encoding[0], [one.encoding[1]], one.package, of=topic,
+                           status="unconfirmed", hint="Only the sensor tag of the body file says it, and that is for a simulator.")
             else:
                 self.gaps.append(_gap(f"format{len(self.gaps) + 1}", one.encoding[1],
                                       f"The body file gives the sensor {one.name} the format {one.encoding[0]}, and no "

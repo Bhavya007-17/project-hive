@@ -76,6 +76,7 @@ def test_the_drone_says_color_in_the_model_and_gray_in_the_driver(facts):
     said = {one["sources"][0]["file"].rpartition(".")[2]: one for one in of(found, "encoding")}
     assert {file: one["value"] for file, one in said.items()} == {"urdf": "R8G8B8", "py": "mono8"}
     assert said["py"]["of"] == of(found, "topic", value="/down_camera/image_raw")[0]["id"]
+    assert said["py"]["status"] == "confirmed" and said["urdf"]["status"] == "unconfirmed"  # that tag is for a simulator
 
 
 # `broken` itself: a package that hides the fault has to fail, one that tells it has to pass.

@@ -19,13 +19,17 @@ def shows(encoding: str) -> str | None:
 
 
 def formats(facts: dict, topic: dict) -> list[dict]:
-    return [one for one in facts["facts"] if one["kind"] == "encoding" and one["of"] == topic["id"]
-            and one["status"] == "confirmed"]
+    """What the pictures of this topic are. A format that only a tag for a simulator gives is none."""
+    return [one for one in _said(facts, topic) if one["status"] == "confirmed"]
+
+
+def _said(facts: dict, topic: dict) -> list[dict]:
+    return [one for one in facts["facts"] if one["kind"] == "encoding" and one["of"] == topic["id"]]
 
 
 def picture(facts: dict, topic: dict) -> str | None:
     """Two files that give the same picture formats which show different things."""
-    named = {one["value"]: shows(one["value"]) for one in formats(facts, topic)}
+    named = {one["value"]: shows(one["value"]) for one in _said(facts, topic)}
     if len({what for what in named.values() if what}) < 2:
         return None
     words = " and ".join(f"{value} ({what})" for value, what in named.items() if what)

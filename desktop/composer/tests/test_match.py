@@ -207,18 +207,19 @@ CAMERA = example("brick") | {
                    "context": example("brick")["recognizer"]["context"], "never": []}}
 
 
-def camera(frame, *formats, more=None):
+def camera(frame, *formats, more=None, only_model=()):
     """The match and the gaps of the tiny robot with a camera of its own."""
     def change(facts):
         topic = entry(facts, "cmd_vel.topic")
         said = {"status": "confirmed", "sources": topic["sources"], "of": "image.topic"}
+        of_model = said | {"status": "unconfirmed", "hint": "Only the tag for a simulator says it."}
         depend = facts["packages"][0]["depends"][0]
         facts["packages"][0]["depends"].append(depend | {"name": "sensor_msgs"})
         facts["facts"] += [topic | {"id": "image.topic", "value": "/image", "direction": "publishes",
                                     "message_type": "sensor_msgs/msg/Image"},
                            {"id": "image.frame", "kind": "frame", "value": frame} | said,
-                           *({"id": f"image_{n}.encoding", "kind": "encoding", "value": one} | said
-                             for n, one in enumerate(formats))]
+                           *({"id": f"image_{n}.encoding", "kind": "encoding", "value": one}
+                             | (of_model if n in only_model else said) for n, one in enumerate(formats))]
         if more:
             more(facts)
     found, facts = own_driver(change, CAMERA)
@@ -256,6 +257,14 @@ def test_pictures_without_color_are_no_color_camera(formats, why):
     match, gaps = camera("mast", *formats)
     assert match["level"] == "L1" and why in match["why"]
     assert ("disagree.image.topic.encoding" in gaps) is (len(formats) == 2)
+
+
+def test_a_format_that_only_the_tag_for_a_simulator_gives_shows_no_color_but_still_contradicts_the_code():
+    match, _ = camera("mast", "R8G8B8", only_model=[0])
+    assert match["level"] == "L1" and "does not say" in match["why"]
+    match, gaps = camera("mast", "mono8", "R8G8B8", only_model=[1])
+    assert match["level"] == "L1" and "two formats" in match["why"] and "disagree.image.topic.encoding" in gaps
+    assert camera("mast", "bgr8", "R8G8B8", only_model=[1])[0]["level"] == "L3"
 
 
 # A released controller: exact.
