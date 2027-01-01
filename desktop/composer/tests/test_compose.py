@@ -451,7 +451,7 @@ def test_a_long_list_of_open_roles_never_loses_its_end_unseen(why):
     assert compose._open_roles(roles[:2], "it is off").endswith(f"{roles[0]}, {roles[1]}.")
 
 
-def flown(tmp_path, monkeypatch, change=("", "")):
+def flown(tmp_path, monkeypatch, change=("", ""), typed=()):
     """The made-up drone through the whole run, with the skills set up as the real module library says. The stop and
     the right to command are given, so that only its parameter file can hold it back."""
     params = tmp_path / made_up.DRONE_PARAMS.name
@@ -459,6 +459,7 @@ def flown(tmp_path, monkeypatch, change=("", "")):
     params.write_bytes(text)
     monkeypatch.setattr(made_up, "DRONE_PARAMS", params)
     message = made_up.message("gray_camera_drone", tmp_path) | {"security": "none", "other_command_sources": []}
+    message["firmware"] = message["firmware"] | dict(typed)
     network = {"drone-01": {"host_name": "drone-01.hive.lan", "ip": "10.42.0.20", "ros_domain_id": 20}}
     built, extra = compose.compose(
         work.Order("c1", "drone-01", 1, message),
@@ -472,6 +473,29 @@ def test_a_drone_whose_failsafes_are_right_has_no_gap_about_them(tmp_path, monke
     built, join = flown(tmp_path, monkeypatch)
     assert not [gap for gap in built.package["gaps"] if gap["id"].startswith("unsafe.px4.")]
     assert join["settings_to_change"] == []
+
+
+def test_a_drone_whose_export_names_its_airframe_has_no_gap_about_it(tmp_path, monkeypatch):
+    built, _ = flown(tmp_path, monkeypatch)
+    assert "body.airframe" not in {gap["id"] for gap in built.package["gaps"]}
+
+
+@pytest.mark.parametrize(
+    "change, typed",
+    [(("", ""), "VTOL tailsitter"), (("SYS_AUTOSTART\t4001", "SYS_AUTOSTART\t4015"), "4001"), (("SYS_AUTOSTART", "SYS_HITL"), "4001")],
+)
+def test_a_drone_whose_typed_airframe_the_export_does_not_confirm_may_not_fly(change, typed, tmp_path, monkeypatch):
+    built, _ = flown(tmp_path, monkeypatch, change, {"airframe": typed})
+    (gap,) = [gap for gap in built.package["gaps"] if gap["id"] == "body.airframe"]
+    assert f'"{typed}"' in gap["text"] and gap["blocks"] == "all_motion"
+    moving = [card for card in built.package["skills"] if card["needs_motion_grant"]]
+    assert moving and all(stops(gap, card) and card["state"] == "blocked" for card in moving)
+    assert built.package["remote_control"]["controls"] == []
+
+
+def test_a_tailsitter_that_only_a_person_named_gets_no_package_of_a_multirotor(tmp_path, monkeypatch):
+    with pytest.raises(compose.NotRead, match="kind of body is unknown: .*VTOL tailsitter.*no multirotor"):
+        flown(tmp_path, monkeypatch, ("SYS_AUTOSTART", "SYS_HITL"), {"airframe": "VTOL tailsitter"})
 
 
 def test_a_drone_that_would_return_on_a_lost_link_may_not_fly(tmp_path, monkeypatch):

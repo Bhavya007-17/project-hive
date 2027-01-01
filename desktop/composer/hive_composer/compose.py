@@ -124,7 +124,7 @@ def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]
         step = "join record"
         join, join_gaps = join_record.build(order.intake, body, network, facts, description, matches, library)
         step = "configure"  # after the join record: a skill is granted only when Hive may command the robot
-        handed = [*description["gaps"], *join_gaps]
+        handed = [*body_rule.airframe(facts, order.intake), *description["gaps"], *join_gaps]
         made = configure(facts, matches, description, library, cards, join, handed, order.margins)
         step = "document hints"
         why = _no_model(facts, settings)

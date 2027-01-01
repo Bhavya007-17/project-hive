@@ -122,6 +122,96 @@ def test_a_firmware_that_nothing_speaks_against_is_a_multirotor(facts):
     assert kind(facts, DRIVES, intake=DRONE) == ("multirotor", None)
 
 
+def drone(airframe: str, *settings: tuple, build_target="px4_fmu-v6x_default", file="own.params") -> tuple[dict, dict]:
+    """(facts, intake) of a drone: what its export says and what a person typed."""
+    source = {"input": "i1", "file": file, "lines": [3, 3], "quote": "1\t1", "kind": "param_file"}
+    facts = [fact("parameter", value, name=name, sources=[source]) for name, value in settings]
+    typed = DRONE["firmware"] | {"airframe": airframe, "build_target": build_target}
+    return {"facts": facts, "inputs": [{"id": "i1", "kind": "param_file", "path": file}]}, {"firmware": typed}
+
+
+@pytest.mark.parametrize("airframe, build_target, settings", [
+    ("own", "px4_fmu-v6x_default", []),
+    ("4001", "px4_sitl_default", []),
+    ("quadrotor", "px4_sitl_default", [("MAV_TYPE", 0), ("CA_ROTOR_COUNT", 4)]),
+    ("own", "px4_fmu-v6x_default", [("SYS_AUTOSTART", 22001)]),
+    ("4020", "px4_fmu-v6x_default", [("SYS_AUTOSTART", 4020)]),
+    ("own", "px4_fmu-v6x_default", [("CA_AIRFRAME", 9), ("MAV_TYPE", 2)]),
+], ids=["no export", "a number that only a person typed", "the number of rotors alone", "a script of its own",
+        "a number of two vehicles", "a custom mixer"])
+def test_an_airframe_that_no_export_names_stops_all_motion_and_is_shown(airframe, build_target, settings):
+    facts, intake = drone(airframe, *settings, build_target=build_target)
+    gap, = body.airframe(facts, intake)
+    assert (gap["kind"], gap["blocks"], gap["closed_by"]) == ("low_confidence_match", "all_motion", "person")
+    assert f'"{airframe}"' in gap["text"] and f'"{build_target}"' in gap["text"]
+    assert pages.errors(gap, "hive.gap/v1") == []
+
+
+@pytest.mark.parametrize("airframe, build_target, settings", [
+    ("VTOL tailsitter", "x", [("CA_AIRFRAME", 0)]),
+    ("Tail-Sitter", "x", [("MAV_TYPE", 2)]),
+    ("own", "px4_fmu-v5_rover", [("CA_AIRFRAME", 0)]),
+    ("13200", "x", [("CA_AIRFRAME", 0)]),
+    ("4001_quad_x", "x", [("SYS_AUTOSTART", 4015)]),
+])
+def test_typed_words_that_do_not_agree_with_the_export_stop_all_motion(airframe, build_target, settings):
+    facts, intake = drone(airframe, *settings, build_target=build_target)
+    assert body.kind(facts, intake, []) == ("multirotor", None)
+    gap, = body.airframe(facts, intake)
+    assert (gap["kind"], gap["blocks"], gap["closed_by"]) == ("conflict", "all_motion", "person")
+    assert f'"{airframe}"' in gap["text"] and settings[0][0] in gap["text"] and gap["source"]["file"] == "own.params"
+    assert pages.errors(gap, "hive.gap/v1") == []
+
+
+@pytest.mark.parametrize("airframe, settings", [
+    ("own", [("CA_AIRFRAME", 0)]),
+    ("quad", [("CA_AIRFRAME", 0), ("SYS_AUTOSTART", 22001)]),
+    ("hexa", [("MAV_TYPE", 13)]),
+    ("4001", [("SYS_AUTOSTART", 4001)]),
+    ("4500_clover4", [("SYS_AUTOSTART", 4500)]),
+    ("4017_nxp_hovergames", [("SYS_AUTOSTART", 4017)]),
+    ("5010_xplane_ehang184", [("SYS_AUTOSTART", 5010)]),
+    ("sub250 quad, fw 1.18.0", [("CA_AIRFRAME", 0)]),
+    ("quad after the drawing", [("CA_AIRFRAME", 0)]),
+])
+def test_an_export_that_names_a_multirotor_needs_no_word(airframe, settings):
+    facts, intake = drone(airframe, *settings)
+    assert body.kind(facts, intake, []) == ("multirotor", None) and body.airframe(facts, intake) == []
+
+
+@pytest.mark.parametrize("airframe, build_target", [
+    ("VTOL tailsitter", "x"), ("TailSitter", "x"), ("generic tilt rotor", "x"), ("own", "px4_fmu-v5_rover"), ("13200", "x"),
+    ("fixed-wing", "x"), ("RC car", "x"), ("quadplane", "x"), ("Wingcopter", "x"), ("own", "own_board_fw")])
+def test_typed_words_of_another_vehicle_never_become_a_multirotor(airframe, build_target):
+    facts, intake = drone(airframe, ("SYS_AUTOSTART", 22001), build_target=build_target)
+    named, said = body.kind(facts, intake, [])
+    assert named is None and f'"{airframe}"' in said and f'"{build_target}"' in said and len(said) <= 300
+
+
+def test_an_export_with_the_airframe_of_another_vehicle_is_no_multirotor():
+    named, said = body.kind(*drone("own", ("SYS_AUTOSTART", 13200)), [])
+    assert named is None and "SYS_AUTOSTART is 13200" in said
+
+
+def test_the_number_of_another_release_names_no_vehicle():
+    """4003 is a plane in PX4 1.18.0. Nobody looked at the lists of the other releases."""
+    facts, intake = drone("4003")
+    intake["firmware"]["version"] = "1.13.0"
+    assert body.kind(facts, intake, [])[0] == "multirotor" and len(body.airframe(facts, intake)) == 1
+
+
+def test_a_setting_of_the_companion_computer_names_no_airframe():
+    facts, intake = drone("own", ("CA_AIRFRAME", 0), file="config/own.yaml")
+    assert len(body.airframe(facts, intake)) == 1
+
+
+def test_long_typed_words_fit_into_the_gap():
+    facts, intake = drone("a" * 500, ("SYS_AUTOSTART", 4001), build_target="boat " * 90)
+    gap, = body.airframe(facts, intake)
+    assert pages.errors(gap, "hive.gap/v1") == [] and "aaaa" in gap["text"] and "boat" in gap["text"]
+    assert body.airframe(*drone("own", file="x")) and body.airframe({"facts": []}, {}) == []
+
+
 def test_the_fingers_of_a_hand_are_one_arm():
     """Three rows of nine joints, and all of them begin with the joints of the arm. Legs begin on the body."""
     arm = joints("j1 j2 j3 j4 j5 j6")

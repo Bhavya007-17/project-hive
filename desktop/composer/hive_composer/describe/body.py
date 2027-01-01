@@ -6,6 +6,8 @@ drives, joints for an arm. Signs that do not agree, or that are too few, name no
 import re
 from collections import Counter
 
+from ..outputs import join_record
+
 MOVING = ("revolute", "prismatic", "continuous")
 ARM_JOINTS = 3  # one after another and not on the way to a wheel: more than a camera that turns and tilts has
 MOST_ARMS = 2  # in one file; what has more rows of joints on one body walks on them, or is a hand
@@ -22,15 +24,34 @@ OTHER_KINDS = {
 NAMED = ("joint", "link", "topic", "service", "action", "parameter", "controller")
 # PX4 v1.18.0: src/modules/control_allocator/module.yaml line 11 and src/modules/mavlink/mavlink_params.yaml line 41.
 # The numbers that name a vehicle which is no multirotor. 9 (custom) and a type of 0 (generic) name none.
-NO_MULTIROTOR = {"CA_AIRFRAME": {1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15},
-                 "MAV_TYPE": {1, 3, 4, 7, 8, 10, 11, 12, 19, 20, 21, 22, 23}}
+# SYS_AUTOSTART: the scripts in ROMFS/px4fmu_common/init.d/airframes and init.d-posix/airframes, by the rc.*_defaults that
+# each one starts (mc is a multirotor). 4020 and 5001 are a multirotor in one folder only, so they name none.
+RELEASE = "1.18.0"
+NO_MULTIROTOR = {
+    "CA_AIRFRAME": {1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15},
+    "MAV_TYPE": {1, 3, 4, 7, 8, 10, 11, 12, 19, 20, 21, 22, 23},
+    "SYS_AUTOSTART": {
+        1002, 1021, 1022, *range(1030, 1046), 1062, 1070, 1101, 1102, 1103, 1104, 2100, 2106, 2500, 2507, 3000, 4003, 4004,
+        4008, 4009, 4011, 4018, 5002, 5020, 5021, 10041, 10042, 10043, 10045, 13000, 13030, 13100, 13200, 16001, 17001, 17002,
+        17003, 18001, 50000, 50001, 50002, 51000, 51001, 51002, 51003, 52000, 52001, 60000, 60001, 60002, 70000, 70001}}
+MULTIROTOR = {
+    "CA_AIRFRAME": {0, 8},
+    "MAV_TYPE": {2, 13, 14, 15},
+    "SYS_AUTOSTART": {
+        1001, 1010, 1011, 1012, 1013, 1015, 1016, 1017, 1019, 1100, 1105, 3010, 3011, 4001, 4002, 4005, 4006, 4010, 4013, 4014,
+        4015, 4016, 4017, 4019, 4021, 4041, 4050, 4052, 4053, 4061, 4071, 4073, 4500, 4601, 4901, 5010, 6001, 6002, 6011, 7001,
+        8001, 8011, 9001, 10015, 10016, 10017, 10018, 10019, 10030, 10040, 10044, 11001, 12001, 14001, 24001}}
+CUSTOM = ("CA_AIRFRAME", 9)
+OTHER_VEHICLE = re.compile(
+    r"vtol|tail[ _-]?sitter|tilt[ _-]?rotor|(?<!x)(?<!x-)plane|(?:(?<![a-z])|fixed|flying|delta)wing|glider|autogyro|"
+    r"gyrocopter|helicopter|airship|balloon|rover|ackermann|mecanum|boat|uuv|submarine|under[ _-]?water|spacecraft|(_fw|(?<![a-z])(car|heli|ship))(?![a-z])", re.I)
 
 
 def kind(facts: dict, intake: dict, matches: list[dict]) -> tuple[str | None, str | None]:
     """The kind of body, or None and the sentence that says why the files do not show it."""
     sure = [one for one in facts["facts"] if one["status"] == "confirmed"]
     if "firmware" in intake:
-        against = _no_multirotor(sure)
+        against = _no_multirotor(sure) or _typed_other(facts, intake["firmware"])
         return (None, _unknown(f"a firmware for a drone was named, but {against}")) if against else ("multirotor", None)
     known = [one for one in matches if one["level"] != "L0" and one["role"] not in SAYS_NOTHING]
     base = [one for one in known if one["role"].startswith("base.")]
@@ -63,6 +84,65 @@ def not_seen(facts: dict, body: str) -> list[dict]:
         text += " For a robot without wheels, such as one on tracks, nobody can settle it yet."
     return [{"id": "body.not_seen", "kind": "low_confidence_match", "about": "body", "blocks": "all_motion", "closed_by": "person",
              "text": text}]
+
+
+def airframe(facts: dict, intake: dict) -> list[dict]:
+    """The gap of a drone whose own export does not name a multirotor, or names another airframe than the person. What is typed
+    never settles the kind of body: it is shown to the person who does."""
+    if "firmware" not in intake:
+        return []
+    typed = intake["firmware"]
+    said = _export_says(facts)
+    gap = {"id": "body.airframe", "about": "body", "blocks": "all_motion", "closed_by": "person"}
+    if said is None:
+        return [gap | {"kind": "low_confidence_match", "text":
+                       f"No export of this drone that Hive could read shows a multirotor. A person typed {_typed(typed)}. Only an "
+                       "export settles it, when CA_AIRFRAME, MAV_TYPE or SYS_AUTOSTART in it names one."}]
+    numbers, own = _numbers(typed), {one["value"] for one in _exported(facts, "SYS_AUTOSTART")}
+    if _names_other(typed) or numbers and own and not numbers & own:
+        named = next((one for one in _exported(facts, "SYS_AUTOSTART") if numbers), said)
+        return [gap | {"kind": "conflict", "source": named["sources"][0], "text":
+                       f"{named['name']} is {named['value']:g} in the export of this drone, which shows a multirotor. A person typed "
+                       f"{_typed(typed)}. The two do not agree."}]
+    return []
+
+
+def _typed(firmware: dict) -> str:
+    airframe, build_target = (text if len(text) <= 40 else f"{text[:37]}..." for text in
+                              (firmware["airframe"], firmware["build_target"]))
+    return f'the airframe "{airframe}" and the build target "{build_target}"'
+
+
+def _typed_other(facts: dict, firmware: dict) -> str | None:
+    """The typed words that name another vehicle, when the export does not speak for a multirotor."""
+    if _names_other(firmware) and _export_says(facts) is None:
+        return f"a person typed {_typed(firmware)}, and that is no multirotor"
+    return None
+
+
+def _names_other(firmware: dict) -> bool:
+    words = f"{firmware['airframe']} | {firmware['build_target']}"
+    return bool(OTHER_VEHICLE.search(words) or _numbers(firmware) & NO_MULTIROTOR["SYS_AUTOSTART"])
+
+
+def _numbers(firmware: dict) -> set[int]:
+    """The numbers of airframe scripts in the typed airframe. Another release can give a number to another vehicle."""
+    if firmware["version"] != RELEASE:
+        return set()
+    return {int(number) for number in re.findall(r"(?<!\d)\d{4,5}(?!\d)", firmware["airframe"])}
+
+
+def _export_says(facts: dict) -> dict | None:
+    """The setting in the drone's own export that names a multirotor."""
+    if any(one["value"] == CUSTOM[1] for one in _exported(facts, CUSTOM[0])):
+        return None
+    return next((one for name, numbers in MULTIROTOR.items() for one in _exported(facts, name) if one["value"] in numbers), None)
+
+
+def _exported(facts: dict, name: str) -> list[dict]:
+    inputs = {one["id"]: one for one in facts.get("inputs", ())}
+    return [one for one in facts["facts"] if one["kind"] == "parameter" and one.get("name") == name and one["status"] == "confirmed"
+            and type(one["value"]) in (int, float) and join_record._exported(one, inputs)]
 
 
 def _unknown(why: str) -> str:
