@@ -119,7 +119,7 @@ def _stage_pdfs(taken: Intake, stage: Path) -> tuple[list[dict], list[tuple]]:
 
 def _secrets(stage: Path, target: Path) -> set[str]:
     """The values that were hidden, to look for them in the other files and in names. They are never stored or returned."""
-    values, logins = set(), set()
+    values, sure = set(), set()
     for path in target.rglob("*"):
         if not path.is_file() or HIDDEN.encode() not in path.read_bytes():
             continue
@@ -131,13 +131,22 @@ def _secrets(stage: Path, target: Path) -> set[str]:
             around = after.split(HIDDEN)
             if match := re.fullmatch("(.*?)".join(map(re.escape, around)), before, re.DOTALL):
                 values |= {part for value in match.groups() for part in _parts(value)}
-                logins |= {value.partition(":")[2] for value, left, right in zip(match.groups(), around, around[1:])
-                           if left.endswith("://") and right.startswith("@")}  # user:password, whatever signs it has
-    values, logins = _long_enough(values), _long_enough(logins)
+                sure |= {_whole(*place) for place in zip(around, match.groups(), around[1:])}
+    values, sure = _long_enough(values), _long_enough(sure)
     for path in target.rglob("*"):  # the filter hides a secret everywhere, so what still stands somewhere is code or a word
         text = path.read_bytes().decode("latin-1") if values and path.is_file() else ""
         values = {value for value in values if value not in text}
-    return values | logins
+    return values | sure
+
+
+def _whole(before: str, value: str, behind: str) -> str:
+    """The password where its place says which word it is, whatever signs it has. The filter does not look for these elsewhere."""
+    if before.endswith("://") and behind.startswith("@"):  # user:password@address
+        return value.partition(":")[2]
+    word = re.match(r"[^\s\"'$(][^\s(]*(?!\S)", value)  # not the start of a call in code
+    if word and re.search(r"(?<![=!<>])=[ \t]*$", before):  # PASSWORD=x and more words of a shell line
+        return word[0].rstrip(";,)}]")
+    return ""
 
 
 def _long_enough(values: set[str]) -> set[str]:

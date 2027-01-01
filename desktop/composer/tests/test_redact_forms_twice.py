@@ -87,3 +87,16 @@ def test_a_token_that_stands_alone_in_an_address(tmp_path):
                             ("deploy_config", "a.txt", b"first line\nGr8Mule_Kx27vQ or Gr8Mule%5FKx27vQ\nlast line\n"))
     seen = everything(cleaned, place)
     assert "Kx27vQ" not in seen and "first line" in seen and "last line" in seen
+
+
+@pytest.mark.parametrize("code, honest", [
+    ('PASSWORD = os.path.join(MAIN_DIR_1, "keys")', 'logs = os.path.join(MAIN_DIR_1, "logs")'),
+    ('client.connect(password=os.environ.get("BRIDGE_2_WORD", None), port=1883)', 'name = os.environ.get("BRIDGE_2_NAME", None)'),
+    ("password=None if robot_1 else token_2", "value=None if robot_1 else other"),
+    ("token=self.token if robot_1 else None", "other=self.token"),
+    ("MQTT_PASSWORD=${BRIDGE_2_WORD} ros2 launch bridge_2 a.launch.py", "echo ${BRIDGE_2_WORD} bridge_2"),
+])
+def test_code_behind_an_equals_sign_is_no_password(tmp_path, code, honest):
+    """A word with an open bracket is the start of a call: a shell line cannot hold it without quotes."""
+    _, _, place = run(tmp_path, ("deploy_config", "keys.py", f"{code}\n".encode()), ("deploy_config", "other.py", f"{honest}\n".encode()))
+    assert next(place.rglob("other.py")).read_text() == f"{honest}\n"
