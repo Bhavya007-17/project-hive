@@ -212,6 +212,34 @@ def test_long_typed_words_fit_into_the_gap():
     assert body.airframe(*drone("own", file="x")) and body.airframe({"facts": []}, {}) == []
 
 
+def setting(name: str, value, file: str) -> dict:
+    return fact("parameter", value, name=name) | {"sources": [{"kind": "param_file", "input": "code1", "file": file}]}
+
+
+def two_robots(*loaded: str, **more) -> tuple[dict, list[dict]]:
+    """The code of an arm that is sold alone and on wheels. `loaded`: the settings files that the launch file loads."""
+    given = [setting("drive.type", "diff_drive_controller/DiffDriveController", "config/wheels.yaml"),
+             setting("wheel_separation", 0.5, "config/wheels.yaml"),
+             setting("arm.type", "joint_trajectory_controller/JointTrajectoryController", "config/arm.yaml")]
+    source = {"kind": "code_line", "input": "code1", "file": "launch/robot.launch.py"}
+    node = {"id": "robot.manager", "what": "node", "package": "controller_manager", "program": "ros2_control_node",
+            "renames": [], "source": source, "settings": [{"file": one, "source": source} for one in loaded]}
+    facts = {"facts": given + joints(ARM), "launch_nodes": [node], "packages": [], "inputs": [], "unclear": []} | more
+    return facts, [match(DRIVES, "L1") | {"interface": [given[0]["id"]]}, match(MOVES, "L1") | {"interface": [given[2]["id"]]}]
+
+
+@pytest.mark.parametrize("loaded, more, expected", [
+    (["config/arm.yaml"], {"picked": True}, "fixed_arm"),
+    (["config/arm.yaml", "config/wheels.yaml"], {"picked": True}, "wheeled_base_with_arm"),
+    (["config/arm.yaml"], {}, "wheeled_base_with_arm"),
+    ([], {"picked": True}, "wheeled_base_with_arm"),
+], ids=["the picked robot has no wheels", "it has both", "nobody has picked one", "it loads neither"])
+def test_settings_that_the_picked_robot_does_not_load_are_no_part_of_it(loaded, more, expected):
+    facts, found = two_robots(*loaded, **more)
+    facts["facts"] += joints(*WHEELS) if expected != "fixed_arm" else []
+    assert body.kind(facts, {}, found) == (expected, None)
+
+
 def test_the_fingers_of_a_hand_are_one_arm():
     """Three rows of nine joints, and all of them begin with the joints of the arm. Legs begin on the body."""
     arm = joints("j1 j2 j3 j4 j5 j6")

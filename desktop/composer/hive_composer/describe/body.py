@@ -7,6 +7,7 @@ import re
 from collections import Counter
 
 from ..outputs import join_record
+from . import startup
 
 MOVING = ("revolute", "prismatic", "continuous")
 ARM_JOINTS = 3  # one after another and not on the way to a wheel: more than a camera that turns and tilts has
@@ -57,6 +58,8 @@ def kind(facts: dict, intake: dict, matches: list[dict]) -> tuple[str | None, st
     known = [one for one in matches if one["level"] != "L0" and one["role"] not in SAYS_NOTHING]
     base = [one for one in known if one["role"].startswith("base.")]
     arm = [one for one in known if one["role"].startswith("arm.")]
+    if "picked" in facts and base and arm:
+        sure, base, arm = _of_the_picked(facts, sure, base, arm)
     if not base and not arm:
         return None, "The files show neither a base nor an arm, and no firmware was named: the kind of body is unknown."
     why = (_other_kind(sure, base) or (_against_a_base(sure, base, arm) if base else _against_a_fixed_arm(sure))
@@ -66,6 +69,24 @@ def kind(facts: dict, intake: dict, matches: list[dict]) -> tuple[str | None, st
     if base:
         return "wheeled_base_with_arm" if arm else "wheeled_base", None
     return "fixed_arm", None
+
+
+def _of_the_picked(facts: dict, sure: list[dict], base: list[dict], arm: list[dict]) -> tuple[list[dict], list[dict], list[dict]]:
+    """The signs without those of another robot in the same code, such as the arm on wheels beside the arm alone: when the
+    picked setup loads the settings of one of the two and not those of the other."""
+    settings = {one["id"]: one["sources"][0] for one in sure
+                if one["kind"] == "parameter" and one["sources"][0].get("kind") == "param_file"}
+    files = {(one["input"], one["file"]): one for one in settings.values()}
+    left = {place for place, source in files.items() if not startup.loading(facts, source)}
+    others = {ident for ident, source in settings.items() if (source["input"], source["file"]) in left}
+
+    def runs(found: list[dict]) -> bool:  # a broadcaster tells of any joint, so it is no sign of wheels
+        return any(not others & set(one.get("interface", ())) for one in found if one["role"] != "base.wheel_state")
+
+    if runs(base) == runs(arm):
+        return sure, base, arm
+    own = [one for one in sure if one["id"] not in others]
+    return (own, base, []) if runs(base) else (own, [], arm)
 
 
 def not_seen(facts: dict, body: str) -> list[dict]:
