@@ -23,6 +23,7 @@ BLOCKS_MOTION = ("code", "urdf", "param_file")  # without them nothing may move
 SOURCES = {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".ipp", ".tpp", ".ino", ".py"}
 CONFIG = {".yaml", ".yml", ".json", ".toml", ".conf", ".ini", ".cfg", ".service", ".env", ".sh", ".bash"}
 DOCUMENTS = {".md", ".txt", ".rst", ".pdf"}
+SHAPES = (".dae", ".obj", ".ply", ".step", ".stl", ".stp")  # 3-D shapes of parts, often as text of many megabytes
 
 
 class BadIntake(ValueError):

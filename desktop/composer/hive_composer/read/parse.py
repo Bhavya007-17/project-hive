@@ -4,7 +4,7 @@ from pathlib import Path
 
 from . import cpp, environment, launch, mavlink, params, programs, python, speeds, switches, video, xmlfiles
 from .code import File
-from .intake import Intake
+from .intake import SHAPES, Intake
 from .items import Found
 from .redact import Cleaned
 
@@ -17,10 +17,11 @@ NOT_READ = {  # why a file reached no parser, as the sentence that counts them
     "interface": "message, service and action definitions",
     "skipped": "in test, doc or hidden folders",
     "example": "in example folders that no installed program uses",
+    "mesh": "3-D shapes of parts, which decide nothing here",
     "gone": "left out of the clean copy by the secret filter",
     "deployment": "deployment files and scripts in which no ROS environment, mavlink-router endpoint or video was found",
     "srdf": "MoveIt files that name the arm groups and the end effectors, which no fact can carry (SRDF)",
-    "other": "of a kind that no parser reads, such as pictures, meshes and documents",
+    "other": "of a kind that no parser reads, such as pictures and documents",
 }
 SRDF = (".srdf", ".srdf.xacro")
 CPP_ENDS = (".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".ipp", ".tpp", ".ino")
@@ -59,7 +60,8 @@ def read_files(listed: list[tuple[str, Path, str, str]], under: str = "", firmwa
         if not not_built and path.is_file() and not _skipped(name, SKIPPED - EXAMPLES):
             files.append((File(input_id, name, path.read_bytes()), kind))
         elif kind != "binary":  # intake counts the binary files in a sentence of its own
-            why = "gone" if not path.is_file() else "not_built" if not_built else "skipped"
+            why = ("mesh" if name.lower().endswith(SHAPES) else "gone" if not path.is_file()
+                   else "not_built" if not_built else "skipped")
             _count(unread, input_id, why, name if path.is_file() else "")
     used = _without_unused_examples(files)
     kept = {id(file) for file, _ in used}
@@ -83,7 +85,8 @@ def read_files(listed: list[tuple[str, Path, str, str]], under: str = "", firmwa
         read = _one(file, kind, package, found, firmware, fixed.get((file.input, package), {}),
                     beside.get((file.input, package, python.is_python(file)), []))
         if not read and kind != "binary" and file.name.rpartition("/")[2] != "package.xml":
-            why = "deployment" if kind == "deploy_config" else "srdf" if file.name.lower().endswith(SRDF) else "other"
+            why = ("deployment" if kind == "deploy_config" else "srdf" if file.name.lower().endswith(SRDF)
+                   else "mesh" if file.name.lower().endswith(SHAPES) else "other")
             _count(unread, file.input, why, file.name)
     found.for_all += switches.given(files)
     found.gaps += _not_read(unread) + programs.by_command(files, found)

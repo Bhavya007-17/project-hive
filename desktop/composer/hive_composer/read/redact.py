@@ -16,7 +16,7 @@ from hive_models.clean_copy import NotClean as NotClean
 from hive_models.clean_copy import HIDDEN, PART, make
 
 from . import forms, mend
-from .intake import Intake, freeze, is_pdf, is_text, remove_original
+from .intake import SHAPES, Intake, freeze, is_pdf, is_text, remove_original
 
 PAGES = "_pages"  # the folder of the PDF texts beside the folders of the inputs
 # what a person types freely in the intake and the review; an address or an id never changes, also when a password is the robot's own name
@@ -95,9 +95,10 @@ def clean(taken: Intake, place: Path, program: Path) -> Cleaned:
     return Cleaned(folders, tuple(hidden), tuple(left_out), documents, gaps, lambda said: _typed(secrets, said))
 
 
-def _not_copied(_, names: list) -> list:
-    """`.git`, and what has a name that is no UTF-8 text: intake counts it, and nothing reads it."""
-    return [name for name in names if name == ".git" or not is_text(name)]
+def _not_copied(folder: str, names: list) -> list:
+    """`.git`, what has a name that is no UTF-8 text, and 3-D shapes: they are counted, and nothing reads them."""
+    return [name for name in names if name == ".git" or not is_text(name)
+            or name.lower().endswith(SHAPES) and not (Path(folder) / name).is_dir()]
 
 
 def _stage_pdfs(taken: Intake, stage: Path) -> tuple[list[dict], list[tuple]]:

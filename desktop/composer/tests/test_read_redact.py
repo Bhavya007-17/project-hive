@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 import hive_models.clean_copy
-from hive_composer.read import intake, redact
+from hive_composer.read import intake, parse, redact
 
 PROGRAM = Path(os.environ.get("BETTERLEAKS", ""))
 SECRET = "hunter2-Zq8rT4mW"
@@ -41,6 +41,19 @@ def test_the_secret_is_nowhere_on_the_disk_and_the_lines_stay(tmp_path, no_scann
     assert nowhere(tmp_path, SECRET)
     assert {"input": "code1", "file": "src/wifi.yaml", "line": 2} == {k: found.hidden[0][k] for k in ("input", "file", "line")}
     assert SECRET not in repr(found)
+
+
+def test_a_shape_is_not_searched_for_secrets_and_is_counted(tmp_path, monkeypatch):
+    """The arms of one maker hold 700 MB of shapes as text. The search took nine minutes, and nothing reads a shape."""
+    shapes = {"src/arm/meshes/link_1.dae": b"<COLLADA/>\n", "src/arm/meshes/link_2.STL": b"solid link\n", "src/arm/a.obj/b.yaml": b"c: 1\n"}
+    seen = []
+    monkeypatch.setattr(hive_models.clean_copy, "scan", lambda program, folder: seen.extend(
+        path.relative_to(folder).as_posix().partition("/")[2] for path in folder.rglob("*") if path.is_file()) or [])
+    handed = taken(tmp_path, CODE | shapes)
+    found = redact.clean(handed, tmp_path, PROGRAM)
+    assert set(seen) == {*CODE, "src/arm/a.obj/b.yaml"}
+    said = [gap["text"] for gap in parse.read(handed, found).gaps if gap["id"] == "code1.not_read_mesh"]
+    assert said == ["Files not read, 3-D shapes of parts, which decide nothing here: 2."]
 
 
 def test_the_original_goes_away_also_when_the_scan_fails(tmp_path, monkeypatch):

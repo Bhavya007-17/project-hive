@@ -35,7 +35,7 @@ def test_every_file_is_read_or_counted_with_its_reason(tmp_path):
     said = [one for one in found.gaps if ".not_read_" in one["id"]]
     assert all(one["blocks"] == "nothing" for one in said)
     counted = {one["id"].rpartition("_read_")[2]: int(re.search(r": (\d+)", one["text"])[1]) for one in said}
-    assert counted == {"not_built": 3, "interface": 1, "skipped": 1, "example": 1, "other": 2}
+    assert counted == {"not_built": 3, "interface": 1, "skipped": 1, "example": 1, "mesh": 1, "other": 1}
     assert sum(counted.values()) + len(TAKEN) == len(FILES)
     assert any("own/msg/Order.msg" in one["text"] for one in said)
 
