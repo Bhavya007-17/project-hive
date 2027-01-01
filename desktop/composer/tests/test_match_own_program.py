@@ -15,6 +15,7 @@ def shared(facts, started):
     package, node = facts["packages"][0], next(one for one in facts["launch_nodes"] if one["program"] == "tiny_base_node")
     command, program = "tiny_base/src/tiny_base_node.cpp", package["programs"][0]
     facts["facts"] = [one for one in facts["facts"] if one["kind"] != "topic" or one["value"].endswith("cmd_vel")]
+    facts["unclear"] = [one for one in facts["unclear"] if one["id"] != "odom.topic"]  # both would publish it: a sign of its own
     known = next(one for one in facts["facts"] if one["kind"] == "parameter" and one["sources"][0]["kind"] == "code_line")
     facts["facts"].append(known | {"id": "wheels.parameter", "name": "wheel_radius", "value": 0.05, "sources": [
         known["sources"][0] | {"file": "tiny_base/src/wheels.cpp"}]})
