@@ -149,7 +149,7 @@ def podman(name: str, box: Box, image: str, order: dict, code: dict[str, Path], 
     mounts = [f"type=bind,source={_plain(folder)},target=/code/{_plain(key)},ro=true" for key, folder in code.items()]
     mounts.append(f"type=bind,source={_plain(out)},target=/out")
     return ["podman", "--cgroup-manager=cgroupfs", f"--runtime={box.runsc}", "--runtime-flag=device-cgroup=best-effort",
-            f"--runtime-flag=platform={box.platform}", "run", f"--name={name}", "--pull=never", "--network=none", "--http-proxy=false", "--no-hosts",
+            f"--runtime-flag=platform={box.platform}", "run", "--rm", f"--name={name}", "--pull=never", "--network=none", "--http-proxy=false", "--no-hosts",
             "--hostname=box", "--read-only", "--read-only-tmpfs=false", "--tmpfs=/tmp:rw,size=256m,nosuid,nodev",
             "--cap-drop=all", "--security-opt=no-new-privileges", f"--security-opt=seccomp={HERE / 'seccomp.json'}",
             f"--memory={MEMORY_MB}m", f"--memory-swap={MEMORY_MB}m", f"--cpus={CORES}", f"--pids-limit={PROCESSES}",

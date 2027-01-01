@@ -8,6 +8,7 @@ import json
 import os
 import socket
 import subprocess
+import sys
 import threading
 import time
 from dataclasses import replace
@@ -86,6 +87,24 @@ def test_too_much_memory_is_stopped(ready, code):
     with pytest.raises(JobFailed) as wrong:
         run(BOX, code, "eats_memory")
     assert wrong.value.why == "memory"
+    assert nothing_left()
+
+
+def test_a_composer_that_is_killed_leaves_no_box_behind(ready, code):
+    """Nobody is left to remove it then. Four such boxes lay on the computer after two runs that were stopped."""
+    order = {"do": "launch", "file": "code1/walls/launch/never_ends.launch.py", "arguments": {}}
+    program = ("import sys; from pathlib import Path; from hive_composer.sandbox.box import Box; "
+               f"Box(platform={BOX.platform!r}, seconds=10).run({order!r}, {{'code1': Path(sys.argv[1])}})")
+    composer = subprocess.Popen([sys.executable, "-c", program, str(code["code1"])], cwd=Path(__file__).parents[1])
+    until = time.monotonic() + box.START_S
+    while nothing_left() and time.monotonic() < until:
+        time.sleep(0.2)
+    assert not nothing_left(), "the box never started"
+    composer.kill()
+    composer.wait()
+    until = time.monotonic() + 10 + box.START_S
+    while not nothing_left() and time.monotonic() < until:
+        time.sleep(0.5)
     assert nothing_left()
 
 
