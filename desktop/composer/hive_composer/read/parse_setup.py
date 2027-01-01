@@ -8,6 +8,7 @@ file say how the robot really runs, so they take the place of what the plain cod
 import json
 import re
 from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 
 from . import params, redact, safety, xmlfiles
@@ -17,6 +18,7 @@ from .items import Found, LaunchNode
 
 BODY_FILES = (".urdf", ".xacro", ".srdf", ".sdf")
 RESULT = "result.json"
+PUT_INTO_GAZEBO = (("ros_gz_sim", "create"), ("ros_ign_gazebo", "create"))  # the programs that hand a model to the simulator
 FIND_PACKAGE = re.compile(r"\$\(find(?:-pkg-share)?\s+([^\s)]+)\s*\)")  # in a launch file of XML or YAML
 
 
@@ -60,14 +62,19 @@ def add(found: Found, taken: Intake, jobs: list[Job], place: Path, program: Path
     for one, job in expanded:
         folder = cleaned.folders[one.id]
         read = {name: File(one.id, name, (folder / name).read_bytes()) for name in one.files if (folder / name).is_file()}
+        managers = []
         for name, file in read.items():
             if name.endswith(".urdf"):
                 xmlfiles.urdf(file, bodies, "")
+                managers += xmlfiles.simulated_manager(file, job.file, partial(_as_facts_name_it, owners=owners))
             elif name.endswith(".yaml"):
                 params.read(file, launches, "")
         gaps += _unsure(read.get(RESULT), job, gaps)
         if job.program == "launch":
+            before = len(launches.launch)
             (walked if _walked(read.get(RESULT), job, owners, launches, gaps) else unwalked).append(job)
+            if any((node.package, node.executable) in PUT_INTO_GAZEBO for node in launches.launch[before:]):
+                launches.launch += managers
     # While a body file failed, what only its plain code says cannot be told apart, so all plain entries stay.
     _replace_body(found, bodies, not any(job.why and job.program == "xacro" for job in jobs))
     _replace_launch(found, launches, owners, unwalked, gaps, bool(walked))
@@ -152,15 +159,17 @@ def _node(one: dict, source: dict, launch_file: str, owners: dict) -> LaunchNode
             raise TypeError("A word of a node is no text.")
         return value or ""
 
-    def path(word: str) -> str:
-        return "/".join(owners[word.removeprefix("/code/")][:2]) if word.removeprefix("/code/") in owners else word
-
-    settings = tuple((None, path(text(each["file"])), source) if "file" in each else
+    settings = tuple((None, _as_facts_name_it(text(each["file"]), owners), source) if "file" in each else
                      (text(each["name"]), each["value"], source) for each in one["settings"])
     return LaunchNode(text(one["package"]), text(one["program"]), text(one["name"]), text(one["namespace"]),
                       tuple((text(each["from"]), text(each["to"]), source) for each in one["renames"]), settings,
                       "", source, launch_file, "component" if one["what"] == "component" else "node",
-                      arguments=tuple(path(word) for word in map(text, one["arguments"]) if word))
+                      arguments=tuple(_as_facts_name_it(word, owners) for word in map(text, one["arguments"]) if word))
+
+
+def _as_facts_name_it(word: str, owners: dict) -> str:
+    """repo1/config/x.yaml or /code/repo1/config/x.yaml of the sandbox as code1/config/x.yaml."""
+    return "/".join(owners[word.removeprefix("/code/")][:2]) if word.removeprefix("/code/") in owners else word
 
 
 def _plain_body(source: dict) -> bool:

@@ -1,14 +1,16 @@
 """package.xml, URDF and xacro, read with lxml. Nothing is fetched, and a file with a DOCTYPE is refused."""
 
 import math
+from collections.abc import Callable
 
 from lxml import etree
 
 from .code import File
-from .items import Actuator, Found, Joint, Package, Sensor
+from .items import Actuator, Found, Joint, LaunchNode, Package, Sensor
 
 DEPENDS = ("depend", "build_depend", "build_export_depend", "buildtool_depend", "exec_depend")
 UNITS = ("lower", "upper", "velocity", "effort")
+SIMULATED_CONTROL = ("gz_ros2_control", "ign_ros2_control")  # the plugins of Gazebo that run the controllers themselves
 
 
 def parse(file: File, found: Found):
@@ -115,13 +117,34 @@ def _sensor(file: File, element, package: str, found: Found) -> None:
 
 
 def _actuators(file: File, block, package: str, found: Found) -> None:
-    """What ros2_control commands and reads for each joint."""
+    """What ros2_control commands and reads for each joint, and through which hardware."""
+    hardware = tuple(dict.fromkeys(filter(None, (_text(one) for one in block.iterfind(".//hardware//plugin")))))
     for joint in block.iter("joint"):
         commands = tuple(one.get("name", "") for one in joint.findall("command_interface") if one.get("name"))
         states = tuple(one.get("name", "") for one in joint.findall("state_interface") if one.get("name"))
         if joint.get("name") and (commands or states):
-            found.actuators.append(Actuator(joint.get("name"), commands, states, package,
+            found.actuators.append(Actuator(joint.get("name"), commands, states, hardware, package,
                                             source_of(file, joint, f"ros2_control/joint[@name='{joint.get('name')}']")))
+
+
+def simulated_manager(file: File, launch_file: str, named: Callable[[str], str]) -> list[LaunchNode]:
+    """The controller manager that Gazebo starts when this model is put into it. `named` gives a file its name in the facts."""
+    root, managers = parse(file, Found()), []
+    for plugin in root.iterfind("gazebo/plugin") if root is not None else ():
+        package, _, program = plugin.get("name", "").partition("::")
+        if package not in SIMULATED_CONTROL:
+            continue
+        source = source_of(file, plugin, f"plugin[@name='{plugin.get('name')}']")
+        renames = [_text(one).split(":=") for one in plugin.iterfind("ros/remapping")]
+        managers.append(LaunchNode(
+            package, program, _text(plugin.find("controller_manager_name")) or "controller_manager", _text(plugin.find("ros/namespace")),
+            tuple((*pair, source) for pair in renames if len(pair) == 2),
+            tuple((None, named(_text(one)), source) for one in plugin.iterfind("parameters")), "", source, launch_file))
+    return managers
+
+
+def _text(element) -> str:
+    return (element.text or "").strip() if element is not None else ""
 
 
 def _joint(file: File, element, name: str) -> Joint:

@@ -67,6 +67,7 @@ class Actuator:
     joint: str
     commands: tuple[str, ...]
     states: tuple[str, ...]
+    hardware: tuple[str, ...]  # the plugins that may move it; one, unless a condition chooses between several
     package: str
     source: dict
 

@@ -320,6 +320,27 @@ def test_a_released_controller_with_a_failed_check_binds_nothing(change, why):
     assert match["level"] == "L1" and why in match["why"] and "release" not in match
 
 
+def moved_by(*hardware):
+    """ros2_control hands the shoulder to this hardware, as the robot model says."""
+    def change(facts):
+        facts["facts"].append({"id": "shoulder.actuator", "kind": "actuator", "value": "shoulder", "of": "shoulder.joint",
+                               "status": "confirmed", "commands": ["position"], "states": [], "hardware": list(hardware),
+                               "sources": [source(40, '<joint name="shoulder">', "heron/urdf/heron.urdf", "code_line")]})
+    return change
+
+
+@pytest.mark.parametrize("hardware", [["mock_components/GenericSystem"], ["gz_ros2_control/GazeboSimSystem"],
+                                      ["heron_driver/HeronSystem", "fake_components/GenericSystem"]])
+def test_a_controller_of_pretended_motors_binds_nothing(hardware):
+    """Of a model that was not expanded all hardware is there, and nobody knows which one runs."""
+    match, _ = arm(moved_by(*hardware))
+    assert match["level"] == "L1" and "stand-in" in match["why"] and "shoulder" in match["why"]
+
+
+def test_a_controller_of_real_motors_binds():
+    assert arm(moved_by("heron_driver/HeronSystem"))[0]["level"] == arm()[0]["level"] != "L1"
+
+
 def own_copy(facts, version="4.40.0"):
     facts["packages"].append(facts["packages"][0] | {"name": "joint_trajectory_controller", "version": version})
 

@@ -249,7 +249,7 @@ class _Builder:
                        if input_id == one.source["input"] and name == one.joint), None)
             if of:
                 self._fact(one.joint, "actuator", one.joint, [one.source], one.package, of=of,
-                           commands=list(one.commands), states=list(one.states))
+                           commands=list(one.commands), states=list(one.states), hardware=list(one.hardware))
             else:
                 self.gaps.append(_gap(f"no_joint{len(self.gaps) + 1}", one.source,
                                       f"ros2_control commands the joint {one.joint}, which no body file has."))

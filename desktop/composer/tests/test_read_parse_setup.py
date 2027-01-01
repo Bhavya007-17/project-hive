@@ -53,6 +53,27 @@ def both():
     return [job("xacro", {"robot_1.urdf": URDF.encode()}), job("launch", {"result.json": result.encode()})]
 
 
+MODEL = """<robot name="r">
+ <link name="base"/><link name="wheel"/>
+ <joint name="left_wheel" type="continuous"><parent link="base"/><child link="wheel"/></joint>
+ <ros2_control name="r" type="system">
+  <hardware><plugin>gz_ros2_control/GazeboSimSystem</plugin></hardware>
+  <joint name="left_wheel"><command_interface name="velocity"/></joint>
+ </ros2_control>
+ <gazebo><plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+  <ros><namespace>/left</namespace><remapping>~/odom:=odom</remapping></ros>
+  <parameters>/code/repo1/p/config/controllers.yaml</parameters></plugin></gazebo>
+</robot>
+"""
+
+
+def launched(*programs):
+    """A launch file that starts these programs and hands the model to one of them."""
+    nodes = [RESULT["nodes"][0] | {"package": package, "program": program, "settings": []} for package, program in programs]
+    return [job("launch", {"result.json": (json.dumps(RESULT | {"nodes": nodes}, indent=1) + "\n").encode(),
+                           "robot_1.urdf": MODEL.encode()})]
+
+
 def values(facts, kind):
     return [one["value"] for one in facts["facts"] if one["kind"] == kind]
 
@@ -151,3 +172,25 @@ def test_what_the_sandbox_had_to_guess_is_a_gap(tmp_path):
     result = json.dumps(RESULT | {"unsure": [said]}, indent=1) + "\n"
     found = run(tmp_path, [job("launch", {"result.json": result.encode()})])
     assert said in [one["text"] for one in found["gaps"]]
+
+
+def test_the_simulator_that_a_launch_file_puts_the_model_in_loads_the_controllers(tmp_path, monkeypatch):
+    monkeypatch.setitem(PLAIN, "p/config/controllers.yaml", "controller_manager:\n  ros__parameters:\n    update_rate: 50\n")
+    found = run(tmp_path, launched(("ros_gz_sim", "create")))
+    _, manager = found["launch_nodes"]
+    assert (manager["package"], manager["name"], manager["namespace"]) == ("gz_ros2_control", "controller_manager", "/left")
+    assert [one["file"] for one in manager["settings"]] == ["code1/p/config/controllers.yaml"]
+    assert [(one["from"], one["to"]) for one in manager["renames"]] == [("~/odom", "odom")]
+    assert "GazeboSimROS2ControlPlugin" in manager["source"]["quote"] and manager["source"]["input"] == "expanded1"
+
+
+def test_the_part_for_the_simulator_starts_nothing_on_the_real_robot(tmp_path):
+    """Many models hold it always. The real robot has the same model and no simulator that reads it."""
+    found = run(tmp_path, launched(("controller_manager", "ros2_control_node")))
+    assert [one["package"] for one in found["launch_nodes"]] == ["controller_manager"]
+
+
+def test_what_moves_a_joint_is_named(tmp_path):
+    found = run(tmp_path, launched(("ros_gz_sim", "create")))
+    actuator, = [one for one in found["facts"] if one["kind"] == "actuator"]
+    assert actuator["hardware"] == ["gz_ros2_control/GazeboSimSystem"]

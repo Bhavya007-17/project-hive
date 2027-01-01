@@ -119,6 +119,16 @@ def joints(facts: dict, name: str) -> str | None:
     return f"The robot model has no joint {missing[0]}, which the settings of {name} name.{disagree.unread(facts, 'joint')}"
 
 
+def motors(facts: dict, name: str) -> str | None:
+    """What this controller moves is no stand-in for the motors, such as the mock hardware of ros2_control."""
+    moved = startup.joints_named(facts, name)
+    for one in facts["facts"]:
+        if one["kind"] == "actuator" and one["value"] in moved:
+            if hardware := next((word for word in one.get("hardware", []) if PRETENDS.search(word.lower())), None):
+                return f"The robot model gives the joint {one['value']} to {hardware}, a stand-in for the motors."
+    return None
+
+
 def picture(facts: dict, topic: dict, role: str) -> str | None:
     """A camera binds only as what its pictures can show. The message type of all of them is the same."""
     wanted = {"sensor.color_image": "color", "sensor.depth_image": "depth"}.get(role)

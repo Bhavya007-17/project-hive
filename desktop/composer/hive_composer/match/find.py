@@ -103,7 +103,8 @@ def _controller(facts: dict, brick: dict, hit, entry: dict) -> tuple:
     name = startup.one_name([_under(hit.endpoint["name"], own, startup.controller_node(facts, own, node))
                              for node in managers])
     problems = [checks.is_loaded(facts, entry), checks.is_active(facts, own),
-                checks.depends(facts, None, brick["release"]["package"]), checks.joints(facts, own)]
+                checks.depends(facts, None, brick["release"]["package"]), checks.joints(facts, own),
+                checks.motors(facts, own)]
     return name, problems, {own: lambda value: checks.loaded(facts, value)}
 
 
