@@ -6,6 +6,7 @@ drives, joints for an arm. Signs that do not agree, or that are too few, name no
 import re
 from collections import Counter
 
+from ..match import released
 from ..outputs import join_record
 from . import startup
 
@@ -47,6 +48,8 @@ MULTIROTOR = {
         4015, 4016, 4017, 4019, 4021, 4041, 4050, 4052, 4053, 4061, 4071, 4073, 4500, 4601, 4901, 5010, 6001, 6002, 6011, 7001,
         8001, 8011, 9001, 10015, 10016, 10017, 10018, 10019, 10030, 10040, 10044, 11001, 12001, 14001, 24001}}
 CUSTOM = ("CA_AIRFRAME", 9)
+# A start that nobody read, in the words of read/parse_setup.py. An event and the removal of a file start no program.
+NOT_READ = re.compile(r"could not be expanded|cannot be read|was not read: (?!EmitEvent$|the program rm [^;&|]*$)")
 OTHER_VEHICLE = re.compile(
     r"vtol|tail[ _-]?sitter|tilt[ _-]?rotor|(?<!x)(?<!x-)plane|(?:(?<![a-z])|fixed|flying|delta)wing|glider|autogyro|"
     r"gyrocopter|helicopter|airship|balloon|rover|ackermann|mecanum|boat|uuv|submarine|under[ _-]?water|spacecraft|"
@@ -78,27 +81,60 @@ def kind(facts: dict, intake: dict, matches: list[dict]) -> tuple[str | None, st
 def _of_the_picked(facts: dict, sure: list[dict], base: list[dict], arm: list[dict]) -> tuple[list[dict], list[dict], list[dict]]:
     """The signs without those of another robot in the same code, such as the arm on wheels beside the arm alone: when the
     picked setup loads the settings of one of the two and not those of the other. The arm alone can be one that Hive does not know.
-    Where nothing drives, the settings of wheels go only when the model that the setup starts shows that it has none."""
+    Where nothing drives, the settings of wheels go only when the model that the setup starts shows that it has none, and when
+    nothing that it starts may read them."""
     settings = {one["id"]: one["sources"][0] for one in sure
                 if one["kind"] == "parameter" and one["sources"][0].get("kind") == "param_file"}
     files = {(one["input"], one["file"]): one for one in settings.values()}
     left = {place for place, source in files.items() if not startup.loading(facts, source, maybe=True)}
+    if not base:
+        model = [one for one in sure if one["kind"] == "joint"]
+        whole = model and {one["sources"][0].get("input") for one in model} <= startup.expanded(facts)
+        if not whole or any(map(_is_wheel, model)):
+            return sure, base, arm
+        left = {place for place in left if not _may_be_read(facts, files[place])}
     others = {ident for ident, source in settings.items() if (source["input"], source["file"]) in left}
+    own = [one for one in sure if one["id"] not in others]
+    if not base:
+        return own, base, arm
 
     def runs(found: list[dict]) -> bool:  # a broadcaster tells of any joint, so it is no sign of wheels
         named = [set(one.get("interface", ())) for one in found if one["role"] != "base.wheel_state"]
         return any(not one or one - others for one in named)  # a match can name one controller in several files
 
-    own = [one for one in sure if one["id"] not in others]
-    if not base:
-        model = [one for one in sure if one["kind"] == "joint"]
-        whole = model and {one["sources"][0].get("input") for one in model} <= startup.expanded(facts)
-        return own if whole and not any(map(_is_wheel, model)) else sure, base, arm
     if not arm:
         return sure, base if runs(base) or not _row(sure) else [], arm
     if runs(base) == runs(arm):
         return sure, base, arm
     return (own, base, []) if runs(base) else (own, [], arm)
+
+
+def _may_be_read(facts: dict, source: dict) -> bool:
+    """Whether something that the picked setup starts may read this settings file without that a launch file shows it: a start
+    that nobody read, a program of the package that holds the file or of one that needs that package, or a program that gets
+    the name of the file or of a folder above it. In no package: any program that is not released."""
+    if any(one["id"].startswith("setup") and NOT_READ.search(one["text"]) for one in facts.get("gaps", ())):
+        return True
+    holds = max((one for one in facts["packages"] if one["source"].get("input") == source["input"]
+                 and source["file"].startswith(startup._folder(one))), key=lambda one: len(startup._folder(one)), default=None)
+    near = holds and {holds["name"]} | {one["name"] for one in facts["packages"]
+                                        if any(other["name"] == holds["name"] for other in one.get("depends", ()))}
+    for node in startup.started(facts):
+        package = node.get("package", "")
+        if not package or (package in near if near else released.version_of(package) is None):
+            return True
+        words = [*node.get("arguments", ()), *(one.get("file", one.get("value")) for one in node["settings"])]
+        if any(isinstance(word, str) and _names(word, source["file"]) and not startup._is_known(facts, node | {"file": word})
+               for word in words):
+            return True
+    return False
+
+
+def _names(word: str, file: str) -> bool:
+    """Whether a word of a launch file, such as --config=x/wheels.yaml or x/config/, ends in this file or a folder above it."""
+    *folders, name = file.split("/")
+    last = re.split("[/=]", word.rstrip("/"))[-1]
+    return last == name or "/" in word.lstrip("/") and last in folders  # /base is the name of a topic or a frame
 
 
 def not_seen(facts: dict, body: str) -> list[dict]:

@@ -1,5 +1,6 @@
 """The kind of body is named only when the signs in the files agree. Every robot here is made up."""
 
+import json
 import time
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from hive_composer.describe import body
 from .test_break_full_names import FILES
 from .test_break_held_out import BODY, LEGS
 from .test_compose import order, settings
+from .test_read_parse_setup import RESULT, job, run
 
 DRONE = {"firmware": {"autopilot": "px4", "version": "1.18.0", "build_target": "x", "airframe": "own"}}
 
@@ -289,6 +291,77 @@ def test_the_model_that_is_started_shows_whether_an_arm_has_wheels(model, loaded
     facts["facts"].append(setting("joints.joint2.name", "front_left_wheel_joint", "config/other.yaml"))
     facts["facts"] += [one | {"sources": [one["sources"][0] | {"input": model}]} for one in joints(*shown)]
     assert body.kind(facts, {}, [moves])[0] == expected
+
+
+def arm_beside_wheels(file: str = "base/config/wheels.yaml", starts: dict | None = None, gaps=()) -> tuple:
+    """The model that a picked setup starts shows only an arm, and no launch file loads `file`, the settings of a base."""
+    def package(name, *depends):
+        return {"name": name, "depends": [{"name": one} for one in depends], "programs": [],
+                "source": {"kind": "code_line", "input": "code1", "file": f"{name}/package.xml"}}
+
+    facts, [_, moves] = two_robots("config/arm.yaml", picked=True, inputs=[{"id": "code1"}, {"id": "expanded1", "recipe": {}}],
+                                   packages=[package("base"), package("needs_base", "base"), package("other")], gaps=list(gaps))
+    facts["facts"] = [one for one in facts["facts"] if "wheels" not in one["sources"][0]["file"]]
+    facts["facts"] = [one | {"sources": [one["sources"][0] | {"input": "expanded1"}]} if one["kind"] == "joint" else one
+                      for one in facts["facts"]] + [setting("wheel_radius", 0.1, file)]
+    node = facts["launch_nodes"][0]
+    if starts:
+        facts["launch_nodes"].append(node | {"id": "robot.more", "program": "x", "settings": []} | starts)
+        for one in facts["launch_nodes"][1]["settings"]:
+            one["source"] = node["source"]
+    return body.kind(facts, {}, [moves])
+
+
+@pytest.mark.parametrize("starts", [
+    {"package": "base"},
+    {"package": "base", "hangs_on": ["if_base.parameter"]},
+    {"package": "needs_base"},
+    {"package": ""},
+    {"package": "other", "arguments": ["--config=/tmp/robot/share/base/config/wheels.yaml"]},
+    {"package": "other", "arguments": ["--config=wheels.yaml"]},
+    {"package": "rclcpp_components", "settings": [{"name": "config_dir", "value": "/tmp/robot/share/base/config/"}]},
+    {"package": "other", "settings": [{"file": "/home/robot/base/config/wheels.yaml"}]},
+], ids=["its package", "its package on a condition", "a package that needs it", "a program without a package", "the file behind =",
+        "only its name behind =", "its folder", "a path that is not in the code"])
+def test_settings_of_wheels_count_while_a_started_program_may_read_them(starts):
+    """The program opens the file itself, so no launch file shows it: an arm on a base is no fixed arm."""
+    found, said = arm_beside_wheels(starts=starts)
+    assert found is None and "the parameter wheel_radius speaks of wheels, but nothing known drives them" in said
+
+
+@pytest.mark.parametrize("starts", [
+    None, {"package": "other"}, {"package": "robot_state_publisher", "arguments": ["base", "/base"]},
+    {"package": "controller_manager", "settings": [{"file": "config/arm.yaml"}]},
+], ids=["nothing more", "a program that has nothing to do with it", "a word that is no file", "another file"])
+def test_settings_of_wheels_that_nothing_started_can_read_are_of_another_robot(starts):
+    assert arm_beside_wheels(starts=starts) == ("fixed_arm", None)
+
+
+def test_settings_in_no_package_count_while_a_program_runs_that_is_not_released():
+    assert arm_beside_wheels("config/wheels.yaml", {"package": "other"})[0] is None
+    assert arm_beside_wheels("config/wheels.yaml", {"package": "robot_state_publisher"}) == ("fixed_arm", None)
+
+
+@pytest.mark.parametrize("result, expected", [
+    ({"processes": [{"command": ["ros2", "run", "base", "x"]}]}, None),
+    ({"processes": [{"command": ["rm", "/tmp/a.rviz; /home/robot/start_base.sh"]}]}, None),
+    ({"not_followed": ["what a function for on_exit gives"]}, None),
+    ({"nodes": 1}, None),
+    ({}, "fixed_arm"),
+    ({"processes": [{"command": ["rm", "/tmp/a.rviz"]}], "not_followed": ["EmitEvent"]}, "fixed_arm"),
+])
+def test_settings_of_wheels_count_while_something_starts_that_nobody_read(tmp_path, monkeypatch, result, expected):
+    """doosan-robot2 removes a file of rviz, and xarm_ros2 sends itself an event: neither starts a base."""
+    monkeypatch.setattr(hive_models.clean_copy, "scan", lambda program, folder: [])
+    files = {"result.json": (json.dumps(RESULT | result, indent=1) + "\n").encode()}
+    assert arm_beside_wheels(gaps=run(tmp_path, [job("launch", files)])["gaps"])[0] == expected
+
+
+def test_settings_of_wheels_count_while_the_picked_launch_file_did_not_open(tmp_path, monkeypatch):
+    monkeypatch.setattr(hive_models.clean_copy, "scan", lambda program, folder: [])
+    assert arm_beside_wheels(gaps=run(tmp_path, [job("launch", {}, "The sandbox did not start.")])["gaps"])[0] is None
+    other = {"id": "code1.process1", "text": "base/launch/base.launch.py starts a program that was not read: ros2 run base x"}
+    assert arm_beside_wheels(gaps=[other])[0] == "fixed_arm"  # acel_robot: a launch file that the picked setup does not start
 
 
 @pytest.mark.parametrize("shown", [joints(*WHEELS, ARM), []])
