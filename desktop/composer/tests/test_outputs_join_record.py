@@ -261,9 +261,11 @@ def drone(settings):
                 "status": "confirmed",
                 "name": name,
                 "value": value,
-                "sources": [{"input": "code1", "file": "drone.params", "lines": [number, number]}],
+                "sources": [{"input": "param_file1", "file": "drone.params", "lines": [number, number]}],
             }
         )
+    export = {"id": "param_file1", "kind": "param_file", "path": "drone.params", "content_hash": "sha256:" + "0" * 64}
+    facts["inputs"].append(export)
     matches["facts_hash"] = shapes.content_hash(facts)
     record, gaps = build(facts, described, matches, body="multirotor")
     return record, {gap["about"]: gap for gap in gaps if gap["id"].startswith("unsafe.px4.")}

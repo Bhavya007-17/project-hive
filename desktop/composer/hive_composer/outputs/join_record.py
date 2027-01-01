@@ -188,15 +188,19 @@ def build(intake: dict, body: str, network: dict, facts: dict, description: dict
 
 
 def _failsafes(facts: dict) -> list[dict]:
-    """One gap for each PX4 setting of the parameter file that can make the drone return, that is not the required one,
-    or that the file does not give. A setting that is not there is unknown, never the default of PX4."""
+    """One gap for each PX4 setting of the drone's own export that can make it return, that is not the required one,
+    or that the export does not give. A setting that is not there is unknown, never the default of PX4."""
     wanted = dict(FAILSAFES)
+    own = {one["id"] for one in facts["inputs"] if one["kind"] == "param_file"}
     gaps = []
     for name in sorted({*wanted, *RETURN, FLIGHT_TIME}):
         said = [
             one
             for one in facts["facts"]
-            if one["kind"] == "parameter" and one.get("name") == name and one["status"] == "confirmed"
+            if one["kind"] == "parameter"
+            and one.get("name") == name
+            and one["status"] == "confirmed"
+            and _exported(one, own)
         ]
         wrong = (
             None if said else (f"The parameter file gives no {name}, so what the drone does there is unknown.", None)
@@ -215,6 +219,13 @@ def _failsafes(facts: dict) -> list[dict]:
             gap = _gap(ident, "unsafe_setting", name, wrong[0][:300], "all_motion", "robot_owner")
             gaps.append(gap | ({"source": wrong[1]} if wrong[1] else {}))
     return gaps
+
+
+def _exported(fact: dict, own: set) -> bool:
+    """Whether the drone itself says this: an export of its parameters that the intake gives, and no ROS parameter of the
+    companion computer that happens to have the same name."""
+    source = fact["sources"][0]
+    return source["input"] in own and source["file"].lower().endswith((".params", ".parm"))
 
 
 def _unanswered(field: str, text: str, kind: str = "missing_role") -> dict:
