@@ -542,7 +542,7 @@ sources:
   robot: "RoboClaw controllers"
   body: "Motor control"
   license: "MIT"
-  roles: [base.velocity_command]
+  roles: [base.odometry, base.velocity_command]
 # Interface definitions the raw layer is built from. They are not robot repositories.
 # Versions from site/notes/software/composer.md, "Brick library".
 raw:
