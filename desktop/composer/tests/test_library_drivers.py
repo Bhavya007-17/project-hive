@@ -1,5 +1,7 @@
 """The bricks for drivers and vendor controllers on made-up facts: each one fires on its pattern and on no look-alike."""
 
+import fnmatch
+
 import pytest
 
 from hive_composer import library
@@ -206,6 +208,38 @@ def test_mavros_gives_nothing_of_a_plugin_that_the_robot_leaves_out(brick):
     asked = {"id": "plugin_allowlist.parameter", "name": "plugin_allowlist", "files": ["uas.cpp"], "source": place("uas.cpp")}
     assert names(brick, made([(*MAVROS, {})]) | {"unclear": [asked | {"package": "mavros"}]}) != set(), "the code of MAVROS names the setting"
     assert names(brick, made([(*MAVROS, {})]) | {"unclear": [asked | {"package": "toy"}]}) == set(), "a list of the robot that nobody can read"
+
+
+# MAVROS compares each word of its lists like the name of a file, small and big letters alike: fnmatch with FNM_CASEFOLD.
+OTHERS = ["waypoint", "setpoint_*", "SETPOINT_*", "vision_pose", "vision_*", "*vision*", "*_estimate", "*odometry*", "*odom*", "gps_*", "*gps*", "camera",
+          "cam*", "*cam*", "image_*", "companion_process_status", "esc_*", "sys_time", "sys_t*", "home_position", "log_*", "landing_target", "?gps", "r[ac]*"]
+PX4_LIST = ["image_pub", "vibration", "distance_sensor", "rangefinder", "wheel_odometry"]
+APM_LIST = ["actuator_control", "ftp", "hil", "altitude", "debug_value", "image_pub", "px4flow", "vibration", "vision_speed_estimate", "wheel_odometry"]
+
+
+def leaves_out(name):
+    """Words that leave this plugin out, each in another way."""
+    return [name.title(), name.upper(), f"{name[0]}*", f"{name[:2].upper()}*", f"*{name[-3:]}", f"?{name[1:]}", f"{name[:-1]}?", f"*{name[1:3]}*", "**", "?*", "[a-z]*",
+            "[!x]*", f"[xyz{name[0]}]{name[1:]}", f"{name[0]}[[:alpha:]]*", f"{name[0]}*{name[-1]}", f"{name[:2]}*[a-z]", f"\\{name}", f"{name[0]}\\{name[1:]}"]
+
+
+@pytest.mark.parametrize("brick", PLUGINS)
+def test_mavros_gives_nothing_of_a_plugin_that_a_pattern_leaves_out(brick):
+    for word in leaves_out(PLUGINS[brick]):
+        if "[:" not in word and "\\" not in word:  # Python knows neither
+            assert fnmatch.fnmatchcase(PLUGINS[brick], word.lower()), f"{word} is no such pattern"
+        assert names(brick, made([(*MAVROS, {"plugin_denylist": ["ftp", word]})])) == set(), f"{word} in the launch file"
+        assert names(brick, made([(*MAVROS, {})], other=[has("plugin_denylist", ["ftp", word])])) == set(), f"{word} in a parameter file"
+
+
+@pytest.mark.parametrize("brick", PLUGINS)
+def test_a_pattern_for_other_plugins_changes_nothing(brick):
+    others = [word for word in OTHERS if not fnmatch.fnmatchcase(PLUGINS[brick], word.lower())]
+    assert len(others) == len(OTHERS)
+    for listed in ([word] for word in others), (PX4_LIST, APM_LIST):
+        for words in listed:
+            assert names(brick, made([(*MAVROS, {"plugin_denylist": words})])) != set(), f"{words} in the launch file"
+            assert names(brick, made([(*MAVROS, {})], other=[has("plugin_denylist", words)])) != set(), f"{words} in a parameter file"
 
 
 @pytest.mark.parametrize("brick", PLUGINS)

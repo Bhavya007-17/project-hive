@@ -202,14 +202,14 @@
       settings:
         name: plugin_denylist
         value:
-          like: (\*|com).*
+          like: (?i)(?!\W(cam|gps|odom)\W?$)(command|(c(o(m(m(a(nd?)?)?)?)?)?)?(?=\W)([comand\W]*|.*[\[\\].*))
       program: mavros_node
     - in: facts
       kind: parameter
       name:
         like: (.*\.)?plugin_denylist
       value:
-        like: (\*|com).*
+        like: (?i)(?!\W(cam|gps|odom)\W?$)(command|(c(o(m(m(a(nd?)?)?)?)?)?)?(?=\W)([comand\W]*|.*[\[\\].*))
       package:
         like: (?!mavros$).*
     - in: launch_nodes
@@ -285,14 +285,14 @@
       settings:
         name: plugin_denylist
         value:
-          like: (\*|com).*
+          like: (?i)(?!\W(cam|gps|odom)\W?$)(command|(c(o(m(m(a(nd?)?)?)?)?)?)?(?=\W)([comand\W]*|.*[\[\\].*))
       program: mavros_node
     - in: facts
       kind: parameter
       name:
         like: (.*\.)?plugin_denylist
       value:
-        like: (\*|com).*
+        like: (?i)(?!\W(cam|gps|odom)\W?$)(command|(c(o(m(m(a(nd?)?)?)?)?)?)?(?=\W)([comand\W]*|.*[\[\\].*))
       package:
         like: (?!mavros$).*
     - in: launch_nodes
@@ -361,14 +361,14 @@
       settings:
         name: plugin_denylist
         value:
-          like: (\*|sys).*
+          like: (?i)(?!\W(cam|gps|odom)\W?$)(sys_status|(s(y(s(_(s(t(a(t(us?)?)?)?)?)?)?)?)?)?(?=\W)([sy_tau\W]*|.*[\[\\].*))
       program: mavros_node
     - in: facts
       kind: parameter
       name:
         like: (.*\.)?plugin_denylist
       value:
-        like: (\*|sys).*
+        like: (?i)(?!\W(cam|gps|odom)\W?$)(sys_status|(s(y(s(_(s(t(a(t(us?)?)?)?)?)?)?)?)?)?(?=\W)([sy_tau\W]*|.*[\[\\].*))
       package:
         like: (?!mavros$).*
     - in: launch_nodes
@@ -444,14 +444,14 @@
       settings:
         name: plugin_denylist
         value:
-          like: (\*|loc).*
+          like: (?i)(?!\W(cam|gps|odom)\W?$)(local_position|(l(o(c(a(l(_(p(o(s(i(t(i(on?)?)?)?)?)?)?)?)?)?)?)?)?)?(?=\W)([loca_psitn\W]*|.*[\[\\].*))
       program: mavros_node
     - in: facts
       kind: parameter
       name:
         like: (.*\.)?plugin_denylist
       value:
-        like: (\*|loc).*
+        like: (?i)(?!\W(cam|gps|odom)\W?$)(local_position|(l(o(c(a(l(_(p(o(s(i(t(i(on?)?)?)?)?)?)?)?)?)?)?)?)?)?(?=\W)([loca_psitn\W]*|.*[\[\\].*))
       package:
         like: (?!mavros$).*
     - in: launch_nodes
@@ -527,14 +527,14 @@
       settings:
         name: plugin_denylist
         value:
-          like: (\*|com).*
+          like: (?i)(?!\W(cam|gps|odom)\W?$)(command|(c(o(m(m(a(nd?)?)?)?)?)?)?(?=\W)([comand\W]*|.*[\[\\].*))
       program: mavros_node
     - in: facts
       kind: parameter
       name:
         like: (.*\.)?plugin_denylist
       value:
-        like: (\*|com).*
+        like: (?i)(?!\W(cam|gps|odom)\W?$)(command|(c(o(m(m(a(nd?)?)?)?)?)?)?(?=\W)([comand\W]*|.*[\[\\].*))
       package:
         like: (?!mavros$).*
     - in: launch_nodes
