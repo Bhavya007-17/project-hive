@@ -1,11 +1,12 @@
 """Lets a file be opened again in which the filter of hive_models hid a secret.
 
-The filter hides a secret and often the rest of its line, with brackets and quotes. Then Python and XML cannot open the
-file, and the sandbox loses every node of it. Here the signs of the code come back, and never a word that was hidden: each
+The filter hides a secret and often the rest of its line, with brackets, quotes and tags. Then Python, XML and YAML cannot
+open the file, and the sandbox loses every node of it. Here the signs of the code come back, and never a word that was hidden: each
 text and number stands there as "<hidden>", and a name as hidden_1, unless the clean file shows that same name at another
 place or Python or ROS gave it. True, False and None are no secret and stay. A file in which a hidden value decides
 something gets a name that does not exist for its hidden values: it can be read, and it stops when it is launched, because
-nobody knows which way the real value goes. What still cannot be opened stays as the filter left it, and the reading says so.
+nobody knows which way the real value goes. A model of that kind stays closed. What still cannot be opened stays as the
+filter left it, and the reading says so.
 """
 
 import ast
@@ -18,8 +19,10 @@ import tokenize
 from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
 from html import escape
+from itertools import accumulate
 from pathlib import Path
 
+import yaml
 from hive_models.clean_copy import HIDDEN
 from lxml import etree
 
@@ -37,6 +40,18 @@ KEPT = {"package", "executable", "name", "namespace", "parameters", "remappings"
 # Steps of a launch file that hold a name and a value. As a text, one of them would stop the whole file.
 STEPS = {"DeclareLaunchArgument", "SetLaunchConfiguration", "SetEnvironmentVariable", "SetParameter"}
 KNOWN = {*KEPT, *keyword.kwlist, *dir(builtins)}
+# The signs of XML, what stands between them, and the names and values inside a tag.
+XML_PARTS = re.compile(r"""(?s)(<!--|<!\[CDATA\[|<\?|<!)(.*?)(-->|\]\]>|\?>|>)|(</?)([\w:.-]+)((?:[^<>"']|"[^"]*"|'[^']*')*)(>)|([^<]+)""")
+IN_TAG = re.compile(r"""(?s)([\w:.-]+)|(["'])(.*?)(\2)|([\s=/]+)""")
+XML_NAMES = set("""name value default type arg param node pkg exec launch include file group let remap from to if unless robot link joint parent
+child origin xyz rpy axis limit lower upper effort velocity mesh filename scale geometry visual collision inertial mass inertia plugin hardware
+ros2_control command_interface state_interface xacro:arg xacro:property xacro:macro xacro:include xacro:if xacro:unless params""".split())
+# A line of YAML: its start, the key, the value and the comment. Then the parts of a list or a table in one line.
+YAML_LINE = re.compile(r"""([ \t]*(?:-[ \t]+)*)(?:("[^"]*"|'[^']*'|[^\s"'#\[\]{},:&*!|>][^"'#\[\]{},]*?)(:(?=\s|$)))?([ \t]*)"""
+                       r"""("(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|(?:(?!\s\#|^\#).)*?)([ \t\r]*)(?:(?<!\S)(\#[ \t]*)(.*))?""")
+IN_LIST = re.compile(r"""(["'])(.*?)(\1)|([\[\]{},\s]+|:(?=\s))|((?:[^\[\]{},\s"':]|:(?!\s))+)""")
+STRUCTURE = {"", "|", "|-", "|+", ">", ">-", ">+", "true", "false", "null", "~"}  # a value that is no secret
+DECIDING = re.compile(r"\$\{[^}]*\bif\b|\$\{[^}]*(?:[=!<>]=|[<>])|\$\(eval\b")
 KINDS = {tokenize.NAME: "name", tokenize.NUMBER: "number", tokenize.STRING: "text", tokenize.OP: "sign",
          tokenize.NEWLINE: "end", tokenize.COMMENT: "comment"}
 
@@ -62,19 +77,22 @@ def mend(stage: Path, target: Path) -> None:
         before = (stage / path.relative_to(target)).read_bytes()
         if (now := _without_empty_places(before, marked)) != marked:
             path.write_bytes(now)
-        opens = {".py": _python_opens, ".json": _json_opens}.get(path.suffix) or (_xml_opens if path.suffix in XML else None)
-        if not opens or not opens(before):
+        kind = "xml" if path.suffix in XML else path.suffix[1:]
+        if kind not in WAYS:
             continue
-        ways = [now] if opens(now) else [_python(before, now), _python(before, now, False)] if path.suffix == ".py" else [
-            _json(before, now) if path.suffix == ".json" else now.replace(HIDDEN.encode(), escape(HIDDEN).encode())]
-        if new := next(filter(opens, ways), None):
-            path.write_bytes(_stopped(new) if path.suffix == ".py" and _decides(new) else new)
+        opens, ways = WAYS[kind]
+        if not opens(before):
+            continue
+        new = now if opens(now) else next(filter(opens, (way(before, now) for way in ways)), None)
+        if new and not (kind == "xml" and _model_decides(new)):
+            path.write_bytes(_stopped(new) if kind == "py" and _decides(new) else new)
 
 
 def _without_empty_places(before: bytes, now: bytes) -> bytes:
-    """The filter also marks a place where nothing stood, as in password = "". There the line is the one of the original."""
-    return b"\n".join(was if line.replace(HIDDEN.encode(), b"", 1) == was else line
-                      for was, line in zip(before.split(b"\n"), now.split(b"\n"), strict=True))
+    """The filter also marks a place where nothing or only spaces stood, as in password = "". There the line is the one of
+    the original."""
+    return b"\n".join(was if HIDDEN.encode() in line and b"".join(line.replace(HIDDEN.encode(), b"").split()) == b"".join(was.split())
+                      else line for was, line in zip(before.split(b"\n"), now.split(b"\n"), strict=True))
 
 
 def _python_opens(data: bytes) -> bool:
@@ -114,6 +132,89 @@ def _xml_opens(data: bytes) -> bool:
     return True
 
 
+def _yaml_opens(data: bytes) -> bool:
+    try:
+        for _ in yaml.parse(data.decode("utf-8", errors="replace"), getattr(yaml, "CSafeLoader", yaml.SafeLoader)):
+            pass
+    except (yaml.YAMLError, ValueError, RecursionError):
+        return False
+    return True
+
+
+def _xml(before: bytes, now: bytes) -> bytes:
+    def parts(text):
+        for one in XML_PARTS.finditer(text):
+            if one[4]:
+                yield from ((one.span(4), "sign"), (one.span(5), "name"))
+                for inner in IN_TAG.finditer(text, *one.span(6)):
+                    yield from ((inner.span(at), kind) for at, kind in ((1, "name"), (2, "sign"), (3, "text"), (4, "sign"), (5, "sign")))
+            yield from ((one.span(at), kind) for at, kind in ((1, "sign"), (2, "text"), (3, "sign"), (7, "sign"), (8, "text")))
+
+    return _by_part(before, now, parts, escape(HIDDEN), XML_NAMES)
+
+
+def _yaml(before: bytes, now: bytes) -> bytes:
+    def parts(text):
+        at = 0
+        for line in text.split("\n"):
+            one = YAML_LINE.fullmatch(text, at, at + len(line))
+            at += len(line) + 1
+            if not one:
+                continue
+            yield from ((one.span(group), kind) for group, kind in ((1, "sign"), (2, "name"), (3, "sign"), (4, "sign")))
+            if one[5][:1] in tuple("[{\"'"):
+                for inner in IN_LIST.finditer(text, *one.span(5)):
+                    yield from ((inner.span(group), kind) for group, kind in ((1, "sign"), (2, "text"), (3, "sign"), (4, "sign"), (5, "text")))
+            else:
+                yield one.span(5), "sign" if one[5].lower() in STRUCTURE else "text"
+            yield from ((one.span(6), "sign"), (one.span(7), "sign"), (one.span(8), "text"))
+
+    return _by_part(before, now, parts, HIDDEN, set())
+
+
+def _by_part(before: bytes, now: bytes, parts, mark: str, known: set[str]) -> bytes:
+    """The clean text with the signs of the original. `parts` gives the place of each part of it with its kind: a sign comes
+    back, a name only when the clean text shows it elsewhere, and a text not at all."""
+    original, lines = before.decode("latin-1"), now.decode("latin-1").split("\n")
+    shown = known | {word for form in (r"[\w:.-]+", r"[\w.-]+") for word in re.findall(form, now.decode("latin-1").replace(HIDDEN, " "))}
+    rows = original.split("\n")
+    begins = [0, *accumulate(len(row) + 1 for row in rows)]
+    every = sorted((span, kind) for span, kind in parts(original) if span[0] < span[1])
+    ends, fills = [span[1] for span, _ in every], {}
+    for row, start, end in (one for place in _places(rows, lines) for one in place):
+        start, end, filled = begins[row] + start, begins[row] + end, ""
+        for (first, last), kind in every[bisect_right(ends, start):]:
+            if first >= end:
+                break
+            part, whole = original[max(first, start):min(last, end)], original[first:last]
+            plain = kind == "sign" or kind == "name" and whole.strip("\"'") in shown or whole.lower() in ("true", "false")
+            inner = part.strip()
+            filled += part if plain or not inner else part.replace(inner, mark, 1)
+        fills.setdefault(row, []).append(filled)
+    for row, texts in fills.items():
+        first, *rest = lines[row].split(HIDDEN)
+        lines[row] = first + "".join(text + part for text, part in zip(texts, rest, strict=True))
+    return "\n".join(lines).encode("latin-1")
+
+
+def _model_decides(data: bytes) -> bool:
+    """Is there a condition of a model or an XML launch file in which a hidden value stands, or something that was made of one?"""
+    every = [one for one in etree.fromstring(data, etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False)).iter()
+             if isinstance(one.tag, str)]
+    kept = [(one.get("name"), one.get("default") or one.get("value") or "") for one in every if one.get("name")]
+    kept += [pair for one in every for pair in re.findall(r"(\w+):=(\S+)", one.get("params") or "")]
+    made = {HIDDEN}  # the words that lead to a hidden value
+
+    def leads(value: str) -> bool:
+        return HIDDEN in value or not made.isdisjoint(re.findall(r"[\w.-]+", value))
+
+    while more := {name for name, value in kept if leads(value)} - made:
+        made |= more
+    asked = [value for one in every for name, value in one.attrib.items()
+             if name in ("if", "unless") or name == "value" and etree.QName(one).localname in ("if", "unless") or DECIDING.search(value)]
+    return any(map(leads, asked))
+
+
 def _python(before: bytes, now: bytes, whole: bool = True) -> bytes:
     """The clean text with the signs of the code. With `whole`, a value becomes one text, whatever it is made of."""
     original, lines = before.decode("latin-1"), now.decode("latin-1").split("\n")
@@ -139,6 +240,11 @@ def _python(before: bytes, now: bytes, whole: bool = True) -> bytes:
         first, *rest = lines[at].split(HIDDEN)
         lines[at] = (first + "".join(text + part for text, part in zip(texts, rest, strict=True))).rstrip(" ")
     return "\n".join(lines).encode("latin-1")
+
+
+WAYS = {"py": (_python_opens, (_python, lambda before, now: _python(before, now, False))), "json": (_json_opens, (_json,)),
+        "xml": (_xml_opens, (_xml,)), "yaml": (_yaml_opens, (_yaml,)), "yml": (_yaml_opens, (_yaml,))}
+
 
 def _decides(code: bytes) -> bool:
     """Is there a condition or a comparison in which a hidden value stands, or something that was made of one?"""

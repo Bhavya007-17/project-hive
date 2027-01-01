@@ -7,6 +7,7 @@ import re
 import time
 
 import pytest
+import yaml
 from lxml import etree
 
 from hive_composer.read import mend, redact
@@ -48,7 +49,7 @@ def test_xml_can_be_opened_again(tmp_path, no_scanner, name):  # noqa: F811
     ("a.py", f"password = '{SECRET}'\n"),  # the filter left it readable
     ("a.py", f"password = ({SECRET}\n"),  # it was no Python before
     ("a.yaml", f"password: {SECRET}\n"),
-    ("a.xml", f"<password>{SECRET}</password>\n"),  # the filter took a part of the tag: nobody knows what stood there
+    ("a.yaml", f"password: [{SECRET}\n"),  # it was no YAML before
 ])
 def test_what_needs_no_mending_or_cannot_be_mended_stays_as_the_filter_left_it(tmp_path, no_scanner, monkeypatch, name, text):  # noqa: F811
     result = cleaned(tmp_path / "with", name, text)
@@ -189,3 +190,87 @@ def test_a_text_that_is_whole_or_empty_is_not_marked(tmp_path, no_scanner):  # n
     """EnvironmentVariable('PWD') became 'PWD<hidden>', another variable, and an empty password became a true one."""
     code = "password = ''\nhere = Join([EnvironmentVariable('PWD'), custom_config]),\nb = custom_config\nif password:\n    start = 1\n"
     assert cleaned(tmp_path, "a.launch.py", code) == code
+
+
+MODELS = {  # lines of ros2_kortex, franka_ros2 and franka_description; the filter took the end of the comment, the tag or the quote
+    "kortex": ('<robot xmlns:xacro="http://www.ros.org/wiki/xacro">\n  <xacro:arg name="username" default="{}" />\n'
+               '  <xacro:arg name="password" default="{}" />\n  <xacro:arg name="port" default="10000" />\n</robot>\n',
+               {"username": "<hidden>", "password": "<hidden>", "port": "10000"}),
+    "comment": ('<robot>\n  <!-- aligned with the axis of \'direction\' you pass along.        -->\n'
+                '  <!--                                           -->\n  <arg name="port" default="1"/>\n</robot>\n', {"port": "1"}),
+    "warning": ('<robot>\n  <!-- pass the policy on -->\n  <async policy="a" thread_priority="5"/>\n  <arg name="port" default="1"/>\n</robot>\n',
+                {"port": "1"}),
+    "element": ('<robot>\n  <param name="a">1</param><password>{}</password><arg name="port" default="1"/>\n</robot>\n', None),
+}
+
+
+@pytest.mark.parametrize("text, defaults", MODELS.values(), ids=MODELS)
+def test_a_model_keeps_its_tags_when_a_part_of_a_line_was_hidden(tmp_path, no_scanner, text, defaults):  # noqa: F811
+    root = etree.fromstring(cleaned(tmp_path, "a.urdf.xacro", text.replace("{}", SECRET)).encode())
+    found = {one.get("name"): one.get("default") for one in root if one.get("default")}
+    assert defaults is None or found == defaults
+
+
+def test_the_parameters_of_a_macro_keep_their_names(tmp_path, no_scanner):  # noqa: F811
+    """The filter marked the spaces in front of the word password, and the macro had a parameter <hidden>password."""
+    text = ('<robot xmlns:xacro="http://www.ros.org/wiki/xacro">\n  <xacro:macro name="arm" params="\n    username\n    password\n'
+            '    port:=1">\n    <param name="password">${password}</param>\n    <param name="port">${port}</param>\n  </xacro:macro>\n</robot>\n')
+    macro, = etree.fromstring(cleaned(tmp_path, "a.xacro", text).encode())
+    assert macro.get("params").split() == ["username", "password", "port:=1"]
+    assert [(one.tag, one.text) for one in macro] == [("param", "<hidden>"), ("param", "<hidden>")]  # the filter took the next line too
+
+
+XML_DECIDES = [
+    '<xacro:arg name="password" default="{}"/>\n<xacro:if value="${password == \'x\'}"><a/></xacro:if>',
+    '<xacro:property name="b" value="${{}}"/>\n<a n="${1 if b else 2}"/>'.replace("{}", "password='{}'"),
+    '<xacro:macro name="m" params="password:={} c"><xacro:unless value="${password}"><a/></xacro:unless></xacro:macro>',
+    '<arg name="password" default="{}"/>\n<node pkg="a" exec="b" if="$(eval \'$(var password) == 1\')"/>',
+]
+
+
+@pytest.mark.parametrize("text", XML_DECIDES)
+def test_a_hidden_value_that_decides_something_in_a_model_keeps_it_closed(tmp_path, no_scanner, text):  # noqa: F811
+    text = f'<robot xmlns:xacro="http://www.ros.org/wiki/xacro">\n{text.replace("{}", SECRET)}\n</robot>\n'
+    etree.fromstring(text)
+    with pytest.raises(etree.XMLSyntaxError):
+        etree.fromstring(cleaned(tmp_path, "a.xacro", text).encode())
+
+
+@pytest.mark.parametrize("condition, decides", [("${c}", True), ("${d == 1}", False)])
+def test_what_was_made_of_a_hidden_value_decides_too(condition, decides):
+    model = (f'<r><arg name="a-b" default="&lt;hidden&gt;"/><property name="c" value="$(arg a-b)"/><property name="d" value="1"/>'
+             f'<if value="{condition}"/></r>')
+    assert mend._model_decides(model.encode()) == decides
+
+
+def test_a_tag_that_nobody_knows_keeps_the_model_closed(tmp_path, no_scanner):  # noqa: F811
+    """With a made-up name for it, xacro would copy it, and what it says would be lost unseen."""
+    text = f'<robot>\n <password>{SECRET}</password><arm_of_ours reach="1"/>\n</robot>\n'
+    assert "arm_of_ours" not in cleaned(tmp_path, "a.xacro", text)
+    with pytest.raises(etree.XMLSyntaxError):
+        etree.fromstring((tmp_path / "clean/repo1/src/a.xacro").read_bytes())
+
+
+SETTINGS = {  # septentrio_gnss_driver, axis_camera and made-up ones
+    'a:\n  login:\n    user: ""\n    password: ""\n  rate: 5\n': {"a": {"login": {"<hidden>": ""}, "rate": 5}},
+    "a:\n  - user: {}  # the password\n    rate: 5\n  - user: b\n    rate: 6\n": {"a": [{"user": "<hidden>", "rate": 5}, {"user": "b", "rate": 6}]},
+    "a:\n  # pass it on with the token of the robot\n  rate: 5\n": {"a": {"rate": 5}},
+    "a: {password: '{}', rate: 5}\nb: 1\n": None,
+    "a:\n  token: '{}'\n  on: true  # low pass filter\n  rate: 5\n": None,
+}
+
+
+@pytest.mark.parametrize("text", SETTINGS)
+def test_a_settings_file_can_be_read_again(tmp_path, no_scanner, text):  # noqa: F811
+    result = yaml.safe_load(cleaned(tmp_path, "a.yaml", text.replace("{}", SECRET)))
+    assert SETTINGS[text] is None or result == SETTINGS[text]
+
+
+@pytest.mark.parametrize("before, now, after", [
+    ("a: 'x y'  # so\nb: 1\n", "a: 'x <hidden>\nb: 1\n", "a: 'x <hidden>'  # <hidden>\nb: 1\n"),
+    ("a: [1, 'x', y]\na: 2\n", "<hidden>\na: 2\n", "a: [<hidden>, '<hidden>', <hidden>]\na: 2\n"),
+    ("hunter2: 5\nb: true\nc: |\n  x\n", "<hidden>\nb: <hidden>\nc: <hidden>\n  x\n", "<hidden>: <hidden>\nb: true\nc: |\n  x\n"),
+    ("- a: 1\n- b: 2\n", "<hidden>\n- b: 2\n", "- <hidden>: <hidden>\n- b: 2\n"),
+])
+def test_the_signs_of_a_settings_file_come_back_and_no_word(before, now, after):
+    assert mend._yaml(before.encode(), now.encode()).decode() == after

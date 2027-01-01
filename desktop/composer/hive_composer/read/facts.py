@@ -245,7 +245,7 @@ class _Builder:
 
     def _settings(self) -> None:
         for name, value, package, source, node in self.found.settings:
-            if _allowed(value) and HIDDEN not in str(value) and not self._blank(name, "setting", source):
+            if _allowed(value) and HIDDEN not in f"{name}{value}" and not self._blank(name, "setting", source):
                 short = node.rpartition("/")[2]
                 self._fact(name, "parameter", value, [source], package, name=name, node=short,
                            node_path=node if node.strip("/") != short else "", hint=self.found.hints.get(name))
