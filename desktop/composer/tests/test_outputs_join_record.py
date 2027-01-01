@@ -12,7 +12,8 @@ from hive_composer.outputs import join_record
 
 SHAPES = Path(__file__).parent / "shapes"
 NETWORK = {"host_name": "rover-07.hive.lan", "ip": "10.42.0.17", "ros_domain_id": 17}
-DIRECTIONS = {"base.velocity_command": "robot_takes", "base.odometry": "robot_gives", "base.stop_state": "robot_gives"}
+DIRECTIONS = {"base.velocity_command": "robot_takes", "base.odometry": "robot_gives", "base.stop_state": "robot_gives",
+              "base.position_setpoint": "robot_takes"}
 LIBRARY = SimpleNamespace(roles={name: {"id": name, "direction": way} for name, way in DIRECTIONS.items()})
 
 
@@ -57,8 +58,8 @@ def intake(**changed):
     return {key: value for key, value in message.items() if value is not None}
 
 
-def build(facts, described, matches, network=NETWORK, body="wheeled_base", message=None):
-    return join_record.build(message or intake(), body, network, facts, described, matches, LIBRARY)
+def build(facts, described, matches, network=NETWORK, body="wheeled_base", message=None, cards=()):
+    return join_record.build(message or intake(), body, network, facts, described, matches, cards, LIBRARY)
 
 
 def with_stop(described, matches):
@@ -485,7 +486,7 @@ def test_the_action_of_a_released_arm_controller_is_a_command_input():
     library = SimpleNamespace(
         roles={"arm.trajectory_action": {"id": "arm.trajectory_action", "direction": "robot_takes"}}
     )
-    record, _ = join_record.build(intake(), "fixed_arm", NETWORK, facts, described, matches, library)
+    record, _ = join_record.build(intake(), "fixed_arm", NETWORK, facts, described, matches, [], library)
     [arm] = record["command_inputs"]
     assert (arm["channel"], arm["target"]) == ("ros_action", "/rover_07/arm_controller/follow_joint_trajectory")
     assert arm["message_type"] == action["message_type"]
@@ -578,6 +579,35 @@ def test_an_export_that_holds_none_of_these_settings_keeps_one_gap_for_each():
 def test_the_file_is_compared_with_the_required_settings(name, value, fits):
     _, gaps = drone(RIGHT | {name: value})
     assert list(gaps) == ([] if fits else [name])
+
+
+@pytest.mark.parametrize("ports", [(0, 0, 0), (0, 0, 102), (0, 0), ()])
+def test_a_drone_that_switches_off_every_mavlink_link_has_to_say_how_it_hears_hive(ports):
+    """Only an export that names all three and has 0 in each says it. A setting that is not there is unknown."""
+    facts, described, matches = made()
+    facts["inputs"].append({"id": "param_file1", "kind": "param_file", "path": "drone.params", "content_hash": "sha256:" + "0" * 64})
+    for number, value in enumerate(ports):
+        source = {"input": "param_file1", "file": "drone.params", "lines": [number + 7, number + 7]}
+        facts["facts"].append({"id": f"mav_{number}_config.parameter", "kind": "parameter", "status": "confirmed",
+                               "name": f"MAV_{number}_CONFIG", "value": value, "sources": [source]})
+    matches["facts_hash"] = shapes.content_hash(facts)
+    gaps = [gap for gap in build(facts, described, matches, body="multirotor")[1] if gap["id"] == "join.mavlink_off"]
+    assert len(gaps) == (ports == (0, 0, 0))
+    for gap in gaps:
+        assert (gap["blocks"], gap["closed_by"], gap["source"]["lines"]) == ("all_motion", "robot_owner", [7, 7])
+        assert "drone.params" in gap["text"] and "USB" in gap["text"]
+
+
+@pytest.mark.parametrize(("cards", "shows"), [
+    ([{"id": "heartbeat", "topic": "/rover_07/heartbeat"}, {"id": "heartbeat_2", "mavlink_message": "HEARTBEAT"}], "heartbeat_2"),
+    ([{"id": "heartbeat", "topic": "/rover_07/heartbeat"}], None), ([], None)])  # fmt: skip
+def test_the_stop_of_a_drone_names_the_stream_that_carries_the_heartbeat(cards, shows):
+    """A ROS topic can be called heartbeat too, and then the card of the MAVLink message has another name."""
+    facts, described, matches = made()
+    matches["matches"].append(matches["matches"][0] | {"role": "base.position_setpoint"})
+    record, gaps = build(facts, described, matches, body="multirotor", cards=cards)
+    assert record.get("stop", {}).get("state_stream") == shows
+    assert ("join.no_stop" in {gap["id"] for gap in gaps}) == (shows is None)
 
 
 def test_a_ground_robot_has_no_px4_settings():

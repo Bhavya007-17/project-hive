@@ -121,7 +121,7 @@ def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]
         step = "stream cards"
         cards, unsaid = stream_cards.build(order.robot_id, facts, matches)
         step = "join record"
-        join, join_gaps = join_record.build(order.intake, body, network, facts, description, matches, library)
+        join, join_gaps = join_record.build(order.intake, body, network, facts, description, matches, cards, library)
         step = "configure"  # after the join record: a skill is granted only when Hive may command the robot
         handed = [*body_rule.airframe(facts, order.intake), *description["gaps"], *join_gaps]
         made = configure(facts, matches, description, library, cards, join, handed, order.margins)

@@ -66,7 +66,8 @@ RETURN = {
     "NAV_TRAFF_AVOID": 2,
 }
 FLIGHT_TIME = "COM_FLT_TIME_MAX"  # seconds; above 0 the drone returns when the time is over
-DRONE_STOP = {"trigger": "Hold the present place with position targets, then land", "state_stream": "heartbeat"}
+DRONE_STOP = "Hold the present place with position targets, then land"
+LINKS = ("MAV_0_CONFIG", "MAV_1_CONFIG", "MAV_2_CONFIG")  # the port of each MAVLink link; 0 is off (src/modules/mavlink/module.yaml)
 USABLE = ("confirmed", "set_by_rule")
 MUX = "twist_mux"
 # One input of twist_mux, and of the twist_mux_controller of Husarion, which holds them under cmd_vel_inputs. A launch file
@@ -88,9 +89,10 @@ def on_hive(robot_id: str, name: str) -> str:
     return name if name.startswith(f"{space}/") else space + name
 
 
-def build(intake: dict, body: str, network: dict, facts: dict, description: dict, matches: dict, library) -> tuple:
+def build(intake: dict, body: str, network: dict, facts: dict, description: dict, matches: dict, cards: list,
+          library) -> tuple:
     """(hive.join_record/v1, gaps). `intake` is the person's hive.intake/v1, `description` is what describe.manifest made
-    of these facts and matches. A join field that the person left out is unknown, never "none"."""
+    of these facts and matches, and `cards` what stream_cards made of them. A join field that the person left out is unknown, never "none"."""
     pages.check(intake, "hive.intake/v1")
     robot_id = intake["robot_id"]
     if missing := [key for key in NETWORK if key not in network]:
@@ -157,7 +159,8 @@ def build(intake: dict, body: str, network: dict, facts: dict, description: dict
         text = f"The person says that the robot has no security, and {secured}. Hive only reads."[:300]
         gaps.append(_unanswered("security", text, "conflict"))
     entry = _entry(intake, inputs, robot_id, gaps)
-    stop = DRONE_STOP if flies and _has(matches, "base.position_setpoint") else _stop(matches, described, robot_id)
+    hovers = flies and _has(matches, "base.position_setpoint")
+    stop = _drone_stop(cards) if hovers else _stop(matches, described, robot_id)
     if not inputs:
         gaps.append(
             _gap(
@@ -182,6 +185,7 @@ def build(intake: dict, body: str, network: dict, facts: dict, description: dict
         )
     unsafe = _failsafes(facts) if flies else []
     gaps += _as_one(unsafe, facts)
+    gaps += _links_off(facts) if flies else []
     record = {
         "schema": "hive.join_record/v1",
         "robot_id": robot_id,
@@ -263,6 +267,28 @@ def _failsafes(facts: dict) -> list[dict]:
             gap = _gap(ident, "unsafe_setting", name, wrong[0][:300], "all_motion", "robot_owner")
             gaps.append(gap | ({"source": wrong[1]} if wrong[1] else {}))
     return gaps
+
+
+def _links_off(facts: dict) -> list[dict]:
+    """A gap when the drone's own export switches off every MAVLink link, because Hive commands a drone over MAVLink."""
+    inputs = {one["id"]: one for one in facts["inputs"]}
+    said = [
+        one
+        for one in facts["facts"]
+        if one["kind"] == "parameter"
+        and one.get("name") in LINKS
+        and one["status"] == "confirmed"
+        and exported(one, inputs)
+    ]
+    if {one["name"] for one in said} != set(LINKS) or any(one["value"] != 0 for one in said):
+        return []
+    source = said[0]["sources"][0]
+    text = (
+        f"{', '.join(LINKS)} are all 0 in {source['file']}, so PX4 opens no MAVLink link on its ports. It may still speak "
+        "MAVLink over USB, which no setting shows. Nothing says how Hive reaches this drone."
+    )
+    gap = _gap("join.mavlink_off", "conflict", "mavlink", text[:300], "all_motion", "robot_owner")
+    return [gap | {"source": source}]
 
 
 def _as_one(unsafe: list[dict], facts: dict) -> list[dict]:
@@ -564,6 +590,12 @@ def _input(robot_id: str, network: dict, match: dict, role: dict, described: dic
     if timeout and timeout["status"] in USABLE and timeout["value"] > 0:
         made["timeout_s"] = timeout["value"]
     return made
+
+
+def _drone_stop(cards: list) -> dict | None:
+    """The heartbeat shows that it works. Without a card that carries it there is no stop."""
+    shows = [card["id"] for card in cards if card.get("mavlink_message") == "HEARTBEAT"]
+    return {"trigger": DRONE_STOP, "state_stream": shows[0]} if shows else None
 
 
 def _stop(matches: dict, described: dict, robot_id: str) -> dict | None:
