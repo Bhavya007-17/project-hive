@@ -71,8 +71,8 @@ def _facts_form() -> dict:
     kind = _list("package:fact_kind")
     value = {"type": ["number", "string", "boolean", "array"],
              "items": {"type": ["number", "string", "array"], "items": NUMBER}}
-    about = {"package": TEXT, "message_type": TEXT, "direction": TEXT, "name": TEXT, "node": TEXT, "joint_type": TEXT,
-             "parent": TEXT, "child": TEXT, "axis": _many(NUMBER, 3), "commands": _many(TEXT), "states": _many(TEXT),
+    about = {"package": TEXT, "message_type": TEXT, "direction": TEXT, "name": TEXT, "node": TEXT, "node_path": TEXT,
+             "joint_type": TEXT, "parent": TEXT, "child": TEXT, "axis": _many(NUMBER, 3), "commands": _many(TEXT), "states": _many(TEXT),
              "of": _word(ID), "hangs_on": _many(_word(ID), 1)}
     entry = _form({"id": _word(DOTTED), "kind": _list("onboarding:input_kind"), "path": TEXT, "content_hash": _word(HASH)},
                   {"repository": TEXT, "commit": _word(COMMIT),
