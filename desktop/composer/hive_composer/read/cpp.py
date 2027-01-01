@@ -88,29 +88,9 @@ def function_of(call: Node) -> tuple[str, str, Node]:
     return (tree.text(node) if node is not None else ""), "", function
 
 
-def aliases(root: Node) -> dict[str, str]:
-    """`using Twist = geometry_msgs::msg::Twist;` so that <Twist> is known."""
-    found = {}
-    for node in tree.walk(root):
-        if node.type == "alias_declaration" and (match := TYPE.search(tree.text(node.child_by_field_name("type")))):
-            found[tree.text(node.child_by_field_name("name"))] = "/".join(match.groups())
-        elif node.type == "using_declaration" and (match := TYPE.search(tree.text(node))):
-            found[match[3]] = "/".join(match.groups())
-    code = tree.text(root)
-    for package, group in re.findall(r"using\s+namespace\s+(\w+)::(msg|srv|action)\s*;", code):
-        # <package/msg/offboard_control_mode.hpp> is what brings OffboardControlMode into that namespace.
-        for name in re.findall(rf"#include\s*[<\"]{package}/{group}/(\w+)\.h(?:pp)?[>\"]", code):
-            found["~" + name.replace("_", "")] = f"{package}/{group}/"
-    return found
-
-
-def message_type(words: str, known: dict[str, str]) -> str:
-    if match := TYPE.search(words):
-        return "/".join(match.groups())
-    words = words.strip()
-    if words not in known and (start := known.get("~" + words.lower())):
-        return start + words
-    return known.get(words, words)
+def message_type(words: str) -> str:
+    """The type that is written out in full, or ""."""
+    return "/".join(match.groups()) if (match := TYPE.search(words)) else ""
 
 
 def used(file: File) -> set[str]:
@@ -167,19 +147,18 @@ def _declared(node: Node) -> list[tuple[str, object]]:
     return result
 
 
-def read(file: File, package: str, found: Found, fixed: dict | None = None, beside: list[File] | None = None, helpers=None) -> None:
+def read(file: File, package: str, found: Found, fixed: dict, beside: list[File], helpers) -> None:
     """`fixed` maps each constant of the package that has one value to (value, source). `beside` holds its C++ files, and
     `helpers` the functions of all code that make something with a name they are given."""
     root = tree.CPP.parse(file.data).root_node
-    known = aliases(root)
     stamps(file, package, found, root, literal, "call_expression")
-    broadcasts(file, found, root, lambda node: _fixed(node, fixed or {}), "call_expression")
+    broadcasts(file, found, root, lambda node: _fixed(node, fixed), "call_expression")
     _cut_in_two(file, package, found)
     for node in tree.walk(root):
         if node.type != "call_expression":
             continue
         name, template, function = function_of(node)
-        for made in helpers.made(node, file) if helpers else ():
+        for made in helpers.made(node, file):
             what, _, inner = function_of(made.call)
             _call(file, package, found, node, what, *_makes(what, inner), made.type, fixed=fixed, beside=beside, made=made)
         filtered = name in ("make_shared", "make_unique") and template.lstrip().startswith("message_filters::Subscriber<")
@@ -187,13 +166,13 @@ def read(file: File, package: str, found: Found, fixed: dict | None = None, besi
             continue
         if filtered:
             _call(file, package, found, node, name, "topic", "subscriber",
-                  message_type(template.partition("<")[2].rpartition(">")[0], known), 1, fixed, beside)  # the node comes first
+                  helpers.type_of(template.partition("<")[2].rpartition(">")[0], node, file), 1, fixed, beside)  # the node comes first
             continue
         if name == "create_server" and "action" not in tree.text(function):
             continue
-        if helpers and (file.input, file.name, node.start_byte) in helpers.settled:
+        if (file.input, file.name, node.start_byte) in helpers.settled:
             continue  # each call of the function around it says what it makes
-        _call(file, package, found, node, name, *_makes(name, function), message_type(template, known) if template else "",
+        _call(file, package, found, node, name, *_makes(name, function), helpers.type_of(template, node, file) if template else "",
               fixed=fixed, beside=beside)
 
 

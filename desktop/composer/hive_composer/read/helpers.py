@@ -17,9 +17,13 @@ from . import cpp, runs, switches, tree
 from .code import File
 
 INCLUDE = re.compile(rb'^[ \t]*#[ \t]*include[ \t]*[<"]([^>"\n]+)[>"]', re.M)
+RENAMED = re.compile(rb"\bnamespace\s+(\w+)\s*=")
+BRINGS = re.compile(rb'^[ \t]*#[ \t]*include[ \t]*[<"](\w+)/(msg|srv|action)/(\w+)\.h(?:pp)?[>"]', re.M)
+GROUPS = ("msg", "srv", "action")
 EXPORT = re.compile(rb"\b((?:class|struct)\s+)([A-Z][A-Z0-9_]*)(?=\s+\w+\s*(?:final\s*)?[:{])")  # OWN_PUBLIC of `class OWN_PUBLIC N {`
 SCOPES = Query(tree.CPP.language, """[(class_specifier body: (_)) (struct_specifier body: (_)) (alias_declaration)
-                                      (using_declaration) (namespace_definition)] @scope""")
+                                      (type_definition type: (qualified_identifier)) (using_declaration)
+                                      (namespace_definition) (namespace_alias_definition)] @scope""")
 CLASSES = ("class_specifier", "struct_specifier")
 TYPES = ("type_identifier", "qualified_identifier", "template_type")
 DEFINES = ("function_definition", "declaration", "field_declaration")
@@ -29,6 +33,7 @@ VARIABLES = (*GIVEN, "init_declarator", "declaration", "reference_declarator", "
 HANDED = ("pointer_expression", "argument_list", "init_declarator", "assignment_expression", "initializer_list")
 MACRO = ("#",)  # the place of a macro
 DEEP = 300  # levels of the tree. Each look around a call costs more the deeper it stands
+KEPT = 8  # trees
 MANY = 20  # functions of one name in one place
 WHOLE = re.compile(r"(unsigned|signed)?(?:(u)?int(8|16|32|64)?(?:_t)?|(long|longlong|size_t)(?:int)?|(short)(?:int)?|)")
 # What only reads a text that is not const.
@@ -54,7 +59,6 @@ class Makes:
 
     call: Node
     kind: str  # its template argument, as it is written
-    type: str  # the message type, when the function alone says it
     changed: frozenset[str]  # the parameters that may have another value by then
     around: list[str]  # the conditions around it, from the inside out
     returns: list[str]  # that no `return` in front of it happened
@@ -125,13 +129,17 @@ class Helpers:
         self.functions: dict[str, list[Function]] = {}
         self.classes: dict[tuple, list[Class]] = {}  # by the full name
         self.spaces: dict[tuple, set] = {(): set()}  # the files that open a namespace
-        self.uses: dict[tuple, list[tuple]] = {}  # the `using` lines of a namespace, a class or one function
+        # The `using` lines of a namespace, a class or one function, and the one name that each brings, or "" for all of them.
+        self.uses: dict[tuple, list[tuple]] = {}
         self.variables: set[tuple] = set()  # (input, file, where a function begins, name) of each variable with such a name
         self.open: dict[tuple, int] = {}  # (name, whether of an object): the fewest arguments of a call that is not understood
         self.files = {(file.input, file.name): file for file, _ in files}
         self.packages = {(file.input, file.name): package for file, package in files}
         self.ends: dict[str, list[tuple]] = {}  # the files with this last name
         self.sight: dict[tuple, set | dict] = {}
+        self.brings: dict[tuple, set] = {}  # the message types that the #include lines of a file bring
+        self.renamed = {name.decode() for file in self.files.values() for name in RENAMED.findall(file.data)}
+        self.roots: dict[tuple, Node] = {}
         self.meant: dict[tuple, list[Function]] = {}
         roots, makes = {}, {}
         for key, file in self.files.items():
@@ -159,6 +167,57 @@ class Helpers:
         """What a call makes through a function of the code."""
         return self.calls.get((file.input, file.name, call.start_byte, call.end_byte), [])
 
+    def type_of(self, written: str, call: Node, file: File) -> str:
+        """The message type that a call writes in full, or with a short name that the code settles. "" for any other."""
+        type_, words = cpp.message_type(written), tuple(re.findall(r"\w+", written))
+        if type_ and words[0] not in self.renamed or not words:
+            return type_
+        key = file.input, file.name
+        root = self._root(key)
+        above = _above(root, root.descendant_for_byte_range(call.start_byte, call.end_byte))
+        if len(above) > DEEP or any(words[0] in _template(one) for one in above):
+            return ""
+        for other in self._alone(key) - self.brings.keys():
+            self._scopes(other, self._root(other))
+        inside = _inside(above)
+        return self._short(words, self._place(above, key), key, (*key, inside.start_byte) if inside else ())
+
+    def _short(self, words: tuple, place: tuple, key: tuple, begins: tuple = (), deep: int = 0) -> str:
+        """The message type that these words mean there. C++ looks from the inside out, and the first place that has them counts."""
+        full = "/".join(words) if len(words) == 3 and words[1] in GROUPS else ""
+        if full and words[0] not in self.renamed:
+            return full
+        for level in range(len(place), -1, -1) if words and deep < 5 else ():
+            here = place[:level]
+            of = self._class(here, key)
+            for scope in [one.place for one in self._line(of)] if of else [here]:
+                found = {self._short(*one, deep=deep + 1) for one in self._meanings(words, scope, key, begins if level == len(place) else ())}
+                if found:
+                    return found.pop() if len(found) == 1 else ""
+        return full
+
+    def _meanings(self, words: tuple, here: tuple, key: tuple, begins: tuple) -> list[tuple]:
+        """What the words stand for in one place alone: other words, and the place and the file in which to look those up."""
+        sees = self._alone(key)
+        uses = [one for where in (here, begins) for one in self.uses.get(where, ()) if one[0] in sees]
+        full = [(*scope, *words) for scope in [here, *(name for _, name, called in uses if not called)]]
+        return [(one, (), key) for one in full if any(one[:2] + (one[-1].lower(),) in self.brings[other] for other in sees) and len(one) == 3] + [
+            ((*name, *words[1:]), (), file) for file, name, called in uses if called == words[0]] + [
+            (one.bases[0] if len(one.bases) == 1 else (), one.place[:-1], one.file)
+            for name in full for one in self.classes.get(name, ()) if one.file in sees]
+
+    def _root(self, key: tuple) -> Node:
+        """The tree of a file. Only the last few are kept."""
+        if key not in self.roots:
+            self.roots[key] = _parse(self.files[key])
+            if len(self.roots) > KEPT:
+                del self.roots[next(iter(self.roots))]
+        return self.roots[key]
+
+    def _alone(self, key: tuple) -> set:
+        """Like `_sees`, but a file without an #include is taken alone: which file it is a piece of, nobody says."""
+        return sees if isinstance(sees := self._sees(key), set) else {key}
+
     def _sees(self, key: tuple) -> set | dict:
         """The files that count for a file: itself and all that it includes. One without an #include is a piece of another
         file, so for that one all of them count."""
@@ -180,19 +239,23 @@ class Helpers:
         return found
 
     def _scopes(self, key: tuple, root: Node) -> None:
-        """The classes, the namespaces and the `using` lines of a file."""
+        """The classes, the namespaces and the `using` lines of a file, and the messages that it includes."""
+        self.brings[key] = {(package, group, name.replace("_", "")) for package, group, name in (
+            [one.decode() for one in found] for found in BRINGS.findall(self.files[key].data))}
         for node in QueryCursor(SCOPES).captures(root).get("scope", []):
             above = _above(root, node)
             if _dead(above):
                 continue
             place, inside, name = self._place(above[:-1], key), _inside(above), node.child_by_field_name("name")
-            if node.type == "using_declaration":
-                whole = any(one.type == "namespace" for one in node.children)
-                self.uses.setdefault((*key, inside.start_byte) if inside else place, []).append((key, _words(node.named_children[0]), whole))
+            if node.type in ("using_declaration", "namespace_alias_definition"):
+                words = _words(node.named_children[-1])
+                called = tree.text(name) if name else "" if any(one.type == "namespace" for one in node.children) else words[-1]
+                self.uses.setdefault((*key, inside.start_byte) if inside else place, []).append((key, words, called))
             elif node.type == "namespace_definition":
                 self.spaces.setdefault((*place, *_words(name)), set()).add(key)
-            elif name:
-                made_from = [node.child_by_field_name("type").child_by_field_name("type")] if node.type == "alias_declaration" else [
+            elif name := name or node.child_by_field_name("declarator"):
+                given = node.child_by_field_name("type")
+                made_from = [given.child_by_field_name("type") if node.type == "alias_declaration" else given] if given else [
                     one for clause in node.children if clause.type == "base_class_clause" for one in clause.named_children]
                 place = *place, *_words(name)
                 self.classes.setdefault(place, []).append(Class(
@@ -230,7 +293,7 @@ class Helpers:
             return one
         _, takes, special = _definition(node)
         body = node.type == "function_definition"
-        return replace(one, takes=takes, kinds=_kinds(node)[0], body=body, makes=makes[node.start_byte][1]
+        return replace(one, takes=takes, kinds=_kinds(node), body=body, makes=makes[node.start_byte][1]
                        if body and not special and node.start_byte in makes else (), virtual=any(
                            one.type in ("virtual", "virtual_specifier") for one in (*node.children, *made.children)))
 
@@ -257,7 +320,7 @@ class Helpers:
         """The class or the namespace that these words name in a place."""
         sees = self._sees(key)
         for level in range(len(place), -1, -1):
-            used = [(*place[:up], *more) for other, more, whole in self.uses.get(place[:level], ()) if whole and other in sees
+            used = [(*place[:up], *more) for other, more, called in self.uses.get(place[:level], ()) if not called and other in sees
                     for up in range(level, -1, -1)]
             for start in (place[:level], *used):
                 if found := self._class((*start, *words), key):
@@ -294,12 +357,12 @@ class Helpers:
         found: dict[int, list[Function]] = {}
         key = begins[:2]
         for level, where in [*((level, place[:level]) for level in range(len(place) + 1)), (len(place) + 1, begins)]:
-            for other, words, whole in self.uses.get(where, ()):
-                if other not in self._sees(key) or not whole and words[-1] != name:
+            for other, words, called in self.uses.get(where, ()):
+                if other not in self._sees(key) or called not in ("", name):
                     continue
-                scope = words if whole else words[:-1]
+                scope = words[:-1] if called else words
                 of = self._find(scope, place[:level], key) if scope else ()
-                if not whole:
+                if called:
                     found.setdefault(level, []).extend(self._in(of, name, key) or [Function(key, words)])
                 elif isinstance(of, tuple):
                     found.setdefault(len(posixpath.commonprefix([place, of])), []).extend(self._in(of, name, key))
@@ -347,15 +410,13 @@ class Helpers:
         return fits + [one for more in found for one in more] if all(found) else []
 
     def _settle(self, calls: list[tuple]) -> None:
-        told, spoken, short = [], {}, {}
+        told, spoken = [], {}
         for call, name, key, root in calls:
             above = _above(root, call)
             if _dead(above):
                 continue
             meant = self._meant(call, name, above, key) if len(above) < DEEP else []
-            if meant and key not in short:
-                short[key] = cpp.aliases(root)
-            made = [self._through(one, call, short[key]) for one in meant]
+            made = [self._through(one, call, self.files[key]) for one in meant]
             if not made or any([one.says() for one in other] != [one.says() for one in made[0]] for other in made[1:]):
                 asked = name, call.child_by_field_name("function").type == "field_expression"
                 self.open[asked] = min(self.open.get(asked, math.inf), len(cpp.arguments(call)))
@@ -390,7 +451,7 @@ class Helpers:
                         made[place] = replace(one, condition=f"!has_parameter({name})")
                     before.add(setting)
 
-    def _through(self, function: Function, call: Node, known: dict) -> list[Made]:
+    def _through(self, function: Function, call: Node, file: File) -> list[Made]:
         given, result = cpp.arguments(call), []
         kinds = dict(zip(function.kinds, _split(cpp.function_of(call)[1]), strict=False))
         for one in function.makes:
@@ -403,12 +464,12 @@ class Helpers:
             needs = list(dict.fromkeys([words for words, holds in around if holds is None][:1] + [words for words, holds in returns if holds is None]))
             words = [stands.get(tree.text(_bare(word)), (word, False)) for word in cpp.arguments(one.call)]
             kind = kinds.get(one.kind, "") if one.kind in function.kinds else one.kind
-            type_ = cpp.message_type(kind, known) if one.kind in function.kinds else one.type
+            type_ = self.type_of(kind, call, file) if one.kind in function.kinds else self.type_of(one.kind, one.call, self.files[function.file])
             made_by, held = one.call.child_by_field_name("function"), tree.holder(one.call)
             on = tree.text(made_by.child_by_field_name("argument")) if made_by.type == "field_expression" else "this"
             on = tree.text(stands[on][0]) if on in stands else on
             result.append(Made(
-                one.call, [word for word, _ in words], [passed for _, passed in words], kind, type_ if "/" in type_ else "", one.source,
+                one.call, [word for word, _ in words], [passed for _, passed in words], kind, type_, one.source,
                 " && ".join(f"({words})" if "||" in words and needs[1:] else words for words in needs),
                 any(len(words) >= switches.LONG or one.own & set(re.findall(r"\w+", words)) for words in needs),
                 "" if on in ("this", "*this", "shared_from_this()") else on, "" if held in one.own else held,
@@ -488,7 +549,7 @@ def _declarator(node: Node) -> Node | None:
 def _makes(file: File, root: Node) -> dict[int, tuple[str, tuple[Makes, ...]]]:
     """The functions that make something with a name that they are given and do not change: where each begins, its name and
     what it makes."""
-    known, functions, found = None, {}, {}
+    functions, found = {}, {}
     for call in tree.walk(root):
         if call.type != "call_expression" or (what := cpp.function_of(call))[0] not in cpp.CALLS or what[0] == "declare_parameters":
             continue
@@ -502,17 +563,16 @@ def _makes(file: File, root: Node) -> dict[int, tuple[str, tuple[Makes, ...]]]:
         if name is None or name.type != "identifier" or function is None or function.type == "lambda_expression" or len(above) > DEEP:
             continue
         if function.id not in functions:
-            functions[function.id] = *_definition(function), _first_writes(function), _kinds(function)[1], frozenset(
+            functions[function.id] = *_definition(function), _first_writes(function), frozenset(
                 tree.text(one) for one in tree.walk(function) if one.type == "identifier" and _is_new(one))
-        called, _, special, writes, kinds, own = functions[function.id]
+        called, _, special, writes, own = functions[function.id]
         looped = any(one.type in switches.LOOPS for one in above[above.index(function):])
         changed = frozenset(one for one, at in writes.items() if at < (function.end_byte if looped else call.start_byte))
         if (tree.text(name) not in writes or tree.text(name) in changed or special or called in cpp.CALLS
                 or called == runs.class_of(function) or runs.never(call)):
             continue
-        known = cpp.aliases(root) if known is None else known
-        kind, whole = what[1].strip(), tree.statement(call)
-        makes = Makes(call, kind, "" if kinds & set(re.findall(r"\w+", kind)) else cpp.message_type(kind, known), changed,
+        whole = tree.statement(call)
+        makes = Makes(call, what[1].strip(), changed,
                       *switches.needs(call), own, file.source(tree.line(whole), tree.last_line(whole)))
         found[function.start_byte] = called, (*found.get(function.start_byte, ("", ()))[1], makes)
     return found
@@ -563,21 +623,23 @@ def _fitting(found: list[Function], count: int) -> list[Function]:
     return fits if all(one.body for one in fits) else []
 
 
-def _kinds(function: Node) -> tuple[tuple[str, ...], frozenset[str]]:
-    """The names of its template parameters by their place, where one that takes any number has none, and all such names
-    here and around it."""
-    found, node, direct = [], function.parent, True
-    while node:
-        direct = direct and node.type == "template_declaration"
-        if node.type == "template_declaration":
-            found.append((direct, [("variadic" in one.type, next((tree.text(word) for word in one.named_children if word.type == "type_identifier"), ""))
-                                   for one in node.child_by_field_name("parameters").named_children if one.type != "comment"]))
+def _template(node: Node) -> set[str]:
+    """The names of the parameters of a template."""
+    return {tree.text(one) for one in tree.walk(node.child_by_field_name("parameters")) if one.type == "type_identifier"
+            } if node.type == "template_declaration" else set()
+
+
+def _kinds(function: Node) -> tuple[str, ...]:
+    """The names of its template parameters by their place, where one that takes any number has none."""
+    own, node = [], function.parent
+    while node and node.type == "template_declaration":
+        own.append([("variadic" in one.type, next((tree.text(word) for word in one.named_children if word.type == "type_identifier"), ""))
+                    for one in node.child_by_field_name("parameters").named_children if one.type != "comment"])
         node = node.parent
     made = _declarator(function)
     of_class = made is not None and "<" in tree.text(made).partition("(")[0].rpartition("::")[0]  # void Own<T>::tick()
-    own = [names for direct, names in found if direct]
     own = own[:-1] if of_class else own
-    return tuple("" if any_ else name for any_, name in own[0]) if own else (), frozenset(name for _, names in found for _, name in names if name)
+    return tuple("" if any_ else name for any_, name in own[0]) if own else ()
 
 
 def _split(words: str) -> list[str]:
