@@ -774,7 +774,8 @@
   bodies:
   - wheeled_base
   - wheeled_base_with_arm
-  what: The robot's own program takes a Twist or a TwistStamped on cmd_vel or commands/velocity and drives the wheels.
+  what: The robot's own program takes a Twist or a TwistStamped on cmd_vel, commands/velocity or control_vel and drives the
+    wheels.
   recognizer:
     interface:
       in: facts
@@ -787,12 +788,12 @@
       package: $package
       program: $program
       value:
-        like: .*cmd_vel.*|(.*/)?commands/velocity
+        like: .*cmd_vel.*|(.*/)?(commands/velocity|control_vel)
     context:
     - in: facts
       kind: parameter
       name:
-        like: (?!.*(topic|frame|button|odom)).*(wheel|track_width|ticks_per).*
+        like: (?!.*(topic|frame|button|odom)).*(wheel|track_width|ticks_per|encoder_(cpr|ppr|ticks|resolution)).*
       package: $package
       program: $program
     never:
@@ -805,6 +806,8 @@
         - geometry_msgs/msg/TwistStamped
       package: $package
       program: $program
+      value:
+        like: (?!(?!.*(cmd|command)).*(odom|raw|meas|actual|current|feedback|state|estimat)).*
     - in: facts
       kind: topic
       direction: publishes
@@ -911,6 +914,8 @@
         - geometry_msgs/msg/TwistStamped
       package: $package
       program: $program
+      value:
+        like: (?!(?!.*(cmd|command)).*(odom|raw|meas|actual|current|feedback|state|estimat)).*
     - in: facts
       kind: topic
       direction: subscribes
@@ -1035,6 +1040,8 @@
         - geometry_msgs/msg/TwistStamped
       package: $package
       program: $program
+      value:
+        like: (?!(?!.*(cmd|command)).*(odom|raw|meas|actual|current|feedback|state|estimat)).*
     - in: facts
       kind: topic
       direction: subscribes
@@ -1140,6 +1147,8 @@
         - geometry_msgs/msg/TwistStamped
       package: $package
       program: $program
+      value:
+        like: (?!(?!.*(cmd|command)).*(odom|raw|meas|actual|current|feedback|state|estimat)).*
     - in: facts
       kind: topic
       direction: publishes

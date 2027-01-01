@@ -69,6 +69,32 @@ def test_a_program_that_passes_the_command_on_is_no_driver(taken, sent, more):
     assert not {one for one in found(taken, sent, more) if one[0] == "base.velocity_command"}
 
 
+@pytest.mark.parametrize("more", [WHEELS, gives(ODOMETRY, "odom")])
+@pytest.mark.parametrize("measured", ["vel_raw", "wheel_odometry", "odom/twist", "actual_velocity", "measured_vel", "/base/current_speed",
+                                      "wheel_feedback", "state/velocity"])
+@pytest.mark.parametrize("message_type", [TWIST, STAMPED])
+def test_a_driver_that_also_tells_the_speed_that_it_measured_is_still_a_driver(message_type, measured, more):
+    """The Rosmaster X3 of AIRclub-UdeSA and the robot of giulioturrisi. Both send their own speed as a Twist, and had no role."""
+    assert ("base.velocity_command", TWIST, "cmd_vel") in found(takes(TWIST, "cmd_vel"), gives(message_type, measured), more)
+
+
+@pytest.mark.parametrize("more", [WHEELS, gives(ODOMETRY, "odom")])
+@pytest.mark.parametrize("sent", ["cmd_vel_raw", "raw_cmd_vel", "command/current", "vel_out", "control_vel", "odom_cmd"])
+def test_a_command_with_such_a_word_in_its_name_is_still_passed_on(sent, more):
+    assert not {one for one in found(takes(TWIST, "cmd_vel"), gives(TWIST, sent), more) if one[0] == "base.velocity_command"}
+
+
+@pytest.mark.parametrize("name", ["encoder_cpr", "left_encoder_ticks", "encoder_resolution"])
+def test_the_counts_of_an_encoder_are_a_sign_of_wheels(name):
+    """The only sign of the Rosmaster X3: it has no setting for the size of a wheel and sends no odometry."""
+    assert found(takes(TWIST, "cmd_vel"), WHEELS | {"name": name}) == {("base.velocity_command", TWIST, "cmd_vel")}
+
+
+def test_a_driver_may_call_its_command_control_vel():
+    assert found(takes(TWIST, "control_vel"), WHEELS) == {("base.velocity_command", TWIST, "control_vel")}
+    assert found(takes(TWIST, "control_vel")) == set()
+
+
 @pytest.mark.parametrize("library_of_gazebo", ["gz-transport13", "gz_transport_vendor", "ignition-transport11", "gz-msgs10"])
 @pytest.mark.parametrize("command", [takes(STAMPED, "cmd_vel"), takes(TWIST, "commands/velocity"), takes(TWIST, "cmd_vel")])
 def test_a_bridge_to_a_simulator_is_no_driver(command, library_of_gazebo):
