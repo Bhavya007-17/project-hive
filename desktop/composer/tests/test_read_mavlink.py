@@ -90,6 +90,47 @@ def test_a_heartbeat_of_another_type_is_no_ground_station_and_an_unreadable_type
     assert not found.gaps and [one.what for one in found.unclear] == asked
 
 
+@pytest.mark.parametrize("arguments, asked, station", [
+    (b"autopilot=8, type=6, base_mode=0, custom_mode=0, system_status=0", [], True),
+    (b"autopilot=8, type=" + GCS + b", base_mode=0, custom_mode=0, system_status=0", [], True),
+    (b"autopilot=6, type=18, base_mode=0, custom_mode=0, system_status=0", [], False),
+    (b"autopilot=8, type=self.kind, base_mode=0, custom_mode=0, system_status=0", ["self.kind"], False),
+    (b"autopilot=8, base_mode=0, **rest", ["heartbeat"], False),
+])
+def test_the_type_of_a_heartbeat_is_found_by_its_name_wherever_it_stands(tmp_path, arguments, asked, station):
+    found = read(tmp_path, {"own.py": b"link.mav.heartbeat_send(" + arguments + b")\n"})
+    assert [one.what for one in found.unclear] == asked and bool(found.gaps) == station
+
+
+PACK = b"""#pragma once
+#define MAVLINK_MSG_ID_HEARTBEAT 0
+static inline uint16_t mavlink_msg_heartbeat_pack(uint8_t system_id, uint8_t component_id, mavlink_message_t* msg,
+                               uint8_t type, uint8_t autopilot, uint8_t base_mode, uint32_t custom_mode, uint8_t system_status)
+{
+    return 0;
+}
+"""
+
+
+@pytest.mark.parametrize("name, code", [
+    ("include/mavlink/common/mavlink_msg_heartbeat.cpp", PACK),
+    ("include/mavlink/common/testsuite.cpp", b"static void mavlink_test_heartbeat(uint8_t a, uint8_t b, mavlink_message_t *last)\n{\n"
+     b"    mavlink_msg_heartbeat_encode(a, b, &msg, &packet1);\n}\n"),
+    ("dialect.py", b"class MAVLink(object):\n    def heartbeat_send(self, type, autopilot, base_mode, custom_mode, system_status, v=3):\n"
+     b"        self.send(self.heartbeat_encode(type, autopilot, base_mode, custom_mode, system_status, v))\n"),
+])
+def test_the_generated_library_itself_sends_nothing(tmp_path, name, code):
+    found = read(tmp_path, {name: code})
+    assert not found.messages and not found.unclear and not found.gaps
+
+
+def test_an_own_function_around_the_heartbeat_is_no_library(tmp_path):
+    code = (b"class Link:\n    def heartbeat_send(self, autopilot):\n"
+            b"        self.link.mav.heartbeat_send(" + GCS + b", autopilot, 0, 0, 0)\n")
+    found = read(tmp_path, {"own.py": code})
+    assert [one.name for one in found.messages] == ["HEARTBEAT"] and len(found.gaps) == 1
+
+
 @pytest.mark.parametrize("firmware, unknown", [("1.18.0", ["NOT_A_PARAM"]), ("1.17.0", ["MPC_XY_VEL_MAX", "NOT_A_PARAM"])])
 def test_a_parameter_that_the_table_does_not_list_is_unresolved_and_no_fact(tmp_path, firmware, unknown):
     (tmp_path / "a.params").write_text("1\t1\tMPC_XY_VEL_MAX\t12.0\t9\n1\t1\tNOT_A_PARAM\t1\t6\n", encoding="utf-8")

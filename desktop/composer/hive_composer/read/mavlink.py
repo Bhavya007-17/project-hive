@@ -16,8 +16,12 @@ COMMAND = re.compile(r"\bMAV_CMD_\w+")
 ENDPOINT = re.compile(r"^[ \t]*\[(Udp|Tcp|Uart)Endpoint\b.*\]", re.MULTILINE)
 HEARTBEAT = re.compile(r"\.heartbeat_(?:send|encode)\s*\(|\bmavlink_msg_heartbeat_((?:send|pack|encode)\w*)\s*\(")
 TYPE_AT = {None: 0, "send": 1, "pack": 3, "pack_chan": 4, "pack_status": 4}  # which argument is the type; the other calls take a struct last
-TYPE = re.compile(r"\bMAV_TYPE_(\w+)|^(?:type\s*=\s*)?(\d+)$")
+TYPE = re.compile(r"\bMAV_TYPE_(\w+)|^(\d+)$")
 TYPE_SET = re.compile(r"(?<![=!<>])=\s*[\w.:]*\bMAV_TYPE_(\w+)")
+NAMED = re.compile(r"\s*(\w+)\s*=(?!=)\s*|\s*\*\*")  # an argument with its name, in Python
+# What mavgen writes: it defines the messages and sends none.
+LIBRARY = re.compile(r"^static (?:inline \w+ mavlink_msg_|void mavlink_test_)\w+\(|^#define MAVLINK_MSG_ID_\w+ \d"
+                     r"|^\s+def heartbeat_(?:send|encode)\(self, type\b[^,]*, autopilot\b", re.MULTILINE)
 GROUND_STATION = {"GCS", "6"}  # MAV_TYPE_GCS is 6
 
 
@@ -89,6 +93,8 @@ def companion(file: File, package: str, found: Found) -> None:
     """MAVLink messages that code sends or waits for, by their names in the calls, and whose heartbeat it sends."""
     lines, beats = [_code(line) for line in file.lines], {}
     speaks = [number for number, code in enumerate(lines, 1) if any(word.search(code) for word in (HEARTBEAT, SENDS, RECEIVES))]
+    if speaks and LIBRARY.search("\n".join(file.lines)):
+        return
     built = {}  # line: the node that starts there, to see the build settings around it
     if speaks and not file.name.endswith(".py"):
         for node in tree.walk(tree.CPP.parse(file.data).root_node):
@@ -131,7 +137,10 @@ def _beats_as(call: str | None, rest: str, lines: list[str]) -> str:
             break
         given = [*given, ""] if letter == "," and not depth else [*given[:-1], given[-1] + letter]
     at = TYPE_AT.get(call, -1)
-    kind = " ".join(given[at].split()) if at < len(given) else ""
+    kind = given[at] if at < len(given) else ""
+    if call is None and any(NAMED.match(one) for one in given[:at + 1]):
+        kind = next((one[name.end():] for one in given if (name := NAMED.match(one)) and name[1] == "type"), "")
+    kind = " ".join(kind.split())
     types = [name or number for name, number in TYPE.findall(kind)] or TYPE_SET.findall("\n".join(lines))
     return "GCS" if GROUND_STATION & set(types) else "" if types else kind[:80] or "heartbeat"
 
