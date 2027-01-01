@@ -1,5 +1,5 @@
-"""The `if`s that one setting of the node decides alone, Python and C++ alike. What the files say about that setting then
-answers them, and nobody is asked. Nothing is run.
+"""The `if`s that one setting of the node decides alone, and the names that one gives alone, Python and C++ alike. What the
+files say about that setting then answers them, and nobody is asked. Nothing is run.
 
 Each answer is the careful one: a variable that something else may write, or that may still hold its start value, settles
 nothing."""
@@ -19,11 +19,14 @@ LOOPS = ("for_statement", "for_range_loop", "while_statement", "do_statement")
 BUILT = ("preproc_if", "preproc_ifdef")
 WRAPS = ("condition_clause", "parenthesized_expression")
 LONG = 80  # characters of a condition
-# How the code takes yes or no out of what get_parameter and declare_parameter give.
+# How the code takes yes or no, or a text, out of what get_parameter and declare_parameter give.
 VALUES = (".as_bool()", ".get_value<bool>()", ".get_parameter_value().bool_value", ".get_parameter_value().get<bool>()",
-          ".get<bool>()", ".value")
+          ".get<bool>()", ".value", ".as_string()", ".get_value<std::string>()", ".get_parameter_value().string_value",
+          ".get_parameter_value().get<std::string>()", ".get<std::string>()")
 OWN = ("", "this", "self")
-LOGS = re.compile(r"(RCLCPP|RCUTILS|ROS)_(DEBUG|INFO|WARN|ERROR|FATAL)|(std\.)?(to_string|printf)$")
+LOGS = re.compile(r"(RCLCPP|RCUTILS|ROS)_(DEBUG|INFO|WARN|ERROR|FATAL)|(std\.)?(to_string|printf)$"
+                  r"|create_(publisher|subscription|service|client|server)$")  # what ROS makes only reads its name
+LOOKS = ("c_str", "empty", "size", "length")  # methods of a C++ text that write nothing
 # Where a variable stands and nothing can write it. A word that stands anywhere else may be written there.
 READS = ("condition_clause", "unary_expression", "binary_expression", "conditional_expression", "return_statement", "declaration",
          "field_declaration", "assignment", "assignment_expression", "lambda_capture_specifier", "if_statement", "elif_clause",
@@ -201,6 +204,14 @@ def _first(call: Node) -> tuple[str, str, str]:
     return *_called(call), tree.text(given[0]) if given else ""
 
 
+def names(name: Node, call: Node, file: File, beside: list[File], read_literal) -> str:
+    """The setting of this node whose value the name in a call surely is, or ""."""
+    if direct := _value(name, read_literal):
+        return direct[1] if _declared(_root(call), *direct, read_literal) else ""
+    said = ALONE.fullmatch(tree.text(name))
+    return _setting(said[3], bool(said[2]), call, file, beside, read_literal) if said and not said[1] else ""
+
+
 def given(files: list[tuple[File, str]]) -> list[str]:
     """The names of all settings that a command or a piece of code gives to some node."""
     return sorted({(one[0] or one[1]).decode() for file, kind in files if kind not in ("launch", "document", "binary")
@@ -208,7 +219,7 @@ def given(files: list[tuple[File, str]]) -> list[str]:
 
 
 def _setting(variable: str, member: bool, fork: Node, file: File, beside: list[File], read_literal) -> str:
-    """The setting that gives this variable every value it has at this `if`, or ""."""
+    """The setting that gives this variable every value it has at this `if` or call, or ""."""
     method, root = tree.function(fork), _root(fork)
     member = member or root.type != "module" and not any(
         one.parent.type in ("init_declarator", "declaration") for one in words(variable, method))
@@ -296,6 +307,10 @@ def _given(variable: Node, read_literal) -> tuple | None:
         return _value(parent.named_children[-1], read_literal) or ()
     if parent.type == "argument_list":
         return _handed(variable, parent, read_literal)
+    if parent.type == "attribute":  # a text and a yes or no of Python cannot be changed in place
+        return ()
+    if parent.type == "field_expression" and tree.text(parent.child_by_field_name("field")) in LOOKS:
+        return ()
     if parent.type == "binary_expression" and tree.text(parent.child_by_field_name("operator")) == ">>":
         return None
     if parent.type == "return_statement" and (made := tree.function(parent).child_by_field_name("declarator")):

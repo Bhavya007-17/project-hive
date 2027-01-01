@@ -194,10 +194,11 @@ def _call(file, package, found, node, what, kind, known, beside) -> None:
         ok, value = literal(name_node)
         name = value if ok and isinstance(value, str) else ""
         written = "" if name else tree.text(name_node) if name_node else ""
+        named_by = switches.names(name_node, node, file, beside or [], literal) if written and channel != "parameter" else ""
         found.interfaces.append(Interface(channel, direction, name, type_, package, where, written, default, conditional,
                                           node=node_names.python(node) if channel == "parameter" else "",
                                           holder=tree.holder(node) if direction == "publisher" else "",
-                                          qos=_delivery(node, channel, direction), switches=decided))
+                                          qos=_delivery(node, channel, direction), switches=decided, named_by=named_by))
         if not name:
             found.unsettled(written or what, "The name is built at run time.", package, where)
 

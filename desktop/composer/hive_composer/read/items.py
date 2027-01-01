@@ -30,6 +30,7 @@ class Interface:
     qos: str = ""  # reliable or best_effort, when the call says it
     also: tuple = ()  # further sources, such as the line of the constant that holds the name
     switches: tuple[Switch, ...] = ()  # the `if`s inside `condition`, from the inside out, that settings decide
+    named_by: str = ""  # the setting of the same node whose value is the name, when the code has no name
 
 
 @dataclass(frozen=True)

@@ -113,42 +113,56 @@ def message_type(words: str, known: dict[str, str]) -> str:
     return known.get(words, words)
 
 
-def constants(file: File) -> list[tuple[str, str, dict]]:
-    """Name, value and line of every word that a file fixes outside of functions: const, constexpr and #define."""
+def used(file: File) -> set[str]:
+    """Every word in a call that makes something of ROS."""
+    return {word.decode() for call in re.findall(rb"\b(?:declare_parameter|create_)[^;]*", file.data) for word in re.findall(rb"[A-Za-z_]\w*", call)}
+
+
+def constants(file: File, used: frozenset | set = frozenset()) -> list[tuple[str, object, dict]]:
+    """Name, value and line of everything that a file fixes outside of functions: const, constexpr and #define.
+
+    `used` holds the words that stand in the calls of the package. A number counts only when it is one of them: a generated
+    header has a hundred thousand. The value is None where a constructor gives a member another one than its class says."""
     result = []
     for node in tree.walk(tree.CPP.parse(file.data).root_node):
         if node.type == "preproc_def":
             words, last = _defined(node), tree.line(node)
-        elif node.type == "declaration":
-            words, last = _declared(node), tree.last_line(node)
+        elif node.type in ("declaration", "field_declaration"):
+            words, last = [one for one in _declared(node) if isinstance(one[1], str) or one[0] in used], tree.last_line(node)
             if words and tree.function(node).type == "function_definition":
                 continue
+        elif node.type == "field_initializer":
+            words, last = [(tree.text(node.named_children[0]), None)], tree.line(node)
         else:
             continue
+        words = [(name, value) for name, value in words if isinstance(value, str) or name in used]
         if words and not tree.dead(node):  # function and dead climb to the top of the file, so they are asked last
             result += [(name, value, file.source(tree.line(node), last)) for name, value in words]
     return result
 
 
-def _defined(node: Node) -> list[tuple[str, str]]:
-    """#define NAME "text"."""
+def _defined(node: Node) -> list[tuple[str, object]]:
+    """#define NAME "text", or a number."""
     value = node.child_by_field_name("value")
     words = tree.text(value).strip() if value else ""
     plain = words.startswith('"') and words.endswith('"') and words.count('"') == 2
-    return [(tree.text(node.child_by_field_name("name")), words[1:-1])] if plain else []
+    fixed = words[1:-1] if plain else number(words) if words else None
+    return [] if fixed is None else [(tree.text(node.child_by_field_name("name")), fixed)]
 
 
-def _declared(node: Node) -> list[tuple[str, str]]:
-    """const or constexpr with a plain text as its value."""
+def _declared(node: Node) -> list[tuple[str, object]]:
+    """const or constexpr with a plain text, number, or yes or no as its value."""
     if not any(tree.text(one) in ("const", "constexpr") for one in node.children if one.type == "type_qualifier"):
         return []
     result = []
-    for one in (one for one in node.children if one.type == "init_declarator"):
-        name = one.child_by_field_name("declarator")
-        while name is not None and name.type != "identifier":
+    whole = re.search(r"\b(int|long|short|unsigned|size_t|u?int\d+_t)\b", tree.text(node.child_by_field_name("type") or node))
+    given = [(node.child_by_field_name("declarator"), node.child_by_field_name("default_value"))] if node.type == "field_declaration" else [
+        (one.child_by_field_name("declarator"), one.child_by_field_name("value")) for one in node.children if one.type == "init_declarator"]
+    for name, fixed in given:
+        while name is not None and name.type not in ("identifier", "field_identifier"):
             name = name.child_by_field_name("declarator")
-        ok, value = literal(one.child_by_field_name("value"))
-        if name is not None and ok and isinstance(value, str):
+        ok, value = literal(fixed)
+        if name is not None and ok and isinstance(value, (str, int, float)) and not (whole and isinstance(value, float)):
             result.append((tree.text(name), value))
     return result
 
@@ -190,8 +204,19 @@ def _makes(name: str, function: Node) -> tuple[str, str]:
 
 def _fixed(node: Node | None, fixed: dict):
     """A literal, or a constant of the package that has one value."""
+    known = _constant(node, fixed)
+    return (True, known[0]) if known else literal(node)
+
+
+def _constant(node: Node | None, fixed: dict) -> tuple | None:
+    """The value and the line of the constant that stands here. A variable or an argument of the function hides one of its name."""
     name = tree.text(node) if node is not None and node.type == "identifier" else ""
-    return (True, fixed[name][0]) if name in fixed else literal(node)
+    if name not in fixed:
+        return None
+    hidden = any(one.parent.type in ("init_declarator", "declaration", "parameter_declaration", "optional_parameter_declaration",
+                                     "reference_declarator", "pointer_declarator") and one not in (
+        one.parent.child_by_field_name("value"), one.parent.child_by_field_name("default_value")) for one in switches.words(name, tree.function(node)))
+    return None if hidden else fixed[name]
 
 
 def _cut_in_two(file: File, package: str, found: Found) -> None:
@@ -233,21 +258,25 @@ def _call(file, package, found, node, what, channel, direction, type_, at: int |
     if at is None:
         at = 1 if channel == "action" else 0  # rclcpp_action takes the node first
     name_node = given[at] if len(given) > at else None
-    named = made.fixed if made and len(given) > at and not made.passed[at] else fixed or {}
+    of = [fixed or {} if not made or made.passed[place] else made.fixed for place in range(len(given))]  # for each, its constants
     ok, value = literal(name_node)
     name = value if ok and isinstance(value, str) else ""
     also: tuple = (made.source,) if made else ()
-    if not name and name_node is not None and name_node.type == "identifier" and tree.text(name_node) in named:
-        name, also = named[tree.text(name_node)][0], (*also, named[tree.text(name_node)][1])
+    if not name and name_node is not None and (known := _constant(name_node, of[at])) and isinstance(known[0], str):
+        name, also = known[0], (*also, known[1])
     written = "" if name else tree.text(name_node) if name_node is not None else what
+    named_by = switches.names(name_node, node, file, beside or [], lambda one: _fixed(one, fixed or {})) if (
+        written and name_node is not None and channel != "parameter" and (not made or made.passed[at])) else ""
     default = literal(given[1])[1] if channel == "parameter" and len(given) > 1 else None
+    if channel == "parameter" and len(given) > 1 and (known := _constant(given[1], of[1])):
+        default, also = known[0], (*also, known[1])
     if channel == "parameter" and len(given) > 1 and "".join(tree.text(given[1]).split()) == "{}":
         default = _empty(made.kind if made else function_of(node)[1])
     found.interfaces.append(Interface(channel, direction, name, "" if channel == "parameter" else type_, package,
                                       where, written, default, conditional,
                                       node=node_names.cpp(node) if channel == "parameter" and (not made or not made.on) else "",
                                       holder=(made.holder if made else "") or tree.holder(node)
-                                      if direction == "publisher" else "", also=also, switches=decided,
+                                      if direction == "publisher" else "", also=also, switches=decided, named_by=named_by,
                                       qos=tree.delivery(tree.text(given[1]))
                                       if channel == "topic" and at == 0 and len(given) > 1 else ""))
     if not name:

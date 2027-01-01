@@ -121,12 +121,16 @@ def _not_read(unread: dict) -> list[dict]:
 def _constants(files: list, folders: dict) -> dict:
     """For each package the C++ constants that have one value everywhere in it."""
     seen: dict = {}
-    for file, kind in files:
-        if kind == "source" and file.name.lower().endswith(CPP_ENDS):
-            names = seen.setdefault((file.input, _package_of(file, folders)), {})
-            for name, value, source in cpp.constants(file):
-                names.setdefault(name, {}).setdefault(value, source)
-    return {key: {name: next(iter(values.items())) for name, values in names.items() if len(values) == 1}
+    used: dict = {}
+    code = [(file, (file.input, _package_of(file, folders))) for file, kind in files
+            if kind == "source" and file.name.lower().endswith(CPP_ENDS)]
+    for file, package in code:
+        used.setdefault(package, set()).update(cpp.used(file))
+    for file, package in code:
+        names = seen.setdefault(package, {})
+        for name, value, source in cpp.constants(file, used[package]):
+            names.setdefault(name, {}).setdefault((type(value), value), (value, source))
+    return {key: {name: one for name, values in names.items() if len(values) == 1 and (one := next(iter(values.values())))[0] is not None}
             for key, names in seen.items()}
 
 

@@ -34,6 +34,7 @@ class _Builder:
         self.facts, self.unclear, self.nodes, self.gaps = [], [], [], list(taken.gaps) + list(found.gaps)
         self.ids, self.conditions, self.joints = set(), {}, {}
         self.silent: set = set()  # where a call stands that a setting switches off
+        self.named: set = set()  # where a name stands that a setting gives, and the words there
         self.publishers: dict = {}  # (input, file, variable): id of the topic entry
 
     def build(self, robot: str) -> dict:
@@ -157,6 +158,8 @@ class _Builder:
         if one.channel == "parameter":
             self._parameter(one, hangs)
             return ""
+        if one.named_by:
+            one = self._named(one)
         direction = DIRECTIONS[one.direction]
         type_ = one.type if re.fullmatch(shapes.ROS_TYPE, one.type) else ""  # a bare `T` or `Twist` is no type
         if one.name and not type_:
@@ -178,6 +181,16 @@ class _Builder:
             return self._ask(one.written, one.channel, "text", "variable", question, one.source, one.package,
                       message_type=type_, direction=direction, hangs_on=hangs)
         return ""
+
+    def _named(self, one: Interface) -> Interface:
+        """With the name that its setting gives, when everything that is said about the setting agrees."""
+        values = self._values(one.named_by, one)
+        names = {value if isinstance(value, str) else "" for value, _ in values}
+        if len(names) > 1 or not re.fullmatch(shapes.ROS_NAME, min(names)):
+            return one
+        said = [source for _, source in values]
+        self.named.add((_place(one.source), one.written))
+        return replace(one, name=min(names), also=(*one.also, *(source for at, source in enumerate(said) if source not in said[:at])))
 
     def _decided(self, one: Interface) -> tuple[str | None, list]:
         """The condition that is still open, or "", with the lines that settled the others. None: a setting keeps it from running."""
@@ -204,7 +217,7 @@ class _Builder:
         names = {one.node for one in declared} | {one.name for one in started if one.name} | {
             word for _, line in given for what, word, _ in line.moves if what == "name"}
         known = "" not in names and not any("{" in one for one in names)
-        values = [(one.default, one.source) for one in declared] or [(None, user.source)]
+        values = [(one.default, place) for one in declared for place in (one.source, *one.also)] or [(None, user.source)]
         for name, value, _, source, node in self.found.settings:
             short = node.rpartition("/")[2]
             if (name == setting or HIDDEN in name) and (not known or "*" in short or short in ("", *names)):
@@ -255,7 +268,7 @@ class _Builder:
                       f"Which name does the parameter have that the code writes as `{one.written}`?", one.source,
                       one.package, name=one.written, hangs_on=hangs)
         elif _allowed(one.default):
-            self._fact(one.name, "parameter", one.default, [one.source], one.package, name=one.name, node=one.node,
+            self._fact(one.name, "parameter", one.default, [one.source, *one.also], one.package, name=one.name, node=one.node,
                        hangs_on=hangs)
         else:
             self._ask(one.name, "parameter", "text", "no_value",
@@ -448,7 +461,7 @@ class _Builder:
         """Everything that a parser could not settle and that no entry above stands for."""
         asked = {_place(one["source"]) for one in self.unclear if "lines" in one["source"]}
         for one in self.found.unclear:
-            if _place(one.source) not in asked | self.silent:
+            if _place(one.source) not in asked | self.silent and (_place(one.source), one.what) not in self.named:
                 self._ask(one.what, "parameter", "text", "other", f"What is `{one.what}`? {one.why}", one.source,
                           one.package, name=one.what)
 
