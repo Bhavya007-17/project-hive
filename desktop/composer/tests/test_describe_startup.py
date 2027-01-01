@@ -1,6 +1,8 @@
 """Which file a walked launch file means. The sandbox says it exactly, so nothing that only looks alike may count."""
 
+import json
 import random
+from pathlib import Path
 
 import pytest
 from hive_composer.describe import startup
@@ -176,3 +178,25 @@ def test_nobody_knows_the_name_when_the_node_of_the_rule_may_be_this_one(node):
 def test_a_rule_for_another_node_that_nobody_can_read_leaves_this_one_alone():
     assert renamed("/cmd_vel", ("{words}", "{words}", "lidar"), name="base") == "/cmd_vel"
     assert renamed("/cmd_vel", ("{words}", "{words}"), name="base") == "{/cmd_vel}"
+
+
+@pytest.mark.parametrize("some", (slice(None), slice(None, None, -1), slice(1, None)))  # code first, file first, the file alone
+def test_a_file_of_another_package_hides_no_value_that_the_launch_file_leaves_open(some):
+    """The package of the first entry decided which nodes count. That of a parameter file is not that of the program."""
+    facts = json.loads((Path(__file__).parent / "shapes/facts.json").read_text(encoding="utf-8"))
+    entries = [one for one in facts["facts"] if one["kind"] == "parameter" and one["name"] == "max_speed"]
+    node, = [one for one in facts["launch_nodes"] if one["what"] == "node" and one["package"] == "tiny_base"]
+    assert not startup.left_open(facts, entries[some])
+    node["settings"].append({"name": "max_speed", "source": node["source"]})
+    entries[1]["package"] = "tiny_bringup"
+    assert startup.left_open(facts, entries[some])
+
+
+@pytest.mark.parametrize("some", (slice(None), slice(1, None)))
+def test_the_same_word_at_a_node_of_another_program_leaves_nothing_open(some):
+    facts = json.loads((Path(__file__).parent / "shapes/facts.json").read_text(encoding="utf-8"))
+    entries = [one for one in facts["facts"] if one["kind"] == "parameter" and one["name"] == "max_speed"]
+    node, = [one for one in facts["launch_nodes"] if one["what"] == "node" and one["package"] == "tiny_base"]
+    facts["launch_nodes"].append(node | {"id": "joy.joy", "package": "joy", "program": "joy", "name": "joy",
+                                         "settings": [{"name": "max_speed", "source": node["source"]}]})
+    assert not startup.left_open(facts, entries[some])

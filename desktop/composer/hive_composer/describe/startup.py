@@ -280,11 +280,13 @@ def values_of(facts: dict, entries: list[dict]) -> list[Outcome] | None:
 def left_open(facts: dict, entries: list[dict]) -> bool:
     """Whether a program that has this setting gets it, last of all, from something that nobody can read in the code."""
     named = entries[0]["name"]
+    in_code = [one for one in entries if one["sources"][0]["kind"] == "code_line"]
+    packages, loading = {one.get("package") for one in in_code or entries}, [] if in_code else _named_in(facts, entries)
     for node in started(facts):
         declared = [one for one in _declared(facts, named, node) if one in entries]
         runs, own, open_now = bool(declared), _own_name(node, declared), False
         for setting in node["settings"]:
-            if setting.get("name") == named and node.get("package") == entries[0].get("package"):
+            if setting.get("name") == named and (node.get("package") in packages or node in loading):
                 open_now = "value" not in setting
             elif given := [sure for one in entries if (sure := _gives(facts, node, setting, one, own)) is not False]:
                 runs, open_now = True, None in given
