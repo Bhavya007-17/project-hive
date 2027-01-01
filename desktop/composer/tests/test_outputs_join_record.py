@@ -268,6 +268,113 @@ def test_the_order_of_the_command_sources_is_told_only_when_the_files_settle_it(
     assert ("join.priority" in {one["id"] for one in gaps}) is (bool(changes) and priority is None)
 
 
+def started(*settings, package="twist_mux", number=""):
+    """A change of the facts: a launch file starts the twist_mux with these settings, a file or (name, value), in their order.
+    A value of None is one that nobody can read."""
+
+    def change(facts):
+        source = {"kind": "code_line", "input": "code1", "file": "launch/mux.launch.py", "lines": [1, 1], "quote": "x"}
+        given = [{"name": one[0], "value": one[1]} if isinstance(one, tuple) else {"file": one} for one in settings]
+        given = [{key: value for key, value in one.items() if value is not None} | {"source": source} for one in given]
+        facts["launch_nodes"].append(
+            {"id": f"mux.twist_mux{number}", "what": "node", "package": package, "program": package, "name": package,
+             "renames": [], "source": source, "settings": given}
+        )  # fmt: skip
+
+    return change
+
+
+WEB = (("topics.web.topic", "web_vel"), ("topics.web.priority", 200))
+FILE = "twist_mux.yaml"
+
+
+@pytest.mark.parametrize(
+    "changes, priority, sources",
+    [
+        ([mux(NAV), started(FILE, *WEB)], ["web on web_vel", "Hive on cmd_vel"], ["web_vel"]),
+        ([started(*WEB, ("topics.nav.topic", "cmd_vel"), ("topics.nav.priority", 10))],
+         ["web on web_vel", "Hive on cmd_vel"], ["web_vel"]),
+        ([mux(NAV | JOY), started(FILE, ("topics.navigation.priority", 255))],
+         ["Hive on cmd_vel", "joystick on /cmd_vel_joy"], ["/cmd_vel_joy"]),
+        ([mux(NAV | JOY), started(("topics.navigation.priority", 255), FILE)],
+         ["joystick on /cmd_vel_joy", "Hive on cmd_vel"], ["/cmd_vel_joy"]),
+        ([mux(NAV | JOY), started(FILE, ("topics.joystick.topic", "pad_vel"))],
+         ["joystick on pad_vel", "Hive on cmd_vel"], ["pad_vel"]),
+        ([mux(NAV | JOY), started(FILE)], ["joystick on /cmd_vel_joy", "Hive on cmd_vel"], ["/cmd_vel_joy"]),
+    ],
+)  # fmt: skip
+def test_the_inputs_that_a_launch_file_gives_a_twist_mux_lie_over_those_of_its_file(changes, priority, sources):
+    record, gaps = complete(facts_change=lambda facts: [change(facts) for change in changes])
+    assert record["priority"] == priority and record["may_command"] is False
+    assert [one["what"].split(" on ")[1].split()[0] for one in record["other_command_sources"]] == sources
+
+
+@pytest.mark.parametrize(
+    "changes, source",
+    [
+        ([mux(NAV), started(FILE, ("topics.web.topic", None), ("topics.web.priority", 200))], "web "),
+        ([mux(NAV), started(FILE, ("topics.web.topic", "web_vel"), ("topics.web.priority", None))], "web "),
+        ([mux(NAV), started(FILE, ("topics.web.topic", "web_vel"))], "web "),
+        ([mux(NAV | JOY), started(FILE, ("topics.navigation.priority", None))], "joystick "),
+        ([mux(NAV | {"joystick": ("/cmd_vel_joy",)})], "joystick "),
+        ([mux(NAV), started(FILE, ("topics", None))], "twist_mux "),
+        ([mux(NAV), started(FILE, ("topics.web", None))], "web "),
+        ([started(None)], "twist_mux "),
+        ([mux(NAV), started(FILE, "extra.yaml")], "twist_mux "),
+        ([mux(NAV), started("extra.yaml", FILE)], "twist_mux "),
+    ],
+)
+def test_an_input_of_a_twist_mux_that_nobody_can_read_is_a_source_without_an_order(changes, source):
+    record, gaps = complete(facts_change=lambda facts: [change(facts) for change in changes])
+    (told,) = record["other_command_sources"]
+    assert told["what"].startswith(source) and record["may_command"] is False and "None" not in told["what"]
+    assert "priority" not in record and "join.priority" in {one["id"] for one in gaps}
+
+
+def test_a_file_that_only_fits_by_its_name_settles_no_order():
+    changes = [mux(NAV | JOY), started(None, ("topics.navigation.priority", 255))]
+    record, gaps = complete(facts_change=lambda facts: [change(facts) for change in changes])
+    assert [one["what"].split()[0] for one in record["other_command_sources"]] == ["joystick", "twist_mux"]
+    assert "priority" not in record and "join.priority" in {one["id"] for one in gaps}
+
+
+def test_a_second_input_on_the_topic_of_hive_leaves_open_who_sends_there():
+    changes = [mux(NAV | JOY), started(FILE, ("topics.joystick.topic", "cmd_vel"))]
+    record, gaps = complete(facts_change=lambda facts: [change(facts) for change in changes])
+    assert [one["what"].split()[0] for one in record["other_command_sources"]] == ["navigation", "joystick"]
+    assert record["may_command"] is False and "priority" not in record
+    assert "join.priority" in {one["id"] for one in gaps}
+
+
+def test_an_input_that_the_launch_file_renames_is_no_longer_the_one_of_hive():
+    def change(facts):
+        mux(NAV)(facts)
+        started(FILE)(facts)
+        node = facts["launch_nodes"][-1]
+        node["renames"] = [{"from": "cmd_vel", "to": "/nav_vel", "source": node["source"]}]
+
+    record, _ = complete(facts_change=change)
+    assert record["priority"] == ["navigation on cmd_vel"] and record["may_command"] is False
+
+
+def test_a_file_of_locks_beside_that_of_the_inputs_leaves_the_order_clear():
+    changes = [mux(NAV | JOY), mux({"pause": ("pause_navigation", 50)}, "locks.yaml", "locks"), started("locks.yaml", FILE)]
+    record, _ = complete(facts_change=lambda facts: [change(facts) for change in changes])
+    assert record["priority"] == ["joystick on /cmd_vel_joy", "Hive on cmd_vel"]
+
+
+def test_two_ways_to_start_the_twist_mux_with_another_order_settle_none():
+    changes = [mux(NAV | JOY), started(FILE), started(FILE, ("topics.navigation.priority", 255), number=2)]
+    record, gaps = complete(facts_change=lambda facts: [change(facts) for change in changes])
+    assert "priority" not in record and "join.priority" in {one["id"] for one in gaps}
+
+
+def test_a_setting_of_another_program_that_sounds_like_an_input_of_a_twist_mux_is_none():
+    changes = [mux(NAV), started(("topics.web.topic", "web_vel"), ("topics", None), package="web_bridge")]
+    record, _ = complete(facts_change=lambda facts: [change(facts) for change in changes])
+    assert record["other_command_sources"] == [] and record["may_command"] is True
+
+
 def test_two_parts_with_one_role_get_no_command_input():
     facts, described, matches = made()
     with_stop(described, matches)

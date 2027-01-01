@@ -68,8 +68,10 @@ RETURN = {
 FLIGHT_TIME = "COM_FLT_TIME_MAX"  # seconds; above 0 the drone returns when the time is over
 DRONE_STOP = {"trigger": "Hold the present place with position targets, then land", "state_stream": "heartbeat"}
 USABLE = ("confirmed", "set_by_rule")
-# One input of twist_mux, and of the twist_mux_controller of Husarion, which holds them under cmd_vel_inputs.
-MUX_INPUT = re.compile(r"(?:topics|cmd_vel_inputs)\.([^.]+)\.(topic|priority)")
+MUX = "twist_mux"
+# One input of twist_mux, and of the twist_mux_controller of Husarion, which holds them under cmd_vel_inputs. A launch file
+# may also give one input, or all of them, as a whole that nobody can read.
+MUX_INPUT = re.compile(r"(?:topics|cmd_vel_inputs)(?:\.(?P<input>[^.]+)(?:\.(?P<word>topic|priority))?)?")
 
 
 class NoRecord(ValueError):
@@ -206,11 +208,11 @@ def build(intake: dict, body: str, network: dict, facts: dict, description: dict
             first = f"The network settings say {record[key]}" if key in record else others.pop()
             text = f"{first}, and {others[0]}."[:300]
             gaps.append(_gap(f"join.{key}", "conflict", key, text, "nothing", "person"))
-    orders = [_order(inputs) for inputs in muxes.values()]
+    orders = [_order(inputs) for inputs in muxes]
     if orders and orders[0] and orders.count(orders[0]) == len(orders):
         record["priority"] = orders[0]
     elif orders:
-        text = f"The settings in {', '.join(sorted({file for file, _ in muxes}))} do not settle which command source wins."
+        text = f"The settings in {', '.join(sorted({one['file'] for inputs in muxes for one in inputs}))} do not settle which command source wins."
         gaps.append(_gap("join.priority", "conflict", "priority", text[:300], "nothing", "person"))
     if stop is not None:
         record["stop"] = stop
@@ -291,7 +293,7 @@ def _unanswered(field: str, text: str, kind: str = "missing_role") -> dict:
 
 
 def _sources(
-    intake: dict, facts: dict, commands: set[str], types: set[str], muxes: dict, gaps: list
+    intake: dict, facts: dict, commands: set[str], types: set[str], muxes: list, gaps: list
 ) -> tuple[list[dict], bool]:
     """The senders beside Hive, and whether the person's list holds all that the code shows.
 
@@ -362,36 +364,90 @@ def _unread_senders(facts: dict, types: set[str]) -> list[tuple[str, set[str]]]:
     return found
 
 
-def _muxes(facts: dict, hive: set[str]) -> dict[tuple, list[dict]]:
-    """For each (file, node) that sets up a twist_mux its inputs: name, topic, priority, and whether Hive sends there."""
-    muxes: dict[tuple, dict[str, dict]] = {}
+def _muxes(facts: dict, hive: set[str]) -> list[list[dict]]:
+    """The inputs of each twist_mux: name, topic, priority, file, and whether it is the one of Hive. What nobody can read is
+    None, and nobody can tell which input is the one of Hive when several have its topic.
+
+    A launch file gives a node its settings in order, a parameter file or a single value, and the last one counts."""
+    files: dict[tuple, list[dict]] = {}
     for one in facts["facts"]:
-        if one["kind"] == "parameter" and (word := MUX_INPUT.fullmatch(one.get("name", ""))):
-            inputs = muxes.setdefault((one["sources"][0]["file"], one.get("node")), {})
-            inputs.setdefault(word[1], {"name": word[1]})[word[2]] = one["value"]
-    found = {}
-    for (file, mux), inputs in muxes.items():
-        nodes = [node for node in startup.started(facts) if mux and node.get("name") == mux]
-        for one in (whole := [one for one in inputs.values() if {"topic", "priority"} <= one.keys()]):
+        if one["kind"] == "parameter" and MUX_INPUT.fullmatch(one.get("name", "")):
+            files.setdefault(_mux_of(one), []).append(one)
+    ways, taken = [], set()
+    for node in startup.started(facts):
+        name = node.get("name", node.get("package"))
+        named = {mux: entries for mux, entries in files.items() if mux[1] == name}
+        if not named and node.get("package") != MUX and not any(MUX_INPUT.fullmatch(one.get("name", "")) for one in node["settings"]):
+            continue
+        given = _mux_settings(facts, files, node)
+        loaded = {_mux_of(one) for one in given if "sources" in one}
+        taken |= loaded or set(named)
+        ways += [(node, _mux_inputs(guessed, given)) for guessed in (not loaded and named.values()) or [[]]]
+    ways += [(None, _mux_inputs(entries, [])) for mux, entries in files.items() if mux not in taken]
+    found = []
+    for node, inputs in ways:
+        if node and node.get("package") == MUX:
+            inputs = inputs or [{"name": MUX, "topic": None, "priority": None, "file": node["source"]["file"]}]
+        elif not any(None not in (one["topic"], one["priority"]) for one in inputs):
+            continue  # settings that only sound like those of a twist_mux
+        for one in inputs:
             topic = str(one["topic"])
-            names = {topic, *(startup.renamed(topic, node)[0] for node in nodes)}
-            one["hive"] = bool(hive & {name.lstrip("/") for name in names})
-        if whole:
-            found[file, mux] = whole
+            full, renames = startup.renamed(topic, node) if node else (topic, [])
+            names = {full} if renames else {topic, full}
+            one["hive"] = one["topic"] is not None and bool(hive & {name.lstrip("/") for name in names})
+        if [one["hive"] for one in inputs].count(True) > 1:
+            inputs = [one | {"hive": None if one["hive"] else False} for one in inputs]
+        found.append(inputs)
     return found
 
 
-def _mux_senders(muxes: dict[tuple, list[dict]]) -> list[tuple[str, set[str]]]:
+def _mux_of(entry: dict) -> tuple[str, str | None]:
+    return entry["sources"][0]["file"], entry.get("node")
+
+
+def _mux_settings(facts: dict, files: dict, node: dict) -> list[dict]:
+    """What the node is given for its inputs, in its order: settings of the launch file and entries of the files it loads.
+
+    A file of a twist_mux that nobody read may hold any input."""
+    given, parameters = [], [one for one in facts["facts"] if one["kind"] == "parameter"]
+    for setting in node["settings"]:
+        if "name" in setting:
+            given += [setting] if MUX_INPUT.fullmatch(setting["name"]) else []
+            continue
+        alone = node | {"settings": [setting]}
+        given += [one for entries in files.values() for one in entries if startup.set_for(facts, one, alone)]
+        if node.get("package") == MUX and not any(startup.set_for(facts, one, alone) for one in parameters):
+            given.append({"name": "topics", "source": setting["source"]})
+    return given
+
+
+def _mux_inputs(guessed: list[dict], given: list[dict]) -> list[dict]:
+    """The inputs that come out of `given`, in which the last one counts. `guessed` stand in a file that fits by the name of
+    the node only: nobody can tell whether they count more or less than another value that is given."""
+    inputs: dict[str, dict] = {}
+    other = {one["name"]: one["value"] for one in guessed}
+    for one in [*guessed, *given]:
+        word, value = MUX_INPUT.fullmatch(one["name"]), one.get("value")
+        name = word["input"] or MUX
+        mine = inputs.setdefault(name, {"name": name, "topic": None, "priority": None})
+        mine["file"] = (one["sources"][0] if "sources" in one else one["source"])["file"]
+        known = value if other.get(one["name"], value) == value else None
+        mine |= {word["word"]: known} if word["word"] else {"topic": None, "priority": None}
+    return list(inputs.values())
+
+
+def _mux_senders(muxes: list[list[dict]]) -> list[tuple[str, set[str]]]:
     """Each input of a twist_mux that is not Hive's: somebody else commands the robot through it."""
     found = {}
-    for (file, _), inputs in muxes.items():
+    for inputs in muxes:
         own = [one["priority"] for one in inputs if one["hive"] and _ranks(one)]
         for one in inputs:
             above = f", above Hive's {max(own)}," if own and _ranks(one) and one["priority"] > max(own) else ""
-            text = f"{one['name']} can command the robot on {one['topic']} with priority {one['priority']}{above} in {file}."
+            topic = "a topic that nobody can read" if one["topic"] is None else one["topic"]
+            rank = "a priority that nobody can read" if one["priority"] is None else f"priority {one['priority']}"
             if not one["hive"] and (above or (one["name"], one["topic"]) not in found):
-                found[one["name"], one["topic"]] = text
-    return [(text, {name, str(topic), str(topic).lstrip("/")}) for (name, topic), text in found.items()]
+                found[one["name"], one["topic"]] = f"{one['name']} can command the robot on {topic} with {rank}{above} in {one['file']}."
+    return [(text, {name, *(() if topic is None else (str(topic), str(topic).lstrip("/")))}) for (name, topic), text in found.items()]
 
 
 def _ranks(mux_input: dict) -> bool:
@@ -400,7 +456,7 @@ def _ranks(mux_input: dict) -> bool:
 
 def _order(inputs: list[dict]) -> list[str] | None:
     """Who wins, highest first. Inputs of one priority stand together: nothing says which of them wins."""
-    if not all(map(_ranks, inputs)):
+    if not all(_ranks(one) and None not in (one["topic"], one["hive"]) for one in inputs):
         return None
     ranks: dict[float, list[str]] = {}
     for one in sorted(inputs, key=lambda one: -one["priority"]):
