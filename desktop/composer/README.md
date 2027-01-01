@@ -83,6 +83,11 @@ A network file, with addresses that stand for your own:
 
 `skill_test_time_s` is the longest time that a skill test may run, in seconds. Only a person sets it, and there is no default. Without it no skill test is written, and a gap says so.
 
+## What a person hands in
+
+- **The repository that is started on the robot, and every other one that it needs.** The model of an arm and the driver of a base often stand in repositories of their own, which a `.repos` file or the README names. Hive fetches no repository and no submodule by itself. When it cannot tell the kind of body, the reason names the packages and submodules that are missing.
+- **The start script of this robot** (input `deploy_config`), with the line that starts it, for example `ros2 launch xarm_api xarm7_driver.launch.py robot_ip:=192.0.2.10`. It is the only way to give a launch file a value that no repository holds, such as an address or a serial number. A variable that the code asks for goes into the same script, as a line `export LDS_MODEL=LDS-02` before the one that starts the robot. What a start script starts stands first in the list from which a person picks the setup.
+
 ## What a person sets up on the Hive desktop
 
 The steps below that download, build or change the system were not run while this file was written: Betterleaks, Podman, gVisor and the cgroup setting were already there.
@@ -153,7 +158,7 @@ Measured once in WSL on commit 76f8286, with draft bricks, without a model and w
 
 - **No rover or arm can be read by the real service until a person has approved bricks** (step 8 above). Only a drone whose firmware is named gets as far as the review.
 - **Uploaded files stay on the disk as they came, unfiltered,** for as long as a run waits for a person, readable for the user of the service only. An answer starts the next reading, and the hash is that of the original.
-- **A comment can hide a driver.** Behind the word "password" the filter hides the whole line and the next one. Such a comment in a driver means the driver is not recognised, and the run says "neither a base nor an arm" without naming the filter.
+- **A comment can hide a driver.** Behind the word "password" the filter hides the whole line and the next one. Such a comment in a driver means the driver is not recognised, and the run says that it knows no base and no arm, without naming the filter.
 - **A reading may take one hour, and the service with its reading 4 GB of memory** (`service/reading.py`, `systemd/hive-composer.service`). Above that the reading ends as failed with that reason, and the service goes on. The memory limit was tried in a user unit in WSL with 200 MB, not with the file itself.
 - **Two runs on the same code** give the same bytes for the same run id and time. With another run id and a later time only these eight fields differ: `package.created_at`, `package.package_hash`, `plan.run_id`, `plan.plan_hash`, `bundle.run_id`, `bundle.package_hash`, `bundle.plan_hash`, `bundle.bundle_hash`.
 - **A program that a command starts does not count as started.** `ros2 run` in a shell script, a compose file, a Dockerfile, a service or a file for tmux is one gap that names the programs. Their settings and new names (`--ros-args -p`, `-r`) are not read, so a robot without launch files gets no role. When a launch file starts the same program, the launch file counts.
@@ -173,6 +178,7 @@ Measured once in WSL on commit 76f8286, with draft bricks, without a model and w
 - **After a hard kill of the reader** an empty Podman entry (state Created) can stay. It runs nothing and can be removed with `podman rm`.
 - **The battery failsafe of PX4 can also make a drone return.** Hive does not read it, because no program here reads battery data, so a person has to check `COM_LOW_BAT_ACT`.
 - **Two kinds of file are not read at all, with a gap that says so:** an XML file with a DOCTYPE, and a YAML file that repeats a part through an alias (`*name`). ROS reads both in a launch file; it refuses the alias in a parameter file.
+- **3-D shapes are not copied** (`.dae`, `.obj`, `.ply`, `.step`, `.stl`, `.stp`). So they are not searched for secrets either, and a gap counts them.
 
 ## What nobody has tried
 
