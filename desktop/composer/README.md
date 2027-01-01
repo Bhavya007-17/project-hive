@@ -182,7 +182,9 @@ Measured in WSL with draft bricks and without a model. The mined robots ran on c
 - **The check of the body prompt looks at numbers only:** a number without a row in the facts is refused, but words that claim an ability are not checked, so a person has to read the prompt before approving it.
 - **After a hard kill of the reader** an empty Podman entry (state Created) can stay. It runs nothing and can be removed with `podman rm`.
 - **The battery failsafe of PX4 can also make a drone return.** Hive does not read it, because no program here reads battery data, so a person has to check `COM_LOW_BAT_ACT`.
-- **Whether a PX4 drone opens a MAVLink link where Hive calls it** is not checked. Only an export with 0 in all three of `MAV_0_CONFIG`, `MAV_1_CONFIG` and `MAV_2_CONFIG` stops the drone with a gap.
+- **Whether a PX4 drone opens a MAVLink link where Hive calls it** is not checked. Only an export with 0 in all three of `MAV_0_CONFIG`, `MAV_1_CONFIG` and `MAV_2_CONFIG` stops every skill that flies, with a gap.
+- **The mode of a MAVLink link is not checked either.** PX4 1.18 sends its position (`ODOMETRY`) by itself only in the modes onboard, external vision and config, and the link that is open by default has the mode normal. On such a link no flight skill can show that it worked. Hive has no step yet that asks the drone for the message.
+- **A drone needs a height limit** (`GF_MAX_VER_DIST` above 0) for every flight skill except `land` and `hold`.
 - **Two kinds of file are not read at all, with a gap that says so:** an XML file with a DOCTYPE, and a YAML file that repeats a part through an alias (`*name`). ROS reads both in a launch file; it refuses the alias in a parameter file.
 - **3-D shapes** (`.dae`, `.obj`, `.ply`, `.step`, `.stl`, `.stp`) are searched for secrets without their lists of numbers, and are not in the clean copy. A gap counts them.
 
@@ -197,6 +199,7 @@ Found by reading public robots, and left on purpose. In these the value is missi
 - **Programs started by a Python file that the launch file imports,** and variables that a launch file sets inside a node (`<env>`, `additional_env`) or through `os.environ`.
 - **Controllers that a longer shell line activates** (`sleep 5; ros2 control load_controller ...`), a command in a Python loop over their names, or one with a parameter file behind the name. Only a command that does nothing but load and activate counts as a spawner.
 - **A parameter file in a folder that nobody can read,** because an argument or a function gives it: every setting that it could change stays a question, also when the package has a file with that name. For the file of a controller manager the same holds when the folder is that of the launch file (`__file__`).
+- **Steps up from the launch file are not counted.** A launch file that names a file above its package, such as `Path(__file__).parents[2] / "config" / "own.yaml"`, gets the package's own `config/own.yaml` instead, when the named file is not in the repository. The same happens when a function of the launch file is called `path`, `parent` or `resolve`. Neither was seen on a real robot.
 - **A C++ constant whose value stands in no included file,** such as an `extern const` with its value in another `.cpp`, or one that the build sets.
 - **A start script that loads another file** (`source other.env`): what that file sets is unknown.
 - **Cars and tricycles that steer, swerve drives, drones flown through MAVROS position commands, and the xArm driver** have no brick for that way of moving.
