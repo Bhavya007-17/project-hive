@@ -13,12 +13,12 @@ def fact(ident, kind, value, **more):
     return {"id": ident, "kind": kind, "value": value, "status": "confirmed", "sources": [SOURCE]} | more
 
 
-def build(*found, launch=()):
+def build(*found, launch=(), matched=()):
     facts = {"robot": "R", "inputs": [{"id": "code1", "kind": "code", "path": ".", "content_hash": "sha256:" + "0" * 64}],
              "facts": list(found),
              "packages": [{"name": "lidar", "programs": [{"name": "a.py", "files": ["a.py"]}], "source": SOURCE}], "launch_nodes": list(launch), "unclear": [], "gaps": []}
     matches = {"robot": "R", "facts_hash": shapes.content_hash(facts), "library_hash": "sha256:" + "0" * 64,
-               "drafts": False, "matches": [], "unmatched": []}
+               "drafts": False, "matches": list(matched), "unmatched": []}
     return stream_cards.build("rover-01", facts, matches)
 
 
@@ -94,6 +94,24 @@ def test_a_mavlink_message_that_the_code_waits_for_is_a_stream():
     cards, _ = build(fact("odometry.mavlink_message", "mavlink_message", "ODOMETRY", direction="subscribes"),
                      fact("command_long.mavlink_message", "mavlink_message", "COMMAND_LONG", direction="publishes"))
     assert [(card["kind"], card["mavlink_message"]) for card in cards] == [("odometry", "ODOMETRY")]
+
+
+def by_mavlink(ident, level="L3"):
+    """A match of a PX4 brick by one setting of the export."""
+    endpoint = {"kind": "mavlink_message", "message_type": "MAV_CMD_NAV_LAND", "direction": "subscribes", "name": "COMMAND_LONG"}
+    tried = [{"how": "structure", "brick": "flight.px4_land", "fits": level == "L3", "why": "x"}]
+    return {"role": "base.land_command", "part": "base", "brick": "flight.px4_land", "level": level, "interface": [ident],
+            "evidence": [SOURCE], "tried": tried, "reads": {}, "endpoint": endpoint, "why": "x"} | (
+                {} if level == "L3" else {"gap": "match.base.land_command"})
+
+
+@pytest.mark.parametrize("level, listens, cards", [("L3", False, 1), ("L3", True, 1), ("L1", False, 0)])
+def test_a_robot_that_surely_speaks_mavlink_sends_one_heartbeat(level, listens, cards):
+    found = [fact("land.parameter", "parameter", 0.6, name="MPC_LAND_SPEED")]
+    if listens:
+        found.append(fact("heartbeat.mavlink_message", "mavlink_message", "HEARTBEAT", direction="subscribes"))
+    made, _ = build(*found, matched=[by_mavlink("land.parameter", level)])
+    assert [(one["id"], one["kind"]) for one in made] == [("heartbeat", "robot_state")] * cards
 
 
 def test_every_sensor_message_gets_a_card_and_battery_data_gets_none():

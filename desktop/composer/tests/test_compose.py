@@ -545,6 +545,15 @@ def test_a_drone_whose_export_names_its_airframe_has_no_gap_about_it(tmp_path, m
     assert "body.airframe" not in {gap["id"] for gap in built.package["gaps"]}
 
 
+def test_the_stream_that_shows_the_stop_of_a_px4_drone_is_there(tmp_path, monkeypatch):
+    """Every link of PX4 carries the heartbeat (mavlink_main.cpp, 1.18), and the record names it. No code has to wait for it."""
+    built, join = flown(tmp_path, monkeypatch)
+    (card,) = [one for one in built.package["streams"] if one["id"] == join["stop"]["state_stream"]]
+    assert (card["kind"], card["mavlink_message"]) == ("robot_state", "HEARTBEAT")
+    assert {one["status"] for one in card["field_status"]} == {"unconfirmed"}  # until the running drone shows it
+    assert "missing.stream.robot_state" not in {gap["id"] for gap in built.package["gaps"]}
+
+
 def test_the_live_check_of_a_drone_knows_its_number_and_its_firmware(tmp_path, monkeypatch):
     built, _ = flown(tmp_path, monkeypatch)
     assert built.graph["mavlink"] == {"systems": [1, 245], "firmware": "1.18.0"}

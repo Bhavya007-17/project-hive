@@ -53,6 +53,8 @@ def build(robot_id: str, facts: dict, matches: dict) -> tuple[list[dict], list[s
         endpoint = match.get("endpoint")
         if endpoint and endpoint["kind"] == "topic" and endpoint.get("direction") == "publishes":
             _ros(cards, missing, robot_id, endpoint["name"], endpoint.get("message_type", ""), match, facts, None)
+        if endpoint and endpoint["kind"] == "mavlink_message":
+            _heartbeat(cards, f"{robot_id}/{match['part']}")
     for name, kind in _listened(facts):
         if not any(card.get("topic", "").endswith("/" + name.strip("/")) for card in cards.values()):
             missing.append(f"The code listens to the {kind} topic {name}, and nothing shows what sends it: no card.")
@@ -179,6 +181,16 @@ def _mavlink(cards: dict, fact: dict) -> None:
     values = {"mavlink_message": name, "stamp_means": "unknown"}
     cards[ident] = {"id": ident, "kind": kind, **values, "can_prove": PROVES.get(kind, []),
                     "field_status": _status([group], kind, values)}
+
+
+def _heartbeat(cards: dict, part: str) -> None:
+    """PX4 sends it on every link, once a second (mavlink_main.cpp line 2578 of 1.18), and no line of the robot's code shows
+    that. So the card is the one of contracts/package/examples/stream_card--drone-heartbeat.json: the running drone confirms it."""
+    if not any(card.get("mavlink_message") == "HEARTBEAT" for card in cards.values()):
+        values = {"mavlink_message": "HEARTBEAT", "stamp_means": "arrival_at_desktop"}
+        ident = _ident("heartbeat", cards)
+        cards[ident] = {"id": ident, "kind": "robot_state", **values, "part": part, "can_prove": [],
+                        "field_status": _status([(list(values), "unconfirmed", None)], "robot_state", values)}
 
 
 def _ident(wanted: str, cards: dict) -> str:
