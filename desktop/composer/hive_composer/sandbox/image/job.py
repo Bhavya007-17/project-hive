@@ -169,7 +169,7 @@ def expand_xacro(path: Path, arguments: dict[str, str]) -> dict:
 def walk_launch(path: Path, arguments: dict[str, str]) -> dict:
     """A file that stops because nobody has a package is read again as if the package is installed: it may only include a launch
     file from there. Not at once, because a file can have its own way without the package."""
-    said = dict(hive_asked.said)
+    said, variables = dict(hive_asked.said), dict(os.environ)
     while True:
         try:
             return once(path, arguments)
@@ -179,6 +179,8 @@ def walk_launch(path: Path, arguments: dict[str, str]) -> dict:
                 raise
             hive_asked.gone.add(name)
             hive_asked.said, hive_asked.models = dict(said), []
+            os.environ.clear()
+            os.environ.update(variables)  # a launch file writes into them
             for file in OUT.iterdir():
                 file.unlink()
 

@@ -16,7 +16,7 @@ PACKAGE = "<package><name>small_robot</name></package>"
 TOP = """import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription, RegisterEventHandler, TimerAction
+from launch.actions import IncludeLaunchDescription, RegisterEventHandler, SetEnvironmentVariable, TimerAction
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import Command, EnvironmentVariable, LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import ComposableNodeContainer, Node, SetParameter, SetParametersFromFile
@@ -155,6 +155,13 @@ def test_the_rest_is_read_when_a_launch_file_includes_one_that_nobody_has(asked,
     assert [(one["program"], [each["value"] for each in one["settings"]]) for one in facts["launch_nodes"]] == [("base", [speed])]
     assert [GONE in text for text in said(facts, "was not read")] == [True]
     assert not said(facts, "could not be expanded") and not said(facts, "/tmp/")
+
+
+def test_the_second_reading_does_not_start_with_the_variables_that_the_first_one_set(asked, tmp_path):  # noqa: F811
+    side = """Node(package="small_robot", executable="{}", parameters=[{{"side": EnvironmentVariable("SIDE", default_value="right")}}])"""
+    facts = read(tmp_path, f"""{side.format("before")}, SetEnvironmentVariable("SIDE", "left"),
+        IncludeLaunchDescription(PythonLaunchDescriptionSource([FindPackageShare("gone_sim"), "/launch/sim.launch.py"])), {side.format("behind")}""")
+    assert {one["program"]: one["settings"][0]["value"] for one in facts["launch_nodes"]} == {"before": "right", "behind": "left"}
 
 
 def test_an_include_in_xml_and_one_behind_another_include_are_passed_as_well(asked, tmp_path):  # noqa: F811
