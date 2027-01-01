@@ -250,3 +250,15 @@ def test_the_delivery_setting_of_a_topic_is_read_only_when_the_call_says_it(tmp_
     topics = {one["id"]: one["value"] for one in built if one["kind"] == "topic"}
     assert {topics[one["of"]]: one["value"] for one in built if one["kind"] == "qos"} == {
         "a": "reliable", "b": "best_effort", "d": "reliable", "e": "best_effort", "g": "best_effort", "h": "reliable"}
+
+
+@pytest.mark.parametrize("name", ["own/config/arm.srdf", "own/config/Arm.srdf.xacro"])
+def test_a_file_with_arm_groups_gives_no_link_and_counts_as_not_read_with_a_reason_of_its_own(tmp_path, name):
+    write(tmp_path, name, '<robot name="own">\n  <group name="arm"><link name="ghost"/><joint name="a"/></group>\n'
+                          '  <end_effector name="hand" parent_link="tool0" group="arm"/>\n</robot>\n')
+    write(tmp_path, "own/urdf/own.urdf.xacro", URDF)  # a look-alike: the body of the robot is read
+    found = parse.read_folder(tmp_path)
+    assert [one[0] for one in found.links] == ["base"]
+    gap, = [one for one in found.gaps if "not_read" in one["id"]]
+    assert gap["id"] == "code1.not_read_srdf" and gap["text"].endswith(f"(SRDF): 1, such as {name}.")
+    assert (gap["kind"], gap["blocks"]) == ("unreadable_source", "nothing")

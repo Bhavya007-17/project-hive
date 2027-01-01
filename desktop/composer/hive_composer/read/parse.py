@@ -19,8 +19,10 @@ NOT_READ = {  # why a file reached no parser, as the sentence that counts them
     "example": "in example folders that no installed program uses",
     "gone": "left out of the clean copy by the secret filter",
     "deployment": "deployment files and scripts in which no ROS environment, mavlink-router endpoint or video was found",
+    "srdf": "MoveIt files that name the arm groups and the end effectors, which no fact can carry (SRDF)",
     "other": "of a kind that no parser reads, such as pictures, meshes and documents",
 }
+SRDF = (".srdf", ".srdf.xacro")
 CPP_ENDS = (".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".ipp", ".tpp", ".ino")
 
 
@@ -76,7 +78,8 @@ def read_files(listed: list[tuple[str, Path, str, str]], under: str = "", firmwa
         package = _package_of(file, folders)
         read = _one(file, kind, package, found, firmware, fixed.get((file.input, package), {}))
         if not read and kind != "binary" and file.name.rpartition("/")[2] != "package.xml":
-            _count(unread, file.input, "deployment" if kind == "deploy_config" else "other", file.name)
+            why = "deployment" if kind == "deploy_config" else "srdf" if file.name.lower().endswith(SRDF) else "other"
+            _count(unread, file.input, why, file.name)
     found.gaps += _not_read(unread)
     programs.reach(found, {file.name: file for file, _ in files})
     found.packages = [one for one in found.packages if not under or (one.folder + "/").startswith(under)]
@@ -137,6 +140,8 @@ def _one(file: File, kind: str, package: str, found: Found, firmware: str, fixed
         launch.read(file, package, found)
         if name.endswith(".py"):
             python.read(file, package, found)
+    elif name.endswith(SRDF):
+        return False  # its root is <robot> too, but its links only name those of the body
     elif kind == "urdf" or name.endswith(".xml") and name.rpartition("/")[2] != "package.xml" and b"<robot" in file.data:
         xmlfiles.urdf(file, found, package)
     elif kind == "parameter" and name.endswith((".yaml", ".yml")) and _is_parameters(file):
