@@ -10,6 +10,7 @@ from . import tree
 
 CALL = ("call", "call_expression")
 WRITES = ("assignment", "assignment_expression", "augmented_assignment")
+EMPTY = re.compile(r"^[\w.:]*\b[A-Z]\w*(\(\)|\{\})$")  # Image()
 BLOCKS = ("block", "compound_statement", "module")
 CLASSES = ("class_definition", "class_specifier", "struct_specifier")
 LAMBDAS = ("lambda", "lambda_expression")
@@ -23,15 +24,31 @@ STARTS = re.compile(r"timer|subscription|subscriber|\bThread$")
 
 
 def never(node: Node) -> bool:
-    """Whether it stands in `#if 0` or in `if False:`."""
+    """Whether it stands in `#if 0` or in `if False:`, or behind a `return` or a `raise` of the same block."""
     if tree.dead(node):
         return True
     while (parent := node.parent) and parent.type != "function_definition":
         decides = parent.child_by_field_name("condition") if parent.type in ("if_statement", "while_statement") else None
         if decides and node == parent.child_by_field_name("consequence") and tree.text(decides).strip("() ") in ("False", "false", "0"):
             return True
+        if parent.type in BLOCKS and any(_leaves(one) for one in parent.children if one.end_byte <= node.start_byte):
+            return True
         node = parent
     return False
+
+
+def otherwise(node: Node) -> bool:
+    """Whether the nearest `if` around it runs it when its condition does not hold."""
+    while (parent := node.parent) and parent.type not in ("for_statement", "while_statement", "switch_statement", "function_definition"):
+        if parent.type == "if_statement":
+            return node != parent.child_by_field_name("consequence")
+        node = parent
+    return False
+
+
+def _leaves(statement: Node) -> bool:
+    inside = statement.named_children[:1] if statement.type == "expression_statement" else []
+    return statement.type in LEAVES or any(one.type in CALL and LEAVING_CALL.search(_called(one)) for one in inside)
 
 
 def always(node: Node) -> bool:
@@ -126,41 +143,62 @@ def last_write(field: str, call: Node, place: Node) -> tuple[Node | None, bool]:
 
     A write to the message, or to its header, writes over the field too."""
     writes = [one for one in writes_to(field, place) if one.end_byte <= call.start_byte]
-    if not writes:
-        return None, True
-    block = _block(writes[-1])
-    return writes[-1], _exact(writes[-1], field) and block is not None and block.start_byte <= call.start_byte < block.end_byte
+    return (writes[-1], exact(writes[-1], field) and _surely(writes[-1], call)) if writes else (None, True)
+
+
+def held(field: str, call: Node, place: Node) -> tuple[list[Node], bool]:
+    """The writes of which one may still stand in `message.field` at the call, the last one first, and whether one surely does.
+
+    A message that is made new and empty there holds none of them."""
+    could = []
+    for write in reversed([one for one in writes_to(field, place) if one.end_byte <= call.start_byte]):
+        sure = _surely(write, call)
+        if sure and not exact(write, field) and EMPTY.search(tree.text(write.child_by_field_name("right"))):
+            return could, False
+        could.append(write)
+        if sure:
+            return could, True
+    return could, False
+
+
+def _surely(write: Node, call: Node) -> bool:
+    """Whether each way to the call goes through this write before it."""
+    block = _block(write)
+    return block is not None and block.start_byte <= call.start_byte < block.end_byte
 
 
 def member_write(field: str, root: Node) -> Node | None:
     """What a member holds that only one function fills, each time that function runs. None: that is not plain."""
     writes = writes_to(field, root)
-    plain = len({tree.function(one).id for one in writes}) == 1 and _exact(writes[-1], field) and always(writes[-1])
+    plain = len({tree.function(one).id for one in writes}) == 1 and exact(writes[-1], field) and always(writes[-1])
     return writes[-1] if plain else None
 
 
 def writes_to(field: str, place: Node) -> list[Node]:
     """The writes to `message.field`, and those to the message or to a part of it that holds the field."""
     return [one for one in tree.walk(place) if one.type in WRITES and one.child_by_field_name("right")
-            and any(f"{field}.".startswith(f"{name}.") for name in _written(one)) and not never(one)]
+            and any(f"{field}.".startswith(f"{name}.") for name in names(one)) and not never(one)]
 
 
-def _written(write: Node) -> list[str]:
+def names(write: Node) -> list[str]:
     """The names that it writes: two for `t, u = a, b`."""
     left = write.child_by_field_name("left")
-    names = left.named_children if left.type in ("pattern_list", "tuple_pattern", "list_pattern") else [left]
+    names = [] if left is None else left.named_children if left.type in ("pattern_list", "tuple_pattern", "list_pattern") else [left]
     return [tree.text(one).replace("->", ".") for one in names]
 
 
-def _exact(write: Node, field: str) -> bool:
+def exact(write: Node, field: str) -> bool:
     adds = write.child_by_field_name("operator")  # += leaves a word that stands nowhere
-    return _written(write) == [field] and write.type != "augmented_assignment" and (adds is None or tree.text(adds) == "=")
+    return names(write) == [field] and write.type != "augmented_assignment" and (adds is None or tree.text(adds) == "=")
 
 
 def _block(write: Node) -> Node | None:
-    """The block that this write belongs to: what stands behind it in there runs only after it. None: it is a part of
-    something else, such as an `if` without a block."""
-    block = tree.statement(write).parent
+    """The block, or the `#if` block, that this write belongs to: what stands behind it in there runs only after it. None: it
+    is a part of something else, such as an `if` without a block."""
+    node = write
+    while node.parent and node.type not in ("expression_statement", *BLOCKS):
+        node = node.parent
+    block = node.parent if node.type == "expression_statement" else None
     while block and block.type in BLOCKS and block.parent and block.parent.type in ("with_statement", *BLOCKS):
         block = block.parent if block.parent.type in BLOCKS else block.parent.parent
-    return block if block and block.type in BLOCKS or block and block.type.startswith("preproc_") else None
+    return block if block and (block.type in BLOCKS or block.type.startswith("preproc_")) else None

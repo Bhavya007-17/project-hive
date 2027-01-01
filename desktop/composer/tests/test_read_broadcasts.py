@@ -170,3 +170,94 @@ def test_a_broadcast_that_does_not_surely_run_or_is_written_over_leaves_the_conf
 def test_a_broadcast_in_a_function_that_surely_runs_counts(tmp_path, files):
     _, frame, conflicts = read(files, tmp_path)
     assert not conflicts and frame["parent"] == "base_link"
+
+
+# The color format and the frame of a picture: what the message holds when it is published.
+
+PICTURE = """from rclpy.node import Node
+from sensor_msgs.msg import Image
+
+
+class Camera(Node):
+    def __init__(self):
+        super().__init__('camera')
+        self.out = self.create_publisher(Image, 'image', 10)
+
+    def tick(self):
+        msg = Image()
+%s
+"""
+CPP_PICTURE = """#include <sensor_msgs/msg/image.hpp>
+void Own::start() {
+  out_ = this->create_publisher<sensor_msgs::msg::Image>("image", 10);
+}
+void Own::tick() {
+  sensor_msgs::msg::Image msg;
+%s
+}
+"""
+BGR, MONO, OUT = "msg.encoding = 'bgr8'\n", "msg.encoding = 'mono8'\n", "self.out.publish(msg)\n"
+
+
+def encodings(body, tmp_path):
+    """The color formats that are told as facts, and the words of those that are asked."""
+    shifted = "".join(f"        {line}\n" for line in body.splitlines())
+    files = {"own/src/own.cpp": CPP_PICTURE % body} if ";" in body else {"own/own/camera.py": PICTURE % shifted}
+    facts = facts_of(files, tmp_path)
+    return ([one["value"] for one in facts["facts"] if one["kind"] == "encoding"],
+            [one["question"].split("`")[1] for one in facts["unclear"] if one["id"].endswith(".encoding")])
+
+
+@pytest.mark.parametrize("body, told, asked", [
+    ("if False:\n    " + BGR + OUT, [], []),
+    ("if self.gray:\n    pass\nelse:\n    " + BGR + OUT, [], ["'bgr8' if not self.gray"]),
+    (BGR + "() = self.pair()\nmsg, self.at = self.pair()\n" + OUT, [], ["self.pair()"]),
+    ("return\n" + BGR + OUT, [], []),
+    (BGR + "if False:\n    " + OUT, [], []),
+    (BGR + "msg.encoding = self.get_parameter('encoding').value\n" + OUT, [], ["self.get_parameter('encoding').value"]),
+    (BGR + MONO + OUT, ["mono8"], []),
+    (BGR + "msg = self.bridge.cv2_to_imgmsg(self.grab(), 'mono8')\n" + OUT, [], ["self.bridge.cv2_to_imgmsg(self.grab(), 'mono8')"]),
+    (BGR + "if self.gray:\n    msg = self.bridge.cv2_to_imgmsg(self.grab(), 'mono8')\n" + OUT, [],
+     ["self.bridge.cv2_to_imgmsg(self.grab(), 'mono8')"]),
+    (BGR + "msg = Image()\n" + OUT, [], ["'bgr8'"]),
+    ("if self.color:\n    " + BGR + OUT, [], ["'bgr8' if self.color"]),
+    ("msg = self.bridge.cv2_to_imgmsg(self.grab(), 'mono8')\nif self.color:\n    " + BGR + OUT, [], ["'bgr8' if self.color"]),
+    (BGR + "if self.own:\n    msg.encoding = self.format\n" + OUT, [], ["self.format"]),
+    (OUT + BGR, [], ["'bgr8'"]),
+    ('#if 0\n  msg.encoding = "bgr8";\n#endif\n  out_->publish(msg);', [], []),
+    ('  msg.encoding = "bgr8";\n  msg.encoding = format_;\n  out_->publish(msg);', [], ["format_"]),
+    ('  msg.encoding = "bgr8";\n  msg = *bridge.toImageMsg();\n  out_->publish(msg);', [], ["*bridge.toImageMsg()"]),
+    ('#ifdef COLOR\n  msg.encoding = "bgr8";\n#endif\n  out_->publish(msg);', [], ['"bgr8" if #ifdef COLOR']),
+    ('  if (color_) msg.encoding = "bgr8";\n  out_->publish(msg);', [], ['"bgr8" if color_']),
+])
+def test_a_format_that_the_message_does_not_surely_hold_is_no_fact(tmp_path, body, told, asked):
+    assert encodings(body, tmp_path) == (told, asked)
+
+
+@pytest.mark.parametrize("body, told", [
+    (BGR + OUT, ["bgr8"]),
+    ("if self.on:\n    " + BGR + "    " + OUT, ["bgr8"]),
+    (BGR + "if self.on:\n    " + OUT, ["bgr8"]),
+    ("for one in self.all:\n    msg = Image()\n    " + BGR + "    " + OUT, ["bgr8"]),
+    ("msg = self.bridge.cv2_to_imgmsg(self.grab(), 'mono8')\n" + BGR + OUT, ["bgr8"]),
+    ("if self.gray:\n    " + MONO + "else:\n    " + BGR + OUT, ["bgr8", "mono8"]),
+    (BGR + "if self.gray:\n    " + MONO + OUT, ["bgr8", "mono8"]),
+    (BGR + OUT + MONO, ["bgr8"]),
+    (BGR + "other = Image()\nother.encoding = 'mono8'\n" + OUT, ["bgr8"]),
+    ('  msg.encoding = "bgr8";\n  out_->publish(std::move(msg));', ["bgr8"]),
+    ('#ifdef COLOR\n  msg.encoding = "bgr8";\n#else\n  msg.encoding = "mono8";\n#endif\n  out_->publish(msg);', ["bgr8", "mono8"]),
+    ('  switch (kind_) {\n    case 1: msg.encoding = "mono8"; break;\n    default: msg.encoding = "bgr8";\n  }\n  out_->publish(msg);', ["bgr8", "mono8"]),
+])
+def test_a_format_that_the_message_holds_when_it_is_sent_is_a_fact(tmp_path, body, told):
+    values, asked = encodings(body, tmp_path)
+    assert sorted(values) == told and not asked
+
+
+def test_each_publisher_gets_the_lines_of_its_own_message(tmp_path):
+    first = "self.right = self.create_publisher(Image, 'right', 10)\n        "
+    body = f"{BGR}self.out.publish(msg)\nmsg = Image()\n{MONO}self.right.publish(msg)\n"
+    shifted = "".join(f"        {line}\n" for line in body.splitlines())
+    text = (PICTURE % shifted).replace("self.out = self.create", first + "self.out = self.create")
+    facts = facts_of({"own/own/camera.py": text}, tmp_path)["facts"]
+    topics = {one["id"]: one["value"] for one in facts if one["kind"] == "topic"}
+    assert {topics[one["of"]]: one["value"] for one in facts if one["kind"] == "encoding"} == {"image": "bgr8", "right": "mono8"}

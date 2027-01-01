@@ -76,27 +76,43 @@ def read(file: File, package: str, found: Found) -> None:
 
 
 def stamps(file: File, package: str, found: Found, root: Node, read_literal, call_type: str) -> None:
-    """`message.header.frame_id = "x"` and `message.encoding = "x"`, followed to the publisher that sends `message`."""
-    for node in tree.walk(root):
-        if node.type not in ("assignment", "assignment_expression"):
+    """`message.header.frame_id = "x"` and `message.encoding = "x"`: what `message` holds when a publisher sends it."""
+    endings = {".header.frame_id": "frame", ".encoding": "encoding"}
+    writes = [one for one in tree.walk(root) if one.type in runs.WRITES and "".join(runs.names(one)).endswith(tuple(endings))]
+    for call in tree.walk(root) if writes else ():
+        sent = call.child_by_field_name("arguments") if call.type == call_type else None
+        function = tree.text(call.child_by_field_name("function")).replace("->", ".") if sent else ""
+        if not function.endswith(".publish") or runs.never(call):
             continue
-        left, right = node.child_by_field_name("left"), node.child_by_field_name("right")
-        words = tree.text(left).replace("->", ".") if left else ""
-        for ending, kind in ((".header.frame_id", "frame"), (".encoding", "encoding")):
-            if right is None or not words.endswith(ending):
-                continue
-            message = words.removesuffix(ending)
-            for call in tree.walk(tree.function(node)):
-                sent = call.child_by_field_name("arguments") if call.type == call_type else None
-                function = tree.text(call.child_by_field_name("function")).replace("->", ".") if sent else ""
-                if function.endswith(".publish") and tree.text(sent).strip("() ").lstrip("*").removeprefix(
-                        "std.move(").rstrip(")") in (message, f"std::move({message}"):
-                    ok, value = read_literal(right)
-                    value = value if ok and isinstance(value, str) else ""
-                    found.stamps.append(Stamp(kind, value, "" if value else tree.text(right)[:80],
-                                              function.removesuffix(".publish").rpartition(".")[2], package,
-                                              file.source(tree.line(node), tree.last_line(node))))
-                    break
+        for message in _messages(sent):
+            for ending, kind in endings.items():
+                if any(runs.exact(one, message + ending) for one in writes):
+                    for value, words, write in _stamped(message + ending, call, read_literal):
+                        stamp = Stamp(kind, value, words, function.removesuffix(".publish").rpartition(".")[2], package,
+                                      file.source(tree.line(write), tree.last_line(write)))
+                        if stamp not in found.stamps:  # one publisher sends it in two places
+                            found.stamps.append(stamp)
+
+
+def _stamped(field: str, call: Node, read_literal) -> list[tuple[str, str, Node]]:
+    """The value or the words of each write that decides what the field holds at the call.
+
+    One value that it holds only under a condition is asked. Of two it is one, so both are told and a person sees them."""
+    could, sure = runs.held(field, call, tree.function(call))
+    known = {one.id: value for one in could if runs.exact(one, field)
+             and isinstance(value := read_literal(one.child_by_field_name("right"))[1], str) and value}
+    if could and len(known) == len(could) and (sure or len(set(known.values())) > 1):
+        return [(known[one.id], "", one) for one in reversed(could)]
+    unread = [one for one in could if runs.exact(one, field) and one.id not in known]
+    alive = [one for one in runs.writes_to(field, tree.function(call)) if runs.exact(one, field)]
+    asked = unread or could[:1] or alive[-1:]
+    return [("", _words(one, one.id in known), one) for one in asked]
+
+
+def _words(write: Node, known: bool) -> str:
+    """`"bgr8" if color_` for a value that is known and only its condition is not."""
+    decides = tree.condition(write) if known else ""
+    return tree.text(write.child_by_field_name("right"))[:80] + (f" if {'not ' * runs.otherwise(write)}{decides}" if decides else "")
 
 
 def broadcasts(file: File, found: Found, root: Node, read_literal, call_type: str) -> None:
