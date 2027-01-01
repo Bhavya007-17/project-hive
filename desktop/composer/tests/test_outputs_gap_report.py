@@ -42,3 +42,47 @@ def test_a_gap_that_blocks_nothing_is_no_reason_even_when_it_is_about_the_skill(
     note.pop("skills", None)
     with pytest.raises(gap_report.NoGap, match="drive_step"):
         gap_report.build("rover-01", 1, [DRIVE], [note])
+
+
+def unread(number: int, text: str, file: str = "a.py", **more) -> dict:
+    return {"id": f"no_type{number}", "kind": "unreadable_source", "about": file, "text": text, "blocks": "nothing", "closed_by": "person",
+            "source": {"kind": "code_line", "input": "code1", "file": file, "lines": [number, number], "quote": "x"}} | more
+
+
+def shown(*gaps: dict) -> list[dict]:
+    return gap_report.build("rover-01", 1, [], list(gaps))["gaps"]
+
+
+def test_many_gaps_of_one_sort_in_one_file_are_one_with_their_number():
+    """One arm gave 366 gaps for the services whose names one variable starts, and a person had to read them all."""
+    ask = "The code does not settle it (variable). Which name does the service have that the code writes as `{}`, when nobody sets it?"
+    many = [unread(number, ask.format(f"name+'/move_{number}'")) for number in range(1, 8)]
+    (one,) = shown(*many)
+    assert one["text"].startswith("7 of this sort in a.py. The first: ") and "name+'/move_1'" in one["text"]
+    assert one["source"] == many[0]["source"] and one["blocks"] == "nothing" and one["id"] != many[0]["id"]
+    assert shown(*many[:3]) == many[:3]
+
+
+@pytest.mark.parametrize("text", ["The limits lower, upper of the joint ${{prefix}}joint_{} are no plain numbers.",
+                                  "ros2_control commands the joint ${{prefix}}J{}, which no body file has.",
+                                  "The message type of the topic /mavros/setpoint_{}/global is not in the code."])
+def test_names_without_quotes_are_of_one_sort_too(text):
+    assert len(shown(*[unread(number, text.format(number)) for number in range(1, 6)])) == 1
+
+
+def test_what_differs_in_more_than_a_name_stays_apart():
+    names = [unread(number, f"The message type of the topic /a{number} is not in the code.") for number in range(1, 4)]
+    assert len(shown(*names, unread(9, "The message type of the topic /a9 is not in the code.", "b.py"))) == 4
+    assert len(shown(*names, unread(9, "The message type of the service /a9 is not in the code."))) == 4
+    assert len(shown(*names, unread(9, "The message type of the topic /a9 is not in the code.", blocks="all_motion"))) == 4
+    assert len(shown(*names, unread(9, "The message type of the topic /a9 is not in the code.", kind="missing_role"))) == 4
+
+
+def test_a_long_first_sentence_still_fits():
+    (one,) = shown(*[unread(number, f"`{number}{'x' * 250}` is not read.", "b/" * 60 + "a.py") for number in range(1, 6)])
+    assert len(one["text"]) <= 300 and one["text"].startswith("5 of this sort in ")
+
+
+def test_what_a_live_test_closes_stays_apart_because_the_test_plan_goes_by_its_name():
+    live = [unread(number, f"The message type of the topic /a{number} is not in the code.", closed_by="live_test") for number in range(1, 8)]
+    assert shown(*live) == live

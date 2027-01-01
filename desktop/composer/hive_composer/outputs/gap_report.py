@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import re
+import textwrap
+
 from hive_common import pages
 
 MOVES = ("base", "arm", "flight_transit")  # the motion classes that need the right to move; holding does not
+ALIKE = 3  # so many gaps of one sort in one file stand on their own; more are one gap that gives their number
+NAMES = re.compile(r"`[^`]*`|\"[^\"]*\"|(?<!\w)'[^']*'|\S*[^\sA-Za-z.,:;()-]\S*|\S+[/.]\S+")  # what the code wrote, not the sentence around it
 WORST = {"all_motion": 0, "skills": 1, "nothing": 2}
 
 
@@ -29,6 +34,23 @@ def build(robot_id: str, version: int, cards: list[dict], *found: list[dict]) ->
     for card in cards:
         if card["state"] == "blocked" and not any(stops(gap, card) for gap in gaps.values()):
             raise NoGap(f"The skill {card['skill']} is blocked and no gap says why.")
-    ordered = sorted(gaps.values(), key=lambda gap: (WORST[gap["blocks"]], gap["id"]))
+    ordered = sorted(_joined(list(gaps.values())), key=lambda gap: (WORST[gap["blocks"]], gap["id"]))
     report = {"schema": "hive.gap_report/v1", "robot_id": robot_id, "version": version, "gaps": ordered}
     return pages.check(report, "hive.gap_report/v1")
+
+
+def _joined(gaps: list[dict]) -> list[dict]:
+    """Open questions to a person that stop nothing and differ only in a name are one for each file. Each of them still
+    stands in facts.json. What a live test closes stays apart: the test plan goes by its name."""
+    sorts: dict[tuple, list[dict]] = {}
+    for gap in gaps:
+        alike = (gap["kind"], gap["blocks"], gap["closed_by"]) == ("unreadable_source", "nothing", "person") and "source" in gap and "hint" not in gap
+        sentence = re.sub(r"#(\W*#)+", "#", NAMES.sub("#", gap["text"]))
+        sorts.setdefault((gap["source"]["input"], gap["source"]["file"], sentence) if alike else (gap["id"],), []).append(gap)
+    return [one for alike in sorts.values() for one in (alike if len(alike) <= ALIKE else [_one_for(alike)])]
+
+
+def _one_for(alike: list[dict]) -> dict:
+    first, file = alike[0], alike[0]["source"]["file"]
+    text = f"{len(alike)} of this sort in {file if len(file) <= 100 else '...' + file[-97:]}. The first: {first['text']}"
+    return first | {"id": f"{first['id']}.alike", "about": file, "text": textwrap.shorten(text, 300, placeholder=" ...")}
