@@ -93,6 +93,16 @@ OPEN = {
     "a constant that the constructor gives": {"own/src/a.cpp": cpp('topic_ = declare_parameter("speed_topic", SPEED_);' + TAKE,
                                                                    members='std::string topic_;\n  const std::string SPEED_ = "/a";')
                                               .replace('Node("own")', 'Node("own"), SPEED_("/b")')},
+    "declared by another class of the file": {"own/src/a.cpp": cpp(DECLARE) + cpp(
+        'topic_ = get_parameter("speed_topic").as_string();' + TAKE).replace("class Own : public rclcpp::Node", "class Other : public Base")
+        .replace('Own() : Node("own") {\n    topic_ = get', 'Other() : Base() {\n    topic_ = get')},
+    "a variable of the class with the name of a constant elsewhere": {
+        "own/src/a.cpp": cpp('topic_ = declare_parameter("speed_topic", SPEED);' + TAKE, members="std::string topic_;\n  std::string SPEED = load();"),
+        "own/include/own/a.hpp": 'struct Other { static constexpr char SPEED[] = "/a"; };\n'},
+    "a pointer that the code moves": {"own/src/a.cpp": 'const char * SPEED = "/a";\n' + cpp(
+        'topic_ = declare_parameter("speed_topic", SPEED);' + TAKE, more="int main(int argc, char ** argv) { SPEED = argv[1]; }")},
+    "a loop over names": {"own/src/a.cpp": 'const std::string TOP = "/a";\n' + cpp(
+        "for (auto TOP : tops) { " + TAKE.replace("topic_", "TOP") + " }")},
     "Python, straight into the call and never declared": {
         "own/own/a.py": python(PY_TAKE.replace("self.topic", "self.get_parameter('speed_topic').value"))},
     "Python, put together": {"own/own/a.py": python(PY_DECLARE + PY_GET + "self.topic = '/base' + self.topic\n" + PY_TAKE)},
@@ -117,6 +127,54 @@ def test_a_constant_gives_a_setting_its_default(tmp_path, written, value, member
     code = cpp('declare_parameter("top", TOP_);', members=line) if member else line + "\n" + cpp('declare_parameter("top", TOP_);')
     [top] = [one for one in read(tmp_path, {"own/src/a.cpp": code})["facts"] if one["kind"] == "parameter"]
     assert (top["name"], top["value"], type(top["value"]), len(top["sources"])) == ("top", value, type(value), 2)
+
+
+OTHER = "constexpr double TOP = 1.0;\n"
+DEFAULT = 'declare_parameter("top", TOP);'
+NOT_ONE_VALUE = {
+    "a variable of the class": {"own/src/a.cpp": cpp(DEFAULT, members="double TOP = 0.5;"), "own/include/own/a.hpp": OTHER},
+    "a variable of a class with a macro before its name": {
+        "own/src/a.cpp": cpp(DEFAULT, members="double TOP = 0.5;").replace("class Own", "class OWN_PUBLIC Own"), "own/include/own/a.hpp": OTHER},
+    "a variable that the constructor sets": {"own/src/a.cpp": "namespace limits { " + OTHER + "}\n" + cpp("TOP = 0.3; " + DEFAULT, members="double TOP;")},
+    "a second one that is a formula": {"own/src/a.cpp": "#ifdef B\n" + OTHER + "#else\nconstexpr double TOP = 2 * 0.25;\n#endif\n" + cpp(DEFAULT)},
+    "a second macro that is a formula": {"own/src/a.cpp": "#ifdef B\n#define TOP 1.0\n#else\n#define TOP (0.5 * 2.5)\n#endif\n" + cpp(DEFAULT)},
+    "a macro that the build may give": {"own/src/a.cpp": "#ifndef TOP\n#define TOP 1.0\n#endif\n" + cpp(DEFAULT),
+                                        "own/CMakeLists.txt": "project(own)\nadd_compile_definitions(TOP=0.5)\n"},
+    "a value of the class that stands outside of it": {
+        "own/src/a.cpp": cpp(DEFAULT, members="static const double TOP;", more="const double Own::TOP = 0.5;"), "own/include/own/a.hpp": OTHER},
+    "a word of an enum": {"own/src/a.cpp": cpp(DEFAULT, members="enum Level { LOW, TOP };"), "own/include/own/a.hpp": OTHER},
+    "an argument of a template": {"own/src/a.cpp": "template <int TOP>\n" + cpp(DEFAULT), "own/include/own/a.hpp": OTHER},
+    "a loop": {"own/src/a.cpp": OTHER + cpp("for (auto TOP : tops) { " + DEFAULT + " }")},
+    "a loop over pairs": {"own/src/a.cpp": OTHER + cpp("for (const auto & [name, TOP] : tops) { " + DEFAULT + " }")},
+    "a list in the function": {"own/src/a.cpp": OTHER + cpp("double TOP[2] = {1, 2}; " + DEFAULT)},
+    "a word that a lambda takes along": {"own/src/a.cpp": OTHER + cpp("auto on = [this, TOP = load()]() { " + DEFAULT + " };")},
+    "a number below zero without a sign": {"own/src/a.cpp": "const uint8_t TOP = -1;\n" + cpp(DEFAULT)},
+}
+
+
+@pytest.mark.parametrize("files", NOT_ONE_VALUE.values(), ids=NOT_ONE_VALUE)
+def test_a_name_with_more_than_one_value_in_the_package_gives_a_setting_no_default(tmp_path, files):
+    """Each of these was stated as 1.0. Another thing of that name stands where the code uses it."""
+    assert not [one for one in read(tmp_path, files)["facts"] if one["kind"] == "parameter"]
+
+
+@pytest.mark.parametrize("line, value", [("constexpr double TOP = 2;", 2.0), ("const bool TOP = 1;", True), ("const double TOP = -2;", -2.0)])
+def test_a_constant_has_the_type_that_stands_before_it(tmp_path, line, value):
+    [top] = [one for one in read(tmp_path, {"own/src/a.cpp": line + "\n" + cpp(DEFAULT)})["facts"] if one["kind"] == "parameter"]
+    assert (top["value"], type(top["value"])) == (value, type(value))
+
+
+@pytest.mark.parametrize("files", [
+    {"own/src/a.cpp": cpp(DEFAULT, members="static const double TOP;", more="const double Own::TOP = 2.5;")},
+    {"own/src/a.cpp": cpp(DEFAULT), "own/include/own/a.hpp": "extern const double TOP;\n", "own/src/b.cpp": "const double TOP = 2.5;\n"},
+    {"own/src/a.cpp": "constexpr double TOP = 2.5;\n" + cpp(DEFAULT, members="double TOP_SPEED = 1.0;\n  double top() const;")},
+    {"own/src/a.cpp": "constexpr double TOP = 2.5;\n" + cpp(DEFAULT, more="void other() { double TOP = 1.0; }")},
+    {"own/src/a.cpp": "template <typename T, int = 0>\nclass Any;\nconstexpr double TOP = 2.5;\n" + cpp(DEFAULT)},
+    {"own/src/a.cpp": "#if 0\nconstexpr double TOP = 1.0;\n#endif\nconstexpr double TOP = 2.5;\n" + cpp(DEFAULT)},
+])
+def test_what_gives_no_second_value_changes_nothing(tmp_path, files):
+    [top] = [one for one in read(tmp_path, files)["facts"] if one["kind"] == "parameter"]
+    assert top["value"] == 2.5
 
 
 @pytest.mark.parametrize("member", ["double top_ = 2.5;", "static double top_;", "const double top_;", "const double top_ = 2 * 1.25;", "const int top_ = 2.5;"])

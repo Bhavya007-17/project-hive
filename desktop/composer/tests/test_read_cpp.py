@@ -78,9 +78,9 @@ def test_only_a_line_that_could_matter_is_followed_to_the_top_of_its_file(monkey
 
 
 def test_what_the_compiler_never_sees_or_a_function_keeps_for_itself_is_no_constant_and_no_call(tmp_path):
-    hidden = f"#if 0\n{ASKED}#endif\n#if 1\nconst char* LIVE = \"live\";\n#else\n{ASKED}#endif\n"
+    hidden = f"#if 0\n{ASKED}#endif\n#if 1\nconst char* const LIVE = \"live\";\n#else\n{ASKED}#endif\n"
     text = hidden + 'void g() { const char* INNER = "inner"; }\n'
-    assert [(name, value, where["lines"]) for name, value, where in cpp.constants(File("code1", "n.cpp", text.encode()))] == [
+    assert [(name, value, where["lines"]) for name, value, where in cpp.constants(File("code1", "n.cpp", text.encode())) if where] == [
         ("LIVE", "live", [7, 7])]
     (tmp_path / "n.cpp").write_text(text, encoding="utf-8")
     assert parse.read_folder(tmp_path).interfaces == []

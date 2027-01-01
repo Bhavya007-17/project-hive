@@ -119,7 +119,7 @@ def _not_read(unread: dict) -> list[dict]:
 
 
 def _constants(files: list, folders: dict) -> dict:
-    """For each package the C++ constants that have one value everywhere in it."""
+    """For each package the C++ constants that have one value everywhere in it, and whose name means nothing else there."""
     seen: dict = {}
     used: dict = {}
     code = [(file, (file.input, _package_of(file, folders))) for file, kind in files

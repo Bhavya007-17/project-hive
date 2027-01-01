@@ -98,53 +98,103 @@ def used(file: File) -> set[str]:
     return {word.decode() for call in re.findall(rb"\b(?:declare_parameter|create_)[^;]*", file.data) for word in re.findall(rb"[A-Za-z_]\w*", call)}
 
 
-def constants(file: File, used: frozenset | set = frozenset()) -> list[tuple[str, object, dict]]:
-    """Name, value and line of everything that a file fixes outside of functions: const, constexpr and #define.
+def constants(file: File, used: frozenset | set = frozenset()) -> list[tuple[str, object, dict | None]]:
+    """Name, value and line of everything that a file names outside of functions.
 
-    `used` holds the words that stand in the calls of the package. A number counts only when it is one of them: a generated
-    header has a hundred thousand. The value is None where a constructor gives a member another one than its class says."""
+    The value is None for all but a const, a constexpr or a #define with a plain value: where the code says that name, this one may
+    be meant. `used` holds the words that stand in the calls of the package. A number counts only when it is one of them: a
+    generated header has a hundred thousand."""
     result = []
-    for node in tree.walk(tree.CPP.parse(file.data).root_node):
-        if node.type == "preproc_def":
-            words, last = _defined(node), tree.line(node)
-        elif node.type in ("declaration", "field_declaration"):
-            words, last = [one for one in _declared(node) if isinstance(one[1], str) or one[0] in used], tree.last_line(node)
-            if words and tree.function(node).type == "function_definition":
-                continue
-        elif node.type == "field_initializer":
-            words, last = [(tree.text(node.named_children[0]), None)], tree.line(node)
-        else:
-            continue
-        words = [(name, value) for name, value in words if isinstance(value, str) or name in used]
-        if words and not tree.dead(node):  # function and dead climb to the top of the file, so they are asked last
-            result += [(name, value, file.source(tree.line(node), last)) for name, value in words]
+    for node in _outside(tree.CPP.parse(file.data).root_node):
+        for name, value in _names(node):
+            if not isinstance(value, str) and name not in used:
+                result.append((name, None, None))
+            elif not tree.dead(node):  # dead climbs to the top of the file, so it is asked last
+                result.append((name, None if _may_be_given(node, name) else value, file.source(tree.line(node), tree.last_line(node))))
     return result
 
 
-def _defined(node: Node) -> list[tuple[str, object]]:
-    """#define NAME "text", or a number."""
+def _outside(root: Node):
+    """All of a file but what stands in its functions. A macro and what a constructor gives a member count in there too."""
+    stack = [(root, False)]
+    while stack:
+        node, inside = stack.pop()
+        if not inside or node.type in ("preproc_def", "field_initializer"):
+            yield node
+        inside = inside or node.type == "function_definition" and b"(" in node.child_by_field_name("declarator").text
+        stack.extend((one, inside) for one in reversed(node.children))
+
+
+def _names(node: Node) -> list[tuple[str, object]]:
+    """What is named here, each with its plain value or None."""
+    if node.type == "preproc_def":
+        return [(tree.text(node.child_by_field_name("name")), _defined(node))]
+    if node.type in ("declaration", "field_declaration"):
+        return _declared(node)
+    if node.type == "field_initializer":
+        return [(tree.text(node.named_children[0]), None)]
+    if node.type == "enumerator":
+        return [(tree.text(node.child_by_field_name("name")), None)]
+    if node.type == "template_parameter_list":
+        return [(name, None) for one in node.named_children for name, _ in _declared(one)]
+    return []
+
+
+def _may_be_given(node: Node, name: str) -> bool:
+    """A #define behind `#ifndef` of its own name: the build may give another value."""
+    around = node.parent
+    if node.type != "preproc_def" or around.type not in ("preproc_ifdef", "preproc_if"):
+        return False
+    if around.type == "preproc_ifdef":
+        return tree.text(around.children[0]).endswith("ifndef") and tree.text(around.child_by_field_name("name")) == name
+    return bool(re.match(rf"!\s*defined\s*\(?\s*{re.escape(name)}\b", tree.text(around.child_by_field_name("condition"))))
+
+
+def _defined(node: Node) -> object:
+    """"text" or the number of #define NAME."""
     value = node.child_by_field_name("value")
     words = tree.text(value).strip() if value else ""
     plain = words.startswith('"') and words.endswith('"') and words.count('"') == 2
-    fixed = words[1:-1] if plain else number(words) if words else None
-    return [] if fixed is None else [(tree.text(node.child_by_field_name("name")), fixed)]
+    return words[1:-1] if plain else number(words) if words else None
 
 
 def _declared(node: Node) -> list[tuple[str, object]]:
-    """const or constexpr with a plain text, number, or yes or no as its value."""
-    if not any(tree.text(one) in ("const", "constexpr") for one in node.children if one.type == "type_qualifier"):
-        return []
+    """Each name of a declaration that is no function. Only a const or constexpr with a plain text, number, or yes or no has a value."""
+    words = {tree.text(one) for one in node.children if one.type in ("type_qualifier", "storage_class_specifier")}
+    given: list = []
+    for place, one in enumerate(node.children):
+        field = node.field_name_for_child(place)
+        if field == "declarator":
+            first = one.type == "init_declarator"
+            given.append((one.child_by_field_name("declarator"), one.child_by_field_name("value")) if first else (one, None))
+        elif field == "default_value" and given:  # `template <int = 0>` has no name
+            given[-1] = given[-1][0], one
     result = []
-    whole = re.search(r"\b(int|long|short|unsigned|size_t|u?int\d+_t)\b", tree.text(node.child_by_field_name("type") or node))
-    given = [(node.child_by_field_name("declarator"), node.child_by_field_name("default_value"))] if node.type == "field_declaration" else [
-        (one.child_by_field_name("declarator"), one.child_by_field_name("value")) for one in node.children if one.type == "init_declarator"]
     for name, fixed in given:
-        while name is not None and name.type not in ("identifier", "field_identifier"):
-            name = name.child_by_field_name("declarator")
-        ok, value = literal(fixed)
-        if name is not None and ok and isinstance(value, (str, int, float)) and not (whole and isinstance(value, float)):
-            result.append((tree.text(name), value))
+        still = bool(words & {"const", "constexpr"})
+        while name is not None and name.type not in ("identifier", "field_identifier", "function_declarator"):
+            if name.type == "pointer_declarator":  # const char * can point to another text, const char * const cannot
+                still = "constexpr" in words or any(tree.text(one) == "const" for one in name.children)
+            name = name.child_by_field_name("name" if name.type == "qualified_identifier" else "declarator") or (
+                name.named_children[-1] if name.type == "reference_declarator" else None)
+        elsewhere = still and fixed is None and words & {"extern", "static"}  # its value stands at another place
+        if name is not None and name.type != "function_declarator" and not elsewhere:
+            result.append((tree.text(name), _typed(tree.text(node.child_by_field_name("type") or node), literal(fixed)[1]) if still else None))
     return result
+
+
+def _typed(kind: str, value):
+    """The value that a constant of this type has when this stands behind it, or None when nobody can say."""
+    if not isinstance(value, (int, float)):
+        return value if isinstance(value, str) else None
+    if re.search(r"\b(float|double)\b", kind):
+        return None if isinstance(value, bool) else float(value)
+    if re.search(r"\bbool\b", kind):
+        return bool(value)
+    if re.search(r"\b(int|long|short|unsigned|size_t|u?int\d+_t)\b", kind):
+        below = value < 0 and re.search(r"\b(unsigned|size_t|uint\d+_t)\b", kind)
+        return None if type(value) is not int or below else value
+    return value
 
 
 def read(file: File, package: str, found: Found, fixed: dict, beside: list[File], helpers) -> None:
@@ -192,9 +242,9 @@ def _constant(node: Node | None, fixed: dict) -> tuple | None:
     name = tree.text(node) if node is not None and node.type == "identifier" else ""
     if name not in fixed:
         return None
-    hidden = any(one.parent.type in ("init_declarator", "declaration", "parameter_declaration", "optional_parameter_declaration",
-                                     "reference_declarator", "pointer_declarator") and one not in (
-        one.parent.child_by_field_name("value"), one.parent.child_by_field_name("default_value")) for one in switches.words(name, tree.function(node)))
+    hidden = any(one.parent.type in ("reference_declarator", "structured_binding_declarator") or one in (
+        *one.parent.children_by_field_name("declarator"), one.parent.type == "lambda_capture_initializer" and one.parent.named_children[0])
+        for one in switches.words(name, tree.function(node)))
     return None if hidden else fixed[name]
 
 
