@@ -70,6 +70,15 @@ def test_only_yes_approves_and_stop_keeps_what_was_answered(made_up, tmp_path):
     assert len(library.load(folder=made_up).bricks) == 1
 
 
+def test_named_drafts_are_the_only_ones_asked_about(made_up, tmp_path):
+    named = list(library.load(drafts=True, folder=made_up).bricks)[1]
+    said = []
+    assert review.approve(made_up, answers("made-up tester", "y"), said.append, work=tmp_path, only=[named]) == 1
+    assert list(library.load(folder=made_up).bricks) == [named] and named in said[0]
+    with pytest.raises(review.NotAPerson, match="no.such.brick"):  # a slip of the pen is said before the first question
+        review.approve(made_up, answers("made-up tester"), said.append, work=tmp_path, only=[named, "no.such.brick"])
+
+
 def test_no_name_no_approval(made_up):
     with pytest.raises(review.NotAPerson):
         review.approve(made_up, answers("  "), print)

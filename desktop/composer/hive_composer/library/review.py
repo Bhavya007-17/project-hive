@@ -2,6 +2,7 @@
 
     uv run python -m hive_composer.library.review            prints the list, grouped by role
     uv run python -m hive_composer.library.review approve    asks about each draft and writes your name
+    ... approve flight.px4_land land                         asks about these bricks and modules only
 
 The list shows each source line from the pinned clone next to its brick (run `clones` first). `approve` runs only in a
 real terminal, because only a person may approve a brick or a module. No program and no AI helper runs it.
@@ -11,6 +12,7 @@ from __future__ import annotations
 
 import sys
 import time
+from collections.abc import Sequence
 from pathlib import Path
 
 import yaml
@@ -109,9 +111,11 @@ def write(path: Path, before: str, header: str, things: list) -> str:
     return body
 
 
-def approve(folder: Path, ask, say, work: Path = clones.WORK, now=time.time) -> int:
+def approve(folder: Path, ask, say, work: Path = clones.WORK, now=time.time, only: Sequence[str] = ()) -> int:
     """Asks about each draft; y writes the name the person typed, the time and the hash of exactly what was shown."""
-    library.load(drafts=True, folder=folder)  # a broken library is refused before anybody approves a part of it
+    everything = library.load(drafts=True, folder=folder)  # a broken library is refused before anybody approves a part of it
+    if unknown := set(only) - everything.bricks.keys() - everything.modules.keys():
+        raise NotAPerson(f"there is no brick or module named {', '.join(sorted(unknown))}")
     name = ask("Your first name, as it is written next to each approval: ").strip()
     if not name:
         raise NotAPerson("without a name nothing is approved")
@@ -120,7 +124,7 @@ def approve(folder: Path, ask, say, work: Path = clones.WORK, now=time.time) -> 
         before = path.read_text(encoding="utf-8")
         things = yaml.safe_load(before) or []
         for thing in things:
-            if shapes.is_approved(thing):
+            if shapes.is_approved(thing) or only and thing["id"] not in only:
                 continue
             say(about_brick(thing, work) if "recognizer" in thing else about_module(thing))
             say(everything_hashed(thing, work))
@@ -145,10 +149,10 @@ def require_terminal(stdin=None, stdout=None) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
-    if argv == ["approve"]:
+    if argv[:1] == ["approve"]:
         try:
             require_terminal()
-            count = approve(HERE, input, print)
+            count = approve(HERE, input, print, only=argv[1:])
         except NotAPerson as refusal:
             print(f"REFUSED: {refusal}", file=sys.stderr)
             return 2
