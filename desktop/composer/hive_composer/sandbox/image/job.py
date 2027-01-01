@@ -18,30 +18,14 @@ from hashlib import sha256
 from importlib.metadata import version
 from pathlib import Path
 
-CODE, OUT, ROBOT = Path("/code"), Path("/out"), Path("/tmp/robot")
+import hive_asked
+from hive_asked import CODE, ROBOT
+
+OUT = Path("/out")
 SKIP = {".git", "build", "install", "log"}
 NO_BOX, FAILED = 70, 3
 MOST = 32  # sets of arguments that are compared for one file; chosen
-ASKED = "environment_variable.py", "substitution_args.py"  # launch and xacro read a variable here for the robot's file
 OTHER = {"true": ["false"], "false": ["true"], "True": ["False"], "False": ["True"]}
-
-
-class Watched(type(os.environ)):
-    """The environment, with a note of each variable that the robot's files ask for and that is not set here."""
-
-    missing = {}  # in place of a set, because it keeps the order
-
-    def __getitem__(self, name):
-        try:
-            return super().__getitem__(name)
-        except KeyError:
-            asking = sys._getframe(1)
-            while asking.f_back and asking.f_code.co_filename.startswith("<frozen "):  # os and Mapping.get
-                asking = asking.f_back
-            file = Path(asking.f_code.co_filename)
-            if file.name in ASKED or file.is_relative_to(CODE) or "share" in file.parts:
-                self.missing[str(name)] = None
-            raise
 
 
 def main() -> int:
@@ -67,16 +51,19 @@ def prepare() -> None:
     """Makes the robot's source folders look installed, because nothing is built here, and makes made-up names repeat."""
     index = ROBOT / "share/ament_index/resource_index/packages"
     index.mkdir(parents=True)
+    python = ROBOT / "python"  # only the packages themselves: a folder called launch next to one would hide ROS's launch
+    python.mkdir()
     for name, folder in packages(CODE).items():
         (index / name).touch()
         (ROBOT / "share" / name).symlink_to(folder)
         if (folder / name / "__init__.py").is_file():
-            sys.path.insert(0, str(folder))
+            (python / name).symlink_to(folder / name)
+    sys.path.insert(0, str(python))
     os.environ["AMENT_PREFIX_PATH"] = f"{ROBOT}:{os.environ['AMENT_PREFIX_PATH']}"
     os.environ["PYTHONPATH"] = ":".join(path for path in sys.path if path)
-    os.environ.__class__ = Watched
     random.seed(0)
     tempfile._name_sequence = (f"{number:04}" for number in range(10**4))
+    hive_asked.listen()
 
 
 def packages(top: Path) -> dict[str, Path]:
@@ -97,7 +84,7 @@ def expand_xacro(path: Path, arguments: dict[str, str]) -> dict:
 
     document = xacro.process_file(str(path), mappings=dict(arguments))
     write("robot_1.urdf", document.toprettyxml(indent="  "))
-    return {"version": version("xacro"), "urdf": "robot_1.urdf", "unsure": without_variables()}
+    return {"version": version("xacro"), "urdf": "robot_1.urdf", "unsure": list(hive_asked.said)}
 
 
 def walk_launch(path: Path, arguments: dict[str, str]) -> dict:
@@ -109,13 +96,19 @@ def walk_launch(path: Path, arguments: dict[str, str]) -> dict:
     context = LaunchContext(argv=[f"{name}:={value}" for name, value in arguments.items()])
     walk = Walk(context)
     walk.through([IncludeLaunchDescription(top, launch_arguments=list(arguments.items()))])
+    read_models_again()
     return {"version": version("launch"), "declared": walk.declared, "nodes": walk.nodes, "processes": walk.processes,
-            "not_followed": walk.not_followed, "unsure": walk.unsure + without_variables()}
+            "not_followed": walk.not_followed, "unsure": walk.unsure + list(hive_asked.said)}
 
 
-def without_variables() -> list[str]:
-    """Only the robot knows its variables. What the files do without them is a guess about this robot."""
-    return [f"The variable {name} of the robot's computer is not known. The files were read as if it is not set." for name in Watched.missing]
+def read_models_again() -> None:
+    """A launch file starts xacro as a program of its own. Read here as well, it says what it asks of the computer."""
+    import xacro
+    from xacro.cli import process_args
+
+    for words in hive_asked.models:
+        options, file = process_args(words)
+        xacro.process_file(file, **vars(options))
 
 
 def fingerprint(path: Path, arguments: dict[str, str]) -> dict:
@@ -263,7 +256,9 @@ class Walk:
         entry = {"what": "node", "package": self.text(node.node_package), "program": self.text(node.node_executable),
                  "name": None if name == node.UNSPECIFIED_NODE_NAME else name,
                  "namespace": None if node.UNSPECIFIED_NODE_NAMESPACE in namespace else namespace or "/"}
-        words = [*(node._Node__arguments or []), *(node._Node__ros_arguments or [])]
+        words, for_ros = node._Node__arguments or [], node._Node__ros_arguments or []
+        if for_ros:  # so launch_ros starts the node; the last word ends the words for ROS
+            words = [*words, "--ros-args", *for_ros, "--"]
         settings = []
         for value, is_file in node._Node__expanded_parameter_arguments or []:
             settings += self.parameter_file(value, node.node_name) if is_file else self.parameter(*value.split(":=", 1))

@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import random
+import sys
 from pathlib import Path
 
 import pytest
@@ -11,7 +12,9 @@ from hive_composer.read.redact import Cleaned
 from hive_composer.sandbox import scripts, setups
 from hive_composer.sandbox.box import JobFailed
 
-spec = importlib.util.spec_from_file_location("job", Path(setups.__file__).with_name("image") / "job.py")
+IMAGE = Path(setups.__file__).with_name("image")
+sys.path.insert(0, str(IMAGE))  # as in the image: job.py takes hive_asked.py from its own folder
+spec = importlib.util.spec_from_file_location("job", IMAGE / "job.py")
 job = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(job)
 

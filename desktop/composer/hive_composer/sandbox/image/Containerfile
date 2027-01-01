@@ -9,7 +9,7 @@ RUN apt-get update \
       'ros-jazzy-xacro=2.2.0-*' ros-jazzy-nav2-common ros-jazzy-moveit-configs-utils ros-jazzy-launch-testing \
  && rm -rf /var/lib/apt/lists/*
 
-COPY job.py /hive/job.py
+COPY job.py hive_asked.py /hive/
 WORKDIR /tmp
 # The same values that `source /opt/ros/jazzy/setup.bash` sets.
 ENV ROS_VERSION=2 ROS_DISTRO=jazzy ROS_PYTHON_VERSION=3 AMENT_PREFIX_PATH=/opt/ros/jazzy \

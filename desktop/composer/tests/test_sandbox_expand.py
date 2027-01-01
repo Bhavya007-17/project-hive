@@ -93,6 +93,22 @@ def test_a_body_that_asks_for_a_variable_of_the_robot_says_so(asked, tmp_path):
     assert ["ROBOT_MODEL" in one for one in result["unsure"]] == [True]
 
 
+def test_words_for_ros_come_out_as_words_for_ros(asked, tmp_path):
+    """Without the marker that ROS puts before them, a new name in `ros_arguments` reads like a word of the program."""
+    result = run(tmp_path, "up.launch.py", """from launch import LaunchDescription
+from launch_ros.actions import Node
+
+
+def generate_launch_description():
+    return LaunchDescription([
+        Node(package="a", executable="both", arguments=["--fast"], ros_arguments=["-r", "/cmd_vel:=/base/cmd_vel"]),
+        Node(package="a", executable="own", arguments=["--fast"]),
+    ])
+""")
+    assert {one["program"]: one["arguments"] for one in result["nodes"]} == {
+        "both": ["--fast", "--ros-args", "-r", "/cmd_vel:=/base/cmd_vel", "--"], "own": ["--fast"]}
+
+
 def test_only_what_the_files_of_the_robot_ask_for_is_unsure(asked, tmp_path):
     """launch itself and the other packages ask for many variables, and a program whose end stops everything starts nothing."""
     result = run(tmp_path, "up.launch.py", """import os
@@ -105,5 +121,5 @@ def generate_launch_description():
     model = os.environ["ROBOT_MODEL"] if "ROBOT_MODEL" in os.environ else os.getenv("OTHER_MODEL", "small")
     return LaunchDescription([Node(package="a", executable=model, on_exit=Shutdown(), parameters=[{"home": os.environ["HOME"]}])])
 """)
-    assert [one.split()[2] for one in result["unsure"]] == ["ROBOT_MODEL", "OTHER_MODEL"]
+    assert [one.split()[2] for one in result["unsure"]] == ["ROBOT_MODEL", "OTHER_MODEL", "HOME"]
     assert [one["program"] for one in result["nodes"]] == ["small"] and result["not_followed"] == []
