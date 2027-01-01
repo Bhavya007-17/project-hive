@@ -20,7 +20,7 @@ def read(folder, program: str, **limits):
 
 def test_a_reading_that_never_ends_is_ended_and_says_so(tmp_path):
     with pytest.raises(NotRead, match="took longer than"):
-        read(tmp_path, QUIET + "time.sleep(60)", longest_s=1)
+        read(tmp_path, QUIET + "time.sleep(60)", longest_s=5)  # long enough to start Python on a busy computer
     assert (tmp_path / "c1/told").exists()  # it could remove its sandbox
 
 

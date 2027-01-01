@@ -26,7 +26,9 @@ def main(folder: Path, two_setups: bool) -> None:
     shutil.copytree(made_up.HERE / NAME, code, ignore=None if two_setups else shutil.ignore_patterns("launch"))
     if two_setups:
         launch = code / "swift_drone/launch"
-        shutil.copy(launch / "swift.launch.py", launch / "bench.launch.py")
+        lines = (launch / "swift.launch.py").read_text(encoding="utf-8").splitlines(keepends=True)
+        bench = "".join(line for line in lines if "down_camera" not in line)  # two equal setups would be one, and nobody asked
+        (launch / "bench.launch.py").write_text(bench, encoding="utf-8", newline="\n")
     who = ["-c", "user.name=Tester", "-c", "user.email=tester@example.org"]
     for words in (["init", "--quiet"], ["add", "-A"], [*who, "commit", "--quiet", "-m", "made-up drone"]):
         subprocess.run(["git", "-C", str(code), *words], check=True)
