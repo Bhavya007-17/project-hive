@@ -8,7 +8,7 @@ from dataclasses import replace
 import yaml
 from lxml import etree
 
-from . import params, reached, safety, tree, xmlfiles
+from . import environment, params, reached, safety, tree, xmlfiles
 from .code import File
 from .items import Found, LaunchNode
 from .python import arguments, called, literal
@@ -129,6 +129,13 @@ def _python(file: File, package: str, found: Found) -> None:
             _include(file, package, found, node, names)
             if len(found.launch) > count and not starts(node):
                 found.launch[-1] = replace(found.launch[-1], unstarted=True)
+        elif action(node) == "SetEnvironmentVariable":
+            plain, named = arguments(node)
+            name, value = (literal(_resolve(named.get(key, plain[at] if len(plain) > at else None), names))[1]
+                           for at, key in enumerate(("name", "value")))
+            conditional = not starts(node) or _held(node) or "condition" in named
+            _set(found, name, None if conditional else value, root.text.decode("utf-8", "replace"), package,
+                 file.source(tree.line(node), tree.last_line(node)))
     if group:  # which nodes the group holds is not followed, so each of the file waits for the expanded one
         found.launch[before:] = [replace(one, group=group) for one in found.launch[before:]]
 
@@ -376,6 +383,15 @@ def _path(node, names: _Names, held: dict) -> str:
     return _braced(tree.text(node))
 
 
+def _set(found: Found, name, value, text: str, package: str, where: dict) -> None:
+    """A variable of the environment that the file sets, for what it starts after it. `text` is the file: where it also takes
+    the variable away again, nobody knows which of the two a node sees."""
+    if not isinstance(name, str) or name not in environment.VALUES or value == "":
+        return
+    taken_away = re.search(rf"(?i)unset_?env\w*\W[^)>]*?\b{name}\b", text)
+    environment.told(found, name, value if isinstance(value, str) and not taken_away else None, package, where)
+
+
 def _resolve(node, names: _Names):
     for _ in range(3):
         if node is not None and node.type == "identifier":
@@ -465,6 +481,9 @@ def _xml(file: File, package: str, found: Found) -> None:
     for element in root.iter("executable"):
         _process(file, package, found, element.get("cmd", "").split(),
                  xmlfiles.source_of(file, element, "executable", "code_line"))
+    for element in root.iter("set_env"):
+        _set(found, element.get("name"), None if _condition(element) else element.get("value"), "\n".join(file.lines), package,
+             xmlfiles.source_of(file, element, "set_env", "code_line"))
     for element in root.iter("include"):
         if element.get("file"):
             found.launch.append(LaunchNode(
@@ -564,6 +583,10 @@ def _yaml_entries(file, package, found, loader, node, conditional: str, group: s
                                                _share(str(inner["file"])), group=group))
             elif what == "executable" and isinstance(inner, dict):
                 _process(file, package, found, str(inner.get("cmd", "")).split(), start)
+            elif what == "set_env" and isinstance(inner, dict):
+                name, written = (_pairs(value).get(word, (None, None))[1] for word in ("name", "value"))
+                _set(found, getattr(name, "value", None), None if own else getattr(written, "value", None), "\n".join(file.lines),
+                     package, start)
             elif what == "node" and isinstance(inner, dict):
                 found.launch.append(_yaml_node(file, package, found, inner, own, group, start))
 

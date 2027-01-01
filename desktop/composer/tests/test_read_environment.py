@@ -119,3 +119,56 @@ def test_a_deployment_file_in_which_nothing_was_found_counts_as_not_read(tmp_pat
     assert not built["facts"] and not built["unclear"]
     (text,) = not_read(built)
     assert name in text and "deployment" in text
+
+
+LAUNCH = """from launch import LaunchDescription
+from launch.actions import *
+
+
+def generate_launch_description():
+    return LaunchDescription([
+        %s,
+    ])
+"""
+
+
+@pytest.mark.parametrize("name, content, expected", [
+    ("launch/a.launch.py", LAUNCH % "SetEnvironmentVariable('ROS_DOMAIN_ID', '42')", [("ROS_DOMAIN_ID", 42, 7)]),
+    ("launch/a.launch.py", LAUNCH % "SetEnvironmentVariable(\n            name='ROS_SECURITY_ENABLE', value='true')", [("ROS_SECURITY_ENABLE", "true", 7)]),
+    ("launch/a.launch.py", LAUNCH % "GroupAction([SetEnvironmentVariable('ROS_AUTOMATIC_DISCOVERY_RANGE', 'LOCALHOST')])",
+     [("ROS_AUTOMATIC_DISCOVERY_RANGE", "LOCALHOST", 7)]),
+    ("launch/a.launch.xml", "<launch>\n  <set_env name=\"ROS_DOMAIN_ID\" value=\"42\"/>\n</launch>\n", [("ROS_DOMAIN_ID", 42, 2)]),
+    ("launch/a.launch.yaml", "launch:\n- set_env:\n    name: ROS_SECURITY_ENABLE\n    value: true\n", [("ROS_SECURITY_ENABLE", "true", 2)]),
+])
+def test_what_a_launch_file_sets_is_the_same_fact_as_that_of_a_script(tmp_path, name, content, expected):
+    built = read(tmp_path, {name: content})
+    assert said(built) == expected and not built["unclear"]
+
+
+@pytest.mark.parametrize("name, content", [
+    ("launch/a.launch.py", LAUNCH % "SetEnvironmentVariable('ROS_DOMAIN_ID', LaunchConfiguration('domain'))"),
+    ("launch/a.launch.py", LAUNCH % "SetEnvironmentVariable('ROS_DOMAIN_ID', '999')"),
+    ("launch/a.launch.py", LAUNCH % "SetEnvironmentVariable('ROS_DOMAIN_ID', '42', condition=IfCondition(sim))"),
+    ("launch/a.launch.py", LAUNCH % "GroupAction([SetEnvironmentVariable('ROS_DOMAIN_ID', '42')], condition=IfCondition(sim))"),
+    ("launch/a.launch.py", LAUNCH % "*([SetEnvironmentVariable('ROS_DOMAIN_ID', '42')] if sim else [])"),
+    ("launch/a.launch.py", LAUNCH % "SetEnvironmentVariable('ROS_DOMAIN_ID', '42'),\n        UnsetEnvironmentVariable('ROS_DOMAIN_ID')"),
+    ("launch/a.launch.xml", "<launch>\n  <set_env name=\"ROS_DOMAIN_ID\" value=\"$(env D 0)\"/>\n</launch>\n"),
+    ("launch/a.launch.xml", "<launch>\n  <group if=\"$(var sim)\">\n    <set_env name=\"ROS_DOMAIN_ID\" value=\"42\"/>\n  </group>\n</launch>\n"),
+    ("launch/a.launch.xml", "<launch>\n  <set_env name=\"ROS_DOMAIN_ID\" value=\"42\"/>\n  <unset_env name=\"ROS_DOMAIN_ID\"/>\n</launch>\n"),
+    ("launch/a.launch.yaml", "launch:\n- group:\n    if: $(var sim)\n    children:\n    - set_env: {name: ROS_DOMAIN_ID, value: '42'}\n"),
+])
+def test_what_something_decides_in_a_launch_file_is_asked(tmp_path, name, content):
+    built = read(tmp_path, {name: content})
+    assert not built["facts"] and [one["name"] for one in built["unclear"]] == ["ROS_DOMAIN_ID"]
+
+
+@pytest.mark.parametrize("name, content", [
+    ("launch/a.launch.py", LAUNCH % "SetEnvironmentVariable('RCUTILS_COLORIZED_OUTPUT', '1')"),
+    ("launch/a.launch.py", LAUNCH % "SetEnvironmentVariable('ROS_DOMAIN_ID', '')"),
+    ("launch/a.launch.py", LAUNCH % "SetEnvironmentVariable(['A', 'B'], '42'), SetEnvironmentVariable()"),
+    ("launch/a.launch.py", LAUNCH % "SetLaunchConfiguration('ROS_DOMAIN_ID', '42')"),
+    ("launch/a.launch.xml", "<launch>\n  <!-- <set_env name=\"ROS_DOMAIN_ID\" value=\"42\"/> -->\n  <set_env name=\"A\" value=\"42\"/>\n</launch>\n"),
+])
+def test_another_variable_of_a_launch_file_says_nothing(tmp_path, name, content):
+    built = read(tmp_path, {name: content})
+    assert not built["facts"] and not built["unclear"]

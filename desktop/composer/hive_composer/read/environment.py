@@ -55,14 +55,19 @@ def read(file: File, package: str, found: Found) -> bool:
             hangs = (state == ASKED or one["default"] or _opened(before) > 0 or _tested(lead + before)
                      or script and not SETS.match(command) or number < unset.get(one["name"], 0)
                      or compose and not any(start <= place < end for start, end in given) or EXAMPLE.search(name.rpartition("/")[2]))
-            where, says = file.source(number, kind="deploy_config"), True
-            if value is None or hangs:
-                found.unsettled(one["name"], "This file sets it, and its value hangs on something else.", package, where)
-            else:
-                found.environment.append((one["name"], value, package, where))
+            says = True
+            told(found, one["name"], None if hangs else value, package, file.source(number, kind="deploy_config"))
         if code.strip():  # a comment may stand between `test &&` and what hangs on it
             lead = lead + code.rstrip().rstrip("\\") + " " if _goes_on(code) else ""
     return says
+
+
+def told(found: Found, name: str, value: str | None, package: str, where: dict) -> None:
+    """A fact, or a question for a value that is not sure, None, or that this variable cannot hold."""
+    if value is None or not re.fullmatch(VALUES[name], value):
+        found.unsettled(name, "This file sets it, and its value hangs on something else.", package, where)
+    else:
+        found.environment.append((name, value, package, where))
 
 
 def _goes_on(code: str) -> bool:
