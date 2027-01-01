@@ -69,7 +69,7 @@ A later `uv sync` without `--extra meaning` removes those packages again. While 
 | `HIVE_COMPOSER_PUBLIC` | JSON file: a list of the addresses of the repositories that are public, each letter by letter as typed at the intake | No code counts as public, so no model reads any |
 | `HIVE_SLOTS`, `CREDENTIALS_DIRECTORY` | Which models are picked, and their keys, as for the Executive (`desktop/models/README.md`) | No model is asked, and the run says so as a gap |
 
-The call to the campus models is also switched off in the code for now (`CAMPUS_OPEN` in `compose.py`), until the checks of the two model steps have passed.
+A run asks the campus models only when the service has its slots, its key and the address of the repository on the list of public code, which a person keeps. No such list exists yet.
 
 A network file, with addresses that stand for your own:
 
@@ -140,6 +140,8 @@ Numbers, on the mined robots and once on the held-out robots: not entered yet.
 - **Two runs on the same code** give the same bytes for the same run id and time. With another run id and a later time only these eight fields differ: `package.created_at`, `package.package_hash`, `plan.run_id`, `plan.plan_hash`, `bundle.run_id`, `bundle.package_hash`, `bundle.plan_hash`, `bundle.bundle_hash`.
 - **A script beside a launch file is not mentioned.** When a launch file starts a driver and a script starts the same one with `ros2 run ... --ros-args -r`, the Composer takes the launch file and does not say that the script is there. The review shows which launch file was taken.
 - **A password that stands only in a file name is not found,** and the name can appear as the example in the sentence that counts files not read.
+- **Start scripts that hang on another command.** Only `[` and `test` count as a question. What follows another command, such as `grep -q lidar /etc/robot && ros2 launch ...`, counts as always started.
+- **What a launch or xacro file asks of the robot's computer** (variables, host name, user, time, chance, devices, programs, packages, files outside the code) becomes a gap, because the sandbox cannot know it. Not noticed: a compiled module, `time.monotonic`, `os.sched_getaffinity` and `secrets`. A launch file that uses `getpass` becomes one gap as a whole, because the secret filter takes the word for a password and the clean copy is no Python any more.
 - **A node without a name in the launch file and without code in the repository is taken for the one that its parameter file names.** A namespace that only the code gives a node, such as `Node("own", "left")`, is not seen.
 - **The check of the body prompt looks at numbers only:** a number without a row in the facts is refused, but words that claim an ability are not checked, so a person has to read the prompt before approving it.
 - **After a hard kill of the reader** an empty Podman entry (state Created) can stay. It runs nothing and can be removed with `podman rm`.
@@ -148,10 +150,10 @@ Numbers, on the mined robots and once on the held-out robots: not entered yet.
 
 ## What nobody has tried
 
-- **The sandbox with gVisor's normal way (`systrap`).** It cannot start in WSL with mirrored networking. All walls held with the older way (`ptrace`), and only with test files we wrote. No robot's code has been run in the sandbox.
-- **The real campus models.** Every test of a model call uses the pretend campus. How good the search by meaning and the prompts are on real robots is not measured.
+- **Launch files of a real robot in the sandbox.** Their code has been read by the parsers, never run. gVisor's normal way (`systrap`) cannot start in WSL with mirrored networking. The walls were tested with files of our own under gVisor's `ptrace`. Under `systrap`, the only way the service starts it, nothing has run yet. Until real launch files are expanded, which node surely starts often stays open, and then no brick binds and no skill is granted.
+- **The real campus models.** No real call was ever made: every test of a model call uses the pretend campus, and the scores are measured without a model. A run asks them only when the service has its slots, its key and the repository on the public list, and no such list exists yet. What reading unclear code, the search by meaning and the body prompt are worth on real robots is not measured.
+- **An approved library.** All bricks and modules are drafts. No run of the service has used an approved one; until a person approves them it reads no rover or arm, and it refuses a package that was made with drafts.
+- **A real drone's parameter export.** The PX4 rules and bricks were tried with a made-up export only.
 - **A real robot.** Nothing was sent to one, and no result here is a measurement on one.
-- **The Hive desktop.** Everything was run in WSL.
+- **The Hive desktop.** Everything was measured in WSL.
 - **The systemd unit file.** `systemd-analyze verify` passed. Its type and watchdog ran in a temporary user unit in WSL, and the sandbox runs from inside a user service there (with `ptrace`). The `MemoryMax` lines passed `systemd-analyze --user verify`. The file itself, with the keys, has not run.
-- **Start scripts that hang on another command.** Only `[` and `test` count as a question. What follows another command, such as `grep -q lidar /etc/robot && ros2 launch ...`, counts as always started.
-- **Approved bricks and modules.** All are drafts, so the service refuses every package until a person approves them.
