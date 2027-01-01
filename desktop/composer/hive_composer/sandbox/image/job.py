@@ -284,7 +284,7 @@ def apart(path: Path, arguments: dict[str, str]) -> dict:
     said = folder / "said.json"
     result = json.loads(said.read_text()) if said.is_file() else {"why": "The file ended the program that read it."}
     for left in set(Path("/tmp").iterdir()) - before:  # the next walk gets the same names for its files
-        shutil.rmtree(left) if left.is_dir() else left.unlink()
+        shutil.rmtree(left) if left.is_dir() and not left.is_symlink() else left.unlink()
     return result
 
 
@@ -340,6 +340,7 @@ class Walk:
                 raise Running(f"It asks the running robot ({' '.join(words)[:120]}), and no robot runs here.")
             return subprocess.CompletedProcess(words, 0, texts.pop(), "")
 
+        hive_asked.BETWEEN.add(run.__code__.co_filename)  # else this would be the one that asks, and not the robot's file
         command.subprocess = SimpleNamespace(run=run, PIPE=subprocess.PIPE, STDOUT=subprocess.STDOUT)
 
     def given(self, node: dict, name: str) -> str | None:

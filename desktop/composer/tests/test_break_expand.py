@@ -164,6 +164,14 @@ def test_the_second_reading_does_not_start_with_the_variables_that_the_first_one
     assert {one["program"]: one["settings"][0]["value"] for one in facts["launch_nodes"]} == {"before": "right", "behind": "left"}
 
 
+def test_a_link_that_a_launch_file_leaves_behind_does_not_end_the_comparison(asked, tmp_path):  # noqa: F811
+    (tmp_path / "up.launch.py").write_text(
+        TOP.replace("import os\n", "import os\nos.symlink('/opt', '/tmp/latest')\n", 1)
+        + '        Node(package="small_robot", executable="base")\n    ])\n', "utf-8", newline="\n")
+    order = {"do": "compare", "file": "code1/up.launch.py", "arguments": {}, "environment": {}}
+    assert "rmtree" not in BOX.run(order, {"code1": tmp_path})["result.json"].decode()
+
+
 def test_an_include_in_xml_and_one_behind_another_include_are_passed_as_well(asked, tmp_path):  # noqa: F811
     robot = f"""IncludeLaunchDescription(os.path.join(get_package_share_directory("small_robot"), "launch", "sim.launch.xml")), {BASE}"""
     more = {"launch/sim.launch.xml": """<launch>

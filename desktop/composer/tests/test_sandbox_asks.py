@@ -46,6 +46,12 @@ def test_each_answer_of_the_sandbox_is_said(asked, tmp_path):  # noqa: F811
     assert not quiet, "\n".join(quiet) + f"\n{[one['text'] for one in facts['gaps']]}"
 
 
+def test_a_program_that_the_description_itself_runs_is_said(asked, tmp_path):  # noqa: F811
+    """Command of ROS runs it, and not a line of the launch file. Its answer is a setting of the robot all the same."""
+    facts = read(tmp_path, """Node(package="small_robot", executable="base", parameters=[{"cores": Command(["nproc"])}])""")
+    assert programs(facts) == {"base"} and said(facts, "nproc")
+
+
 def test_the_time_is_the_same_in_every_run(asked, tmp_path):  # noqa: F811
     line = "from datetime import datetime; import time; found = datetime.now(), time.time(), time.strftime('%H%M%S')"
     assert asking(tmp_path / "one", line)["launch_nodes"] == asking(tmp_path / "two", line)["launch_nodes"]

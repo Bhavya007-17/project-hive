@@ -62,6 +62,7 @@ def test_a_network_connection_does_not_reach_this_computer(ready, code):
     calls = []
     with socket.create_server(("0.0.0.0", 0)) as server:
         threading.Thread(target=lambda: calls.append(server.accept()), daemon=True).start()
+        (code["code1"] / "walls/launch/port.txt").write_text(str(server.getsockname()[1]))
         with pytest.raises(JobFailed, match=r"no network, cards: (\['lo'\]|\[\])") as wrong:
             run(BOX, code, "calls_out")
         assert wrong.value.why == "job"
