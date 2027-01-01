@@ -29,7 +29,7 @@ class Place:
     held: dict  # for each program at this place, the values that it has: what the brick reads, and the facts for it
     not_exact: str | None  # why this is no L4; None for a released package that is used as released
     wrong: str | None  # the first check that fails
-    passed: int  # how many checks hold before it
+    passed: int  # how many checks hold: of several places with the same first problem, the one that the robot starts has more
     takes: str | None = None  # the name at run time of what a filter reads
     reads: dict = field(default_factory=dict)  # the values that count
 
@@ -84,7 +84,7 @@ def _place(facts: dict, brick: dict, hit, entry: dict, firmware: dict, ros_distr
     else:
         name, more, holders = _own_code(facts, brick, entry, recognize.fill(clause.get("program", ""), hit.bindings))
     problems += [*more, None if name else "Its name at run time is not settled."]
-    passed = next((at for at, one in enumerate(problems) if one), len(problems))
+    passed = sum(not one for one in problems)
     values = {one["id"]: one for one in facts["facts"]}
     held = {who: {key: kept for key, ids in hit.reads.items() if (kept := [one for one in ids if has(values[one])])}
             for who, has in holders.items()}

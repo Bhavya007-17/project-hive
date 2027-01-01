@@ -383,6 +383,16 @@ def test_the_released_version_counts_only_for_the_ros_that_the_robot_runs(ros_di
     assert match["level"] == "L1" and why in match["why"] and "release" not in match
 
 
+def test_of_several_controllers_with_the_same_first_problem_the_one_that_is_started_is_shown():
+    """xarm_ros2 has one file of controllers for each of its arms. Without a ROS version none of them binds."""
+    facts = heron()
+    other = [one | {"id": f"a_{one['id']}", "node": one["node"].replace("arm_", "small_arm_"), "name": one["name"].replace("arm_", "small_arm_"),
+                    "sources": [one["sources"][0] | {"file": "heron/config/a_small_arm.yaml"}]} for one in facts["facts"][:2]]
+    facts["facts"] = other + facts["facts"]
+    match = role(find.match(facts, library(ARM), "fixed_arm"), CONTROL)
+    assert "Nobody has said" in match["why"] and match["interface"] == ["arm_controller_type.parameter"]
+
+
 def test_another_version_than_the_brick_knows_is_not_exact():
     old = ARM | {"release": {"package": "joint_trajectory_controller", "versions": "2"}}
     match = role(find.match(heron(), library(old), "fixed_arm", ros_distro="jazzy"), CONTROL)
