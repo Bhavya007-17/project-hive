@@ -1,4 +1,5 @@
-"""Reads the right answers of the test robots. They were written by hand from the code, never by a parser of the Composer."""
+"""Reads the right answers of the test robots. The reviewer, an AI agent, wrote them from the code, never by a parser of
+the Composer. No person has checked them."""
 
 from dataclasses import dataclass, field
 from fnmatch import fnmatch

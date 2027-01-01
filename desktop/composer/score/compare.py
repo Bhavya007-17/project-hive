@@ -1,8 +1,9 @@
 """Counts right, missed and wrong facts of one robot for each kind, and wrong grants.
 
 - A fact is right when kind, name, value and source agree. A right fact with a wrong source is wrong.
-- A fact that the answers do not hold is wrong only where a person listed everything (`complete`); elsewhere it is
-  counted as `unjudged`, never as right.
+- The answers were written from the code by the reviewer, an AI agent; no person has checked them.
+- A fact that the answers do not hold is wrong only where they list everything (`complete`); elsewhere it is counted as
+  `unjudged`, never as right.
 - What the answers call unclear must be on the unclear list. As a sure fact it is wrong.
 - A true fact that stands only on the unclear list is missed, not wrong. Two things are open in the code itself, so
   there the unclear entry is the right answer: a parameter without a default, and a joint name with a ${prefix}.
