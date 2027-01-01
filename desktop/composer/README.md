@@ -29,6 +29,8 @@ All paths are under `hive_composer/`.
 | `outputs/` | Stream cards, join record, remote list, gap report, test plan, package |
 | `sandbox/` | Expands launch and xacro files in a Podman container under gVisor, and lists the setups that the code holds |
 | `service/` | The service the app talks to: runs, review, files, events |
+| `configure.py` | Sets up the modules of the body and grants or blocks each skill. No model |
+| `shapes.py` | The files that the parts hand to each other, and their checks |
 | `compose.py` | One run from the input of a person to the review bundle |
 
 ## Start
@@ -39,7 +41,7 @@ The computer is the Hive desktop (Linux). Development used WSL with Ubuntu 24.04
 
 ```bash
 uv sync --all-packages --locked
-mkdir -p /var/hive/composer          # or set HIVE_COMPOSER to another folder that exists
+sudo install -d -o "$USER" /var/hive/composer   # once; or set HIVE_COMPOSER to a folder of your own that exists
 uv run python -m hive_composer.service.main
 ```
 
@@ -106,6 +108,18 @@ uv run pytest desktop/composer/tests/test_sandbox_walls.py     # needs Podman an
 ```
 
 Tests that need the clones of real robots or `BETTERLEAKS` say "NOT RUN" when these are missing. On a small computer, run the test files you changed and not everything at once.
+
+## Score
+
+In `desktop/composer`, how many facts and grants are right, missed and wrong, against answers that a person wrote:
+
+```bash
+BETTERLEAKS=<program> python -m score.run <answers> <clones> <empty folder>
+```
+
+It uses the draft bricks, asks no model, and takes `jazzy` for every robot.
+
+Numbers, on the mined robots and once on the held-out robots: not entered yet.
 
 ## Limits to know
 
