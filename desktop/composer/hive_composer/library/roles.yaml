@@ -423,6 +423,21 @@
   needs: []
   written_in:
   - https://www.ros.org/reps/rep-0145.html
+- id: sensor.gnss_fix
+  part: sensor
+  what: Where a satellite receiver says that it is, as latitude, longitude and height.
+  direction: robot_gives
+  units:
+    latitude: deg
+    longitude: deg
+    altitude: m
+  frame: null
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - https://github.com/ros2/common_interfaces/blob/jazzy/sensor_msgs/msg/NavSatFix.msg
+
 - id: sensor.lidar_motor
   part: sensor
   what: Starts or stops the motor of a LiDAR.

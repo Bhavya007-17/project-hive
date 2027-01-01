@@ -153,6 +153,7 @@
   release:
     package: diff_drive_controller
     versions: '4'
+
 - id: base.diff_drive_odometry
   role: base.odometry
   bodies:
@@ -265,6 +266,140 @@
   release:
     package: diff_drive_controller
     versions: '4'
+
+- id: base.driver_bumper
+  role: base.bumper_state
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  what: The robot's own driver takes the velocity command and tells when a bumper or a cliff sensor is hit.
+  recognizer:
+    interface:
+      in: facts
+      kind: topic
+      direction: publishes
+      message_type:
+        like: .*/msg/(Bumper|Cliff)(s|State|Event)?
+      package: $package
+      program: $program
+    context:
+    - in: facts
+      kind: topic
+      direction: subscribes
+      message_type:
+        one_of:
+        - geometry_msgs/msg/Twist
+        - geometry_msgs/msg/TwistStamped
+      package: $package
+      program: $program
+      value:
+        like: .*cmd_vel.*|(.*/)?commands/velocity
+    never:
+    - in: facts
+      kind: topic
+      direction: subscribes
+      message_type:
+        like: .*/msg/(Bumper|Cliff)(s|State|Event)?
+      package: $package
+      program: $program
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type: rosgraph_msgs/msg/Clock
+      package: $package
+      program: $program
+    - in: packages
+      name: $package
+      depends:
+        name:
+          like: (gz|ignition)[-_](transport|msgs).*
+  reads: []
+  modules: []
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/AutonomyLab/create_robot
+    commit: 5e2215bda34b15e2d5d5ea4ede8bb9d2cf9003f0
+    license: BSD-3-Clause
+    file: create_driver/src/create_driver.cpp
+    lines:
+    - 163
+    - 164
+  - repository: https://github.com/kobuki-base/kobuki_ros
+    commit: e1fbf7bdec199411008bd7c94c6e4b7d82903347
+    license: BSD (named in the package files)
+    file: kobuki_node/src/kobuki_ros.cpp
+    lines:
+    - 150
+    - 151
+  versions: {}
+  approved: null
+
+- id: base.driver_wheel_state
+  role: base.wheel_state
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  what: The robot's own driver takes the velocity command, knows its wheels and publishes their joints.
+  recognizer:
+    interface:
+      in: facts
+      kind: topic
+      direction: publishes
+      message_type: sensor_msgs/msg/JointState
+      package: $package
+      program: $program
+      value:
+        like: (.*/)?joint_states?
+    context:
+    - in: facts
+      kind: parameter
+      name:
+        like: (?!.*(topic|frame|button|odom)).*(wheel|track_width|ticks_per).*
+      package: $package
+      program: $program
+    - in: facts
+      kind: topic
+      direction: subscribes
+      message_type:
+        one_of:
+        - geometry_msgs/msg/Twist
+        - geometry_msgs/msg/TwistStamped
+      package: $package
+      program: $program
+      value:
+        like: .*cmd_vel.*|(.*/)?commands/velocity
+    never:
+    - in: facts
+      kind: topic
+      direction: subscribes
+      message_type: sensor_msgs/msg/JointState
+      package: $package
+      program: $program
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type: rosgraph_msgs/msg/Clock
+      package: $package
+      program: $program
+    - in: packages
+      name: $package
+      depends:
+        name:
+          like: (gz|ignition)[-_](transport|msgs).*
+  reads: []
+  modules: []
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/kobuki-base/kobuki_ros
+    commit: e1fbf7bdec199411008bd7c94c6e4b7d82903347
+    license: BSD (named in the package files)
+    file: kobuki_node/src/kobuki_ros.cpp
+    lines:
+    - 142
+    - 142
+  versions: {}
+  approved: null
+
 - id: base.group_wheel_command
   role: base.wheel_command
   bodies:
@@ -316,6 +451,7 @@
   release:
     package: velocity_controllers
     versions: '4'
+
 - id: base.irobot_dock
   role: base.dock_command
   bodies:
@@ -348,6 +484,7 @@
     - 355
   versions: {}
   approved: null
+
 - id: base.irobot_dock_status
   role: base.dock_state
   bodies:
@@ -387,6 +524,7 @@
     - 71
   versions: {}
   approved: null
+
 - id: base.irobot_hazard
   role: base.bumper_state
   bodies:
@@ -426,6 +564,7 @@
     - 92
   versions: {}
   approved: null
+
 - id: base.irobot_undock
   role: base.undock_command
   bodies:
@@ -458,6 +597,7 @@
     - 354
   versions: {}
   approved: null
+
 - id: base.joystick
   role: base.joystick_input
   bodies:
@@ -500,6 +640,7 @@
     - 984
   versions: {}
   approved: null
+
 - id: base.mecanum_command
   role: base.velocity_command
   bodies:
@@ -563,6 +704,7 @@
   release:
     package: mecanum_drive_controller
     versions: '4'
+
 - id: base.own_driver_odometry
   role: base.odometry
   bodies:
@@ -626,6 +768,7 @@
     - 964
   versions: {}
   approved: null
+
 - id: base.own_driver_twist
   role: base.velocity_command
   bodies:
@@ -719,6 +862,7 @@
     - 58
   versions: {}
   approved: null
+
 - id: base.own_driver_twist_with_odometry
   role: base.velocity_command
   bodies:
@@ -821,6 +965,7 @@
     - 168
   versions: {}
   approved: null
+
 - id: base.own_driver_twist_on_wheels
   role: base.velocity_command
   bodies:
@@ -922,6 +1067,7 @@
     - 133
   versions: {}
   approved: null
+
 - id: base.own_driver_twist_to_wheel_commands
   role: base.velocity_command
   bodies:
@@ -1017,6 +1163,7 @@
     - 77
   versions: {}
   approved: null
+
 - id: base.wheel_state_broadcaster
   role: base.wheel_state
   bodies:

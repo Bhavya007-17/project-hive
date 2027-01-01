@@ -40,6 +40,7 @@
     - 426
   versions: {}
   approved: null
+
 - id: flight.crazyflie_full_state
   role: base.position_setpoint
   bodies:
@@ -77,6 +78,7 @@
     - 1347
   versions: {}
   approved: null
+
 - id: flight.crazyflie_goto
   role: base.goto_command
   bodies:
@@ -110,6 +112,7 @@
     - 429
   versions: {}
   approved: null
+
 - id: flight.crazyflie_land
   role: base.land_command
   bodies:
@@ -144,6 +147,7 @@
     - 428
   versions: {}
   approved: null
+
 - id: flight.crazyflie_takeoff
   role: base.takeoff_command
   bodies:
@@ -177,6 +181,7 @@
     - 427
   versions: {}
   approved: null
+
 - id: flight.mavros_arming
   role: base.flight_arm
   bodies:
@@ -191,7 +196,33 @@
     - in: launch_nodes
       package: mavros
       program: mavros_node
-    never: []
+    never:
+    - in: launch_nodes
+      package: mavros
+      settings:
+        name: plugin_denylist
+        value:
+          like: (\*|com).*
+      program: mavros_node
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?plugin_denylist
+      value:
+        like: (\*|com).*
+      package:
+        like: (?!mavros$).*
+    - in: launch_nodes
+      package: mavros
+      settings:
+        name: plugin_allowlist
+      program: mavros_node
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?plugin_allowlist
+      package:
+        like: (?!mavros$).*
   reads: []
   modules:
   - fly_step
@@ -229,6 +260,79 @@
   release:
     package: mavros
     versions: '2'
+
+- id: flight.mavros_land
+  role: base.land_command
+  bodies:
+  - multirotor
+  what: The released MAVROS node asks for a landing.
+  recognizer:
+    interface:
+      in: launch_nodes
+      package: mavros
+      program: mavros_node
+    context:
+    - in: launch_nodes
+      package: mavros
+      program: mavros_node
+    never:
+    - in: launch_nodes
+      package: mavros
+      settings:
+        name: plugin_denylist
+        value:
+          like: (\*|com).*
+      program: mavros_node
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?plugin_denylist
+      value:
+        like: (\*|com).*
+      package:
+        like: (?!mavros$).*
+    - in: launch_nodes
+      package: mavros
+      settings:
+        name: plugin_allowlist
+      program: mavros_node
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?plugin_allowlist
+      package:
+        like: (?!mavros$).*
+  reads: []
+  modules:
+  - land
+  safe_test: Call it with a person at the robot and nothing within its reach.
+  seen_in:
+  - repository: https://github.com/mavlink/mavros
+    commit: d8a7fc24822971eb15f3094da024581ef1c08419
+    license: BSD (chosen from its three licenses)
+    file: mavros/launch/node.launch
+    lines:
+    - 16
+    - 16
+  versions: {}
+  approved: null
+  endpoint:
+    kind: service
+    name: mavros/cmd/land
+    message_type: mavros_msgs/srv/CommandTOL
+    direction: serves
+    source:
+      repository: https://github.com/mavlink/mavros
+      commit: d8a7fc24822971eb15f3094da024581ef1c08419
+      license: BSD (chosen from its three licenses)
+      file: mavros/src/plugins/command.cpp
+      lines:
+      - 141
+      - 141
+  release:
+    package: mavros
+    versions: '2'
+
 - id: flight.mavros_mode
   role: base.flight_mode
   bodies:
@@ -243,7 +347,33 @@
     - in: launch_nodes
       package: mavros
       program: mavros_node
-    never: []
+    never:
+    - in: launch_nodes
+      package: mavros
+      settings:
+        name: plugin_denylist
+        value:
+          like: (\*|sys).*
+      program: mavros_node
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?plugin_denylist
+      value:
+        like: (\*|sys).*
+      package:
+        like: (?!mavros$).*
+    - in: launch_nodes
+      package: mavros
+      settings:
+        name: plugin_allowlist
+      program: mavros_node
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?plugin_allowlist
+      package:
+        like: (?!mavros$).*
   reads: []
   modules:
   - fly_step
@@ -281,6 +411,86 @@
   release:
     package: mavros
     versions: '2'
+
+- id: flight.mavros_odometry
+  role: base.flight_odometry
+  bodies:
+  - multirotor
+  what: The released MAVROS node passes on the position and speed that the flight controller estimates.
+  recognizer:
+    interface:
+      in: launch_nodes
+      package: mavros
+      program: mavros_node
+    context:
+    - in: launch_nodes
+      package: mavros
+      program: mavros_node
+    never:
+    - in: launch_nodes
+      package: mavros
+      settings:
+        name: plugin_denylist
+        value:
+          like: (\*|loc).*
+      program: mavros_node
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?plugin_denylist
+      value:
+        like: (\*|loc).*
+      package:
+        like: (?!mavros$).*
+    - in: launch_nodes
+      package: mavros
+      settings:
+        name: plugin_allowlist
+      program: mavros_node
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?plugin_allowlist
+      package:
+        like: (?!mavros$).*
+  reads: []
+  modules:
+  - fly_step
+  - fly_to
+  - give_view_flight
+  - hold_flight
+  - land
+  - move_aside_flight
+  - search_area
+  - take_off
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/mavlink/mavros
+    commit: d8a7fc24822971eb15f3094da024581ef1c08419
+    license: BSD (chosen from its three licenses)
+    file: mavros/launch/node.launch
+    lines:
+    - 16
+    - 16
+  versions: {}
+  approved: null
+  endpoint:
+    kind: topic
+    name: mavros/local_position/odom
+    message_type: nav_msgs/msg/Odometry
+    direction: publishes
+    source:
+      repository: https://github.com/mavlink/mavros
+      commit: d8a7fc24822971eb15f3094da024581ef1c08419
+      license: BSD (chosen from its three licenses)
+      file: mavros/src/plugins/local_position.cpp
+      lines:
+      - 111
+      - 111
+  release:
+    package: mavros
+    versions: '2'
+
 - id: flight.mavros_takeoff
   role: base.takeoff_command
   bodies:
@@ -295,7 +505,33 @@
     - in: launch_nodes
       package: mavros
       program: mavros_node
-    never: []
+    never:
+    - in: launch_nodes
+      package: mavros
+      settings:
+        name: plugin_denylist
+        value:
+          like: (\*|com).*
+      program: mavros_node
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?plugin_denylist
+      value:
+        like: (\*|com).*
+      package:
+        like: (?!mavros$).*
+    - in: launch_nodes
+      package: mavros
+      settings:
+        name: plugin_allowlist
+      program: mavros_node
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?plugin_allowlist
+      package:
+        like: (?!mavros$).*
   reads: []
   modules: []
   safe_test: Call it with a person at the robot and nothing within its reach.
@@ -325,6 +561,7 @@
   release:
     package: mavros
     versions: '2'
+
 - id: flight.px4_arm
   role: base.flight_arm
   bodies:
@@ -381,6 +618,7 @@
   release:
     package: PX4
     versions: '1.18'
+
 - id: flight.px4_land
   role: base.land_command
   bodies:
@@ -430,6 +668,7 @@
   release:
     package: PX4
     versions: '1.18'
+
 - id: flight.px4_mode
   role: base.flight_mode
   bodies:
@@ -486,6 +725,7 @@
   release:
     package: PX4
     versions: '1.18'
+
 - id: flight.px4_odometry
   role: base.flight_odometry
   bodies:
@@ -555,6 +795,7 @@
   release:
     package: PX4
     versions: '1.18'
+
 - id: flight.px4_position_setpoint
   role: base.position_setpoint
   bodies:
@@ -631,3 +872,118 @@
   release:
     package: PX4
     versions: '1.18'
+
+- id: flight.trigger_land
+  role: base.land_command
+  bodies:
+  - multirotor
+  what: The program that flies the drone lands on a call.
+  recognizer:
+    interface:
+      in: facts
+      kind: service
+      direction: serves
+      message_type: std_srvs/srv/Trigger
+      package: $package
+      program: $program
+      value:
+        like: (.*[/_])?land
+    context:
+    - in: facts
+      kind: service
+      direction: serves
+      message_type: std_srvs/srv/Trigger
+      package: $package
+      program: $program
+      value:
+        like: (.*[/_])?take_?off
+    never:
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type: rosgraph_msgs/msg/Clock
+      package: $package
+      program: $program
+    - in: packages
+      name: $package
+      depends:
+        name:
+          like: (gz|ignition)[-_](transport|msgs).*
+  reads: []
+  modules:
+  - land
+  safe_test: Call it with a person at the robot and nothing within its reach.
+  seen_in:
+  - repository: https://github.com/andriyukr/anafi_ros
+    commit: 885f12d177ad22530baf3a2b91bdbc7e450f21b9
+    license: BSD-3-Clause
+    file: anafi_ros_nodes/anafi_ros_nodes/anafi.py
+    lines:
+    - 129
+    - 129
+  - repository: https://github.com/KumarRobotics/kr_mav_control
+    commit: 071c02d4862514a07242d200da178942987f833a
+    license: BSD-3-Clause
+    file: kr_mav_manager/include/kr_mav_manager/mav_manager_services.hpp
+    lines:
+    - 247
+    - 247
+  versions: {}
+  approved: null
+
+- id: flight.trigger_takeoff
+  role: base.takeoff_command
+  bodies:
+  - multirotor
+  what: The program that flies the drone takes off on a call without a height.
+  recognizer:
+    interface:
+      in: facts
+      kind: service
+      direction: serves
+      message_type: std_srvs/srv/Trigger
+      package: $package
+      program: $program
+      value:
+        like: (.*[/_])?take_?off
+    context:
+    - in: facts
+      kind: service
+      direction: serves
+      message_type: std_srvs/srv/Trigger
+      package: $package
+      program: $program
+      value:
+        like: (.*[/_])?land
+    never:
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type: rosgraph_msgs/msg/Clock
+      package: $package
+      program: $program
+    - in: packages
+      name: $package
+      depends:
+        name:
+          like: (gz|ignition)[-_](transport|msgs).*
+  reads: []
+  modules: []
+  safe_test: Call it with a person at the robot and nothing within its reach.
+  seen_in:
+  - repository: https://github.com/andriyukr/anafi_ros
+    commit: 885f12d177ad22530baf3a2b91bdbc7e450f21b9
+    license: BSD-3-Clause
+    file: anafi_ros_nodes/anafi_ros_nodes/anafi.py
+    lines:
+    - 128
+    - 128
+  - repository: https://github.com/KumarRobotics/kr_mav_control
+    commit: 071c02d4862514a07242d200da178942987f833a
+    license: BSD-3-Clause
+    file: kr_mav_manager/include/kr_mav_manager/mav_manager_services.hpp
+    lines:
+    - 223
+    - 223
+  versions: {}
+  approved: null

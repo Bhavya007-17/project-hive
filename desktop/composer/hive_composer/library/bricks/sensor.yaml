@@ -1,4 +1,186 @@
 # Drafts. Only a person approves a brick.
+- id: sensor.bno055_imu
+  role: sensor.imu
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  - multirotor
+  - fixed_arm
+  what: The released driver of the BNO055 publishes its readings, under its own prefix unless told otherwise.
+  recognizer:
+    interface:
+      in: launch_nodes
+      package: bno055
+      program: bno055
+    context:
+    - in: launch_nodes
+      package: bno055
+      program: bno055
+    never:
+    - in: launch_nodes
+      package: bno055
+      settings:
+        name: ros_topic_prefix
+        value:
+          like: (?!bno055/$).*
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?ros_topic_prefix
+      value:
+        like: (?!bno055/$).*
+  reads: []
+  modules: []
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/flynneva/bno055
+    commit: 45e1ff16936101711260c9fda63fbad99376ce3b
+    license: BSD-3-Clause
+    file: launch/bno055.launch.py
+    lines:
+    - 41
+    - 45
+  versions: {}
+  approved: null
+  endpoint:
+    kind: topic
+    name: bno055/imu
+    message_type: sensor_msgs/msg/Imu
+    direction: publishes
+    source:
+      repository: https://github.com/flynneva/bno055
+      commit: 45e1ff16936101711260c9fda63fbad99376ce3b
+      license: BSD-3-Clause
+      file: bno055/sensor/SensorService.py
+      lines:
+      - 54
+      - 59
+  release:
+    package: bno055
+    versions: '0.5'
+
+- id: sensor.driver_gnss
+  role: sensor.gnss_fix
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  - multirotor
+  - fixed_arm
+  what: A driver with a hardware connection publishes the place that a satellite receiver gives.
+  recognizer:
+    interface:
+      in: facts
+      kind: topic
+      direction: publishes
+      message_type: sensor_msgs/msg/NavSatFix
+      package: $package
+      program: $program
+      value:
+        like: (?!.*(home|goal|target|waypoint|origin|datum|setpoint|sim|truth)).*(fix|gps|gnss|nav_?sat|rtk).*
+    context:
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*[_.])?(serial(_.*)?|baud(_?rate)?|port(_name)?|ip(_.*)?|host(name|_ip)?|device(_(ip|port|name|path|type))?)
+      package: $package
+      program: $program
+    never:
+    - in: facts
+      kind: topic
+      direction: subscribes
+      message_type: sensor_msgs/msg/NavSatFix
+      package: $package
+      program: $program
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type: rosgraph_msgs/msg/Clock
+      package: $package
+      program: $program
+    - in: packages
+      name: $package
+      depends:
+        name:
+          like: (gz|ignition)[-_](transport|msgs).*
+  reads: []
+  modules: []
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/umdlife/psdk_ros2
+    commit: 16256842674ab098cb6859035251db61a0edbb34
+    license: MPL-2.0
+    file: psdk_wrapper/src/modules/telemetry.cpp
+    lines:
+    - 55
+    - 55
+  versions: {}
+  approved: null
+
+- id: sensor.driver_imu
+  role: sensor.imu
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  - multirotor
+  - fixed_arm
+  what: A driver with a hardware connection publishes the readings of an IMU.
+  recognizer:
+    interface:
+      in: facts
+      kind: topic
+      direction: publishes
+      message_type: sensor_msgs/msg/Imu
+      package: $package
+      program: $program
+    context:
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*[_.])?(serial(_.*)?|baud(_?rate)?|port(_name)?|ip(_.*)?|host(name|_ip)?|device(_(ip|port|name|path|type))?)
+      package: $package
+      program: $program
+    never:
+    - in: facts
+      kind: topic
+      direction: subscribes
+      message_type:
+        one_of:
+        - sensor_msgs/msg/Imu
+        - sensor_msgs/msg/Image
+      package: $package
+      program: $program
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type: rosgraph_msgs/msg/Clock
+      package: $package
+      program: $program
+    - in: packages
+      name: $package
+      depends:
+        name:
+          like: (gz|ignition)[-_](transport|msgs).*
+  reads: []
+  modules: []
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/kobuki-base/kobuki_ros
+    commit: e1fbf7bdec199411008bd7c94c6e4b7d82903347
+    license: BSD (named in the package files)
+    file: kobuki_node/src/kobuki_ros.cpp
+    lines:
+    - 159
+    - 159
+  - repository: https://github.com/umdlife/psdk_ros2
+    commit: 16256842674ab098cb6859035251db61a0edbb34
+    license: MPL-2.0
+    file: psdk_wrapper/src/modules/telemetry.cpp
+    lines:
+    - 49
+    - 49
+  versions: {}
+  approved: null
+
 - id: sensor.driver_laser_scan
   role: sensor.laser_scan
   bodies:
@@ -50,6 +232,7 @@
     - 62
   versions: {}
   approved: null
+
 - id: sensor.filtered_scan
   role: sensor.laser_scan
   bodies:
@@ -108,6 +291,7 @@
   release:
     package: laser_filters
     versions: '2.0'
+
 - id: sensor.imu_broadcaster
   role: sensor.imu
   bodies:
@@ -173,6 +357,7 @@
   release:
     package: imu_sensor_broadcaster
     versions: '4'
+
 - id: sensor.lidar_motor_service
   role: sensor.lidar_motor
   bodies:
@@ -220,6 +405,149 @@
     - 306
   versions: {}
   approved: null
+
+- id: sensor.mavros_gnss
+  role: sensor.gnss_fix
+  bodies:
+  - multirotor
+  what: The released MAVROS node passes on what the satellite receiver of the flight controller gives.
+  recognizer:
+    interface:
+      in: launch_nodes
+      package: mavros
+      program: mavros_node
+    context:
+    - in: launch_nodes
+      package: mavros
+      program: mavros_node
+    never:
+    - in: launch_nodes
+      package: mavros
+      settings:
+        name: plugin_denylist
+        value:
+          like: (\*|glo).*
+      program: mavros_node
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?plugin_denylist
+      value:
+        like: (\*|glo).*
+      package:
+        like: (?!mavros$).*
+    - in: launch_nodes
+      package: mavros
+      settings:
+        name: plugin_allowlist
+      program: mavros_node
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?plugin_allowlist
+      package:
+        like: (?!mavros$).*
+  reads: []
+  modules: []
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/mavlink/mavros
+    commit: d8a7fc24822971eb15f3094da024581ef1c08419
+    license: BSD (chosen from its three licenses)
+    file: mavros/launch/node.launch
+    lines:
+    - 16
+    - 16
+  versions: {}
+  approved: null
+  endpoint:
+    kind: topic
+    name: mavros/global_position/raw/fix
+    message_type: sensor_msgs/msg/NavSatFix
+    direction: publishes
+    source:
+      repository: https://github.com/mavlink/mavros
+      commit: d8a7fc24822971eb15f3094da024581ef1c08419
+      license: BSD (chosen from its three licenses)
+      file: mavros/src/plugins/global_position.cpp
+      lines:
+      - 127
+      - 127
+  release:
+    package: mavros
+    versions: '2'
+
+- id: sensor.mavros_imu
+  role: sensor.imu
+  bodies:
+  - multirotor
+  what: The released MAVROS node passes on the IMU readings of the flight controller.
+  recognizer:
+    interface:
+      in: launch_nodes
+      package: mavros
+      program: mavros_node
+    context:
+    - in: launch_nodes
+      package: mavros
+      program: mavros_node
+    never:
+    - in: launch_nodes
+      package: mavros
+      settings:
+        name: plugin_denylist
+        value:
+          like: (\*|im).*
+      program: mavros_node
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?plugin_denylist
+      value:
+        like: (\*|im).*
+      package:
+        like: (?!mavros$).*
+    - in: launch_nodes
+      package: mavros
+      settings:
+        name: plugin_allowlist
+      program: mavros_node
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?plugin_allowlist
+      package:
+        like: (?!mavros$).*
+  reads: []
+  modules: []
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/mavlink/mavros
+    commit: d8a7fc24822971eb15f3094da024581ef1c08419
+    license: BSD (chosen from its three licenses)
+    file: mavros/launch/node.launch
+    lines:
+    - 16
+    - 16
+  versions: {}
+  approved: null
+  endpoint:
+    kind: topic
+    name: mavros/imu/data
+    message_type: sensor_msgs/msg/Imu
+    direction: publishes
+    source:
+      repository: https://github.com/mavlink/mavros
+      commit: d8a7fc24822971eb15f3094da024581ef1c08419
+      license: BSD (chosen from its three licenses)
+      file: mavros/src/plugins/imu.cpp
+      lines:
+      - 121
+      - 121
+  release:
+    package: mavros
+    versions: '2'
+
 - id: sensor.ouster_imu
   role: sensor.imu
   bodies:
@@ -274,6 +602,7 @@
   release:
     package: ouster_ros
     versions: '0'
+
 - id: sensor.ouster_points
   role: sensor.point_cloud
   bodies:
@@ -328,6 +657,7 @@
   release:
     package: ouster_ros
     versions: '0'
+
 - id: sensor.realsense_depth
   role: sensor.depth_image
   bodies:
@@ -417,6 +747,187 @@
   release:
     package: realsense2_camera
     versions: '4.59'
+
+- id: sensor.realsense_image
+  role: sensor.color_image
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  - multirotor
+  - fixed_arm
+  what: The released RealSense driver publishes the color picture where the robot's own files switch it on. Some of these
+    cameras have no color sensor.
+  recognizer:
+    interface:
+      in: launch_nodes
+      package: realsense2_camera
+      program: realsense2_camera_node
+    context:
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?enable_color
+      value: true
+    never:
+    - in: launch_nodes
+      package: realsense2_camera
+      settings:
+        name: enable_color
+        value: false
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?enable_color
+      value: false
+    - in: launch_nodes
+      package: realsense2_camera
+      settings:
+        name: enable_color
+        value:
+          like: (?i)false|off|no|n
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?enable_color
+      value:
+        like: (?i)false|off|no|n
+    - in: launch_nodes
+      package: realsense2_camera
+      settings:
+        name: rgb_camera.color_format
+        value:
+          like: (?i)(y(8|10|12|16)|raw).*
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?rgb_camera\.color_format
+      value:
+        like: (?i)(y(8|10|12|16)|raw).*
+    - in: launch_nodes
+      package: realsense2_camera
+      settings:
+        name: depth_module.color_format
+        value:
+          like: (?i)(y(8|10|12|16)|raw).*
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?depth_module\.color_format
+      value:
+        like: (?i)(y(8|10|12|16)|raw).*
+  reads: []
+  modules:
+  - give_view
+  - give_view_flight
+  - pick
+  - place
+  - search_area
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/clearpathrobotics/clearpath_robot
+    commit: cf167c6357a2bca09f745b592a80e1b7748417a8
+    license: BSD-3-Clause
+    file: clearpath_sensors/launch/intel_realsense.launch.py
+    lines:
+    - 116
+    - 124
+  versions: {}
+  approved: null
+  endpoint:
+    kind: topic
+    name: ~/color/image_raw
+    message_type: sensor_msgs/msg/Image
+    direction: publishes
+    source:
+      repository: https://github.com/realsenseai/realsense-ros
+      commit: 960306819f45006ca3f903aa046bed32c509679a
+      license: Apache-2.0
+      file: realsense2_camera/src/rs_node_setup.cpp
+      lines:
+      - 277
+      - 282
+  release:
+    package: realsense2_camera
+    versions: '4.59'
+
+- id: sensor.realsense_info
+  role: sensor.camera_info
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  - multirotor
+  - fixed_arm
+  what: The released RealSense driver publishes the lens values of the color picture where the robot's own files switch
+    that picture on.
+  recognizer:
+    interface:
+      in: launch_nodes
+      package: realsense2_camera
+      program: realsense2_camera_node
+    context:
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?enable_color
+      value: true
+    never:
+    - in: launch_nodes
+      package: realsense2_camera
+      settings:
+        name: enable_color
+        value: false
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?enable_color
+      value: false
+    - in: launch_nodes
+      package: realsense2_camera
+      settings:
+        name: enable_color
+        value:
+          like: (?i)false|off|no|n
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?enable_color
+      value:
+        like: (?i)false|off|no|n
+  reads: []
+  modules:
+  - give_view
+  - give_view_flight
+  - pick
+  - place
+  - search_area
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/clearpathrobotics/clearpath_robot
+    commit: cf167c6357a2bca09f745b592a80e1b7748417a8
+    license: BSD-3-Clause
+    file: clearpath_sensors/launch/intel_realsense.launch.py
+    lines:
+    - 116
+    - 124
+  versions: {}
+  approved: null
+  endpoint:
+    kind: topic
+    name: ~/color/camera_info
+    message_type: sensor_msgs/msg/CameraInfo
+    direction: publishes
+    source:
+      repository: https://github.com/realsenseai/realsense-ros
+      commit: 960306819f45006ca3f903aa046bed32c509679a
+      license: Apache-2.0
+      file: realsense2_camera/src/rs_node_setup.cpp
+      lines:
+      - 283
+      - 283
+  release:
+    package: realsense2_camera
+    versions: '4.59'
+
 - id: sensor.rplidar_node_scan
   role: sensor.laser_scan
   bodies:
@@ -485,6 +996,7 @@
   release:
     package: rplidar_ros
     versions: 2.1.4
+
 - id: sensor.rplidar_scan
   role: sensor.laser_scan
   bodies:
@@ -559,6 +1071,66 @@
   release:
     package: rplidar_ros
     versions: '2.1'
+
+- id: sensor.sick_safety_scan
+  role: sensor.laser_scan
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  - multirotor
+  - fixed_arm
+  what: The released driver of the SICK safety scanners publishes a scan.
+  recognizer:
+    interface:
+      in: launch_nodes
+      package: sick_safetyscanners2
+      program: sick_safetyscanners2_node
+    context:
+    - in: launch_nodes
+      package: sick_safetyscanners2
+      program: sick_safetyscanners2_node
+    never: []
+  reads: []
+  modules:
+  - dock_to
+  - map_area
+  - move_aside
+  - navigate_to
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/SICKAG/sick_safetyscanners2
+    commit: dc30114a5d17e8ab291b187d80705a89d6e735a5
+    license: Apache-2.0
+    file: launch/sick_safetyscanners2_launch.py
+    lines:
+    - 6
+    - 15
+  - repository: https://github.com/neobotix/neo_mpo_700-2
+    commit: 7f55472be8d891be5f19cc65281bdecd9c6b2e0b
+    license: BSD (named in the package file)
+    file: configs/lidar/sick/microscan3/sick_microscan3.launch.py
+    lines:
+    - 6
+    - 15
+  versions: {}
+  approved: null
+  endpoint:
+    kind: topic
+    name: scan
+    message_type: sensor_msgs/msg/LaserScan
+    direction: publishes
+    source:
+      repository: https://github.com/SICKAG/sick_safetyscanners2
+      commit: dc30114a5d17e8ab291b187d80705a89d6e735a5
+      license: Apache-2.0
+      file: src/SickSafetyscannersRos2.cpp
+      lines:
+      - 49
+      - 49
+  release:
+    package: sick_safetyscanners2
+    versions: '1'
+
 - id: sensor.sllidar_scan
   role: sensor.laser_scan
   bodies:
@@ -610,6 +1182,55 @@
   release:
     package: sllidar_ros2
     versions: '1'
+
+- id: sensor.ublox_dgnss_fix
+  role: sensor.gnss_fix
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  - multirotor
+  - fixed_arm
+  what: The released ublox_dgnss package turns the message of a u-blox receiver into a NavSatFix.
+  recognizer:
+    interface:
+      in: launch_nodes
+      package: ublox_nav_sat_fix_hp_node
+      program: ublox_nav_sat_fix_hp::UbloxNavSatHpFixNode
+    context:
+    - in: launch_nodes
+      package: ublox_nav_sat_fix_hp_node
+      program: ublox_nav_sat_fix_hp::UbloxNavSatHpFixNode
+    never: []
+  reads: []
+  modules: []
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/aussierobots/ublox_dgnss
+    commit: addb3aa338287750fabe19e0f7b9949d064e22dd
+    license: Apache-2.0
+    file: ublox_dgnss/launch/ublox_rover_hpposllh_navsatfix.launch.py
+    lines:
+    - 71
+    - 76
+  versions: {}
+  approved: null
+  endpoint:
+    kind: topic
+    name: fix
+    message_type: sensor_msgs/msg/NavSatFix
+    direction: publishes
+    source:
+      repository: https://github.com/aussierobots/ublox_dgnss
+      commit: addb3aa338287750fabe19e0f7b9949d064e22dd
+      license: Apache-2.0
+      file: ublox_nav_sat_fix_hp_node/src/ublox_nav_sat_fix_hp_node.cpp
+      lines:
+      - 52
+      - 52
+  release:
+    package: ublox_nav_sat_fix_hp_node
+    versions: '0.7'
+
 - id: sensor.usb_cam_image
   role: sensor.color_image
   bodies:
@@ -681,6 +1302,7 @@
   release:
     package: usb_cam
     versions: '0'
+
 - id: sensor.usb_cam_info
   role: sensor.camera_info
   bodies:
@@ -740,3 +1362,259 @@
   release:
     package: usb_cam
     versions: '0'
+
+- id: sensor.zed_depth
+  role: sensor.depth_image
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  - multirotor
+  - fixed_arm
+  what: The ZED driver publishes the depth in meters, unless the depth is switched off or set to millimeters.
+  recognizer:
+    interface:
+      in: launch_nodes
+      package: zed_components
+      program: stereolabs::ZedCamera
+    context:
+    - in: launch_nodes
+      package: zed_components
+      program: stereolabs::ZedCamera
+    never:
+    - in: launch_nodes
+      package: zed_components
+      settings:
+        name: depth.publish_depth_map
+        value: false
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?depth\.publish_depth_map
+      value: false
+    - in: launch_nodes
+      package: zed_components
+      settings:
+        name: depth.publish_depth_map
+        value:
+          like: (?i)false|off|no|n
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?depth\.publish_depth_map
+      value:
+        like: (?i)false|off|no|n
+    - in: launch_nodes
+      package: zed_components
+      settings:
+        name: depth.depth_mode
+        value:
+          like: (?i)none
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?depth\.depth_mode
+      value:
+        like: (?i)none
+    - in: launch_nodes
+      package: zed_components
+      settings:
+        name: depth.openni_depth_mode
+        value: true
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?depth\.openni_depth_mode
+      value: true
+    - in: launch_nodes
+      package: zed_components
+      settings:
+        name: depth.openni_depth_mode
+        value:
+          like: (?i)true|on|yes|y
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?depth\.openni_depth_mode
+      value:
+        like: (?i)true|on|yes|y
+  reads: []
+  modules:
+  - pick
+  - place
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/clearpathrobotics/clearpath_robot
+    commit: cf167c6357a2bca09f745b592a80e1b7748417a8
+    license: BSD-3-Clause
+    file: clearpath_sensors/launch/stereolabs_zed.launch.py
+    lines:
+    - 169
+    - 176
+  versions: {}
+  approved: null
+  endpoint:
+    kind: topic
+    name: ~/depth/depth_registered
+    message_type: sensor_msgs/msg/Image
+    direction: publishes
+    source:
+      repository: https://github.com/stereolabs/zed-ros2-wrapper
+      commit: 69ad6fc06f331c7db6ec2338f27d12f340b2562d
+      license: Apache-2.0
+      file: zed_components/src/zed_camera/src/zed_camera_component_video_depth.cpp
+      lines:
+      - 117
+      - 117
+  release:
+    package: zed_components
+    versions: '5'
+
+- id: sensor.zed_image
+  role: sensor.color_image
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  - multirotor
+  - fixed_arm
+  what: The ZED driver publishes the rectified color picture of the camera, unless that is switched off.
+  recognizer:
+    interface:
+      in: launch_nodes
+      package: zed_components
+      program: stereolabs::ZedCamera
+    context:
+    - in: launch_nodes
+      package: zed_components
+      program: stereolabs::ZedCamera
+    never:
+    - in: launch_nodes
+      package: zed_components
+      settings:
+        name: video.publish_rgb
+        value: false
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?video\.publish_rgb
+      value: false
+    - in: launch_nodes
+      package: zed_components
+      settings:
+        name: video.publish_rgb
+        value:
+          like: (?i)false|off|no|n
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?video\.publish_rgb
+      value:
+        like: (?i)false|off|no|n
+  reads: []
+  modules:
+  - give_view
+  - give_view_flight
+  - pick
+  - place
+  - search_area
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/clearpathrobotics/clearpath_robot
+    commit: cf167c6357a2bca09f745b592a80e1b7748417a8
+    license: BSD-3-Clause
+    file: clearpath_sensors/launch/stereolabs_zed.launch.py
+    lines:
+    - 169
+    - 176
+  versions: {}
+  approved: null
+  endpoint:
+    kind: topic
+    name: ~/rgb/color/rect/image
+    message_type: sensor_msgs/msg/Image
+    direction: publishes
+    source:
+      repository: https://github.com/stereolabs/zed-ros2-wrapper
+      commit: 69ad6fc06f331c7db6ec2338f27d12f340b2562d
+      license: Apache-2.0
+      file: zed_components/src/zed_camera/src/zed_camera_component_video_depth.cpp
+      lines:
+      - 90
+      - 102
+  release:
+    package: zed_components
+    versions: '5'
+
+- id: sensor.zed_info
+  role: sensor.camera_info
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  - multirotor
+  - fixed_arm
+  what: The ZED driver publishes the lens values of its color picture, unless that picture is switched off.
+  recognizer:
+    interface:
+      in: launch_nodes
+      package: zed_components
+      program: stereolabs::ZedCamera
+    context:
+    - in: launch_nodes
+      package: zed_components
+      program: stereolabs::ZedCamera
+    never:
+    - in: launch_nodes
+      package: zed_components
+      settings:
+        name: video.publish_rgb
+        value: false
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?video\.publish_rgb
+      value: false
+    - in: launch_nodes
+      package: zed_components
+      settings:
+        name: video.publish_rgb
+        value:
+          like: (?i)false|off|no|n
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?video\.publish_rgb
+      value:
+        like: (?i)false|off|no|n
+  reads: []
+  modules:
+  - give_view
+  - give_view_flight
+  - pick
+  - place
+  - search_area
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/clearpathrobotics/clearpath_robot
+    commit: cf167c6357a2bca09f745b592a80e1b7748417a8
+    license: BSD-3-Clause
+    file: clearpath_sensors/launch/stereolabs_zed.launch.py
+    lines:
+    - 169
+    - 176
+  versions: {}
+  approved: null
+  endpoint:
+    kind: topic
+    name: ~/rgb/color/rect/image/camera_info
+    message_type: sensor_msgs/msg/CameraInfo
+    direction: publishes
+    source:
+      repository: https://github.com/stereolabs/zed-ros2-wrapper
+      commit: 69ad6fc06f331c7db6ec2338f27d12f340b2562d
+      license: Apache-2.0
+      file: zed_components/src/zed_camera/src/zed_camera_component_video_depth.cpp
+      lines:
+      - 412
+      - 421
+  release:
+    package: zed_components
+    versions: '5'

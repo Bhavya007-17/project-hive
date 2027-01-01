@@ -1,4 +1,159 @@
 # Drafts. Only a person approves a brick.
+- id: arm.driver_joint_state
+  role: arm.joint_state
+  bodies:
+  - wheeled_base_with_arm
+  - fixed_arm
+  what: A driver with a connection to the arm publishes its joints. It also gives the pose of the tool, and that tells an
+    arm from wheels.
+  recognizer:
+    interface:
+      in: facts
+      kind: topic
+      direction: publishes
+      message_type: sensor_msgs/msg/JointState
+      package: $package
+      program: $program
+      value:
+        like: (.*/)?joint_states?
+    context:
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*[_.])?(serial(_.*)?|baud(_?rate)?|port(_name)?|ip(_.*)?|host(name|_ip)?|device(_(ip|port|name|path|type))?)
+      package: $package
+      program: $program
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type:
+        one_of:
+        - geometry_msgs/msg/Pose
+        - geometry_msgs/msg/PoseStamped
+      package: $package
+      program: $program
+      value:
+        like: (?!.*(goal|target|cmd|command|desired|reference|leader|setpoint))(.*[/_])?(tool|tcp|eef?|end_effector|flange|arm)_(pose|position)
+    never:
+    - in: facts
+      kind: topic
+      direction: subscribes
+      message_type: sensor_msgs/msg/JointState
+      package: $package
+      program: $program
+      value:
+        like: (?!.*(control|command|cmd|goal|target|move)).*joint_states?
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type: rosgraph_msgs/msg/Clock
+      package: $package
+      program: $program
+    - in: packages
+      name: $package
+      depends:
+        name:
+          like: (gz|ignition)[-_](transport|msgs).*
+  reads: []
+  modules:
+  - arm_step
+  - move_arm
+  - pick
+  - place
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/agilexrobotics/agx_arm_ros
+    commit: 747d0722074d4cebc095d8d44f3ef68d2023ba6f
+    license: MIT (agx_arm_ctrl is Apache-2.0)
+    file: src/agx_arm_ctrl/agx_arm_ctrl/agx_arm_ctrl_single_node.py
+    lines:
+    - 332
+    - 332
+  - repository: https://github.com/RealManRobot/ros2_rm_robot
+    commit: f37a6652f9fd6aecc1c484b9263e56f821c98067
+    license: Apache-2.0 (some package files say BSD)
+    file: rm_driver/src/rm_driver.cpp
+    lines:
+    - 4218
+    - 4218
+  versions: {}
+  approved: null
+
+- id: arm.driver_tool_pose
+  role: arm.tool_pose
+  bodies:
+  - wheeled_base_with_arm
+  - fixed_arm
+  what: A driver with a connection to the arm publishes its joints and where its tool is.
+  recognizer:
+    interface:
+      in: facts
+      kind: topic
+      direction: publishes
+      message_type:
+        one_of:
+        - geometry_msgs/msg/Pose
+        - geometry_msgs/msg/PoseStamped
+      package: $package
+      program: $program
+      value:
+        like: (?!.*(goal|target|cmd|command|desired|reference|leader|setpoint))(.*[/_])?(tool|tcp|eef?|end_effector|flange|arm)_(pose|position)
+    context:
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*[_.])?(serial(_.*)?|baud(_?rate)?|port(_name)?|ip(_.*)?|host(name|_ip)?|device(_(ip|port|name|path|type))?)
+      package: $package
+      program: $program
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type: sensor_msgs/msg/JointState
+      package: $package
+      program: $program
+      value:
+        like: (.*/)?joint_states?
+    never:
+    - in: facts
+      kind: topic
+      direction: subscribes
+      message_type: sensor_msgs/msg/JointState
+      package: $package
+      program: $program
+      value:
+        like: (?!.*(control|command|cmd|goal|target|move)).*joint_states?
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type: rosgraph_msgs/msg/Clock
+      package: $package
+      program: $program
+    - in: packages
+      name: $package
+      depends:
+        name:
+          like: (gz|ignition)[-_](transport|msgs).*
+  reads: []
+  modules: []
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/agilexrobotics/agx_arm_ros
+    commit: 747d0722074d4cebc095d8d44f3ef68d2023ba6f
+    license: MIT (agx_arm_ctrl is Apache-2.0)
+    file: src/agx_arm_ctrl/agx_arm_ctrl/agx_arm_ctrl_single_node.py
+    lines:
+    - 338
+    - 338
+  - repository: https://github.com/RealManRobot/ros2_rm_robot
+    commit: f37a6652f9fd6aecc1c484b9263e56f821c98067
+    license: Apache-2.0 (some package files say BSD)
+    file: rm_driver/src/rm_driver.cpp
+    lines:
+    - 4219
+    - 4219
+  versions: {}
+  approved: null
+
 - id: arm.dynamixel_torque
   role: arm.torque_enable
   bodies:
@@ -40,6 +195,124 @@
     - 76
   versions: {}
   approved: null
+
+- id: arm.fanuc_scaled_trajectory_action
+  role: arm.trajectory_action
+  bodies:
+  - wheeled_base_with_arm
+  - fixed_arm
+  what: The scaled joint trajectory controller of FANUC offers FollowJointTrajectory.
+  recognizer:
+    interface:
+      in: facts
+      kind: parameter
+      name: $controller.type
+      value: fanuc_controllers/ScaledJointTrajectoryController
+    context:
+    - in: facts
+      kind: parameter
+      name: joints
+      node: $controller
+    never: []
+  reads: []
+  modules:
+  - arm_step
+  - move_arm
+  - pick
+  - place
+  safe_test: Move one joint a few degrees at 10 percent speed and read it back.
+  seen_in:
+  - repository: https://github.com/FANUC-CORPORATION/fanuc_driver
+    commit: 4666ea3e4c0f80eea9411798522e1f1710078ba3
+    license: Apache-2.0 (named in the package files; no license file)
+    file: fanuc_hardware_interface/config/ros2_controllers.yaml
+    lines:
+    - 7
+    - 7
+  versions:
+    ros_distro:
+    - jazzy
+  approved: null
+  endpoint:
+    kind: action
+    name: /$controller/follow_joint_trajectory
+    message_type: control_msgs/action/FollowJointTrajectory
+    direction: serves
+    source:
+      repository: https://github.com/ros-controls/ros2_controllers
+      commit: bee185cbb98815116af9cfb00ff595b0b800e91a
+      license: Apache-2.0
+      file: joint_trajectory_controller/src/joint_trajectory_controller.cpp
+      lines:
+      - 1091
+      - 1091
+  release:
+    package: fanuc_controllers
+    versions: '1'
+
+- id: arm.forward_position_command
+  role: arm.position_command
+  bodies:
+  - wheeled_base_with_arm
+  - fixed_arm
+  what: The forward command controller takes positions for the listed joints.
+  recognizer:
+    interface:
+      in: facts
+      kind: parameter
+      name: $controller.type
+      value: forward_command_controller/ForwardCommandController
+    context:
+    - in: facts
+      kind: parameter
+      name: interface_name
+      value: position
+      node: $controller
+    - in: facts
+      kind: parameter
+      name: joints
+      arm: true
+      node: $controller
+    never: []
+  reads: []
+  modules: []
+  safe_test: 'Send the present joint positions: nothing may move.'
+  seen_in:
+  - repository: https://github.com/DoosanRobotics/doosan-robot2
+    commit: 8a17c43590f30ed21b229fa9beb0047e66def641
+    license: Apache-2.0
+    file: dsr_controller2/config/dsr_controller2.yaml
+    lines:
+    - 19
+    - 19
+  - repository: https://github.com/FANUC-CORPORATION/fanuc_driver
+    commit: 4666ea3e4c0f80eea9411798522e1f1710078ba3
+    license: Apache-2.0 (named in the package files; no license file)
+    file: fanuc_hardware_interface/config/ros2_controllers.yaml
+    lines:
+    - 11
+    - 11
+  versions:
+    ros_distro:
+    - jazzy
+  approved: null
+  endpoint:
+    kind: topic
+    name: /$controller/commands
+    message_type: std_msgs/msg/Float64MultiArray
+    direction: subscribes
+    source:
+      repository: https://github.com/ros-controls/ros2_controllers
+      commit: bee185cbb98815116af9cfb00ff595b0b800e91a
+      license: Apache-2.0
+      file: forward_command_controller/src/forward_controllers_base.cpp
+      lines:
+      - 75
+      - 75
+  release:
+    package: forward_command_controller
+    versions: '4'
+
 - id: arm.group_effort_command
   role: arm.effort_command
   bodies:
@@ -90,6 +363,7 @@
   release:
     package: effort_controllers
     versions: '4'
+
 - id: arm.group_position_command
   role: arm.position_command
   bodies:
@@ -168,6 +442,7 @@
   release:
     package: position_controllers
     versions: '4'
+
 - id: arm.group_velocity_command
   role: arm.velocity_command
   bodies:
@@ -218,6 +493,7 @@
   release:
     package: velocity_controllers
     versions: '4'
+
 - id: arm.joint_state_broadcaster
   role: arm.joint_state
   bodies:
@@ -334,6 +610,7 @@
   release:
     package: joint_state_broadcaster
     versions: '4'
+
 - id: arm.pose_broadcaster
   role: arm.tool_pose
   bodies:
@@ -391,6 +668,7 @@
   release:
     package: pose_broadcaster
     versions: '4'
+
 - id: arm.trajectory_action
   role: arm.trajectory_action
   bodies:
@@ -494,6 +772,7 @@
   release:
     package: joint_trajectory_controller
     versions: '4'
+
 - id: arm.trajectory_topic
   role: arm.trajectory_topic
   bodies:
@@ -593,6 +872,7 @@
   release:
     package: joint_trajectory_controller
     versions: '4'
+
 - id: arm.ur_freedrive
   role: arm.torque_enable
   bodies:
@@ -650,6 +930,7 @@
   release:
     package: ur_controllers
     versions: '3'
+
 - id: arm.ur_scaled_trajectory_action
   role: arm.trajectory_action
   bodies:
@@ -711,6 +992,7 @@
   release:
     package: ur_controllers
     versions: '3'
+
 - id: arm.ur_tool_io
   role: arm.tool_io_command
   bodies:
@@ -767,6 +1049,7 @@
   release:
     package: ur_controllers
     versions: '3'
+
 - id: arm.wrench_broadcaster
   role: arm.wrench_state
   bodies:
