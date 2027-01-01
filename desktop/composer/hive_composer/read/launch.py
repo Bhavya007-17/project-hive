@@ -211,25 +211,52 @@ def _include(file, found, node, names) -> None:
 
 
 def _held(node, seen: set | None = None) -> str:
-    """The condition that decides about an action: of an `if`, of an action around it, or of one that holds its variable.
+    """The condition that decides about an action: of an `if`, of an earlier `return`, of an action around it, or of one
+    that holds its variable or calls its function.
 
-    `seen` are the variables that were followed on any way: twice the same one, inside each other, would double each time."""
+    `seen` are the names that were followed on any way: twice the same one, inside each other, would double each time."""
     seen = set() if seen is None else seen
-    if found := tree.condition(node):
+    if found := tree.condition(node) or _returned_before(node):
         return found
-    around, root, variable = node, node, ""
+    around, root, variable, function = node, node, "", ""
     while around := around.parent:
         root = around
         if around.type == "call" and "condition" in arguments(around)[1]:
             return tree.text(arguments(around)[1]["condition"])[:80]
         if around.type == "assignment" and not variable and around.child_by_field_name("left").type == "identifier":
             variable = tree.text(around.child_by_field_name("left"))
-    if not variable or variable in seen:
-        return ""
-    seen.add(variable)
-    uses = (one for one in tree.walk(root) if one.type == "identifier" and tree.text(one) == variable
-            and not (one.parent.type == "assignment" and one.parent.child_by_field_name("left") == one))
-    return next(filter(None, (_held(one, seen) for one in uses)), "")
+        if around.type == "function_definition" and not function:
+            function = tree.text(around.child_by_field_name("name"))
+    for name in (variable, "" if function == reached.START else function):
+        if not name or name in seen:
+            continue
+        seen.add(name)
+        uses = (one for one in tree.walk(root) if one.type == "identifier" and tree.text(one) == name
+                and not (one.parent.type == "assignment" and one.parent.child_by_field_name("left") == one)
+                and not (one.parent.type == "function_definition" and one.parent.child_by_field_name("name") == one))
+        if found := next(filter(None, (_held(one, seen) for one in uses)), ""):
+            return found
+    return ""
+
+
+def _returned_before(node) -> str:
+    """What decides about an earlier `return` of the same function, which leaves out everything behind it."""
+    while (parent := node.parent) and node.type != "function_definition":
+        if parent.type == "block":
+            for one in parent.named_children:
+                if one.start_byte >= node.start_byte:
+                    break
+                if _returns(one):
+                    decides = one.child_by_field_name("condition")
+                    return tree.text(decides).strip("() ")[:80] if decides else "an earlier return"
+        node = parent
+    return ""
+
+
+def _returns(node) -> bool:
+    if node.type == "return_statement":
+        return True
+    return node.type not in ("function_definition", "class_definition") and any(map(_returns, node.named_children))
 
 
 def _followed(node, names):
