@@ -216,11 +216,15 @@
       package: mavros
       settings:
         name: plugin_allowlist
+        value:
+          lacks: (?i)\*|command
       program: mavros_node
     - in: facts
       kind: parameter
       name:
         like: (.*\.)?plugin_allowlist
+      value:
+        lacks: (?i)\*|command
       package:
         like: (?!mavros$).*
   reads: []
@@ -295,11 +299,15 @@
       package: mavros
       settings:
         name: plugin_allowlist
+        value:
+          lacks: (?i)\*|command
       program: mavros_node
     - in: facts
       kind: parameter
       name:
         like: (.*\.)?plugin_allowlist
+      value:
+        lacks: (?i)\*|command
       package:
         like: (?!mavros$).*
   reads: []
@@ -367,11 +375,15 @@
       package: mavros
       settings:
         name: plugin_allowlist
+        value:
+          lacks: (?i)\*|sys_(\*|status)
       program: mavros_node
     - in: facts
       kind: parameter
       name:
         like: (.*\.)?plugin_allowlist
+      value:
+        lacks: (?i)\*|sys_(\*|status)
       package:
         like: (?!mavros$).*
   reads: []
@@ -446,11 +458,15 @@
       package: mavros
       settings:
         name: plugin_allowlist
+        value:
+          lacks: (?i)\*|local_(\*|position)
       program: mavros_node
     - in: facts
       kind: parameter
       name:
         like: (.*\.)?plugin_allowlist
+      value:
+        lacks: (?i)\*|local_(\*|position)
       package:
         like: (?!mavros$).*
   reads: []
@@ -525,11 +541,15 @@
       package: mavros
       settings:
         name: plugin_allowlist
+        value:
+          lacks: (?i)\*|command
       program: mavros_node
     - in: facts
       kind: parameter
       name:
         like: (.*\.)?plugin_allowlist
+      value:
+        lacks: (?i)\*|command
       package:
         like: (?!mavros$).*
   reads: []

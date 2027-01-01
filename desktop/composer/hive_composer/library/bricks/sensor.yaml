@@ -440,11 +440,15 @@
       package: mavros
       settings:
         name: plugin_allowlist
+        value:
+          lacks: (?i)\*|global_(\*|position)
       program: mavros_node
     - in: facts
       kind: parameter
       name:
         like: (.*\.)?plugin_allowlist
+      value:
+        lacks: (?i)\*|global_(\*|position)
       package:
         like: (?!mavros$).*
   reads: []
@@ -511,11 +515,15 @@
       package: mavros
       settings:
         name: plugin_allowlist
+        value:
+          lacks: (?i)\*|imu
       program: mavros_node
     - in: facts
       kind: parameter
       name:
         like: (.*\.)?plugin_allowlist
+      value:
+        lacks: (?i)\*|imu
       package:
         like: (?!mavros$).*
   reads: []

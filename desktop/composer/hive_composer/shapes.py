@@ -114,6 +114,7 @@ def _clause_form() -> dict:
 
     $name inside a word stands for any text, the same one in every clause: "$controller.type" and then "$controller".
     {"like": …} is a pattern for the whole word, {"one_of": […]} a choice. For a list, one of its entries has to fit.
+    {"lacks": …} is for a value in `never`: no entry of the list fits this pattern, or nobody knows the list.
 
     `program` in a fact is the program that the entry stands in, as package/program, `file` a file that says it, `arm` says that its value names the
     joints of an arm, `export` that the flight controller itself says it, and `unnamed` that the name of the topic may be open: see
@@ -121,10 +122,12 @@ def _clause_form() -> dict:
     word = {"anyOf": [TEXT, BOOL, _form({"like": TEXT}), _form({"one_of": _many(TEXT, 1)})]}
     inner = {"depends": ("name", "tag"), "programs": ("name", "files"), "settings": ("name", "value", "file"),
              "renames": ("from", "to")}
-    nested = {name: _form({}, dict.fromkeys(keys, word)) | {"minProperties": 1} for name, keys in inner.items()}
+    value = {"anyOf": [word, _form({"lacks": TEXT})]}
+    nested = {name: _form({}, dict.fromkeys(keys, word) | ({"value": value} if "value" in keys else {})) | {"minProperties": 1}
+              for name, keys in inner.items()}
     fields = {"facts": dict.fromkeys(("id", "value", "package", "message_type", "direction", "name", "node", "joint_type",
                                       "parent", "child", "commands", "states", "of", "program", "file"), word)
-              | {"value": {"anyOf": [word, NUMBER]}, "kind": _list("package:fact_kind"), "arm": {"const": True}, "export": {"const": True},
+              | {"value": {"anyOf": [value, NUMBER]}, "kind": _list("package:fact_kind"), "arm": {"const": True}, "export": {"const": True},
                  "unnamed": {"const": True}},
               "packages": {"name": word, "version": word, "depends": nested["depends"], "programs": nested["programs"]},
               "launch_nodes": dict.fromkeys(("what", "package", "program", "name", "namespace", "arguments", "file"), word)
@@ -349,6 +352,9 @@ def _brick_rules(brick):
     for clause in (found["interface"], *found.get("never", [])):
         if "unnamed" in clause:
             yield f"{brick['id']}: only the context may take a topic without a name"
+    for clause in (found["interface"], *found["context"], *(one["from"] for one in brick["reads"])):
+        if any(isinstance(word, dict) and "lacks" in word for word in _words(clause)):
+            yield f"{brick['id']}: only what is never there may ask for what a list lacks"
     for clause in found["context"]:
         if "unnamed" in clause and (clause.get("kind") != "topic" or not {"message_type", "direction", "program"} <= set(clause)
                                     or _variables({"value": clause.get("value", "")})):
@@ -390,7 +396,7 @@ def _words(part, only: str | None = None) -> list:
     """The words of a clause, those of its inner lists too; with `only` just those of that field."""
     found = []
     for key, word in part.items():
-        if isinstance(word, dict) and not set(word) & {"like", "one_of"}:
+        if isinstance(word, dict) and not set(word) & {"like", "one_of", "lacks"}:
             found += _words(word, only)
         elif key != "in" and only in (None, key):
             found.append(word)
@@ -408,7 +414,7 @@ def _says_something(word) -> bool:
 
 def _patterns(part) -> list[str]:
     if isinstance(part, dict):
-        return [part["like"]] if set(part) == {"like"} else [one for inner in part.values() for one in _patterns(inner)]
+        return list(part.values()) if set(part) in ({"like"}, {"lacks"}) else [one for inner in part.values() for one in _patterns(inner)]
     return [one for inner in part for one in _patterns(inner)] if isinstance(part, list) else []
 
 

@@ -81,6 +81,11 @@ def fit(fields: dict, entry: dict, bindings: dict):
     (key, pattern), *rest = fields.items()
     rest = dict(rest)
     actual = entry.get(key)
+    if isinstance(pattern, dict) and "lacks" in pattern:
+        listed = actual if isinstance(actual, list) else [actual]
+        if not any(word({"like": pattern["lacks"]}, one, bindings) is not None for one in listed):
+            yield from fit(rest, entry, bindings)
+        return
     if actual is None:
         return
     for one in actual if isinstance(actual, list) else [actual]:

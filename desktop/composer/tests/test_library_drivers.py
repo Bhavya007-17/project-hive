@@ -208,6 +208,22 @@ def test_mavros_gives_nothing_of_a_plugin_that_the_robot_leaves_out(brick):
     assert names(brick, made([(*MAVROS, {})]) | {"unclear": [asked | {"package": "toy"}]}) == set(), "a list of the robot that nobody can read"
 
 
+@pytest.mark.parametrize("brick", PLUGINS)
+def test_mavros_gives_what_a_plugin_gives_when_the_list_of_the_robot_names_it(brick):
+    plugin = PLUGINS[brick]
+    for listed in (["ftp", plugin], [plugin.upper()], ["*"]):
+        assert names(brick, made([(*MAVROS, {"plugin_allowlist": listed})])) != set(), f"{listed} in the launch file"
+        assert names(brick, made([(*MAVROS, {})], other=[has("plugin_allowlist", listed)])) != set(), f"{listed} in a parameter file"
+    for listed in ([f"{plugin}_2"], [f"my_{plugin}"], f"[ftp, {plugin}]"):
+        assert names(brick, made([(*MAVROS, {"plugin_allowlist": listed})])) == set(), f"{listed} in the launch file"
+        assert names(brick, made([(*MAVROS, {})], other=[has("plugin_allowlist", listed)])) == set(), f"{listed} in a parameter file"
+    both = [has("plugin_allowlist", [plugin]), has("plugin_allowlist", ["ftp"])]
+    assert names(brick, made([(*MAVROS, {})], other=both)) == set(), "one of two lists leaves it out"
+    unread = made([(*MAVROS, {"plugin_allowlist": ["ftp"]})])
+    del unread["launch_nodes"][0]["settings"][0]["value"]
+    assert names(brick, unread) == set(), "a list that the launch file works out"
+
+
 @pytest.mark.parametrize("brick, settings", [
     ("sensor.zed_image", {"video.publish_rgb": True, "depth.depth_mode": "NONE"}),
     ("sensor.zed_depth", {"depth.depth_mode": "NEURAL", "depth.openni_depth_mode": False, "video.publish_rgb": False}),
