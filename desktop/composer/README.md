@@ -173,7 +173,7 @@ Measured once in WSL on commit 76f8286, with draft bricks, without a model and w
 - **A robot on tracks shows no wheel,** so its gap about the body stays even with a body file.
 - **Wheels with another name** (`drivewhl_l_joint`, `tire`) count only when a setting of the drive speaks of wheels; otherwise the run ends with the sentence that the kind of body is unknown.
 - **Start scripts that hang on another command.** Only `[` and `test` count as a question. What follows another command, such as `grep -q lidar /etc/robot && ros2 launch ...`, counts as always started.
-- **What a launch or xacro file asks of the robot's computer** (variables, host name, user, time, chance, devices, programs, packages, files outside the code) becomes a gap, because the sandbox cannot know it. Not noticed: a compiled module, `time.monotonic`, `os.sched_getaffinity` and `secrets`. A launch file that uses `getpass` becomes one gap as a whole, because the secret filter takes the word for a password and the clean copy is no Python any more.
+- **What a launch or xacro file asks of the robot's computer** (variables, host name, user, time, chance, devices, programs, packages, files outside the code) becomes a gap, because the sandbox cannot know it. Not noticed: a compiled module, `time.monotonic`, `os.sched_getaffinity`, `secrets`, and a network connection that the file tries and does without when it fails. A launch file that uses `getpass` becomes one gap as a whole, because the secret filter takes the word for a password and the clean copy is no Python any more.
 - **A launch file that includes one from a package nobody handed in,** such as a simulator or a sensor driver, is read without it, and a gap names it. What the missing file starts, and what it would set for the nodes behind it, stays unknown. When another file of that package is needed, such as a body file, the launch file is not read.
 - **A node without a name in the launch file and without code in the repository is taken for the one that its parameter file names.** A namespace that only the code gives a node, such as `Node("own", "left")`, is not seen.
 - **The check of the body prompt looks at numbers only:** a number without a row in the facts is refused, but words that claim an ability are not checked, so a person has to read the prompt before approving it.
@@ -191,7 +191,9 @@ Found by reading public robots, and left on purpose. In these the value is missi
 - **A Python loop over a written-out list** (`for side in ("left", "right"):`): the names made in it stay open, and the gap asks about the list as if it were a condition. 1 of 208 robots.
 - **A name made by a method of an object** whose class the code does not show, by a class in another package, or by a setting that the program changes while it runs.
 - **Programs started by a Python file that the launch file imports,** and variables that a launch file sets inside a node (`<env>`, `additional_env`) or through `os.environ`.
-- **Controllers that a later command switches** (`switch_controllers`, `set_controller_state`). A command that loads and activates a controller counts as its spawner.
+- **Controllers that a longer shell line activates** (`sleep 5; ros2 control load_controller ...`), a command in a Python loop over their names, or one with a parameter file behind the name. Only a command that does nothing but load and activate counts as a spawner.
+- **A parameter file in a folder that nobody can read,** because an argument or a function of another file gives it: every setting that it could change stays a question, also when the package has a file with that name.
+- **A C++ constant whose value stands in no included file,** such as an `extern const` with its value in another `.cpp`, or one that the build sets.
 - **A start script that loads another file** (`source other.env`): what that file sets is unknown.
 - **Cars and tricycles that steer, swerve drives, drones flown through MAVROS position commands, and the xArm driver** have no brick for that way of moving.
 
@@ -201,7 +203,12 @@ In these, a value or a role can be wrong although every check passed. The person
 - **A car whose driver takes a plain speed command** gets the role of a base that turns on the spot.
 - **A program that is no drive but looks like one:** a gimbal with encoders that publishes its speed as a `Twist`, or a converter for a steered car with a `wheelbase` setting, counts as a base. A program that only passes on `odom` can get the role of the odometry.
 - **A program that uses a class of another package** without naming that package in its `package.xml`: what its launch file gives the class is not seen, and the value of the code is stated.
-- **A constant with the name of one in a header of another package:** the reader takes the one of its own package, when that package gives the name one value only.
+- **A constant with the name of one in a header of another package:** the reader takes the one of its own package, when the file includes it and that package gives the name one value only.
+- **A C++ type behind another name:** `using Real = double; const Real TOP = 2` gives a whole number. An alias inside one `if` block counts in the other block too, and `std::conditional_t` gives the first type in it, so a topic can get the wrong message type.
+- **A controller that a later command switches off** (`switch_controllers`, `set_controller_state ... inactive`) keeps its role. A gap names the command.
+- **Two classes in one file that both use a pointer of the same name** (`node_->`) count as one node, so a setting of the one answers for the other.
+- **Settings that the code puts into `parameter_overrides`** through `emplace_back` or a vector are not seen, and the value of the code is stated.
+- **A parameter file on the robot that ends with the package and the whole way to a file in it** (`/etc/own/config/own.yaml`) is taken for that file.
 - **`SetParameter` for all nodes** counts only when the sandbox expanded the launch file. Without it the setting of the code is shown.
 - **A MAVROS denylist with a broad pattern** (`*log*`, `*_position_*`) can take away a role whose plugin it does not stop.
 
