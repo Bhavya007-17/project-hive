@@ -1,5 +1,5 @@
 # The mined repositories the library is built from. Pinned commits; the held-out ones are not here.
-# `license` is what the list of 2026-12-25 states; `clones.py` prints the license files it finds.
+# `license` is what the lists of 2026-12-25 and, from mrs_uav_managers on, of 2027-01-01 state; `clones.py` prints the license files it finds.
 sources:
 - repo: https://github.com/PX4/PX4-Autopilot
   commit: 935addf1d6bec6e955b155494a52e7eb4b750eb3
@@ -236,6 +236,221 @@ sources:
   robot: "ros2_control examples"
   body: "Motor control"
   license: "Apache-2.0"
+- repo: https://github.com/ctu-mrs/mrs_uav_managers
+  commit: 7fb1db22c5cbb072c6e5130aa976665329ea23c1
+  robot: "MRS UAV system, managers"
+  body: "Drone"
+  license: "BSD-3-Clause"
+- repo: https://github.com/KumarRobotics/kr_mav_control
+  commit: 071c02d4862514a07242d200da178942987f833a
+  robot: "Kumar Lab MAV"
+  body: "Drone"
+  license: "BSD-3-Clause"
+- repo: https://github.com/umdlife/psdk_ros2
+  commit: 16256842674ab098cb6859035251db61a0edbb34
+  robot: "DJI through PSDK"
+  body: "Drone"
+  license: "MPL-2.0"
+- repo: https://github.com/andriyukr/anafi_ros
+  commit: 885f12d177ad22530baf3a2b91bdbc7e450f21b9
+  robot: "Parrot Anafi"
+  body: "Drone"
+  license: "BSD-3-Clause"
+- repo: https://github.com/clydemcqueen/tello_ros
+  commit: def89aac448acd554cffcbe1295933f8e741c285
+  robot: "Ryze Tello"
+  body: "Drone"
+  license: "BSD-3-Clause"
+- repo: https://github.com/JacopoPan/aerial-autonomy-stack
+  commit: ab7b0a22994311d5d01da4289e1e2f4be98261c0
+  robot: "Aerial autonomy stack"
+  body: "Drone"
+  license: "MIT"
+- repo: https://github.com/Ekumen-OS/andino
+  commit: 76175f790db014c9ec7c6b4dfe0a1a52c1871f45
+  robot: "Andino"
+  body: "Wheeled or tracked base"
+  license: "BSD-3-Clause"
+- repo: https://github.com/waveshareteam/ugv_ws
+  commit: 2680d2d543b35f26f304874c3f6c0d68af11d2e2
+  robot: "Waveshare UGV"
+  body: "Wheeled or tracked base"
+  license: "Apache-2.0 (bundled parts GPL-3.0, LGPL and CC-BY-NC-SA)"
+- repo: https://github.com/mgonzs13/ros2_rover
+  commit: 537e3ad5ebef292d6c3cdad5f254c8add72d6435
+  robot: "Sawppy rover"
+  body: "Wheeled or tracked base"
+  license: "MIT"
+- repo: https://github.com/kobuki-base/kobuki_ros
+  commit: e1fbf7bdec199411008bd7c94c6e4b7d82903347
+  robot: "Kobuki"
+  body: "Wheeled or tracked base"
+  license: "BSD (named in the package files)"
+- repo: https://github.com/AutonomyLab/create_robot
+  commit: 5e2215bda34b15e2d5d5ea4ede8bb9d2cf9003f0
+  robot: "iRobot Create 1 and 2"
+  body: "Wheeled or tracked base"
+  license: "BSD-3-Clause"
+- repo: https://github.com/rt-net/raspimouse2
+  commit: 83a59f371d8e3054594cd0dc46971ed825395492
+  robot: "Raspberry Pi Mouse"
+  body: "Wheeled or tracked base"
+  license: "Apache-2.0"
+- repo: https://github.com/RobotnikAutomation/robotnik_description
+  commit: 48b4d3cbe9c9db56cca7b6b1976890547c431d95
+  robot: "Robotnik bases"
+  body: "Wheeled or tracked base"
+  license: "BSD-3-Clause"
+- repo: https://github.com/TheNoobInventor/lidarbot
+  commit: 6a40caf713e4aab65ca3e7a6fc5108852d41ad86
+  robot: "Lidarbot"
+  body: "Wheeled or tracked base"
+  license: "BSD-3-Clause (lidarbot_bringup is CC-BY-SA-4.0)"
+- repo: https://github.com/jkaflik/OpenMowerNext
+  commit: ba1f9235a16ad221c967c518d0b95bdc8193210b
+  robot: "OpenMower mower"
+  body: "Wheeled or tracked base"
+  license: "Apache-2.0 (the package file says MIT)"
+- repo: https://github.com/hoverboard-robotics/hoverboard-driver
+  commit: 7353c262ea41f257f75cc4ff40cd349a59617a65
+  robot: "Hoverboard base"
+  body: "Wheeled or tracked base"
+  license: "Apache-2.0 (package file and headers; no license file)"
+- repo: https://github.com/pf-robotics/kachaka-api
+  commit: 5e6042d11b9d391b01cadc298fdf9d2aa2bea53a
+  robot: "Kachaka"
+  body: "Wheeled or tracked base"
+  license: "Apache-2.0"
+- repo: https://github.com/ROBOTIS-GIT/ai_worker
+  commit: 53d4a1010d570a3a677d7afdd7628289b206c5bb
+  robot: "ROBOTIS AI Worker"
+  body: "Base with an arm"
+  license: "Apache-2.0"
+- repo: https://github.com/DoosanRobotics/doosan-robot2
+  commit: 8a17c43590f30ed21b229fa9beb0047e66def641
+  robot: "Doosan arms"
+  body: "Arm or gripper"
+  license: "Apache-2.0"
+- repo: https://github.com/FANUC-CORPORATION/fanuc_driver
+  commit: 4666ea3e4c0f80eea9411798522e1f1710078ba3
+  robot: "FANUC arms"
+  body: "Arm or gripper"
+  license: "Apache-2.0 (named in the package files; no license file)"
+- repo: https://github.com/kroshu/kuka_drivers
+  commit: d8267cb005e1532cfcd62658466193fdeecdfdd7
+  robot: "KUKA arms (RSI, iiQKA, Sunrise)"
+  body: "Arm or gripper"
+  license: "Apache-2.0 (bundled FRI SDK under KUKA's terms)"
+- repo: https://github.com/enactic/openarm_ros2
+  commit: 1bc420ce10d7859dbb6a57354d606e8e9facb3c6
+  robot: "OpenArm"
+  body: "Arm or gripper"
+  license: "Apache-2.0"
+- repo: https://github.com/TechmanRobotInc/tmr_ros2
+  commit: c40bfc0d296337311f311c837861fd6318b00407
+  robot: "Techman cobots"
+  body: "Arm or gripper"
+  license: "BSD-3-Clause"
+- repo: https://github.com/MitsubishiElectric/melfa_ros2_driver
+  commit: 72a0430e2190f4e7ef243e4bc91ca0afbd01ced6
+  robot: "Mitsubishi MELFA arms"
+  body: "Arm or gripper"
+  license: "Apache-2.0"
+- repo: https://github.com/RealManRobot/ros2_rm_robot
+  commit: f37a6652f9fd6aecc1c484b9263e56f821c98067
+  robot: "RealMan arms"
+  body: "Arm or gripper"
+  license: "Apache-2.0 (some package files say BSD)"
+- repo: https://github.com/Dobot-Arm/DOBOT_6Axis_ROS2_V4
+  commit: 79f71d7d2bd3e84e53330487b154fd11b4573ec8
+  robot: "Dobot 6-axis arms"
+  body: "Arm or gripper"
+  license: "MIT (package files say BSD or TODO)"
+- repo: https://github.com/agilexrobotics/agx_arm_ros
+  commit: 747d0722074d4cebc095d8d44f3ef68d2023ba6f
+  robot: "AgileX arms"
+  body: "Arm or gripper"
+  license: "MIT (agx_arm_ctrl is Apache-2.0)"
+- repo: https://github.com/flexivrobotics/flexiv_ros2
+  commit: 93519bf81fd35c6cbcd8c19bead69edcc0252992
+  robot: "Flexiv Rizon"
+  body: "Arm or gripper"
+  license: "Apache-2.0"
+- repo: https://github.com/PickNikRobotics/ros2_epick_gripper
+  commit: d07391307d2d16cacf88daa168ce02839589397e
+  robot: "Robotiq EPick"
+  body: "Arm or gripper"
+  license: "BSD-3-Clause"
+- repo: https://github.com/legubiao/quadruped_ros2_control
+  commit: 5434c5810d1a7fe223bcfd04550e9d3bfdd4b458
+  robot: "Several quadrupeds"
+  body: "Walking or underwater robot"
+  license: "Apache-2.0 (copied descriptions BSD-3-Clause)"
+- repo: https://github.com/limxdynamics/tron1-rl-deploy-ros2
+  commit: 19e604c10fa720a8fc509f270e704641e07a81d5
+  robot: "LimX TRON1"
+  body: "Walking or underwater robot"
+  license: "Apache-2.0"
+- repo: https://github.com/tier4/nebula
+  commit: 19e7a277d83ac4a6f7ca77a2912a5727f88ab959
+  robot: "Hesai, Velodyne, Robosense LiDARs"
+  body: "Sensor driver"
+  license: "Apache-2.0"
+- repo: https://github.com/luxonis/depthai-ros
+  commit: 303255b4d613cfac767aeeb23c6f86dc278bfc84
+  robot: "Luxonis OAK cameras"
+  body: "Sensor driver"
+  license: "MIT"
+- repo: https://github.com/stereolabs/zed-ros2-wrapper
+  commit: 69ad6fc06f331c7db6ec2338f27d12f340b2562d
+  robot: "ZED cameras"
+  body: "Sensor driver"
+  license: "Apache-2.0"
+- repo: https://github.com/SICKAG/sick_safetyscanners2
+  commit: dc30114a5d17e8ab291b187d80705a89d6e735a5
+  robot: "SICK safety scanners"
+  body: "Sensor driver"
+  license: "Apache-2.0"
+- repo: https://github.com/Hokuyo-aut/urg_node2
+  commit: 536b2d285ef09b25782b58ee497d7a10baf3fc28
+  robot: "Hokuyo 2D LiDARs"
+  body: "Sensor driver"
+  license: "Apache-2.0"
+- repo: https://github.com/septentrio-gnss/septentrio_gnss_driver
+  commit: cf6686e5e9e7e76ab4fe7ec1409b4bc4546b67df
+  robot: "Septentrio GNSS"
+  body: "Sensor driver"
+  license: "BSD-3-Clause"
+- repo: https://github.com/aussierobots/ublox_dgnss
+  commit: addb3aa338287750fabe19e0f7b9949d064e22dd
+  robot: "u-blox RTK GNSS"
+  body: "Sensor driver"
+  license: "Apache-2.0"
+- repo: https://github.com/flynneva/bno055
+  commit: 45e1ff16936101711260c9fda63fbad99376ce3b
+  robot: "Bosch BNO055 IMU"
+  body: "Sensor driver"
+  license: "BSD-3-Clause"
+- repo: https://github.com/gbartyzel/ros2_net_ft_driver
+  commit: 0e903e03030db6282fb55d4d5c07a506f2c5a7ee
+  robot: "Network force-torque sensors"
+  body: "Sensor driver"
+  license: "Apache-2.0"
+- repo: https://github.com/ros-industrial/ros2_canopen
+  commit: 23f5203368cbcee7969b3beb73a8229c208b5cc6
+  robot: "CANopen devices"
+  body: "Motor control"
+  license: "Apache-2.0 (canopen_402_driver is LGPL-3.0)"
+- repo: https://github.com/ICube-Robotics/ethercat_driver_ros2
+  commit: fb0298960a0fcb0455df6266c09ec752bd042d57
+  robot: "EtherCAT drives"
+  body: "Motor control"
+  license: "Apache-2.0"
+- repo: https://github.com/wimblerobotics/ros2_roboclaw_driver
+  commit: 2cc62016d7b2f8bfd47e3fdfd4330f9894107863
+  robot: "RoboClaw controllers"
+  body: "Motor control"
+  license: "MIT"
 # Interface definitions the raw layer is built from. They are not robot repositories.
 # Versions from site/notes/software/composer.md, "Brick library".
 raw:

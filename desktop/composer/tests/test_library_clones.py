@@ -45,7 +45,7 @@ def test_an_unknown_commit_fails_loudly(tmp_path):
 
 def test_the_sources_are_pinned_and_licensed():
     listed = clones.sources()
-    assert len(listed) == 47
+    assert len(listed) == 90
     assert all(len(s["commit"]) == 40 and s["license"] for s in listed)
     assert len({clones.folder_name(s["repo"]) for s in listed}) == len(listed)
 
