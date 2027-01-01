@@ -67,3 +67,25 @@ def test_what_a_file_says_to_every_node_counts_too():
     def every_node(facts):
         next(one for one in facts["facts"] if one["id"] == "max_speed_2.parameter").update(node="/**", package="tiny_bringup")
     assert said(change=every_node)["base.speed_limit"][0] == 0.25
+
+
+def test_a_program_of_the_same_name_in_another_package_says_nothing():
+    """Two packages may both call their program `driver_node`. The default in the code of one is no limit of the other."""
+    def twin(facts):
+        own = next(one for one in facts["packages"] if one["name"] == "tiny_base")
+        program = next(one for one in own["programs"] if DRIVER in one["files"])
+        facts["packages"].append(own | {"name": "other_base", "programs": [program | {"files": ["other_base/src/node.cpp"]}]})
+        speed = next(one for one in facts["facts"] if one["id"] == "max_speed.parameter")
+        facts["facts"] += [speed | {"id": f"twin{at}.parameter", "name": name, "value": value, "package": "other_base",
+                                    "sources": [speed["sources"][0] | {"file": "other_base/src/node.cpp"}]}
+                           for at, (name, value) in enumerate([("max_speed", 0.1), ("max_angular_speed", 0.2), ("command_timeout", 0.3)])]
+    assert said(change=twin) == said()
+
+
+def test_a_parameter_file_that_nobody_gives_to_the_driver_says_nothing():
+    def beside(facts):
+        file = next(one for one in facts["facts"] if one["id"] == "max_speed_2.parameter")
+        facts["facts"] += [file | {"id": f"beside{at}.parameter", "name": name, "value": value, "package": "tiny_bringup",
+                                   "sources": [file["sources"][0] | {"file": "tiny_bringup/config/unused.yaml"}]}
+                           for at, (name, value) in enumerate([("max_speed", 0.1), ("max_angular_speed", 0.2), ("command_timeout", 0.3)])]
+    assert said(change=beside) == said()

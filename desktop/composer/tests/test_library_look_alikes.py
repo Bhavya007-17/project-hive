@@ -121,7 +121,8 @@ def test_other_limits_of_the_same_driver_are_not_taken_for_them(name):
     """A servo of the arm that waits for commands, a step, a turn and a motor speed: none is the limit of the base."""
     others = ("incoming_command_timeout", "velocity_timeout_ms", "max_velocity_step", "max_vel_theta", "max_speed_rpm")
     assert driver_reads(name, *(param(one, 0.75) for one in others)) == {}
-    assert driver_reads(name, param("max_speed", 0.8) | {"package": "other"}) == {}
+    elsewhere = {"package": "other", "sources": [SOURCE | {"file": "other/b.py"}]}
+    assert driver_reads(name, param("max_speed", 0.8) | elsewhere) == {}
 
 
 def test_a_mecanum_base_gives_the_time_out_of_its_own_controller():
