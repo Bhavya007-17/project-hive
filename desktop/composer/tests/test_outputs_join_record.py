@@ -236,3 +236,75 @@ def test_the_action_of_a_released_arm_controller_is_a_command_input():
     [arm] = record["command_inputs"]
     assert (arm["channel"], arm["target"]) == ("ros_action", "/rover_07/arm_controller/follow_joint_trajectory")
     assert arm["message_type"] == action["message_type"]
+
+
+PARAMS = Path(__file__).parent / "drone/made_up_px4_1.18.0.params"
+RIGHT = {
+    line.split("\t")[2]: float(line.split("\t")[3])
+    for line in PARAMS.read_text(encoding="utf-8").splitlines()
+    if not line.startswith("#")
+}
+# The value of each setting that makes PX4 1.18.0 return, from the parameter definitions of that release.
+RETURNS = {"NAV_RCL_ACT": 2, "NAV_DLL_ACT": 2, "COM_OBL_RC_ACT": 3, "GF_ACTION": 3, "COM_GNSSLOSS_ACT": 1,
+           "COM_ACT_FAIL_ACT": 3, "COM_PARACHUTE": 3, "COM_ARM_ODID": 3, "COM_FLT_TIME_MAX": 600,
+           "COM_WIND_MAX_ACT": 3, "COM_POS_LOW_ACT": 3, "NAV_TRAFF_AVOID": 2}  # fmt: skip
+
+
+def drone(settings):
+    """The join record of a drone whose parameter file holds these settings, and its gaps about them."""
+    facts, described, matches = made()
+    for number, (name, value) in enumerate(settings.items(), 5):
+        facts["facts"].append(
+            {
+                "id": f"{name.lower()}.parameter",
+                "kind": "parameter",
+                "status": "confirmed",
+                "name": name,
+                "value": value,
+                "sources": [{"input": "code1", "file": "drone.params", "lines": [number, number]}],
+            }
+        )
+    matches["facts_hash"] = shapes.content_hash(facts)
+    record, gaps = build(facts, described, matches, body="multirotor")
+    return record, {gap["about"]: gap for gap in gaps if gap["id"].startswith("unsafe.px4.")}
+
+
+def test_a_parameter_file_that_is_right_has_no_gap_about_its_failsafes():
+    record, gaps = drone(RIGHT)
+    assert gaps == {} and record["settings_to_change"] == []
+    assert {one["name"] for one in record["mavlink"]["required_settings"]} <= set(RIGHT)
+
+
+@pytest.mark.parametrize("name", RETURNS)
+def test_a_failsafe_that_can_return_stops_all_motion_and_names_setting_file_and_line(name):
+    record, gaps = drone(RIGHT | {name: RETURNS[name]})
+    (gap,) = gaps.values()
+    line = list(RIGHT).index(name) + 5
+    assert (gap["about"], gap["kind"], gap["blocks"], gap["closed_by"]) == (
+        name,
+        "unsafe_setting",
+        "all_motion",
+        "robot_owner",
+    )
+    assert all(word in gap["text"] for word in (name, "drone.params", f"line {line}", "return"))
+    assert gap["source"]["lines"] == [line, line] and gap["text"] in record["settings_to_change"]
+
+
+@pytest.mark.parametrize("name", sorted(set(RETURNS) | {name for name, _ in join_record.FAILSAFES}))
+def test_a_setting_that_the_file_does_not_name_is_unknown_and_never_the_default_of_px4(name):
+    _, gaps = drone({key: value for key, value in RIGHT.items() if key != name})
+    assert list(gaps) == [name] and gaps[name]["blocks"] == "all_motion" and name in gaps[name]["text"]
+
+
+@pytest.mark.parametrize(("name", "value", "fits"), [
+    ("COM_OF_LOSS_T", 0.5, True), ("COM_OF_LOSS_T", 1.5, False), ("COM_OBL_RC_ACT", 0, True),
+    ("COM_OBL_RC_ACT", 5, False), ("NAV_RCL_ACT", 1, False), ("COM_RC_IN_MODE", 1, False),
+])  # fmt: skip
+def test_the_file_is_compared_with_the_required_settings(name, value, fits):
+    _, gaps = drone(RIGHT | {name: value})
+    assert list(gaps) == ([] if fits else [name])
+
+
+def test_a_ground_robot_has_no_px4_settings():
+    facts, described, matches = made()
+    assert not [gap for gap in build(facts, described, matches)[1] if gap["id"].startswith("unsafe.px4.")]

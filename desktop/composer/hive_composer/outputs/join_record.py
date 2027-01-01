@@ -29,6 +29,34 @@ FAILSAFES = (
     ("COM_DLL_EXCEPT", 0),
     ("COM_HOME_EN", 0),
 )
+
+
+# The values the notes on the Composer allow beside the required one (composer.md, "Join record", "When something fails").
+def _fits(name: str, value, want) -> bool:
+    if name == "COM_OF_LOSS_T":
+        return value <= want
+    if name == "COM_OBL_RC_ACT":
+        return value in (0, want)  # Position or Land
+    return value == want
+
+
+# Each failsafe that can make PX4 1.18.0 return, with the value that does it, from the parameter definitions of that
+# release (PX4-Autopilot 935addf1). Return is unsafe indoors. Battery failsafes are not read (AGENTS.md).
+# COM_QC_ACT belongs to a VTOL only and a multirotor has no quadchute.
+RETURN = {
+    "NAV_RCL_ACT": 2,
+    "NAV_DLL_ACT": 2,
+    "COM_OBL_RC_ACT": 3,
+    "GF_ACTION": 3,
+    "COM_GNSSLOSS_ACT": 1,
+    "COM_ACT_FAIL_ACT": 3,
+    "COM_PARACHUTE": 3,
+    "COM_ARM_ODID": 3,
+    "COM_WIND_MAX_ACT": 3,
+    "COM_POS_LOW_ACT": 3,
+    "NAV_TRAFF_AVOID": 2,
+}
+FLIGHT_TIME = "COM_FLT_TIME_MAX"  # seconds; above 0 the drone returns when the time is over
 DRONE_STOP = {"trigger": "Hold the present place with position targets, then land", "state_stream": "heartbeat"}
 USABLE = ("confirmed", "set_by_rule")
 
@@ -127,6 +155,8 @@ def build(intake: dict, body: str, network: dict, facts: dict, description: dict
                 "robot_owner",
             )
         )
+    if flies:
+        gaps += _failsafes(facts)
     record = {
         "schema": "hive.join_record/v1",
         "robot_id": robot_id,
@@ -138,7 +168,7 @@ def build(intake: dict, body: str, network: dict, facts: dict, description: dict
         "command_inputs": inputs,
         "other_command_sources": sources,
         "settings_to_change": sorted(
-            {gap["text"] for gap in [*facts["gaps"], *description["gaps"]] if gap["kind"] == "unsafe_setting"}
+            {gap["text"] for gap in [*facts["gaps"], *description["gaps"], *gaps] if gap["kind"] == "unsafe_setting"}
         ),
     }
     for key in ("ros_distro", "middleware"):
@@ -155,6 +185,36 @@ def build(intake: dict, body: str, network: dict, facts: dict, description: dict
             "required_settings": [{"name": name, "want": want} for name, want in FAILSAFES],
         }
     return pages.check(record), gaps
+
+
+def _failsafes(facts: dict) -> list[dict]:
+    """One gap for each PX4 setting of the parameter file that can make the drone return, that is not the required one,
+    or that the file does not give. A setting that is not there is unknown, never the default of PX4."""
+    wanted = dict(FAILSAFES)
+    gaps = []
+    for name in sorted({*wanted, *RETURN, FLIGHT_TIME}):
+        said = [
+            one
+            for one in facts["facts"]
+            if one["kind"] == "parameter" and one.get("name") == name and one["status"] == "confirmed"
+        ]
+        wrong = (
+            None if said else (f"The parameter file gives no {name}, so what the drone does there is unknown.", None)
+        )
+        for one in said:
+            value, source = one["value"], one["sources"][0]
+            place = f"{name} is {value} in {source['file']} line {source['lines'][0]}"
+            if value == RETURN.get(name) or name == FLIGHT_TIME and value > 0:
+                wrong = (f"{place}: a failsafe can make the drone return, which is unsafe indoors.", source)
+            elif name in wanted and not _fits(name, value, wanted[name]):
+                wrong = (f"{place}. Required is {wanted[name]}.", source)
+            if wrong:
+                break
+        if wrong:
+            ident = f"unsafe.px4.{name.lower()}"
+            gap = _gap(ident, "unsafe_setting", name, wrong[0][:300], "all_motion", "robot_owner")
+            gaps.append(gap | ({"source": wrong[1]} if wrong[1] else {}))
+    return gaps
 
 
 def _unanswered(field: str, text: str, kind: str = "missing_role") -> dict:

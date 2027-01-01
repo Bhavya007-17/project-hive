@@ -13,6 +13,7 @@ from hive_common import pages
 
 import hive_models.clean_copy
 from hive_composer import compose, level, shapes
+from hive_composer.outputs.gap_report import stops
 from hive_composer.sandbox import setups
 from hive_composer.service import work
 
@@ -460,3 +461,35 @@ def test_a_long_list_of_open_roles_never_loses_its_end_unseen(why):
     shown = sum(role in said for role in roles)
     assert shown == 14 or f"and {14 - shown} more" in said
     assert compose._open_roles(roles[:2], "it is off").endswith(f"{roles[0]}, {roles[1]}.")
+
+
+def flown(tmp_path, monkeypatch, change=("", "")):
+    """The made-up drone through the whole run, with the skills set up as the real module library says. The stop and
+    the right to command are given, so that only its parameter file can hold it back."""
+    params = tmp_path / made_up.DRONE_PARAMS.name
+    text = made_up.DRONE_PARAMS.read_bytes().replace(*[part.encode() for part in change])
+    params.write_bytes(text)
+    monkeypatch.setattr(made_up, "DRONE_PARAMS", params)
+    message = made_up.message("gray_camera_drone", tmp_path) | {"security": "none", "other_command_sources": []}
+    network = {"drone-01": {"host_name": "drone-01.hive.lan", "ip": "10.42.0.20", "ros_domain_id": 20}}
+    built, extra = compose.compose(
+        work.Order("c1", "drone-01", 1, message),
+        tmp_path / "work",
+        settings(network=network, uploads=tmp_path, fetcher=made_up.fetcher, configure=None),
+    )
+    return built, extra["join-record.json"]
+
+
+def test_a_drone_whose_failsafes_are_right_has_no_gap_about_them(tmp_path, monkeypatch):
+    built, join = flown(tmp_path, monkeypatch)
+    assert not [gap for gap in built.package["gaps"] if gap["id"].startswith("unsafe.px4.")]
+    assert join["settings_to_change"] == []
+
+
+def test_a_drone_that_would_return_on_a_lost_link_may_not_fly(tmp_path, monkeypatch):
+    built, join = flown(tmp_path, monkeypatch, ("NAV_DLL_ACT\t3", "NAV_DLL_ACT\t2"))
+    (gap,) = [gap for gap in built.package["gaps"] if gap["id"].startswith("unsafe.px4.")]
+    assert gap["about"] == "NAV_DLL_ACT" and gap["blocks"] == "all_motion" and gap["text"] in join["settings_to_change"]
+    moving = [card for card in built.package["skills"] if card["needs_motion_grant"]]
+    assert moving and all(stops(gap, card) and card["state"] == "blocked" for card in moving)
+    assert built.package["remote_control"]["controls"] == []
