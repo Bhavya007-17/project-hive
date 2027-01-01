@@ -12,8 +12,9 @@ from pathlib import Path
 
 import pdfplumber
 from hive_models.clean_copy import NotClean as NotClean
-from hive_models.clean_copy import HIDDEN, make
+from hive_models.clean_copy import HIDDEN, PART, make
 
+from . import forms
 from .intake import Intake, freeze, is_pdf, remove_original
 
 PAGES = "_pages"  # the folder of the PDF texts beside the folders of the inputs
@@ -41,7 +42,8 @@ def clean(taken: Intake, place: Path, program: Path) -> Cleaned:
             shutil.copytree(folder, stage / folder.name, symlinks=True, ignore=shutil.ignore_patterns(".git"))
         unread, pdfs = _stage_pdfs(taken, stage)
         copy = make(stage, target, program)
-        secrets = _secrets(stage, target)
+        secrets = forms.plain_values(_secrets(stage, target))
+        again = _hide_again(target, secrets)
     finally:
         remove_original(stage, place)
         for folder in originals:
@@ -49,7 +51,7 @@ def clean(taken: Intake, place: Path, program: Path) -> Cleaned:
 
     owner = {one.folder.name: one.id for one in reversed(taken.taken)}
     hidden, left_out, secret = [], list(unread), {}
-    for entry in copy.hidden:
+    for entry in [*copy.hidden, *again]:
         top, _, name = entry["file"].partition("/")
         if top == PAGES:
             number, _, page = name.partition("/")
@@ -116,7 +118,7 @@ def _stage_pdfs(taken: Intake, stage: Path) -> tuple[list[dict], list[tuple]]:
 
 
 def _secrets(stage: Path, target: Path) -> set[str]:
-    """The values that were hidden, to look for them in the names of files. They are never stored or returned."""
+    """The values that were hidden, to look for them in the other files and in names. They are never stored or returned."""
     values = set()
     for path in target.rglob("*"):
         if not path.is_file() or HIDDEN.encode() not in path.read_bytes():
@@ -128,16 +130,44 @@ def _secrets(stage: Path, target: Path) -> set[str]:
                 continue
             pattern = "(.*?)".join(map(re.escape, after.split(HIDDEN)))
             if match := re.fullmatch(pattern, before, re.DOTALL):
-                values |= {value.strip().strip("\"'") for value in match.groups()}
+                values |= {part for value in match.groups() for part in _parts(value)}
     # A short or plain word, such as the name of the robot, would take honest files with it.
-    return {value for value in values if len(value) >= 8 and re.search(r"\d", value) and re.search(r"[A-Za-z]", value)}
+    values = {value for value in values if len(value) >= 8 and re.search(r"\d", value) and re.search(r"[A-Za-z]", value)}
+    for path in target.rglob("*"):  # the filter hides a secret everywhere, so what still stands somewhere is code or a word
+        text = path.read_bytes().decode("latin-1") if values and path.is_file() else ""
+        values = {value for value in values if value not in text}
+    return values
 
 
-def _holds(name: str, secrets: set[str]) -> bool:
-    return any(secret in name for secret in secrets)
+def _parts(value: str) -> set[str]:
+    """What was hidden can be a whole sentence with the secret in it. A word with one of / _ . is a file or a topic."""
+    words = {word.rstrip(".!?*") for word in PART.findall(value)}
+    return {value.strip().strip("\"'"), *(word for word in words if not re.search(r"[/_.]", word))}
 
 
-def _drop_named(target: Path, secrets: set[str]) -> list[str]:
+def _hide_again(target: Path, secrets: tuple[str, ...]) -> list[dict]:
+    """Hides the values also where another file writes them in another form. No line moves."""
+    hidden = []
+    for path in sorted(target.rglob("*")) if secrets else []:
+        text = path.read_bytes().decode("latin-1") if path.is_file() else ""
+        pieces, last, line = [], 0, 1
+        for start, end in forms.places(text, secrets):
+            line += text.count("\n", last, start)
+            pieces += [text[last:start], HIDDEN]
+            last = end
+            entry = {"file": path.relative_to(target).as_posix(), "line": line, "why": "the same value in another form"}
+            hidden += [entry] if entry not in hidden[-1:] else []
+        if pieces:
+            path.write_bytes("".join([*pieces, text[last:]]).encode("latin-1"))
+    return hidden
+
+
+def _holds(name: str, secrets: tuple[str, ...]) -> bool:
+    shown = forms.plain(name)
+    return any(secret in shown for secret in secrets)
+
+
+def _drop_named(target: Path, secrets: tuple[str, ...]) -> list[str]:
     """Removes every file and folder whose name holds a hidden value. Returns the input folder of each removed file."""
     dropped = []
     for path in sorted(target.rglob("*"), reverse=True):  # a folder comes after what is in it

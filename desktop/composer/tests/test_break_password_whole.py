@@ -5,10 +5,13 @@ No launch file is handed in here, so no container starts."""
 
 import base64
 import hashlib
+import html
 import json
+import shlex
 import shutil
 import subprocess
 import sys
+import urllib.parse
 from pathlib import Path
 
 import httpx
@@ -36,6 +39,29 @@ PLANTED = {
 }
 UPLOADS = {("user_doc", "manual.md"): f"# Tern\nssh pilot@tern, password: {PASSWORD}\n",
            ("deploy_config", "tern.env"): f"MQTT_PASSWORD={PASSWORD}\n"}
+
+# The same two halves, with characters between and behind them that XML, an address, C++ and a shell write in their own way.
+ODD = 'Gr8Mule&"Kx27vQ\\/<Zt4'
+XML, URL, CODE = html.escape(ODD), urllib.parse.quote(ODD, safe=""), json.dumps(ODD)
+SMALL = "".join(one if one.isalnum() else f"%{ord(one):02x}" for one in ODD)
+TELLS = {
+    "wifi.yaml": f"wifi_ssid: made-up\nwifi_password: '{ODD}'\n",
+    "wifi.json": f'{{"wifi_password": {CODE}}}\n',
+    "wifi.xml": f'<launch>\n  <param name="wifi_password" value="{XML}"/>\n</launch>\n',
+    "wifi.txt": f"tcp://pilot:{URL}@example.org/tern\n",
+    "wifi.cpp": f"const char* password = {CODE};\n",
+}
+TELLS_NOTHING = {  # no word near it says what it is
+    "notes/a.yaml": f"bridge:\n  ros__parameters:\n    note: 'try {ODD} first'\n",
+    "notes/a.xml": f"<note>type {XML} first</note>\n",
+    "notes/numbers.xml": f"<note>type {''.join(one if one.isalnum() else f'&#{ord(one)};' for one in ODD)} first</note>\n",
+    "notes/a.md": f"open tcp://example.org/{URL}/x or tcp://example.org/{SMALL}/x\n",
+    "notes/a.cpp": f"#include <rclcpp/rclcpp.hpp>\nvoid send() {{\n  write({CODE});\n}}\n",
+    "notes/a.py": f"write({ODD!r})  # {ODD}\n",
+    "notes/hex.py": f'write("{"".join(one if one.isalnum() else f"{chr(92)}x{ord(one):02x}" for one in ODD)}")\n',
+    "notes/a.sh": f"#!/bin/bash\nros2 run bridge bridge {shlex.quote(ODD)}\n",
+    "notes/b.sh": f"#!/bin/bash\nros2 run bridge bridge {''.join(one if one.isalnum() else chr(92) + one for one in ODD)}\n",
+}
 
 
 def forms(content: bytes) -> list[str]:
@@ -143,6 +169,39 @@ def test_a_planted_password_is_nowhere(tmp_path):
         assert (answer.status_code, answer.json()["state"]) == (200, "ready"), answer.text
         assert whole.everything() == {}
         assert places(tmp_path / "composer/uploads") == {}, "nothing reads the originals any more after the first click"
+
+
+@pytest.mark.parametrize("name", TELLS)
+def test_a_password_with_special_characters_that_only_one_file_tells(tmp_path, name):
+    """One file says that it is a password, in its own way to write it. The others hold it in all other ways and do not say so."""
+    whole = Whole(tmp_path, "gray_camera_drone", {name: TELLS[name]} | TELLS_NOTHING)
+    with whole.running():
+        assert whole.read()["state"] == "reviewing", whole.log.read_text()
+        assert whole.everything() == {}
+
+
+def test_a_password_that_only_the_address_of_a_camera_tells(tmp_path):
+    """With a dot it looks like the name of a file, but between :// and @ it is a password."""
+    word = PASSWORD.replace("-", ".")
+    whole = Whole(tmp_path, "gray_camera_drone", {
+        "bridge/config/cam.yaml": f"cam:\n  ros__parameters:\n    url: rtsp://pilot:{word}@192.0.2.7:554/live\n",
+        "notes/a.py": f"write({word!r})\n", "notes/a.md": f"open http://example.org/{word.replace('.', '%2E')}/x\n"})
+    with whole.running():
+        assert whole.read()["state"] == "reviewing", whole.log.read_text()
+        assert whole.everything() == {}
+
+
+def test_this_search_sees_a_password_that_the_filter_does_not_know(tmp_path):
+    """The proof that the tests above can fail: no file says what this word is, so it goes into the outputs and is found there."""
+    word = PASSWORD.replace("-", "_")  # the uploads tell the filter the one with the dash
+    code = '#include <rclcpp/rclcpp.hpp>\nclass Log : public rclcpp::Node {\n public:\n  Log() : Node("log") {\n' \
+           f'    create_publisher<std_msgs::msg::String>("/log/{word}", 10);\n  }}\n}};\n'
+    whole = Whole(tmp_path, "gray_camera_drone", {"bridge/src/log.cpp": code})
+    with whole.running():
+        assert whole.read()["state"] == "reviewing", whole.log.read_text()
+        found = whole.everything()
+    assert found.get("runs/c1/out/facts.json") == ["its first half", "its second half"], found
+    assert any(name.endswith("bridge/src/log.cpp") for name in found), found
 
 
 def test_a_reading_that_fails_does_not_say_it_either(tmp_path):
