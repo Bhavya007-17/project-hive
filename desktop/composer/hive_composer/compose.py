@@ -266,8 +266,16 @@ def body_of(facts: dict, intake: dict, library) -> str:
     found = find.match(facts, library, "wheeled_base_with_arm", intake)["matches"]
     body, why = body_rule.kind(facts, intake, found)
     if body is None:
-        raise NotRead(why)
+        raise NotRead(why + _for_ros_1(facts["packages"]))
     return body
+
+
+def _for_ros_1(packages: list[dict]) -> str:
+    asked = [{one["name"] for one in package["depends"]} for package in packages]
+    old = sum("catkin" in names for names in asked)
+    if not old or any(name.startswith("ament_") or name in ("rclcpp", "rclpy") for names in asked for name in names):
+        return ""
+    return f" The code is for ROS 1, which Hive does not read: catkin builds its packages ({old}), and none asks for ROS 2."
 
 
 def _nothing_approved() -> str:

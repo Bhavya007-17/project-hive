@@ -437,6 +437,17 @@ def test_an_unknown_body_is_not_blamed_on_the_files_while_no_brick_is_approved()
         compose.body_of({}, {}, SimpleNamespace(bricks={}))
 
 
+@pytest.mark.parametrize("asks_for, old", [([["catkin", "roscpp"], ["catkin"]], True), ([["catkin"], ["ament_cmake"]], False),
+                                           ([["catkin", "ament_cmake"]], False), ([["catkin"], ["rclpy"]], False), ([["roscpp"]], False)])
+def test_code_for_ros_1_is_named_when_nothing_in_it_tells_the_body(asks_for, old, monkeypatch):
+    """mir_robot has nine packages, all for ROS 1. The run only said that the kind of body is unknown."""
+    monkeypatch.setattr(compose.find, "match", lambda *given: {"matches": []})
+    packages = [{"name": f"p{number}", "depends": [{"name": name} for name in names]} for number, names in enumerate(asks_for)]
+    with pytest.raises(compose.NotRead, match="kind of body is unknown") as stopped:
+        compose.body_of({"packages": packages, "facts": [], "launch_nodes": []}, {}, SimpleNamespace(bricks={"one": None}))
+    assert ("for ROS 1, which Hive does not read: catkin builds its packages (2), and none asks for ROS 2" in str(stopped.value)) is old
+
+
 def test_a_drone_without_an_approved_brick_says_why_nothing_was_recognised(tmp_path, monkeypatch):
     """Its firmware names the body, so it gets to the review, where "the code shows no command" alone would mislead."""
     real = compose.load
