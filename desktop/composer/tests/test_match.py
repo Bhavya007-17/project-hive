@@ -25,7 +25,7 @@ def entry(facts, ident):
 def library(*bricks, needs=()):
     parts = {TWIST: "base", "base.odometry": "base", CONTROL: "arm", "sensor.color_image": "sensor"}
     roles = {name: example("role") | {"id": name, "part": part} for name, part in parts.items()}
-    module = {"id": "m", "bodies": ["wheeled_base", "fixed_arm"], "roles": [{"role": one, "min_level": "L3"} for one in needs]}
+    module = {"id": "m", "bodies": ["wheeled_base", "fixed_arm", "multirotor"], "roles": [{"role": one, "min_level": "L3"} for one in needs]}
     return SimpleNamespace(roles=roles, bricks={one["id"]: one for one in bricks}, modules={"m": module}, drafts=True,
                            hash="sha256:" + "3" * 64)
 
@@ -697,3 +697,12 @@ def test_firmware_counts_only_with_the_version_that_a_person_gave(firmware, leve
     facts["facts"].append(entry(facts, "joints.parameter") | {"id": "mpc.parameter", "name": "MPC_XY_VEL_MAX", "value": 1.0})
     match = role(find.match(facts, library(FIRMWARE), "multirotor", {"firmware": firmware}), TWIST)
     assert match["level"] == level and why in match["why"] and "release" not in match
+
+
+@pytest.mark.parametrize("autopilot, why", [("px4", "export of its parameters"), ("ardupilot", "No code that surely starts"), (None, "No code that surely starts")])
+def test_a_px4_drone_without_its_export_is_told_that_the_export_is_missing(autopilot, why):
+    asks = json.loads(json.dumps(FIRMWARE)) | {"id": "z.setpoint"}
+    asks["recognizer"]["interface"]["export"] = True
+    intake = {"firmware": {"autopilot": autopilot, "version": "1.18.0"}} if autopilot else {}
+    match = role(find.match(heron(), library(FIRMWARE, asks, needs=[TWIST]), "multirotor", intake), TWIST)
+    assert match["level"] == "L0" and why in match["why"]

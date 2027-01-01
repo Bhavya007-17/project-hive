@@ -16,6 +16,7 @@ from . import checks, graph
 
 INTERFACES = ("topic", "service", "action", "mavlink_message", "command_input")
 OWN_FIRMWARE = {"px4": "PX4"}  # the word of hive.intake/v1 and the name in the bricks
+NO_EXPORT = "{} itself has to say it, in an export of its parameters, and no export that was given does."
 
 
 @dataclass
@@ -60,8 +61,9 @@ def match(facts: dict, library, body: str, intake: dict | None = None, ros_distr
         part = library.roles[role]["part"]
         here = _joined(facts, places.get(role, []))
         _without_open_filters(here, _filters(tried, seen))
-        no_arm = {one["id"]: why for one in tried if (why := recognize.no_arm(one, seen))} if not here else {}
-        choice = _choose(here, tried, paths, intake.get("command_entry"), unpicked, no_arm)
+        reasons = {one["id"]: why for one in tried if (why := _lacks(one, seen, firmware))} if not here else {}
+        tried.sort(key=lambda one: one["id"] not in reasons)  # the first one is what a person reads
+        choice = _choose(here, tried, paths, intake.get("command_entry"), unpicked, reasons)
         matches.append(level.decide({"role": role, "part": part, **choice}))
     used = {ident for one in matches for ident in one["interface"]}
     unmatched = [{"fact": one["id"], "why": shapes.NO_BRICK} for one in facts["facts"]
@@ -69,6 +71,14 @@ def match(facts: dict, library, body: str, intake: dict | None = None, ros_distr
     return shapes.check_against({"robot": facts["robot"], "facts_hash": shapes.content_hash(facts),
                                  "library_hash": library.hash, "drafts": library.drafts, "matches": matches,
                                  "unmatched": unmatched}, facts)
+
+
+def _lacks(brick: dict, seen: dict, firmware: dict) -> str | None:
+    """What alone is missing to a brick without a hit: the arm, or the export of the firmware that a person named."""
+    package = brick.get("release", {}).get("package")
+    if package in firmware and "export" in brick["recognizer"]["interface"]:
+        return NO_EXPORT.format(package)
+    return recognize.no_arm(brick, seen)
 
 
 def _place(facts: dict, brick: dict, hit, entry: dict, firmware: dict, ros_distro: str | None) -> Place:
@@ -202,9 +212,9 @@ def _joined(facts: dict, places: list[Place]) -> list[Place]:
     return list(joined.values())
 
 
-def _choose(places: list[Place], bricks: list[dict], paths, command_entry: str | None, unpicked: str, no_arm: dict) -> dict:
-    """The place that counts for a role, and a line for every brick that was tried. `no_arm` has the reasons of the bricks
-    to which only the arm is missing."""
+def _choose(places: list[Place], bricks: list[dict], paths, command_entry: str | None, unpicked: str, reasons: dict) -> dict:
+    """The place that counts for a role, and a line for every brick that was tried. `reasons` has those of the bricks to
+    which one thing alone is missing."""
     good = [one for one in places if not one.wrong]
     read = {one.takes for one in good if one.takes}
     names, chosen, reason = {one.name for one in good} - read, None, f" It is made out of {_listed(read)}." if read else ""
@@ -221,7 +231,7 @@ def _choose(places: list[Place], bricks: list[dict], paths, command_entry: str |
     for brick in bricks:
         own = sorted((one for one in places if one.brick is brick), key=lambda one: (not one.starts, -one.passed))
         if not own:
-            why = no_arm.get(brick["id"], "No code that surely starts fits it.")
+            why = reasons.get(brick["id"], "No code that surely starts fits it.")
             tried.append(_try("structure", brick, False, f"{why}{unpicked}"))
             continue
         here = next((one for one in fitting if one.brick is brick), None)
