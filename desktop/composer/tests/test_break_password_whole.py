@@ -250,9 +250,10 @@ def test_a_submodule_that_git_does_not_bring(tmp_path):
 def test_a_way_to_start_with_the_password_as_its_setting(tmp_path):
     """A person sees the ways to start the robot before anything else was made of the code."""
     start = f"#!/bin/bash\nros2 launch bridge {{}}.launch.py password:={PASSWORD} token:={PASSWORD}x\n"
-    launch = "from launch import LaunchDescription\ndef generate_launch_description():\n    return LaunchDescription([])\n"
+    launch = ("from launch import LaunchDescription\nfrom launch_ros.actions import Node\n"  # each its own, or it is one way to start
+              "def generate_launch_description():\n    return LaunchDescription([Node(package='bridge', executable='{}')])\n")
     whole = Whole(tmp_path, "gray_camera_drone", PLANTED | {f"{one}.sh": start.format(one) for one in "ab"}
-                  | {f"bridge/launch/{one}.launch.py": launch for one in "ab"}
+                  | {f"bridge/launch/{one}.launch.py": launch.format(one) for one in "ab"}
                   | {"bridge/package.xml": "<package format=\"3\"><name>bridge</name><version>1.0.0</version></package>"})
     with whole.running():
         run = whole.read()
