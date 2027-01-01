@@ -197,6 +197,20 @@ def test_what_the_person_names_is_declared_and_what_only_the_code_shows_stops_co
     assert record["may_command"] is True
 
 
+@pytest.mark.parametrize("named, known", [("gcs.py", True), ("ground_node", True), ("robot.launch.py", False)])
+def test_a_script_that_acts_as_a_ground_station_is_named_by_its_file_or_program(named, known):
+    def change(facts):
+        joystick(facts)
+        file = facts["packages"][0]["programs"][0]["files"][0]
+        where = {"kind": "code_line", "input": "code1", "file": file, "lines": [1, 1], "quote": "x"}
+        facts["packages"][0]["programs"][0]["name"] = "ground_node"
+        facts["packages"][0]["programs"][0]["files"] = ["scripts/gcs.py"]
+        facts["gaps"][-1] |= {"text": "gcs.py sends heartbeats.", "source": where | {"file": "scripts/gcs.py"}}
+
+    record, _ = complete(intake(other_command_sources=[f"{named} on the desk"]), change)
+    assert record["may_command"] is known
+
+
 def test_two_parts_with_one_role_get_no_command_input():
     facts, described, matches = made()
     with_stop(described, matches)

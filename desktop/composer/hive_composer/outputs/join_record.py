@@ -285,7 +285,7 @@ def _sources(intake: dict, facts: dict, commands: set[str], types: set[str], gap
     A sender that the code shows counts as named only when the person wrote its program's name."""
     named = intake.get("other_command_sources")
     words = {word.strip(".,:;()").lower() for one in named or [] for word in one.split()}
-    found = [(gap["text"], {gap["text"].split()[0]}) for gap in facts["gaps"] if gap["kind"] == "command_source"]
+    found = [(gap["text"], _gap_names(facts, gap)) for gap in facts["gaps"] if gap["kind"] == "command_source"]
     found += _own_senders(facts, commands) + _unread_senders(facts, types)
     unnamed = list(dict.fromkeys(text for text, called in found if not words & {one.lower() for one in called}))
     sources = [{"what": one, "declared": True} for one in named or []]
@@ -297,6 +297,13 @@ def _sources(intake: dict, facts: dict, commands: set[str], types: set[str], gap
         text = f"The code shows a sender that the list does not name: {unnamed[0]}"[:300]
         gaps.append(_unanswered("undeclared_source", text, "command_source"))
     return sources, named is not None and not unnamed
+
+
+def _gap_names(facts: dict, gap: dict) -> set[str]:
+    """The gap of a sender starts with its name. Where that is the name of its own file, its program has it too."""
+    name, file = gap["text"].split()[0], gap.get("source", {}).get("file", "")
+    programs = [program for package in facts["packages"] for program in package["programs"] if file in program["files"]]
+    return {name, *(one["name"] for one in programs if file.rpartition("/")[2] == name)}
 
 
 def _commands(robot_id: str, inputs: list[dict], matches: dict, by_id: dict) -> set[str]:

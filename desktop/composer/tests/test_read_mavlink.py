@@ -53,6 +53,43 @@ def test_companion_messages_and_other_ground_stations(tmp_path):
     assert gap["kind"] == "command_source" and gap["source"]["lines"] == [2, 2]
 
 
+def test_the_cable_to_the_flight_controller_is_no_second_ground_station(tmp_path):
+    found = read(tmp_path, {"main.conf": b"[UartEndpoint fc]\nDevice = /dev/ttyS1\n\n[TcpEndpoint desk]\nAddress = 10.0.0.9\n"})
+    gap, = found.gaps
+    assert gap["kind"] == "command_source" and gap["source"]["lines"] == [4, 4]
+
+
+GCS = b"mavutil.mavlink.MAV_TYPE_GCS"
+
+
+@pytest.mark.parametrize("name, code, line", [
+    ("gcs.py", b"link.mav.heartbeat_send(" + GCS + b", 8, 0, 0, 0)\nlink.mav.heartbeat_send(" + GCS + b", 8, 0, 0, 0)\n", 1),
+    ("gcs.py", b"while True:\n    link.mav.heartbeat_send(  # once a second\n        " + GCS + b",\n        8, 0, 0, 0)\n", 2),
+    ("gcs.py", b"link.mav.heartbeat_send(6, 8, 0, 0, 0)\n", 1),
+    ("gcs.py", b"KIND = " + GCS + b"\n\nlink.mav.heartbeat_send(KIND, 8, 0, 0, 0)\n", 3),
+    ("gcs.cpp", b"void f() {\n  mavlink_msg_heartbeat_pack(255, 190, &msg, MAV_TYPE_GCS, 8, 0, 0, 0);\n}\n", 2),
+    ("gcs.cpp", b"void f() {\n  hb.type = MAV_TYPE_GCS;\n  mavlink_msg_heartbeat_encode(255, 190, &msg, &hb);\n}\n", 3),
+])
+def test_a_program_that_sends_the_heartbeat_of_a_ground_station_is_another_command_source(tmp_path, name, code, line):
+    gap, = read(tmp_path, {f"scripts/{name}": code}).gaps
+    assert gap["kind"] == "command_source" and gap["source"]["lines"] == [line, line]
+    assert gap["text"].startswith(f"{name} ")
+
+
+@pytest.mark.parametrize("name, code, asked", [
+    ("own.py", b"link.mav.heartbeat_send(mavutil.mavlink.MAV_TYPE_ONBOARD_CONTROLLER, 8, 0, 0, 0)  # not MAV_TYPE_GCS\n"
+     b"if beat.type == " + GCS + b":\n    pass\n", []),
+    ("own.py", b"link.mav.heartbeat_send(18, 8, 0, 0, 0)\nother(" + GCS + b")\n", []),
+    ("own.py", b"# link.mav.heartbeat_send(" + GCS + b", 8, 0, 0, 0)\n", []),
+    ("own.cpp", b"void f() {\n  hb.type = MAV_TYPE_ONBOARD_CONTROLLER;\n  mavlink_msg_heartbeat_encode(1, 191, &msg, &hb);\n}\n", []),
+    ("own.cpp", b"void f() {\n  mavlink_msg_heartbeat_decode(&msg, &hb);\n  if (hb.type == MAV_TYPE_GCS) return;\n}\n", []),
+    ("own.py", b"link.mav.heartbeat_send(self.kind, 8, 0, 0, 0)\n", ["self.kind"]),
+])
+def test_a_heartbeat_of_another_type_is_no_ground_station_and_an_unreadable_type_is_asked(tmp_path, name, code, asked):
+    found = read(tmp_path, {name: code})
+    assert not found.gaps and [one.what for one in found.unclear] == asked
+
+
 @pytest.mark.parametrize("firmware, unknown", [("1.18.0", ["NOT_A_PARAM"]), ("1.17.0", ["MPC_XY_VEL_MAX", "NOT_A_PARAM"])])
 def test_a_parameter_that_the_table_does_not_list_is_unresolved_and_no_fact(tmp_path, firmware, unknown):
     (tmp_path / "a.params").write_text("1\t1\tMPC_XY_VEL_MAX\t12.0\t9\n1\t1\tNOT_A_PARAM\t1\t6\n", encoding="utf-8")

@@ -13,7 +13,12 @@ INT, FLOAT = 6, 9  # MAV_PARAM_TYPE_INT32 and REAL32, the two that PX4 has
 SENDS = re.compile(r"\.mav\.(\w+?)_send\s*\(|\bmavlink_msg_(\w+?)_(?:pack|encode|send)(?:_chan)?\s*\(")
 RECEIVES = re.compile(r"recv_match\s*\(\s*(?:type\s*=\s*)?\[?\s*['\"](\w+)['\"]|MAVLINK_MSG_ID_(\w+)")
 COMMAND = re.compile(r"\bMAV_CMD_\w+")
-ENDPOINT = re.compile(r"^\s*\[(?:Udp|Tcp|Uart)Endpoint\b.*\]", re.MULTILINE)
+ENDPOINT = re.compile(r"^[ \t]*\[(Udp|Tcp|Uart)Endpoint\b.*\]", re.MULTILINE)
+HEARTBEAT = re.compile(r"\.heartbeat_(?:send|encode)\s*\(|\bmavlink_msg_heartbeat_((?:send|pack|encode)\w*)\s*\(")
+TYPE_AT = {None: 0, "send": 1, "pack": 3, "pack_chan": 4, "pack_status": 4}  # which argument is the type; the other calls take a struct last
+TYPE = re.compile(r"\bMAV_TYPE_(\w+)|^(?:type\s*=\s*)?(\d+)$")
+TYPE_SET = re.compile(r"(?<![=!<>])=\s*[\w.:]*\bMAV_TYPE_(\w+)")
+GROUND_STATION = {"GCS", "6"}  # MAV_TYPE_GCS is 6
 
 
 def metadata(version: str) -> dict:
@@ -81,20 +86,22 @@ def _header(file: File, found: Found, version: str) -> None:
 
 
 def companion(file: File, package: str, found: Found) -> None:
-    """MAVLink messages that code sends or waits for, by their names in the calls."""
+    """MAVLink messages that code sends or waits for, by their names in the calls, and whose heartbeat it sends."""
+    lines, beats = [_code(line) for line in file.lines], {}
     built = {}  # line: the node that starts there, to see the build settings around it
     if not file.name.endswith(".py"):
         for node in tree.walk(tree.CPP.parse(file.data).root_node):
             if node.is_named and node.type != "translation_unit":
                 built.setdefault(tree.line(node), node)
-    for number, line in enumerate(file.lines, 1):
+    for number in range(1, len(lines) + 1):
         here = built.get(number)
         if here is not None and tree.dead(here):
             continue
         only_if = tree.condition(here) if here is not None and here.type != "if_statement" else ""
         only_if = only_if if only_if.startswith("#") else ""
-        code = line.split("//")[0].split("#")[0] if not line.lstrip().startswith("#") else ""
-        where = file.source(number)
+        code, where = lines[number - 1], file.source(number)
+        if beat := HEARTBEAT.search(code):
+            beats.setdefault(_beats_as(beat[1], "\n".join([code[beat.end():], *lines[number:number + 9]]), lines), where)
         for match in SENDS.finditer(code):
             name = (match[1] or match[2]).upper()
             command = COMMAND.search(" ".join(file.lines[number - 1:number + 4]))
@@ -102,12 +109,39 @@ def companion(file: File, package: str, found: Found) -> None:
                                              else "", package, where, only_if))
         for match in RECEIVES.finditer(code):
             found.messages.append(MavMessage((match[1] or match[2]).upper(), "subscribes", "", package, where, only_if))
+    if where := beats.pop("GCS", None):
+        text = f"{file.name.rpartition('/')[2]} sends heartbeats as a second ground station ({file.name} line {where['lines'][0]})."
+        found.gaps.append(_gap(f"ground_station.{len(found.gaps) + 1}", "command_source", "other_command_source", text, "nothing", where))
+    for written in filter(None, beats):
+        found.unsettled(written, "It is the type in a heartbeat, and a ground station beside Hive would be a second sender.",
+                        package, beats[written])
+
+
+def _code(line: str) -> str:
+    return line.split("//")[0].split("#")[0]
+
+
+def _beats_as(call: str | None, rest: str, lines: list[str]) -> str:
+    """"GCS" for a heartbeat that says it comes from a ground station, "" for another one, else what nobody can read."""
+    given, depth = [""], 0
+    for letter in rest:  # up to the end of the call
+        depth += (letter in "([{") - (letter in ")]}")
+        if depth < 0:
+            break
+        given = [*given, ""] if letter == "," and not depth else [*given[:-1], given[-1] + letter]
+    at = TYPE_AT.get(call, -1)
+    kind = " ".join(given[at].split()) if at < len(given) else ""
+    types = [name or number for name, number in TYPE.findall(kind)] or TYPE_SET.findall("\n".join(lines))
+    return "GCS" if GROUND_STATION & set(types) else "" if types else kind[:80] or "heartbeat"
 
 
 def ground_stations(file: File, found: Found) -> bool:
-    """Every endpoint of mavlink-router may be a second ground station; PX4 counts any heartbeat. Whether there is one."""
+    """Every network endpoint of mavlink-router may be a second ground station; PX4 counts any heartbeat. A Uart endpoint
+    is the cable to the flight controller. Whether the file has an endpoint at all."""
     text = "\n".join(file.lines)
     for match in ENDPOINT.finditer(text):
+        if match[1] == "Uart":
+            continue
         number = text.count("\n", 0, match.start()) + 1
         found.gaps.append(_gap(f"endpoint.{len(found.gaps) + 1}", "command_source", "other_command_source",
                                f"mavlink-router has another endpoint in {file.name} line {number}.", "nothing",
