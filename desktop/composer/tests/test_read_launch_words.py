@@ -2,7 +2,7 @@
 
 import pytest
 
-from hive_composer.read import launch
+from hive_composer.read import launch, tree
 from hive_composer.read.code import File
 from hive_composer.read.items import Found
 
@@ -78,3 +78,17 @@ def test_variables_that_double_each_other_and_a_very_deep_line_come_to_an_end():
     for path in ("a0", deep):
         file, = included(f"{doubled}    return LaunchDescription([IncludeLaunchDescription({path})])\n")
         assert len(file) <= 400
+
+
+def test_a_file_in_which_the_filter_hid_too_much_is_read_to_its_end():
+    """Python cannot open it, and its tree has no beginning."""
+    text = """    name = re.sub(r'_+', '_', name).strip('_')
+    name = NAMES.get(compact_token<hidden>
+    if name is None:
+    if not isinstance(value, str) or not value.strip():
+    if name == 'auto':
+    if name == 'true':
+    if name == 'false':
+    raise ValueError("""
+    assert tree.PYTHON.parse(text.encode()).root_node.type == "ERROR"
+    launch.read(File("code1", "a.launch.py", text.encode()), "mower", Found())

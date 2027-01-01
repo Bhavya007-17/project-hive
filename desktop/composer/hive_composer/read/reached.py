@@ -116,7 +116,7 @@ def _function(node: Node) -> int:
 
 
 def _block(node: Node) -> Node:
-    while node.type not in ("block", "module"):
+    while node.type not in ("block", "module") and node.parent:  # a file that is no Python has no module
         node = node.parent
     return node
 

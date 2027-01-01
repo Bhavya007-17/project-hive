@@ -1,6 +1,9 @@
 """After the filter a launch file can still be opened, and nothing of what was hidden comes back."""
 
 import ast
+import builtins
+import keyword
+import re
 
 import pytest
 from lxml import etree
@@ -20,8 +23,10 @@ def cleaned(tmp_path, name, text):
 @pytest.mark.parametrize("code, line", [
     ("x = {\n 'password': os.getenv('NTRIP_PASSWORD', ''),\n 'port': 1,\n}\n", " 'password': \"<hidden>\","),
     (f"f(user='me', password=get('{SECRET}'))\n", "f(user='me', password=\"<hidden>\")"),
-    (f"f([{{'password': get('{SECRET}'), 'rate': 5}}])\nz = 1\n", "f([{'password': \"<hidden>\"}])"),
-    (f"a = Declare('password', default_value='{SECRET}', description='x')\n", "a = Declare('password', default_value=\"<hidden>\")"),
+    (f"f([{{'password': get('{SECRET}'), 'rate': 5}}])\nz = 1\n", "f([{'password': \"<hidden>\", \"<hidden>\": \"<hidden>\"}])"),
+    (f"n = Node(package='a', parameters=[{{'password': get('{SECRET}')}}], namespace='left')\n",
+     "n = Node(package='a', parameters=[{'password': \"<hidden>\"}], namespace=\"<hidden>\")"),
+    (f"a = Declare('password', default_value='{SECRET}', description='x')\n", "a = Declare('password', default_value=\"<hidden>\", description=\"<hidden>\")"),
     ("x = dict(password=os.getenv(\n  'NTRIP'), port=3)\n", 'x = dict(password="<hidden>"'),
     ("password = secret()\nq = [password, 1]\n", 'password = "<hidden>"'),
 ])
@@ -48,3 +53,49 @@ def test_what_needs_no_mending_or_cannot_be_mended_stays_as_the_filter_left_it(t
     result = cleaned(tmp_path / "with", name, text)
     monkeypatch.setattr(mend, "mend", lambda *_: None)
     assert result == cleaned(tmp_path / "without", name, text)
+
+
+# Code of real robots in which nothing is secret. The filter takes the words token and pass for the name of a secret.
+CODE = {
+    "def read_token(value):\n    return value.strip()\n\n\nname = read_token(value)\n": "def read_token(value):",
+    "class A:\n    def __init__(self, target: str | None = None, token: str | None = None) -> None:\n        self.target = target\n":
+        "    def __init__(self, target: str | None = None, token: \"<hidden>\" = None) -> None:",
+    "from .token import with_token\nx = with_token\n": "from .token import with_token",
+    "from .token import with_token\n": "from .token import hidden_1",
+    "def f(name):\n    return Result(name, PASS, 'fine', 1234)\n": None,
+    "def f(x):\n    print(f\"PASS: {x}\")\n    return x\n": "    print(f\"PASS: <hidden>\")",
+    "def f():\n    \"\"\"It must pass all\n    of them.\n    \"\"\"\n    return 1\n": None,
+    "class A:\n    def f(self):\n        self.user_name = getpass.getuser()\n": None,
+    "class A:\n    def f(self):\n        pass  # the token is there\n\n    def g(self):\n        return 1\n": None,
+    "a = {'token': 7, 'b': [1, 2]}; c = f(token=7, d=(3, 4))\n": None,
+}
+
+
+@pytest.mark.parametrize("code", CODE)
+def test_code_that_holds_no_secret_can_be_opened_again(tmp_path, no_scanner, monkeypatch, code):  # noqa: F811
+    result = cleaned(tmp_path / "with", "a.launch.py", code)
+    ast.parse(result)
+    assert CODE[code] is None or CODE[code] in result.split("\n")
+    monkeypatch.setattr(mend, "mend", lambda *_: None)
+    shown = cleaned(tmp_path / "without", "a.launch.py", code)
+    new = {word for word in re.findall(r"\w+", result) if not re.fullmatch(r"_?hidden_?\d*", word)} - set(re.findall(r"\w+", shown))
+    assert not {word for word in new if not keyword.iskeyword(word) and word not in dir(builtins) and word not in mend.KEPT}
+
+
+def test_two_hidden_places_in_one_line():
+    before = b"f(token='abc', b=1); g(token='abc', c=2)\n"
+    after = mend._python(before, b"f(token=<hidden>, b=1); g(token=<hidden>\n")
+    assert after == b"f(token=\"<hidden>\", b=1); g(token=\"<hidden>\", hidden_1=\"<hidden>\")\n"
+
+
+@pytest.mark.parametrize("before, now, after", [
+    ("a = 0.12345, 1\n", "a = 0.12<hidden>\n", "a = 0.12<hidden>, \"<hidden>\"\n"),  # 0.125 would be another number
+    ("a = f(x, 12345)\n", "a = f(<hidden>45)\n", "a = f(\"<hidden>\", <hidden>45)\n"),
+    ("a = f(x)  # so it is\n", "a = f(<hidden> is\n", "a = f(\"<hidden>\")  #  is\n"),
+    ("a = f(secret_name)\n", "a = f(sec<hidden>\n", "a = f(sec_hidden)\n"),
+    ("a = f('abc', 'def')\n", "a = f(<hidden>ef')\n", "a = f(\"<hidden>\", '<hidden>ef')\n"),
+    ("from a import b\n", "from a impor<hidden>b\n", "from a import b\n"),
+    ("a = 'abcdef', f(\n", "a = 'a<hidden>f', f(\n", "a = 'a<hidden>f', f(\n"),
+])
+def test_a_place_that_cuts_a_word_in_two(before, now, after):
+    assert mend._python(before.encode(), now.encode()).decode() == after
