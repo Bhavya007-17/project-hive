@@ -5,6 +5,7 @@ Each answer is the careful one: a variable that something else may write, or tha
 nothing."""
 
 import re
+from functools import lru_cache
 
 from tree_sitter import Node
 
@@ -13,7 +14,11 @@ from .code import File
 from .items import Switch
 
 ALONE = re.compile(r"(!\s*|not\s+)?(?:(this\s*->|self\.)\s*)?([A-Za-z_]\w*)")
-FORKS = ("if_statement", "conditional_expression", "switch_statement", "while_statement", "for_statement")
+DECIDES = ("if_statement", "elif_clause", "conditional_expression", "switch_statement", "while_statement", "for_statement")
+LOOPS = ("for_statement", "for_range_loop", "while_statement", "do_statement")
+BUILT = ("preproc_if", "preproc_ifdef")
+WRAPS = ("condition_clause", "parenthesized_expression")
+LONG = 80  # characters of a condition
 # How the code takes yes or no out of what get_parameter and declare_parameter give.
 VALUES = (".as_bool()", ".get_value<bool>()", ".get_parameter_value().bool_value", ".get_parameter_value().get<bool>()",
           ".get<bool>()", ".value")
@@ -40,32 +45,165 @@ def around(call: Node, file: File, beside: list[File], read_literal) -> tuple[tu
 
     `beside` holds the files of the same package and language."""
     found, node = [], call
-    while words := tree.condition(node):
-        fork, then = _fork(node)
-        said = ALONE.fullmatch(words) if fork else None
-        setting = _setting(said[3], bool(said[2]), fork, file, beside, read_literal) if said else ""
+    while near := _near(node, call):
+        words, node, asked, holds = near
+        written = tree.text(asked).strip("() ")[:LONG] if asked else ""
+        said = ALONE.fullmatch(written)
+        setting = _setting(said[3], bool(said[2]), node, file, beside, read_literal) if said else ""
         if not setting:
-            break
-        found.append(Switch(words, setting, then != bool(said[1])))
-        node = fork
-    return tuple(found), words
+            return tuple(found), words
+        found.append(Switch(written, setting, holds != bool(said[1])))
+    return tuple(found), ""
+
+
+def needs(call: Node) -> tuple[list[str], list[str]]:
+    """What must hold inside its function for a call to run: the conditions around it, from the inside out, and that each
+    `return` in front of it did not happen. What ends the whole program counts for nothing: then nobody asks."""
+    near, node, returns = [], call, []
+    while node and (found := _near(node, call)):
+        near.append(found[0])
+        node = found[1]
+    for one in runs.leaving(call):
+        words, asked, holds = _returned(one) if one.type == "return_statement" else ("", None, False)
+        if words and words not in returns and not (asked and _not_there_yet(asked, holds, call)):
+            returns.append(words)
+    return near, returns
+
+
+def _near(node: Node, call: Node) -> tuple[str, Node | None, Node | None, bool] | None:
+    """The nearest thing around it that decides whether the call runs: that in words, where to look for the next one, and for
+    a plain `if` also its condition and whether the call runs when that holds."""
+    while words := tree.condition(node):
+        if words.startswith("#"):
+            return f"#else of {words}" if _in_else(node, words) else words, None, None, True
+        inside = node
+        while node.parent.type not in DECIDES:
+            node = node.parent
+        part, node = node, node.parent
+        asked, holds = _side(node, part)
+        if holds is None:  # in the condition itself: only what stands left of it there decides
+            if words := _left(inside, node):
+                return words, node, None, True
+        elif asked is None or not _not_there_yet(asked, holds, call):
+            plain = node.type == "if_statement" and (holds or not any(one.type == "elif_clause" for one in node.children))
+            known = asked is None or holds and node.type not in ("elif_clause", "conditional_expression")
+            return words if known else _says(asked, holds), node, asked if plain else None, holds
+    return None
+
+
+def _side(fork: Node, part: Node) -> tuple[Node | None, bool | None]:
+    """The condition of an `if` or a loop, and whether this part of it runs when that holds. None: it is no such part."""
+    asked, other = fork.child_by_field_name("condition"), fork.child_by_field_name("alternative")
+    if fork.type == "conditional_expression" and asked is None:  # `a if b else c` of Python
+        first, asked, _ = fork.named_children
+        return asked, None if part == asked else part == first
+    if part.type == "else_clause" and (others := [one for one in fork.children if one.type == "elif_clause"]):
+        return others[-1].child_by_field_name("condition"), False
+    if part in (fork.child_by_field_name("consequence"), fork.child_by_field_name("body")):
+        return asked, True
+    return asked, False if asked and (part.type in ("else_clause", "elif_clause") or part == other) else None
+
+
+def _left(node: Node, fork: Node) -> str:
+    """a of `if (a && call())`, and !a of `if (a || call())`."""
+    while node != fork:
+        around = node.parent
+        if around.type in ("binary_expression", "boolean_operator") and node == around.child_by_field_name("right"):
+            sign = tree.text(around.child_by_field_name("operator"))
+            if sign in ("&&", "and", "||", "or"):
+                return _says(around.child_by_field_name("left"), sign in ("&&", "and"))
+        node = around
+    return ""
+
+
+def _says(asked: Node, holds: bool) -> str:
+    """A condition in words, or that it does not hold."""
+    while asked.type in WRAPS and len(asked.named_children) == 1:
+        asked = asked.named_children[0]
+    if holds:
+        return tree.text(asked)[:LONG]
+    if _turned(asked):
+        return _says(asked.named_children[-1], True)
+    words, no = tree.text(asked)[:LONG], "not " if _root(asked).type == "module" else "!"
+    return f"{no}({words})" if asked.type in ("binary_expression", "boolean_operator", "comparison_operator", "assignment_expression",
+                                              "condition_clause", "conditional_expression") else no + words
+
+
+def _turned(asked: Node) -> bool:
+    return asked.type == "not_operator" or asked.type == "unary_expression" and tree.text(asked).startswith("!")
+
+
+def _in_else(node: Node, words: str) -> bool:
+    """Whether it stands in the #else of the block that begins with these words."""
+    while node.parent:
+        if node.parent.type in BUILT and "".join(tree.text(node.parent).partition("\n")[0].split()).startswith("".join(words.split())):
+            return node.type in ("preproc_else", "preproc_elif")
+        node = node.parent
+    return False
+
+
+@lru_cache(maxsize=1024)
+def _returned(one: Node) -> tuple[str, Node | None, bool]:
+    """How it reads that this `return` did not happen. When one condition decides that alone, also that, and what it is then."""
+    asked, node = [], one
+    while (around := node.parent) and around.type not in ("function_definition", *runs.LAMBDAS):
+        if around.type == "catch_clause" or around.type in BUILT and tree.dead(one):
+            return "", None, False
+        if around.type in (*LOOPS, *BUILT, "switch_statement"):
+            return f"no return in {tree.text(around).partition(chr(10))[0].partition('{')[0].strip()[:LONG]}", None, False
+        if around.type in DECIDES:
+            words, holds = _side(around, node)
+            asked += [(words, holds)] if holds is not None else []
+        node = around
+    if len(asked) == 1:
+        words, holds = asked[0]
+        return _says(words, not holds), words, not holds
+    said = [f"({words})" if "||" in words else words for words in (_says(*one) for one in reversed(asked))]
+    return f"!({' && '.join(said)})" if said else "", None, False
+
+
+def _not_there_yet(asked: Node, holds: bool, call: Node) -> bool:
+    """`if (!has_parameter("x")) declare_parameter("x", 1)`: after it the setting is there either way."""
+    if _called(call)[1] != "declare_parameter":
+        return False
+    while asked.type in (*WRAPS, "unary_expression", "not_operator", "identifier") and (asked.named_children or asked.type == "identifier"):
+        holds ^= _turned(asked)
+        asked = _once(asked) if asked.type == "identifier" else asked.named_children[0]
+        if asked is None or not asked.text:  # `if (!)` of broken code
+            return False
+    what = _first(call)
+    if holds or asked.type not in runs.CALL or _first(asked) != (what[0], "has_parameter", what[2]):
+        return False
+    function = tree.function(call)
+    for at in re.finditer(re.escape(what[2].encode()), function.text[:call.start_byte - function.start_byte]):
+        one = function.descendant_for_byte_range(function.start_byte + at.start(), function.start_byte + at.end())
+        while one and one.type not in runs.CALL:
+            one = one.parent
+        if one and _first(one) == what:
+            return False
+    return True
+
+
+@lru_cache(maxsize=1024)
+def _once(variable: Node) -> Node | None:
+    """What a variable of a C++ function holds when nothing writes it after that."""
+    name, function = tree.text(variable), tree.function(variable)
+    made = [one.parent.child_by_field_name("value") for one in words(name, function)
+            if one.parent.type == "init_declarator" and one == one.parent.child_by_field_name("declarator")]
+    return made[0] if len(made) == 1 and not _uses(name, set(), function, lambda one: (False, None)) else None
+
+
+def _first(call: Node) -> tuple[str, str, str]:
+    """The object, the name and the first argument of a call."""
+    listed = call.child_by_field_name("arguments")
+    given = [one for one in listed.named_children if one.type != "comment"] if listed else []
+    return *_called(call), tree.text(given[0]) if given else ""
 
 
 def given(files: list[tuple[File, str]]) -> list[str]:
     """The names of all settings that a command or a piece of code gives to some node."""
     return sorted({(one[0] or one[1]).decode() for file, kind in files if kind not in ("launch", "document", "binary")
                    or kind == "launch" and b"ExecuteProcess" in file.data for one in GIVEN.findall(file.data)})
-
-
-def _fork(node: Node) -> tuple[Node | None, bool]:
-    """The `if` around it, and whether it runs when the condition holds. None: what is around it is no plain `if`."""
-    while parent := node.parent:
-        if parent.type in FORKS:
-            then = node == parent.child_by_field_name("consequence")
-            plain = then or node.type == "else_clause" and not any(one.type == "elif_clause" for one in parent.children)
-            return (parent if plain and parent.type == "if_statement" else None), then
-        node = parent
-    return None, False
 
 
 def _setting(variable: str, member: bool, fork: Node, file: File, beside: list[File], read_literal) -> str:
@@ -114,21 +252,19 @@ def _family(own: str, files: list[File]) -> set[str]:
 def _uses(variable: str, family: set[str], place: Node, read_literal) -> list[tuple]:
     """Each place that writes the variable: (the node object and the name of the setting it gets there, where), and (None, where)
     for a place where it may get anything else. With a family it is a member of a class, and without one it is of a function."""
-    found = []
+    found, python = [], _root(place).type == "module"
     for at in words(variable, place):
         if at.type not in ("identifier", "field_identifier"):
             continue
         of = {"attribute": "object", "field_expression": "argument"}.get(at.parent.type)
         owner = at.parent.child_by_field_name(of) if of else None
         bare = owner is None or owner == at
-        named = bare and at.type == "identifier" and _root(at).type == "module" and at.parent.type != "function_definition"
+        named = bare and at.type == "identifier" and python and at.parent.type != "function_definition"
         if family and named or not family and not bare:
             continue  # another variable of the same name
         mine = bare or tree.text(owner) in OWN
-        if family and mine and _class_at(at) not in family:
-            continue
         setting = _given(at if bare else at.parent, read_literal)
-        if setting != ():
+        if setting != () and not (family and mine and _class_at(at) not in family):
             found.append((setting if mine else None, at))
     return found
 
@@ -245,7 +381,7 @@ class _Order:
     def _does(self, write: Node, function: Node | None, seen: tuple) -> bool:
         """Whether the write has surely run when this function is through."""
         return function is not None and any(
-            _block(step) == function.child_by_field_name("body") and not runs.left_before(step)
+            _block(step) == function.child_by_field_name("body") and not any(runs.leaving(step))
             for step in self._steps(write, function, seen))
 
     def _steps(self, write: Node, function: Node, seen: tuple) -> list[Node]:

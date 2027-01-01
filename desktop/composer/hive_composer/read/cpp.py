@@ -84,7 +84,7 @@ def function_of(call: Node) -> tuple[str, str, Node]:
             args = node.child_by_field_name("arguments")
             name = node.child_by_field_name("name")
             return tree.text(name).rpartition("::")[2], tree.text(args)[1:-1] if args else "", function
-        node = inner
+        node = inner.named_children[0] if inner is not None and inner.type == "dependent_name" else inner  # node->template f<T>()
     return (tree.text(node) if node is not None else ""), "", function
 
 
@@ -153,8 +153,9 @@ def _declared(node: Node) -> list[tuple[str, str]]:
     return result
 
 
-def read(file: File, package: str, found: Found, fixed: dict | None = None, beside: list[File] | None = None) -> None:
-    """`fixed` maps each constant of the package that has one value to (value, source). `beside` holds its C++ files."""
+def read(file: File, package: str, found: Found, fixed: dict | None = None, beside: list[File] | None = None, helpers=None) -> None:
+    """`fixed` maps each constant of the package that has one value to (value, source). `beside` holds its C++ files, and
+    `helpers` the functions of all code that make something with a name they are given."""
     root = tree.CPP.parse(file.data).root_node
     known = aliases(root)
     stamps(file, package, found, root, literal, "call_expression")
@@ -164,6 +165,9 @@ def read(file: File, package: str, found: Found, fixed: dict | None = None, besi
         if node.type != "call_expression":
             continue
         name, template, function = function_of(node)
+        for made in helpers.made(node, file) if helpers else ():
+            what, _, inner = function_of(made.call)
+            _call(file, package, found, node, what, *_makes(what, inner), made.type, fixed=fixed, beside=beside, made=made)
         filtered = name in ("make_shared", "make_unique") and template.lstrip().startswith("message_filters::Subscriber<")
         if not filtered and name not in CALLS or tree.dead(node):  # dead climbs to the top of the file: asked last
             continue
@@ -171,13 +175,17 @@ def read(file: File, package: str, found: Found, fixed: dict | None = None, besi
             _call(file, package, found, node, name, "topic", "subscriber",
                   message_type(template.partition("<")[2].rpartition(">")[0], known), 1, fixed, beside)  # the node comes first
             continue
-        channel, direction = CALLS[name]
-        if name == "create_client" and "action" in tree.text(function):
-            channel = "action"
         if name == "create_server" and "action" not in tree.text(function):
             continue
-        _call(file, package, found, node, name, channel, direction, message_type(template, known) if template else "",
+        if helpers and (file.input, file.name, node.start_byte) in helpers.settled:
+            continue  # each call of the function around it says what it makes
+        _call(file, package, found, node, name, *_makes(name, function), message_type(template, known) if template else "",
               fixed=fixed, beside=beside)
+
+
+def _makes(name: str, function: Node) -> tuple[str, str]:
+    channel, direction = CALLS[name]
+    return "action" if name == "create_client" and "action" in tree.text(function) else channel, direction
 
 
 def _fixed(node: Node | None, fixed: dict):
@@ -211,30 +219,35 @@ def _empty(kind: str):
 
 
 def _call(file, package, found, node, what, channel, direction, type_, at: int | None = None,
-          fixed: dict | None = None, beside: list[File] | None = None) -> None:
-    given = arguments(node)
+          fixed: dict | None = None, beside: list[File] | None = None, made=None) -> None:
+    """`made`: the call is of a function of the code, which makes this with what it is given."""
+    given = made.given if made else arguments(node)
     whole = tree.statement(node)
     where = file.source(tree.line(whole), tree.last_line(whole))
     decided, conditional = switches.around(node, file, beside or [], lambda one: _fixed(one, fixed or {}))
+    if made and made.condition:
+        decided, conditional = (), made.condition
     if what == "declare_parameters":
         found.unsettled(tree.text(node)[:80], "A list of parameters that the parser cannot read.", package, where)
         return
     if at is None:
         at = 1 if channel == "action" else 0  # rclcpp_action takes the node first
     name_node = given[at] if len(given) > at else None
+    named = made.fixed if made and len(given) > at and not made.passed[at] else fixed or {}
     ok, value = literal(name_node)
     name = value if ok and isinstance(value, str) else ""
-    also: tuple = ()
-    if not name and name_node is not None and name_node.type == "identifier" and tree.text(name_node) in (fixed or {}):
-        name, also = fixed[tree.text(name_node)][0], (fixed[tree.text(name_node)][1],)
+    also: tuple = (made.source,) if made else ()
+    if not name and name_node is not None and name_node.type == "identifier" and tree.text(name_node) in named:
+        name, also = named[tree.text(name_node)][0], (*also, named[tree.text(name_node)][1])
     written = "" if name else tree.text(name_node) if name_node is not None else what
     default = literal(given[1])[1] if channel == "parameter" and len(given) > 1 else None
     if channel == "parameter" and len(given) > 1 and "".join(tree.text(given[1]).split()) == "{}":
-        default = _empty(function_of(node)[1])
+        default = _empty(made.kind if made else function_of(node)[1])
     found.interfaces.append(Interface(channel, direction, name, "" if channel == "parameter" else type_, package,
                                       where, written, default, conditional,
-                                      node=node_names.cpp(node) if channel == "parameter" else "",
-                                      holder=tree.holder(node) if direction == "publisher" else "", also=also, switches=decided,
+                                      node=node_names.cpp(node) if channel == "parameter" and (not made or not made.on) else "",
+                                      holder=(made.holder if made else "") or tree.holder(node)
+                                      if direction == "publisher" else "", also=also, switches=decided,
                                       qos=tree.delivery(tree.text(given[1]))
                                       if channel == "topic" and at == 0 and len(given) > 1 else ""))
     if not name:

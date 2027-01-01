@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from . import cpp, environment, launch, mavlink, params, programs, python, speeds, switches, video, xmlfiles
+from . import cpp, environment, helpers, launch, mavlink, params, programs, python, speeds, switches, video, xmlfiles
 from .code import File
 from .intake import SHAPES, Intake
 from .items import Found
@@ -78,12 +78,14 @@ def read_files(listed: list[tuple[str, Path, str, str]], under: str = "", firmwa
     for file, kind in files:
         if kind == "source":
             beside.setdefault((file.input, _package_of(file, folders), python.is_python(file)), []).append(file)
+    made = helpers.Helpers([(file, _package_of(file, folders)) for file, kind in files
+                            if kind == "source" and file.name.lower().endswith(CPP_ENDS)], fixed)
     for file, kind in files:
         if under and not file.name.startswith(under):
             continue
         package = _package_of(file, folders)
         read = _one(file, kind, package, found, firmware, fixed.get((file.input, package), {}),
-                    beside.get((file.input, package, python.is_python(file)), []))
+                    beside.get((file.input, package, python.is_python(file)), []), made)
         if not read and kind != "binary" and file.name.rpartition("/")[2] != "package.xml":
             why = ("deployment" if kind == "deploy_config" else "srdf" if file.name.lower().endswith(SRDF)
                    else "mesh" if file.name.lower().endswith(SHAPES) else "other")
@@ -127,7 +129,8 @@ def _constants(files: list, folders: dict) -> dict:
             for key, names in seen.items()}
 
 
-def _one(file: File, kind: str, package: str, found: Found, firmware: str, fixed: dict, beside: list) -> bool:
+def _one(file: File, kind: str, package: str, found: Found, firmware: str, fixed: dict, beside: list,
+         made: helpers.Helpers) -> bool:
     """Whether any parser took the file."""
     name = file.name.lower()
     last = name.rpartition("/")[2]
@@ -147,7 +150,7 @@ def _one(file: File, kind: str, package: str, found: Found, firmware: str, fixed
     if kind == "source" and python.is_python(file):
         python.read(file, package, found, beside)
     elif kind == "source" and name.endswith(CPP_ENDS):
-        cpp.read(file, package, found, fixed, beside)
+        cpp.read(file, package, found, fixed, beside, made)
     elif kind == "launch":
         launch.read(file, package, found)
         if name.endswith(".py"):

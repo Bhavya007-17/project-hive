@@ -3,6 +3,7 @@
 Each answer is the careful one: what is not plain counts as not sure."""
 
 import re
+from functools import lru_cache
 
 from tree_sitter import Node
 
@@ -25,13 +26,12 @@ STARTS = re.compile(r"timer|subscription|subscriber|\bThread$")
 
 def never(node: Node) -> bool:
     """Whether it stands in `#if 0` or in `if False:`, or behind a `return` or a `raise` of the same block."""
-    if tree.dead(node):
+    if tree.dead(node) or any(block and one.end_byte <= node.start_byte and block.start_byte <= node.start_byte < block.end_byte
+                              for one, _, block in _leaves(tree.function(node))):
         return True
     while (parent := node.parent) and parent.type != "function_definition":
         decides = parent.child_by_field_name("condition") if parent.type in ("if_statement", "while_statement") else None
         if decides and node == parent.child_by_field_name("consequence") and tree.text(decides).strip("() ") in ("False", "false", "0"):
-            return True
-        if parent.type in BLOCKS and any(_leaves(one) for one in parent.children if one.end_byte <= node.start_byte):
             return True
         node = parent
     return False
@@ -46,14 +46,9 @@ def otherwise(node: Node) -> bool:
     return False
 
 
-def _leaves(statement: Node) -> bool:
-    inside = statement.named_children[:1] if statement.type == "expression_statement" else []
-    return statement.type in LEAVES or any(one.type in CALL and LEAVING_CALL.search(_called(one)) for one in inside)
-
-
 def always(node: Node) -> bool:
     """Whether it runs each time that the function around it does."""
-    if never(node) or tree.condition(node) or left_before(node):
+    if never(node) or tree.condition(node) or any(leaving(node)):
         return False
     while (parent := node.parent) and parent.type != "function_definition":
         decides = parent.type == "boolean_operator" or parent.type == "binary_expression"
@@ -65,16 +60,24 @@ def always(node: Node) -> bool:
     return True
 
 
-def left_before(node: Node) -> bool:
-    """Whether something in front of it may leave the function, or the lambda, in which it stands."""
-    for one in tree.walk(tree.function(node)):
-        if one.start_byte < node.start_byte and (one.type in LEAVES or one.type in CALL and LEAVING_CALL.search(_called(one))):
-            around = one
+def leaving(node: Node):
+    """Each thing in front of it that may leave the function, or the lambda, in which it stands."""
+    for one, around, _ in _leaves(tree.function(node)):
+        if one.end_byte <= node.start_byte and around.end_byte >= node.end_byte:
+            yield one
+
+
+@lru_cache(maxsize=8)
+def _leaves(function: Node) -> list[tuple[Node, Node, Node | None]]:
+    """Each thing in it that leaves it: that, the function or the lambda that it leaves, and the block that it always ends."""
+    found = []
+    for one in tree.walk(function):
+        if one.type in LEAVES or one.type in CALL and LEAVING_CALL.search(_called(one)):
+            around, whole = one, one.parent if one.parent and one.parent.type == "expression_statement" else one
             while around.parent and around.type not in ("function_definition", *LAMBDAS):
                 around = around.parent
-            if around.end_byte >= node.end_byte:
-                return True
-    return False
+            found.append((one, around, whole.parent if whole.parent and whole.parent.type in BLOCKS else None))
+    return found
 
 
 def _called(call: Node) -> str:
