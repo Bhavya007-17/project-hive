@@ -506,11 +506,13 @@
       kind: parameter
       name: $controller.type
       value: joint_state_broadcaster/JointStateBroadcaster
+      file: $file
     context:
     - in: facts
       kind: parameter
       name: joints
       arm: true
+      file: $file
     never: []
   reads: []
   modules:

@@ -115,14 +115,14 @@ def _clause_form() -> dict:
     $name inside a word stands for any text, the same one in every clause: "$controller.type" and then "$controller".
     {"like": …} is a pattern for the whole word, {"one_of": […]} a choice. For a list, one of its entries has to fit.
 
-    `program` in a fact is the program that the entry stands in, as package/program, `arm` says that its value names the
+    `program` in a fact is the program that the entry stands in, as package/program, `file` a file that says it, `arm` says that its value names the
     joints of an arm, and `export` that the flight controller itself says it: see library/recognize.py."""
     word = {"anyOf": [TEXT, BOOL, _form({"like": TEXT}), _form({"one_of": _many(TEXT, 1)})]}
     inner = {"depends": ("name", "tag"), "programs": ("name", "files"), "settings": ("name", "value", "file"),
              "renames": ("from", "to")}
     nested = {name: _form({}, dict.fromkeys(keys, word)) | {"minProperties": 1} for name, keys in inner.items()}
     fields = {"facts": dict.fromkeys(("id", "value", "package", "message_type", "direction", "name", "node", "joint_type",
-                                      "parent", "child", "commands", "states", "of", "program"), word)
+                                      "parent", "child", "commands", "states", "of", "program", "file"), word)
               | {"value": {"anyOf": [word, NUMBER]}, "kind": _list("package:fact_kind"), "arm": {"const": True}, "export": {"const": True}},
               "packages": {"name": word, "version": word, "depends": nested["depends"], "programs": nested["programs"]},
               "launch_nodes": dict.fromkeys(("what", "package", "program", "name", "namespace", "arguments", "file"), word)

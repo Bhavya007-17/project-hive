@@ -5,7 +5,9 @@ The interface and the context are satisfied only by confirmed facts and by launc
 `never` counts every entry and every open question of its kind, so a doubt keeps a brick silent. Launch renames are not applied to the endpoint here.
 
 `program` is no field of an entry: it is the program that the entry stands in, so `program: $program` in two clauses asks
-for two entries of one program. In `never` an entry counts too when nobody knows which program it is in.
+for two entries of one program. In `never` an entry counts too when nobody knows which program it is in. In `reads` only one
+of a parameter file does: what it says to every node may set the value, and the match step asks each launch node about it.
+`file` of a fact is a file that says it, so `file: $file` in two clauses asks for two entries of one file.
 `arm: true` asks that the value names the joints of an arm, as arms.py tells them from the model of the robot.
 `export: true` asks that the flight controller itself says it, in an export of its parameters that the intake gives.
 """
@@ -20,7 +22,7 @@ from hive_composer.describe import startup
 from hive_composer.library import arms
 from hive_composer.outputs.join_record import exported
 
-ASKED = ("in", "program", "arm", "export")  # words of a clause that are no field of an entry
+ASKED = ("in", "program", "file", "arm", "export")  # words of a clause that are no field of an entry
 ROWS = "rows_of_joints"  # of the models: worked out once for all bricks, and no list of hive.facts/v1
 NESTED = ("depends", "programs", "settings", "renames")
 VARIABLE = re.compile(r"\$[a-z_]+")
@@ -110,13 +112,23 @@ def programs_of(facts: dict, entry: dict) -> list[str]:
             if node["what"] in startup.PROGRAMS and startup.set_for(facts, entry, node)]
 
 
-def in_program(clause: dict, facts: dict, entry: dict, bindings: dict, doubtful: bool):
-    """The bindings with which the entry stands in the program that the clause asks for."""
+def in_place(clause: dict, facts: dict, entry: dict, bindings: dict, any_program: bool):
+    """The bindings with which the entry stands in the file and in the program that the clause asks for."""
+    if clause["in"] != "facts" or "file" not in clause:
+        yield from in_program(clause, facts, entry, bindings, any_program)
+        return
+    for one in sorted({source.get("file", "") for source in sources_of(entry)}):
+        bound = word(clause["file"], one, bindings)
+        if bound is not None:
+            yield from in_program(clause, facts, entry, bound, any_program)
+
+
+def in_program(clause: dict, facts: dict, entry: dict, bindings: dict, any_program: bool):
     if "program" not in clause or clause["in"] != "facts":
         yield bindings
         return
     known = programs_of(facts, entry)
-    if doubtful and not known:
+    if any_program and not known:
         yield bindings
         return
     for one in known or sorted({source.get("file", "") for source in sources_of(entry)}):  # one file is in one program
@@ -139,12 +151,12 @@ def open_questions(clause: dict, facts: dict, bindings: dict):
             continue
         fields = {k: v for k, v in clause.items() if k not in ("in", "kind", "value") and k in entry}
         for bound in fit(fields, entry, bindings):
-            for final in in_program(clause, facts, entry, bound, doubtful=True):
+            for final in in_place(clause, facts, entry, bound, any_program=True):
                 yield final, entry
 
 
-def matches(clause: dict, facts: dict, bindings: dict, doubtful: bool = False):
-    """(bindings, entry) for every entry of the clause's list that fits."""
+def matches(clause: dict, facts: dict, bindings: dict, doubtful: bool = False, any_file: bool = False):
+    """(bindings, entry) for every entry of the clause's list that fits. `any_file`: one of a parameter file whose program is unknown, too."""
     asked = ASKED if clause["in"] == "facts" else ("in",)
     fields = {key: value for key, value in clause.items() if key not in asked}
     rows = (facts[ROWS] if ROWS in facts else arms.rows(facts)) if "arm" in clause else None
@@ -154,7 +166,8 @@ def matches(clause: dict, facts: dict, bindings: dict, doubtful: bool = False):
                 break
             if "export" in clause and not from_export(facts, entry):
                 break
-            for final in in_program(clause, facts, entry, bound, doubtful):
+            in_file = any_file and sources_of(entry)[0]["kind"] == "param_file"
+            for final in in_place(clause, facts, entry, bound, doubtful or in_file):
                 yield final, entry
 
 
@@ -191,7 +204,7 @@ def switched_off(entry: dict, facts: dict) -> bool:
 def reads_of(brick: dict, facts: dict, bindings: dict) -> dict:
     found: dict[str, set] = {}
     for read in brick["reads"]:
-        for _, entry in matches(read["from"], facts, bindings):
+        for _, entry in matches(read["from"], facts, bindings, any_file=True):
             if "id" in entry and not switched_off(entry, facts):
                 found.setdefault(shapes.read_key(read), set()).add(entry["id"])
     return {kind: sorted(ids) for kind, ids in found.items()}

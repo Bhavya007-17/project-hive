@@ -158,3 +158,22 @@ def test_only_a_program_that_a_launch_file_starts_can_take_what_another_one_give
     brick = brick | {"endpoint": brick["endpoint"] | {"takes": "imu"}}
     with pytest.raises(shapes.BadShape, match="takes what another one of its role gives"):
         shapes.check("brick", brick)
+
+
+def test_file_in_a_clause_is_a_file_that_says_the_entry():
+    """In two clauses it asks for two entries of one file, and a question counts with the file that it stands in."""
+    def fact(name, *files):
+        return {"id": f"{name}.parameter", "kind": "parameter", "name": name, "value": "x", "status": "confirmed",
+                "sources": [{"kind": "param_file", "file": one, "lines": [1, 1]} for one in files]}
+    first, second = ({"in": "facts", "kind": "parameter", "name": name, "file": "$file"} for name in ("a", "b"))
+    brick = {"id": "toy", "recognizer": {"interface": first, "context": [second], "never": []}, "reads": []}
+
+    def files(*facts, **more):
+        return {one.bindings["$file"] for one in recognize.run_brick(brick, {"facts": [*facts], "unclear": []} | more)}
+    assert files(fact("a", "one.yaml", "two.yaml"), fact("b", "two.yaml", "three.yaml")) == {"two.yaml"}
+    assert files(fact("a", "one.yaml"), fact("b", "two.yaml")) == set()
+    brick["recognizer"]["never"] = [{"in": "facts", "kind": "parameter", "name": "c", "file": "$file"}]
+    asked = {"id": "c.parameter", "name": "c", "source": {"kind": "param_file", "file": "one.yaml", "lines": [2, 2]}}
+    assert files(fact("a", "one.yaml"), fact("b", "one.yaml"), unclear=[asked]) == set()
+    asked["source"]["file"] = "two.yaml"
+    assert files(fact("a", "one.yaml"), fact("b", "one.yaml"), unclear=[asked]) == {"one.yaml"}

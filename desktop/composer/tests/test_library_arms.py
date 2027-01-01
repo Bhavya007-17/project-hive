@@ -107,6 +107,22 @@ def test_the_broadcaster_tells_of_an_arm_only_where_a_controller_moves_one():
     assert roles(made(row(lift, [Z] * 3, kind="prismatic"), lift, kind)) == set()
 
 
+@pytest.mark.parametrize("wheel", ["left_wheel_names", "front_left_wheel_command_joint_name"])
+def test_each_broadcaster_tells_of_what_its_own_controller_manager_moves(wheel):
+    """A mule may have two controller managers, each with its own file: one for the wheels and one for the arm."""
+    kind, wheels = "joint_state_broadcaster/JointStateBroadcaster", "diff_drive_controller/DiffDriveController"
+    settings = [("base.yaml", "controller_manager", "base_states.type", kind), ("base.yaml", "controller_manager", "drive.type", wheels),
+                ("base.yaml", "drive", wheel, ["left"]),
+                ("arm.yaml", "controller_manager", "arm_states.type", kind), ("arm.yaml", "controller_manager", "arm_controller.type", TRAJECTORY),
+                ("arm.yaml", "arm_controller", "joints", SAWYER)]
+    facts = made(row(SAWYER), SAWYER)
+    facts["facts"] = [*row(SAWYER), *({"id": f"{name}.{node}.parameter", "kind": "parameter", "name": name, "value": value, "node": node,
+                                       "status": "confirmed", "sources": [source(file, 5)]} for file, node, name, value in settings)]
+    bricks = library.load(drafts=True).bricks
+    for brick, own in (("arm.joint_state_broadcaster", "arm_states"), ("base.wheel_state_broadcaster", "base_states")):
+        assert {one.bindings["$controller"] for one in recognize.run_brick(bricks[brick], facts)} == {own}
+
+
 def reason(model, named):
     """What the match says of the trajectory controller of this robot: the level and the last line of its brick."""
     start = {"id": "manager.node", "what": "node", "package": "controller_manager", "program": "ros2_control_node", "renames": [],
