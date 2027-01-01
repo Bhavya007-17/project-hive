@@ -480,6 +480,11 @@ def test_a_drone_whose_export_names_its_airframe_has_no_gap_about_it(tmp_path, m
     assert "body.airframe" not in {gap["id"] for gap in built.package["gaps"]}
 
 
+def test_the_live_check_of_a_drone_knows_its_number_and_its_firmware(tmp_path, monkeypatch):
+    built, _ = flown(tmp_path, monkeypatch)
+    assert built.graph["mavlink"] == {"systems": [1, 245], "firmware": "1.18.0"}
+
+
 @pytest.mark.parametrize(
     "change, typed",
     [(("", ""), "VTOL tailsitter"), (("SYS_AUTOSTART\t4001", "SYS_AUTOSTART\t4015"), "4001"), (("SYS_AUTOSTART", "SYS_HITL"), "4001")],

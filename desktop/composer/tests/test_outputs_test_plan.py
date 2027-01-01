@@ -11,7 +11,7 @@ from hive_composer.outputs import test_plan
 
 EXAMPLES = Path(__file__).parents[3] / "contracts/package/examples"
 ROBOTS = ("rover-01", "mule-01", "drone-01")
-NOTHING = {"facts": [], "launch_nodes": []}
+NOTHING = {"facts": [], "launch_nodes": [], "inputs": []}
 
 
 def package(robot):
@@ -88,10 +88,11 @@ def test_the_graph_takes_only_what_the_code_gives():
             node | {"name": "odom", "hangs_on": ["x.parameter"]},
         ],
         "packages": [],
+        "inputs": [],
     }
     _, graph, missing = test_plan.build("c1", given, facts, skill_cap_s=120)
     assert [(one["name"], one["reliability"]) for one in graph["topics"]] == [("/unilidar/cloud", "best_effort")]
-    assert [one["name"] for one in graph["nodes"]] == ["/lidar"]
+    assert graph["nodes"] == [{"name": "/lidar", "required": True}, {"name": "/odom", "required": False}]
     assert any("delivery setting" in one for one, _ in missing)
 
 
@@ -113,6 +114,158 @@ def test_the_graph_has_the_names_that_the_robot_itself_shows():
     assert lidar["topic"] == "/rover_01/unilidar/cloud"
     assert [one["name"] for one in graph["topics"]] == ["/rover_01/unilidar/cloud"]
     assert [one["name"] for one in graph["nodes"]] == ["/rover_01/lidar"]
+
+
+SCAN = {"kind": "code_line", "input": "code1", "file": "src/lidar.py", "lines": [1, 1], "quote": "x"}
+LAUNCH = {"kind": "code_line", "input": "code1", "file": "launch/robot.launch.py", "lines": [1, 1], "quote": "x"}
+LIDAR = {"id": "launch.1", "what": "node", "package": "lidar", "program": "lidar.py", "name": "lidar",
+         "namespace": "rover_01", "arguments": [], "renames": [], "settings": [], "source": LAUNCH}
+SENT = {"id": "scan.topic", "kind": "topic", "value": "unilidar/cloud", "package": "lidar", "direction": "publishes",
+        "message_type": "sensor_msgs/msg/PointCloud2", "sources": [SCAN]}
+
+
+def shown(nodes, topics=(SENT,), robot=None):
+    """The graph, and what is said about it, for a robot with these launch nodes and these topics in its code."""
+    given = robot or package("rover-01")
+    given["join"]["command_inputs"][0]["id"] = "base.command_input"
+    settings = [{"id": "x.qos", "kind": "qos", "value": "best_effort", "of": one["id"], "sources": []} for one in topics]
+    facts = {
+        "facts": [*topics, *settings],
+        "launch_nodes": nodes,
+        "packages": [{"name": "lidar", "programs": [{"name": "lidar.py", "files": ["src/lidar.py"]}],
+                      "source": {"input": "code1", "file": "package.xml"}}],
+        "inputs": [],
+        "unclear": [],
+    }
+    _, graph, missing = test_plan.build("c1", given, facts, skill_cap_s=120)
+    return graph, [one for one, _ in missing if "sends" in one]
+
+
+def without(node, *names):
+    return {key: value for key, value in node.items() if key not in names}
+
+
+def test_the_graph_names_the_node_that_sends_a_topic_as_the_robot_shows_it():
+    graph, said = shown([LIDAR])
+    assert [(one["name"], one["senders"]) for one in graph["topics"]] == [("/rover_01/unilidar/cloud", ["/rover_01/lidar"])]
+    assert said == []
+
+
+def test_a_renamed_topic_has_the_sender_that_sends_it_under_the_new_name():
+    rename = {"from": "cloud", "to": "unilidar/cloud", "source": LAUNCH}
+    graph, said = shown([LIDAR | {"renames": [rename]}], [SENT | {"value": "cloud"}])
+    assert [(one["name"], one["senders"]) for one in graph["topics"]] == [("/rover_01/unilidar/cloud", ["/rover_01/lidar"])]
+    assert said == []
+
+
+@pytest.mark.parametrize(
+    "nodes, topic",
+    [
+        ([without(LIDAR, "name")], SENT),
+        ([LIDAR | {"name": "{n}"}], SENT),
+        ([LIDAR | {"namespace": "{space}", "renames": []}], SENT | {"value": "/rover_01/unilidar/cloud"}),
+        ([LIDAR | {"hangs_on": ["lidar_on.parameter"]}], SENT),
+        ([], SENT | {"value": "/rover_01/unilidar/cloud"}),
+        ([LIDAR], SENT | {"direction": "subscribes"}),
+    ],
+    ids=["no name", "a name nobody can read", "a namespace nobody can read", "a condition", "no launch", "it only listens"],
+)
+def test_a_sender_that_the_code_does_not_settle_is_named_by_nobody_and_told(nodes, topic):
+    graph, said = shown(nodes, [topic])
+    (entry,) = graph["topics"]
+    assert entry["name"] == "/rover_01/unilidar/cloud" and entry["senders"] == []
+    assert len(said) == 1 and "/rover_01/unilidar/cloud" in said[0]
+
+
+def test_a_second_sender_that_is_not_settled_is_told_beside_the_sure_one():
+    spare = LIDAR | {"id": "launch.2", "name": "spare", "hangs_on": ["spare.parameter"]}
+    graph, said = shown([LIDAR, spare])
+    assert [one["senders"] for one in graph["topics"]] == [["/rover_01/lidar"]]
+    assert len(said) == 1
+
+
+DRIVE = SENT | {"id": "drive.topic", "value": "autonomous/cmd_vel", "message_type": "geometry_msgs/msg/TwistStamped"}
+
+
+@pytest.mark.parametrize(
+    "sources, senders",
+    [
+        ([{"what": "lidar.py", "declared": True}], ["/rover_01/lidar"]),
+        ([{"what": "lidar.py sends it.", "declared": False}], []),
+    ],
+    ids=["declared", "declared by nobody"],
+)
+def test_a_command_topic_names_its_own_sender_only_when_a_person_declared_it(sources, senders):
+    given = package("rover-01")
+    given["join"]["other_command_sources"] = sources
+    graph, said = shown([LIDAR], [DRIVE], given)
+    assert [(one["command"], one["senders"]) for one in graph["topics"]] == [(True, senders)]
+    assert len(said) == (0 if senders else 1)
+
+
+def test_a_command_topic_that_only_hive_sends_has_no_other_sender_and_nothing_to_tell():
+    graph, said = shown([LIDAR], [DRIVE | {"direction": "subscribes"}])
+    assert [(one["command"], one["senders"]) for one in graph["topics"]] == [(True, [])]
+    assert said == []
+
+
+def test_a_node_of_an_included_file_hangs_on_what_the_include_hangs_on():
+    top = LAUNCH | {"file": "launch/top.launch.py"}
+    include = {"id": "launch.2", "what": "include", "file": "launch/robot.launch.py", "hangs_on": ["on.parameter"],
+               "source": top}
+    graph, _ = shown([LIDAR, include, LIDAR | {"id": "launch.3", "name": "base", "source": top}])
+    assert graph["nodes"] == [{"name": "/rover_01/base", "required": True}, {"name": "/rover_01/lidar", "required": False}]
+
+
+def test_a_node_that_starts_in_one_place_surely_is_required_though_another_place_hangs_on_a_choice():
+    graph, _ = shown([LIDAR, LIDAR | {"id": "launch.2", "hangs_on": ["x.parameter"]}])
+    assert graph["nodes"] == [{"name": "/rover_01/lidar", "required": True}]
+
+
+def test_a_program_that_ends_when_its_work_is_done_is_not_required():
+    spawner = LIDAR | {"package": "controller_manager", "program": "spawner", "name": "controller_spawner"}
+    graph, _ = shown([LIDAR, spawner])
+    assert graph["nodes"] == [{"name": "/rover_01/controller_spawner", "required": False},
+                              {"name": "/rover_01/lidar", "required": True}]
+
+
+EXPORT = {"id": "params1", "kind": "param_file", "path": "drone.params"}
+CODE = {"id": "code1", "kind": "code", "path": "."}
+NUMBER = {"id": "mav_sys_id.parameter", "kind": "parameter", "name": "MAV_SYS_ID", "value": 3, "status": "confirmed",
+          "sources": [{"kind": "param_file", "input": "params1", "file": "drone.params", "lines": [1, 1], "quote": "x"}]}
+ROS_FILE = [{"kind": "param_file", "input": "code1", "file": "config/companion.yaml", "lines": [1, 1], "quote": "x"}]
+STATED = NUMBER | {"id": "px4.firmware_version", "kind": "firmware_version", "value": "1.18.0 (abc)"}
+
+
+def mavlink(facts, firmware):
+    given = NOTHING | {"facts": facts, "inputs": [EXPORT, CODE]}
+    _, graph, missing = test_plan.build("c1", package("drone-01"), given, skill_cap_s=120, firmware=firmware)
+    return graph.get("mavlink"), [one for one, _ in missing if "MAVLink" in one]
+
+
+@pytest.mark.parametrize("facts", [[NUMBER], [NUMBER, STATED], [NUMBER, NUMBER | {"id": "again.parameter"}]])
+def test_the_graph_of_a_drone_has_the_number_of_its_export_and_the_typed_firmware(facts):
+    assert mavlink(facts, "1.18.0") == ({"systems": [3, 245], "firmware": "1.18.0"}, [])
+
+
+@pytest.mark.parametrize(
+    "facts, firmware",
+    [
+        ([], "1.18.0"),
+        ([NUMBER], None),
+        ([NUMBER | {"sources": ROS_FILE}], "1.18.0"),
+        ([NUMBER | {"status": "unconfirmed"}], "1.18.0"),
+        ([NUMBER, NUMBER | {"id": "again.parameter", "value": 4}], "1.18.0"),
+        ([NUMBER | {"value": 0}], "1.18.0"),
+        ([NUMBER | {"value": 245}], "1.18.0"),
+        ([NUMBER, STATED | {"value": "1.17.0"}], "1.18.0"),
+    ],
+    ids=["no export", "no firmware", "a setting of the companion", "not confirmed", "two numbers", "no number of a system",
+         "the number of Hive", "another firmware in the export"],
+)
+def test_a_drone_whose_number_or_firmware_is_not_settled_has_no_mavlink_part_and_it_is_told(facts, firmware):
+    part, said = mavlink(facts, firmware)
+    assert part is None and len(said) == 1
 
 
 def test_the_rows_are_found_by_what_they_bound_not_by_their_names():

@@ -16,7 +16,7 @@ from hive_common import pages
 
 from .. import shapes
 from ..describe import startup
-from .join_record import on_hive
+from .join_record import _exported, on_hive
 
 FIRST_DRIVE_M = 0.2  # site/notes/software/composer.md, "Test plan and expected graph"
 FIRST_JOINT_RAD = math.radians(5)  # the same table
@@ -86,9 +86,12 @@ STILL = {  # tier 1: nothing moves. In this order.
 }
 
 
-def build(run_id: str, package: dict, facts: dict, skill_cap_s: float | None = None) -> tuple[dict, dict, list[tuple]]:
+def build(
+    run_id: str, package: dict, facts: dict, skill_cap_s: float | None = None, firmware: str | None = None
+) -> tuple[dict, dict, list[tuple]]:
     """(hive.test_plan/v1, hive.expected_graph/v1, missing as (sentence, skills)). `skill_cap_s` is the longest a skill test may run, from
-    the settings that a person keeps; a skill card with its own time-out keeps that one."""
+    the settings that a person keeps; a skill card with its own time-out keeps that one. `firmware` is the version of a
+    drone that the intake gives."""
     pages.check(package, "hive.package/v1")
     missing: list[tuple[str, list[str]]] = []
     robot_id, flies = package["robot_id"], package["body"] == "multirotor"
@@ -165,7 +168,7 @@ def build(run_id: str, package: dict, facts: dict, skill_cap_s: float | None = N
         "tests": tests,
     }
     plan["plan_hash"] = shapes.content_hash(plan)
-    return pages.check(plan), _graph(package, facts, missing), missing
+    return pages.check(plan), _graph(package, facts, firmware, missing), missing
 
 
 def _test(test_id: str, kind: str, tier: int, needs: list, about: list, skills: list, steps: list) -> dict:
@@ -420,7 +423,7 @@ def _joint(package: dict) -> tuple[str, float] | None:
     return None
 
 
-def _graph(package: dict, facts: dict, missing: list) -> dict:
+def _graph(package: dict, facts: dict, firmware: str | None, missing: list) -> dict:
     """What the robot shows when it is on. A topic whose delivery setting the code does not give is left out."""
     join = package["join"]
     named = {one["id"]: one for one in facts["facts"] if one["kind"] == "topic"}
@@ -448,6 +451,11 @@ def _graph(package: dict, facts: dict, missing: list) -> dict:
         for one in join["command_inputs"]
         if one["channel"] == "ros_topic"
     ]
+    sent = [
+        (one, startup.nodes_of(facts, one))
+        for one in facts["facts"]
+        if one["kind"] == "topic" and one.get("direction") == "publishes"
+    ]
     topics = []
     for name, message_type, fact_id, command, rate, required in wanted:
         if name not in delivery:
@@ -456,41 +464,97 @@ def _graph(package: dict, facts: dict, missing: list) -> dict:
             )
             continue
         shown, reliability = delivery[name]
+        senders, open_ = _senders(sent, shown, message_type)
+        if command and not all(one["declared"] for one in join["other_command_sources"]):
+            senders, open_ = [], True  # a sender of commands that nobody declared stays a stranger
+        if open_ or not senders and not command:
+            missing.append((_unsettled(shown, senders, command), []))
         entry = {
             "name": shown,
             "type": message_type,
             "reliability": reliability,
-            "senders": [],
+            "senders": senders,
             "command": command,
             "required": required,
             "fact_id": fact_id,
         }
         topics.append(entry | ({"rate_hz": rate} if rate else {}))
-    nodes = sorted(
-        {
-            "/" + "/".join(part.strip("/") for part in (one.get("namespace", ""), one["name"]) if part.strip("/"))
-            for one in facts["launch_nodes"]
-            if one.get("name") and "hangs_on" not in one and "{" not in one["name"] + one.get("namespace", "")
-        }
-    )
+    nodes: dict[str, bool] = {}  # its full name: whether it surely runs
+    for one in startup.started(facts):
+        if name := _called(one):
+            nodes[name] = nodes.get(name, False) or "hangs_on" not in one and not _ends(one)
     graph = {
         "schema": "hive.expected_graph/v1",
         "robot_id": package["robot_id"],
         "version": package["version"],
         "topics": topics,
-        "nodes": [{"name": name, "required": True} for name in nodes],
+        "nodes": [{"name": name, "required": required} for name, required in sorted(nodes.items())],
     }
     if package["body"] == "multirotor":
-        said = {one["kind"]: one["value"] for one in package["facts"] if one["status"] == "confirmed"}
-        if "mavlink_system_id" in said and "firmware_version" in said and "mavlink" in join:
-            graph["mavlink"] = {
-                "systems": sorted({int(said["mavlink_system_id"]), join["mavlink"]["hive_system_id"]}),
-                "firmware": str(said["firmware_version"]),
-            }
+        number, hive = _system_id(facts), join.get("mavlink", {}).get("hive_system_id")
+        if number and hive and number != hive and _is_firmware(facts, firmware):
+            graph["mavlink"] = {"systems": sorted([number, hive]), "firmware": firmware}
         else:
             said = (
-                "The expected graph says nothing about MAVLink: the system id or the firmware version of the "
-                "drone is not confirmed."
+                "The expected graph says nothing about MAVLink: an own system id in the parameter export (MAV_SYS_ID) or "
+                "the firmware version of the drone is not settled."
             )
             missing.append((said, []))
     return pages.check(graph)
+
+
+def _called(node: dict) -> str | None:
+    """The full name of a launch node, as the running robot shows it. None: the launch files do not settle it."""
+    name, namespace = node.get("name", ""), node.get("namespace", "")
+    if not name or startup.UNREAD in name + namespace:
+        return None
+    return "/" + "/".join(part.strip("/") for part in (namespace, name) if part.strip("/"))
+
+
+def _ends(node: dict) -> bool:
+    """The spawner of ros2_control ends when its controllers run, so a robot that works does not show it."""
+    return node.get("package") == "controller_manager" and node.get("program", "").startswith("spawner")
+
+
+def _senders(sent: list[tuple], topic: str, message_type: str) -> tuple[list[str], bool]:
+    """(the nodes that surely send this topic, whether the code shows a sender that it does not settle). `sent` holds each
+    topic that the code sends, with the launch nodes of its program."""
+    sure, open_ = set(), False
+    for one, nodes in sent:
+        if not nodes:  # nobody knows which program it is, or which launch file starts it
+            open_ |= topic.endswith("/" + one["value"].strip("~/"))
+        for node in nodes or []:
+            name, _ = startup.renamed(one["value"], node)
+            who = _called(node)
+            if name == topic and who and "hangs_on" not in one and "hangs_on" not in node:
+                sure.add(who)
+            elif name == topic or startup.UNREAD in name and one.get("message_type") == message_type:
+                open_ = True
+    return sorted(sure), open_
+
+
+def _unsettled(topic: str, senders: list[str], command: bool) -> str:
+    known = f"names only {', '.join(senders)}" if senders else "names no sender"
+    then = " Any other sender of it stops the motion tests." if command else ""
+    return f"The code does not settle which node sends {topic}, so the expected graph {known}.{then}"
+
+
+def _system_id(facts: dict) -> int | None:
+    """The MAVLink number that the drone's own parameter export gives it."""
+    inputs = {one["id"]: one for one in facts["inputs"]}
+    found = {
+        one["value"]
+        for one in facts["facts"]
+        if one["kind"] == "parameter"
+        and one.get("name") == "MAV_SYS_ID"
+        and one["status"] == "confirmed"
+        and _exported(one, inputs)
+    }
+    number = found.pop() if len(found) == 1 else None
+    return number if isinstance(number, int) and 1 <= number <= 255 else None
+
+
+def _is_firmware(facts: dict, typed: str | None) -> bool:
+    """Whether the intake gives the version, and no export states another one."""
+    stated = [one["value"].split()[0] for one in facts["facts"] if one["kind"] == "firmware_version"]
+    return bool(typed) and all(one == typed for one in stated)

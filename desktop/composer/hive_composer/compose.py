@@ -175,7 +175,8 @@ def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]
         )
         package = packaged(gaps=report["gaps"])
         step = "test plan"
-        plan, graph, untested = test_plan.build(order.run_id, package, facts, test_time_s)
+        firmware = order.intake.get("firmware", {}).get("version")
+        plan, graph, untested = test_plan.build(order.run_id, package, facts, test_time_s, firmware)
         if untested:  # a person sees at the review what no test will show; the plan reads no gap
             report = gap_report.build(order.robot_id, order.version, made["skills"], *gaps, _untested(untested))
             package = packaged(gaps=report["gaps"])
