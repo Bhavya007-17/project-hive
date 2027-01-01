@@ -5,6 +5,8 @@ from dataclasses import dataclass, field
 
 UNREAD = "{"  # a word of a launch file that nobody can read stands there as {word}
 CONTROLLERS = "--controller-ros-args"
+FILES = ("-p", "--param-file")  # of a spawner
+MANAGER = ("-c", "--controller-manager")  # of a spawner
 WITH_VALUE = {"--log-level", "--log-config-file", "-e", "--enclave"}  # they change no name and no setting
 
 
@@ -54,6 +56,21 @@ def controllers(words) -> Given:
                 inner = [f"{{{value}}}"]
             given += ["--ros-args", *(one for one in inner if one != "--ros-args"), "--"]
     return node(given)
+
+
+def controller_files(words) -> list[str]:
+    """The parameter files that a spawner is given for its controllers."""
+    return _values(words, FILES)
+
+
+def manager(words) -> str:
+    """The manager that a spawner asks, or nothing when it takes the usual one."""
+    return (_values(words, MANAGER) or [""])[-1]
+
+
+def _values(words, options) -> list[str]:
+    return [word if before in options else word.partition("=")[2] for before, word in zip(("", *words), words)
+            if before in options or word.startswith("--") and word.partition("=")[0] in options and "=" in word]
 
 
 def moved(moves, name: str, in_code: str) -> tuple[dict, bool]:

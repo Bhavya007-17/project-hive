@@ -176,11 +176,42 @@ def programs_of(facts: dict, fact: dict) -> set[str]:
 
 
 def loading(facts: dict, source: dict, maybe: bool = False) -> list[dict]:
-    """The launch nodes that load the parameter file of this source, as a setting or as an argument of the spawner. With
-    `maybe`, also those that nobody knows to start."""
+    """The launch nodes that load the parameter file of this source, as a setting or as the file that a spawner is given
+    for its controllers. With `maybe`, also those that nobody knows to start."""
     return [node for node in started(facts) if (maybe or "hangs_on" not in node)
-            and (any(_loads(facts, setting, source) for setting in node["settings"])
-                 or any(_loads(facts, node | {"file": word}, source) for word in node.get("arguments", []) if "/" in word))]
+            and any(_loads(facts, given, source) for given in (*node["settings"], *_handed_on(node)))]
+
+
+def _handed_on(node: dict) -> list[dict]:
+    """The parameter files that a spawner is given for its controllers. Any other program only gets a word."""
+    return [node | {"file": word} for word in ros_args.controller_files(node.get("arguments", []))] if _is_spawner(node) else []
+
+
+def _is_spawner(node: dict) -> bool:
+    return node.get("package") == "controller_manager" and node.get("program", "").startswith("spawner")
+
+
+def controller_of(entry: dict) -> str:
+    """The controller whose type this parameter is: <controller>.type of the manager, or type in its own section."""
+    return entry["node"] if entry["name"] == "type" else entry["name"].removesuffix(".type")
+
+
+def hands_type_on(facts: dict, entry: dict) -> bool:
+    """Whether the manager learns the type of this controller from the file that is loaded. It never looks into the section
+    of a controller: the spawner of that controller does, when it is given the file (spawner.py, jazzy)."""
+    return entry["name"] != "type" or any(_is_spawner(node) and _spawns(node["arguments"], entry["node"]) is not False
+                                          for node in loading(facts, entry["sources"][0]))
+
+
+def managers(facts: dict, entry: dict) -> list[dict]:
+    """The nodes in whose namespace this controller runs: the manager. When no launch file starts one, its spawner, as long
+    as that does not speak of a manager somewhere else."""
+    nodes = loading(facts, entry["sources"][0])
+    if entry["name"] == "type" and nodes:
+        nodes = [node for node in started(facts) if node.get("package") == "controller_manager"
+                 and node.get("program") == "ros2_control_node" and "hangs_on" not in node] or nodes
+    return [node for node in nodes if not _is_spawner(node)] or [
+        node for node in nodes if ros_args.manager(node["arguments"]).lstrip("/") in ("", "controller_manager")]
 
 
 def joints_named(facts: dict, controller: str) -> list[str]:
@@ -197,15 +228,14 @@ def joints_named(facts: dict, controller: str) -> list[str]:
 def joints_of(facts: dict, match: dict) -> list[str]:
     """The joints that a match moves. None are known when it is no controller of ros2_control."""
     entries = [one for one in facts["facts"] if one["id"] in match["interface"] and one["kind"] == "parameter"]
-    return list(dict.fromkeys(joint for one in entries for joint in joints_named(facts, one["name"].removesuffix(".type"))))
+    return list(dict.fromkeys(joint for one in entries for joint in joints_named(facts, controller_of(one))))
 
 
 def spawned(facts: dict, controller: str, maybe: bool = False) -> bool | None:
     """Whether a launch file starts and activates this controller. None: an argument that nobody can read leaves it open.
     With `maybe`, a spawner that nobody knows to start counts too."""
     answers = [_spawns(node.get("arguments", []), controller) for node in started(facts)
-               if node.get("package") == "controller_manager" and node.get("program", "").startswith("spawner")
-               and (maybe or "hangs_on" not in node)]
+               if _is_spawner(node) and (maybe or "hangs_on" not in node)]
     return True if True in answers else None if None in answers else False
 
 

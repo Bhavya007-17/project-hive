@@ -82,7 +82,7 @@ def _place(facts: dict, brick: dict, hit, entry: dict, firmware: dict, ros_distr
     elif str(clause.get("name", "")).endswith(".type"):
         name, more, holders = _controller(facts, brick, hit, entry)
         starts = bool(startup.loading(facts, entry["sources"][0], maybe=True)) and (
-            startup.spawned(facts, entry["name"].removesuffix(".type"), maybe=True) is not False)
+            startup.spawned(facts, startup.controller_of(entry), maybe=True) is not False)
     elif "endpoint" in brick:
         name, more, holders = hit.endpoint["name"], [], {brick["id"]: lambda _: True}  # firmware: nothing renames it
     else:
@@ -135,11 +135,10 @@ def _driver(facts: dict, brick: dict, hit, node: dict) -> tuple:
 
 def _controller(facts: dict, brick: dict, hit, entry: dict) -> tuple:
     """A controller of ros2_control. Its topics hang on the node that loads its parameter file."""
-    own = entry["name"].removesuffix(".type")
-    managers = startup.loading(facts, entry["sources"][0])
+    own = startup.controller_of(entry)
     name = startup.one_name([_under(hit.endpoint["name"], own, startup.controller_node(facts, own, node))
-                             for node in managers])
-    problems = [checks.is_loaded(facts, entry), checks.is_active(facts, own),
+                             for node in startup.managers(facts, entry)])
+    problems = [checks.is_loaded(facts, entry), checks.is_typed(facts, entry), checks.is_active(facts, own),
                 checks.depends(facts, None, brick["release"]["package"]), checks.joints(facts, own),
                 checks.motors(facts, own)]
     return name, problems, {own: lambda value: checks.loaded(facts, value)}

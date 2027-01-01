@@ -55,6 +55,14 @@ def is_loaded(facts: dict, entry: dict) -> str | None:
     return f"No node that surely starts loads {source.get('file', '')}.{unpicked(facts)}"
 
 
+def is_typed(facts: dict, entry: dict) -> str | None:
+    """The manager makes no controller whose type it does not know."""
+    if startup.hands_type_on(facts, entry):
+        return None
+    return (f"No spawner of {entry['node']} that surely starts is given {entry['sources'][0].get('file', '')}, "
+            f"where its type stands.{unpicked(facts)}")
+
+
 def is_active(facts: dict, name: str) -> str | None:
     """It moves nothing until a spawner activates it."""
     spawned = startup.spawned(facts, name)

@@ -124,10 +124,14 @@ def _may_be_read(facts: dict, source: dict) -> bool:
         if not package or (package in near if near else released.version_of(package) is None):
             return True
         words = [*node.get("arguments", ()), *(one.get("file", one.get("value")) for one in node["settings"])]
-        if any(isinstance(word, str) and _names(word, source["file"]) and not startup._is_known(facts, node | {"file": word})
-               for word in words):
+        if any(isinstance(word, str) and _names(word, source["file"]) and _may_mean(facts, node | {"file": word}, source) for word in words):
             return True
     return False
+
+
+def _may_mean(facts: dict, entry: dict, source: dict) -> bool:
+    """Whether a word that ends like this file may be it: it is, or nobody knows which file it is."""
+    return startup._loads(facts, entry, source) or not startup._is_known(facts, entry)
 
 
 def _names(word: str, file: str) -> bool:

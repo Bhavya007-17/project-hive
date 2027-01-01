@@ -56,7 +56,7 @@ def test_a_repository_with_the_name_of_one_of_its_packages():
 @pytest.mark.parametrize("word", ["/tmp/robot/share/own/config/base.yaml", "/code/code1/own/config/base.yaml"])
 def test_the_spawner_gets_its_file_by_the_path_in_the_sandbox(word):
     facts = robot(("expanded1", "spawner", ""), files=[("code1", "own/config/base.yaml", 0.4)], packages=[("own", "own/")])
-    facts["launch_nodes"][0] |= {"settings": [], "arguments": ["arm", "--param-file", word]}
+    facts["launch_nodes"][0] |= {"package": "controller_manager", "settings": [], "arguments": ["arm", "--param-file", word]}
     assert startup.loading(facts, facts["facts"][0]["sources"][0])
 
 
