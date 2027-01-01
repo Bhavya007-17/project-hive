@@ -5,6 +5,7 @@ It starts no node. Actions that would start a program are written down and never
 Do not run it anywhere else: loading a launch file runs the robot's code.
 """
 
+import importlib
 import itertools
 import json
 import math
@@ -200,6 +201,7 @@ def variations(declared: list[dict], given: dict[str, str]) -> tuple[list[dict[s
 def apart(path: Path, arguments: dict[str, str]) -> dict:
     """One walk in its own process, so that it leaves nothing behind for the next one."""
     global OUT
+    load_ros()
     before = set(Path("/tmp").iterdir())
     folder = Path("/tmp/apart")
     folder.mkdir()
@@ -221,6 +223,12 @@ def apart(path: Path, arguments: dict[str, str]) -> dict:
     for left in set(Path("/tmp").iterdir()) - before:  # the next walk gets the same names for its files
         shutil.rmtree(left) if left.is_dir() else left.unlink()
     return result
+
+
+def load_ros() -> None:
+    """ROS's own programs, so that each walk starts with them and does not load them again. No code of a robot runs here."""
+    for name in ("launch.launch_description_sources", "launch_ros.actions", "launch_xml", "launch_yaml", "xacro"):
+        importlib.import_module(name)
 
 
 def needed(path: Path, arguments: dict[str, str]) -> dict[str, list[str]]:
