@@ -450,16 +450,19 @@ def write(name: str, text: str) -> None:
 
 
 def reason(wrong: BaseException) -> str:
-    """One line for the gap. A missing package is the usual one, so it gets plain words."""
+    """One line for the gap. A missing package and a value that only this robot has are the usual ones, so they get plain words."""
     while wrong.__cause__ is not None:
         wrong = wrong.__cause__
     words, _, printed = str(wrong).partition("\nCaptured stderr output:")
     if printed := " ".join(TRACE.sub("", printed).split()):
         words = f"{printed} ({words})"  # a long path in the command may not push out what the command said
     words = " ".join(COLOR.sub("", words).split())
-    if type(wrong).__name__ == "PackageNotFoundError":
-        name = re.search(r"[A-Za-z][A-Za-z0-9_]+(?=')|^[A-Za-z0-9_]+$", words)
-        return f"The package {name[0] if name else words[:80]} is neither in the code nor in the sandbox."
+    if type(wrong).__name__ == "PackageNotFoundError" or "PackageNotFoundError'>:" in words:  # a substitution keeps it as text
+        name = re.search(r"package '([\w.+-]+)' not found", words) or re.search(r"(?:^|')(\w+)(?:'|$)", words)
+        return f"The package {name[1] if name else words[:80]} is neither in the code nor in the sandbox."
+    if value := re.search(r"equired (?:launch )?argument '([^']+)'", words):
+        return (f"It needs a value for {value[1]}, which only this robot has. Hand in its start script, with the line that "
+                "starts this file.")
     return f"{type(wrong).__name__}: {words}"[:200]
 
 

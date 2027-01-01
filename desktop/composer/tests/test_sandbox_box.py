@@ -236,3 +236,19 @@ def test_the_gap_of_a_failed_command_tells_what_the_command_said(monkeypatch, pr
     wrong = RuntimeError(f"executed command failed. Command: /opt/ros/jazzy/bin/xacro {'/long' * 40}/a.xacro\nCaptured stderr output: {printed}")
     assert job.reason(wrong).startswith(f"RuntimeError: {said} (executed command failed. Command: /opt/ros/jazzy/bin/xacro /long")
     assert len(job.reason(wrong)) <= 200
+
+
+@pytest.mark.parametrize(("kind", "text", "said"), [
+    ("SubstitutionFailure", "error: <class 'ament_index_python.packages.PackageNotFoundError'>: \"package 'lbr_description' not found, "
+     "searching: ['/tmp/robot', '/opt/ros/jazzy']\"", "The package lbr_description is neither in the code nor in the sandbox."),
+    ("RuntimeError", "Included launch description missing required argument 'robot_ip' (description: 'IP address.'), given: []",
+     "It needs a value for robot_ip, which only this robot has. Hand in its start script, with the line that starts this file."),
+    ("RuntimeError", "Required launch argument 'robot_sn' (description: 'Serial number.') was not provided",
+     "It needs a value for robot_sn, which only this robot has. Hand in its start script, with the line that starts this file."),
+    ("RuntimeError", "no such thing", "RuntimeError: no such thing"),
+])
+def test_the_gap_says_what_is_missing_in_plain_words(monkeypatch, kind, text, said):
+    """xarm_ros2, flexiv_ros2 and fanuc_driver stop at a value that stands in no repository. The way to give it exists and was not said."""
+    monkeypatch.syspath_prepend(str(Path(box.__file__).parent / "image"))
+    import job
+    assert job.reason(type(kind, (Exception,), {})(text)) == said

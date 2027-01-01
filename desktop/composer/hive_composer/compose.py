@@ -39,7 +39,7 @@ from .configure import configure as set_up_skills
 from .describe import body as body_rule
 from .describe import manifest
 from .library import load
-from .match import embedding, find, meaning
+from .match import embedding, find, meaning, released
 from . import written
 from .outputs import agent_package, gap_report, join_record, remote_list, stream_cards, test_plan
 from .read import fill_gaps, pipeline
@@ -266,7 +266,7 @@ def body_of(facts: dict, intake: dict, library) -> str:
     found = find.match(facts, library, "wheeled_base_with_arm", intake)["matches"]
     body, why = body_rule.kind(facts, intake, found)
     if body is None:
-        raise NotRead(why + (_for_ros_1(facts["packages"]) or _not_opened(facts["gaps"])))
+        raise NotRead(why + (_for_ros_1(facts["packages"]) or _not_opened(facts["gaps"]) + _not_here(facts)))
     return body
 
 
@@ -282,6 +282,18 @@ def _not_opened(gaps: list[dict]) -> str:
     """The launch or model file of the picked setup that did not open. What it lacks is often what would tell the body."""
     texts = [gap["text"] for gap in gaps if gap["id"].startswith("setup") and "could not be expanded" in gap["text"]]
     return f" One file that may tell it did not open: {texts[0]}" if texts else ""
+
+
+def _not_here(facts: dict) -> str:
+    """Code that would tell the body and that nobody handed in: submodules, and packages that the launch files start programs of."""
+    own = {one["name"] for one in facts["packages"]}
+    gone = sorted({node["package"] for node in facts["launch_nodes"] if node.get("package")} - own)
+    gone = [name for name in gone if released.version_of(name) is None]
+    said = [gap["text"] for gap in facts["gaps"] if gap["id"].startswith("submodule")][:3]
+    if gone:
+        said.append(f"The launch files start programs of {', '.join(gone[:5])}{' and others' if gone[5:] else ''}, "
+                    "whose code is not here. Hand in its repository too.")
+    return "".join(f" {one}" for one in said)
 
 
 def _nothing_approved() -> str:

@@ -462,6 +462,19 @@ def test_an_unknown_body_names_the_file_that_did_not_open(ident, text, said, mon
     assert (text in str(stopped.value)) is said
 
 
+def test_an_unknown_body_names_the_code_that_is_missing(monkeypatch):
+    """neo_mpo_700-2 starts its base driver from another repository, and agx_arm_ros keeps its model in a submodule."""
+    monkeypatch.setattr(compose.find, "match", lambda *given: {"matches": []})
+    nodes = [{"package": name} for name in ("base_driver", "own", "robot_state_publisher", "base_driver")] + [{}]
+    gaps = [{"id": "submodule2", "text": "The code of the submodule arm/arm_urdf is not in the copy."}]
+    facts = {"packages": [{"name": "own", "depends": []}], "facts": [], "launch_nodes": nodes, "gaps": gaps}
+    with pytest.raises(compose.NotRead, match="kind of body is unknown") as stopped:
+        compose.body_of(facts, {}, SimpleNamespace(bricks={"one": None}))
+    assert str(stopped.value).endswith(
+        " The code of the submodule arm/arm_urdf is not in the copy."
+        " The launch files start programs of base_driver, whose code is not here. Hand in its repository too.")
+
+
 def test_a_drone_without_an_approved_brick_says_why_nothing_was_recognised(tmp_path, monkeypatch):
     """Its firmware names the body, so it gets to the review, where "the code shows no command" alone would mislead."""
     real = compose.load
