@@ -22,7 +22,7 @@ from importlib.metadata import version
 from pathlib import Path
 
 import hive_asked
-from hive_asked import CODE, ROBOT
+from hive_asked import CODE, GONE, ROBOT
 
 OUT = Path("/out")
 SKIP = {".git", "build", "install", "log"}
@@ -167,6 +167,23 @@ def expand_xacro(path: Path, arguments: dict[str, str]) -> dict:
 
 
 def walk_launch(path: Path, arguments: dict[str, str]) -> dict:
+    """A file that stops because nobody has a package is read again as if the package is installed: it may only include a launch
+    file from there. Not at once, because a file can have its own way without the package."""
+    said = dict(hive_asked.said)
+    while True:
+        try:
+            return once(path, arguments)
+        except Exception as wrong:
+            name = lacking(wrong)
+            if not name or name in hive_asked.gone:
+                raise
+            hive_asked.gone.add(name)
+            hive_asked.said, hive_asked.models = dict(said), []
+            for file in OUT.iterdir():
+                file.unlink()
+
+
+def once(path: Path, arguments: dict[str, str]) -> dict:
     from launch import LaunchContext
     from launch.actions import IncludeLaunchDescription
     from launch.launch_description_sources import AnyLaunchDescriptionSource
@@ -347,11 +364,16 @@ class Walk:
 
     def through(self, entities) -> None:
         from launch.action import Action
-        from launch.actions import DeclareLaunchArgument, EmitEvent, ExecuteLocal, OpaqueCoroutine, RegisterEventHandler
-        from launch.actions import PopLaunchConfigurations, PushLaunchConfigurations, Shutdown, TimerAction
+        from launch.actions import DeclareLaunchArgument, EmitEvent, ExecuteLocal, IncludeLaunchDescription, OpaqueCoroutine
+        from launch.actions import PopLaunchConfigurations, PushLaunchConfigurations, RegisterEventHandler, SetLaunchConfiguration
+        from launch.actions import Shutdown, TimerAction
         from launch_ros.actions import LifecycleTransition, LoadComposableNodes, Node
 
         for entity in entities or []:
+            if isinstance(entity, IncludeLaunchDescription) and (file := self.gone(entity)):
+                self.not_followed.append(file)
+                self.through([SetLaunchConfiguration(name, value) for name, value in entity.launch_arguments])
+                continue
             held = isinstance(entity, (EmitEvent, ExecuteLocal, LifecycleTransition, LoadComposableNodes, OpaqueCoroutine,
                                        RegisterEventHandler, TimerAction))
             if not held:
@@ -375,6 +397,13 @@ class Walk:
                 self.event_handler(entity.event_handler)
             elif not isinstance(entity, Shutdown):  # that one starts nothing
                 self.not_followed.append(type(entity).__name__)
+
+    def gone(self, entity) -> str:
+        """The file that this action includes, when it belongs to a package that nobody has."""
+        if not hive_asked.gone or entity.condition is not None and not entity.condition.evaluate(self.context):
+            return ""
+        file = nobody_has(Path(self.text(entity.launch_description_source._LaunchDescriptionSource__location) or "/"))
+        return file and f"the launch file {file}"
 
     def declare(self, entity) -> None:
         name = entity.name
@@ -425,7 +454,8 @@ class Walk:
         self.components(getattr(node, "_ComposableNodeContainer__composable_node_descriptions", None) or [])
         for file in evaluate_parameters(self.context, node._Node__parameters or []):
             if isinstance(file, Path) and not file.is_file():  # launch only warns
-                self.unsure.append(f"{entry['program']} gets its settings from {self.place(file)}, and that file is not there.")
+                where = nobody_has(file) or f"{self.place(file)}, and that file is not there"
+                self.unsure.append(f"{entry['program']} gets its settings from {where}.")
 
     def components(self, descriptions) -> None:
         from launch_ros.actions.load_composable_nodes import get_composable_node_load_request
@@ -446,7 +476,7 @@ class Walk:
         import yaml
 
         path = Path(name)
-        if not path.is_relative_to("/tmp") or path.is_relative_to(ROBOT):
+        if not path.is_relative_to("/tmp") or path.is_relative_to(ROBOT) or path.is_relative_to(GONE):
             return [{"file": self.place(path)}]
         text = path.read_text()
         loader = type("Loader", (yaml.SafeLoader,), {})  # launch writes a list as !!python/tuple
@@ -517,19 +547,43 @@ class Running(Exception):
     """The launch file wants to know something of the robot while it runs."""
 
 
-def reason(wrong: BaseException) -> str:
-    """One line for the gap. A missing package and a value that only this robot has are the usual ones, so they get plain words."""
+def nobody_has(path: Path) -> str:
+    """The file in words, when it belongs to a package that nobody has."""
+    if not path.is_relative_to(GONE) or path == GONE:
+        return ""
+    name, *folders = path.relative_to(GONE).parts
+    file = "/".join(folders[2:] if folders[:2] == ["share", name] else folders)
+    return f"{file} of the package {name}, which is neither in the code nor in the sandbox"
+
+
+def first(wrong: BaseException) -> tuple[BaseException, str]:
+    """What went wrong in the first place, and its words in one line."""
     while wrong.__cause__ is not None:
         wrong = wrong.__cause__
-    if isinstance(wrong, Running):
-        return str(wrong)
     words, _, printed = str(wrong).partition("\nCaptured stderr output:")
     if printed := " ".join(TRACE.sub("", printed).split()):
         words = f"{printed} ({words})"  # a long path in the command may not push out what the command said
-    words = " ".join(COLOR.sub("", words).split())
+    return wrong, " ".join(COLOR.sub("", words).split())
+
+
+def lacking(wrong: BaseException) -> str:
+    """The package that nobody has, when that is what went wrong."""
+    wrong, words = first(wrong)
+    if name := re.search(rf"{GONE}/([\w.+-]+)", words):
+        return name[1]
     if type(wrong).__name__ == "PackageNotFoundError" or "PackageNotFoundError'>:" in words:  # a substitution keeps it as text
         name = re.search(r"package '([\w.+-]+)' not found", words) or re.search(r"(?:^|')(\w+)(?:'|$)", words)
-        return f"The package {name[1] if name else words[:80]} is neither in the code nor in the sandbox."
+        return name[1] if name else words[:80]
+    return ""
+
+
+def reason(wrong: BaseException) -> str:
+    """One line for the gap. A missing package and a value that only this robot has are the usual ones, so they get plain words."""
+    if package := lacking(wrong):
+        return f"The package {package} is neither in the code nor in the sandbox."
+    wrong, words = first(wrong)
+    if isinstance(wrong, Running):
+        return str(wrong)
     if value := MISSING.search(words):
         return (f"It needs a value for {value[2]}, which only this robot has. Hand in its start script, with the line that "
                 "starts this file.")

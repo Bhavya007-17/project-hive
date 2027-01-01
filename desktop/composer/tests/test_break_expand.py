@@ -14,9 +14,11 @@ from .test_sandbox_expand import BOX, CODE, asked  # noqa: F401
 pytestmark = pytest.mark.sandbox
 PACKAGE = "<package><name>small_robot</name></package>"
 TOP = """import os
+from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import RegisterEventHandler
-from launch.substitutions import EnvironmentVariable, PathJoinSubstitution
+from launch.actions import IncludeLaunchDescription, RegisterEventHandler, TimerAction
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import Command, EnvironmentVariable, LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import ComposableNodeContainer, Node, SetParameter, SetParametersFromFile
 from launch_ros.descriptions import ComposableNode
 from launch_ros.substitutions import FindPackageShare
@@ -129,11 +131,74 @@ RENAMED = DESCRIBED.replace("NAMED", 'name="robot_state_publisher", arguments=["
 def test_a_launch_file_that_asks_a_node_it_has_started_gets_the_setting(asked, tmp_path, body, asks):  # noqa: F811
     """Two of 32 robots, and the course that many small robots follow. No node runs here, but what the file gives it is known.
     Anything else that a launch file asks a running robot stays a gap in plain words."""
-    top = TOP.replace("import RegisterEventHandler", "import RegisterEventHandler, TimerAction").replace("import Env", "import Command, Env")
-    facts = read(tmp_path, "", **{"launch/up.launch.py": f"{top}{body}\n    ])\n",
+    facts = read(tmp_path, "", **{"launch/up.launch.py": f"{TOP}{body}\n    ])\n",
                                   "config/rate.yaml": "/**:\n  ros__parameters:\n    rate: 5.0\n",
                                   "config/model.yaml": "/**:\n  ros__parameters:\n    robot_description: <robot name='b'/>\n"})
     assert bool(said(facts, "asks the running robot")) == asks
     if not asks:
         first, second = ([one["file"] for one in node["settings"] if one.get("file", "").startswith("robot_")] for node in facts["launch_nodes"])
         assert programs(facts) == {"robot_state_publisher", "ros2_control_node"} and first == second == ["robot_1.urdf"]
+
+
+GONE = """the launch file launch/sim.launch.py of the package gone_sim, which is neither in the code nor in the sandbox"""
+BASE = """Node(package="small_robot", executable="base", parameters=[{"max_speed": LaunchConfiguration("speed", default="0.3")}])"""
+
+
+@pytest.mark.parametrize(("place", "speed"), [
+    ("""PythonLaunchDescriptionSource(os.path.join(get_package_share_directory("gone_sim"), "launch", "sim.launch.py"))""", 0.3),
+    ("""PythonLaunchDescriptionSource([FindPackageShare("gone_sim"), "/launch/sim.launch.py"])""", 0.3),
+    ("""os.path.join(FindPackageShare(package="gone_sim").find("gone_sim"), "launch/sim.launch.py"), launch_arguments={"speed": "0.7"}.items()""", 0.7),
+])
+def test_the_rest_is_read_when_a_launch_file_includes_one_that_nobody_has(asked, tmp_path, place, speed):  # noqa: F811
+    """Of 91 random robots 18 start a simulator or a sensor of a package that is not in their repository."""
+    facts = read(tmp_path, f"IncludeLaunchDescription({place}),\n{BASE}")
+    assert [(one["program"], [each["value"] for each in one["settings"]]) for one in facts["launch_nodes"]] == [("base", [speed])]
+    assert [GONE in text for text in said(facts, "was not read")] == [True]
+    assert not said(facts, "could not be expanded") and not said(facts, "/tmp/")
+
+
+def test_an_include_in_xml_and_one_behind_another_include_are_passed_as_well(asked, tmp_path):  # noqa: F811
+    robot = f"""IncludeLaunchDescription(os.path.join(get_package_share_directory("small_robot"), "launch", "sim.launch.xml")), {BASE}"""
+    more = {"launch/sim.launch.xml": """<launch>
+  <include file="$(find-pkg-share gone_sim)/launch/sim.launch.py"><arg name="world" value="empty"/></include>
+  <include file="$(find-pkg-share gone_lidar)/lidar.launch.py" if="false"/>
+  <node pkg="gone_sim" exec="create" args="-world $(var world)"/>
+</launch>"""}
+    with pytest.raises(setups.Several) as several:  # the included file alone starts less
+        read(tmp_path / "list", robot, **more)
+    both = next(one["setup_id"] for one in several.value.listed if "up.launch.py" in one["title"])
+    facts = read(tmp_path / "picked", robot, both, **more)
+    assert {one["program"]: one.get("arguments", []) for one in facts["launch_nodes"]} == {"create": ["-world", "empty"], "base": []}
+    assert [GONE in text for text in said(facts, "was not read")] == [True]
+
+
+@pytest.mark.parametrize("use", [
+    """Node(package="robot_state_publisher", executable="robot_state_publisher", parameters=[{"robot_description":
+        Command(["xacro ", FindPackageShare("gone_sim"), "/urdf/robot.urdf.xacro"])}])""",
+    """Node(package="small_robot", executable=open(get_package_share_directory("gone_sim") + "/name.txt").read())""",
+])
+def test_a_launch_file_that_cannot_do_without_a_file_of_a_missing_package_is_not_read(asked, tmp_path, use):  # noqa: F811
+    facts = read(tmp_path, f"{use},\n{BASE}")
+    assert [text.partition(": ")[2] for text in said(facts, "could not be expanded")] == [
+        "The package gone_sim is neither in the code nor in the sandbox."]
+
+
+def test_what_is_taken_from_a_missing_package_is_said(asked, tmp_path):  # noqa: F811
+    """Settings that nobody can read, and a look at a file that the robot may have."""
+    facts = read(tmp_path, """Node(package="small_robot", executable="base", parameters=[get_package_share_directory("gone_sim") + "/base.yaml"]),
+        *([Node(package="small_robot", executable="lidar")] if os.path.exists(get_package_share_directory("gone_sim") + "/lidar.yaml") else [])""")
+    assert programs(facts) == {"base"}
+    assert said(facts, "base.yaml") and said(facts, "lidar.yaml")
+
+
+def test_a_launch_file_that_has_its_own_way_without_a_package_goes_that_way(asked, tmp_path):  # noqa: F811
+    top = TOP.replace("def generate", """try:
+    get_package_share_directory("gone_sim")
+    PROGRAM = "simulated"
+except Exception:
+    PROGRAM = "real"
+
+
+def generate""")
+    facts = read(tmp_path, "", **{"launch/up.launch.py": top + """Node(package="small_robot", executable=PROGRAM)])\n"""})
+    assert programs(facts) == {"real"}

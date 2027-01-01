@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 
 CODE, ROBOT = Path("/code"), Path("/tmp/robot")
+GONE = Path("/tmp/gone")  # where the packages would be that nobody has; nothing is there
 # The substitutions of launch and xacro that ask in the name of the robot's file.
 FOR_THE_ROBOT = "environment_variable.py", "substitution_args.py", "anon_name.py", "command.py"
 # A question goes through these on its way from the robot's file.
@@ -29,6 +30,7 @@ SAID = {
     "user": "The files ask for the user who starts them. The sandbox answered, not the robot's computer.",
     "find": "The files look for the program {}. The sandbox answered, not the robot's computer.",
     "package": "The files ask if {} is installed. The sandbox answered, not the robot's computer.",
+    "gone": "The package {} is neither in the code nor in the sandbox. The files were read as if it is installed.",
     "chance": "The files make a name or a number by chance. Here it is the same in every run, on the robot it can be another one in every start.",
     "time": "The files ask for the date or the time. They were read as if it is 1970-01-01 00:00.",
 }
@@ -41,6 +43,7 @@ NOW = {  # in place of the real time, so that a name made of it is the same in e
 }
 said = {}  # the sentences; in place of a set, because it keeps the order
 missing = {}  # the variables that a file asked for and nobody gave, in their order
+gone = set()  # packages that nobody has, once a launch file stopped for them. From then on each has a folder in GONE
 models = []  # the words of each call of xacro as a program of its own, where nobody listens
 
 
@@ -101,6 +104,8 @@ class Day(datetime.date):
 
 def outside(path) -> bool:
     path = os.path.normpath(path) if isinstance(path, (str, os.PathLike)) else ""
+    if path.startswith(f"{GONE}/"):
+        return len(Path(path).relative_to(GONE).parts) > 3  # gone_sim/share/gone_sim itself was asked for by its name
     return path.startswith("/") and not f"{path}/".startswith(OURS)
 
 
@@ -171,7 +176,9 @@ def _hear_missing_packages() -> None:
         try:
             return real(name)
         except packages.PackageNotFoundError:
-            asks("package", str(name))
+            asks("gone" if name in gone else "package", str(name))
+            if name in gone:
+                return str(GONE / name)
             raise
     packages.get_package_prefix = ament_index_python.get_package_prefix = told
 

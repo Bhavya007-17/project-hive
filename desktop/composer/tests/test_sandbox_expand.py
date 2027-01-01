@@ -54,7 +54,7 @@ def asked(tmp_path_factory):
 def test_every_different_setup_is_listed_once(asked):
     assert list(asked[1]) == [
         f"small_robot/start.sh: {BRINGUP} arm:=true port:=/dev/ttyACM0", BRINGUP,
-        "small_robot/launch/needs.launch.py (not expanded)", f"{BRINGUP} arm:=true"]  # `log` changes nothing
+        "small_robot/launch/needs.launch.py", f"{BRINGUP} arm:=true"]  # `log` changes nothing
 
 
 def test_the_picked_setup_gives_the_facts(asked):
@@ -69,10 +69,11 @@ def test_the_picked_setup_gives_the_facts(asked):
     assert read(folder, next(iter(listed.values()))).facts == done.facts
 
 
-def test_a_setup_that_cannot_be_expanded_is_a_gap(asked):
+def test_a_settings_file_of_a_package_that_nobody_has_is_a_gap(asked):
     folder, listed = asked
-    done = read(folder, listed["small_robot/launch/needs.launch.py (not expanded)"])
-    assert any("The package gone is neither in the code nor in the sandbox" in one["text"] for one in done.facts["gaps"])
+    done = read(folder, listed["small_robot/launch/needs.launch.py"])
+    assert "node gets its settings from a.yaml of the package gone, which is neither in the code nor in the sandbox." in [
+        one["text"] for one in done.facts["gaps"]]
 
 
 def test_the_arguments_of_the_real_robot_stand_against_the_launch_file(asked):
