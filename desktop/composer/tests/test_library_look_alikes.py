@@ -4,6 +4,7 @@ import pytest
 
 from hive_composer import library
 from hive_composer.library import recognize
+from hive_composer.read import safety
 
 SOURCE = {"kind": "code_line", "input": "code1", "file": "a.py", "lines": [1, 1], "quote": "x"}
 BRICKS = list(library.load(drafts=True).bricks.values())
@@ -70,3 +71,32 @@ def test_the_same_controller_on_arm_joints_is_found():
         "arm.trajectory_action",
         "arm.trajectory_topic",
     }
+
+
+OWN_DRIVERS = {
+    "base.own_driver_twist": param("wheel_radius", 0.1),
+    "base.own_driver_twist_with_odometry": topic("publishes", "nav_msgs/msg/Odometry", "odom"),
+    "base.own_driver_twist_with_wheel_states": topic("publishes", "sensor_msgs/msg/JointState", "drive_state"),
+}
+
+
+def driver_reads(name, *more):
+    """What the brick reads on a driver of its own kind that also holds `more`. The id of an entry tells its place."""
+    [brick] = [one for one in BRICKS if one["id"] == name]
+    [hit] = recognize.run_brick(brick, facts(topic("subscribes", TWIST, "cmd_vel"), OWN_DRIVERS[name], *more))
+    return hit.reads
+
+
+@pytest.mark.parametrize("timeout", safety.TIMEOUTS)
+@pytest.mark.parametrize("name", OWN_DRIVERS)
+def test_every_driver_of_the_robot_itself_gives_its_time_out_and_its_speed(name, timeout):
+    found = driver_reads(name, param(timeout, 0.4), param("max_linear_speed", 0.8))
+    assert found == {"command_timeout": ["x2.parameter"], "speed_limit": ["x3.parameter"]}
+
+
+@pytest.mark.parametrize("name", OWN_DRIVERS)
+def test_other_limits_of_the_same_driver_are_not_taken_for_them(name):
+    """A servo of the arm that waits for commands, a step, a turn and a motor speed: none is the limit of the base."""
+    others = ("incoming_command_timeout", "velocity_timeout_ms", "max_velocity_step", "max_vel_theta", "max_speed_rpm")
+    assert driver_reads(name, *(param(one, 0.75) for one in others)) == {}
+    assert driver_reads(name, param("max_speed", 0.8) | {"package": "other"}) == {}

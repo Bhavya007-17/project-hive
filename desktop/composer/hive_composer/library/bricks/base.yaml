@@ -642,7 +642,7 @@
       in: facts
       kind: parameter
       name:
-        like: max_(linear_)?(vel|velocity|speed).*
+        like: max_(linear_)?(vel|velocity|speed)(_x|_mps)?
       package: $package
     unit: m/s
   - fact: command_timeout
@@ -650,7 +650,7 @@
       in: facts
       kind: parameter
       name:
-        like: .*(cmd_vel_timeout|command_timeout|cmd_timeout)
+        like: (.*\.)?(cmd_vel_timeout|command_timeout|cmd_timeout|velocity_timeout)
       package: $package
     unit: s
   modules:
@@ -726,7 +726,23 @@
       direction: subscribes
       message_type: nav_msgs/msg/Odometry
       package: $package
-  reads: []
+  reads:
+  - fact: speed_limit
+    from:
+      in: facts
+      kind: parameter
+      name:
+        like: max_(linear_)?(vel|velocity|speed)(_x|_mps)?
+      package: $package
+    unit: m/s
+  - fact: command_timeout
+    from:
+      in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?(cmd_vel_timeout|command_timeout|cmd_timeout|velocity_timeout)
+      package: $package
+    unit: s
   modules:
   - dock_to
   - drive_step
@@ -781,7 +797,23 @@
       package: $package
       value:
         like: .*cmd_vel.*
-  reads: []
+  reads:
+  - fact: speed_limit
+    from:
+      in: facts
+      kind: parameter
+      name:
+        like: max_(linear_)?(vel|velocity|speed)(_x|_mps)?
+      package: $package
+    unit: m/s
+  - fact: command_timeout
+    from:
+      in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?(cmd_vel_timeout|command_timeout|cmd_timeout|velocity_timeout)
+      package: $package
+    unit: s
   modules:
   - dock_to
   - drive_step
