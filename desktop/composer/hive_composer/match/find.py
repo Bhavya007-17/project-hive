@@ -57,7 +57,7 @@ def match(facts: dict, library, body: str, intake: dict | None = None, ros_distr
         choice = _choose(_joined(facts, places.get(role, [])), tried, paths, intake.get("command_entry"), unpicked)
         matches.append(level.decide({"role": role, "part": part, **choice}))
     used = {ident for one in matches for ident in one["interface"]}
-    unmatched = [{"fact": one["id"], "why": "No brick fits it."} for one in facts["facts"]
+    unmatched = [{"fact": one["id"], "why": shapes.NO_BRICK} for one in facts["facts"]
                  if one["kind"] in INTERFACES and one["id"] not in used]
     return shapes.check_against({"robot": facts["robot"], "facts_hash": shapes.content_hash(facts),
                                  "library_hash": library.hash, "drafts": library.drafts, "matches": matches,

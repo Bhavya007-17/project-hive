@@ -30,6 +30,7 @@ ROS_NAME = r"(~/?|/)?[A-Za-z_{][A-Za-z0-9_/{}]*"
 ROS_TYPE = r"[A-Za-z][A-Za-z0-9_]*/(msg|srv|action)/[A-Z][A-Za-z0-9]*"
 WHY_UNCLEAR = ("variable", "condition", "launch_argument", "prefix", "built_name", "no_value", "other")
 LEVELS = ("L4", "L3", "L2", "L1", "L0")
+NO_BRICK = "No brick fits it."  # of a place in `unmatched`; what else is to say about it follows
 HOW = {"L4": "exact", "L3": "structure", "L2": "meaning"}
 OWN_LIMIT = {"speed": "speed_limit", "vertical_speed": "speed_limit", "turn_rate": "turn_rate_limit",
              "acceleration": "acceleration_limit", "deceleration": "acceleration_limit", "tilt": "tilt_limit",
