@@ -338,3 +338,19 @@ def test_a_robot_on_tracks_is_told_that_no_file_settles_it(tmp_path, monkeypatch
     made = package(STARTED | body_file("left_track", "fixed"), tmp_path, monkeypatch)
     gap, = [one for one in made["gaps"] if one["id"] == "body.not_seen"]
     assert "on tracks" in gap["text"] and "nobody can settle it yet" in gap["text"]
+
+
+@pytest.mark.parametrize("name", ["hull_link", "table_leg_front_left", "drone_landing_pad_link", "ankle_guard"])
+def test_a_part_that_does_not_move_does_not_turn_a_robot_with_wheels_away(name):
+    """Many robots on tracks call their body a hull. A robot that walks has legs that move."""
+    part = [fact("link", name), fact("joint", f"{name}_joint", joint_type="fixed", parent="body", child=name)]
+    carries = [fact("link", name), fact("joint", "mast", joint_type="fixed", parent=name, child="body")]
+    assert kind(joints(*WHEELS) + carries, DRIVES)[0] == "wheeled_base"
+    assert kind(joints(*WHEELS) + part, DRIVES)[0] == "wheeled_base"
+    assert kind(joints(*WHEELS) + joints(name), DRIVES)[0] is None
+
+
+def test_the_legs_of_the_table_under_an_arm_are_no_legs_of_a_robot():
+    table = [fact("link", "table_leg_front_left"), fact("joint", "table_leg_joint", joint_type="fixed", parent="table", child="table_leg_front_left")]
+    assert kind(joints(ARM) + table, MOVES)[0] == "fixed_arm"
+    assert kind(joints(ARM) + [fact("link", "rotor_1_link")], MOVES)[0] is None, "the arm hangs on a drone"

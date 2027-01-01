@@ -177,7 +177,7 @@ def _against_a_base(sure: list[dict], base: list[dict], arm: list[dict]) -> str 
         return f"something takes a speed for the whole robot, but none of its joints is a wheel, such as {moving[0]['value']}"
     if not wheels and not any(one["level"] in ("L3", "L4") for one in base):
         return "something may take a speed for the whole robot, but that is not sure and nothing in the files shows wheels"
-    row = [] if arm else max(_rows(sure), key=len, default=[])
+    row = [] if arm else max(rows(sure), key=len, default=[])
     if len(row) >= ARM_JOINTS:
         names = ", ".join(one["value"] for one in row[:ARM_JOINTS])
         return f"it drives, and it has joints one after another as an arm has ({names}), but nothing known moves them"
@@ -195,10 +195,10 @@ def _against_an_arm(sure: list[dict]) -> str | None:
     """Joints that are in the files have to hang together as those of an arm do. Files without any joint say nothing."""
     if not _moving(sure):
         return None
-    rows = [row for row in _rows(sure) if len(row) >= ARM_JOINTS]
-    if not rows:
+    arms = [row for row in rows(sure) if len(row) >= ARM_JOINTS]
+    if not arms:
         return f"a program moves the joints of an arm, but the files show no {ARM_JOINTS} joints one after another, as an arm has"
-    first = {row[0]["id"]: row[0]["sources"][0]["file"] for row in rows}
+    first = {row[0]["id"]: row[0]["sources"][0]["file"] for row in arms}
     file, count = Counter(first.values()).most_common(1)[0]
     if count > MOST_ARMS:
         return f"{file} shows {count} rows of joints on one body, more than the arms of a robot"
@@ -216,7 +216,10 @@ def _no_multirotor(sure: list[dict]) -> str | None:
 
 def _other_kind(sure: list[dict], base: list[dict]) -> str | None:
     """A word for a part or a deed that no robot with wheels and no arm has. Once the joints show the wheels or the arm, only
-    the robot's own parts count: a topic can be about a drone that it follows, and a setting about the legs of a table."""
+    the robot's own parts count: a topic can be about a drone that it follows, and a setting about the legs of a table.
+
+    Legs that stand still are those of a table. With wheels no other part that stands still counts either: many robots on
+    tracks have a hull."""
     moving = _moving(sure)
     shown = any(map(_is_wheel, moving)) if base else bool(moving)
     for one in sure:
@@ -224,9 +227,17 @@ def _other_kind(sure: list[dict], base: list[dict]) -> str | None:
             # The name of a parameter is often a formula (v_knee); what it is set to can be the name of a joint.
             found = _words(one.get("value"))
             for what, words in OTHER_KINDS.items():
-                if found & words:
+                if found & words and not (shown and (base or what == "walks") and _stands_still(one, sure)):
                     return f"{_name(one)} has the word {min(found & words)}, as of a robot that {what}"
     return None
+
+
+def _stands_still(part: dict, sure: list[dict]) -> bool:
+    """A part that a fixed joint holds, or the one that carries all others. Of a link without a joint nobody can tell."""
+    joints = [one for one in sure if one["kind"] == "joint"]
+    held = [part] if part["kind"] == "joint" else [one for one in joints if one.get("child") == part["value"]]
+    return all(one.get("joint_type") == "fixed" for one in held) if held else any(
+        one.get("parent") == part["value"] for one in joints)
 
 
 def _wheels(sure: list[dict]) -> list[dict]:
@@ -248,7 +259,7 @@ def _moving(sure: list[dict]) -> list[dict]:
     return [one for one in sure if one["kind"] == "joint" and one.get("joint_type") in MOVING]
 
 
-def _rows(sure: list[dict]) -> list[list[dict]]:
+def rows(sure: list[dict]) -> list[list[dict]]:
     """The joints that move one after another, from the body outwards to each part, without the ones that carry a wheel."""
     above = {one["child"]: one for one in sure if one["kind"] == "joint" and one.get("child")}
     ways = [_way(child, above) for child in above]
