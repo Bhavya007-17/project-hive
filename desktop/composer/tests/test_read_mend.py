@@ -114,6 +114,22 @@ def test_a_plain_true_false_or_none_is_no_secret_and_keeps_its_meaning(line):
     compile(after, "a.launch.py", "exec")
 
 
+ARGUMENTS = [
+    ("password = DeclareLaunchArgument('password', default_value=EnvironmentVariable(name='A', default_value='{}'))",
+     'password = DeclareLaunchArgument("<hidden>", default_value="<hidden>")'),
+    ("password = DeclareLaunchArgument(name='password', default_value='{}', choices=['{}', 'b'], description='x')",
+     'password = DeclareLaunchArgument(name="<hidden>", default_value="<hidden>", choices=["<hidden>", "<hidden>"], description="<hidden>")'),
+    ("password = SetEnvironmentVariable('PASSWORD', get('{}'),)", 'password = SetEnvironmentVariable("<hidden>", "<hidden>",)'),
+]
+
+
+@pytest.mark.parametrize("line, after", ARGUMENTS)
+def test_a_launch_argument_with_a_hidden_value_stays_a_launch_argument(tmp_path, no_scanner, line, after):  # noqa: F811
+    """As a text in the list of a launch description it would stop the launch file, with every other node in it."""
+    code = f"from launch.actions import DeclareLaunchArgument, SetEnvironmentVariable\n{line.replace('{}', SECRET)}\nx = [password]\n"
+    assert after in cleaned(tmp_path, "a.launch.py", code).split("\n")
+
+
 DECIDES = [
     "password = get('{}')\nif password:\n    start = 1\n",
     "password = get('{}')\nstart = 1 if not password else 2\n",

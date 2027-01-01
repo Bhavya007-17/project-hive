@@ -34,6 +34,8 @@ ASKS = {"IfCondition", "UnlessCondition", "LaunchConfigurationEquals", "LaunchCo
 # The names of ROS for what a launch file gives to a node or an argument. Without one, a value would be lost unseen.
 KEPT = {"package", "executable", "name", "namespace", "parameters", "remappings", "arguments", "ros_arguments", "condition",
         "output", "default_value", "description", "choices"}
+# Steps of a launch file that hold a name and a value. As a text, one of them would stop the whole file.
+STEPS = {"DeclareLaunchArgument", "SetLaunchConfiguration", "SetEnvironmentVariable", "SetParameter"}
 KNOWN = {*KEPT, *keyword.kwlist, *dir(builtins)}
 KINDS = {tokenize.NAME: "name", tokenize.NUMBER: "number", tokenize.STRING: "text", tokenize.OP: "sign",
          tokenize.NEWLINE: "end", tokenize.COMMENT: "comment"}
@@ -233,15 +235,14 @@ def _filled(words: list[Word], place: list[tuple[int, int, int]], begins: bool, 
         filled[first] = cut.text[start[1] - cut.start[1]:] if named(cut.text) == cut.text and cut.end <= end else "_hidden"
     elif cut:
         filled[first] = HIDDEN  # the rest of a number would be another number
-    held = _value(inside) if begins and not cut else ()
-    if len(held) == 1 and held[0].text in PLAIN:
-        held = ()
+    values = [one for one in _values(inside) if [word.text for word in one] not in [[plain] for plain in PLAIN]] if begins and not cut else []
+    firsts, held = [one[0] for one in values], [word for one in values for word in one]
     before = {row: one[1] for row, one in zip(filled, place)} | ({cut.end[0]: cut.end[1]} if cut else {})
     for one in inside:
         text = (one.text if one.kind == "sign" else TEXT if one.kind in ("text", "number") else
                 named(one.text) if one.kind == "name" else "")
         if one in held:
-            text = TEXT if one is held[0] else ""
+            text = TEXT if one in firsts else ""
         row = one.start[0]
         filled[row] += " " * (one.start[1] - before[row]) * bool(text) + text
         before[one.end[0]] = one.end[1]
@@ -251,6 +252,18 @@ def _filled(words: list[Word], place: list[tuple[int, int, int]], begins: bool, 
     elif not cut or cut.end <= end:
         filled[last] += " " * (end[1] - before[last])
     return list(filled.values())
+
+
+def _values(inside: list[Word]) -> list[list[Word]]:
+    """The value that a place begins with. Of a step of a launch file it is each value in its brackets, but no list."""
+    value = _value(inside)
+    if len(value) < 3 or value[0].text not in STEPS or value[1].text != "(":
+        return [value] if value else []
+    found, rest = [], value[2:]
+    while one := _value(rest):
+        found += [one] if one[0].text != "[" else []
+        rest = rest[rest.index(one[-1]) + 2:]
+    return found
 
 
 def _value(inside: list[Word]) -> list[Word]:
