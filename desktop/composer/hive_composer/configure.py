@@ -3,36 +3,42 @@
 A skill is granted when every role is bound, every value it works with has a source, every setting works out to a number
 with a unit, and every stream is there. "Granted" still means pending its test. What is missing is a gap that names the
 skill, and a skill is blocked exactly when a gap stops it, so no skill is blocked or granted without a reason. Only for a
-speed or turn rate that the code of a ground robot does not limit does Hive set a cap of its own: its creep speed.
+speed or turn rate of a ground robot does Hive set a cap of its own, its creep speed: when it found no limit, and nothing
+at the driver that may be one.
 """
 
 import copy
 import re
 import sys
+import textwrap
 from dataclasses import dataclass
+from functools import cached_property
 
 from hive_common import pages
 
 from . import shapes
-from .describe import startup
+from .describe import body, startup
 from .outputs.gap_report import stops
 from .outputs.join_record import namespace, on_hive
 from .outputs.remote_list import CREEP_SPEED, CREEP_TURN, NOTES
+from .read.facts import NO_PACKAGE
 from .service import review
 
 WORD = re.compile(r"\{([a-z_]+)\}")  # a check of a card names a part or an argument of the call in this way
 GRANTED, BLOCKED = "granted_pending_test", "blocked"
 # Measured on the robot before it drives. Hive's own example packages grant driving while the outline is still open.
 MEASURED = ("footprint",)
-# What Hive keeps a ground robot to while its code names no limit and no live test has measured one.
+# What Hive keeps a ground robot to while nothing at its driver names a limit.
 CREEP, WHEELED = {"base.speed_limit": CREEP_SPEED, "base.turn_rate_limit": CREEP_TURN}, ("wheeled_base", "wheeled_base_with_arm")
-# A setting with such a name may hold a limit of the robot. In another unit its number says nothing here.
+# Any number that the driver gets may hold the robot back: no list of names for a limit is ever complete. So these words
+# name what is no limit of a speed. One that is missing here costs a number, and never makes a wrong one.
 CAMEL = re.compile(r"(?<=[a-z])(?=[A-Z])")
-SAYS_LIMIT, SAYS_ELSE = re.compile("max|lim"), re.compile("joint|polygon|acc|decel|jerk")
-SAYS_TURN = re.compile(r"(?<![a-z])(ang|rot|turn|yaw|theta|spin|omega|[wz](?![a-z]))")
-SAYS_SPEED = {"base.speed_limit": re.compile(r"vel|speed|(?<![a-z])(linear|v(?![a-z]))"),
-              "base.turn_rate_limit": re.compile(r"vel|speed|rate|(?<![a-z])(angular|omega|w(?![a-z]))")}
-SAYS_UNIT = re.compile(r"(?<![a-z])(deg[a-z]*|dps|rpm|percent|mph|kmp?h|km_h|kph|[cm]mps|[cm]m)(?![a-z])")
+SAYS_ELSE = re.compile("(?<![a-z])(acc(el|(?![a-z]))|decel|jerk|time_?out|topic|tolerance)")
+# These do not either, unless the name also speaks of a limit or of a motion, as max_ticks_per_rev and turn_rate do.
+SAYS_BUILD = re.compile(r"(?<![a-z])(freq|period|frame|odom|radius|diameter|tread|separation|wheel_?base|width|length|height|"
+                        r"(wheels|ticks|pulses|counts)_per_(rev|met|rad|side)|device|serial|baud|model|simulat|debug|"
+                        r"covariance|(rate|hz|time|port|sim|log|imu|id|pin|can|[kf]?[pid])(?![a-z]))")
+SAYS_MOTION = re.compile("max|lim|vel|speed|(?<![a-z])(cap|yaw|turn|ang|rot|spin)")
 BY_JOINT = ("position_limit", "velocity_limit", "effort_limit")
 FIELDS = {"stream_rate": ("rate_hz",), "frame": ("frame",), "encoding": ("encoding",),
           "intrinsics": ("intrinsics_topic",), "resolution": ("width_px", "height_px"),
@@ -108,7 +114,7 @@ class _Robot:
     def __init__(self, facts, matches, description, library, cards, join, gaps):
         self.id, self.body, self.library, self.cards, self.gaps = (
             description["robot_id"], description["body"], library, cards, gaps)
-        self.may_command = join["may_command"]
+        self.code, self.may_command = facts, join["may_command"]
         self.facts = {one["id"]: one for one in description["facts"]}
         self.read = {one["id"]: one for one in facts["facts"]}  # what the code says, before any rule
         self.unclear = facts["unclear"]
@@ -193,12 +199,13 @@ class _Robot:
                            "The code does not say it. It is measured on the robot before it drives.", "live_test")
             return False
         if fact is None and self.creep(name):
-            self.gaps.measure(name, "The code does not say it. Until a live test has measured it, Hive keeps to its own "
+            self.gaps.measure(name, "Hive found no limit that it can read. Until a live test has measured it, Hive keeps to its own "
                                     f"creep speed, {CREEP[name]} {unit}.")
             return True
-        if fact is None and (setting := self._unread(name)):
-            self.gaps.stop(skill, name, f"The setting {setting} may be this limit, and Hive cannot tell whether it is "
-                                        "lower than its own creep speed.", ident=f"unread.{name}")
+        if self._unlimited(name):
+            self.gaps.stop(skill, name, textwrap.shorten(
+                "Hive found no limit that it can read, and sets no number while one of these may be a limit. A person has "
+                f"to look: {', '.join(self.unread)}", 300, placeholder=" ..."), ident=f"unread.{name}")
         elif fact is None:
             self.gaps.stop(skill, name, "Nothing in the code says it, and the skill works with it.")
         elif fact["status"] == "conflict":
@@ -223,27 +230,41 @@ class _Robot:
 
     def creep(self, name: str) -> Value | None:
         """Hive's own cap on a speed that the robot's driver does not limit. It is no value of the robot."""
-        if not self._unlimited(name) or self._unread(name):
+        if not self._unlimited(name) or self.unread:
             return None
         reason = f"Hive's creep speed until a live test has measured {name}, a guess. It is no value of the robot."
         source = {"kind": "safety_margin", "stated_by": NOTES, "stated_at": 0, "reason": reason}
         return Value(CREEP[name], source, "unconfirmed")
 
-    def _unread(self, name: str) -> str | None:
-        """A setting that no brick reads as this limit, and that may be a limit below the creep speed."""
-        if not self._unlimited(name):
-            return None
+    @cached_property
+    def unread(self) -> list[str]:
+        """What may hold a ground robot back and was not read, with its place: a number in the package of its driver or that
+        a launch file gives to the driver, and the limit of a wheel."""
+        match, code = self.bound["base.velocity_command"], self.code
+        home = {self.read[ident].get("package", NO_PACKAGE) for ident in match["interface"] if ident in self.read}
+        nodes = [one for one in startup.started(code) if not home or one.get("package", NO_PACKAGE) in home]
         given = [one for one in self.read.values() if one["kind"] == "parameter"]
-        elsewhere = {(one.get("package"), one["name"]) for one in given}
-        open_ones = [one for one in self.unclear if "name" in one and one.get("type") != "yes_no" and not (
+        elsewhere = {(one.get("package", NO_PACKAGE), one["name"]) for one in given}
+        open_ones = [one for one in self.unclear if "name" in one and one["type"] != "yes_no" and not (
             one["why"] == "no_value" and (one["package"], one["name"]) in elsewhere)]
-        for one in (*given, *open_ones):
-            said = CAMEL.sub("_", one["name"]).lower()
-            if (SAYS_LIMIT.search(said) and SAYS_SPEED[name].search(said) and not SAYS_ELSE.search(said)
-                    and bool(SAYS_TURN.search(said)) == (name == "base.turn_rate_limit")
-                    and ("value" not in one or _may_be_below(CREEP[name], one["value"], SAYS_UNIT.search(said)))):
-                return one["name"]
-        return None
+        known = {self.read[ident].get("name") for one in (match, *match.get("behind", ()))
+                 for key, ids in one.get("reads", {}).items() if f"base.{key}" in self.facts for ident in ids}
+        files = _files_for(code, nodes, given)
+        found = [(one["name"], one.get("value"), one.get("source") or one["sources"][0]) for one in (*given, *open_ones)
+                 if not home or one.get("package", NO_PACKAGE) in home or "sources" in one and _is_for(one, files)]
+        for node in nodes:
+            found += [(one["name"], one.get("value"), one["source"]) for one in node["settings"] if "name" in one]
+            found += [(word, None, node["source"]) for word in _own_words(node.get("arguments", []))]
+        found = [(name, source) for name, value, source in found if name not in known and _may_limit(name, value)]
+        found += [("a parameter file that Hive has not read", one["source"]) for node in nodes for one in node["settings"]
+                  if "name" not in one and not startup._is_known(code, one)]
+        found += [(f"the velocity limit of {joint['value']}", one["sources"][0]) for one in self.read.values()
+                  if one["kind"] == "velocity_limit" and (joint := self.read.get(one.get("of")))
+                  and (body._is_wheel(joint) or joint["value"] in self.endless)]
+        found.sort(key=lambda one: not SAYS_MOTION.search(one[0].lower()))  # the likely ones first: a gap holds a few only
+        places = {what: source for what, source in reversed(found)}  # each once, with its first place
+        return [f"{what} ({places[what].get('file', 'no file')}, line {places[what].get('lines', '?')[0]})"
+                for what in dict.fromkeys(what for what, _ in found)]
 
     def work_out(self, module: dict, term) -> Value | None:
         """The number of a term whose facts are all usable. None for a range of every joint: there is no single one."""
@@ -327,16 +348,35 @@ def _is_bound(value) -> bool:
     return len(value) == 2 and value[0] < value[1] if isinstance(value, list) else value > 0
 
 
-def _may_be_below(cap: float, value, other_unit) -> bool:
-    """Whether a setting may limit the robot to less than the cap. Zero as a limit often means that there is none."""
-    for one in value if isinstance(value, list) else [value]:
-        try:
-            number = 0 if isinstance(one, bool) else abs(float(one))
-        except (TypeError, ValueError):
-            continue
-        if number and (other_unit or number < cap):
-            return True
-    return False
+def _may_limit(name: str, value) -> bool:
+    """Whether a setting of the driver may be a limit of its speed. What nobody can read has the value None."""
+    said = CAMEL.sub("_", name).lower()
+    if SAYS_ELSE.search(said) or isinstance(value, bool):
+        return False
+    return bool(SAYS_MOTION.search(said)) or not SAYS_BUILD.search(said) and (value is None or bool(re.search(r"\d", str(value))))
+
+
+def _own_words(words: list[str]) -> list[str]:
+    """The words of a command line that ROS leaves to the program itself."""
+    own, for_ros = [], False
+    for word in words:
+        for_ros = word == "--ros-args" or for_ros and word != "--"
+        if not for_ros and word != "--":
+            own.append(word)
+    return own
+
+
+def _files_for(code: dict, nodes: list[dict], given: list[dict]) -> dict[tuple, list[dict]]:
+    """Each parameter file with those of the nodes that get it."""
+    files = {startup._place(one["sources"][0]): one["sources"][0] for one in given if one["sources"][0]["kind"] == "param_file"}
+    return {place: [node for node in nodes if any(startup._loads(code, one, source) for one in node["settings"])]
+            for place, source in files.items()}
+
+
+def _is_for(entry: dict, files: dict[tuple, list[dict]]) -> bool:
+    """Whether one of these nodes gets this entry of a parameter file, as far as anybody can tell."""
+    return any(startup._meant_for(entry, node, node.get("name", startup.UNREAD)) is not False
+               for node in files.get(startup._place(entry["sources"][0]), []))
 
 
 def _said(fact: dict) -> Value:

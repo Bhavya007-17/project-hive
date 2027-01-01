@@ -52,7 +52,7 @@ class Rover:
         self.matches = {one["role"]: one for one in map(match, (
             "base.velocity_command", "base.odometry", "sensor.laser_scan"))}
         self.cards = [card("odometry"), card("lidar_2d")]
-        self.raw = {"facts": [], "unclear": []}
+        self.raw = {"facts": [], "unclear": [], "launch_nodes": [], "packages": [], "inputs": []}
         self.gaps, self.margins, self.may_command, self.library = [], (), True, KNOWN
 
     def made(self):
@@ -206,33 +206,52 @@ def test_a_missing_time_out_stops_every_skill_that_works_with_it():
     assert not granted(done) and "missing.base.command_timeout" in stopping(done, "drive_step")
 
 
-# A speed that the code does not limit: Hive's creep speed until a live test has measured it
+# A speed that the code does not limit: Hive's creep speed, when nothing at the driver looks like a limit that was not read
 
 CREEP = {"base.speed_limit": ("base.speed", 0.1), "base.turn_rate_limit": ("base.turn_rate", 0.3)}
 COMPLETE = [one for one in GROUND if one != "dock_to"]  # this base has no camera
 
 
-def without_limit(name, *settings, unclear=()):
-    """A base whose driver names no such limit, as the description hands it over, and what else stands in the code."""
+def without_limit(limit, *settings, unclear=(), **node):
+    """A base whose driver names no such limit, as the description hands it over, and what else stands in the code. `node`
+    is what the launch file gives to the driver."""
     robot = Rover()
-    del robot.facts[name]
-    robot.gaps = [{"id": f"missing.{name}", "kind": "missing_role", "about": name, "blocks": "nothing",
+    del robot.facts[limit]
+    robot.gaps = [{"id": f"missing.{limit}", "kind": "missing_role", "about": limit, "blocks": "nothing",
                    "closed_by": "person", "text": "The code does not say it where own-driver has it."}]
-    robot.raw = {"facts": [setting(*one) for one in settings], "unclear": list(unclear)}
+    robot.matches["base.velocity_command"]["interface"] = ["cmd_vel.topic"]
+    topic = {"id": "cmd_vel.topic", "kind": "topic", "value": "cmd_vel", "package": "driver", "sources": [line(3)]}
+    started = {"id": "driver", "what": "node", "package": "driver", "program": "driver", "name": "driver", "settings": [],
+               "renames": [], "source": line(6, LAUNCH)} | node
+    robot.raw |= {"facts": [topic, *(setting(*one) for one in settings)], "unclear": list(unclear), "launch_nodes": [started]}
     return robot
 
 
-def setting(name, value, **more):
+LAUNCH = "bringup/launch/driver.launch.py"
+
+
+def line(number, file="driver/driver.py", kind="code_line"):
+    return source(number, "x", file, kind)
+
+
+def setting(name, value, at=None, **more):
     return {"id": f"{name}.parameter", "kind": "parameter", "name": name, "value": value, "package": "driver",
-            "status": "confirmed"} | more
+            "status": "confirmed", "sources": [at or line(12)]} | more
 
 
 def about(done, name):
     return [one for one in done["gaps"] if one["about"] == name]
 
 
+def no_number(done, limit, *words):
+    """No cap, no motion, and one gap that says what was found and where."""
+    (gap,) = [one for one in about(done, limit) if one["blocks"] == "skills"]
+    return (of(done, "limits", CREEP[limit][0]) is None and not set(COMPLETE) - {"hold"} & set(granted(done))
+            and "sets no number" in gap["text"] and all(word in gap["text"] for word in words))
+
+
 @pytest.mark.parametrize("name", CREEP)
-def test_a_speed_that_nobody_limits_is_kept_to_creep_speed_until_a_live_test_has_measured_it(name):
+def test_a_speed_that_nobody_limits_is_kept_to_creep_speed(name):
     done = without_limit(name).made()
     ident, number = CREEP[name]
     row, (gap,) = of(done, "limits", ident), about(done, name)
@@ -240,8 +259,7 @@ def test_a_speed_that_nobody_limits_is_kept_to_creep_speed_until_a_live_test_has
     assert row["max"] == number and "skills" not in row and row["status"] == "unconfirmed" and not row["calibrated"]
     assert row["source"]["kind"] == "safety_margin" and row["source"]["stated_by"] == remote_list.NOTES
     assert "Hive's creep speed" in row["source"]["reason"] and "no value of the robot" in row["source"]["reason"]
-    assert (gap["kind"], gap["closed_by"], gap["blocks"]) == ("calibration_required", "live_test", "nothing")
-    assert "creep" in gap["text"] and "skills" not in gap
+    assert gap["text"].startswith("Hive found no limit that it can read") and "creep" in gap["text"] and "skills" not in gap
 
 
 def test_a_margin_below_the_creep_speed_wins_over_it():
@@ -263,44 +281,116 @@ def test_a_drone_and_a_base_whose_driver_nobody_knows_get_no_creep_speed(name, b
     assert all(gap["kind"] == "missing_role" and "creep" not in gap["text"] for gap in about(done, name))
 
 
-@pytest.mark.parametrize("limit, name, value", [
-    ("base.speed_limit", "max_speed", 0.05), ("base.speed_limit", "maxLinearVel", [0.05, 0.05]),
-    ("base.speed_limit", "speed_limit", "0.08"), ("base.speed_limit", "max_speed_cm_s", 5),
-    ("base.turn_rate_limit", "max_ang_speed", 0.2), ("base.turn_rate_limit", "angular.z.max_velocity", 0.25),
-    ("base.turn_rate_limit", "max_turn_speed_deg", 10), ("base.turn_rate_limit", "yaw_velocity_max", -0.1),
-    ("base.turn_rate_limit", "turnRateLimit", 0.12), ("base.turn_rate_limit", "turbo.angular_max", 0.2),
-    ("base.turn_rate_limit", "max_yaw_rate", 0.2), ("base.turn_rate_limit", "w_max", 0.2),
-    ("base.speed_limit", "linear_limit", 0.05), ("base.speed_limit", "v_max", 0.05)])
-def test_a_setting_that_may_be_a_lower_limit_stops_the_skill_and_is_named(limit, name, value):
-    done = without_limit(limit, (name, value)).made()
-    assert of(done, "limits", CREEP[limit][0]) is None and "drive_step" not in granted(done)
-    assert any(name in gap["text"] and gap["blocks"] == "skills" for gap in about(done, limit))
+@pytest.mark.parametrize("limit", CREEP)
+@pytest.mark.parametrize("name, value", [
+    ("max_speed", 0.05), ("maxLinearVel", [0.05, 0.05]), ("max_speed_cm_s", 5), ("max_ang_speed", 0.2), ("w_max", 0.2),
+    ("linear_limit", 0.05), ("vmax", 0.05), ("top_speed", 0.05), ("speed_cap", 0.05), ("max_rpm", 10), ("max_pwm", 40),
+    ("max_throttle", 0.1), ("wmax", 0.1), ("max_x", 0.05), ("clamp_speed", 0.05), ("max_yaw_rate", 10), ("turn_rate", 0.1),
+    ("governor", 0.05), ("crawl", "1/20"), ("max_ticks_per_rev", 9), ("max_hz", 2), ("max_speed", 50), ("max_speed", 0.0),
+    ("max_speed", "0.05 m/s"), ("max_speed", "slow"), ("speed_limit", "0,05"), ("rated_rpm", 9), ("acceptable_speed", 0.05), ("portion", 0.1),
+    ("limits", "[0.05, 0.0, 0.2]")])
+def test_a_number_of_the_driver_that_nobody_read_leaves_no_number(limit, name, value):
+    assert no_number(without_limit(limit, (name, value)).made(), limit, name, "driver/driver.py", "line 12")
 
 
-def test_a_setting_whose_value_nobody_can_read_stops_the_skill_too():
-    open_one = {"id": "b.parameter", "name": "max_speed", "package": "driver", "why": "launch_argument"}
+@pytest.mark.parametrize("name", ["max_speed", "MAX_SPEED", "governor"])
+def test_a_setting_whose_value_nobody_can_read_leaves_no_number_either(name):
+    open_one = {"id": "b.parameter", "name": name, "package": "driver", "type": "text", "why": "launch_argument", "source": line(7)}
     done = without_limit("base.speed_limit", unclear=[open_one]).made()
-    assert of(done, "limits", "base.speed") is None and "drive_step" not in granted(done)
-    assert any("max_speed" in gap["text"] for gap in about(done, "base.speed_limit"))
+    assert no_number(done, "base.speed_limit", name, "driver/driver.py", "line 7")
 
 
-@pytest.mark.parametrize("limit, name, value", [
-    ("base.speed_limit", "FollowPath.max_vel_x", 0.26), ("base.speed_limit", "FollowPath.max_vel_y", 0.0),
-    ("base.speed_limit", "max_ang_speed", 0.05), ("base.speed_limit", "laser_max_range", 0.05),
-    ("base.speed_limit", "joint_limits.finger.max_velocity", 0.05), ("base.speed_limit", "min_speed", 0.05),
-    ("base.speed_limit", "has_velocity_limits", True), ("base.speed_limit", "speed_limit_topic", "speed_limit"),
-    ("base.turn_rate_limit", "max_speed", 0.05), ("base.turn_rate_limit", "max_range_speed", 0.05),
-    ("base.speed_limit", "linear.x.max_acceleration", 0.05), ("base.speed_limit", "max_rate", 0.05),
-    ("base.turn_rate_limit", "VelocityPolygonStop.rotation.linear_max", 0.05),
-    ("base.turn_rate_limit", "turn_angle_max", 0.2), ("base.turn_rate_limit", "scan.angle_max", 0.2)])
-def test_a_look_alike_of_a_lower_limit_changes_nothing(limit, name, value):
-    done = without_limit(limit, (name, value)).made()
-    assert granted(done) == COMPLETE and of(done, "limits", CREEP[limit][0])["max"] == CREEP[limit][1]
+def test_a_program_outside_of_every_package_counts_its_own_settings_only():
+    """The facts leave the package of such a program out, and an open value names it `no_package`."""
+    open_one = {"id": "b.parameter", "name": "governor", "package": "no_package", "type": "text", "why": "other", "source": line(7)}
+    robot = without_limit("base.speed_limit", unclear=[open_one])
+    assert granted(robot.made()) == COMPLETE  # the driver stands in a package here
+    del robot.raw["facts"][0]["package"]
+    assert no_number(robot.made(), "base.speed_limit", "governor", "line 7")
+
+
+@pytest.mark.parametrize("given, words", [
+    ({"settings": [{"name": "governor", "value": 0.05, "source": line(8, LAUNCH)}]}, ["governor", "line 8"]),
+    ({"settings": [{"name": "max_speed", "source": line(8, LAUNCH)}]}, ["max_speed", "line 8"]),
+    ({"settings": [{"source": line(9, LAUNCH)}]}, ["parameter file", "line 9"]),
+    ({"settings": [{"file": "/etc/driver.yaml", "source": line(9, LAUNCH)}]}, ["parameter file", "line 9"]),
+    ({"arguments": ["--max-speed", "0.05"]}, ["--max-speed", "line 6"]),
+    ({"arguments": ["--ros-args", "--log-level", "info", "--", "cruise=0.05"]}, ["cruise=0.05", "line 6"])])
+def test_what_the_launch_file_gives_to_the_driver_counts_too(given, words):
+    done = without_limit("base.speed_limit", **given).made()
+    assert no_number(done, "base.speed_limit", LAUNCH, *words)
+
+
+@pytest.mark.parametrize("name, key, counts", [
+    ("driver", "driver", True), ("driver", "/**", True), ("{name}", "driver", True), ("driver", "planner", False)])
+def test_a_parameter_file_of_another_package_counts_for_the_driver_that_gets_it(name, key, counts):
+    file = line(4, "bringup/config/all.yaml", "param_file")
+    robot = without_limit("base.speed_limit", name=name, settings=[{"file": "config/all.yaml", "source": line(8, LAUNCH)}])
+    robot.raw["facts"].append(setting("governor", 0.05, file, package="bringup", node=key))
+    done = robot.made()
+    assert no_number(done, "base.speed_limit", "governor", "all.yaml") if counts else granted(done) == COMPLETE
+
+
+@pytest.mark.parametrize("name, joint_type, counts", [
+    ("left_wheel_joint", "continuous", True), ("left_drive", "continuous", True), ("wheel_fl", "revolute", True),
+    ("camera_pan", "revolute", False)])
+def test_a_limit_of_a_wheel_joint_leaves_no_number(name, joint_type, counts):
+    robot = without_limit("base.speed_limit")
+    at = line(20, "rover/rover.urdf")
+    robot.raw["facts"] += [
+        {"id": "a.joint", "kind": "joint", "value": name, "joint_type": joint_type, "sources": [at]},
+        {"id": "a.velocity_limit", "kind": "velocity_limit", "value": 1.0, "unit": "rad/s", "of": "a.joint", "sources": [at]}]
+    done = robot.made()
+    assert no_number(done, "base.speed_limit", name, "rover.urdf") if counts else granted(done) == COMPLETE
+
+
+@pytest.mark.parametrize("name, value", [
+    ("control_rate", 50), ("publishRate", 20.0), ("odom_hz", 100.0), ("wheel_diameter", 0.048), ("wheelbase", 0.3),
+    ("track_width", 0.2), ("pulses_per_revolution", 400.0), ("port_name", "can0"), ("baud_rate", 38400), ("left_pin", 12),
+    ("odom_frame", "odom2"), ("cmd_vel_topic", "cmd_vel_2"), ("cmd_vel_timeout_sec", 0.5), ("max_acceleration", 0.05),
+    ("angular_velocity_tolerance", 0.05), ("has_velocity_limits", True), ("use_max_speed", False), ("mode", "diff"),
+    ("m1_p", 7.2), ("kd", 0.1), ("robot_model", "mk2"), ("accel", 0.05), ("simulation_step", 5)])
+def test_a_setting_of_the_driver_that_is_surely_something_else_changes_nothing(name, value):
+    done = without_limit("base.speed_limit", (name, value)).made()
+    assert granted(done) == COMPLETE and of(done, "limits", "base.speed")["max"] == 0.1
+
+
+def test_a_setting_of_another_package_changes_nothing():
+    robot = without_limit("base.speed_limit")
+    robot.raw["facts"].append(setting("FollowPath.max_vel_x", 0.05, package="navigation"))
+    robot.raw["unclear"].append({"id": "b", "name": "max_speed", "package": "navigation", "type": "text", "why": "other",
+                                 "source": line(1)})
+    assert granted(robot.made()) == COMPLETE
+
+
+def test_a_driver_whose_place_in_the_code_is_not_known_counts_every_setting():
+    robot = without_limit("base.speed_limit", ("governor", 0.05, line(12)))
+    robot.matches["base.velocity_command"]["interface"] = []
+    assert no_number(robot.made(), "base.speed_limit", "governor")
+
+
+@pytest.mark.parametrize("place", ["reads", "behind"])
+def test_a_limit_that_hive_did_read_does_not_count_as_unread(place):
+    """The driver limits how fast it drives and not how fast it turns."""
+    robot = without_limit("base.turn_rate_limit", ("max_speed", 0.4))
+    robot.raw["launch_nodes"][0]["settings"] = [{"name": "max_speed", "value": 0.4, "source": line(8, LAUNCH)}]
+    read = {"speed_limit": ["max_speed.parameter"]}
+    robot.matches["base.velocity_command"] |= {
+        "reads": {"reads": read, "behind": {}}[place], "behind": [{"brick": "y", "interface": ["z"], "reads": read}]}
+    assert granted(robot.made()) == COMPLETE
+    del robot.facts["base.speed_limit"]  # it was found, and no usable fact came out of it
+    assert no_number(robot.made(), "base.turn_rate_limit", "max_speed")
 
 
 def test_a_setting_without_a_default_that_gets_its_value_elsewhere_is_not_open():
-    open_one = {"id": "b.parameter", "name": "max_speed", "package": "driver", "why": "no_value"}
-    assert granted(without_limit("base.speed_limit", ("max_speed", 0.5), unclear=[open_one]).made()) == COMPLETE
+    open_one = {"id": "b.parameter", "name": "mode", "package": "driver", "type": "text", "why": "no_value", "source": line(7)}
+    assert granted(without_limit("base.speed_limit", ("mode", "diff"), unclear=[open_one]).made()) == COMPLETE
+    assert no_number(without_limit("base.speed_limit", unclear=[open_one]).made(), "base.speed_limit", "mode")
+
+
+def test_many_settings_that_may_be_a_limit_fit_in_one_gap():
+    settings = [(f"some_rather_long_name_of_a_setting_{number}", 1, line(number)) for number in range(1, 40)]
+    assert no_number(without_limit("base.speed_limit", *settings).made(), "base.speed_limit", "setting_1", "...")
 
 
 @pytest.mark.parametrize("value", [0, 0.0, -1.0, float("nan"), float("inf"), True])
