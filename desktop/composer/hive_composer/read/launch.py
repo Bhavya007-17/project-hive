@@ -15,6 +15,9 @@ from .python import arguments, called, literal
 
 PROCESSES = ("ExecuteProcess", "ExecuteLocal")
 LOADS = ("ros2", "control", "load_controller")  # the command line of ros2_control
+SHELLS = ("sh", "bash")
+SHELL_SIGN = re.compile(r"[;&|#<>`$!\n]")  # with one of these a shell does more than one command, or another one
+AT_THE_END = "OnShutdown"  # what this event starts only runs when everything else stops
 STATES = ("active", "start")  # with one of these the command also switches the controller on; "start" was the older word
 NODES = ("Node", "ComposableNode", "LifecycleNode", "ComposableNodeContainer")
 # What a launch group sets for everything in it, by its Python, XML and YAML names.
@@ -127,11 +130,9 @@ def _python(file: File, package: str, found: Found) -> None:
             plain, named = arguments(node)
             given = named.get("cmd", plain[0] if plain else None)
             where = file.source(tree.line(node), tree.last_line(node))
-            if spawner := started(_command(_resolve(given, names)), _when(node, named), where, file.name):
-                found.launch.append(replace(spawner, unstarted=not starts(node)))
-                continue
             words = [tree.text(one).strip("'\"") for one in tree.walk(given) if one.type == "string"] if given else []
-            _process(file, package, found, words or [tree.text(node)[:80]], where)
+            _process(file, found, _command(_resolve(given, names)), words or [tree.text(node)[:80]], where, _when(node, named),
+                     not starts(node))
         elif action(node) == "IncludeLaunchDescription":
             count = len(found.launch)
             _include(file, package, found, node, names)
@@ -202,13 +203,15 @@ def _command(given) -> list[str]:
 
 
 def started(command: list[str], condition: str, source: dict, file_name: str) -> LaunchNode | None:
-    """The spawner that does the same as a command that loads a controller. None for any other command."""
+    """The spawner that does the same as a command that loads a controller. None for any other command, and for one of a
+    shell that holds more than this: what the rest does, and whether it comes to this at all, is not followed."""
+    if len(command) == 3 and command[0].rpartition("/")[2] in SHELLS and re.fullmatch(r"-\w*c", command[1]):
+        command = command[2:]
     whole = re.sub(r"\{[^{}]*\}", lambda match: "".join(match[0].split()), " ".join(command))
     words = whole.replace("--set-state=", "--set-state ").split()
-    at = next((place for place in range(len(words)) if (words[place].rpartition("/")[2], *words[place + 1:place + 3]) == LOADS), None)
-    if at is None:
+    if ("".join(words[:1]).rpartition("/")[2], *words[1:3]) != LOADS or SHELL_SIGN.search(re.sub(r"\{[^{}]*\}", "", whole)):
         return None
-    given, state = words[at + 3:], ""
+    given, state = words[3:], ""
     if "--set-state" in given:
         place = given.index("--set-state")
         state = "".join(given[place + 1:place + 2])
@@ -217,15 +220,17 @@ def started(command: list[str], condition: str, source: dict, file_name: str) ->
     return LaunchNode("controller_manager", "spawner", "", "", (), (), condition, source, file_name, arguments=said)
 
 
-def _process(file: File, package: str, found: Found, command: list[str], source: dict, condition: str = "") -> None:
-    """A program that is started as it is, beside the nodes. A known sender of commands counts as its node."""
-    if name := safety.sender(command):
-        found.launch.append(LaunchNode(name, command[-1], "", "", (), (), "", source, file.name))
-        return
+def _process(file: File, found: Found, command: list[str], words: list[str], source: dict, condition: str = "",
+             unstarted: bool = False) -> None:
+    """A program that is started as it is, beside the nodes. A known sender of commands counts as its node. `words` are those
+    of the command that stand in the file as plain text."""
     if spawner := started(command, condition, source, file.name):
-        found.launch.append(spawner)
+        found.launch.append(replace(spawner, unstarted=unstarted))
         return
-    said = f"{file.name} starts a program that was not read: {' '.join(command)}"
+    if name := safety.sender(words):
+        found.launch.append(LaunchNode(name, words[-1], "", "", (), (), "", source, file.name))
+        return
+    said = f"{file.name} starts a program that was not read: {' '.join(words)}"
     found.gaps.append({"id": f"{file.input}.process{len(found.gaps) + 1}", "kind": "unreadable_source",
                        "about": file.name[:200], "text": said[:300], "blocks": "nothing", "closed_by": "person",
                        "source": source})
@@ -358,6 +363,8 @@ def _held(node, seen: set | None = None) -> str:
         root = around
         if around.type == "call" and "condition" in arguments(around)[1]:
             return tree.text(arguments(around)[1]["condition"])[:80]
+        if around.type == "call" and called(around) == AT_THE_END:
+            return AT_THE_END
         if around.type == "assignment" and not variable and around.child_by_field_name("left").type == "identifier":
             variable = tree.text(around.child_by_field_name("left"))
         if around.type == "function_definition" and not function:
@@ -510,7 +517,7 @@ def _parameters(file, package, found, value, names) -> tuple:
                     found.unsettled(name if ok_key else tree.text(key), "A launch argument or run-time value sets it.",
                                     package, where)
         else:
-            text = _paths(real)
+            text = _parameter_file(real, names)
             settings.append((None, text, file.source(tree.line(entry), tree.last_line(entry))))
             if not text:
                 found.unsettled(tree.text(entry)[:80], "The parameter file is named at run time.", package,
@@ -518,10 +525,16 @@ def _parameters(file, package, found, value, names) -> tuple:
     return tuple(settings)
 
 
-def _paths(node) -> str:
-    """The file name of a parameter file, when the code joins it from fixed words."""
-    words = [tree.text(one).strip("\"'") for one in tree.walk(node) if one.type == "string"]
-    return "/".join(words) if words and words[-1].endswith((".yaml", ".yml")) else ""
+def _parameter_file(node, names) -> str:
+    """The path of a parameter file, with what the variables hold. What only a run knows stands in it in braces."""
+    if node.type == "call" and called(node) == "ParameterFile":
+        plain, named = arguments(node)
+        node = named.get("param_file", plain[0] if plain else node)
+    try:
+        path = _above(_path(node, names, {}))
+    except RecursionError:
+        return ""
+    return path if path.endswith((".yaml", ".yml")) else ""
 
 
 def _xml(file: File, package: str, found: Found) -> None:
@@ -546,8 +559,8 @@ def _xml(file: File, package: str, found: Found) -> None:
         if element.get("name"):
             found.launch_args.append((element.get("name"), element.get("default"), package, where))
     for element in root.iter("executable"):
-        _process(file, package, found, _substituted(element.get("cmd", "")).split(),
-                 xmlfiles.source_of(file, element, "executable", "code_line"), _condition(element))
+        command = _substituted(element.get("cmd", "")).split()
+        _process(file, found, command, command, xmlfiles.source_of(file, element, "executable", "code_line"), _condition(element))
     for element in root.iter("set_env"):
         _set(found, element.get("name"), None if _condition(element) else element.get("value"), "\n".join(file.lines), package,
              xmlfiles.source_of(file, element, "set_env", "code_line"))
@@ -652,7 +665,8 @@ def _yaml_entries(file, package, found, loader, node, conditional: str, group: s
                 found.launch.append(LaunchNode("", "", "", "", (), (), own, start, file.name, "include",
                                                _share(str(inner["file"])), group=group))
             elif what == "executable" and isinstance(inner, dict):
-                _process(file, package, found, _substituted(str(inner.get("cmd", ""))).split(), start, own)
+                command = _substituted(str(inner.get("cmd", ""))).split()
+                _process(file, found, command, command, start, own)
             elif what == "set_env" and isinstance(inner, dict):
                 name, written = (_pairs(value).get(word, (None, None))[1] for word in ("name", "value"))
                 _set(found, getattr(name, "value", None), None if own else getattr(written, "value", None), "\n".join(file.lines),

@@ -29,6 +29,8 @@ COMMANDS = {
     f"[{LOADS}, 'diff_cont', '--set-state=active']": True,
     f"[{LOADS}, 'diff_cont', '-c', '/own/controller_manager', '--set-state', 'active']": True,
     f"['{WORDS}'], shell=True": True,
+    f"['bash', '-c', '{WORDS}']": True,
+    f"['/bin/sh', '-ec', '{WORDS}']": True,
     f"'{WORDS}'.split()": True,
     "['/opt/ros/jazzy/bin/ros2 control load_controller --set-state active diff_cont'], shell=True": True,
     f"[{LOADS}, '--set-state', 'start', 'diff_cont']": True,  # before Humble
@@ -65,7 +67,22 @@ def test_such_a_command_in_xml_behind_a_condition():
     assert spawned(found) is False and found.launch[0].condition
 
 
-@pytest.mark.parametrize("command", ["['ros2', 'control', 'list_controllers']", "['echo', 'load_controller', 'diff_cont']"])
+@pytest.mark.parametrize("actions", ["RegisterEventHandler(OnShutdown(on_shutdown=[load]))",
+                                     "GroupAction([RegisterEventHandler(event_handler=OnShutdown(on_shutdown=load))])"])
+def test_such_a_command_at_shutdown_loads_nothing_for_sure(actions):
+    found = read(f"    load = ExecuteProcess(cmd={WORDS!r}.split())\n    return LaunchDescription([{actions}])\n")
+    assert spawned(found) is False and found.launch[0].condition
+
+
+OTHER, OFF = WORDS.replace("diff_cont", "other_cont"), WORDS.replace(" active", " inactive")
+
+
+@pytest.mark.parametrize("command", [
+    "['ros2', 'control', 'list_controllers']", "['echo', 'load_controller', 'diff_cont']", f"['echo', '{WORDS}']",
+    *(f"['{words}'], shell=True" for words in (
+        f"{OTHER} && {OFF}", f"{OTHER}; {OFF}", f"{WORDS} && {OFF}", f"{WORDS} && ./start_base.sh", f"true || {WORDS}", f"true # {WORDS}",
+        f'[ -n "$ARM" ] && {WORDS}', f"{WORDS} $MORE")),
+    f"['bash', '-c', '{OTHER} && {OFF}']", f"['bash', '-c', *'{WORDS}'.split()]", f"[prefix, {LOADS}, '--set-state', 'active', 'diff_cont']"])
 def test_any_other_command_stays_a_program_that_was_not_read(command):
     found = read(f"    return LaunchDescription([ExecuteProcess(cmd={command})])\n")
     assert not found.launch and len(found.gaps) == 1

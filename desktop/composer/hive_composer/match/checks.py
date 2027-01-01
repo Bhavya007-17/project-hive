@@ -59,15 +59,17 @@ def is_typed(facts: dict, entry: dict) -> str | None:
     """The manager makes no controller whose type it does not know."""
     if startup.hands_type_on(facts, entry):
         name = startup.controller_of(entry)
+        if unread := startup.unread_files(facts, name):
+            return f"The spawner of {name} is given a file that nobody read, {unread[0]}, and it may hold another type."
         other = next((one["value"] for one in startup.own_types(facts, name) if one["value"] != entry["value"]), None)
         return other and f"The files of {name} give it the type {other}, too."
     return (f"No spawner of {entry['node']} that surely starts finds its type in {entry['sources'][0].get('file', '')}."
             f"{unpicked(facts)}")
 
 
-def is_active(facts: dict, name: str) -> str | None:
-    """It moves nothing until a spawner activates it."""
-    spawned = startup.spawned(facts, name)
+def is_active(facts: dict, name: str, managers: list[dict]) -> str | None:
+    """It moves nothing until a spawner activates it in the manager that has it."""
+    spawned = startup.spawned(facts, name, asked=managers or None)
     if spawned is None:
         return f"A spawner starts with an argument that nobody can read, so {name} may not be active."
     return None if spawned else f"No launch file surely spawns {name} as active.{unpicked(facts)}"

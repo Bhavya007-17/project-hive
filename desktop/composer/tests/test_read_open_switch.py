@@ -31,6 +31,11 @@ OPEN = {
     "a file of a package that is not here behind one that was read": READ | launched(
         f'parameters=[{SHARE.format("own", "own.yaml")}, {SHARE.format("robot_cfg", "site.yaml")}]'),
     "a file of a package that is not here with the same name": READ | launched(f'parameters=[{SHARE.format("robot_cfg", "own.yaml")}]'),
+    "the same behind a variable": READ | launched('parameters=[os.path.join(share, "config", "own.yaml")]',
+                                                  'share = get_package_share_directory("robot_cfg")\n'),
+    "the same in the wrapper of ROS": READ | launched(
+        'parameters=[ParameterFile(PathSubstitution(FindPackageShare("robot_cfg")) / "config" / "own.yaml", allow_substs=True)]'),
+    "a file with this name in a folder that nobody can read": READ | launched('parameters=[f"{share}/config/own.yaml"]', "share = find()\n"),
     "a copy of the file in /etc": READ | launched('parameters=["/etc/own/own.yaml"]'),
     "a copy of the file in the home folder": READ | launched('parameters=[os.path.expanduser("~/own/own.yaml")]'),
     "a copy of the file in /etc, in XML": READ | started('<param from="/etc/own/own.yaml"/>'),
@@ -129,7 +134,11 @@ SETTLED = {
     "a file of the same package that the launch file names": {"own/config/own.yaml": "own:\n  ros__parameters:\n    rate: 10\n"} | launched(
         'parameters=[os.path.join(get_package_share_directory("own"), "config", "own.yaml")]'),
     "a file of the same package behind a variable": {"own/config/own.yaml": ON.format("other")} | launched(
-        'parameters=[f"{share}/config/own.yaml"]', "share = find()\n"),
+        'parameters=[f"{share}/config/own.yaml"]', 'share = get_package_share_directory("own")\n'),
+    "a file of the same package in the wrapper of ROS": {"own/config/own.yaml": ON.format("other")} | launched(
+        "parameters=[file]", 'file = ParameterFile(PathSubstitution(FindPackageShare("own")) / "config" / "own.yaml", allow_substs=True)\n'),
+    "the same with the name of its argument": {"own/config/own.yaml": ON.format("other")} | launched(
+        'parameters=[ParameterFile(allow_substs=True, param_file=[FindPackageShare("own"), "/config/own.yaml"])]'),
     "a file of the same package by its place on one computer": {"own/config/own.yaml": ON.format("other")} | launched(
         'parameters=["/home/me/ws/src/own/config/own.yaml"]'),
     "a command with a file of the same package": {

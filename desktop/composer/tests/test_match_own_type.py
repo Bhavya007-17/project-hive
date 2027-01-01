@@ -162,3 +162,40 @@ def test_a_spawner_without_arguments_ends_nothing():
     assert matched(facts)["level"] not in ("L3", "L4")
     facts["launch_nodes"].remove(entry(facts, "ros2_control_node"))
     assert matched(facts)["level"] not in ("L3", "L4")
+
+
+@pytest.mark.parametrize("space, words, manager", [
+    ("", ["-c", "/right/controller_manager"], ""), ("right", [], ""), ("", ["-n", "right"], ""), ("", [], "left"),
+    ("", ["-c", "{manager}"], ""), ("{side}", [], ""),
+], ids=["it asks another manager", "it stands in another namespace", "the same by -n", "the manager stands in a namespace",
+        "a manager that nobody can read", "a namespace that nobody can read"])
+def test_a_spawner_that_asks_another_manager_activates_nothing_in_this_one(space, words, manager):
+    """Here the manager has the type in its own file, so only the spawner can say whether the controller runs there."""
+    facts = heron()
+    entry(facts, "spawner").update(arguments=["arm_controller", *words], namespace=space or "/")
+    entry(facts, "ros2_control_node")["namespace"] = manager or "/"
+    assert matched(facts)["level"] not in ("L3", "L4")
+    entry(facts, "spawner").update(arguments=["arm_controller"], namespace=manager or "/")
+    assert matched(facts)["level"] == matched(heron())["level"]
+
+
+@pytest.mark.parametrize("file", ["{LaunchConfiguration('f')}", "other_package/config/arm.yaml"])
+@pytest.mark.parametrize("own", [True, False], ids=["its own section has the type", "the manager has the type"])
+def test_a_file_that_nobody_read_may_hold_another_type(file, own):
+    facts = own_type("arm_controller", "-p", file, "-p", FILE) if own else heron()
+    if not own:
+        entry(facts, "spawner")["arguments"] += ["-p", file]
+    match = matched(facts)
+    assert match["level"] not in ("L3", "L4") and file in match["why"]
+
+
+@pytest.mark.parametrize("words, same", [(["-p", FILE], False), ([], True)], ids=["the spawner gets the file", "only the manager gets it"])
+def test_a_type_for_all_nodes_wins_over_the_one_of_the_manager(words, same):
+    """The spawner looks there too (controller_manager_services.py, jazzy). The manager itself never does."""
+    facts = heron()
+    entry(facts, "spawner")["arguments"] = ["arm_controller", *words]
+    usual = entry(facts, "arm_controller_type.parameter")
+    facts["facts"].append(usual | {"id": "type.parameter", "name": "type", "node": "**", "value": "own/Other"})
+    match = matched(facts)
+    assert (match["level"] == matched(heron())["level"]) is same
+    assert same or "own/Other" in match["why"]

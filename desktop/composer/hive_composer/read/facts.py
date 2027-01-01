@@ -246,9 +246,10 @@ class _Builder:
 
     def _not_here(self, path: str) -> bool:
         """Whether a launch file or a command gives a parameter file that is none of those that were read. A path from outside
-        of the code is one of them only when it ends with the package and the whole way to the file inside of it."""
+        of the code is one of them only when it ends with the package and the whole way to the file inside of it, and one with an
+        unknown folder in front may be any file."""
         outside = "/share/" not in path and OUTSIDE.match(path)
-        path = re.sub(r"^(.*\}|/code/)?[./]*/*", "/", path.rpartition("/share/")[2].replace("//", "/"))
+        path = re.sub(r"^(\{[^{}]*__file__[^{}]*\}|/code/)?[./]*/*", "/", path.rpartition("/share/")[2].replace("//", "/"))
         folders = {(one.input, one.name): one.folder for one in self.found.packages}
         for package, input_id, file in {(package, where["input"], where["file"]) for _, _, package, where, _ in self.found.settings}:
             folder = folders.get((input_id, package), "")

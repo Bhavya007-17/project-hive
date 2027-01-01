@@ -204,9 +204,19 @@ def hands_type_on(facts: dict, entry: dict) -> bool:
 
 
 def own_types(facts: dict, controller: str) -> list[dict]:
-    """The types that the spawner of this controller finds in its own sections. It writes them over the one of the manager."""
+    """The types that the spawner of this controller finds in its own sections or in the one for all nodes. It writes them
+    over the one of the manager."""
+    def for_all(entry) -> bool:
+        return entry.get("node") == "**" and any(_is_spawner(node) and _spawns(node.get("arguments", []), controller) is not False
+                                           for node in loading(facts, entry["sources"][0]))
     return [one for one in facts["facts"] if one["kind"] == "parameter" and one["name"] == "type"
-            and one.get("node") == controller and _handing_on(facts, one)]
+            and (for_all(one) or one.get("node") == controller and _handing_on(facts, one))]
+
+
+def unread_files(facts: dict, controller: str) -> list[str]:
+    """The files that a spawner is given for this controller and that nobody read. One may give it another type."""
+    return [given["file"] for node in started(facts) if _spawns(node.get("arguments", []), controller) is not False
+            for given in _handed_on(node) if not _is_known(facts, given)]
 
 
 def _handing_on(facts: dict, entry: dict) -> list[dict]:
@@ -218,7 +228,7 @@ def _handing_on(facts: dict, entry: dict) -> list[dict]:
     for node in loading(facts, entry["sources"][0]):
         words = node.get("arguments", [])
         if _is_spawner(node) and _spawns(words, entry["node"]) is not False:
-            node = node | {"namespace": ros_args.namespace(words) or node.get("namespace", "")}
+            node = _placed(node)
             if all(_finds(entry, space) for space in (node["namespace"], _manager_of(node).rpartition("/")[0])):
                 found.append(node)
     return found
@@ -228,6 +238,11 @@ def _finds(entry: dict, space: str) -> bool:
     name, space = entry["node"], space.strip("/")
     key = entry.get("node_path") or name
     return key in ((f"/{space}/{name}", f"/**/{name}", f"/**/{space}/{name}") if space else (name, f"/{name}", f"/**/{name}"))
+
+
+def _placed(spawner: dict) -> dict:
+    """The spawner in the namespace that it works in."""
+    return spawner | {"namespace": ros_args.namespace(spawner.get("arguments", [])) or spawner.get("namespace", "")}
 
 
 def _manager_of(spawner: dict) -> str:
@@ -240,8 +255,7 @@ def managers(facts: dict, entry: dict) -> list[dict]:
     as that does not speak of a manager somewhere else."""
     nodes = loading(facts, entry["sources"][0])
     found = [node for node in nodes if not _is_spawner(node)]
-    spawners = [node | {"namespace": ros_args.namespace(node.get("arguments", [])) or node.get("namespace", "")}
-                for node in nodes if _is_spawner(node)]
+    spawners = [_placed(node) for node in nodes if _is_spawner(node)]
     if entry["name"] == "type":
         spawners = _handing_on(facts, entry)
         found = [node for node in started(facts) if node.get("package") == "controller_manager"
@@ -270,11 +284,18 @@ def joints_of(facts: dict, match: dict) -> list[str]:
     return list(dict.fromkeys(joint for one in entries for joint in joints_named(facts, controller_of(one))))
 
 
-def spawned(facts: dict, controller: str, maybe: bool = False) -> bool | None:
+def spawned(facts: dict, controller: str, maybe: bool = False, asked: list[dict] | None = None) -> bool | None:
     """Whether a launch file starts and activates this controller. None: an argument that nobody can read leaves it open.
-    With `maybe`, a spawner that nobody knows to start counts too."""
-    answers = [_spawns(node.get("arguments", []), controller) for node in started(facts)
-               if _is_spawner(node) and (maybe or "hangs_on" not in node)]
+    With `maybe`, a spawner that nobody knows to start counts too. `asked` are the `managers` of this controller: a spawner
+    that asks another one starts nothing there."""
+    names = None if asked is None else {full_name(USUAL if _is_spawner(node) else node.get("name", USUAL), node) for node in asked}
+    answers = []
+    for node in started(facts):
+        if _is_spawner(node) and (maybe or "hangs_on" not in node):
+            answer, manager = _spawns(node.get("arguments", []), controller), _manager_of(_placed(node))
+            if names is not None and manager not in names:
+                answer = None if answer and UNREAD in manager else False
+            answers.append(answer)
     return True if True in answers else None if None in answers else False
 
 
