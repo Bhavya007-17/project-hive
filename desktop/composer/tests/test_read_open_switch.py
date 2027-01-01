@@ -91,6 +91,11 @@ OPEN = {
         'parameters=[os.path.join(os.environ["HOME"], "params.yaml")]'),
     "a folder that the computer may name instead of the one of the launch file": READ | launched(
         'parameters=[os.path.join(os.environ.get("CONFIG", os.path.dirname(__file__)), "config", "own.yaml")]'),
+    "a folder that an argument called path names": READ | launched('parameters=[os.path.join(path, "config", "own.yaml")]'),
+    "the same as text": READ | launched('parameters=[os.path.join(str(path), "config", "own.yaml")]'),
+    "the same in an f-string": READ | launched('parameters=[f"{path}/config/own.yaml"]'),
+    "a folder that an argument called parent names": READ | launched('parameters=[str(parent / "config" / "own.yaml")]'),
+    "the folder of another module": READ | launched('parameters=[os.path.join(os.path.dirname(os.__file__), "config", "own.yaml")]'),
     "an override in the code of another program": {
         "own/src/main.cpp": 'int main() { rclcpp::NodeOptions some; some.append_parameter_override("odom", true); }\n'},
     "an override in braces": {"own/src/main.cpp": 'void on() { node->set_parameters({rclcpp::Parameter{"odom", true}}); }\n'},
