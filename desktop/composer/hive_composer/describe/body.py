@@ -62,7 +62,7 @@ def kind(facts: dict, intake: dict, matches: list[dict]) -> tuple[str | None, st
     known = [one for one in matches if one["level"] != "L0" and one["role"] not in SAYS_NOTHING]
     base = [one for one in known if one["role"].startswith("base.")]
     arm = [one for one in known if one["role"].startswith("arm.")]
-    if "picked" in facts and base and arm:
+    if "picked" in facts and (base or arm):
         sure, base, arm = _of_the_picked(facts, sure, base, arm)
     if not base and not arm:
         return None, "The files show no base and no arm that Hive knows how to command, and no firmware was named: the kind of body is unknown."
@@ -77,7 +77,8 @@ def kind(facts: dict, intake: dict, matches: list[dict]) -> tuple[str | None, st
 
 def _of_the_picked(facts: dict, sure: list[dict], base: list[dict], arm: list[dict]) -> tuple[list[dict], list[dict], list[dict]]:
     """The signs without those of another robot in the same code, such as the arm on wheels beside the arm alone: when the
-    picked setup loads the settings of one of the two and not those of the other."""
+    picked setup loads the settings of one of the two and not those of the other. The arm alone can be one that Hive does not know.
+    Where nothing drives, the settings of wheels go only when the model that the setup starts shows that it has none."""
     settings = {one["id"]: one["sources"][0] for one in sure
                 if one["kind"] == "parameter" and one["sources"][0].get("kind") == "param_file"}
     files = {(one["input"], one["file"]): one for one in settings.values()}
@@ -88,9 +89,15 @@ def _of_the_picked(facts: dict, sure: list[dict], base: list[dict], arm: list[di
         named = [set(one.get("interface", ())) for one in found if one["role"] != "base.wheel_state"]
         return any(not one or one - others for one in named)  # a match can name one controller in several files
 
+    own = [one for one in sure if one["id"] not in others]
+    if not base:
+        model = [one for one in sure if one["kind"] == "joint"]
+        whole = model and {one["sources"][0].get("input") for one in model} <= startup.expanded(facts)
+        return own if whole and not any(map(_is_wheel, model)) else sure, base, arm
+    if not arm:
+        return sure, base if runs(base) or not _row(sure) else [], arm
     if runs(base) == runs(arm):
         return sure, base, arm
-    own = [one for one in sure if one["id"] not in others]
     return (own, base, []) if runs(base) else (own, [], arm)
 
 
@@ -182,8 +189,7 @@ def _against_a_base(sure: list[dict], base: list[dict], arm: list[dict]) -> str 
         return f"something takes a speed for the whole robot, but none of its joints is a wheel, such as {moving[0]['value']}"
     if not wheels and not any(one["level"] in ("L3", "L4") and one["role"] not in TELLS for one in base):
         return "nothing takes a speed for the whole robot for sure, and nothing in the files shows wheels"
-    row = [] if arm else max(rows(sure), key=len, default=[])
-    if len(row) >= ARM_JOINTS:
+    if not arm and (row := _row(sure)):
         names = ", ".join(one["value"] for one in row[:ARM_JOINTS])
         return f"it drives, and it has joints one after another as an arm has ({names}), but nothing known moves them"
     return None
@@ -262,6 +268,12 @@ def _sets_wheels(one: dict) -> bool:
 
 def _moving(sure: list[dict]) -> list[dict]:
     return [one for one in sure if one["kind"] == "joint" and one.get("joint_type") in MOVING]
+
+
+def _row(sure: list[dict]) -> list[dict]:
+    """The longest row of joints when it is as long as that of an arm."""
+    row = max(rows(sure), key=len, default=[])
+    return row if len(row) >= ARM_JOINTS else []
 
 
 def rows(sure: list[dict]) -> list[list[dict]]:

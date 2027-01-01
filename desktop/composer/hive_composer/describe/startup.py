@@ -383,7 +383,7 @@ def _could_be(facts: dict, entry: dict):
 
     The sandbox says exactly which file it is: <input>/<file>, or only the name of a file that launch wrote just then."""
     named, own = entry.get("file", ""), entry["source"].get("input", "")
-    if own in _expanded(facts) and not (named.startswith("/") and "/share/" in named):
+    if own in expanded(facts) and not (named.startswith("/") and "/share/" in named):
         exact = named.removeprefix("/code/")
         return lambda place: bool(place[1]) and (exact == "/".join(place) or (own, exact) == place)
     words = named.rpartition("/share/")[2].lstrip("./")
@@ -409,7 +409,7 @@ def _place(source: dict) -> tuple[str, str]:
     return source.get("input", ""), source.get("file", "")
 
 
-def _expanded(facts: dict) -> set[str]:
+def expanded(facts: dict) -> set[str]:
     """The inputs that the sandbox made."""
     return {one["id"] for one in facts["inputs"] if "recipe" in one}
 

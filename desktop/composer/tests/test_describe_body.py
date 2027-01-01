@@ -264,6 +264,33 @@ def test_settings_that_the_picked_robot_does_not_load_are_no_part_of_it(loaded, 
     assert body.kind(facts, {}, found) == (expected, None)
 
 
+@pytest.mark.parametrize("loaded, why", [
+    (["config/wheels.yaml"], "it drives, and it has joints one after another as an arm has"),
+    ([], "no base and no arm that Hive knows"),
+])
+def test_an_arm_that_hive_does_not_know_drives_only_when_the_picked_robot_loads_it(loaded, why):
+    """xarm_ros2: the driver of the arm is not known, and a demo in the same code puts the arm on a base."""
+    facts, [drives, _] = two_robots(*loaded, picked=True)
+    facts["facts"] += joints(*WHEELS)
+    found, said = body.kind(facts, {}, [drives])
+    assert found is None and why in said
+
+
+@pytest.mark.parametrize("model, loaded, shown, expected", [
+    ("expanded1", [], [ARM], "fixed_arm"),
+    ("code1", [], [ARM], None),
+    ("expanded1", ["config/other.yaml"], [ARM], None),
+    ("expanded1", [], [ARM, *WHEELS], None),
+], ids=["another body in the same code", "nobody knows if this is the whole model", "a program loads it", "the model has wheels"])
+def test_the_model_that_is_started_shows_whether_an_arm_has_wheels(model, loaded, shown, expected):
+    """openarm_description has settings for an arm on a mobile platform beside those of the arm alone."""
+    facts, [_, moves] = two_robots("config/arm.yaml", *loaded, picked=True, inputs=[{"id": "code1"}, {"id": "expanded1", "recipe": {}}])
+    facts["facts"] = [one for one in facts["facts"] if one["kind"] == "parameter" and "wheels" not in one["sources"][0]["file"]]
+    facts["facts"].append(setting("joints.joint2.name", "front_left_wheel_joint", "config/other.yaml"))
+    facts["facts"] += [one | {"sources": [one["sources"][0] | {"input": model}]} for one in joints(*shown)]
+    assert body.kind(facts, {}, [moves])[0] == expected
+
+
 @pytest.mark.parametrize("shown", [joints(*WHEELS, ARM), []])
 def test_settings_that_load_on_a_condition_keep_their_signs(shown):
     """Nobody has settled if the arm is there, so the robot is not one without an arm."""
