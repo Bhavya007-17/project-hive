@@ -26,6 +26,13 @@ FIRST_HOVER_M = 0.5  # the same table
 PENDING = "granted_pending_test"
 CAMERAS = ("color_camera", "mono_camera", "depth_camera")
 NAME = re.compile(r"[a-z][a-z0-9_.]*")  # what a test may be about. A gap with other words there goes by its own id
+ENDS = {  # the released programs, by package, that do one thing at the start and end
+    "controller_manager": ("spawner", "unspawner", "hardware_spawner"),
+    "gazebo_ros": ("spawn_entity",),
+    "nav2_map_server": ("map_saver_cli",),
+    "ros_gz_sim": ("create",),
+    "ros_ign_gazebo": ("create",),
+}
 BEFORE_MOTION = ("streams_live", "graph_match", "live_parameters")  # the stop, the time-out and the other senders
 
 # Which test settles a fact of this kind. A kind that is not here is checked by a person in `live_parameters`.
@@ -535,7 +542,7 @@ def _graph(package: dict, facts: dict, firmware: str | None, missing: list) -> d
         senders, open_ = _senders(sent, shown, message_type)
         if command and not all(one["declared"] for one in join["other_command_sources"]):
             senders, open_ = [], True  # a sender of commands that nobody declared stays a stranger
-        if open_ or not senders and not command:
+        if open_ or len(senders) < (len(join["other_command_sources"]) if command else 1):
             missing.append((_unsettled(shown, senders, command), []))
         entry = {
             "name": shown,
@@ -580,8 +587,8 @@ def _called(node: dict) -> str | None:
 
 
 def _ends(node: dict) -> bool:
-    """The spawner of ros2_control ends when its controllers run, so a robot that works does not show it."""
-    return node.get("package") == "controller_manager" and node.get("program", "").startswith("spawner")
+    """Whether this program ends once its work is done, so that a robot that works does not show it."""
+    return node.get("program", "").removesuffix(".py") in ENDS.get(node.get("package"), ())
 
 
 def _senders(sent: list[tuple], topic: str, message_type: str) -> tuple[list[str], bool]:

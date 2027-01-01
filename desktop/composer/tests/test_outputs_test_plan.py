@@ -203,6 +203,17 @@ def test_a_command_topic_names_its_own_sender_only_when_a_person_declared_it(sou
     assert len(said) == (0 if senders else 1)
 
 
+@pytest.mark.parametrize("topics", [[DRIVE | {"direction": "subscribes"}], [DRIVE]], ids=["no sender", "one of two"])
+def test_a_declared_source_of_commands_that_no_code_shows_is_told(topics):
+    """A released gamepad program sends the topic, and its code does not stand in the robot's repository."""
+    given = package("rover-01")
+    given["join"]["other_command_sources"] = [{"what": "teleop_twist_joy", "declared": True}, {"what": "lidar.py", "declared": True}]
+    graph, said = shown([LIDAR], topics, given)
+    (entry,) = graph["topics"]
+    assert entry["senders"] == (["/rover_01/lidar"] if topics == [DRIVE] else [])
+    assert len(said) == 1 and entry["name"] in said[0] and "stops the motion tests" in said[0]
+
+
 def test_a_command_topic_that_only_hive_sends_has_no_other_sender_and_nothing_to_tell():
     graph, said = shown([LIDAR], [DRIVE | {"direction": "subscribes"}])
     assert [(one["command"], one["senders"]) for one in graph["topics"]] == [(True, [])]
@@ -222,11 +233,14 @@ def test_a_node_that_starts_in_one_place_surely_is_required_though_another_place
     assert graph["nodes"] == [{"name": "/rover_01/lidar", "required": True}]
 
 
-def test_a_program_that_ends_when_its_work_is_done_is_not_required():
-    spawner = LIDAR | {"package": "controller_manager", "program": "spawner", "name": "controller_spawner"}
-    graph, _ = shown([LIDAR, spawner])
-    assert graph["nodes"] == [{"name": "/rover_01/controller_spawner", "required": False},
-                              {"name": "/rover_01/lidar", "required": True}]
+@pytest.mark.parametrize(("package_name", "program", "required"), [
+    ("controller_manager", "spawner", False), ("controller_manager", "spawner.py", False), ("controller_manager", "unspawner", False),
+    ("controller_manager", "hardware_spawner", False), ("controller_manager", "ros2_control_node", True),
+    ("ros_gz_sim", "create", False), ("ros_ign_gazebo", "create", False), ("gazebo_ros", "spawn_entity.py", False),
+    ("nav2_map_server", "map_saver_cli", False), ("nav2_map_server", "map_saver_server", True), ("own_base", "create", True)])
+def test_a_program_that_ends_when_its_work_is_done_is_not_required(package_name, program, required):
+    graph, _ = shown([LIDAR, LIDAR | {"package": package_name, "program": program, "name": "helper"}])
+    assert graph["nodes"] == [{"name": "/rover_01/helper", "required": required}, {"name": "/rover_01/lidar", "required": True}]
 
 
 EXPORT = {"id": "params1", "kind": "param_file", "path": "drone.params"}
