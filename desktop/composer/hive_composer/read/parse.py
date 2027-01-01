@@ -80,7 +80,9 @@ def read_files(listed: list[tuple[str, Path, str, str]], under: str = "", firmwa
         if not read and kind != "binary" and file.name.rpartition("/")[2] != "package.xml":
             why = "deployment" if kind == "deploy_config" else "srdf" if file.name.lower().endswith(SRDF) else "other"
             _count(unread, file.input, why, file.name)
-    found.gaps += _not_read(unread)
+    found.gaps += _not_read(unread) + programs.by_command(files, found)
+    if firmware:  # also where no file of parameters was given
+        mavlink.release(firmware, found)
     programs.reach(found, {file.name: file for file, _ in files})
     found.packages = [one for one in found.packages if not under or (one.folder + "/").startswith(under)]
     return found

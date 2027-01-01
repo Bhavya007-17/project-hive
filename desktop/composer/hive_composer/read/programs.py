@@ -2,6 +2,7 @@
 
 import posixpath
 import re
+import textwrap
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import NamedTuple
@@ -19,6 +20,9 @@ READS = re.compile(rf"{MAKES.pattern}|target_\w+|set_target_properties|add_depen
                    r"rclcpp_components_\w+|message|if|elseif|else|while|end\w+")
 INCLUDE = re.compile(r'(?m)^[ \t]*#include[ \t]*[<"]([^>"]+)[>"]')
 IMPORT = re.compile(r"(?m)^[ \t]*(?:from[ \t]+([\w.]+)[ \t]+import[ \t]+([\w, \t]+)|import[ \t]+([\w.]+))")
+RUN = re.compile(r"""\bros2\s+run\s+(?:-\S+\s+(?:"[^"]*"\s+|'[^']*'\s+)?)*([^\s"'-][^\s"']*)\s+([^\s"'\\;&|)]+)""")
+NOT_RUN = re.compile(r"(?:^|\s|<%)#|^\s*//|\b(?:echo|printf|alias)\b")  # before `ros2 run`: a comment, or only words
+LISTED = re.compile(r"""["']\s*,\s*["']""")  # Docker writes a command as a list of words, too
 ENTRY = re.compile(r"^\s*([\w.-]+)\s*=\s*([\w.]+):\w+\s*$")
 
 
@@ -221,6 +225,28 @@ def _wanted(path: str, text: str) -> list[str]:
         wanted.append(f"{base}.py")
         wanted += [f"{base}/{one.strip()}.py" for one in names.split(",") if one.strip()]
     return wanted
+
+
+def by_command(files: list[tuple[File, str]], found: Found) -> list[dict]:
+    """One gap for each input whose scripts start programs by `ros2 run`: Hive follows launch files only."""
+    own, seen = {one.name for one in found.packages}, {}
+    for file, kind in files:
+        if kind not in ("deploy_config", "parameter", "other") or b"ros2" not in file.data:
+            continue
+        for number, line in enumerate(file.lines, 1):
+            line = LISTED.sub(" ", line)
+            for one in RUN.finditer(line):
+                if not NOT_RUN.search(line[:one.start()]):
+                    seen.setdefault(file.input, {}).setdefault(one.groups(), file.source(number, kind="deploy_config"))
+    gaps = []
+    for input_id, programs in sorted(seen.items()):
+        first = sorted(programs, key=lambda one: one[0] not in own)
+        named = ", ".join(f"{package} {name} ({programs[package, name]['file']})" for package, name in first)
+        start = f"{len(first)} programs start" if len(first) > 1 else "1 program starts"
+        text = f"{start} by `ros2 run` and not from a launch file. Hive follows launch files only and does not count them as started: {named}"
+        gaps.append({"id": f"{input_id}.by_command", "kind": "unreadable_source", "about": input_id, "blocks": "nothing", "closed_by": "person",
+                     "text": textwrap.shorten(text, 300, placeholder=" ..."), "source": programs[first[0]]})
+    return gaps
 
 
 def setup_py(file: File, package: str, found: Found) -> None:

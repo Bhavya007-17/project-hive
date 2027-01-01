@@ -271,3 +271,43 @@ def test_a_file_with_arm_groups_gives_no_link_and_counts_as_not_read_with_a_reas
     gap, = [one for one in found.gaps if "not_read" in one["id"]]
     assert gap["id"] == "code1.not_read_srdf" and gap["text"].endswith(f"(SRDF): 1, such as {name}.")
     assert (gap["kind"], gap["blocks"]) == ("unreadable_source", "nothing")
+
+
+def by_command(tmp_path):
+    return [(gap["about"], gap["text"]) for gap in parse.read_folder(tmp_path).gaps if gap["id"].endswith("by_command")]
+
+
+@pytest.mark.parametrize("name", ["aircraft.yml.erb", "start.sh", "docker-compose.yaml", "robot.service", "Dockerfile", "tmux/session.yml"])
+def test_a_program_that_a_command_starts_and_no_launch_file_is_named(tmp_path, name):
+    """A drone started all its nodes from a file for tmux. Every role said "no code that surely starts", and nothing said why."""
+    write(tmp_path, name, "# ros2 run my_robot not_this\n  - ros2 run my_robot pilot --ros-args -r __ns:=/Drone1\n  - ros2 run mavros mavros_node\n")
+    ((about, text),) = by_command(tmp_path)
+    assert about == "code1" and text.startswith("2 programs start by `ros2 run` and not from a launch file") and "my_robot pilot" in text and name in text
+
+
+def test_a_command_as_a_list_of_words_and_one_with_a_prefix_are_named(tmp_path):
+    write(tmp_path, "Dockerfile", 'CMD ["ros2", "run", "my_robot", "pilot"]\nCMD ros2 run --prefix "nice -n 5" my_robot driver\n')
+    ((_, text),) = by_command(tmp_path)
+    assert text.startswith("2 programs") and "my_robot pilot (Dockerfile)" in text and "my_robot driver (Dockerfile)" in text
+
+
+def test_the_same_program_in_several_places_counts_once_and_the_own_ones_come_first(tmp_path):
+    (tmp_path / "package.xml").write_text("<package format='3'><name>my_robot</name><version>1.0.0</version></package>", encoding="utf-8")
+    write(tmp_path, "a.sh", "ros2 run another tool\nros2 run my_robot pilot\n")
+    write(tmp_path, "b.sh", "ros2 run my_robot pilot -p a:=1\n")
+    ((_, text),) = by_command(tmp_path)
+    assert text.startswith("2 programs") and text.index("my_robot pilot") < text.index("another tool")
+
+
+@pytest.mark.parametrize(("name", "text"), [("README.md", "ros2 run my_robot pilot\n"), ("start.sh", 'echo "now type ros2 run my_robot pilot"\n'),
+                                            ("start.sh", "ros2 launch my_robot all.launch.py\n"), ("pilot.py", '"""ros2 run my_robot pilot"""\n'),
+                                            ("pilot.cpp", "// ros2 run my_robot pilot\n"), ("docs/start.sh", "ros2 run my_robot pilot\n")])
+def test_a_command_that_nothing_runs_is_not_named(tmp_path, name, text):
+    write(tmp_path, name, text)
+    assert by_command(tmp_path) == []
+
+
+def test_many_programs_of_commands_stay_one_short_sentence(tmp_path):
+    write(tmp_path, "start.sh", "".join(f"ros2 run my_robot a_program_with_a_long_name_{number}\n" for number in range(40)))
+    ((_, text),) = by_command(tmp_path)
+    assert text.startswith("40 programs") and len(text) <= 300
