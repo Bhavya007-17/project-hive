@@ -103,6 +103,34 @@ def test_a_program_that_fails_is_a_failed_run(tmp_path):
 
 
 @linux
+@needs_filter
+def test_the_real_reader_that_crashes_is_a_failed_run_with_a_sentence(tmp_path):
+    """A mistake in the Composer itself, deep in the reading. The person gets one sentence and can go on; only the log has the rest."""
+    crash = ("import sys; from hive_composer import compose; from hive_composer.service import main\n"
+             "def wrong(*_): raise KeyError('a mistake')\n"
+             "if sys.argv[1:]: compose.compose = wrong; sys.exit(compose.main())\n"
+             "main.READER = [sys.executable, '-c', sys.orig_argv[2]]; sys.exit(main.main())")
+    program, network, log = Program(tmp_path), tmp_path / "network.json", tmp_path / "log"
+    network.write_text("{}", encoding="utf-8")
+    with log.open("wb") as out:
+        service = subprocess.Popen([sys.executable, "-c", crash], env=program.env | {"HIVE_COMPOSER_NETWORK": str(network)}, stderr=out)
+    try:
+        program.until(lambda: program.http.get("/runs").status_code == 200)
+        assert program.http.post("/runs", json=made.intake()).status_code == 200
+        program.until(lambda: program.state() != "reading")
+        run = program.http.get("/runs/c1").json()
+        assert (run["state"], run["says"]) == (
+            "failed", "A program of the Composer stopped with an error. The log of the service says where.")
+        assert "KeyError: 'a mistake'" in log.read_text("utf-8"), "the sentence sends a person to the log"
+        assert program.http.post("/runs/c1/commands", json=made.command("read_again")).json()["state"] == "reading"
+        program.until(lambda: program.state() == "failed")
+        assert program.http.post("/runs/c1/commands", json=made.command("close")).json()["state"] == "closed"
+    finally:
+        service.kill()
+        service.wait()
+
+
+@linux
 def test_two_services_never_share_a_folder(tmp_path):
     with main.alone(tmp_path), pytest.raises(NotStarted, match="Another Composer"), main.alone(tmp_path):
         pass
