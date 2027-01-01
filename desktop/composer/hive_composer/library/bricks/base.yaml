@@ -561,7 +561,7 @@
   bodies:
   - wheeled_base
   - wheeled_base_with_arm
-  what: The program that takes cmd_vel also publishes the odometry.
+  what: The program that takes the velocity command also publishes the odometry.
   recognizer:
     interface:
       in: facts
@@ -573,16 +573,24 @@
     - in: facts
       kind: topic
       direction: subscribes
-      message_type: geometry_msgs/msg/Twist
+      message_type:
+        one_of:
+        - geometry_msgs/msg/Twist
+        - geometry_msgs/msg/TwistStamped
       package: $package
       value:
-        like: .*cmd_vel.*
+        like: .*cmd_vel.*|(.*/)?commands/velocity
     never:
     - in: facts
       kind: topic
       direction: subscribes
       message_type: nav_msgs/msg/Odometry
       package: $package
+    - in: packages
+      name: $package
+      depends:
+        name:
+          like: (gz|ignition)[-_](transport|msgs).*
   reads: []
   modules:
   - dock_to
@@ -607,16 +615,19 @@
   bodies:
   - wheeled_base
   - wheeled_base_with_arm
-  what: The robot's own program takes a Twist on cmd_vel and drives the wheels.
+  what: The robot's own program takes a Twist or a TwistStamped on cmd_vel or commands/velocity and drives the wheels.
   recognizer:
     interface:
       in: facts
       kind: topic
       direction: subscribes
-      message_type: geometry_msgs/msg/Twist
+      message_type:
+        one_of:
+        - geometry_msgs/msg/Twist
+        - geometry_msgs/msg/TwistStamped
       package: $package
       value:
-        like: .*cmd_vel.*
+        like: .*cmd_vel.*|(.*/)?commands/velocity
     context:
     - in: facts
       kind: parameter
@@ -627,15 +638,20 @@
     - in: facts
       kind: topic
       direction: publishes
-      message_type: geometry_msgs/msg/Twist
+      message_type:
+        one_of:
+        - geometry_msgs/msg/Twist
+        - geometry_msgs/msg/TwistStamped
       package: $package
-    - in: facts
-      kind: topic
-      direction: publishes
-      message_type: geometry_msgs/msg/TwistStamped
-      package: $package
-      value:
-        like: .*cmd_vel.*
+    - in: packages
+      name: $package
+      depends:
+        name:
+          like: (gz|ignition)[-_](transport|msgs).*
+    - in: packages
+      name: $package
+      depends:
+        name: hardware_interface
   reads:
   - fact: speed_limit
     from:
@@ -690,16 +706,20 @@
   bodies:
   - wheeled_base
   - wheeled_base_with_arm
-  what: The robot's own program takes a Twist on cmd_vel and publishes the odometry itself.
+  what: The robot's own program takes a Twist or a TwistStamped on cmd_vel or commands/velocity and publishes the
+    odometry itself.
   recognizer:
     interface:
       in: facts
       kind: topic
       direction: subscribes
-      message_type: geometry_msgs/msg/Twist
+      message_type:
+        one_of:
+        - geometry_msgs/msg/Twist
+        - geometry_msgs/msg/TwistStamped
       package: $package
       value:
-        like: .*cmd_vel.*
+        like: .*cmd_vel.*|(.*/)?commands/velocity
     context:
     - in: facts
       kind: topic
@@ -712,20 +732,25 @@
     - in: facts
       kind: topic
       direction: publishes
-      message_type: geometry_msgs/msg/Twist
+      message_type:
+        one_of:
+        - geometry_msgs/msg/Twist
+        - geometry_msgs/msg/TwistStamped
       package: $package
-    - in: facts
-      kind: topic
-      direction: publishes
-      message_type: geometry_msgs/msg/TwistStamped
-      package: $package
-      value:
-        like: .*cmd_vel.*
     - in: facts
       kind: topic
       direction: subscribes
       message_type: nav_msgs/msg/Odometry
       package: $package
+    - in: packages
+      name: $package
+      depends:
+        name:
+          like: (gz|ignition)[-_](transport|msgs).*
+    - in: packages
+      name: $package
+      depends:
+        name: hardware_interface
   reads:
   - fact: speed_limit
     from:
@@ -766,16 +791,20 @@
   bodies:
   - wheeled_base
   - wheeled_base_with_arm
-  what: The robot's own program takes a Twist on cmd_vel and publishes the state of its wheels.
+  what: The robot's own program takes a Twist or a TwistStamped on cmd_vel or commands/velocity and publishes the
+    state of its wheels.
   recognizer:
     interface:
       in: facts
       kind: topic
       direction: subscribes
-      message_type: geometry_msgs/msg/Twist
+      message_type:
+        one_of:
+        - geometry_msgs/msg/Twist
+        - geometry_msgs/msg/TwistStamped
       package: $package
       value:
-        like: .*cmd_vel.*
+        like: .*cmd_vel.*|(.*/)?commands/velocity
     context:
     - in: facts
       kind: topic
@@ -788,15 +817,20 @@
     - in: facts
       kind: topic
       direction: publishes
-      message_type: geometry_msgs/msg/Twist
+      message_type:
+        one_of:
+        - geometry_msgs/msg/Twist
+        - geometry_msgs/msg/TwistStamped
       package: $package
-    - in: facts
-      kind: topic
-      direction: publishes
-      message_type: geometry_msgs/msg/TwistStamped
-      package: $package
-      value:
-        like: .*cmd_vel.*
+    - in: packages
+      name: $package
+      depends:
+        name:
+          like: (gz|ignition)[-_](transport|msgs).*
+    - in: packages
+      name: $package
+      depends:
+        name: hardware_interface
   reads:
   - fact: speed_limit
     from:
