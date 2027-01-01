@@ -373,3 +373,21 @@ def test_the_files_of_a_controller_are_looked_up_once_and_not_for_each_setting(m
     whole = startup.loading
     monkeypatch.setattr(startup, "loading", lambda facts, source: asked.append(source) or whole(facts, source))
     assert startup.joints_named(facts, row["node"]) and len(asked) == 1
+
+
+def test_a_value_that_hangs_on_something_unclear_is_not_confirmed():
+    """The description has no place for what it hangs on, so a sure value would hide the condition."""
+    reads = {"command_timeout": ["command_timeout.parameter"]}
+    change = {"hangs_on": ["publish_body.parameter"]}
+    assert of(described(reads=reads), "base.command_timeout")["status"] == "confirmed"
+    hanging = described(lambda facts: entry(facts, "command_timeout.parameter").update(change), reads=reads)
+    assert of(hanging, "base.command_timeout")["status"] != "confirmed"
+
+
+def test_none_of_our_own_fields_gets_into_the_description():
+    """What the Composer notes for itself, such as the program a topic stands in, is no part of hive.package/v1."""
+    there = {"id", "kind", "value", "unit", "status", "sources", "derived_from", "hint"}
+    ours = {key for one in example("facts")["facts"] for key in one} - there
+    description = described(own=True)
+    assert {"package", "node", "direction", "message_type"} <= ours and description["facts"]
+    assert not [one for one in description["facts"] if set(one) - there]
