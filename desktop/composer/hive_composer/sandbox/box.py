@@ -22,6 +22,9 @@ from pathlib import Path
 HERE = Path(__file__).parent
 RUNSC = Path.home() / ".local/bin/runsc"
 RUNSC_VERSION = "release-20261223.0"
+# Where Podman looks for itself and its helpers. The PATH of WSL also holds the folders of Windows, where each search is slow:
+# one box took 8 s with them and takes 1 s without (measured on 2027-01-01).
+PROGRAMS = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 PLATFORM = "systrap"  # how gVisor catches the calls of the job
 IMAGE = "localhost/hive-sandbox:jazzy"
 SECONDS = 120
@@ -264,12 +267,13 @@ def _plain(value) -> str:
 
 def _env() -> dict[str, str]:
     """What Podman needs and nothing else: no key folder, and none of this user's own container settings."""
-    keep = ("HOME", "PATH", "USER", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS", "LANG")
-    return {key: os.environ[key] for key in keep if key in os.environ} | {"CONTAINERS_CONF": str(HERE / "containers.conf")}
+    keep = ("HOME", "USER", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS", "LANG")
+    return {key: os.environ[key] for key in keep if key in os.environ} | {"CONTAINERS_CONF": str(HERE / "containers.conf"),
+                                                                          "PATH": PROGRAMS}
 
 
 def _ask(command: list[str]) -> str:
-    if shutil.which(command[0]) is None:
+    if shutil.which(command[0], path=PROGRAMS) is None:
         raise JobFailed("no_box", f"{command[0]} is not installed.")
     try:
         return subprocess.run(command, env=_env(), capture_output=True, text=True, timeout=START_S, check=False).stdout

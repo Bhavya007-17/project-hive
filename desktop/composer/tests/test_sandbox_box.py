@@ -62,6 +62,15 @@ def test_the_keys_of_the_service_do_not_reach_podman(monkeypatch):
     assert box._env()["CONTAINERS_CONF"] == str(box.HERE / "containers.conf")
 
 
+@linux
+def test_podman_is_looked_for_only_among_the_programs_of_this_computer(monkeypatch, tmp_path):
+    (tmp_path / "podman").write_text("#!/bin/sh\necho not the real one\n")
+    (tmp_path / "podman").chmod(0o700)
+    monkeypatch.setenv("PATH", f"{tmp_path}:/mnt/c/Windows:{os.environ['PATH']}")
+    assert "not the real one" not in box._ask(["podman", "--version"])
+    assert str(tmp_path) not in box._env()["PATH"] and "/mnt/" not in box._env()["PATH"]
+
+
 def test_the_list_of_system_calls_refuses_what_it_does_not_name():
     profile = json.loads((box.HERE / "seccomp.json").read_text(encoding="utf-8"))
     assert profile["defaultAction"] == "SCMP_ACT_ERRNO"
