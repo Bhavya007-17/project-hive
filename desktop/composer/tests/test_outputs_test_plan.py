@@ -560,6 +560,17 @@ def test_a_base_that_steers_its_wheels_is_never_asked_to_turn_on_the_spot(joint,
     assert [step for step in moves(plan) if step["motion"] == "drive"]
 
 
+@pytest.mark.parametrize(("name", "value", "turns"), [
+    ("steering_joints_names", ["virtual_front_wheel_joint"], False), ("steering_joint_name", "front_joint", False),
+    ("steering_joints_names", [], True), ("traction_joints_names", ["virtual_rear_wheel_joint"], True)])
+def test_a_controller_that_steers_says_so_too(name, value, turns):
+    """As the car of ros2_control_demos: no name of a joint says that it steers, only the setting that lists it."""
+    given = package("rover-01") | {"gaps": [gap("base.turn_rate_limit")]}
+    read = {"id": "a.parameter", "kind": "parameter", "name": name, "value": value, "node": "car", "sources": [SCAN]}
+    plan, _, _ = test_plan.build("c1", given, NOTHING | {"facts": [read]}, skill_cap_s=120)
+    assert bool([step for step in moves(plan) if step["motion"] == "turn"]) == turns
+
+
 def test_without_a_limit_of_the_turn_rate_the_first_motion_does_not_turn():
     rows = [row for row in package("rover-01")["limits"] if row["quantity"] != "turn_rate"]
     given = package("rover-01")

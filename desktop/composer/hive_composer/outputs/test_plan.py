@@ -309,9 +309,14 @@ def _still(package: dict, about: dict, gaps: list[tuple], pending: list) -> list
 
 
 def steering(facts: dict) -> str | None:
-    """A joint that steers a wheel. A base that has one drives a curve and cannot turn on the spot."""
+    """A joint that steers a wheel, by its name or because a controller lists it as one. A base that has one drives a curve
+    and cannot turn on the spot."""
     joints = (one for one in facts["facts"] if one["kind"] == "joint" and one.get("joint_type") != "fixed")
-    return next((one["value"] for one in joints if "steer" in one["value"].lower()), None)
+    named = [one["value"] for one in joints if "steer" in one["value"].lower()]
+    for one in facts["facts"]:
+        if one["kind"] == "parameter" and one.get("name") in ("steering_joints_names", "steering_joint_name"):
+            named += one["value"] if isinstance(one["value"], list) else [one["value"]]
+    return next(iter(named), None)
 
 
 def _motions(package: dict, facts: dict, pending: list, missing: list) -> tuple[list[dict], dict]:
