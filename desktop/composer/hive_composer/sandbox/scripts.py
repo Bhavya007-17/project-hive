@@ -1,10 +1,11 @@
-"""What a start script launches: the words after each `ros2 launch`, one list for every way through the script.
+"""What a start script launches: the words after each `ros2 launch`, one list for every way through the script. The variables
+that the script has set by then stand in front, as a shell writes them.
 
 It follows if, case, functions, `[ ... ] &&`, return, exit and commands for a shell of their own. Nothing is run, so which way the robot takes is a question for a person.
 """
 
 import re
-from collections.abc import Iterable, Iterator
+from collections.abc import Collection, Iterable, Iterator
 from dataclasses import dataclass, field
 
 LAUNCH = re.compile(r"\bros2\s+launch\s+([^#)]+)")
@@ -21,6 +22,7 @@ HERE = re.compile(r"-?\s*\\?([\"']?)([A-Za-z_][\w.-]*)\1")  # what follows << in
 KEPT = re.compile(r"\||>(?!>?\s*(?:&|/dev/(?:stdout|stderr|tty|null)\b))")  # a pipe or a file, so a text is not only printed
 WRITTEN = re.compile(r"""(?<!=)["';&|\n]\s*(?:exec\s+)?ros2\s+launch\s""")  # a text that holds this as a command, not as a word of a message
 COMMENT = re.compile(r"(^|\s)#.*")
+SET = re.compile(r"""(?:^|(?<=\s))([A-Za-z_]\w*)=("(?:[^"\\]|\\.)*"|'[^']*'|[^\s"']*)""", re.DOTALL)
 MOST = 32  # ways through one script that are followed, and launches on one way; chosen, as for the arguments in image/job.py
 LONGEST = 200_000  # characters of a script; chosen: the longest one of the mined robots has 18877 bytes
 ON, RETURN, END, FAILED = "on", "return", "end", "failed"
@@ -34,16 +36,28 @@ class _Block:
     name: str = ""
 
 
-def ways(text: str) -> tuple[list[list[str]], bool]:
-    """Every way that launches something, and whether some were left out because of MOST or LONGEST."""
+def ways(text: str, asked: Collection[str] = ()) -> tuple[list[list[str]], bool]:
+    """Every way that launches something, and whether some were left out because of MOST or LONGEST. `asked` are the variables
+    that count."""
     if len(text) > LONGEST:
         return [], bool(LAUNCH.search(text))
     try:
-        script = _Script(text)
+        script = _Script(text, asked)
         found = script.follow(script.top.branches[0])
     except RecursionError:  # nobody nests like that; the text of a stranger may
         return [], True
-    return [list(launched) for launched, state in found if launched and state != FAILED], script.more
+    return [list(one) for one in dict.fromkeys(_written(way) for way, state in found if state != FAILED) if one], script.more
+
+
+def _written(way: tuple[tuple[str, str], ...]) -> tuple[str, ...]:
+    """What a way launches, with the variables that it set before."""
+    held, found = {}, []
+    for kind, what in way:
+        if kind == "set":
+            held[what.partition("=")[0]] = what
+        else:
+            found.append(" ".join([*held.values(), what]))
+    return tuple(found)
 
 
 def _here(line: str) -> tuple[str, bool]:
@@ -75,7 +89,8 @@ def _without_texts(text: str) -> str:
 
 
 class _Script:
-    def __init__(self, text: str) -> None:
+    def __init__(self, text: str, asked: Collection[str]) -> None:
+        self.asked = asked
         self.top = _Block("script")
         self.functions: dict[str, list] = {}
         self.followed: dict[str, list] = {}
@@ -187,6 +202,10 @@ class _Script:
             done = [("exit", FAILED if re.match(r"[1-9]", rest) else END)]
         elif word == "return":
             done = [("exit", RETURN)]
+        elif word == "export" or word.startswith("Environment="):  # the second one is how systemd writes it
+            done = self._sets(re.sub(r'(?<!=)"(\w+)=([^"]*)"', r'\1="\2"', piece.removeprefix("Environment=")))
+        elif word == "unset":
+            done = [("set", f"{name}=$") for name in rest.split() if name in self.asked]  # as a value that nobody can read
         elif word not in ("echo", "printf", "alias") or WRITTEN.search(piece) and (apart or KEPT.search(QUOTED.sub("", piece))):
             done = self._launched(piece) or [("call", word)]
             if word == "exec" and not apart and not re.match(r"[\d&]?[<>]", rest):  # exec > file only moves the output
@@ -200,14 +219,19 @@ class _Script:
         said = LAUNCH.search(piece)
         texts = [one for one in QUOTED.finditer(piece) if said and LAUNCH.search(one[0])]
         if said and not any(one.start() < said.start() < one.end() for one in texts):
-            return [("launch", said[1].strip())]
-        done = []
-        for one in texts:
-            script = _Script(ENTER.sub("\n", one[1] or re.sub(r'\\(["\\$`])', r"\1", one[2])))
-            found = script.follow(script.top.branches[0])
-            self.more |= script.more
-            done.append(("ways", [[("launch", words) for words in launched] for launched, _ in found]))
-        return done
+            done, begin = [("launch", said[1].strip())], said.start()
+        else:
+            done, begin = [], texts[0].start() if texts else 0
+            for one in texts:
+                script = _Script(ENTER.sub("\n", one[1] or re.sub(r'\\(["\\$`])', r"\1", one[2])), self.asked)
+                found = script.follow(script.top.branches[0])
+                self.more |= script.more
+                done.append(("ways", [[("launch", words) for words in _written(way)] for way, _ in found]))
+        sets = self._sets(piece[:begin])
+        return [("shell", sets + done)] if sets else done
+
+    def _sets(self, piece: str) -> list:
+        return [("set", one[0]) for one in SET.finditer(piece) if one[1] in self.asked]
 
     def _close(self) -> str:
         block = self.stack.pop()
@@ -223,18 +247,18 @@ class _Script:
 
     # Following
 
-    def follow(self, items: list) -> list[tuple[tuple[str, ...], str]]:
-        """Every different way through these items: what it launches, and how it goes on."""
+    def follow(self, items: list) -> list[tuple[tuple[tuple[str, str], ...], str]]:
+        """Every different way through these items: what it sets and launches, and how it goes on."""
         found = [((), ON)]
         for kind, what in items:
-            if kind == "launch":
-                steps = [((what,), ON)]
+            if kind in ("launch", "set"):
+                steps = [(((kind, what),), ON)]
             elif kind == "exit":
                 steps = [((), what)]
             elif kind == "call":
                 steps = self._called(what)
             elif kind == "shell":
-                steps = self._first((launched, ON) for launched, _ in self.follow(what))
+                steps = self._first((tuple(("launch", words) for words in _written(way)), ON) for way, _ in self.follow(what))
             else:
                 steps = self._first(way for branch in what for way in self.follow(branch))
             found = self._first(way for launched, state in found for way in (
@@ -242,7 +266,7 @@ class _Script:
         return found
 
     def _first(self, ways: Iterable) -> list:
-        """The different ones, until there are more than MOST or one has more than MOST launches."""
+        """The different ones, until there are more than MOST or one sets and launches more than MOST times."""
         found = {}
         for way in ways:
             if len(way[0]) > MOST or len(found) == MOST and way not in found:

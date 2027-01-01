@@ -44,6 +44,8 @@ def main() -> int:
         return 0
     try:
         prepare()
+        for name, value in order.get("environment", {}).items():
+            os.environ.setdefault(name, value)  # one that the sandbox has for itself stays, and who asks for it gets a gap
         done = {"xacro": expand_xacro, "launch": walk_launch, "compare": compare, "fingerprint": fingerprint}[order["do"]](
             CODE / order["file"], order["arguments"])
     except BaseException as wrong:  # also SystemExit and what a robot's own code raises
@@ -463,7 +465,14 @@ def reason(wrong: BaseException) -> str:
     if value := re.search(r"equired (?:launch )?argument '([^']+)'", words):
         return (f"It needs a value for {value[1]}, which only this robot has. Hand in its start script, with the line that "
                 "starts this file.")
-    return f"{type(wrong).__name__}: {words}"[:200]
+    said = f"{type(wrong).__name__}: {words}"[:200]
+    if names := list(hive_asked.missing):
+        needed = next((name for name in names if re.fullmatch(rf"(environment variable )?'{name}'( does not exist| is not set)?", words)), "")
+        said = (f"It needs the variable {needed}" if needed else
+                f"{said}. It asked for the variable{'s' if names[1:] else ''} {', '.join(names[:3])}")
+        said += (f" of the robot's computer, and nobody gave {'it' if needed or not names[1:] else 'them'}. Hand in its start script, with a line such as "
+                 f"export {needed or names[0]}=... before the line that starts this file.")
+    return said
 
 
 if __name__ == "__main__":

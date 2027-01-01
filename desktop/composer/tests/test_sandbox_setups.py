@@ -6,6 +6,7 @@ import random
 import sys
 import threading
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -248,6 +249,61 @@ def test_a_start_line_with_a_hidden_word_says_that_an_argument_can_be_missing(tm
     done, gap = robot.jobs(FakeBox(), robot.listed(FakeBox())["start.sh: my_robot/launch/a.launch.py arm:=true password:=<hidden>"])
     assert done.arguments == {"arm": "true", "password": "<hidden>"}
     assert gap.file == "start.sh" and "hidden" in gap.why and "can be missing" in gap.why
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    (f"export MODEL=burger\n{A}", ["MODEL=burger a"]),
+    (f"export MODEL='waffle pi' OTHER=1\n{A}", ["MODEL='waffle pi' a"]),
+    (f"MODEL=burger {A}\n{B}", ["MODEL=burger a", "b"]),
+    (f"(export MODEL=burger; {A})\n{B}", ["MODEL=burger a", "b"]),
+    (f"export MODEL=burger\ntmux new -d '{A}'", ["MODEL=burger a"]),
+    (f"tmux new -d 'export MODEL=burger; {A}'\n{B}", ["MODEL=burger a", "b"]),
+    (f"pick() {{ export MODEL=burger; }}\npick\n{A}", ["MODEL=burger a"]),
+    (f"[Service]\nEnvironment=\"MODEL=burger\"\nExecStart={A}", ['MODEL="burger" a']),
+    (f"MODEL=burger\n{A}", ["a"]),
+    (f"export MODEL=burger\nexport MODEL=$1\n{A}", ["MODEL=$1 a"]),
+    (f"export MODEL=burger\nunset MODEL\n{A}", ["MODEL=$ a"]),
+])
+def test_a_launch_gets_what_the_script_exports_before_it(text, expected):
+    """turtlebot3, ugv_ws and Dobot choose the model of the robot by a variable of its computer."""
+    [found], more = scripts.ways(text, {"MODEL"})
+    assert [words.replace(A.removeprefix("ros2 launch "), "a").replace(B.removeprefix("ros2 launch "), "b") for words in found] == expected
+    assert not more
+
+
+def test_each_model_that_a_script_exports_is_a_way_of_its_own():
+    text = f"if [ $1 = big ]; then export MODEL=waffle; else export MODEL=burger; fi\n{A}"
+    assert [one[0].partition(" ")[0] for one in scripts.ways(text, {"MODEL"})[0]] == ["MODEL=waffle", "MODEL=burger"]
+    assert len(scripts.ways(text)[0]) == 1  # nobody asks for it, so it makes no difference
+
+
+def test_two_repositories_can_each_have_a_script_of_the_same_name(tmp_path):
+    robot = Robot(tmp_path, launch("a.launch.py", "b.launch.py") | {"start.sh": A})
+    second = tmp_path / "clean/repo2"
+    second.mkdir()
+    (second / "start.sh").write_text(B, "utf-8")
+    robot.taken = replace(robot.taken, taken=(*robot.taken.taken, Taken("code2", "code", ".", "", folder=second, files={
+        "start.sh": {"kind": kind_of("start.sh", b"")}})))
+    robot.cleaned = replace(robot.cleaned, folders=robot.cleaned.folders | {"code2": second})
+    robot.message["inputs"].append({"kind": "code", "path": "."})
+    assert list(robot.listed(FakeBox())) == ["start.sh: my_robot/launch/a.launch.py", "start.sh: my_robot/launch/b.launch.py"]
+
+
+def test_the_sandbox_gets_the_variables_that_the_code_asks_for(tmp_path):
+    script = "export MODEL=burger COLOR=red\nexport PLACE=$1\nros2 launch my_robot a.launch.py\n"
+    code = {"my_robot/launch/a.launch.py": "os.environ['MODEL'], os.environ['PLACE']"}
+    robot, orders = Robot(tmp_path, code | {"start.sh": script}), []
+
+    class Box(FakeBox):
+        def run(self, order, code):
+            orders.append(order)
+            return super().run(order, code)
+
+    box = Box(fails={"a.launch.py": ("job", "no MODEL")})
+    listed = robot.listed(box)
+    assert list(listed) == ["start.sh: MODEL=burger my_robot/launch/a.launch.py (not expanded)", "my_robot/launch/a.launch.py (not expanded)"]
+    robot.jobs(box, next(iter(listed.values())))
+    assert [one["environment"] for one in orders] == [{"MODEL": "burger"}, {}, {"MODEL": "burger"}]
 
 
 # What cannot be expanded

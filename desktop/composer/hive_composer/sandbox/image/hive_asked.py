@@ -40,6 +40,7 @@ NOW = {  # in place of the real time, so that a name made of it is the same in e
     "strftime": lambda form: time.strftime(form, time.gmtime(0)),
 }
 said = {}  # the sentences; in place of a set, because it keeps the order
+missing = {}  # the variables that a file asked for and nobody gave, in their order
 models = []  # the words of each call of xacro as a program of its own, where nobody listens
 
 
@@ -66,7 +67,8 @@ class Watched(type(os.environ)):
         try:
             value = super().__getitem__(name)
         except KeyError:
-            asks("missing", str(name))
+            if asks("missing", str(name)):
+                missing[str(name)] = None
             raise
         if self.first.get(name) == value and name not in SAME and SAID["all"] not in said:
             asks("given", name, value[:80])

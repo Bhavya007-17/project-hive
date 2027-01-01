@@ -26,7 +26,7 @@ def generate_launch_description():
 """
 
 
-def read(folder: Path, body: str, **files):
+def read(folder: Path, body: str, picked: str = "", **files):
     """The findings of a robot with one launch file, whose description holds `body`."""
     code = folder / "code/small_robot"
     for name, text in {"package.xml": PACKAGE, "launch/up.launch.py": TOP + body + "\n    ])\n", **files}.items():
@@ -37,7 +37,7 @@ def read(folder: Path, body: str, **files):
                "inputs": [{"kind": "code", "path": "small_robot"} | CODE]}
     return pipeline.read(message, folder / "work", Path(os.environ["BETTERLEAKS"]), "rover-01", None,
                          lambda repo, commit, target: shutil.copytree(code, target / "small_robot"),
-                         jobs=lambda taken, cleaned: setups.jobs(message, taken, cleaned, "", folder / "setups.json", BOX)).facts
+                         jobs=lambda taken, cleaned: setups.jobs(message, taken, cleaned, picked, folder / "setups.json", BOX)).facts
 
 
 def said(facts, word: str) -> list[str]:
@@ -71,6 +71,16 @@ def test_a_default_in_place_of_a_variable_of_the_robot_is_a_gap(asked, tmp_path,
 
 
 def test_a_variable_that_the_start_script_sets_counts(asked, tmp_path):  # noqa: F811
-    facts = read(tmp_path, """Node(package="small_robot", executable=os.environ.get("ROBOT_MODEL", "small"))""",
-                 **{"start.sh": "#!/bin/bash\nexport ROBOT_MODEL=large\nros2 launch small_robot up.launch.py\n"})
-    assert programs(facts) == {"large"} or said(facts, "ROBOT_MODEL")
+    robot = ("""Node(package="small_robot", executable=os.environ.get("ROBOT_MODEL", "small"))""",)
+    script = {"start.sh": "#!/bin/bash\nexport ROBOT_MODEL=large\nros2 launch small_robot up.launch.py\n"}
+    with pytest.raises(setups.Several) as several:  # the launch file alone starts another robot
+        read(tmp_path / "list", *robot, **script)
+    first = several.value.listed[0]
+    assert first["title"].startswith("small_robot/start.sh: ROBOT_MODEL=large ")
+    facts = read(tmp_path / "picked", *robot, first["setup_id"], **script)
+    assert programs(facts) == {"large"} and not said(facts, "ROBOT_MODEL")
+
+
+def test_a_file_that_cannot_go_on_without_a_variable_says_how_to_hand_it_in(asked, tmp_path):  # noqa: F811
+    facts = read(tmp_path, """Node(package="small_robot", executable=os.environ["ROBOT_MODEL"])""")
+    assert any("export ROBOT_MODEL=..." in one for one in said(facts, "could not be expanded"))

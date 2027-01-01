@@ -7,7 +7,7 @@ arguments. Two that give the same result are one. Hive never picks between two d
 import json
 import re
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field, replace
 from hashlib import sha256
 from pathlib import Path
 
@@ -23,6 +23,7 @@ from .box import MEMORY_MB, Box, JobFailed
 
 SCRIPTS = (".sh", ".bash", ".service")
 COMPOSE = ("docker-compose", "compose.")
+ASKING = (".py", ".launch", ".xml", ".yaml", ".yml", ".xacro", ".urdf")
 ARGUMENT = re.compile(r"""([A-Za-z_]\w*):=(?:"([^"]*)"|'([^']*)'|([^\s"']*))""")
 WORDS = re.compile(r"""[^\s"']+""")
 MOST = 32  # as in image/job.py
@@ -45,9 +46,11 @@ class Start:
     file: str
     arguments: dict[str, str]
     program: str = "launch"  # or xacro
+    environment: dict[str, str] = field(default_factory=dict)  # what a start script sets before it
 
     def words(self) -> str:
-        return " ".join([self.file.partition("/")[2], *(f"{name}:={value}" for name, value in self.arguments.items())])
+        return " ".join([*(f"{name}={value}" for name, value in self.environment.items()), self.file.partition("/")[2],
+                         *(f"{name}:={value}" for name, value in self.arguments.items())])
 
 
 @dataclass(frozen=True)
@@ -153,20 +156,36 @@ class _Work:
         return sorted(found.values(), key=lambda one: 0 if one.script else 1 + len(one.starts[0].arguments))
 
     def _scripts(self) -> list[Setup]:
-        found = []
+        found, texts = [], {}
         for file, kind in self.files.items():
-            folder, _, name = file.partition("/")
-            if not name.endswith(SCRIPTS) and not Path(name).name.startswith(COMPOSE) and kind != "deploy_config":
-                continue
-            ways, more = scripts.ways((self.code[folder] / name).read_text("utf-8", errors="replace"))
+            if file.endswith(SCRIPTS) or Path(file).name.startswith(COMPOSE) or kind == "deploy_config":
+                texts[file] = self._text(file)
+        asked = self._asked({one[1] for text in texts.values() for one in re.finditer(r"([A-Za-z_]\w*)=", text)})
+        for file, text in texts.items():
+            name = file.partition("/")[2]
+            ways, more = scripts.ways(text, asked)
             if more:
                 self.notes.append((name, LEFT_OUT))
             starts = {words: self._start(name, words) for words in dict.fromkeys(words for way in ways for words in way)}
             found += [Setup(known, name) for way in ways if (known := tuple(starts[words] for words in way if starts[words]))]
         return found
 
+    def _text(self, file: str) -> str:
+        folder, _, name = file.partition("/")
+        return (self.code[folder] / name).read_text("utf-8", errors="replace")
+
+    def _asked(self, names: set[str]) -> set[str]:
+        """Those of these variables that the code names. Any other one changes nothing of what a launch file starts."""
+        return {word for file in self.files if names and file.endswith(ASKING) for word in names & set(re.findall(r"\w+", self._text(file)))}
+
     def _start(self, script: str, words: str) -> Start | None:
-        """What stands behind `ros2 launch`: a package and its launch file, or only a file, and the arguments."""
+        """What stands behind `ros2 launch`: a package and its launch file, or only a file, and the arguments. In front of it the
+        variables. One with a value that only a run knows is left out, and the sandbox says so when a file asks for it."""
+        environment = {}
+        while variable := scripts.SET.match(words):
+            words = words[variable.end():].lstrip()
+            environment[variable[1]] = variable[2].strip("\"'")
+        environment = {name: value for name, value in environment.items() if not re.search(rf"[$`\\]|{re.escape(HIDDEN)}", value)}
         line = " ".join(words.split())[:200]
         if "$" in line or "`" in line:
             self.notes.append((script, f"It launches '{line}', and only a run knows some of these words."))
@@ -181,7 +200,7 @@ class _Work:
         if len(places) == 1:
             if HIDDEN in words:
                 self.notes.append((script, HIDDEN_WORDS.format(line)))
-            return Start(places[0], values)
+            return Start(places[0], values, environment=environment)
         self.notes.append((script, f"It launches '{line}', and the code holds {len(places) or 'no'} launch files of that name."))
         return None
 
@@ -219,14 +238,14 @@ class _Work:
             return []
         if result["left_out"]:
             self.notes.append((start.words(), f"{result['left_out']} combinations of its arguments were not compared."))
-        return [(Start(start.file, one["arguments"], start.program), one.get("hash") or json.dumps(one), "hash" in one)
+        return [(replace(start, arguments=one["arguments"]), one.get("hash") or json.dumps(one), "hash" in one)
                 for one in result["sets"]]
 
     def _files_of(self, do: str, start: Start) -> dict[str, bytes]:
         if self.no_box:  # it will not come back within this reading
             raise JobFailed("no_box", self.no_box)
         try:
-            return self.box.run({"do": do, "file": start.file, "arguments": start.arguments}, self.code)
+            return self.box.run({"do": do, "file": start.file, "arguments": start.arguments, "environment": start.environment}, self.code)
         except JobFailed as wrong:
             self.no_box = str(wrong) if wrong.why == "no_box" else ""
             raise

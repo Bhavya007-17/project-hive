@@ -252,3 +252,19 @@ def test_the_gap_says_what_is_missing_in_plain_words(monkeypatch, kind, text, sa
     monkeypatch.syspath_prepend(str(Path(box.__file__).parent / "image"))
     import job
     assert job.reason(type(kind, (Exception,), {})(text)) == said
+
+
+@pytest.mark.parametrize(("wrong", "said"), [
+    (KeyError("LDS_MODEL"), "It needs the variable LDS_MODEL of the robot's computer, and nobody gave it. Hand in"),
+    (Exception("environment variable 'LDS_MODEL' does not exist"), "It needs the variable LDS_MODEL of the robot's computer, and"),
+    (TypeError("float() argument must be a string or a real number, not 'NoneType'"),
+     "TypeError: float() argument must be a string or a real number, not 'NoneType'. It asked for the variable LDS_MODEL of the "
+     "robot's computer, and nobody gave it. Hand in"),
+    (KeyError("size"), "KeyError: 'size'. It asked for the variable LDS_MODEL of the robot's computer, and"),
+])
+def test_the_gap_names_the_variable_of_the_robots_computer(monkeypatch, wrong, said):
+    monkeypatch.syspath_prepend(str(Path(box.__file__).parent / "image"))
+    import hive_asked
+    import job
+    monkeypatch.setattr(hive_asked, "missing", {"LDS_MODEL": None})
+    assert job.reason(wrong).startswith(said) and "export LDS_MODEL=" in job.reason(wrong)
