@@ -39,6 +39,8 @@ Until a person has approved bricks (step 8 below), the service can bring only a 
 
 The computer is the Hive desktop (Linux). Development used WSL with Ubuntu 24.04.
 
+First set `BETTERLEAKS`, step 1 below.
+
 ```bash
 uv sync --all-packages --locked
 sudo install -d -o "$USER" /var/hive/composer   # once; or set HIVE_COMPOSER to a folder of your own that exists
@@ -63,8 +65,8 @@ A later `uv sync` without `--extra meaning` removes those packages again. While 
 | `HIVE_COMPOSER` | The folder of the service. Default `/var/hive/composer` | The service does not start when the folder does not exist |
 | `HIVE_COMPOSER_PORT` | Default 8789 | |
 | `BETTERLEAKS` | The secret filter, a program | The service does not start |
-| `HIVE_COMPOSER_NETWORK` | JSON file: robot id to `host_name`, `ip`, `ros_domain_id`, `ros_distro` and, if wanted, `middleware` and `skill_test_time_s` | A run stops. Without `ros_distro` no released package is proven |
-| `HIVE_COMPOSER_PUBLIC` | JSON file: a list of the addresses of the repositories that are public | No code counts as public, so no model reads any |
+| `HIVE_COMPOSER_NETWORK` | JSON file: robot id to `host_name`, `ip`, `ros_domain_id`, `ros_distro` and, if wanted, `middleware`, `mac` and `skill_test_time_s` | A run stops. Without `ros_distro` no released package is proven |
+| `HIVE_COMPOSER_PUBLIC` | JSON file: a list of the addresses of the repositories that are public, each letter by letter as typed at the intake | No code counts as public, so no model reads any |
 | `HIVE_SLOTS`, `CREDENTIALS_DIRECTORY` | Which models are picked, and their keys, as for the Executive (`desktop/models/README.md`) | No model is asked, and the run says so as a gap |
 
 The call to the campus models is also switched off in the code for now (`CAMPUS_OPEN` in `compose.py`), until the checks of the two model steps have passed.
@@ -98,7 +100,7 @@ The steps below that download, build or change the system were not run while thi
 7. **Campus keys** in `~/.config/hive/`, handed to the service by systemd: `systemd/hive-composer.service` has the two `LoadCredential` lines. Never put a key into the repository or an environment variable.
 8. **Approval.** The service uses approved bricks and modules only, and none is approved yet. `uv run python -m hive_composer.library.review` lists what waits; adding `approve` asks for your name. Only a person runs that (not run for this file).
 
-The systemd unit expects the repository and its environment in `~/hive`.
+The systemd unit expects the repository and its environment in `~/hive`. It sets only `BETTERLEAKS` (`~/.local/bin/betterleaks`) and `HIVE_COMPOSER_NETWORK` (`/var/hive/composer/network.json`), so the program and the network file have to lie there. Before a model reads anything, `HIVE_COMPOSER_PUBLIC` and `HIVE_SLOTS` have to be added to its `Environment=` line.
 
 ## Tests
 
@@ -119,10 +121,10 @@ Tests that need the clones of real robots or `BETTERLEAKS` say "NOT RUN" when th
 
 ## Score
 
-In `desktop/composer`, how many facts and grants are right, missed and wrong, against answers that a person wrote:
+In `desktop/composer`, how many facts and grants are right, missed and wrong, against right answers that the reviewer, an AI agent, wrote by reading the code line by line; no person has checked them:
 
 ```bash
-BETTERLEAKS=<program> python -m score.run <answers> <clones> <empty folder>
+BETTERLEAKS=<program> uv run python -m score.run <answers> <clones> <empty folder>
 ```
 
 It uses the draft bricks, asks no model, and takes `jazzy` for every robot.
