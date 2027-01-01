@@ -107,7 +107,7 @@ The steps below that download, build or change the system were not run while thi
 5. **The sandbox image** (not run for this file): `uv run python -m hive_composer.sandbox.build`
 6. **The network file and the public list** named above. A person keeps both.
 7. **Campus keys** in `~/.config/hive/`, handed to the service by systemd: `systemd/hive-composer.service` has the two `LoadCredential` lines. Never put a key into the repository or an environment variable.
-8. **Approval.** The service uses approved bricks and modules only, and none is approved yet. `uv run python -m hive_composer.library.review` lists what waits; adding `approve` asks for your name. Only a person runs that (not run for this file).
+8. **Approval.** The service uses approved bricks and modules only, and none is approved yet. `uv run python -m hive_composer.library.review` lists what waits; adding `approve` asks for your name and then about each draft, and `approve <brick or module> ...` only about those. Only a person runs that (not run for this file).
 
 The systemd unit expects the repository and its environment in `~/hive`. It sets only `BETTERLEAKS` (`~/.local/bin/betterleaks`) and `HIVE_COMPOSER_NETWORK` (`/var/hive/composer/network.json`), so the program and the network file have to lie there. Before a model reads anything, `HIVE_COMPOSER_PUBLIC` and `HIVE_SLOTS` have to be added to its `Environment=` line.
 
@@ -128,7 +128,7 @@ The Composer tab of the app, in a headless browser against the real service, on 
 
 The head of that file names what it needs. Without the browser its last line says `NOT RUN`.
 
-Tests that need the clones of real robots or `BETTERLEAKS` say "NOT RUN" when these are missing. On a small computer, run the test files you changed and not everything at once.
+Tests that need the clones of real robots, `BETTERLEAKS` or the sandbox are skipped when these are missing, and `-rs` shows what was not read, run or expanded. On a small computer, run the test files you changed and not everything at once.
 
 ## Score
 
@@ -140,19 +140,19 @@ BETTERLEAKS=<program> uv run python -m score.run <answers> <clones> <empty folde
 
 It uses the draft bricks, asks no model, and takes `jazzy` for every robot.
 
-Measured once in WSL on commit 76f8286, with draft bricks, without a model and with no launch file expanded:
+Measured in WSL with draft bricks and without a model. The mined robots ran on commit 931a791, with the sandbox. The held-out robots ran once, on the much older commit 76f8286, with no launch file expanded:
 
-| | 10 mined robots | 10 held-out robots |
+| | 10 mined robots, 931a791 | 10 held-out robots, 76f8286 |
 | --- | --- | --- |
 | Facts right / missed / wrong | 238 / 0 / 0 | 448 / 99 / 2 |
 | Unclear spots right / missed / wrong | 34 / 0 / 0 | 15 / 3 / 0 |
 | Grants right / missed / wrong | 0 / 6 / 0 | 0 / 0 / 0 |
-| Values that nobody judged | 4057 | 2374 |
+| Values that nobody judged | 4070 | 2374 |
 
 - **No number here is a blind test.** The Composer was built with the mined robots in view, and the state of today was changed after the result on the held-out robots was known.
 - **The held-out robots ran once, in two parts,** because the first part ended in a crash on one robot. That crash is 53 of the 99 missed facts and all 3 missed unclear spots. By hand the reviewer found more that the scorer does not count: 2 wrong launch nodes, 5 wrong default values and 1 wrong kind of body. For one of these robots the test is weaker, because its address already stood in this repository.
 - **The held-out robots are not run again.** The commits that say "after the held-out score" were made because of this result.
-- **"0 wrong grants" shows little,** because nothing was granted. All 6 missed grants need an expanded launch file.
+- **"0 wrong grants" shows little,** because nothing was granted. Of the 6 missed grants, 2 belong to `so101`, whose launch file starts stand-in motors unless a person changes an argument, and 4 to `turtlebot3_manipulation`, whose kind of body Hive could not tell.
 
 ## Limits to know
 
@@ -173,12 +173,16 @@ Measured once in WSL on commit 76f8286, with draft bricks, without a model and w
 - **A robot on tracks shows no wheel,** so its gap about the body stays even with a body file.
 - **Wheels with another name** (`drivewhl_l_joint`, `tire`) count only when a setting of the drive speaks of wheels; otherwise the run ends with the sentence that the kind of body is unknown.
 - **Start scripts that hang on another command.** Only `[` and `test` count as a question. What follows another command, such as `grep -q lidar /etc/robot && ros2 launch ...`, counts as always started.
-- **What a launch or xacro file asks of the robot's computer** (variables, host name, user, time, chance, devices, programs, packages, files outside the code) becomes a gap, because the sandbox cannot know it. Not noticed: a compiled module, `time.monotonic`, `os.sched_getaffinity`, `secrets`, and a network connection that the file tries and does without when it fails. A launch file that uses `getpass` becomes one gap as a whole, because the secret filter takes the word for a password and the clean copy is no Python any more.
+- **What a launch or xacro file asks of the robot's computer** (variables, host name, user, time, chance, devices, programs, packages, files outside the code) becomes a gap, because the sandbox cannot know it. Not noticed: a compiled module, `time.monotonic`, `os.sched_getaffinity`, `secrets`, and a network connection that the file tries and does without when it fails. A launch file that uses `getpass` is not expanded, because the secret filter takes the word behind it for a password and puts `hidden_1` there. The gap then names an error that the filter made and not the robot.
+- **The sandbox counts processes, not threads.** A launch file that starts more than 256 processes is stopped; one that starts 1500 threads is not, and only the limits of time, memory and processor hold it.
+- **A launch file that leaves a locked folder in `/tmp`** cannot be compared with the other set-ups. It is read all the same and counts as different from each of them, so a person is asked more and not less.
+- **A parameter file whose package is named in another way than `$(find-pkg-share ...)`,** such as `$(find-pkg-prefix ...)`, `$(exec-in-pkg ...)` or one substitution inside another, can stand in a gap with a cut name.
 - **A launch file that includes one from a package nobody handed in,** such as a simulator or a sensor driver, is read without it, and a gap names it. What the missing file starts, and what it would set for the nodes behind it, stays unknown. When another file of that package is needed, such as a body file, the launch file is not read.
 - **A node without a name in the launch file and without code in the repository is taken for the one that its parameter file names.** A namespace that only the code gives a node, such as `Node("own", "left")`, is not seen.
 - **The check of the body prompt looks at numbers only:** a number without a row in the facts is refused, but words that claim an ability are not checked, so a person has to read the prompt before approving it.
 - **After a hard kill of the reader** an empty Podman entry (state Created) can stay. It runs nothing and can be removed with `podman rm`.
 - **The battery failsafe of PX4 can also make a drone return.** Hive does not read it, because no program here reads battery data, so a person has to check `COM_LOW_BAT_ACT`.
+- **Whether a PX4 drone opens a MAVLink link where Hive calls it** is not checked. Only an export with 0 in all three of `MAV_0_CONFIG`, `MAV_1_CONFIG` and `MAV_2_CONFIG` stops the drone with a gap.
 - **Two kinds of file are not read at all, with a gap that says so:** an XML file with a DOCTYPE, and a YAML file that repeats a part through an alias (`*name`). ROS reads both in a launch file; it refuses the alias in a parameter file.
 - **3-D shapes** (`.dae`, `.obj`, `.ply`, `.step`, `.stl`, `.stp`) are searched for secrets without their lists of numbers, and are not in the clean copy. A gap counts them.
 
