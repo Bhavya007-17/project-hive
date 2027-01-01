@@ -65,7 +65,7 @@ def kind(facts: dict, intake: dict, matches: list[dict]) -> tuple[str | None, st
     if "picked" in facts and base and arm:
         sure, base, arm = _of_the_picked(facts, sure, base, arm)
     if not base and not arm:
-        return None, "The files show neither a base nor an arm, and no firmware was named: the kind of body is unknown."
+        return None, "The files show no base and no arm that Hive knows how to command, and no firmware was named: the kind of body is unknown."
     why = (_other_kind(sure, base) or (_against_a_base(sure, base, arm) if base else _against_a_fixed_arm(sure))
            or (_against_an_arm(sure) if arm else None))
     if why:
