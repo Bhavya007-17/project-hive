@@ -1,6 +1,7 @@
 """ROS 2 interfaces in C++ code. Nothing is compiled or run."""
 
 import ast
+import math
 import re
 
 from tree_sitter import Node
@@ -15,6 +16,8 @@ CALLS = {"create_publisher": ("topic", "publisher"), "create_subscription": ("to
          "create_server": ("action", "server"), "declare_parameter": ("parameter", "declare"),
          "declare_parameters": ("parameter", "declare")}
 TYPE = re.compile(r"(\w+)::(msg|srv|action)::(\w+)")
+WHOLE = re.compile(r"(0[xX][0-9a-fA-F]+|0[bB][01]+|0[0-7]*|[1-9]\d*)(?:[uU]?(?:ll?|LL?|[zZ])?|(?:ll?|LL?|[zZ])[uU])")
+REAL = re.compile(r"(0[xX](?=\.?[0-9a-fA-F])[0-9a-fA-F]*\.?[0-9a-fA-F]*[pP][+-]?\d+|(?:\d+\.\d*|\.\d+)(?:[eE][+-]?\d+)?|\d+[eE][+-]?\d+)[fFlL]?")
 
 
 def literal(node: Node | None):
@@ -24,11 +27,9 @@ def literal(node: Node | None):
     if node.type == "string_literal":
         return True, ast.literal_eval(tree.text(node))
     if node.type == "number_literal":
-        word = tree.text(node).rstrip("fFuUlL")
-        try:
-            return True, ast.literal_eval(word)
-        except (ValueError, SyntaxError):
-            return False, None
+        cut = node.next_sibling is not None and node.next_sibling.type == "ERROR"  # the tree makes 0 and an error of 09
+        value = None if cut else number(tree.text(node))
+        return value is not None, value
     if node.type in ("true", "false"):
         return True, node.type == "true"
     if node.type == "unary_expression" and tree.text(node).startswith("-"):
@@ -43,6 +44,21 @@ def literal(node: Node | None):
         values = [literal(one) for one in node.named_children if one.type != "comment"]
         return (True, [v for _, v in values]) if all(ok for ok, _ in values) else (False, None)
     return False, None
+
+
+def number(word: str) -> int | float | None:
+    """The value of a C++ number, whose prefix, suffix and ' between the digits are not those of Python. None: it is none."""
+    sign, word = (-1 if word[0] == "-" else 1), re.sub(r"(?<=[0-9a-fA-F])'(?=[0-9a-fA-F])", "", word.lstrip("+-"))
+    try:
+        if found := WHOLE.fullmatch(word):
+            base = {"0x": 16, "0b": 2}.get(found[1][:2].lower(), 8 if word[0] == "0" else 10)
+            return sign * int(found[1], base)
+        if found := REAL.fullmatch(word):
+            value = sign * (float.fromhex(found[1]) if word[:2] in ("0x", "0X") else float(found[1]))
+            return value if math.isfinite(value) else None
+    except (ValueError, OverflowError):  # more digits than Python or a double takes
+        pass
+    return None
 
 
 def arguments(call: Node) -> list[Node]:
