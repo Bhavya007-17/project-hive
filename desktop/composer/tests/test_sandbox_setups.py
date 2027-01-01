@@ -271,6 +271,73 @@ def test_a_launch_gets_what_the_script_exports_before_it(text, expected):
     assert not more
 
 
+@pytest.mark.parametrize(("text", "expected"), [
+    (f"export MODEL=burger\nMODEL=${{1:-$MODEL}}\n{A}", ["MODEL=$? a"]),  # bash keeps it exported
+    (f"export MODEL=burger\nMODEL=\"$(pick \"$1\" one)\" # which\n{A}", ["MODEL=$? a"]),
+    (f"export MODEL=burger\nMODEL=waffle COLOR=red\n{A}", ["MODEL=waffle a"]),
+    (f"export MODEL=$1\nMODEL='waffle pi'\n{A}", ["MODEL='waffle pi' a"]),
+    (f"export MODEL=burger\nMODEL=waffle make\nMODEL=waffle {B}\n{A}", ["MODEL=waffle b", "MODEL=burger a"]),
+    (f"export MODEL=burger\nunset MODEL\nMODEL=waffle\n{A}", ["MODEL=$ a"]),  # and unset ends that
+    (f"export MODEL=burger\nexport -n MODEL\nMODEL=waffle\n{A}", ["MODEL=$ a"]),
+    (f"export MODEL=burger\nexport MODEL+=_pi\n{A}", ["MODEL=$? a"]),
+    (f"export MODEL=burger\nMODEL+=_pi\n{A}", ["MODEL=$? a"]),
+    (f"export MODEL=burger\"_\"$1\n{A}", ["MODEL=$? a"]),
+    (f"export MODEL=burger\nsource /etc/robot.env\n{A}", ["MODEL=$? a"]),
+    (f"export MODEL=burger\n. ./robot.env && {A}", ["MODEL=$? a"]),
+    (f"export MODEL=burger\neval \"$(cat robot.env)\"\n{A}", ["MODEL=$? a"]),
+    (f"export MODEL=burger\nexport $(grep -v '^#' robot.env | xargs)\n{A}", ["MODEL=$? a"]),
+    (f"export MODEL=burger\nexport $(echo MODEL=waffle)\n{A}", ["MODEL=$? a"]),
+    (f"export MODEL=burger\nsource \"/opt/ros/$ROS_DISTRO/setup.bash\"\n. ~/ws/install/local_setup.sh\nexport WS=$(dirname $0)\n{A}", ["MODEL=burger a"]),
+    (f"source /etc/robot.env\nexport MODEL=burger\n{A}", ["MODEL=burger a"]),
+    (f"export MODEL=burger\nread -p 'Which one? ' MODEL\n{A}", ["MODEL=$? a"]),
+    (f"export MODEL=burger\nwhile getopts m: MODEL; do :; done\n{A}", ["MODEL=$? a"]),
+    (f"export MODEL=burger\ndeclare -x MODEL=waffle\n{A}", ["MODEL=$? a"]),
+    (f"export MODEL=burger\ngo() {{ local MODEL=waffle; {A}; }}\ngo\nMODEL=pi\n{B}", ["MODEL=$? a", "MODEL=$ b"]),
+    (f"export MODEL=burger\ngo() {{ local MODEL; export MODEL=waffle; {A}; }}\ngo\n{B}", ["MODEL=waffle a", "MODEL=$ b"]),
+    (f"export MODEL=burger\nfor MODEL in waffle burger; do {A}; done", ["MODEL=$? a"]),
+    (f"export MODEL=burger\nenv -u MODEL {A}\n{B}", ["MODEL=$ a", "MODEL=burger b"]),
+    (f"export MODEL=burger\nenv -i {A}", ["MODEL=$ a"]),
+    (f"export MODEL=burger\nsudo {A}\nsudo -E {B}", ["MODEL=$ a", "MODEL=burger b"]),
+    (f"MODEL=burger sudo {A}\nsudo MODEL=burger {B}", ["a", "MODEL=burger b"]),
+    (f"export MODEL=burger\nssh robot 'MODEL=pi; {A}'\n{B}", ["MODEL=$ a", "MODEL=burger b"]),
+    (f"export MODEL=burger\nssh robot 'export MODEL=waffle; {A}'", ["MODEL=waffle a"]),
+    (f"export MODEL=burger\nssh robot <<EOF\nMODEL=pi\n{A}\nEOF\nbash <<EOF\n{B}\nEOF", ["MODEL=$ a", "MODEL=burger b"]),
+    (f"export MODEL=burger\ncat > robot.service <<EOF\nExecStart={A}\nEOF\n{B}", ["MODEL=$ a", "MODEL=burger b"]),
+    (f"export MODEL=burger\necho '{A}' > start.sh\n{B}", ["MODEL=$ a", "MODEL=burger b"]),
+    (f"docker run -e MODEL=burger robot {A}", ["MODEL=burger a"]),
+    (f"export MODEL=burger\ndocker exec robot {A}", ["MODEL=$ a"]),
+    (f"export MODEL=burger\ntmux new -d 'MODEL=$1; {A}'\n{B}", ["MODEL=$? a", "MODEL=burger b"]),
+    (f"export MODEL=burger\ntmux send-keys 'export MODEL=waffle' C-m\ntmux send-keys '{A}' C-m", ["MODEL=$? a"]),
+    (f"go() {{ bash -c 'MODEL=waffle; {A}'; }}\nexport MODEL=burger\ngo", ["MODEL=waffle a"]),
+    (f"[Service]\nEnvironmentFile=-/etc/robot.env\nEnvironment=MODEL=burger\nExecStart={A}", ["MODEL=$? a"]),  # the file wins
+    (f"[Service]\nEnvironment=MODEL=burger\nExecStart={A}\nUnsetEnvironment=MODEL", ["MODEL=$? a"]),
+])
+def test_what_comes_after_an_export_counts(text, expected):
+    """A value that only a run knows is said as one. The one before it would be another robot."""
+    [found], more = scripts.ways(text, {"MODEL"})
+    assert [words.replace(A.removeprefix("ros2 launch "), "a").replace(B.removeprefix("ros2 launch "), "b") for words in found] == expected
+    assert not more
+
+
+@pytest.mark.parametrize("change", ["[ -n \"$1\" ] && MODEL=$1", "if [ -f robot.env ]; then source robot.env; fi",
+                                    "while getopts m: o; do case $o in m) MODEL=$OPTARG;; esac; done"])
+def test_a_change_on_one_way_leaves_the_other_way_as_it_is(change):
+    found, more = scripts.ways(f"export MODEL=burger\n{change}\n{A}", {"MODEL"})
+    assert sorted(one[0].partition(" ")[0] for one in found) == ["MODEL=$?", "MODEL=burger"] and not more
+
+
+def test_a_variable_that_no_launch_gets_makes_no_ways():
+    """Most names of a script stand somewhere in the code, too. Only an exported one reaches a launch file."""
+    text = "export MODEL=burger\n" + "".join(f"if [ $1 = {name} ]; then {name}=1; else {name}=2; fi\n" for name in "abcdefgh")
+    assert scripts.ways(text + A, {"MODEL", *"abcdefgh"}) == ([["MODEL=burger my_robot a.launch.py"]], False)
+    steps = "export MODEL=burger\n" + "".join(f"if [ $1 = {name} ]; then MODEL={name}; fi\n" for name in "abcdefgh")
+    assert scripts.ways(steps, {"MODEL"}) == ([], False)  # a script that launches nothing has no way to leave out
+    assert scripts.ways(steps + "ros2 \\\n launch my_robot a.launch.py", {"MODEL"})[1]
+    windows = f"tmux new -d 'source robot.env; {A}'\n" * 15
+    [found], more = scripts.ways("export MODEL=burger\n" + windows, {"MODEL"})
+    assert len(found) == 15 and not more
+
+
 def test_each_model_that_a_script_exports_is_a_way_of_its_own():
     text = f"if [ $1 = big ]; then export MODEL=waffle; else export MODEL=burger; fi\n{A}"
     assert [one[0].partition(" ")[0] for one in scripts.ways(text, {"MODEL"})[0]] == ["MODEL=waffle", "MODEL=burger"]
