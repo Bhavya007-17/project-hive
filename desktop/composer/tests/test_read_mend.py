@@ -202,6 +202,8 @@ def test_a_text_that_is_whole_or_empty_is_not_marked(tmp_path, no_scanner):  # n
     ("x = f'{token} pass {c}'\n", "x = f'{tok<hidden>\n", "x = f'{tok_hidden}<hidden>'\n"),
     ("x = f'{a} pass {{b}} {c}'\n", "x = f'{a} pass {{<hidden>\n", "x = f'{a} pass {{<hidden>'\n"),
     ("x = f'{a} pass {b}'\n", "x = f'{a} pass <hidden>\n", "x = f'{a} pass <hidden>'\n"),
+    ("x = f\"\"\"{a}\"\"\"\nb = 1\n", "x = f\"\"\"{a}\"<hidden>\nb = 1\n", "x = f\"\"\"{a}\"\"\"\nb = 1\n"),  # only a part of the quote is hidden
+    ("x = f(\"\"\"a\"\"\", 1)\n", "x = f(\"\"\"a\"\"<hidden>\n", "x = f(\"\"\"a\"\"\", \"<hidden>\")\n"),
     ("assert a, \\\n  'Pass an array \\\n   with types.'\nb = 1\n", "assert a, \\\n  'Pass <hidden>\n<hidden>\nb = 1\n",
      "assert a, \\\n  'Pass <hidden>\\\n<hidden>'\nb = 1\n"),
 ])
@@ -238,7 +240,28 @@ def test_the_parameters_of_a_macro_keep_their_names(tmp_path, no_scanner):  # no
     assert [(one.tag, one.text) for one in macro] == [("param", "<hidden>"), ("param", "<hidden>")]  # the filter took the next line too
 
 
+def test_the_names_of_a_macro_and_of_a_property_come_back_when_they_are_used(tmp_path, no_scanner):  # noqa: F811
+    """Without the name width:= the size was the 0.9 of the property with the same name, and nothing said so."""
+    text = ('<robot xmlns:xacro="http://www.ros.org/wiki/xacro">\n  <xacro:property name="width" value="0.9"/>\n'
+            '  <xacro:macro name="m" params="password:={} width:=0.5 a:=\'b c\' *e">\n    <box size="${width}"/>\n  </xacro:macro>\n'
+            '  <xacro:property name="width" value="${2 * token}"/>\n</robot>\n')
+    _, macro, again = etree.fromstring(cleaned(tmp_path, "a.xacro", text.replace("{}", SECRET)).encode())
+    assert macro.get("params") == "password:=<hidden> width:=<hidden> <hidden>:=<hidden> *<hidden>"
+    assert (again.get("name"), again.get("value")) == ("width", "${2 * token}")
+
+
+MODE = '<xacro:property name="password" value="{}"/>\n<xacro:property name="mode"\n value="${password}"/>\n'
 XML_DECIDES = [
+    '<xacro:property name="password" value="{}"/>\n<xacro:macro name="m" params="mode">\n<xacro:if value="${mode == \'none\'}"><a/></xacro:if>\n'
+    '</xacro:macro>\n<xacro:m mode="${password}"/>',
+    MODE + '<joint name="a" type="${[\'revolute\', \'fixed\'][mode in [\'none\']]}"/>',
+    MODE + '<joint name="a" type="${[\'revolute\', \'fixed\'][mode not in [\'none\']]}"/>',
+    MODE + '<joint name="a" type="${mode and \'fixed\' or \'revolute\'}"/>',
+    MODE + '<joint name="a" type="${[\'fixed\', \'revolute\'][not mode]}"/>',
+    MODE + '<joint name="a" type="${dict(none=\'fixed\').get(mode, \'revolute\')}"/>',
+    MODE + '<xacro:if value="${mode.strip() == \'none\'}"><a/></xacro:if>',
+    MODE + '<param name="a">${mode in [\'none\']}</param>',
+    '<arg name="password" default="{}"/>\n<node pkg="a" exec="b" name="$(equals $(var password) none)"/>',
     '<xacro:arg name="password" default="{}"/>\n<xacro:if value="${password == \'x\'}"><a/></xacro:if>',
     '<xacro:property name="b" value="${{}}"/>\n<a n="${1 if b else 2}"/>'.replace("{}", "password='{}'"),
     '<xacro:macro name="m" params="password:={} c"><xacro:unless value="${password}"><a/></xacro:unless></xacro:macro>',
@@ -259,6 +282,15 @@ def test_what_was_made_of_a_hidden_value_decides_too(condition, decides):
     model = (f'<r><arg name="a-b" default="&lt;hidden&gt;"/><property name="c" value="$(arg a-b)"/><property name="d" value="1"/>'
              f'<if value="{condition}"/></r>')
     assert mend._model_decides(model.encode()) == decides
+
+
+@pytest.mark.parametrize("use", [
+    '<link name="${mode}_link"/>', '<a b="${2 * (mode + 1) - c.d / 3}"/>', '<a b="${\'x\' + \'$(arg password)\'}"/>', '<a b="$(find c)/$(arg mode)"/>',
+    '<xacro:m mode="${mode}"/>\n<xacro:if value="${other == \'mod\'}"><a/></xacro:if>', '<param name="a">${mode}</param>',
+])
+def test_a_hidden_value_that_is_only_written_down_keeps_the_model_open(tmp_path, no_scanner, use):  # noqa: F811
+    text = f'<robot xmlns:xacro="http://www.ros.org/wiki/xacro">\n{MODE.replace("{}", SECRET)}{use}\n</robot>\n'
+    assert etree.fromstring(cleaned(tmp_path, "a.xacro", text).encode())[0].get("value") == "<hidden>"
 
 
 def test_a_tag_that_nobody_knows_keeps_the_model_closed(tmp_path, no_scanner):  # noqa: F811
@@ -292,3 +324,95 @@ def test_a_settings_file_can_be_read_again(tmp_path, no_scanner, text):  # noqa:
 ])
 def test_the_signs_of_a_settings_file_come_back_and_no_word(before, now, after):
     assert mend._yaml(before.encode(), now.encode()).decode() == after
+
+
+@pytest.mark.parametrize("before, now, after", [
+    ('a: {b: "5\\" pipe", token: "k", "rate": 5}\n', 'a: {b: "5\\" pipe", token: <hidden>\n', 'a: {b: "5\\" pipe", token: "<hidden>", "<hidden>": <hidden>}\n'),
+    ('a: ["\\"", "k", b]\n', 'a: ["\\"", <hidden>\n', 'a: ["\\"", "<hidden>", <hidden>]\n'),
+])
+def test_a_quote_inside_of_a_text_does_not_end_it(before, now, after):
+    assert mend._yaml(before.encode(), now.encode()).decode() == after
+
+
+@pytest.mark.parametrize("before, now, after", [
+    ("<!-- a > b -->", "<!-- a > <hidden>", "<!-- a > &lt;hidden&gt; -->"),
+    ("<![CDATA[a > b]]>", "<![CDATA[a > <hidden>", "<![CDATA[a > &lt;hidden&gt;]]>"),
+])
+def test_a_comment_of_a_model_ends_with_its_own_sign(before, now, after):
+    assert mend._xml(before.encode(), now.encode()).decode() == after
+
+
+def test_what_the_patterns_do_not_know_is_marked_and_does_not_vanish():
+    assert mend._by_part(b"a: b c\n", b"a: <hidden>\n", lambda text: [], "<hidden>", set()) == b"a: <hidden>\n"
+
+
+LAUNCH_DECIDES = [  # the lines of a launch file in YAML
+    "- let:\n    name: password\n    value: '{}'\n- let:\n    name: mode\n    value: $(var password)\n- node:\n    pkg: a\n    if: $(var mode)\n",
+    "- let:\n    name: password\n    value: '{}'\n- group:\n  - unless: $(var password)\n  - node:\n      pkg: a\n",
+    "- let: {name: password, value: '{}'}\n- node:\n    pkg: a\n    name: $(eval '\"b\" if \"$(var password)\" else \"c\"')\n",
+    "- let: &a\n    name: password\n    value: '{}'\n- let: *a\n- node:\n    pkg: a\n    args: [x, $(not $(var password))]\n",
+]
+
+
+@pytest.mark.parametrize("lines", LAUNCH_DECIDES)
+def test_a_hidden_value_that_decides_something_stops_a_launch_file_in_yaml(tmp_path, no_scanner, lines):  # noqa: F811
+    """ROS says "Unknown substitution", because nobody knows which way the real value goes."""
+    result = cleaned(tmp_path, "a.launch.yaml", "launch:\n" + lines.replace("{}", SECRET))
+    assert list(yaml.safe_load(result)) == ["launch"]
+    assert f"$({mend.UNKNOWN})" in result and "<hidden>" not in result
+
+
+@pytest.mark.parametrize("text", [
+    "launch:\n- let:\n    name: password\n    value: '{}'\n- node:\n    pkg: $(find-pkg-share a)/$(var password)\n    if: $(var sim)\n",
+    "arm:\n  launch:\n    password: '{}'\n    if: $(eval password)\n",  # settings, and no launch file
+])
+def test_a_hidden_value_that_decides_nothing_stays_marked_in_yaml(tmp_path, no_scanner, text):  # noqa: F811
+    result = cleaned(tmp_path, "a.launch.yaml", text.replace("{}", SECRET))
+    assert mend.UNKNOWN not in result and "<hidden>" in result
+
+
+def test_a_letter_whose_byte_looks_like_a_blank_ends_no_value(tmp_path, no_scanner):  # noqa: F811
+    """The last byte of "à" counted as a blank, so the # began a comment, and the password was empty without a mark."""
+    result = yaml.safe_load(cleaned(tmp_path, "a.yaml", "a: {rate: 5, token: 1}\npassword: voilà#1\nb: 1\n"))
+    assert result == {"a": {"rate": 5, "token": "<hidden>"}, "password": "<hidden>", "b": 1}
+
+
+SPOKEN = {  # a hidden value with letters outside of ASCII (@); the filter takes signs of the code with it, so that each file is mended
+    "a.yaml": ["a: {token: x@y@z, rate: 5}\n", "a: {token: [@x, y@], b@: @}\n", "a: {token: 1, b: x@}\npassword: @x @#y@\n"],
+    "a.xacro": ["<robot>\n <password>\n @x y@</password>\n</robot>\n",
+                '<robot>\n <arg name="password" default="@x@"/><!-- the password is @x y@-->\n</robot>\n'],
+    "a.json": ['{\n "password": ["@x y@"],\n "b": 1\n}\n'],
+    "a.py": ["a = f(password=g('@x@'), b='y@ @z')  # @\n", "password = [\n  '@x@',\n  'y@']\n"],
+}
+
+
+@pytest.mark.parametrize("letter", ["à", "Å", "ê", "名", "\u00a0"])
+@pytest.mark.parametrize("name, text", [(name, text) for name, texts in SPOKEN.items() for text in texts])
+def test_no_byte_of_a_hidden_letter_comes_back(tmp_path, no_scanner, name, text, letter):  # noqa: F811
+    """In UTF-8 a byte of "à" and "Å" looks like a blank, and blanks come back. Of the token xàyàz three parts and two such bytes
+    were left in YAML. A model with one of them could not be opened."""
+    redact.clean(taken(tmp_path, {f"src/{name}": text.replace("@", letter).encode()}), tmp_path, PROGRAM)
+    result = (tmp_path / "clean/repo1/src" / name).read_bytes()
+    assert result.isascii() and b"hidden" in result
+    assert mend.WAYS[name[2:].replace("xacro", "xml")][0](result)
+
+
+def test_the_end_of_a_word_that_is_shown_is_no_name_that_is_shown():
+    """The word xàf was cut at the byte of "à" that looks like a blank, so the hidden name f came back."""
+    before, now = "# xàf\na = g(f)\n", "# xàf\n<hidden>\n"
+    assert mend._python(before.encode(), now.encode()).decode() == "# xàf\nhidden_1 = hidden_2(hidden_3)\n"
+
+
+@pytest.mark.parametrize("name, hides, line", [
+    ("a.yaml", "password: [{}]\n", "e: x" + " " * 40_000 + "y\n"),
+    ("a.xacro", "<r><password>{}</password>", "<![CDATA[ > <" + "a" * 40_000 + "< ]]></r>"),
+    ("a.xacro", "<r><password>{}</password>", '<a b="' + "${" * 40_000 + '"/></r>'),
+], ids=["blanks", "cdata", "expressions"])
+def test_a_long_line_is_mended_in_seconds(tmp_path, name, hides, line):
+    for folder, text in (("stage", hides.format("x")), ("clean", hides.format("<hidden>\n").partition("\n")[0])):
+        (tmp_path / folder).mkdir()
+        (tmp_path / folder / name).write_text(text + "\n" * (not text.endswith("\n")) + line)
+    started = time.perf_counter()
+    mend.mend(tmp_path / "stage", tmp_path / "clean")
+    assert time.perf_counter() - started < 5
+    assert mend.WAYS[name[2:].replace("xacro", "xml")][0]((tmp_path / "clean" / name).read_bytes())
