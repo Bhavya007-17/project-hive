@@ -52,7 +52,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("only", nargs="*", help="folder names; all when left out")
     args = parser.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
-    wanted = [s for s in clones.sources() if not args.only or clones.folder_name(s["repo"]) in args.only]
+    listed = clones.sources() + clones.sources(part="released")
+    wanted = [s for s in listed if not args.only or clones.folder_name(s["repo"]) in args.only]
     with ProcessPoolExecutor(max_workers=AT_ONCE) as pool:
         lines = list(pool.map(survey, wanted, [args.work] * len(wanted), [args.out] * len(wanted)))
     for line in lines:

@@ -26,6 +26,9 @@ def test_every_skill_of_version_1_has_a_module():
     assert skills == set(pages.values("package:skill"))
 
 
+NOT_IN_JAZZY = {"sensor.rplidar_node_scan"}  # its program came after the release that Jazzy has: only a copy holds it
+
+
 def test_a_brick_of_a_released_package_names_the_version_that_jazzy_has():
     """`versions` is the start of the version, cut at a point. PX4 and packages without a Jazzy release are not listed."""
     released = json.loads((library.HERE.parent / "match/jazzy.json").read_text(encoding="utf-8"))["packages"]
@@ -33,7 +36,8 @@ def test_a_brick_of_a_released_package_names_the_version_that_jazzy_has():
         release = brick.get("release")
         if release and release["package"] in released:
             have = released[release["package"]] + "."
-            assert have.startswith(release["versions"] + "."), f"{brick['id']}: {release} against {have}"
+            fits = have.startswith(release["versions"] + ".")
+            assert fits == (brick["id"] not in NOT_IN_JAZZY), f"{brick['id']}: {release} against {have}"
 
 
 def terms(value):

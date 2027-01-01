@@ -18,6 +18,7 @@ import yaml
 
 SOURCES = Path(__file__).with_name("sources.yaml")
 WORK = Path.home() / "composer-work" / "repos"
+PARTS = ("sources", "raw", "released")
 AT_ONCE = 4
 FETCH_TIMEOUT_S = 600
 
@@ -27,7 +28,7 @@ class FetchError(Exception):
 
 
 def sources(path: Path = SOURCES, part: str = "sources") -> list[dict]:
-    """`sources` are the mined robot repositories, `raw` the interface definitions."""
+    """`sources` are the mined robot repositories, `raw` the interface definitions, `released` the drivers."""
     return yaml.safe_load(path.read_text(encoding="utf-8")).get(part, [])
 
 
@@ -109,7 +110,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sources", type=Path, default=SOURCES)
     args = parser.parse_args(argv)
     args.into.mkdir(parents=True, exist_ok=True)
-    listed = sources(args.sources) + sources(args.sources, "raw")
+    listed = [source for part in PARTS for source in sources(args.sources, part)]
     with ThreadPoolExecutor(max_workers=AT_ONCE) as pool:
         results = list(pool.map(lambda source: report_line(source, args.into), listed))
     for _, line in results:

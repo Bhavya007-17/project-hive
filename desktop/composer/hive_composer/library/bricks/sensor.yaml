@@ -43,6 +43,76 @@
     - 62
   versions: {}
   approved: null
+- id: sensor.filtered_scan
+  role: sensor.laser_scan
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  - multirotor
+  - fixed_arm
+  what: The filter chain of laser_filters publishes the scan of the LiDAR without the points that it takes out. Where it
+    runs, its scan is the one to read and not the raw one.
+  recognizer:
+    interface:
+      in: launch_nodes
+      package: laser_filters
+      program: scan_to_scan_filter_chain
+    context:
+    - in: launch_nodes
+      package:
+        one_of:
+        - rplidar_ros
+        - sllidar_ros2
+      program:
+        one_of:
+        - rplidar_node
+        - rplidar_composition
+        - sllidar_node
+    never:
+    - in: launch_nodes
+      package:
+        one_of:
+        - depthimage_to_laserscan
+        - pointcloud_to_laserscan
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type: sensor_msgs/msg/LaserScan
+      value:
+        like: (?!.*scan_filtered$).*
+  reads: []
+  modules:
+  - dock_to
+  - map_area
+  - move_aside
+  - navigate_to
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/hello-robot/stretch_ros2
+    commit: a0866b77ff2e732d01af14634213ff114b98bc38
+    license: Apache-2.0 for the driver
+    file: stretch_core/launch/rplidar.launch.py
+    lines:
+    - 45
+    - 57
+  versions: {}
+  approved: null
+  endpoint:
+    kind: topic
+    name: scan_filtered
+    message_type: sensor_msgs/msg/LaserScan
+    direction: publishes
+    source:
+      repository: https://github.com/ros-perception/laser_filters
+      commit: 959c848b34af41aef87595ec0d84631aa85f3842
+      license: BSD-3-Clause
+      file: src/scan_to_scan_filter_chain.cpp
+      lines:
+      - 105
+      - 106
+  release:
+    package: laser_filters
+    versions: '2.0'
 - id: sensor.imu_broadcaster
   role: sensor.imu
   bodies:
@@ -349,6 +419,154 @@
   release:
     package: realsense2_camera
     versions: '4.59'
+- id: sensor.rplidar_node_scan
+  role: sensor.laser_scan
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  - multirotor
+  - fixed_arm
+  what: The RPLIDAR driver built from its source publishes a scan. The release that Jazzy has, 2.1.0, does not hold this
+    program.
+  recognizer:
+    interface:
+      in: launch_nodes
+      package: rplidar_ros
+      program: rplidar_node
+    context:
+    - in: launch_nodes
+      package: rplidar_ros
+      program: rplidar_node
+    never:
+    - in: launch_nodes
+      package: laser_filters
+      program: scan_to_scan_filter_chain
+    - in: launch_nodes
+      package: rplidar_ros
+      settings:
+        name: topic_name
+    - in: facts
+      kind: parameter
+      name: topic_name
+      package:
+        like: (?!rplidar_ros$).*
+      node:
+        like: .*(lidar|laser|scan).*|/\*\*
+    - in: launch_nodes
+      package: rplidar_ros
+      settings:
+        file:
+          like: (.*/)?rplidar_ros/.*
+  reads: []
+  modules:
+  - dock_to
+  - map_area
+  - move_aside
+  - navigate_to
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/Slamtec/rplidar_ros
+    commit: 24cc9b6dea97e045bda1408eaa867ce730fd3fc3
+    license: BSD-2-Clause
+    file: launch/rplidar_a1_launch.py
+    lines:
+    - 59
+    - 69
+  versions: {}
+  approved: null
+  endpoint:
+    kind: topic
+    name: scan
+    message_type: sensor_msgs/msg/LaserScan
+    direction: publishes
+    source:
+      repository: https://github.com/Slamtec/rplidar_ros
+      commit: 24cc9b6dea97e045bda1408eaa867ce730fd3fc3
+      license: BSD-2-Clause
+      file: src/rplidar_node.cpp
+      lines:
+      - 86
+      - 86
+  release:
+    package: rplidar_ros
+    versions: 2.1.4
+- id: sensor.rplidar_scan
+  role: sensor.laser_scan
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  - multirotor
+  - fixed_arm
+  what: The RPLIDAR driver that Jazzy has publishes a scan.
+  recognizer:
+    interface:
+      in: launch_nodes
+      package: rplidar_ros
+      program: rplidar_composition
+    context:
+    - in: launch_nodes
+      package: rplidar_ros
+      program: rplidar_composition
+    never:
+    - in: launch_nodes
+      package: laser_filters
+      program: scan_to_scan_filter_chain
+    - in: launch_nodes
+      package: rplidar_ros
+      settings:
+        name: topic_name
+    - in: facts
+      kind: parameter
+      name: topic_name
+      package:
+        like: (?!rplidar_ros$).*
+      node:
+        like: .*(lidar|laser|scan).*|/\*\*
+    - in: launch_nodes
+      package: rplidar_ros
+      settings:
+        file:
+          like: (.*/)?rplidar_ros/.*
+  reads: []
+  modules:
+  - dock_to
+  - map_area
+  - move_aside
+  - navigate_to
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/turtlebot/turtlebot4_robot
+    commit: 28e115f86930bb3273f1a1aa4738dbd8747513f0
+    license: Apache-2.0
+    file: turtlebot4_bringup/launch/rplidar.launch.py
+    lines:
+    - 23
+    - 32
+  - repository: https://github.com/ros2-gbp/rplidar_ros-release
+    commit: 62ee07ff9d0bf9532bbdcdb1b8f0c22f8e7b25b8
+    license: BSD-2-Clause
+    file: launch/rplidar.launch.py
+    lines:
+    - 7
+    - 20
+  versions: {}
+  approved: null
+  endpoint:
+    kind: topic
+    name: scan
+    message_type: sensor_msgs/msg/LaserScan
+    direction: publishes
+    source:
+      repository: https://github.com/ros2-gbp/rplidar_ros-release
+      commit: 62ee07ff9d0bf9532bbdcdb1b8f0c22f8e7b25b8
+      license: BSD-2-Clause
+      file: src/rplidar_node.cpp
+      lines:
+      - 55
+      - 55
+  release:
+    package: rplidar_ros
+    versions: '2.1'
 - id: sensor.sllidar_scan
   role: sensor.laser_scan
   bodies:
@@ -366,7 +584,10 @@
     - in: launch_nodes
       package: sllidar_ros2
       program: sllidar_node
-    never: []
+    never:
+    - in: launch_nodes
+      package: laser_filters
+      program: scan_to_scan_filter_chain
   reads: []
   modules:
   - dock_to
@@ -382,13 +603,6 @@
     lines:
     - 59
     - 67
-  - repository: https://github.com/hello-robot/stretch_ros2
-    commit: a0866b77ff2e732d01af14634213ff114b98bc38
-    license: Apache-2.0 for the driver
-    file: stretch_core/launch/rplidar.launch.py
-    lines:
-    - 45
-    - 50
   versions: {}
   approved: null
   endpoint:

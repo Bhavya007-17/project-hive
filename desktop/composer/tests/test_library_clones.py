@@ -1,5 +1,6 @@
 import subprocess
 
+from hive_composer import library
 from hive_composer.library import clones
 
 
@@ -47,3 +48,10 @@ def test_the_sources_are_pinned_and_licensed():
     assert len(listed) == 47
     assert all(len(s["commit"]) == 40 and s["license"] for s in listed)
     assert len({clones.folder_name(s["repo"]) for s in listed}) == len(listed)
+
+
+def test_every_line_that_a_brick_names_is_in_a_pinned_repository():
+    pinned = {(one["repo"], one["commit"]) for part in clones.PARTS for one in clones.sources(part=part)}
+    for brick in library.load(drafts=True).bricks.values():
+        for where in [*brick["seen_in"], *([brick["endpoint"]["source"]] if "endpoint" in brick else [])]:
+            assert (where["repository"], where["commit"]) in pinned, brick["id"]

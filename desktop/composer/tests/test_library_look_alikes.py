@@ -5,6 +5,7 @@ import pytest
 from hive_composer import library
 from hive_composer.describe import manifest
 from hive_composer.library import recognize
+from hive_composer.match import find
 from hive_composer.read import safety
 
 SOURCE = {"kind": "code_line", "input": "code1", "file": "a.py", "lines": [1, 1], "quote": "x"}
@@ -183,3 +184,121 @@ def test_a_realsense_camera_gives_a_depth_picture(settings):
 )
 def test_a_camera_without_a_depth_picture_gives_none(found):
     assert "sensor.depth_image" not in roles(found)
+
+
+FILTER = ("laser_filters", "scan_to_scan_filter_chain", {})
+RPLIDAR = ("rplidar_ros", "rplidar_node", {})
+
+
+def scans(found):
+    """Each brick that gives the scan, with the topic it publishes."""
+    return {
+        brick["id"]: hit.endpoint["name"]
+        for brick in BRICKS
+        if brick["role"] == "sensor.laser_scan"
+        for hit in recognize.run_brick(brick, found)
+    }
+
+
+RPLIDAR_BRICKS = {"rplidar_composition": "sensor.rplidar_scan", "rplidar_node": "sensor.rplidar_node_scan"}
+
+
+@pytest.mark.parametrize("program", RPLIDAR_BRICKS)
+def test_the_slamtec_driver_gives_a_scan(program):
+    settings = {"serial_port": "/dev/lidar", "scan_frequency": 10.0}
+    assert scans(started(("rplidar_ros", program, settings))) == {RPLIDAR_BRICKS[program]: "scan"}
+
+
+@pytest.mark.parametrize("driver", [RPLIDAR, ("sllidar_ros2", "sllidar_node", {})])
+def test_behind_a_filter_only_the_cleaned_scan_counts(driver):
+    assert scans(started(driver, FILTER)) == {"sensor.filtered_scan": "scan_filtered"}
+
+
+OWN_SCAN = topic("publishes", "sensor_msgs/msg/LaserScan", "depth_scan")
+
+
+@pytest.mark.parametrize(
+    "found",
+    [
+        started(("rplidar_ros", "rplidar_client", {})),
+        started((*RPLIDAR[:2], {"topic_name": "front"})),  # it publishes under another name
+        started(("rplidar_ros", "rplidar_composition", {"topic_name": None})),  # a name that nobody can read
+        started(RPLIDAR) | {"facts": facts(param("topic_name", "front", "laser"))["facts"]},
+        started(FILTER),  # no LiDAR: in a simulation, or behind a camera
+        started(RPLIDAR, FILTER, ("depthimage_to_laserscan", "depthimage_to_laserscan_node", {})),
+        started(RPLIDAR, FILTER) | {"facts": facts(OWN_SCAN)["facts"]},  # which of the two scans goes in?
+    ],
+)
+def test_a_scan_whose_source_or_name_is_open_gives_no_role(found):
+    assert scans(found) == {}
+
+
+def test_the_topic_of_another_sensor_changes_nothing():
+    found = started(RPLIDAR) | {"facts": facts(param("topic_name", "ft_data", "force_torque_sensor_broadcaster"))["facts"]}
+    assert scans(found) == {"sensor.rplidar_node_scan": "scan"}
+
+
+def unread(package):
+    """What the reader says of the setting `topic_name` when it cannot read its value."""
+    return {"id": "topic_name.parameter", "name": "topic_name", "package": package, "type": "text", "why": "no_value"}
+
+
+@pytest.mark.parametrize("program", RPLIDAR_BRICKS)
+def test_a_copy_of_the_driver_gives_a_scan_though_its_own_default_is_unread(program):
+    """Its code says `declare_parameter("topic_name", std::string("scan"))`."""
+    found = started(("rplidar_ros", program, {})) | {"unclear": [unread("rplidar_ros")]}
+    assert scans(found) == {RPLIDAR_BRICKS[program]: "scan"}
+
+
+@pytest.mark.parametrize("program", RPLIDAR_BRICKS)
+def test_a_name_that_the_robot_or_a_changed_copy_gives_keeps_the_scan_open(program):
+    node = ("rplidar_ros", program, {})
+    assert scans(started(node) | {"unclear": [unread("bringup")]}) == {}
+    found = started(node)
+    found["launch_nodes"][0]["settings"] = [{"file": "src/rplidar_ros/config/a1.yaml"}]
+    assert scans(found) == {}
+    found["launch_nodes"][0]["settings"] = [{"file": "src/bringup/config/rplidar_ros.yaml"}]
+    assert scans(found) == {RPLIDAR_BRICKS[program]: "scan"}
+
+
+def test_another_filter_changes_nothing():
+    found = started(RPLIDAR, ("laser_filters", "scan_to_cloud_filter_chain", {}))
+    assert scans(found) == {"sensor.rplidar_node_scan": "scan"}
+
+
+def mule(*nodes, **copies):
+    """What the scan of a robot is that starts these programs: (package, program, {from: to}). `copies` are packages in
+    its own workspace with their version."""
+    def line(number, quote):
+        return {"kind": "code_line", "input": "code1", "file": "a.launch.py", "lines": [number, number], "quote": quote}
+
+    packages = [{"name": "bringup", "version": "0.1.0", "programs": [], "source": line(1, "bringup"),
+                 "depends": [{"name": name, "tag": "exec_depend", "source": line(2, name)} for name, *_ in nodes]}]
+    packages += [{"name": name, "version": version, "programs": [], "source": line(3, name), "depends": []}
+                 for name, version in copies.items()]
+    launched = [{"id": program, "what": "node", "package": package, "program": program, "name": program,
+                 "namespace": "mule_01", "settings": [], "source": line(4, program),
+                 "renames": [{"from": old, "to": new, "source": line(5, old)} for old, new in renames.items()]}
+                for package, program, renames in nodes]
+    code = {"id": "code1", "kind": "code", "path": ".", "content_hash": "sha256:" + "4" * 64}
+    read = {"robot": "Mule", "gaps": [], "unclear": [], "inputs": [code], "packages": packages, "facts": [],
+            "launch_nodes": launched}
+    matches = find.match(read, library.load(drafts=True), "wheeled_base", ros_distro="jazzy")["matches"]
+    return next(one for one in matches if one["role"] == "sensor.laser_scan")
+
+
+LIDAR = ("rplidar_ros", "rplidar_node", {"scan": "scan_raw"})
+
+
+def test_the_cleaned_scan_of_the_mule_binds_under_its_new_name():
+    found = mule(LIDAR, ("laser_filters", "scan_to_scan_filter_chain", {"scan": "scan_raw", "scan_filtered": "scan"}))
+    assert (found["level"], found["brick"], found["endpoint"]["name"]) == ("L4", "sensor.filtered_scan", "/mule_01/scan")
+
+
+def test_a_program_that_the_release_does_not_hold_binds_only_from_a_copy_that_does():
+    found = mule(LIDAR)
+    assert found["level"] == "L1" and "released as 2.1.0, the brick knows 2.1.4" in str(found["tried"])
+    found = mule(LIDAR, rplidar_ros="2.1.4")
+    assert (found["level"], found["brick"], found["endpoint"]["name"]) == (
+        "L3", "sensor.rplidar_node_scan", "/mule_01/scan_raw")
+    assert mule(("rplidar_ros", "rplidar_composition", {}))["level"] == "L4"
