@@ -11,7 +11,7 @@ from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
 
-from . import params, redact, safety, xmlfiles
+from . import launch, params, redact, safety, xmlfiles
 from .code import File
 from .intake import Intake, Taken, _files, _tree_hash
 from .items import Found, LaunchNode
@@ -114,9 +114,10 @@ def _walked(file: File | None, job: Job, owners: dict, found: Found, gaps: list)
                  zip(result["nodes"], lines, strict=True)]
         skipped = [f"{one}" for one in result["not_followed"]]
         for one in result["processes"]:
-            command = [str(word) for word in one["command"]]
-            if package := safety.sender(command):
-                where = file.source(1, len(file.lines))
+            command, where = [str(word) for word in one["command"]], file.source(1, len(file.lines))
+            if spawner := launch.started(command, "", where, job.file):
+                nodes.append(spawner)
+            elif package := safety.sender(command):
                 nodes.append(LaunchNode(package, command[-1], "", "", (), (), "", where, job.file))
             else:
                 skipped.append(f"the program {' '.join(command)}")

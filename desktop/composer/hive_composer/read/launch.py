@@ -14,6 +14,8 @@ from .items import Found, LaunchNode
 from .python import arguments, called, literal
 
 PROCESSES = ("ExecuteProcess", "ExecuteLocal")
+LOADS = ("ros2", "control", "load_controller")  # the command line of ros2_control
+STATES = ("active", "start")  # with one of these the command also switches the controller on; "start" was the older word
 NODES = ("Node", "ComposableNode", "LifecycleNode", "ComposableNodeContainer")
 # What a launch group sets for everything in it, by its Python, XML and YAML names.
 SETS = ("PushRosNamespace", "PushROSNamespace", "SetRemap", "push-ros-namespace", "push_ros_namespace",
@@ -124,8 +126,12 @@ def _python(file: File, package: str, found: Found) -> None:
         elif action(node) in PROCESSES:
             plain, named = arguments(node)
             given = named.get("cmd", plain[0] if plain else None)
+            where = file.source(tree.line(node), tree.last_line(node))
+            if spawner := started(_command(_resolve(given, names)), _when(node, named), where, file.name):
+                found.launch.append(replace(spawner, unstarted=not starts(node)))
+                continue
             words = [tree.text(one).strip("'\"") for one in tree.walk(given) if one.type == "string"] if given else []
-            _process(file, package, found, words or [tree.text(node)[:80]], file.source(tree.line(node), tree.last_line(node)))
+            _process(file, package, found, words or [tree.text(node)[:80]], where)
         elif action(node) == "IncludeLaunchDescription":
             count = len(found.launch)
             _include(file, package, found, node, names)
@@ -181,10 +187,43 @@ def _not_applied(file: File, found: Found, what: str, source: dict) -> None:
                        "source": source})
 
 
-def _process(file: File, package: str, found: Found, command: list[str], source: dict) -> None:
+def _command(given) -> list[str]:
+    """The words of a command in Python. A word that only a run knows is its code in braces."""
+    if given is None:
+        return []
+    if given.type in ("list", "tuple"):  # the parts of one word stand in a list of their own
+        return ["".join(_command(one)) for one in given.named_children if one.type != "comment"]
+    ok, word = literal(given)
+    if ok and isinstance(word, str):
+        return [word]
+    if given.type == "call" and called(given) in ("FindExecutable", "split"):
+        return [tree.text(one).strip("'\"") for one in tree.walk(given) if one.type == "string"]
+    return [_braced(tree.text(given))]
+
+
+def started(command: list[str], condition: str, source: dict, file_name: str) -> LaunchNode | None:
+    """The spawner that does the same as a command that loads a controller. None for any other command."""
+    whole = re.sub(r"\{[^{}]*\}", lambda match: "".join(match[0].split()), " ".join(command))
+    words = whole.replace("--set-state=", "--set-state ").split()
+    at = next((place for place in range(len(words)) if (words[place].rpartition("/")[2], *words[place + 1:place + 3]) == LOADS), None)
+    if at is None:
+        return None
+    given, state = words[at + 3:], ""
+    if "--set-state" in given:
+        place = given.index("--set-state")
+        state = "".join(given[place + 1:place + 2])
+        given[place:place + 2] = []
+    said = (state,) if "{" in state else tuple(given) if state in STATES else (*given, "--inactive")
+    return LaunchNode("controller_manager", "spawner", "", "", (), (), condition, source, file_name, arguments=said)
+
+
+def _process(file: File, package: str, found: Found, command: list[str], source: dict, condition: str = "") -> None:
     """A program that is started as it is, beside the nodes. A known sender of commands counts as its node."""
     if name := safety.sender(command):
         found.launch.append(LaunchNode(name, command[-1], "", "", (), (), "", source, file.name))
+        return
+    if spawner := started(command, condition, source, file.name):
+        found.launch.append(spawner)
         return
     said = f"{file.name} starts a program that was not read: {' '.join(command)}"
     found.gaps.append({"id": f"{file.input}.process{len(found.gaps) + 1}", "kind": "unreadable_source",
@@ -231,6 +270,11 @@ def _words(args: str, ros_args: str) -> tuple[str, ...]:
     return (*_split(args), *(("--ros-args", *_split(ros_args), "--") if ros_args else ()))
 
 
+def _when(node, named: dict) -> str:
+    """The condition under which an action of a Python launch file runs, or ""."""
+    return tree.text(named["condition"])[:80] if "condition" in named else _held(node)
+
+
 def _node(file, package, found, node, names, class_name: str) -> None:
     others, named = arguments(node)
     start = file.source(tree.line(node), tree.last_line(node))
@@ -272,7 +316,7 @@ def _node(file, package, found, node, names, class_name: str) -> None:
         found.unsettled(tree.text(one)[:80], "The launch file builds it at run time.", package,
                         file.source(tree.line(one), tree.last_line(one)))
     ros = (*words("ros_arguments"), *(_braced(tree.text(one)) for one in others))
-    conditional = _held(node) if "condition" not in named else tree.text(named["condition"])[:80]
+    conditional = _when(node, named)
     remaps = _remaps(file, package, found, named.get("remappings"), names)
     parameters = _parameters(file, package, found, named.get("parameters"), names)
     found.launch.append(LaunchNode(text_of("package"), text_of("executable") or text_of("plugin"), text_of("name", True),
@@ -296,7 +340,7 @@ def _include(file, package, found, node, names) -> None:
         found.unsettled(tree.text(target)[:80], "The launch file builds the path of this include at run time.", package,
                         file.source(tree.line(target), tree.last_line(target)))
     path = path or tree.text(target)[:120]
-    conditional = _held(node) if "condition" not in named else tree.text(named["condition"])[:80]
+    conditional = _when(node, named)
     found.launch.append(LaunchNode("", "", "", "", (), (), conditional,
                                    file.source(tree.line(node), tree.last_line(node)), file.name, "include", path))
 
@@ -500,8 +544,8 @@ def _xml(file: File, package: str, found: Found) -> None:
         if element.get("name"):
             found.launch_args.append((element.get("name"), element.get("default"), package, where))
     for element in root.iter("executable"):
-        _process(file, package, found, element.get("cmd", "").split(),
-                 xmlfiles.source_of(file, element, "executable", "code_line"))
+        _process(file, package, found, _substituted(element.get("cmd", "")).split(),
+                 xmlfiles.source_of(file, element, "executable", "code_line"), _condition(element))
     for element in root.iter("set_env"):
         _set(found, element.get("name"), None if _condition(element) else element.get("value"), "\n".join(file.lines), package,
              xmlfiles.source_of(file, element, "set_env", "code_line"))
@@ -605,7 +649,7 @@ def _yaml_entries(file, package, found, loader, node, conditional: str, group: s
                 found.launch.append(LaunchNode("", "", "", "", (), (), own, start, file.name, "include",
                                                _share(str(inner["file"])), group=group))
             elif what == "executable" and isinstance(inner, dict):
-                _process(file, package, found, str(inner.get("cmd", "")).split(), start)
+                _process(file, package, found, _substituted(str(inner.get("cmd", ""))).split(), start, own)
             elif what == "set_env" and isinstance(inner, dict):
                 name, written = (_pairs(value).get(word, (None, None))[1] for word in ("name", "value"))
                 _set(found, getattr(name, "value", None), None if own else getattr(written, "value", None), "\n".join(file.lines),

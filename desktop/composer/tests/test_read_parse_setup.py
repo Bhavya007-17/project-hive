@@ -10,6 +10,8 @@ from hive_composer.describe import startup
 from hive_composer.read import pipeline
 from hive_composer.read.parse_setup import Job
 
+from .test_read_launch_commands import WORDS
+
 PLAIN = {
     "p/package.xml": "<package><name>p</name><version>1</version></package>",
     "p/urdf/r.urdf.xacro": '<robot name="r" xmlns:xacro="http://www.ros.org/wiki/xacro"><link name="${prefix}base"/></robot>',
@@ -216,3 +218,10 @@ def test_a_result_with_a_hidden_place_is_still_read(tmp_path):
 def test_a_result_that_nobody_can_read_is_said_once(tmp_path, program):
     facts = run(tmp_path, [job(program, {"result.json": b'{"unsure": [\n', "robot_1.urdf": URDF.encode()})])
     assert len([one for one in facts["gaps"] if "a.launch.py cannot be read" in one["text"]]) == 1
+
+
+def test_a_walked_command_that_loads_a_controller_counts_as_its_spawner(tmp_path):
+    result = RESULT | {"processes": [{"command": WORDS.split()}]}
+    facts = run(tmp_path, [job("launch", {"result.json": (json.dumps(result, indent=1) + "\n").encode()})])
+    assert startup.spawned(facts, "diff_cont") is True
+    assert not any("starts something that was not read" in gap["text"] for gap in facts["gaps"])
