@@ -6,6 +6,7 @@ arguments. Two that give the same result are one. Hive never picks between two d
 
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from hashlib import sha256
 from pathlib import Path
@@ -18,13 +19,14 @@ from ..read.parse import NOT_BUILT, SKIPPED
 from ..read.parse_setup import RESULT, Job
 from ..read.redact import Cleaned
 from . import scripts
-from .box import Box, JobFailed
+from .box import MEMORY_MB, Box, JobFailed
 
 SCRIPTS = (".sh", ".bash", ".service")
 COMPOSE = ("docker-compose", "compose.")
 ARGUMENT = re.compile(r"""([A-Za-z_]\w*):=(?:"([^"]*)"|'([^']*)'|([^\s"']*))""")
 WORDS = re.compile(r"""[^\s"']+""")
 MOST = 32  # as in image/job.py
+MEMORY = Path("/proc/meminfo")
 MOST_COMPARED = 200  # jobs of about 9 s; chosen: the largest mined robot has 119 launch files
 ASKS = "Its arguments make different bodies ({}). Give the ones of this robot when you add it."
 LEFT_OUT = (f"Some ways through this script were not followed, so the list can lack a setup: it has more than {scripts.MOST} ways or "
@@ -103,6 +105,12 @@ def _shortened(notes: list[tuple[str, str]], chosen: list[Setup]) -> list[tuple[
     return near + ([(far[0][0], OTHERS.format(len(far), far[0][1]))] if len(far) > 1 else far)
 
 
+def _at_once() -> int:
+    """How many sandboxes compare launch files side by side: two where the memory that both may take is free now, or one."""
+    free = re.search(r"^MemAvailable:\s+(\d+) kB", MEMORY.read_text("utf-8") if MEMORY.exists() else "", re.M)
+    return 2 if free and int(free[1]) >= 2 * (MEMORY_MB + 512) * 1024 else 1  # 512 MB: what box.around allows gVisor beside the job
+
+
 class _Work:
     """One reading: the folders of the clean copy and the sandbox."""
 
@@ -123,6 +131,7 @@ class _Work:
         self.files = _files(taken, cleaned)
         self.packages = _packages(self.files, self.code)
         self.compared: dict[str, list[tuple[Start, str, bool]]] = {}  # each question to the sandbox once
+        self.ahead: dict[str, dict | None] = {}  # answers of the sandbox that nobody has looked at yet
 
     # What the code holds
 
@@ -136,7 +145,9 @@ class _Work:
         plain = [Start(file, {}) for file, kind in self.files.items() if kind == "launch"]
         if not plain and not found and len(self.xacro) == 1 and not self.xacro[0].arguments:
             plain = self.xacro
-        for start in plain:
+        for number, start in enumerate(plain):
+            if number == 1:  # the first one alone: it shows whether there is a sandbox
+                self._ask_ahead(plain[1:])
             for one, key, read in self._compare("compare", start):
                 found.setdefault(key, Setup((one,), read=read))
         return sorted(found.values(), key=lambda one: 0 if one.script else 1 + len(one.starts[0].arguments))
@@ -188,10 +199,23 @@ class _Work:
         self.compared[asked] = self._look(do, start) or unread  # one that failed stays in the list; once chosen it is a gap
         return self.compared[asked]
 
-    def _look(self, do: str, start: Start) -> list[tuple[Start, str, bool]]:
+    def _ask_ahead(self, starts: list[Start]) -> None:
+        """Compares several launch files at the same time. Their answers are then looked at one by one, in the order of the list."""
+        keys = {json.dumps(["compare", asdict(start)]): start for start in starts}
+        left = [key for key in keys if key not in self.compared][:max(0, MOST_COMPARED - len(self.compared))]
+        with ThreadPoolExecutor(_at_once()) as pool:
+            self.ahead = dict(zip(left, pool.map(lambda key: self._answer("compare", keys[key]), left), strict=True))
+
+    def _answer(self, do: str, start: Start) -> dict | None:
         try:
-            result = _result(self._files_of(do, start))
+            return _result(self._files_of(do, start))
         except JobFailed:
+            return None
+
+    def _look(self, do: str, start: Start) -> list[tuple[Start, str, bool]]:
+        asked = json.dumps([do, asdict(start)])
+        result = self.ahead.pop(asked) if asked in self.ahead else self._answer(do, start)
+        if result is None:
             return []
         if result["left_out"]:
             self.notes.append((start.words(), f"{result['left_out']} combinations of its arguments were not compared."))

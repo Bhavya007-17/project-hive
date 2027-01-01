@@ -4,6 +4,8 @@ import importlib.util
 import json
 import random
 import sys
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -297,6 +299,29 @@ def test_what_is_open_about_setups_that_nobody_picked_is_one_gap(tmp_path):
     done, own, others = robot.jobs(box, listed["my_robot/launch/b.launch.py"])
     assert done.files and (own.file, own.why) == ("my_robot/launch/b.launch.py", "243 combinations of its arguments were not compared.")
     assert others.file == "my_robot/launch/a.launch.py" and "3 places" in others.why and "243 combinations" in others.why
+
+
+def test_two_launch_files_are_compared_at_the_same_time_and_the_list_keeps_its_order(tmp_path, monkeypatch):
+    """One after another, an arm with 45 launch files of MoveIt took six minutes."""
+    monkeypatch.setattr(setups, "_at_once", lambda: 2)
+    both = threading.Barrier(2, timeout=5)
+
+    class Slow(FakeBox):
+        def run(self, order, code):
+            if not order["file"].endswith("/a.launch.py"):  # the first one alone: it shows whether there is a sandbox
+                both.wait()
+                time.sleep(0.05 if order["file"].endswith(("/b.launch.py", "/d.launch.py")) else 0)
+            return super().run(order, code)
+
+    robot = Robot(tmp_path, launch(*(f"{name}.launch.py" for name in "abcde")))
+    assert list(robot.listed(Slow())) == [f"my_robot/launch/{name}.launch.py" for name in "abcde"]
+
+
+@pytest.mark.parametrize("free_kb, lanes", [(9_500_000, 2), (9_000_000, 1), (1_000_000, 1)])
+def test_a_second_sandbox_starts_only_where_the_memory_of_both_is_free(tmp_path, monkeypatch, free_kb, lanes):
+    (tmp_path / "meminfo").write_text(f"MemTotal:       12000000 kB\nMemAvailable:   {free_kb} kB\n", "utf-8")
+    monkeypatch.setattr(setups, "MEMORY", tmp_path / "meminfo")
+    assert setups._at_once() == lanes
 
 
 def test_without_the_sandbox_nothing_runs_and_everything_is_a_gap(tmp_path):
