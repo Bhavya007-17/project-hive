@@ -314,7 +314,7 @@ def steering(facts: dict) -> str | None:
     joints = (one for one in facts["facts"] if one["kind"] == "joint" and one.get("joint_type") != "fixed")
     named = [one["value"] for one in joints if "steer" in one["value"].lower()]
     for one in facts["facts"]:
-        if one["kind"] == "parameter" and one.get("name") in ("steering_joints_names", "steering_joint_name"):
+        if one["kind"] == "parameter" and one.get("name") in ("steering_joints_names", "steering_joint_name", "front_wheels_names"):
             named += one["value"] if isinstance(one["value"], list) else [one["value"]]
     return next(iter(named), None)
 

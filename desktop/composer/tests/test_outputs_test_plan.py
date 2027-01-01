@@ -562,6 +562,7 @@ def test_a_base_that_steers_its_wheels_is_never_asked_to_turn_on_the_spot(joint,
 
 @pytest.mark.parametrize(("name", "value", "turns"), [
     ("steering_joints_names", ["virtual_front_wheel_joint"], False), ("steering_joint_name", "front_joint", False),
+    ("front_wheels_names", ["front_left_joint", "front_right_joint"], False),  # the older name, which ros2_controllers still takes
     ("steering_joints_names", [], True), ("traction_joints_names", ["virtual_rear_wheel_joint"], True)])
 def test_a_controller_that_steers_says_so_too(name, value, turns):
     """As the car of ros2_control_demos: no name of a joint says that it steers, only the setting that lists it."""
