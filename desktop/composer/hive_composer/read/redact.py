@@ -15,7 +15,7 @@ from hive_models.clean_copy import NotClean as NotClean
 from hive_models.clean_copy import HIDDEN, PART, make
 
 from . import forms
-from .intake import Intake, freeze, is_pdf, remove_original
+from .intake import Intake, freeze, is_pdf, is_text, remove_original
 
 PAGES = "_pages"  # the folder of the PDF texts beside the folders of the inputs
 logging.getLogger("pdfminer").setLevel(logging.ERROR)  # it warns about fonts, in words from the file
@@ -39,7 +39,7 @@ def clean(taken: Intake, place: Path, program: Path) -> Cleaned:
     stage, target = place / "stage", place / "clean"
     try:
         for folder in originals:
-            shutil.copytree(folder, stage / folder.name, symlinks=True, ignore=shutil.ignore_patterns(".git"))
+            shutil.copytree(folder, stage / folder.name, symlinks=True, ignore=_not_copied)
         unread, pdfs = _stage_pdfs(taken, stage)
         copy = make(stage, target, program)
         secrets = forms.plain_values(_secrets(stage, target))
@@ -87,6 +87,11 @@ def clean(taken: Intake, place: Path, program: Path) -> Cleaned:
     unnamed = "A file or folder that could not be taken is not named here: its name holds a hidden value."
     gaps = tuple(one | {"text": unnamed} if _holds(one["text"], secrets) else one for one in taken.gaps)
     return Cleaned(folders, tuple(hidden), tuple(left_out), documents, gaps)
+
+
+def _not_copied(_, names: list) -> list:
+    """`.git`, and what has a name that is no UTF-8 text: intake counts it, and nothing reads it."""
+    return [name for name in names if name == ".git" or not is_text(name)]
 
 
 def _stage_pdfs(taken: Intake, stage: Path) -> tuple[list[dict], list[tuple]]:

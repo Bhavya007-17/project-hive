@@ -81,7 +81,7 @@ def _write(ident: str, job: Job, folder: Path) -> Taken:
         if Path(name).name != name or name.startswith("."):
             raise ValueError(f"The job's file name {name!r} is not a plain name.")
         (folder / name).write_bytes(content)
-    files, _ = _files(folder, folder)
+    files, _, _ = _files(folder, folder)
     recipe = {"made_from": list(job.made_from), "program": job.program, "version": job.version,
               "arguments": {str(key): str(value) for key, value in job.arguments.items()}}
     return Taken(ident, "urdf" if job.program == "xacro" else "code", job.file, _tree_hash(files, folder, folder),

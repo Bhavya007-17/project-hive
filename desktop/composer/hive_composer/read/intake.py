@@ -91,11 +91,15 @@ def _take(message: dict, place: Path, uploads: Path | None, fetcher, made: list)
             folder, path = _upload(uploads, entry, place / ident)
         else:
             raise BadIntake(f"{entry['path']}: an input needs repo and commit, or content_hash.")
-        files, skipped = _files(folder, path)
+        files, skipped, odd = _files(folder, path)
+        if odd:  # the name goes into no page as it is, and the file is not read
+            shown = _shown(min(odd)[0])
+            gaps.append(_gap(f"{ident}.odd_names", "unreadable_source", kind,
+                             f"Files not read, with names that are no UTF-8 text: {len(odd)}, such as {shown}.", None))
         left_out += [{"file": one["file"], "why": one["why"], "input": ident} for one in skipped]
         if all(file["kind"] == "binary" for file in files.values()):  # an archive is as good as nothing
             gaps.append(_gap(f"{ident}.empty", "unreadable_source", kind, f"{entry['path']} holds no readable file.", kind))
-        content = entry.get("content_hash") or _tree_hash(files, path, folder)
+        content = entry.get("content_hash") or _tree_hash(files, path, folder, odd)
         taken.append(Taken(ident, kind, entry["path"], content, entry.get("commit", ""), entry.get("repo", ""), folder, files))
     flies = "firmware" in message
     for kind in REQUIRED:
@@ -205,23 +209,40 @@ def _upload(uploads: Path | None, entry: dict, folder: Path) -> tuple[Path, Path
     return folder, path
 
 
-def _files(folder: Path, path: Path) -> tuple[dict, list]:
-    """Every file under `path`, named from the top of `folder`. Links and `.git` are not followed."""
-    files, skipped = {}, []
+def is_text(name: str) -> bool:
+    """Whether a file name is UTF-8 text. Linux takes any bytes, and such a name can stand in no page."""
+    try:
+        name.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
+def _shown(name: str) -> str:
+    return os.fsencode(name).decode("utf-8", "backslashreplace")[:120]
+
+
+def _files(folder: Path, path: Path) -> tuple[dict, list, list]:
+    """Every file under `path`, named from the top of `folder`. Links and `.git` are not followed.
+    (files, skipped, (name, hash) of each file whose name is no UTF-8 text)"""
+    files, skipped, odd = {}, [], []
     for here in _walk(path, folder, skipped):
         name = here.relative_to(folder).as_posix()
         try:
             content = here.read_bytes()
         except OSError:
-            skipped.append({"file": name, "why": "It cannot be read."})
+            skipped.append({"file": _shown(name), "why": "It cannot be read."})
+            continue
+        if not is_text(name):
+            odd.append((name, file_hash(content)))
             continue
         files[name] = {"content_hash": file_hash(content), "kind": kind_of(name, content)}
-    return files, skipped
+    return files, skipped, odd
 
 
 def _walk(path: Path, top: Path, skipped: list):
     if path.is_symlink() or path.is_junction():
-        skipped.append({"file": path.relative_to(top).as_posix(), "why": "It is a link."})
+        skipped.append({"file": _shown(path.relative_to(top).as_posix()), "why": "It is a link."})
     elif path.is_dir():
         for child in sorted(path.iterdir()):
             if child.name != ".git":
@@ -230,11 +251,13 @@ def _walk(path: Path, top: Path, skipped: list):
         yield path
 
 
-def _tree_hash(files: dict, path: Path, folder: Path) -> str:
+def _tree_hash(files: dict, path: Path, folder: Path, odd: tuple | list = ()) -> str:
     """One file has its own hash. A folder has the hash of the list of its names and hashes."""
     if path.is_file() and files:
         return next(iter(files.values()))["content_hash"]
     listed = [[name, one["content_hash"]] for name, one in sorted(files.items())]
+    # a name that is no text is listed as its bytes: no two names, odd or not, give the same entry
+    listed += [[{"bytes": raw}, found] for raw, found in sorted((os.fsencode(name).hex(), found) for name, found in odd)]
     return file_hash(rfc8785.dumps(listed))  # as JSON, so that no name can pass for two
 
 
