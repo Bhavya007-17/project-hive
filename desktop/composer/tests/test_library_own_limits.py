@@ -92,8 +92,10 @@ def test_a_parameter_file_that_nobody_gives_to_the_driver_says_nothing():
 
 
 def test_a_robot_on_tracks_may_not_move_until_a_person_settles_its_body():
-    """Its driver takes the speed and gives an odometry whose name is open, and no file shows a wheel."""
+    """Its driver has a port, takes the speed and gives an odometry whose name is open, and no file shows a wheel."""
     facts = json.loads(FACTS)
+    speed = next(one for one in facts["facts"] if one["id"] == "max_speed.parameter")
+    facts["facts"].append(speed | {"id": "port.parameter", "name": "port_name", "value": "can0"})
     assert "wheel" not in FACTS and [one["id"] for one in facts["unclear"] if "message_type" in one] == ["odom.topic"]
     found = find.match(facts, LIBRARY, "wheeled_base", {}, "jazzy")
     of = {one["role"]: one for one in found["matches"]}

@@ -8,13 +8,14 @@ from hive_composer import library, shapes
 from hive_composer.library import check, clones, recognize
 
 LIBRARY = library.load(drafts=True)
-BRICK = LIBRARY.bricks["base.own_driver_twist_with_odometry"]
+BRICK = LIBRARY.bricks["base.own_driver_twist_on_a_port_with_odometry"]
 SOURCE = {"kind": "code_line", "input": "code1", "file": "a.cpp", "lines": [1, 1], "quote": "x"}
 COMMAND = {"id": "speed.topic", "kind": "topic", "status": "confirmed", "sources": [SOURCE], "package": "own", "direction": "subscribes",
            "message_type": "geometry_msgs/msg/Twist", "value": "cmd_vel"}
 OPEN = {"id": "odom.topic", "why": "variable", "source": SOURCE, "package": "own", "direction": "publishes",
         "message_type": "nav_msgs/msg/Odometry"}
-TRACKS = {"facts": [COMMAND], "unclear": [OPEN], "packages": [], "launch_nodes": []}
+PORT = {"id": "port.parameter", "kind": "parameter", "status": "confirmed", "sources": [SOURCE], "package": "own", "name": "port_name", "value": "can0"}
+TRACKS = {"facts": [COMMAND, PORT], "unclear": [OPEN], "packages": [], "launch_nodes": []}
 MINED = [{"repo": "https://github.com/made/up", "roles": ["base.velocity_command"]}]
 
 
@@ -56,7 +57,7 @@ def test_a_robot_whose_facts_are_missing_is_named():
 
 def test_a_new_role_is_shown_for_a_person_to_judge():
     given = {"made__up": check.given_roles(BRICKS, TRACKS)}
-    assert list(check.new_roles([MINED[0] | {"roles": []}], given)) == ["made__up: base.velocity_command by base.own_driver_twist_with_odometry"]
+    assert list(check.new_roles([MINED[0] | {"roles": []}], given)) == ["made__up: base.velocity_command by base.own_driver_twist_on_a_port_with_odometry"]
     assert list(check.new_roles(MINED, given)) == []
 
 
@@ -86,4 +87,25 @@ def test_a_topic_without_a_name_counts_only_as_a_full_sign(change):
     brick = copy.deepcopy(BRICK)
     change(brick["recognizer"])
     with pytest.raises(shapes.BadShape, match="without a name"):
+        shapes.check("brick", brick)
+
+
+@pytest.mark.parametrize("change", [
+    lambda brick: brick["recognizer"]["interface"].update(value={"lacks": "odom"}),
+    lambda brick: brick["recognizer"]["context"].append({"in": "launch_nodes", "settings": {"name": "a", "value": {"lacks": "odom"}}}),
+    lambda brick: brick["reads"].append({"fact": "speed_limit", "from": {"in": "facts", "value": {"lacks": "odom"}}, "unit": "m/s"}),
+], ids=["interface", "context", "reads"])
+def test_what_a_list_lacks_is_asked_only_of_what_is_never_there(change):
+    brick = copy.deepcopy(BRICK)
+    brick["recognizer"]["never"].append({"in": "facts", "value": {"lacks": "odom"}})
+    shapes.check("brick", brick)
+    change(brick)
+    with pytest.raises(shapes.BadShape, match="only what is never there"):
+        shapes.check("brick", brick)
+
+
+def test_a_pattern_of_what_a_list_lacks_is_checked_like_any_other():
+    brick = copy.deepcopy(BRICK)
+    brick["recognizer"]["never"].append({"in": "facts", "value": {"lacks": "(odom"}})
+    with pytest.raises(shapes.BadShape, match="is no pattern"):
         shapes.check("brick", brick)

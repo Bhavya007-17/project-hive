@@ -85,7 +85,14 @@ OWN_DRIVERS = {
     "base.own_driver_twist_with_odometry": [topic("publishes", "nav_msgs/msg/Odometry", "odom")],
     "base.own_driver_twist_on_wheels": [param("wheel_radius", 0.1), topic("publishes", "nav_msgs/msg/Odometry", "odom")],
     "base.own_driver_twist_to_wheel_commands": [topic("publishes", "base_msgs/msg/DriveCommand", "cmd_drive")],
+    "base.own_driver_twist_to_motor_commands": [topic("publishes", "base_msgs/msg/MotorsCommand", "cmd_motors")],
+    "base.own_driver_twist_on_a_port": [param("wheel_radius", 0.1), param("serial_port", "/dev/ttyUSB0")],
+    "base.own_driver_twist_on_a_port_with_odometry": [topic("publishes", "nav_msgs/msg/Odometry", "odom"), param("serial_port", "/dev/ttyUSB0")],
 }
+
+
+def test_every_own_driver_stands_in_the_table():
+    assert {one["id"] for one in BRICKS if one["id"].startswith("base.own_driver_twist")} == set(OWN_DRIVERS)
 
 
 def driver_reads(name, *more):

@@ -730,7 +730,7 @@
       package: $package
       program: $program
       value:
-        like: .*cmd_vel.*|(.*/)?commands/velocity
+        like: '(?!.*(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-zA-Z]))(.*cmd_vel.*|(.*/)?commands/velocity)'
     never:
     - in: facts
       kind: topic
@@ -788,12 +788,12 @@
       package: $package
       program: $program
       value:
-        like: .*cmd_vel.*|(.*/)?(commands/velocity|control_vel)
+        like: '(?!.*(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-zA-Z]))(.*cmd_vel.*|(.*/)?(commands/velocity|control_vel))'
     context:
     - in: facts
       kind: parameter
       name:
-        like: (?!.*(topic|frame|button|odom)).*(wheel|track_width|ticks_per|encoder_(cpr|ppr|ticks|resolution)).*
+        like: '(?!.*(topic|frame|button|odom|(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint_encoder|winch|pump|conveyor|brush|blade|lidar|laser|sonar)(?![a-zA-Z]))).*(wheel|track_width|ticks_per|encoder_(cpr|ppr|ticks|resolution)).*'
       package: $package
       program: $program
     never:
@@ -806,8 +806,6 @@
         - geometry_msgs/msg/TwistStamped
       package: $package
       program: $program
-      value:
-        like: (?!(?!.*(cmd|command)).*(odom|raw|meas|actual|current|feedback|state|estimat)).*
     - in: facts
       kind: topic
       direction: publishes
@@ -880,7 +878,7 @@
   - wheeled_base
   - wheeled_base_with_arm
   what: The robot's own program takes a Twist or a TwistStamped on cmd_vel or commands/velocity and publishes the
-    odometry itself. The name of the odometry may be open.
+    odometry itself.
   recognizer:
     interface:
       in: facts
@@ -893,7 +891,7 @@
       package: $package
       program: $program
       value:
-        like: .*cmd_vel.*|(.*/)?commands/velocity
+        like: '(?!.*(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-zA-Z]))(.*cmd_vel.*|(.*/)?commands/velocity)'
     context:
     - in: facts
       kind: topic
@@ -903,7 +901,6 @@
       program: $program
       value:
         like: .*odom.*
-      unnamed: true
     never:
     - in: facts
       kind: topic
@@ -914,8 +911,6 @@
         - geometry_msgs/msg/TwistStamped
       package: $package
       program: $program
-      value:
-        like: (?!(?!.*(cmd|command)).*(odom|raw|meas|actual|current|feedback|state|estimat)).*
     - in: facts
       kind: topic
       direction: subscribes
@@ -971,13 +966,6 @@
   - navigate_to
   safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself.'
   seen_in:
-  - repository: https://github.com/agilexrobotics/bunker_ros2
-    commit: f24f722b245eb1d2572c47d091fc847d9fd68cf4
-    license: Apache-2.0
-    file: bunker_base/include/bunker_base/bunker_messenger.hpp
-    lines:
-    - 52
-    - 55
   - repository: https://github.com/AutonomyLab/create_robot
     commit: 5e2215bda34b15e2d5d5ea4ede8bb9d2cf9003f0
     license: BSD-3-Clause
@@ -1014,7 +1002,7 @@
       package: $package
       program: $program
       value:
-        like: .*cmd_vel.*|(.*/)?(commands/velocity|(cmd_|command_)?twist(_cmd|_command)?)
+        like: '(?!.*(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-zA-Z]))(.*cmd_vel.*|(.*/)?(commands/velocity|(cmd_|command_)?twist(_cmd|_command)?))'
     context:
     - in: facts
       kind: topic
@@ -1040,8 +1028,6 @@
         - geometry_msgs/msg/TwistStamped
       package: $package
       program: $program
-      value:
-        like: (?!(?!.*(cmd|command)).*(odom|raw|meas|actual|current|feedback|state|estimat)).*
     - in: facts
       kind: topic
       direction: subscribes
@@ -1112,8 +1098,8 @@
   bodies:
   - wheeled_base
   - wheeled_base_with_arm
-  what: The robot's own program turns a Twist or a TwistStamped into a command for the drive, the wheels or the motors,
-    in a message of the robot's own that says so.
+  what: The robot's own program turns a Twist or a TwistStamped into a command for the drive or the wheels, in a message of
+    the robot's own that says so.
   recognizer:
     interface:
       in: facts
@@ -1126,17 +1112,17 @@
       package: $package
       program: $program
       value:
-        like: .*cmd_vel.*|(.*/)?commands/velocity
+        like: '(?!.*(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-zA-Z]))(.*cmd_vel.*|(.*/)?commands/velocity)'
     context:
     - in: facts
       kind: topic
       direction: publishes
       message_type:
-        like: '[^/]+/msg/((Cmd|Command)(Drive|Wheels?|Motors?)|(Drive|Wheels?|Motors?)(Cmd|Commands?))'
+        like: '[^/]+/msg/((Cmd|Command)(Drive|Wheels?)|(Drive|Wheels?)(Cmd|Commands?))'
       package: $package
       program: $program
       value:
-        like: (.*/)?((cmd|command)_?(drive|wheels?|motors?)|(drive|wheels?|motors?)_?(cmd|commands?))
+        like: '(?!.*(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-zA-Z]))(.*/)?((cmd|command)_?(drive|wheels?)|(drive|wheels?)_?(cmd|commands?))'
     never:
     - in: facts
       kind: topic
@@ -1147,8 +1133,112 @@
         - geometry_msgs/msg/TwistStamped
       package: $package
       program: $program
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type: rosgraph_msgs/msg/Clock
+      package: $package
+      program: $program
+    - in: packages
+      name: $package
+      depends:
+        name:
+          like: (gz|ignition)[-_](transport|msgs).*
+    - in: packages
+      name: $package
+      depends:
+        name: hardware_interface
+  reads:
+  - fact: speed_limit
+    from:
+      in: facts
+      kind: parameter
+      name:
+        like: max_(linear_)?(vel|velocity|speed)(_x|_mps)?
+      program: $program
+    unit: m/s
+  - fact: turn_rate_limit
+    from:
+      in: facts
+      kind: parameter
+      name:
+        like: max_(ang(ular)?|turn(ing)?|yaw)_(vel|velocity|speed|rate)(_z|_radps|_rad_s)?|(angular|turn|yaw)_(vel|velocity|speed|rate)_(max|limit)
+      program: $program
+    unit: rad/s
+  - fact: command_timeout
+    from:
+      in: facts
+      kind: parameter
+      name:
+        like: '(?!(.*[._])?(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|lidar|laser|sonar|imu|gps|servo|tool|joint|brush|blade|mower|pump|winch|conveyor|dock)s?\d*[._])((.*[._])?(base|driver?|wheels?|chassis|platform|vehicle|robot|rover)\.)?(cmd_vel_timeout(_sec)?|command_timeout|cmd_timeout|velocity_timeout|latch_cmd_duration|max_seconds_uncommanded_travel)'
+      program: $program
+    unit: s
+  modules:
+  - dock_to
+  - drive_step
+  - hold
+  - map_area
+  - move_aside
+  - navigate_to
+  safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself.'
+  seen_in:
+  - repository: https://github.com/nasa-jpl/osr-rover-code
+    commit: faa36b94af281d5cadaa15355fb0b9bc9d4709d9
+    license: Apache-2.0
+    file: ROS/osr_control/osr_control/rover.py
+    lines:
+    - 76
+    - 77
+  versions: {}
+  approved: null
+
+- id: base.own_driver_twist_to_motor_commands
+  role: base.velocity_command
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  what: The robot's own program turns a Twist or a TwistStamped into a command for the motors, in a message of the robot's own
+    that says so. It reads no state of joints or motors, as a program that walks does that looks the same otherwise.
+  recognizer:
+    interface:
+      in: facts
+      kind: topic
+      direction: subscribes
+      message_type:
+        one_of:
+        - geometry_msgs/msg/Twist
+        - geometry_msgs/msg/TwistStamped
+      package: $package
+      program: $program
       value:
-        like: (?!(?!.*(cmd|command)).*(odom|raw|meas|actual|current|feedback|state|estimat)).*
+        like: '(?!.*(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-zA-Z]))(.*cmd_vel.*|(.*/)?commands/velocity)'
+    context:
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type:
+        like: '(?!unitree_)[^/]+/msg/((Cmd|Command)Motors?|Motors?(Cmd|Commands?))'
+      package: $package
+      program: $program
+      value:
+        like: '(?!.*(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-zA-Z]))(.*/)?((cmd|command)_?motors?|motors?_?(cmd|commands?))'
+    never:
+    - in: facts
+      kind: topic
+      direction: subscribes
+      message_type:
+        like: .*/msg/(Imu|IMU|.*States?)
+      package: $package
+      program: $program
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type:
+        one_of:
+        - geometry_msgs/msg/Twist
+        - geometry_msgs/msg/TwistStamped
+      package: $package
+      program: $program
     - in: facts
       kind: topic
       direction: publishes
@@ -1205,13 +1295,229 @@
     lines:
     - 74
     - 75
-  - repository: https://github.com/nasa-jpl/osr-rover-code
-    commit: faa36b94af281d5cadaa15355fb0b9bc9d4709d9
-    license: Apache-2.0
-    file: ROS/osr_control/osr_control/rover.py
+  versions: {}
+  approved: null
+
+- id: base.own_driver_twist_on_a_port
+  role: base.velocity_command
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  what: The robot's own program takes a Twist or a TwistStamped, has settings for its wheels and a port to
+    the board that turns them. It may also publish the speed that it measured.
+  recognizer:
+    interface:
+      in: facts
+      kind: topic
+      direction: subscribes
+      message_type:
+        one_of:
+        - geometry_msgs/msg/Twist
+        - geometry_msgs/msg/TwistStamped
+      package: $package
+      program: $program
+      value:
+        like: '(?!.*(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-zA-Z]))(.*cmd_vel.*|(.*/)?(commands/velocity|control_vel))'
+    context:
+    - in: facts
+      kind: parameter
+      name:
+        like: '(?!.*(topic|frame|button|odom|(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint_encoder|winch|pump|conveyor|brush|blade|lidar|laser|sonar)(?![a-zA-Z]))).*(wheel|track_width|ticks_per|encoder_(cpr|ppr|ticks|resolution)).*'
+      package: $package
+      program: $program
+    - in: facts
+      kind: parameter
+      name:
+        like: '(?!.*(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade|imu|gps|gnss|lidar|laser|sonar)(?![a-zA-Z])).*(?<![a-zA-Z])(serial(_(port|device))?|(serial_)?baud(_?rate)?|port(_name)?|can_(interface|device|port|bus|channel))'
+      package: $package
+      program: $program
+    never:
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type:
+        one_of:
+        - geometry_msgs/msg/Twist
+        - geometry_msgs/msg/TwistStamped
+      package: $package
+      program: $program
+      value:
+        like: (?!(?!.*(cmd|command)).*(?<![a-zA-Z])(odom(etry)?|raw|meas(ured|urement)?|actual|current|feedback|states?|estimat(ed|ion|or|e))(?![a-zA-Z])).*
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type: rosgraph_msgs/msg/Clock
+      package: $package
+      program: $program
+    - in: packages
+      name: $package
+      depends:
+        name:
+          like: (gz|ignition)[-_](transport|msgs).*
+    - in: packages
+      name: $package
+      depends:
+        name: hardware_interface
+  reads:
+  - fact: speed_limit
+    from:
+      in: facts
+      kind: parameter
+      name:
+        like: max_(linear_)?(vel|velocity|speed)(_x|_mps)?
+      program: $program
+    unit: m/s
+  - fact: turn_rate_limit
+    from:
+      in: facts
+      kind: parameter
+      name:
+        like: max_(ang(ular)?|turn(ing)?|yaw)_(vel|velocity|speed|rate)(_z|_radps|_rad_s)?|(angular|turn|yaw)_(vel|velocity|speed|rate)_(max|limit)
+      program: $program
+    unit: rad/s
+  - fact: command_timeout
+    from:
+      in: facts
+      kind: parameter
+      name:
+        like: '(?!(.*[._])?(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|lidar|laser|sonar|imu|gps|servo|tool|joint|brush|blade|mower|pump|winch|conveyor|dock)s?\d*[._])((.*[._])?(base|driver?|wheels?|chassis|platform|vehicle|robot|rover)\.)?(cmd_vel_timeout(_sec)?|command_timeout|cmd_timeout|velocity_timeout|latch_cmd_duration|max_seconds_uncommanded_travel)'
+      program: $program
+    unit: s
+  modules:
+  - dock_to
+  - drive_step
+  - hold
+  - map_area
+  - move_aside
+  - navigate_to
+  safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself.'
+  seen_in:
+  - repository: https://github.com/wimblerobotics/ros2_roboclaw_driver
+    commit: 2cc62016d7b2f8bfd47e3fdfd4330f9894107863
+    license: MIT
+    file: src/motor_driver.cpp
     lines:
-    - 76
-    - 77
+    - 176
+    - 177
+  versions: {}
+  approved: null
+
+- id: base.own_driver_twist_on_a_port_with_odometry
+  role: base.velocity_command
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  what: The robot's own program takes a Twist or a TwistStamped, publishes the odometry itself and has a port to
+    the board that turns the wheels. The name of the odometry may be open, and it may also publish the speed that it measured.
+  recognizer:
+    interface:
+      in: facts
+      kind: topic
+      direction: subscribes
+      message_type:
+        one_of:
+        - geometry_msgs/msg/Twist
+        - geometry_msgs/msg/TwistStamped
+      package: $package
+      program: $program
+      value:
+        like: '(?!.*(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-zA-Z]))(.*cmd_vel.*|(.*/)?commands/velocity)'
+    context:
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type: nav_msgs/msg/Odometry
+      package: $package
+      program: $program
+      value:
+        like: .*odom.*
+      unnamed: true
+    - in: facts
+      kind: parameter
+      name:
+        like: '(?!.*(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade|imu|gps|gnss|lidar|laser|sonar)(?![a-zA-Z])).*(?<![a-zA-Z])(serial(_(port|device))?|(serial_)?baud(_?rate)?|port(_name)?|can_(interface|device|port|bus|channel))'
+      package: $package
+      program: $program
+    never:
+    - in: facts
+      kind: topic
+      direction: subscribes
+      message_type: sensor_msgs/msg/Imu
+      package: $package
+      program: $program
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type:
+        one_of:
+        - geometry_msgs/msg/Twist
+        - geometry_msgs/msg/TwistStamped
+      package: $package
+      program: $program
+      value:
+        like: (?!(?!.*(cmd|command)).*(?<![a-zA-Z])(odom(etry)?|raw|meas(ured|urement)?|actual|current|feedback|states?|estimat(ed|ion|or|e))(?![a-zA-Z])).*
+    - in: facts
+      kind: topic
+      direction: subscribes
+      message_type: nav_msgs/msg/Odometry
+      package: $package
+      program: $program
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type: rosgraph_msgs/msg/Clock
+      package: $package
+      program: $program
+    - in: packages
+      name: $package
+      depends:
+        name:
+          like: (gz|ignition)[-_](transport|msgs).*
+    - in: packages
+      name: $package
+      depends:
+        name: hardware_interface
+  reads:
+  - fact: speed_limit
+    from:
+      in: facts
+      kind: parameter
+      name:
+        like: max_(linear_)?(vel|velocity|speed)(_x|_mps)?
+      program: $program
+    unit: m/s
+  - fact: turn_rate_limit
+    from:
+      in: facts
+      kind: parameter
+      name:
+        like: max_(ang(ular)?|turn(ing)?|yaw)_(vel|velocity|speed|rate)(_z|_radps|_rad_s)?|(angular|turn|yaw)_(vel|velocity|speed|rate)_(max|limit)
+      program: $program
+    unit: rad/s
+  - fact: command_timeout
+    from:
+      in: facts
+      kind: parameter
+      name:
+        like: '(?!(.*[._])?(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|lidar|laser|sonar|imu|gps|servo|tool|joint|brush|blade|mower|pump|winch|conveyor|dock)s?\d*[._])((.*[._])?(base|driver?|wheels?|chassis|platform|vehicle|robot|rover)\.)?(cmd_vel_timeout(_sec)?|command_timeout|cmd_timeout|velocity_timeout|latch_cmd_duration|max_seconds_uncommanded_travel)'
+      program: $program
+    unit: s
+  modules:
+  - dock_to
+  - drive_step
+  - hold
+  - map_area
+  - move_aside
+  - navigate_to
+  safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself.'
+  seen_in:
+  - repository: https://github.com/agilexrobotics/bunker_ros2
+    commit: f24f722b245eb1d2572c47d091fc847d9fd68cf4
+    license: Apache-2.0
+    file: bunker_base/include/bunker_base/bunker_messenger.hpp
+    lines:
+    - 52
+    - 55
   versions: {}
   approved: null
 
