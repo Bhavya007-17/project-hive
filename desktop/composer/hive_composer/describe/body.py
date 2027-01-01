@@ -13,7 +13,8 @@ MOVING = ("revolute", "prismatic", "continuous")
 ARM_JOINTS = 3  # one after another and not on the way to a wheel: more than a camera that turns and tilts has
 MOST_ARMS = 2  # in one file; what has more rows of joints on one body walks on them, or is a hand
 LONGEST = 100  # joints on the way from a part to the body. No robot has more, and a made-up file must not take all the time
-NO_DRIVE = re.compile(r"(steering|mouse|reaction|momentum|paddle|landing|nose|tail)[_ ]?wheel")
+NO_DRIVE = re.compile(r"(steering|mouse|reaction|momentum|paddle|landing|nose|tail|fly|filter|colou?r|encoder|gripper)[_ ]?wheel|"
+                      r"landing[_ ]?gear\w*wheel|wheel[_ ]?reaction")
 DRIVE = {"radius", "separation", "base", "diameter", "joint", "joints", "names", "omni", "mecanum"}
 # Every kind of robot can have these: a force sensor is sold alone, and a tool or a camera tells where it is without an arm.
 SAYS_NOTHING = ("base.joystick_input", "arm.joint_state", "arm.wrench_state", "arm.tool_pose", "arm.tool_io_command")
@@ -21,8 +22,8 @@ TELLS = ("base.odometry", "base.flight_odometry", "base.wheel_state", "base.bump
 OTHER_KINDS = {
     "walks": {"leg", "legs", "hip", "knee", "thigh", "calf", "shin", "ankle", "gait"},
     "flies": {"takeoff", "rotor", "rotors", "quadrotor", "multirotor", "copter", "drone", "uav", "aileron", "ailerons",
-              "elevon", "elevons"},
-    "swims or flies": {"propeller", "propellers", "thruster", "thrusters"},
+              "elevon", "elevons", "flap", "flaps"},
+    "swims or flies": {"propeller", "propellers", "prop", "props", "thruster", "thrusters"},
     "swims": {"rudder", "hull"},
 }
 NAMED = ("joint", "link", "topic", "service", "action", "parameter", "controller")

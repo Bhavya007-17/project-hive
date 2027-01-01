@@ -389,3 +389,16 @@ def test_the_legs_of_the_table_under_an_arm_are_no_legs_of_a_robot():
     table = [fact("link", "table_leg_front_left"), fact("joint", "table_leg_joint", joint_type="fixed", parent="table", child="table_leg_front_left")]
     assert kind(joints(ARM) + table, MOVES)[0] == "fixed_arm"
     assert kind(joints(ARM) + [fact("link", "rotor_1_link")], MOVES)[0] is None, "the arm hangs on a drone"
+
+
+@pytest.mark.parametrize("names", [
+    "left_wheel right_wheel left_flap", "main_gear_wheel prop_joint", "landing_gear_left_wheel landing_gear_right_wheel",
+    "wheel_reaction_1 wheel_reaction_2", "flywheel_joint", "filter_wheel_joint", "color_wheel", "encoder_wheel", "gripper_wheel"])
+def test_a_wheel_that_carries_no_robot_makes_no_wheeled_base(names):
+    """A plane stands on wheels, a satellite turns with them, and a camera changes its filter with one."""
+    named, why = kind([fact("joint", one, joint_type="continuous", parent="body", child=f"{one}_part") for one in names.split()], DRIVES)
+    assert named is None and why
+
+
+def test_an_odd_wheel_beside_those_of_a_drive_turns_no_robot_away():
+    assert kind(joints(*WHEELS, "encoder_wheel", "flywheel"), DRIVES) == ("wheeled_base", None)
