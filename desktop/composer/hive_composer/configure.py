@@ -28,8 +28,10 @@ MEASURED = ("footprint",)
 CREEP, WHEELED = {"base.speed_limit": CREEP_SPEED, "base.turn_rate_limit": CREEP_TURN}, ("wheeled_base", "wheeled_base_with_arm")
 # A setting with such a name may hold a limit of the robot. In another unit its number says nothing here.
 CAMEL = re.compile(r"(?<=[a-z])(?=[A-Z])")
-SAYS_LIMIT = re.compile(r"(max|limit).*(vel|speed)|(vel|speed).*(max|limit)")
-SAYS_TURN = re.compile(r"(?<![a-z])(ang|rot|turn|yaw|theta|spin|z(?![a-z]))")
+SAYS_LIMIT, SAYS_ELSE = re.compile("max|lim"), re.compile("joint|polygon|acc|decel|jerk")
+SAYS_TURN = re.compile(r"(?<![a-z])(ang|rot|turn|yaw|theta|spin|omega|[wz](?![a-z]))")
+SAYS_SPEED = {"base.speed_limit": re.compile(r"vel|speed|(?<![a-z])(linear|v(?![a-z]))"),
+              "base.turn_rate_limit": re.compile(r"vel|speed|rate|(?<![a-z])(angular|omega|w(?![a-z]))")}
 SAYS_UNIT = re.compile(r"(?<![a-z])(deg[a-z]*|dps|rpm|percent|mph|kmp?h|km_h|kph|[cm]mps|[cm]m)(?![a-z])")
 BY_JOINT = ("position_limit", "velocity_limit", "effort_limit")
 FIELDS = {"stream_rate": ("rate_hz",), "frame": ("frame",), "encoding": ("encoding",),
@@ -237,7 +239,7 @@ class _Robot:
             one["why"] == "no_value" and (one["package"], one["name"]) in elsewhere)]
         for one in (*given, *open_ones):
             said = CAMEL.sub("_", one["name"]).lower()
-            if (SAYS_LIMIT.search(said) and "joint" not in said
+            if (SAYS_LIMIT.search(said) and SAYS_SPEED[name].search(said) and not SAYS_ELSE.search(said)
                     and bool(SAYS_TURN.search(said)) == (name == "base.turn_rate_limit")
                     and ("value" not in one or _may_be_below(CREEP[name], one["value"], SAYS_UNIT.search(said)))):
                 return one["name"]

@@ -267,7 +267,10 @@ def test_a_drone_and_a_base_whose_driver_nobody_knows_get_no_creep_speed(name, b
     ("base.speed_limit", "max_speed", 0.05), ("base.speed_limit", "maxLinearVel", [0.05, 0.05]),
     ("base.speed_limit", "speed_limit", "0.08"), ("base.speed_limit", "max_speed_cm_s", 5),
     ("base.turn_rate_limit", "max_ang_speed", 0.2), ("base.turn_rate_limit", "angular.z.max_velocity", 0.25),
-    ("base.turn_rate_limit", "max_turn_speed_deg", 10), ("base.turn_rate_limit", "yaw_velocity_max", -0.1)])
+    ("base.turn_rate_limit", "max_turn_speed_deg", 10), ("base.turn_rate_limit", "yaw_velocity_max", -0.1),
+    ("base.turn_rate_limit", "turnRateLimit", 0.12), ("base.turn_rate_limit", "turbo.angular_max", 0.2),
+    ("base.turn_rate_limit", "max_yaw_rate", 0.2), ("base.turn_rate_limit", "w_max", 0.2),
+    ("base.speed_limit", "linear_limit", 0.05), ("base.speed_limit", "v_max", 0.05)])
 def test_a_setting_that_may_be_a_lower_limit_stops_the_skill_and_is_named(limit, name, value):
     done = without_limit(limit, (name, value)).made()
     assert of(done, "limits", CREEP[limit][0]) is None and "drive_step" not in granted(done)
@@ -286,7 +289,10 @@ def test_a_setting_whose_value_nobody_can_read_stops_the_skill_too():
     ("base.speed_limit", "max_ang_speed", 0.05), ("base.speed_limit", "laser_max_range", 0.05),
     ("base.speed_limit", "joint_limits.finger.max_velocity", 0.05), ("base.speed_limit", "min_speed", 0.05),
     ("base.speed_limit", "has_velocity_limits", True), ("base.speed_limit", "speed_limit_topic", "speed_limit"),
-    ("base.turn_rate_limit", "max_speed", 0.05), ("base.turn_rate_limit", "max_range_speed", 0.05)])
+    ("base.turn_rate_limit", "max_speed", 0.05), ("base.turn_rate_limit", "max_range_speed", 0.05),
+    ("base.speed_limit", "linear.x.max_acceleration", 0.05), ("base.speed_limit", "max_rate", 0.05),
+    ("base.turn_rate_limit", "VelocityPolygonStop.rotation.linear_max", 0.05),
+    ("base.turn_rate_limit", "turn_angle_max", 0.2), ("base.turn_rate_limit", "scan.angle_max", 0.2)])
 def test_a_look_alike_of_a_lower_limit_changes_nothing(limit, name, value):
     done = without_limit(limit, (name, value)).made()
     assert granted(done) == COMPLETE and of(done, "limits", CREEP[limit][0])["max"] == CREEP[limit][1]
