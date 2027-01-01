@@ -94,7 +94,7 @@ The steps below that download, build or change the system were not run while thi
 
 1. **Betterleaks 2.0.3.** Download it from its release page, compare it with `checksums.txt`, keep it outside the repository and set `BETTERLEAKS`.
 2. **Podman**, rootless. Version 4.9.3 was used.
-3. **gVisor release-20261223.0** as `~/.local/bin/runsc`. Compare the archive with the published SHA-512 before you unpack it.
+3. **gVisor release-20261223.0** as `~/.local/bin/runsc`. Compare the archive with the published SHA-512 before you unpack it. In WSL it starts only with the usual network: `networkingMode=mirrored` in `.wslconfig` has to be off.
 4. **cgroup delegation**, which needs sudo:
 
    ```bash
@@ -149,9 +149,9 @@ Measured once in WSL on commit 76f8286, with draft bricks, without a model and w
 | Grants right / missed / wrong | 0 / 6 / 0 | 0 / 0 / 0 |
 | Values that nobody judged | 4057 | 2374 |
 
-- **The mined numbers are not blind:** the Composer was built with these robots in view.
+- **No number here is a blind test.** The Composer was built with the mined robots in view, and the state of today was changed after the result on the held-out robots was known.
 - **The held-out robots ran once, in two parts,** because the first part ended in a crash on one robot. That crash is 53 of the 99 missed facts and all 3 missed unclear spots. By hand the reviewer found more that the scorer does not count: 2 wrong launch nodes, 5 wrong default values and 1 wrong kind of body. For one of these robots the test is weaker, because its address already stood in this repository.
-- **The state after 76f8286 has no blind number.** The commits that say "after the held-out score" were made because of this result, and the held-out robots are not run again.
+- **The held-out robots are not run again.** The commits that say "after the held-out score" were made because of this result.
 - **"0 wrong grants" shows little,** because nothing was granted. All 6 missed grants need an expanded launch file.
 
 ## Limits to know
@@ -182,12 +182,37 @@ Measured once in WSL on commit 76f8286, with draft bricks, without a model and w
 - **Two kinds of file are not read at all, with a gap that says so:** an XML file with a DOCTYPE, and a YAML file that repeats a part through an alias (`*name`). ROS reads both in a launch file; it refuses the alias in a parameter file.
 - **3-D shapes** (`.dae`, `.obj`, `.ply`, `.step`, `.stl`, `.stp`) are searched for secrets without their lists of numbers, and are not in the clean copy. A gap counts them.
 
+### Rare cases that stay open
+
+Found by reading public robots, and left on purpose. In these the value is missing, or it stays a question:
+
+- **Limits that stand only in code:** in a C++ structure given as a default argument, as a bare number in a comparison (`if (age < 0.5)`), in an Arduino sketch, in a keyboard program, or in the plugins of a simulator.
+- **Settings that a program opens for itself,** such as `yaml.safe_load(file)["node"]["ros__parameters"]` in Python, and `$(var prefix)` inside a parameter file.
+- **A Python loop over a written-out list** (`for side in ("left", "right"):`): the names made in it stay open, and the gap asks about the list as if it were a condition. 1 of 208 robots.
+- **A name made by a method of an object** whose class the code does not show, by a class in another package, or by a setting that the program changes while it runs.
+- **Programs started by a Python file that the launch file imports,** and variables that a launch file sets inside a node (`<env>`, `additional_env`) or through `os.environ`.
+- **Controllers that a later command switches** (`switch_controllers`, `set_controller_state`). A command that loads and activates a controller counts as its spawner.
+- **A start script that loads another file** (`source other.env`): what that file sets is unknown.
+- **Cars and tricycles that steer, swerve drives, drones flown through MAVROS position commands, and the xArm driver** have no brick for that way of moving.
+
+In these, a value or a role can be wrong although every check passed. The person at the review has to look for them:
+
+- **A unit that the name does not say.** A turning limit in degrees is read as rad/s, and a time-out of `500` in milliseconds as 500 s. A time-out above 2.0 s blocks all motion.
+- **A car whose driver takes a plain speed command** gets the role of a base that turns on the spot.
+- **A program that is no drive but looks like one:** a gimbal with encoders that publishes its speed as a `Twist`, or a converter for a steered car with a `wheelbase` setting, counts as a base. A program that only passes on `odom` can get the role of the odometry.
+- **A program that uses a class of another package** without naming that package in its `package.xml`: what its launch file gives the class is not seen, and the value of the code is stated.
+- **A constant with the name of one in a header of another package:** the reader takes the one of its own package, when that package gives the name one value only.
+- **`SetParameter` for all nodes** counts only when the sandbox expanded the launch file. Without it the setting of the code is shown.
+- **A MAVROS denylist with a broad pattern** (`*log*`, `*_position_*`) can take away a role whose plugin it does not stop.
+
+Two public repositories cannot be read at all, because the secret filter cannot make a clean copy of them: `mjbots/moteus` and `upkie/upkie`. The run ends with that reason.
+
 ## What nobody has tried
 
-- **Launch files of a real robot in the sandbox.** Their code has been read by the parsers, never run. gVisor's normal way (`systrap`) cannot start in WSL with mirrored networking. The walls were tested with files of our own under gVisor's `ptrace`. Under `systrap`, the only way the service starts it, nothing has run yet. Until real launch files are expanded, which node surely starts often stays open, and then no brick binds and no skill is granted.
+- **Launch files against the running robot.** Those of public robots were expanded in the sandbox, in WSL. Whether a robot really starts the nodes that come out of it was never compared with one.
 - **The real campus models.** No real call was ever made: every test of a model call uses the pretend campus, and the scores are measured without a model. A run asks them only when the service has its slots, its key and the repository on the public list, and no such list exists yet. What reading unclear code, the search by meaning and the body prompt are worth on real robots is not measured.
 - **An approved library.** All bricks and modules are drafts. No run of the service has used an approved one; until a person approves them it reads no rover or arm, and it refuses a package that was made with drafts.
 - **A real drone's parameter export.** The PX4 rules and bricks were tried with a made-up export only.
 - **A real robot.** Nothing was sent to one, and no result here is a measurement on one.
 - **The Hive desktop.** Everything was measured in WSL.
-- **The systemd unit file.** `systemd-analyze verify` passed. Its type and watchdog ran in a temporary user unit in WSL, and the sandbox runs from inside a user service there (with `ptrace`). The `MemoryMax` lines passed `systemd-analyze --user verify`. The file itself, with the keys, has not run.
+- **The systemd unit file.** `systemd-analyze verify` passed. Its type and watchdog ran in a temporary user unit in WSL, and the sandbox runs from inside a user service there. The `MemoryMax` lines passed `systemd-analyze --user verify`. The file itself, with the keys, has not run.
