@@ -1,10 +1,13 @@
 """Launch files in which an action gets to what the file gives back by a longer way, or only looks as if it did."""
 
+import os
+
 import pytest
 
 from .test_break_held_out import XML, launched, said
 from .test_break_second_round import HEAD, sure
 
+pytestmark = pytest.mark.skipif(not os.environ.get("BETTERLEAKS"), reason="BETTERLEAKS is not set: the programs were NOT read")
 OWN = "Node(package='own', executable='own', name='{}')"
 
 
