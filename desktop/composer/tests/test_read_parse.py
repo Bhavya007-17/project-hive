@@ -165,7 +165,7 @@ def test_a_program_is_made_of_what_it_includes_links_and_registers(tmp_path):
         (tmp_path / name).write_bytes(text.encode())
     programs = {name: set(listed) for _, name, listed, _ in parse.read_folder(tmp_path).programs}
     assert programs == {"drive": {"p/src/main.cpp", "p/include/p/messenger.hpp", "p/include/p/deep.hpp", "p/src/core.cpp"},
-                        "camera": {"p/src/cam.cpp"}}
+                        "camera": {"p/src/cam.cpp"}, "p::Cam": {"p/src/cam.cpp"}}
 
 
 def write(folder, name, content):

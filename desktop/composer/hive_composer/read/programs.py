@@ -1,60 +1,187 @@
 """Which program names a package builds, and from which files. Read as text; nothing is configured or built."""
 
+import posixpath
 import re
+from collections import Counter
+from dataclasses import dataclass, field
+from typing import NamedTuple
 
 from . import tree
 from .code import File
 from .items import Found
 
-COMMAND = re.compile(r"(?m)^[ \t]*(add_executable|add_library|ament_target_dependencies|target_link_libraries|install|"
-                     r"rclcpp_components_register_nodes?)[ \t]*\(([^)]*)\)", re.IGNORECASE)
+TOKEN = re.compile(r'#?\[(=*)\[.*?\]\1\]|#[^\n]*|"(?P<quoted>(?:\\.|[^"\\])*)"|[()]|[^\s()#"]+', re.DOTALL)
+VARIABLE = re.compile(r"\$\{([^${}]+)\}")
+BLOCKS = ("if", "foreach", "while", "function", "macro", "block")
+MAKES = re.compile(r"(?:ament_auto_)?add_(?:executable|library)|target_sources")
+# These only read the variables that they name. `_sets` says which ones another command may set.
+READS = re.compile(rf"{MAKES.pattern}|target_\w+|set_target_properties|add_dependencies|ament_(?:target|export)_\w+|install|"
+                   r"rclcpp_components_\w+|message|if|elseif|else|while|end\w+")
 INCLUDE = re.compile(r'(?m)^[ \t]*#include[ \t]*[<"]([^>"]+)[>"]')
 IMPORT = re.compile(r"(?m)^[ \t]*(?:from[ \t]+([\w.]+)[ \t]+import[ \t]+([\w, \t]+)|import[ \t]+([\w.]+))")
 ENTRY = re.compile(r"^\s*([\w.-]+)\s*=\s*([\w.]+):\w+\s*$")
 
 
+class Command(NamedTuple):
+    name: str  # in small letters
+    words: list[str]
+    lines: tuple[int, int]
+    inside: bool  # an if, a loop or a function decides whether it runs, and how often
+
+
+@dataclass(eq=False)
+class Target:
+    """An executable or a library of a CMake file."""
+
+    name: str
+    files: list = field(default_factory=list)
+    links: list = field(default_factory=list)
+    unread: list = field(default_factory=list)  # words that stand for files which nobody can tell
+
+
 def cmake(file: File, package: str, found: Found) -> None:
-    text = file.data.decode("utf-8", errors="replace")
+    """The programs of one CMake file. Where a name or a file is not settled, a gap says what is missing."""
     folder = file.name.rpartition("/")[0]
-    programs, libraries, links = [], {}, {}
-    for match in COMMAND.finditer(text):
-        words = [word.strip('"') for word in re.sub(r"#.*", "", match[2]).split()]
-        words = [word.replace("${PROJECT_NAME}", package) for word in words]
-        first = text.count("\n", 0, match.start()) + 1
-        where = file.source(first, first + match[0].count("\n"))
-        command = match[1].lower()
-        if command in ("add_executable", "add_library") and words and "$" not in words[0]:
-            files = [_join(folder, word) for word in words[1:] if "$" not in word and "." in word]
-            if command == "add_library":
-                libraries[words[0]] = files
-            elif files:
-                programs.append((words[0], files, where, words[0]))
-        elif command == "target_link_libraries" and words:
-            links.setdefault(words[0], []).extend(words[1:])
-        elif command == "install" and words[:1] == ["PROGRAMS"]:
-            for word in words[1:]:
-                if word == "DESTINATION":
-                    break
-                if "$" not in word:
-                    programs.append((word.rpartition("/")[2], [_join(folder, word)], where, ""))
-        elif command.startswith("rclcpp_components") and "EXECUTABLE" in words[:-1]:
-            name = words[words.index("EXECUTABLE") + 1]
-            if "$" not in name:
-                programs.append((name, libraries.get(words[0]) or [_join(folder, "CMakeLists.txt")], where, words[0]))
-    for name, files, where, target in programs:
-        found.programs.append((package, name, tuple(dict.fromkeys(files + _linked(target, links, libraries))), where))
+    commands, given = _filled(_commands(file.data.decode("utf-8", errors="replace")), package)
+    targets: dict[str, Target] = {}
+    automatic: list[str] = []
+    programs = []  # names, target, source, and the file that stands for it when none of its own is known
+    for command in commands:
+        if not command.words or "IMPORTED" in command.words:
+            continue
+        name, (first, *rest), where = command.name, command.words, file.source(*command.lines)
+        if name == "install" and first == "PROGRAMS":
+            for word in rest[:rest.index("DESTINATION") if "DESTINATION" in rest else None]:
+                programs.append(([word.rpartition("/")[2]], _made(Target(word), [word], folder), where, []))
+        elif name == "target_link_libraries" or MAKES.fullmatch(name) and "ALIAS" in rest:
+            targets.setdefault(first, Target(first)).links += rest
+        elif MAKES.fullmatch(name):
+            target = _made(targets.setdefault(first, Target(first)), [word for word in rest if "." in word or "$" in word], folder)
+            if name.startswith("ament_auto"):
+                _automatic(target, rest, automatic, name.endswith("library"))
+            if name.endswith("executable"):
+                programs.append(([first], target, where, []))
+        elif name in ("rclcpp_components_register_node", "rclcpp_components_register_nodes"):
+            target = targets.setdefault(first, Target(first))
+            programs.append((_registered(name, rest), target, where, [_join(folder, "CMakeLists.txt")]))
+    for names, target, where, instead in programs:
+        files, unread = _whole(target, targets, given)
+        unread = [one for one in names if "$" in one] + unread + ([] if files or unread else [target.name])
+        for one in names:
+            if "$" not in one and (files or instead):
+                found.programs.append((package, one, tuple(files or instead), where))
+        if unread and package:  # a program outside of every package is not listed at all
+            text = (f"The program {' or '.join(names)}, or some of its files, is not known: {where['file']} does not settle "
+                    f"{', '.join(dict.fromkeys(unread))}.")
+            found.gaps.append({"id": f"program.{len(found.gaps) + 1}", "kind": "unreadable_source", "about": file.name[:200],
+                               "text": text[:300], "blocks": "nothing", "closed_by": "person", "source": where})
 
 
-def _linked(target: str, links: dict, libraries: dict) -> list[str]:
-    """The sources of the libraries of this package that the target links, and of theirs."""
-    files, todo, seen = [], list(links.get(target, [])), set()
+def _made(target: Target, files: list[str], folder: str) -> Target:
+    """The target with these files. A name with a variable in it can stand for several targets, so it keeps none of them."""
+    if "$" in target.name:
+        target.unread.append(target.name)
+    else:
+        target.files += [_join(folder, word) for word in files if "$" not in word]
+        target.unread += [word for word in files if "$" in word]
+    return target
+
+
+def _automatic(target: Target, words: list[str], libraries: list[str], is_library: bool) -> None:
+    """ament_auto_* takes every source file of a DIRECTORY, and links what ament_auto_add_library made before it."""
+    target.unread += [f"DIRECTORY {name}" for word, name in zip(words, words[1:]) if word == "DIRECTORY"]
+    target.links += [] if "NO_TARGET_LINK_LIBRARIES" in words else libraries
+    if is_library:
+        libraries.append(target.name)
+
+
+def _registered(command: str, words: list[str]) -> list[str]:
+    """What starts a component: the name of its own executable, and the plugin name that a launch file loads."""
+    options = dict(zip(words, words[1:]))
+    if command.endswith("node"):
+        return [options[key] for key in ("EXECUTABLE", "PLUGIN") if key in options]
+    return [word for word in words if word != "RESOURCE_INDEX" and word != options.get("RESOURCE_INDEX")]
+
+
+def _whole(target: Target, targets: dict[str, Target], given: dict[str, set]) -> tuple[list[str], list[str]]:
+    """The files of a target and of the libraries of this CMake file behind it, and what of them nobody can tell."""
+    files, unread, todo, seen = [], [], [target], set()
     while todo:
-        library = todo.pop()
-        if library in libraries and library not in seen:
-            seen.add(library)
-            files += libraries[library]
-            todo += links.get(library, [])
-    return files
+        one = todo.pop()
+        if one in seen:
+            continue
+        seen.add(one)
+        files += one.files
+        unread += one.unread
+        for name in one.links:
+            if name in targets:
+                todo.append(targets[name])
+            elif any(word in targets or "$" in word for variable in VARIABLE.findall(name) for word in given.get(variable, ())):
+                unread.append(name)  # any other variable holds no library of this file
+    return list(dict.fromkeys(files)), unread
+
+
+def _commands(text: str) -> list[Command]:
+    commands, name, words, depth, blocks = [], None, [], 0, 0
+    for one in TOKEN.finditer(text):
+        word = one[0]
+        if word.startswith("#"):
+            continue
+        if word == "(":
+            depth += 1
+        elif word == ")":
+            depth -= 1
+            if depth == 0 and name:
+                command, first = name[0].lower(), text.count("\n", 0, name.start()) + 1
+                commands.append(Command(command, words, (first, first + text.count("\n", name.start(), one.end())), blocks > 0))
+                blocks += (command in BLOCKS) - (command.removeprefix("end") in BLOCKS and command.startswith("end"))
+            depth = max(depth, 0)
+        elif depth == 0:
+            name, words = one, []
+        else:
+            words.append(word if one["quoted"] is None else one["quoted"])
+    return commands
+
+
+def _filled(commands: list[Command], package: str) -> tuple[list[Command], dict[str, set]]:
+    """The commands with each variable filled in that the file sets once, under no condition and before its use, and all
+    words that the file ever puts into a variable."""
+    times = Counter(name for command in commands for name in _sets(command))
+    values = {"CMAKE_CURRENT_SOURCE_DIR": ".", "CMAKE_CURRENT_LIST_DIR": "."}
+    if package and not times["PROJECT_NAME"]:
+        values["PROJECT_NAME"] = package  # ament takes no other name for the project of a package
+    filled, given = [], {}
+    for command in commands:
+        words = [part for word in command.words for part in _fill(word, values).split(";") if part]
+        if words and not command.inside:
+            plain = len(words) > 1 and "$" not in "".join(words) and not {"CACHE", "PARENT_SCOPE"} & set(words)
+            if command.name == "set" and plain and times[command.words[0]] == 1:
+                values[words[0]] = ";".join(words[1:])
+            elif command.name == "project" and "$" not in words[0] and times["PROJECT_NAME"] == 1:
+                values |= {"PROJECT_NAME": words[0], "PROJECT_SOURCE_DIR": "."}
+        filled.append(command._replace(words=words))
+        if command.name in ("set", "list", "foreach"):
+            for name in _sets(filled[-1]):
+                given.setdefault(name, set()).update(words)
+    return filled, given
+
+
+def _sets(command: Command) -> list[str]:
+    """The names of the variables that a command may set."""
+    name, words = command.name, command.words
+    if READS.fullmatch(name) or not words:
+        return []
+    if name == "project":
+        return [] if words[0] == "${PROJECT_NAME}" else ["PROJECT_NAME"]
+    if name in ("function", "macro"):
+        return words[1:]
+    return words[:1] if name in ("set", "unset", "option", "foreach") else words
+
+
+def _fill(word: str, values: dict[str, str]) -> str:
+    while (new := VARIABLE.sub(lambda found: values.get(found[1], found[0]), word)) != word:
+        word = new
+    return word
 
 
 def reach(found: Found, files: dict[str, File]) -> None:
@@ -107,4 +234,4 @@ def setup_py(file: File, package: str, found: Found) -> None:
 
 
 def _join(folder: str, name: str) -> str:
-    return f"{folder}/{name}" if folder else name
+    return posixpath.normpath(posixpath.join(folder, name))
