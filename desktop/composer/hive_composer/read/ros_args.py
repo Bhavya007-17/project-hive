@@ -56,14 +56,20 @@ def controllers(words) -> Given:
     return node(given)
 
 
-def moved(moves, name: str) -> tuple[dict, bool]:
-    """(the new namespace and name of the node called `name`, whether a rule may hold for it and nobody knows)."""
+def moved(moves, name: str, in_code: str) -> tuple[dict, bool]:
+    """(the new namespace and name of the node called `name`, whether a rule may hold for it and nobody knows).
+
+    As rcl/src/rcl/node.c:209-229 does: first the name, by the rules for the name that stands `in_code`, then the namespace,
+    by the rules for the new name. The first rule that fits holds."""
     changed, open_ = {}, False
-    for what, word, only in moves:
-        if only and (not name or UNREAD in only + name):
-            open_ = True
-        elif not only or only == name:
-            changed.setdefault(what, word)  # ROS takes the first rule that fits
+    for kind in ("name", "namespace"):
+        now = in_code if kind == "name" else changed.get("name", name)
+        for only, word in [(only, word) for what, word, only in moves if what == kind]:
+            if only and (not now or UNREAD in only + now):
+                open_ = True
+            elif not only or only == now:
+                changed[kind] = word
+                break
     return changed, open_
 
 

@@ -263,7 +263,7 @@ class _Builder:
         """A node with the names and settings that its command line gives it, beside those of the launch file."""
         given = ros_args.node(node.arguments)
         unread = [*given.unread, *ros_args.controllers(node.arguments).unread]
-        moved, open_ = ros_args.moved(given.moves, node.name)
+        moved, open_ = ros_args.moved(given.moves, node.name, "")
         where = node.source
         remaps = [(old, new, where, only) for old, new, only in given.renames]
         if given.unread or open_:  # after a name that nobody can read, any name may be another one
