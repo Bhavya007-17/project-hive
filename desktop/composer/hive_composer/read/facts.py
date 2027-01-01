@@ -20,6 +20,8 @@ ENVIRONMENT = {"RMW_IMPLEMENTATION": "middleware", "ROS_SECURITY_ENABLE": "secur
                "ROS_SECURITY_STRATEGY": "security_mode"}
 NO_PACKAGE = "no_package"  # for a file that stands in no folder with a package.xml
 OUTSIDE = re.compile(r"/(?!code/)|~|\{env|HOME\b")  # a path that starts at the disk or at a folder that only the computer knows
+# What may stand before the way to a file inside of the code: the place of the launch file itself, with nothing else in its braces.
+HERE = re.compile(r"^(\{(?:os|pathlib|path|dirname|realpath|abspath|Path|resolve|parents?|str|__file__|[\s.()\[\]\d])+\}|/code/)?[./]*/*")
 FILE_CHARS = 200_000  # the files of one question; hive_models.code_readers takes 300,000 for one package
 
 
@@ -249,7 +251,7 @@ class _Builder:
         of the code is one of them only when it ends with the package and the whole way to the file inside of it, and one with an
         unknown folder in front may be any file."""
         outside = "/share/" not in path and OUTSIDE.match(path)
-        path = re.sub(r"^(\{[^{}]*__file__[^{}]*\}|/code/)?[./]*/*", "/", path.rpartition("/share/")[2].replace("//", "/"))
+        path = HERE.sub("/", path.rpartition("/share/")[2].replace("//", "/"))
         folders = {(one.input, one.name): one.folder for one in self.found.packages}
         for package, input_id, file in {(package, where["input"], where["file"]) for _, _, package, where, _ in self.found.settings}:
             folder = folders.get((input_id, package), "")

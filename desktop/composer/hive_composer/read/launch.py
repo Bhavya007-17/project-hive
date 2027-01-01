@@ -254,7 +254,11 @@ def _substituted(value: str) -> str:
 
 def _share(value: str) -> str:
     """$(find-pkg-share own)/a.yaml is own/a.yaml, as get_package_share_directory("own") is in Python."""
-    return _above(re.sub(r"\$\(find(?:-pkg-share)?\s+([^\s()$]+)\s*\)", r"\1", value))
+    return _above(_shares(value))
+
+
+def _shares(value: str) -> str:
+    return re.sub(r"\$\(find(?:-pkg-share)?\s+([^\s()$]+)\s*\)", r"\1", value)
 
 
 def _above(path: str) -> str:
@@ -265,7 +269,7 @@ def _above(path: str) -> str:
 def _split(value: str) -> tuple[str, ...]:
     """`args="a -c b"`, split like a shell does."""
     try:
-        return tuple(shlex.split(_substituted(value)))
+        return tuple(shlex.split(_substituted(_shares(value))))
     except ValueError:
         return (_braced(value),)
 

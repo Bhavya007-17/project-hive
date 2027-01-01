@@ -120,6 +120,19 @@ def test_a_path_that_starts_at_the_top_leaves_out_what_stands_before_it(path, fi
 
 
 @pytest.mark.parametrize("name, text", [
+    ("a.launch.xml", '<launch><node pkg="controller_manager" exec="spawner" args="{}"/></launch>'),
+    ("a.launch.yaml", "launch:\n- node:\n    pkg: controller_manager\n    exec: spawner\n    args: {}\n"),
+])
+def test_a_folder_of_a_package_among_the_words_of_a_node_does_not_cut_its_file(name, text):
+    """The space inside of $(find-pkg-share own) is none between two words."""
+    found = Found()
+    words = "arm --param-file $(find-pkg-share own)/config/c.yaml -p ../b.yaml"
+    launch.read(File("code1", name, text.format(words).encode()), "own", found)
+    (node,) = found.launch
+    assert node.arguments == ("arm", "--param-file", "own/config/c.yaml", "-p", "../b.yaml")
+
+
+@pytest.mark.parametrize("name, text", [
     ("launch/a.launch.xml", '<launch><include file="$(find-pkg-share own)/../other/launch/gps.launch.xml"/></launch>'),
     ("launch/a.launch.yaml", "launch:\n- include:\n    file: $(find-pkg-share own)/../other/launch/gps.launch.xml\n"),
 ])

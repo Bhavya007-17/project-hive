@@ -89,6 +89,8 @@ OPEN = {
         'arguments=["--ros-args", "-r", "__node:=left"]'),
     "a file in the home folder": OTHER | {"other/config/params.yaml": ON.format("other")} | launched(
         'parameters=[os.path.join(os.environ["HOME"], "params.yaml")]'),
+    "a folder that the computer may name instead of the one of the launch file": READ | launched(
+        'parameters=[os.path.join(os.environ.get("CONFIG", os.path.dirname(__file__)), "config", "own.yaml")]'),
     "an override in the code of another program": {
         "own/src/main.cpp": 'int main() { rclcpp::NodeOptions some; some.append_parameter_override("odom", true); }\n'},
     "an override in braces": {"own/src/main.cpp": 'void on() { node->set_parameters({rclcpp::Parameter{"odom", true}}); }\n'},
@@ -118,6 +120,9 @@ SETTLED = {
     "a file that was read and says the same": READ | launched(f'parameters=[{SHARE.format("own", "own.yaml")}]'),
     "the same file in XML": READ | started('<param from="$(find-pkg-share own)/config/own.yaml"/>'),
     "the same file by the folder of the launch file": READ | launched('parameters=[os.path.join(os.path.dirname(__file__), "..", "config", "own.yaml")]'),
+    "the same file by the folder above the launch file": READ | launched('parameters=[str(Path(__file__).resolve().parents[1] / "config" / "own.yaml")]'),
+    "the same file in XML among the words of the node": READ | {"own/launch/own.launch.xml":
+        '<launch>\n  <node pkg="own" exec="own" args="--ros-args --params-file $(find-pkg-share own)/config/own.yaml"/>\n</launch>\n'},
     "a file of another package of the code": OTHER | {"other/config/all.yaml": ON.format("other")} | launched(f'parameters=[{SHARE.format("other", "all.yaml")}]'),
     "a launch file of a program that only uses this package": APP | {
         "app/launch/app.launch.py": launched('parameters=[{"rate": 3}]')["own/launch/own.launch.py"].replace('"own"', '"app"')},

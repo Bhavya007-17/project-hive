@@ -192,7 +192,7 @@ Found by reading public robots, and left on purpose. In these the value is missi
 - **A name made by a method of an object** whose class the code does not show, by a class in another package, or by a setting that the program changes while it runs.
 - **Programs started by a Python file that the launch file imports,** and variables that a launch file sets inside a node (`<env>`, `additional_env`) or through `os.environ`.
 - **Controllers that a longer shell line activates** (`sleep 5; ros2 control load_controller ...`), a command in a Python loop over their names, or one with a parameter file behind the name. Only a command that does nothing but load and activate counts as a spawner.
-- **A parameter file in a folder that nobody can read,** because an argument or a function of another file gives it: every setting that it could change stays a question, also when the package has a file with that name.
+- **A parameter file in a folder that nobody can read,** because an argument or a function gives it: every setting that it could change stays a question, also when the package has a file with that name. For the file of a controller manager the same holds when the folder is that of the launch file (`__file__`).
 - **A C++ constant whose value stands in no included file,** such as an `extern const` with its value in another `.cpp`, or one that the build sets.
 - **A start script that loads another file** (`source other.env`): what that file sets is unknown.
 - **Cars and tricycles that steer, swerve drives, drones flown through MAVROS position commands, and the xArm driver** have no brick for that way of moving.
@@ -203,7 +203,7 @@ In these, a value or a role can be wrong although every check passed. The person
 - **A car whose driver takes a plain speed command** gets the role of a base that turns on the spot.
 - **A program that is no drive but looks like one:** a gimbal with encoders that publishes its speed as a `Twist`, or a converter for a steered car with a `wheelbase` setting, counts as a base. A program that only passes on `odom` can get the role of the odometry.
 - **A program that uses a class of another package** without naming that package in its `package.xml`: what its launch file gives the class is not seen, and the value of the code is stated.
-- **A constant with the name of one in a header of another package:** the reader takes the one of its own package, when the file includes it and that package gives the name one value only.
+- **A constant with the name of one in a header of another package:** the reader takes the one of its own package, when the file includes it and that package gives the name one value only. A header of a library with the same file name as one of the package is taken for that one.
 - **A C++ type behind another name:** `using Real = double; const Real TOP = 2` gives a whole number. An alias inside one `if` block counts in the other block too, and `std::conditional_t` gives the first type in it, so a topic can get the wrong message type.
 - **A controller that a later command switches off** (`switch_controllers`, `set_controller_state ... inactive`) keeps its role. A gap names the command.
 - **Two classes in one file that both use a pointer of the same name** (`node_->`) count as one node, so a setting of the one answers for the other.
