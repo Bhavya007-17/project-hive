@@ -62,6 +62,23 @@ class Word:
     text: str
     start: tuple[int, int]
     end: tuple[int, int]
+    inside: tuple[tokenize.TokenInfo, ...] = ()  # the parts of a text with values in it
+
+    def closes(self, at: tuple[int, int]) -> str:
+        """What closes the value {...} of this text, when the text is cut at this place."""
+        open_, cut = [], ""
+        for one in self.inside:
+            if one.start >= at:
+                break
+            if one.type == tokenize.FSTRING_START:
+                open_.append(one.string.lstrip("fFrR"))
+            elif one.type == tokenize.FSTRING_END or one.type == tokenize.OP and one.string in CLOSE:
+                open_.pop()
+            elif one.type == tokenize.OP and one.string in OPEN:
+                open_.append(CLOSE[OPEN.index(one.string)])
+            elif one.end > at:
+                cut = {tokenize.NAME: "_hidden", tokenize.STRING: one.string[-1]}.get(one.type, "")
+        return cut + "".join(reversed(open_))
 
     @property
     def quote(self) -> str:
@@ -310,14 +327,16 @@ def _name(one: ast.AST) -> str | None:
 
 def _words(original: str) -> list[Word]:
     """The words of the code. A text with values in it (f"...") is one word."""
-    found, around = [], []
+    found, around, inside = [], [], []
     for one in tokenize.generate_tokens(io.StringIO(original).readline):
+        inside = inside if around else []
+        inside += [one] if around else []
         if one.type == tokenize.FSTRING_START:
             around.append(one)
         elif one.type == tokenize.FSTRING_END:
             first = around.pop()
             if not around:
-                found.append(Word("text", first.string + one.string, first.start, one.end))
+                found.append(Word("text", first.string + one.string, first.start, one.end, tuple(inside)))
         elif not around and one.type in KINDS:
             found.append(Word(KINDS[one.type], one.string, one.start, one.end))
     return found
@@ -332,11 +351,14 @@ def _filled(words: list[Word], place: list[tuple[int, int, int]], begins: bool, 
               one.kind == "end" and start <= one.start < end]
     cut = next((one for one in words if one.start < start < one.end), None)
     if cut and cut.kind == "text":  # the place begins in a text whose first quote is still there
+        rows = cut.text.split("\n")
         for row in range(first, min(last, cut.end[0]) + 1):
-            filled[row] = HIDDEN
+            goes_on = row < last and rows[row - cut.start[0]].endswith("\\")
+            filled[row] = HIDDEN + "\\" * goes_on
         if cut.end <= end:
             ends_here = (cut.end[0], cut.end[1] - len(cut.quote)) == start  # all of the text is still there
             filled[cut.end[0]] = cut.quote if ends_here else HIDDEN + cut.quote
+            filled[first] = cut.closes(start) + filled[first]
     elif cut and cut.kind == "name":
         filled[first] = cut.text[start[1] - cut.start[1]:] if named(cut.text) == cut.text and cut.end <= end else "_hidden"
     elif cut:

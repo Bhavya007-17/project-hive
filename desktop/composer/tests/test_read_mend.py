@@ -192,6 +192,24 @@ def test_a_text_that_is_whole_or_empty_is_not_marked(tmp_path, no_scanner):  # n
     assert cleaned(tmp_path, "a.launch.py", code) == code
 
 
+@pytest.mark.parametrize("before, now, after", [  # lines of depthai-ros, clearpath_robot and common_interfaces
+    ("raise E(f'Expected {token!r}. No flags; pass literal {kind}')\n", "raise E(f'Expected {token<hidden>\n", "raise E(f'Expected {token}<hidden>')\n"),
+    ("print(f\"All: {'PASS' if passed else 'FAIL'} ({len(a)})\")\n", "print(f\"All: {'PASS<hidden>\n", "print(f\"All: {'PASS'}<hidden>\")\n"),
+    ("x = f'| {a} | {b.ljust(3)} | {(c if d else \"\").ljust(4)} |'\n", "x = f'| {a} | {b<hidden>\n", "x = f'| {a} | {b}<hidden>'\n"),
+    ("x = f'{f(a[0], b)} and pass {c}'\n", "x = f'{f(a[0<hidden>\n", "x = f'{f(a[0])}<hidden>'\n"),
+    ("x = f'{a}({b} pass)'\n", "x = f'{a}({b<hidden>\n", "x = f'{a}({b}<hidden>'\n"),
+    ("x = f'{a:>3} {f\"{b} pass\"}'\n", "x = f'{a:>3} {f\"{b<hidden>\n", "x = f'{a:>3} {f\"{b}\"}<hidden>'\n"),
+    ("x = f'{token} pass {c}'\n", "x = f'{tok<hidden>\n", "x = f'{tok_hidden}<hidden>'\n"),
+    ("x = f'{a} pass {{b}} {c}'\n", "x = f'{a} pass {{<hidden>\n", "x = f'{a} pass {{<hidden>'\n"),
+    ("x = f'{a} pass {b}'\n", "x = f'{a} pass <hidden>\n", "x = f'{a} pass <hidden>'\n"),
+    ("assert a, \\\n  'Pass an array \\\n   with types.'\nb = 1\n", "assert a, \\\n  'Pass <hidden>\n<hidden>\nb = 1\n",
+     "assert a, \\\n  'Pass <hidden>\\\n<hidden>'\nb = 1\n"),
+])
+def test_a_text_that_was_cut_in_one_of_its_values_or_at_the_end_of_a_line_is_closed(before, now, after):
+    ast.parse(before), ast.parse(after)
+    assert mend._python(before.encode(), now.encode()).decode() == after
+
+
 MODELS = {  # lines of ros2_kortex, franka_ros2 and franka_description; the filter took the end of the comment, the tag or the quote
     "kortex": ('<robot xmlns:xacro="http://www.ros.org/wiki/xacro">\n  <xacro:arg name="username" default="{}" />\n'
                '  <xacro:arg name="password" default="{}" />\n  <xacro:arg name="port" default="10000" />\n</robot>\n',
