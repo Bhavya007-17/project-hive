@@ -35,24 +35,28 @@ def last_line(node: Node) -> int:
 def condition(node: Node) -> str:
     """The condition around it that decides whether it runs or is built at all, or ""."""
     inside = True  # still in the same function or class: there an `if` around it counts
-    first, root = line(node), node
+    root = node
+    while root.parent:
+        root = root.parent
+    block, opened = _built(root).get(line(node), ("", 0))  # Python has no such block
     while node := node.parent:
         if node.type in ("function_definition", "class_definition", "class_specifier"):
             inside = False
         elif inside and node.type in ("if_statement", "conditional_expression", "switch_statement", "while_statement",
                                       "for_statement"):
             decides = node.child_by_field_name("condition") or node.child_by_field_name("right")
+            if block and opened > line(node):  # the #if stands inside it, so it is the nearer of the two
+                return block
             return text(decides).strip("() ")[:80] if decides else node.type
-        root = node
-    return _built(root).get(first, "")  # the root of a broken file is no translation_unit; Python has no such block
+    return block
 
 
 DIRECTIVE = re.compile(r"\s*#\s*(if|ifdef|ifndef|else|elif|endif)\b(.*)")
 
 
 @lru_cache(maxsize=8)
-def _built(root: Node) -> dict[int, str]:
-    """Each line that stands in an #if or #ifdef block, with that block. An include guard and `#if 0` or `#if 1` are none.
+def _built(root: Node) -> dict[int, tuple[str, int]]:
+    """Each line that stands in an #if or #ifdef block, with that block and the line that opens it. An include guard and `#if 0` or `#if 1` are none.
 
     Read line by line, as the preprocessor does: the tree goes wrong where a block cuts a list or a call in two."""
     rows = text(root).split("\n")
@@ -63,17 +67,17 @@ def _built(root: Node) -> dict[int, str]:
             row, column = one.start_point[0] + 1 - offset, one.start_point[1]
             alone = 0 <= row < len(rows) and not rows[row][:column].strip()  # Python: `# if x` is a comment
             commented.update(range(line(one) + (not alone), last_line(one) + 1))
-    open_blocks: list[str] = []
+    open_blocks: list[tuple[str, int]] = []
     result = {}
     for place, row in enumerate(rows):
         number = offset + place
         found = None if number in commented else DIRECTIVE.match(row)
         if found and found[1] in ("if", "ifdef", "ifndef"):
-            open_blocks.append(_label(found[1], found[2], rows[place + 1:place + 4]))
+            open_blocks.append((_label(found[1], found[2], rows[place + 1:place + 4])[:80], number))
         elif found and found[1] == "endif" and open_blocks:
             open_blocks.pop()
-        if inner := next((one for one in reversed(open_blocks) if one), ""):
-            result[number] = inner[:80]
+        if inner := next((one for one in reversed(open_blocks) if one[0]), None):
+            result[number] = inner
     return result
 
 
