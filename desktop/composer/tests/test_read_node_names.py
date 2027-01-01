@@ -33,6 +33,7 @@ CPP = "#include <rclcpp/rclcpp.hpp>\n"
     ("h.cpp", CPP + 'int main()\n{\n  auto node = std::make_shared<rclcpp::Node>("own");\n  node->declare_parameter("speed", 2.0);\n}\n', "own"),
     ("i.cpp", CPP + 'Own::Own(const std::string & name) : Node(name)\n{\n  declare_parameter("speed", 2.0);\n}\n', None),
     ("j.cpp", CPP + 'Own::Own() : Node("own")\n{\n}\nvoid helper(rclcpp::Node * other)\n{\n  other->declare_parameter("speed", 2.0);\n}\n', None),
+    ("s.cpp", CPP + 'void ::setup()\n{\n  declare_parameter("speed", 2.0);\n}\n', None),
 ])
 def test_the_name_of_the_node_in_the_code(tmp_path, name, text, node):
     folder = "own/src" if name.endswith(".cpp") else "own/own"

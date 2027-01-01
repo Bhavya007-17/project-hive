@@ -127,7 +127,8 @@ def _class_of(function: Node) -> str:
     declarator = function.child_by_field_name("declarator")
     while declarator is not None and declarator.type != "qualified_identifier":
         declarator = declarator.child_by_field_name("declarator")
-    return tree.text(declarator.child_by_field_name("scope")) if declarator is not None else ""
+    scope = declarator.child_by_field_name("scope") if declarator is not None else None
+    return tree.text(scope) if scope else ""
 
 
 def _initialized(inside: Node) -> list[str]:
