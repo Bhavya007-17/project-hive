@@ -25,7 +25,10 @@ def literal(node: Node | None):
     if node is None:
         return False, None
     if node.type == "string_literal":
-        return True, ast.literal_eval(tree.text(node))
+        try:
+            return True, ast.literal_eval(tree.text(node))
+        except (SyntaxError, ValueError):  # L"wide", or an escape that Python does not know
+            return False, None
     if node.type == "number_literal":
         cut = node.next_sibling is not None and node.next_sibling.type == "ERROR"  # the tree makes 0 and an error of 09
         value = None if cut else number(tree.text(node))
@@ -38,8 +41,12 @@ def literal(node: Node | None):
     if node.type == "call_expression" and "ParameterValue" in tree.text(node.child_by_field_name("function")):
         inner = arguments(node)
         return literal(inner[0]) if len(inner) == 1 else (False, None)
-    if node.type == "call_expression" and tree.text(node) in ("std::string()", "std::string{}"):
-        return True, ""
+    made = node.child_by_field_name("function") or node.child_by_field_name("type")
+    if node.type in ("call_expression", "compound_literal_expression") and tree.text(made) == "std::string":
+        inner = arguments(node)
+        if [one.type for one in inner] == ["string_literal"]:
+            return literal(inner[0])
+        return (False, None) if inner else (True, "")
     if node.type == "initializer_list":
         values = [literal(one) for one in node.named_children if one.type != "comment"]
         return (True, [v for _, v in values]) if all(ok for ok, _ in values) else (False, None)
@@ -62,7 +69,7 @@ def number(word: str) -> int | float | None:
 
 
 def arguments(call: Node) -> list[Node]:
-    listed = call.child_by_field_name("arguments")
+    listed = call.child_by_field_name("arguments") or call.child_by_field_name("value")  # f(x), T{x}
     return [one for one in listed.named_children if one.type != "comment"] if listed else []
 
 
