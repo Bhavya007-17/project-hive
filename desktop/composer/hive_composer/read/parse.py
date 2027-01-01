@@ -11,6 +11,15 @@ from .redact import Cleaned
 EXAMPLES = {"example", "examples"}
 NOT_BUILT = {"COLCON_IGNORE", "AMENT_IGNORE", "CATKIN_IGNORE"}  # colcon leaves out the folder that holds one
 SKIPPED = {"test", "tests", "doc", "docs"} | EXAMPLES  # what a robot does not run
+INTERFACES = (".msg", ".srv", ".action")
+NOT_READ = {  # why a file reached no parser, as the sentence that counts them
+    "not_built": "in a package that colcon does not build (COLCON_IGNORE or such a file)",
+    "interface": "message, service and action definitions",
+    "skipped": "in test, doc or hidden folders",
+    "example": "in example folders that no installed program uses",
+    "gone": "left out of the clean copy by the secret filter",
+    "other": "of a kind that no parser reads, such as pictures, meshes and documents",
+}
 CPP_ENDS = (".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".ipp", ".tpp", ".ino")
 
 
@@ -40,13 +49,21 @@ def read_files(listed: list[tuple[str, Path, str, str]], under: str = "", firmwa
     files = []
     ignored = [(input_id, name.rpartition("/")[0]) for input_id, _, name, _ in listed
                if name.rpartition("/")[2] in NOT_BUILT]
+    unread: dict = {}  # (input, why): names. An empty name is one that must not be told
     for input_id, folder, name, kind in listed:
-        if any(input_id == one and (not top or name.startswith(top + "/")) for one, top in ignored):
-            continue
         path = folder / name
-        if path.is_file() and not _skipped(name, SKIPPED - EXAMPLES):
+        not_built = any(input_id == one and (not top or name.startswith(top + "/")) for one, top in ignored)
+        if not not_built and path.is_file() and not _skipped(name, SKIPPED - EXAMPLES):
             files.append((File(input_id, name, path.read_bytes()), kind))
-    files = _without_unused_examples(files)
+        elif kind != "binary":  # intake counts the binary files in a sentence of its own
+            why = "gone" if not path.is_file() else "not_built" if not_built else "skipped"
+            _count(unread, input_id, why, name if path.is_file() else "")
+    used = _without_unused_examples(files)
+    kept = {id(file) for file, _ in used}
+    for file, kind in files:
+        if kind != "binary" and id(file) not in kept:
+            _count(unread, file.input, "example", file.name)
+    files = used
     for file, _ in files:
         if file.name.rpartition("/")[2] == "package.xml" and (package := xmlfiles.package_xml(file, found)):
             found.packages.append(package)
@@ -56,10 +73,30 @@ def read_files(listed: list[tuple[str, Path, str, str]], under: str = "", firmwa
         if under and not file.name.startswith(under):
             continue
         package = _package_of(file, folders)
-        _one(file, kind, package, found, firmware, fixed.get((file.input, package), {}))
+        read = _one(file, kind, package, found, firmware, fixed.get((file.input, package), {}))
+        if not read and kind != "binary" and file.name.rpartition("/")[2] != "package.xml":
+            _count(unread, file.input, "other", file.name)
+    found.gaps += _not_read(unread)
     programs.reach(found, {file.name: file for file, _ in files})
     found.packages = [one for one in found.packages if not under or (one.folder + "/").startswith(under)]
     return found
+
+
+def _count(unread: dict, input_id: str, why: str, name: str) -> None:
+    """A message file or a package that is not built can matter for a fact, so each of the two has its own sentence."""
+    why = "interface" if name.lower().endswith(INTERFACES) and why != "not_built" else why
+    unread.setdefault((input_id, why), []).append(name)
+
+
+def _not_read(unread: dict) -> list[dict]:
+    """No file is passed over without a word: one gap for each reason, with the number of files and one of them."""
+    gaps = []
+    for (input_id, why), names in sorted(unread.items()):
+        example = min(filter(None, names), default="")
+        text = f"Files not read, {NOT_READ[why]}: {len(names)}{f', such as {example}' if example else ''}."
+        gaps.append({"id": f"{input_id}.not_read_{why}", "kind": "unreadable_source", "about": input_id,
+                     "text": text[:300], "blocks": "nothing", "closed_by": "person"})
+    return gaps
 
 
 def _constants(files: list, folders: dict) -> dict:
@@ -74,7 +111,8 @@ def _constants(files: list, folders: dict) -> dict:
             for key, names in seen.items()}
 
 
-def _one(file: File, kind: str, package: str, found: Found, firmware: str, fixed: dict) -> None:
+def _one(file: File, kind: str, package: str, found: Found, firmware: str, fixed: dict) -> bool:
+    """Whether any parser took the file."""
     name = file.name.lower()
     last = name.rpartition("/")[2]
     if last == "cmakelists.txt":
@@ -83,7 +121,7 @@ def _one(file: File, kind: str, package: str, found: Found, firmware: str, fixed
         programs.setup_py(file, package, found)
     if name.endswith((".params", ".parm")):
         mavlink.parameters(file, found, firmware)
-        return
+        return True
     if kind == "source":
         mavlink.companion(file, package, found)
     elif kind == "deploy_config":
@@ -100,6 +138,9 @@ def _one(file: File, kind: str, package: str, found: Found, firmware: str, fixed
         xmlfiles.urdf(file, found, package)
     elif kind == "parameter" and name.endswith((".yaml", ".yml")) and _is_parameters(file):
         params.read(file, found, package)
+    else:
+        return last in ("cmakelists.txt", "setup.py") or kind in ("source", "deploy_config")
+    return True
 
 
 def _is_parameters(file: File) -> bool:
