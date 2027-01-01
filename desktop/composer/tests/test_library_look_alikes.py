@@ -33,17 +33,22 @@ def roles(found):
     return {brick["role"] for brick in BRICKS for _ in recognize.run_brick(brick, found)}
 
 
-def trajectory_controller(*joints):
+def trajectory_controller(*joints, in_a_row=False, moves="revolute"):
+    """A controller and the model with its joints, one after another or side by side on the same part."""
+    above = ["base_link", *(f"{one}_part" for one in joints)] if in_a_row else ["base_link"] * len(joints)
+    model = [{"kind": "joint", "value": one, "joint_type": moves, "axis": [0, 1, 0], "parent": on, "child": f"{one}_part"}
+             for one, on in zip(joints, above)]
     return facts(
         param("ctl.type", "joint_trajectory_controller/JointTrajectoryController", "controller_manager"),
         param("joints", list(joints)),
+        *model,
     )
 
 
 TWIST = "geometry_msgs/msg/Twist"
 LOOK_ALIKES = {
-    "steering servos of a rover": trajectory_controller("left_front_joint", "right_back_joint"),
-    "a gripper on a trajectory controller": trajectory_controller("left_finger_joint"),
+    "steering servos of a rover": trajectory_controller("front_left", "front_right", "back_left", "back_right"),
+    "a gripper on a trajectory controller": trajectory_controller("finger_1", "finger_2", in_a_row=True, moves="prismatic"),
     "a velocity multiplexer": facts(
         topic("subscribes", TWIST, "cmd_vel_nav"), topic("publishes", TWIST, "cmd_vel"), param("timeout", 0.5)
     ),
@@ -69,7 +74,7 @@ def test_a_look_alike_gets_no_role(name):
 
 
 def test_the_same_controller_on_arm_joints_is_found():
-    assert roles(trajectory_controller("shoulder_pan", "elbow_flex")) == {
+    assert roles(trajectory_controller("shoulder", "elbow", "wrist", in_a_row=True)) == {
         "arm.trajectory_action",
         "arm.trajectory_topic",
     }

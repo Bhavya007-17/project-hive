@@ -147,7 +147,7 @@ def matches(clause: dict, facts: dict, bindings: dict, doubtful: bool = False):
     """(bindings, entry) for every entry of the clause's list that fits."""
     asked = ASKED if clause["in"] == "facts" else ("in",)
     fields = {key: value for key, value in clause.items() if key not in asked}
-    rows = prepared([clause], facts)[ROWS] if "arm" in clause else None
+    rows = (facts[ROWS] if ROWS in facts else arms.rows(facts)) if "arm" in clause else None
     for entry in entries(facts, clause["in"], doubtful):
         for bound in fit(fields, entry, bindings):
             if "arm" in clause and not arms.is_arm(entry["value"], rows):
@@ -197,26 +197,29 @@ def reads_of(brick: dict, facts: dict, bindings: dict) -> dict:
     return {kind: sorted(ids) for kind, ids in found.items()}
 
 
-def prepared(clauses: list[dict], facts: dict) -> dict:
-    """The facts with the rows of joints beside them, when one of the clauses asks for an arm."""
-    return facts if ROWS in facts or not any("arm" in one for one in clauses) else facts | {ROWS: arms.rows(facts)}
+def prepared(bricks: list[dict], facts: dict) -> dict:
+    """The facts with the rows of joints beside them, when one of the bricks asks for an arm."""
+    asks = any("arm" in clause for brick in bricks for clause in brick["recognizer"]["context"])
+    return facts | {ROWS: arms.rows(facts)} if asks and ROWS not in facts else facts
 
 
 def no_arm(brick: dict, facts: dict) -> str | None:
     """Why this brick has no hit, when only the arm is missing: all else of it fits some controller."""
-    clauses = [{key: value for key, value in one.items() if key != "arm"} for one in brick["recognizer"]["context"]]
-    if not any("arm" in one for one in brick["recognizer"]["context"]):
+    facts = prepared([brick], facts)
+    if ROWS not in facts or not any("arm" in one for one in brick["recognizer"]["context"]):
         return None
-    for bound, main in matches(brick["recognizer"]["interface"], facts, {}):
+    clauses = [{key: value for key, value in one.items() if key != "arm"} for one in brick["recognizer"]["context"]]
+    for bound, _ in matches(brick["recognizer"]["interface"], facts, {}):
         for _, used in solve(clauses, facts, bound):
             named = next(one["value"] for one, clause in zip(used, brick["recognizer"]["context"]) if "arm" in clause)
             if isinstance(named, list) and named:
-                return f"{main['name'].removesuffix('.type')} is set up for {', '.join(map(str, named))[:80]}. {arms.why_not(named, facts[ROWS])}"
+                more = f" and {len(named) - 1} more" if len(named) > 1 else ""
+                return f"A controller names {str(named[0])[:30]}{more}. {arms.why_not(named, facts[ROWS])}"
     return None
 
 
 def run_brick(brick: dict, facts: dict) -> list[Hit]:
-    recognizer, facts = brick["recognizer"], prepared(brick["recognizer"]["context"], facts)
+    recognizer, facts = brick["recognizer"], prepared([brick], facts)
     around = [one for one in recognizer["context"] if one != recognizer["interface"]]  # the same words say nothing more
     hits: dict[tuple, Hit] = {}
     for bound, main in matches(recognizer["interface"], facts, {}):
@@ -241,5 +244,5 @@ def run_brick(brick: dict, facts: dict) -> list[Hit]:
 
 def run(bricks: list[dict], facts: dict) -> list[Hit]:
     """Every hit of every brick, in a fixed order."""
-    facts = prepared([clause for brick in bricks for clause in brick["recognizer"]["context"]], facts)
+    facts = prepared(bricks, facts)
     return [hit for brick in sorted(bricks, key=lambda b: b["id"]) for hit in run_brick(brick, facts)]

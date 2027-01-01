@@ -5,7 +5,8 @@
 
 For every brick: each `seen_in` repository gives a hit and its lines exist at the pinned commit; the line of a released
 endpoint names it; and two look-alikes of each repository stay silent: one whose interface points the other way (or is
-gone), and one without the entries that the context found.
+gone), and one without the entries that the context found. Two kinds of bricks need more than a repository has, and the last
+line counts them: what a PX4 drone exports, and the model of an arm when it lies elsewhere or only a program can expand it.
 """
 
 from __future__ import annotations
@@ -72,15 +73,23 @@ def line_problems(where: dict, work: Path, label: str, needle: str | None = None
         yield f"{label}: {where['file']}:{first} does not name {needle!r}"
 
 
+def without_a_model(bricks: list, facts_of: dict) -> list[tuple[str, str]]:
+    """(brick, repository) where a controller and its joints fit, and no model that was read tells that they are an arm."""
+    named = [(brick, clones.folder_name(seen["repository"])) for brick in bricks for seen in brick["seen_in"]]
+    return [(brick["id"], name) for brick, name in named
+            if name in facts_of and not recognize.run_brick(brick, facts_of[name]) and recognize.no_arm(brick, facts_of[name])]
+
+
 def problems(bricks: list, facts_of: dict, work: Path = clones.WORK):
     """(brick, problem) for every rule that does not hold. `facts_of` maps a clone's folder name to its facts."""
+    unshown = without_a_model(bricks, facts_of)
     for brick in bricks:
         firmware = brick.get("release", {}).get("package") == "PX4"
         for seen in brick["seen_in"]:
             name = clones.folder_name(seen["repository"])
             yield from line_problems(seen, work, brick["id"])
-            if firmware:
-                continue  # a parameter export comes from a drone, not from the firmware's repository
+            if firmware or (brick["id"], name) in unshown:
+                continue  # a parameter export comes from a drone, and a model from the robot, not from this repository
             hits = recognize.run_brick(brick, facts_of[name]) if name in facts_of else []
             if not hits:
                 yield f"{brick['id']}: it does not fire on {name}"
@@ -107,7 +116,8 @@ def main() -> int:
     not_fired = sum(brick.get("release", {}).get("package") == "PX4" for brick in bricks)
     print(
         f"{len(bricks)} bricks over {len(facts_of)} facts files: {len(found)} problems; "
-        f"{not_fired} PX4 bricks have no drone export to fire on"
+        f"{not_fired} PX4 bricks have no drone export to fire on, and {len(without_a_model(bricks, facts_of))} times the "
+        "repository of an arm brick has no model that can be read"
     )
     return 1 if found else 0
 

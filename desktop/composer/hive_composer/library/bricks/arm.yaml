@@ -56,8 +56,7 @@
     - in: facts
       kind: parameter
       name: joints
-      value:
-        like: .*(shoulder|elbow|wrist|panda_joint|fr3_joint|fr3v|forearm|upper_arm|waist|^joint_?[1-7]$|_joint_?[1-7]$|_[Aa][1-7]$|^[Aa][1-7]$).*
+      arm: true
       node: $controller
     never: []
   reads: []
@@ -107,8 +106,7 @@
     - in: facts
       kind: parameter
       name: joints
-      value:
-        like: .*(shoulder|elbow|wrist|panda_joint|fr3_joint|fr3v|forearm|upper_arm|waist|^joint_?[1-7]$|_joint_?[1-7]$|_[Aa][1-7]$|^[Aa][1-7]$).*
+      arm: true
       node: $controller
     never: []
   reads: []
@@ -186,8 +184,7 @@
     - in: facts
       kind: parameter
       name: joints
-      value:
-        like: .*(shoulder|elbow|wrist|panda_joint|fr3_joint|fr3v|forearm|upper_arm|waist|^joint_?[1-7]$|_joint_?[1-7]$|_[Aa][1-7]$|^[Aa][1-7]$).*
+      arm: true
       node: $controller
     never: []
   reads: []
@@ -201,20 +198,6 @@
     lines:
     - 12
     - 12
-  - repository: https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver
-    commit: b3c599ece67487ebb81ee490ffbda2409b2e1255
-    license: BSD-3-Clause
-    file: ur_robot_driver/config/ur_controllers.yaml
-    lines:
-    - 22
-    - 22
-  - repository: https://github.com/neobotix/neo_mpo_700-2
-    commit: 7f55472be8d891be5f19cc65281bdecd9c6b2e0b
-    license: BSD (named in the package file)
-    file: configs/ur/ur_controllers.yaml
-    lines:
-    - 22
-    - 22
   versions:
     ros_distro:
     - jazzy
@@ -251,8 +234,7 @@
     - in: facts
       kind: parameter
       name: joints
-      value:
-        like: .*(shoulder|elbow|wrist|panda_joint|fr3_joint|fr3v|forearm|upper_arm|waist|^joint_?[1-7]$|_joint_?[1-7]$|_[Aa][1-7]$|^[Aa][1-7]$).*
+      arm: true
     never: []
   reads: []
   modules:
@@ -262,6 +244,20 @@
   - place
   safe_test: Read the topic and compare its rate, frame and values with the card.
   seen_in:
+  - repository: https://github.com/Dobot-Arm/DOBOT_6Axis_ROS2_V4
+    commit: 79f71d7d2bd3e84e53330487b154fd11b4573ec8
+    license: MIT (package files say BSD or TODO)
+    file: cr10_moveit/config/ros2_controllers.yaml
+    lines:
+    - 11
+    - 11
+  - repository: https://github.com/DoosanRobotics/doosan-robot2
+    commit: 8a17c43590f30ed21b229fa9beb0047e66def641
+    license: Apache-2.0
+    file: dsr_controller2/config/dsr_controller2.yaml
+    lines:
+    - 7
+    - 7
   - repository: https://github.com/Interbotix/interbotix_ros_manipulators
     commit: 01c557d65f781697c3a05bffebafbd3404e03eab
     license: BSD-3-Clause
@@ -276,6 +272,20 @@
     lines:
     - 6
     - 6
+  - repository: https://github.com/MitsubishiElectric/melfa_ros2_driver
+    commit: 72a0430e2190f4e7ef243e4bc91ca0afbd01ced6
+    license: Apache-2.0
+    file: melfa_description/config/rh6crh6020_controllers.yaml
+    lines:
+    - 23
+    - 23
+  - repository: https://github.com/ROBOTIS-GIT/ai_worker
+    commit: 53d4a1010d570a3a677d7afdd7628289b206c5bb
+    license: Apache-2.0
+    file: ffw_bringup/config/ffw_a1_leader/ffw_a1_leader_ai_hardware_controller.yaml
+    lines:
+    - 8
+    - 8
   - repository: https://github.com/ROBOTIS-GIT/open_manipulator
     commit: 17efe42bd1df178fa44d49c43250fc4304343dbb
     license: Apache-2.0
@@ -283,73 +293,24 @@
     lines:
     - 7
     - 7
-  - repository: https://github.com/ROBOTIS-GIT/turtlebot3_manipulation
-    commit: d9892409da89a44ab1de0945a2ca3ea3fa87385f
-    license: Apache-2.0
-    file: turtlebot3_manipulation_bringup/config/gazebo_controller_manager.yaml
+  - repository: https://github.com/RealManRobot/ros2_rm_robot
+    commit: f37a6652f9fd6aecc1c484b9263e56f821c98067
+    license: Apache-2.0 (some package files say BSD)
+    file: rm_moveit2_config/rm_63_config/config/ros2_controllers.yaml
     lines:
-    - 7
-    - 7
-  - repository: https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver
-    commit: b3c599ece67487ebb81ee490ffbda2409b2e1255
+    - 11
+    - 11
+  - repository: https://github.com/TechmanRobotInc/tmr_ros2
+    commit: c40bfc0d296337311f311c837861fd6318b00407
     license: BSD-3-Clause
-    file: ur_robot_driver/config/ur_controllers.yaml
+    file: tm_gazebo/config/ros2_controllers.yaml
     lines:
-    - 4
-    - 4
-  - repository: https://github.com/clearpathrobotics/clearpath_common
-    commit: 3ef850050f5b55a4b6672e94fee2fa372be74405
-    license: BSD-3-Clause
-    file: clearpath_control/config/a200/control/diff_4wd.yaml
-    lines:
-    - 6
-    - 6
-  - repository: https://github.com/frankarobotics/franka_ros2
-    commit: e3dc9aca67ec0a8e0150bebe20ad6cbcf98fe50c
-    license: Apache-2.0
-    file: franka_bringup/config/controllers.yaml
-    lines:
-    - 62
-    - 62
-  - repository: https://github.com/husarion/rosbot_ros
-    commit: 9291521c8b6075eed313ce63612889a3ec1b7b61
-    license: Apache-2.0
-    file: rosbot_controller/config/rosbot/controllers.yaml
-    lines:
-    - 14
-    - 14
-  - repository: https://github.com/lbr-stack/lbr_fri_ros2_stack
-    commit: d37b75142d5390132a6092305e6753f569e21f6a
-    license: Apache-2.0
-    file: lbr_demos/lbr_dual_arm/lbr_dual_arm/config/dual_arm_controllers.yaml
-    lines:
-    - 9
-    - 9
-  - repository: https://github.com/neobotix/neo_mpo_700-2
-    commit: 7f55472be8d891be5f19cc65281bdecd9c6b2e0b
-    license: BSD (named in the package file)
-    file: configs/ur/ur_controllers.yaml
-    lines:
-    - 4
-    - 4
+    - 10
+    - 10
   - repository: https://github.com/ros-controls/ros2_control_demos
     commit: a4089b736c756065703333389818d1dba20c555e
     license: Apache-2.0
     file: example_10/bringup/config/rrbot_controllers.yaml
-    lines:
-    - 6
-    - 6
-  - repository: https://github.com/ros-physical-ai/ros2_so_arm
-    commit: e166df9d51f43b24da9b99047c6c51c306bda74f
-    license: BSD-3-Clause
-    file: so_arm100_description/control/ros2_controllers.yaml
-    lines:
-    - 9
-    - 9
-  - repository: https://github.com/xArm-Developer/xarm_ros2
-    commit: fb9e3547713d39bb0d68ea70a3cb5363b07d62f6
-    license: BSD-3-Clause
-    file: demo/mbot_demo/config/ros2_controllers.yaml
     lines:
     - 6
     - 6
@@ -446,8 +407,7 @@
     - in: facts
       kind: parameter
       name: joints
-      value:
-        like: .*(shoulder|elbow|wrist|panda_joint|fr3_joint|fr3v|forearm|upper_arm|waist|^joint_?[1-7]$|_joint_?[1-7]$|_[Aa][1-7]$|^[Aa][1-7]$).*
+      arm: true
       node: $controller
     never: []
   reads: []
@@ -458,6 +418,20 @@
   - place
   safe_test: Move one joint a few degrees at 10 percent speed and read it back.
   seen_in:
+  - repository: https://github.com/Dobot-Arm/DOBOT_6Axis_ROS2_V4
+    commit: 79f71d7d2bd3e84e53330487b154fd11b4573ec8
+    license: MIT (package files say BSD or TODO)
+    file: cr10_moveit/config/ros2_controllers.yaml
+    lines:
+    - 7
+    - 7
+  - repository: https://github.com/DoosanRobotics/doosan-robot2
+    commit: 8a17c43590f30ed21b229fa9beb0047e66def641
+    license: Apache-2.0
+    file: dsr_controller2/config/dsr_controller2.yaml
+    lines:
+    - 10
+    - 10
   - repository: https://github.com/Interbotix/interbotix_ros_manipulators
     commit: 01c557d65f781697c3a05bffebafbd3404e03eab
     license: BSD-3-Clause
@@ -472,6 +446,13 @@
     lines:
     - 9
     - 9
+  - repository: https://github.com/ROBOTIS-GIT/ai_worker
+    commit: 53d4a1010d570a3a677d7afdd7628289b206c5bb
+    license: Apache-2.0
+    file: ffw_bringup/config/ffw_bg2_rev2_follower/ffw_bg2_follower_ai_hardware_controller.yaml
+    lines:
+    - 8
+    - 8
   - repository: https://github.com/ROBOTIS-GIT/open_manipulator
     commit: 17efe42bd1df178fa44d49c43250fc4304343dbb
     license: Apache-2.0
@@ -479,69 +460,20 @@
     lines:
     - 10
     - 10
-  - repository: https://github.com/ROBOTIS-GIT/turtlebot3_manipulation
-    commit: d9892409da89a44ab1de0945a2ca3ea3fa87385f
-    license: Apache-2.0
-    file: turtlebot3_manipulation_bringup/config/gazebo_controller_manager.yaml
+  - repository: https://github.com/RealManRobot/ros2_rm_robot
+    commit: f37a6652f9fd6aecc1c484b9263e56f821c98067
+    license: Apache-2.0 (some package files say BSD)
+    file: rm_moveit2_config/rm_rx75_config/config/ros2_controllers.yaml
     lines:
-    - 13
-    - 13
-  - repository: https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver
-    commit: b3c599ece67487ebb81ee490ffbda2409b2e1255
+    - 7
+    - 7
+  - repository: https://github.com/TechmanRobotInc/tmr_ros2
+    commit: c40bfc0d296337311f311c837861fd6318b00407
     license: BSD-3-Clause
-    file: ur_robot_driver/config/ur_controllers.yaml
+    file: tm_gazebo/config/ros2_controllers.yaml
     lines:
-    - 16
-    - 16
-  - repository: https://github.com/clearpathrobotics/clearpath_common
-    commit: 3ef850050f5b55a4b6672e94fee2fa372be74405
-    license: BSD-3-Clause
-    file: clearpath_manipulators_description/config/arm/franka/control.yaml
-    lines:
-    - 9
-    - 9
-  - repository: https://github.com/frankarobotics/franka_ros2
-    commit: e3dc9aca67ec0a8e0150bebe20ad6cbcf98fe50c
-    license: Apache-2.0
-    file: franka_fr3_moveit_config/config/fr3_ros_controllers.yaml
-    lines:
-    - 13
-    - 13
-  - repository: https://github.com/husarion/rosbot_ros
-    commit: 9291521c8b6075eed313ce63612889a3ec1b7b61
-    license: Apache-2.0
-    file: rosbot_controller/config/rosbot_xl/controllers.yaml
-    lines:
-    - 28
-    - 28
-  - repository: https://github.com/lbr-stack/lbr_fri_ros2_stack
-    commit: d37b75142d5390132a6092305e6753f569e21f6a
-    license: Apache-2.0
-    file: lbr_demos/lbr_dual_arm/lbr_dual_arm/config/dual_arm_controllers.yaml
-    lines:
-    - 13
-    - 13
-  - repository: https://github.com/neobotix/neo_mpo_700-2
-    commit: 7f55472be8d891be5f19cc65281bdecd9c6b2e0b
-    license: BSD (named in the package file)
-    file: configs/ur/ur_controllers.yaml
-    lines:
-    - 16
-    - 16
-  - repository: https://github.com/ros-physical-ai/ros2_so_arm
-    commit: e166df9d51f43b24da9b99047c6c51c306bda74f
-    license: BSD-3-Clause
-    file: so_arm100_description/control/ros2_controllers.yaml
-    lines:
-    - 6
-    - 6
-  - repository: https://github.com/xArm-Developer/xarm_ros2
-    commit: fb9e3547713d39bb0d68ea70a3cb5363b07d62f6
-    license: BSD-3-Clause
-    file: xarm_controller/config/lite6_controllers.yaml
-    lines:
-    - 9
-    - 9
+    - 7
+    - 7
   versions:
     ros_distro:
     - jazzy
@@ -578,14 +510,27 @@
     - in: facts
       kind: parameter
       name: joints
-      value:
-        like: .*(shoulder|elbow|wrist|panda_joint|fr3_joint|fr3v|forearm|upper_arm|waist|^joint_?[1-7]$|_joint_?[1-7]$|_[Aa][1-7]$|^[Aa][1-7]$).*
+      arm: true
       node: $controller
     never: []
   reads: []
   modules: []
   safe_test: Move one joint a few degrees at 10 percent speed and read it back.
   seen_in:
+  - repository: https://github.com/Dobot-Arm/DOBOT_6Axis_ROS2_V4
+    commit: 79f71d7d2bd3e84e53330487b154fd11b4573ec8
+    license: MIT (package files say BSD or TODO)
+    file: cr10_moveit/config/ros2_controllers.yaml
+    lines:
+    - 7
+    - 7
+  - repository: https://github.com/DoosanRobotics/doosan-robot2
+    commit: 8a17c43590f30ed21b229fa9beb0047e66def641
+    license: Apache-2.0
+    file: dsr_controller2/config/dsr_controller2.yaml
+    lines:
+    - 10
+    - 10
   - repository: https://github.com/Interbotix/interbotix_ros_manipulators
     commit: 01c557d65f781697c3a05bffebafbd3404e03eab
     license: BSD-3-Clause
@@ -600,6 +545,13 @@
     lines:
     - 9
     - 9
+  - repository: https://github.com/ROBOTIS-GIT/ai_worker
+    commit: 53d4a1010d570a3a677d7afdd7628289b206c5bb
+    license: Apache-2.0
+    file: ffw_bringup/config/ffw_bg2_rev2_follower/ffw_bg2_follower_ai_hardware_controller.yaml
+    lines:
+    - 8
+    - 8
   - repository: https://github.com/ROBOTIS-GIT/open_manipulator
     commit: 17efe42bd1df178fa44d49c43250fc4304343dbb
     license: Apache-2.0
@@ -607,69 +559,20 @@
     lines:
     - 10
     - 10
-  - repository: https://github.com/ROBOTIS-GIT/turtlebot3_manipulation
-    commit: d9892409da89a44ab1de0945a2ca3ea3fa87385f
-    license: Apache-2.0
-    file: turtlebot3_manipulation_bringup/config/gazebo_controller_manager.yaml
+  - repository: https://github.com/RealManRobot/ros2_rm_robot
+    commit: f37a6652f9fd6aecc1c484b9263e56f821c98067
+    license: Apache-2.0 (some package files say BSD)
+    file: rm_moveit2_config/rm_rx75_config/config/ros2_controllers.yaml
     lines:
-    - 13
-    - 13
-  - repository: https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver
-    commit: b3c599ece67487ebb81ee490ffbda2409b2e1255
+    - 7
+    - 7
+  - repository: https://github.com/TechmanRobotInc/tmr_ros2
+    commit: c40bfc0d296337311f311c837861fd6318b00407
     license: BSD-3-Clause
-    file: ur_robot_driver/config/ur_controllers.yaml
+    file: tm_gazebo/config/ros2_controllers.yaml
     lines:
-    - 16
-    - 16
-  - repository: https://github.com/clearpathrobotics/clearpath_common
-    commit: 3ef850050f5b55a4b6672e94fee2fa372be74405
-    license: BSD-3-Clause
-    file: clearpath_manipulators_description/config/arm/franka/control.yaml
-    lines:
-    - 9
-    - 9
-  - repository: https://github.com/frankarobotics/franka_ros2
-    commit: e3dc9aca67ec0a8e0150bebe20ad6cbcf98fe50c
-    license: Apache-2.0
-    file: franka_fr3_moveit_config/config/fr3_ros_controllers.yaml
-    lines:
-    - 13
-    - 13
-  - repository: https://github.com/husarion/rosbot_ros
-    commit: 9291521c8b6075eed313ce63612889a3ec1b7b61
-    license: Apache-2.0
-    file: rosbot_controller/config/rosbot_xl/controllers.yaml
-    lines:
-    - 28
-    - 28
-  - repository: https://github.com/lbr-stack/lbr_fri_ros2_stack
-    commit: d37b75142d5390132a6092305e6753f569e21f6a
-    license: Apache-2.0
-    file: lbr_demos/lbr_dual_arm/lbr_dual_arm/config/dual_arm_controllers.yaml
-    lines:
-    - 13
-    - 13
-  - repository: https://github.com/neobotix/neo_mpo_700-2
-    commit: 7f55472be8d891be5f19cc65281bdecd9c6b2e0b
-    license: BSD (named in the package file)
-    file: configs/ur/ur_controllers.yaml
-    lines:
-    - 16
-    - 16
-  - repository: https://github.com/ros-physical-ai/ros2_so_arm
-    commit: e166df9d51f43b24da9b99047c6c51c306bda74f
-    license: BSD-3-Clause
-    file: so_arm100_description/control/ros2_controllers.yaml
-    lines:
-    - 6
-    - 6
-  - repository: https://github.com/xArm-Developer/xarm_ros2
-    commit: fb9e3547713d39bb0d68ea70a3cb5363b07d62f6
-    license: BSD-3-Clause
-    file: xarm_controller/config/lite6_controllers.yaml
-    lines:
-    - 9
-    - 9
+    - 7
+    - 7
   versions:
     ros_distro:
     - jazzy

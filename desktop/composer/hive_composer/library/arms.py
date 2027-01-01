@@ -33,9 +33,9 @@ def why_not(names, models: list[list[list[dict]]]) -> str:
     """What is missing, for joints that are not shown to be those of an arm."""
     shown = {joint["value"] for model in models for row in model for joint in row}
     if not shown:
-        return "No model with moving joints was read, so nothing shows whether they are those of an arm."
+        return "No model with moving joints was read, so nothing shows that they are those of an arm."
     if missing := [one for one in names if one not in shown]:
-        return f"The models that were read have no moving joint {missing[0]}, so nothing shows whether they are those of an arm."
+        return f"The model that was read has no moving joint {str(missing[0])[:30]}, so nothing shows that they are those of an arm."
     return f"The model does not show them as an arm: {body.ARM_JOINTS} or more one after another, and two that turn the same way."
 
 

@@ -40,8 +40,9 @@ def match(facts: dict, library, body: str, intake: dict | None = None, ros_distr
     `ros_distro` is what a person says the robot runs. Without it nobody knows which released packages it has."""
     shapes.check("facts", facts)
     intake = intake or {}
-    seen = facts | {"launch_nodes": startup.started(facts)}  # for the recognizers: a node that may not start is no match
     bricks = [one for one in library.bricks.values() if body in one["bodies"]]
+    started = facts | {"launch_nodes": startup.started(facts)}  # for the recognizers: a node that may not start is no match
+    seen = recognize.prepared(bricks, started)
     needed = {role["role"] for module in library.modules.values() if body in module["bodies"] for role in module["roles"]}
     stated = intake.get("firmware", {})
     firmware = {OWN_FIRMWARE[stated["autopilot"]]: stated["version"]} if stated.get("autopilot") in OWN_FIRMWARE else {}
@@ -58,7 +59,8 @@ def match(facts: dict, library, body: str, intake: dict | None = None, ros_distr
         part = library.roles[role]["part"]
         here = _joined(facts, places.get(role, []))
         _without_open_filters(here, _filters(tried, seen))
-        choice = _choose(here, tried, paths, intake.get("command_entry"), unpicked)
+        no_arm = {one["id"]: why for one in tried if (why := recognize.no_arm(one, seen))} if not here else {}
+        choice = _choose(here, tried, paths, intake.get("command_entry"), unpicked, no_arm)
         matches.append(level.decide({"role": role, "part": part, **choice}))
     used = {ident for one in matches for ident in one["interface"]}
     unmatched = [{"fact": one["id"], "why": shapes.NO_BRICK} for one in facts["facts"]
@@ -193,8 +195,9 @@ def _joined(facts: dict, places: list[Place]) -> list[Place]:
     return list(joined.values())
 
 
-def _choose(places: list[Place], bricks: list[dict], paths, command_entry: str | None, unpicked: str) -> dict:
-    """The place that counts for a role, and a line for every brick that was tried."""
+def _choose(places: list[Place], bricks: list[dict], paths, command_entry: str | None, unpicked: str, no_arm: dict) -> dict:
+    """The place that counts for a role, and a line for every brick that was tried. `no_arm` has the reasons of the bricks
+    to which only the arm is missing."""
     good = [one for one in places if not one.wrong]
     read = {one.takes for one in good if one.takes}
     names, chosen, reason = {one.name for one in good} - read, None, f" It is made out of {_listed(read)}." if read else ""
@@ -211,7 +214,8 @@ def _choose(places: list[Place], bricks: list[dict], paths, command_entry: str |
     for brick in bricks:
         own = sorted((one for one in places if one.brick is brick), key=lambda one: -one.passed)
         if not own:
-            tried.append(_try("structure", brick, False, f"No code that surely starts fits it.{unpicked}"))
+            why = no_arm.get(brick["id"], "No code that surely starts fits it.")
+            tried.append(_try("structure", brick, False, f"{why}{unpicked}"))
             continue
         here = next((one for one in fitting if one.brick is brick), None)
         shown = here or own[0]
