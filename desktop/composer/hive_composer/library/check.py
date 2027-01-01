@@ -20,7 +20,6 @@ from hive_composer import library
 from hive_composer.library import clones, recognize, survey
 
 OTHER_WAY = {"publishes": "subscribes", "subscribes": "publishes", "serves": "calls", "calls": "serves"}
-LISTS = ("facts", "packages", "launch_nodes")
 
 
 def turned_round(brick: dict, facts: dict, hits: list) -> dict:
