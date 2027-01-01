@@ -249,6 +249,30 @@ def test_without_a_ros_in_the_settings_the_bundle_says_why_no_driver_is_proven(t
     assert any("ROS distribution" in warning["says"] for warning in built.bundle["warnings"])
 
 
+SENSORS = [("usb_cam", "usb_cam_node_exe", "sensor.usb_cam_image"), ("rplidar_ros", "rplidar_composition", "sensor.rplidar_scan"),
+           ("realsense2_camera", "realsense2_camera_node", "sensor.realsense_depth")]
+
+
+@pytest.mark.parametrize("sensors", [SENSORS, *([one] for one in SENSORS)])
+def test_the_released_driver_of_a_sensor_does_not_stop_the_run(sensors, tmp_path):
+    """Only the launch file of the robot names such a driver. None of its topics stands in the code of the robot."""
+
+    def fetch(repo, commit, folder):
+        made_up.fetcher(repo, commit, folder)
+        nodes = "".join(f'Node(package="{package}", executable="{program}", name="{package}"),\n' for package, program, _ in sensors)
+        depends = "".join(f"<exec_depend>{package}</exec_depend>\n" for package, *_ in sensors)
+        for name, before, new in [("launch/tern.launch.py", "        Node(package=\"tern_base\"", nodes),
+                                  ("package.xml", "</package>", depends)]:
+            file = folder / "tern_base" / name
+            file.write_text(file.read_text("utf-8").replace(before, new + before), "utf-8")
+
+    given = settings(network=with_ros("jazzy"), fetcher=fetch, configure=None)
+    built, _ = compose.compose(order(), tmp_path / "work", given)
+    assert pages.errors(built.package, "hive.package/v1") == []
+    assert {brick for *_, brick in sensors} <= {match["brick"] for match in built.matches["matches"]}
+    assert built.package["streams"] and all(fact["sources"] for fact in built.package["facts"])
+
+
 PUBLIC = frozenset({made_up.ADDRESS + "silent_lidar"})
 
 

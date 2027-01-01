@@ -100,11 +100,12 @@ def check_next(old: dict, new: dict) -> dict:
 def interface(facts: dict, match: dict, entries: list[dict]) -> tuple[dict, dict | None]:
     """A topic, service or action of a match under the name it has once the robot has started.
 
-    The endpoint of a released package stands in no code of the robot: the brick knows it, the robot's lines set it up."""
+    The endpoint of a released package stands in no code of the robot: the brick knows it, the robot's lines set it up.
+    Where only a launch file starts the package, no fact stands behind it, and the line of the launch file is the source."""
     if endpoint := match.get("endpoint"):
-        rule = {"rule": RELEASED, "facts": [one["id"] for one in entries]}
+        rule = {"derived_from": {"rule": RELEASED, "facts": [one["id"] for one in entries]}} if entries else {}
         return _fact(f"{match['role']}.{endpoint['kind']}", endpoint["kind"], endpoint["name"], None, "set_by_rule",
-                     _once(match["evidence"])) | {"derived_from": rule}, None
+                     _once(match["evidence"])) | rule, None
     kind, names = entries[0]["kind"], [startup.names_of(facts, one) for one in entries]
     if None in names:
         return _undecided(f"{match['role']}.{kind}", kind, [one["value"] for one in entries], entries[0]["sources"],
