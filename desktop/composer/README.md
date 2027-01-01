@@ -137,6 +137,7 @@ Numbers, on the mined robots and once on the held-out robots: not entered yet.
 - **A reading may take one hour, and the service with its reading 4 GB of memory** (`service/reading.py`, `systemd/hive-composer.service`). Above that the reading ends as failed with that reason, and the service goes on. The memory limit was tried in a user unit in WSL with 200 MB, not with the file itself.
 - **Two runs on the same code** give the same bytes for the same run id and time. With another run id and a later time only these eight fields differ: `package.created_at`, `package.package_hash`, `plan.run_id`, `plan.plan_hash`, `bundle.run_id`, `bundle.package_hash`, `bundle.plan_hash`, `bundle.bundle_hash`.
 - **A script beside a launch file is not mentioned.** When a launch file starts a driver and a script starts the same one with `ros2 run ... --ros-args -r`, the Composer takes the launch file and does not say that the script is there. The review shows which launch file was taken.
+- **A node without a name in the launch file takes every key of its parameter file.** The name that the code gives it, such as `Node("own")`, is not in the facts, so a section for `other:` counts for it too.
 - **Two kinds of file are not read at all, with a gap that says so:** an XML file with a DOCTYPE, and a YAML file that repeats a part through an alias (`*name`). ROS reads both in a launch file; it refuses the alias in a parameter file.
 
 ## What nobody has tried

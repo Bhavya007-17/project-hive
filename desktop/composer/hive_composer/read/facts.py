@@ -181,8 +181,9 @@ class _Builder:
     def _settings(self) -> None:
         for name, value, package, source, node in self.found.settings:
             if _allowed(value) and "<hidden>" not in str(value) and not self._blank(name, "setting", source):
-                self._fact(name, "parameter", value, [source], package, name=name, node=node.rpartition("/")[2],
-                           hint=self.found.hints.get(name))
+                short = node.rpartition("/")[2]
+                self._fact(name, "parameter", value, [source], package, name=name, node=short,
+                           node_path=node if node.strip("/") != short else "", hint=self.found.hints.get(name))
 
     def _messages(self) -> None:
         for value, source in self.found.firmware:

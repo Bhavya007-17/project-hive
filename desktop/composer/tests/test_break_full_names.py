@@ -27,8 +27,11 @@ NAME, LEFT, SIDE = "name='own', ", "namespace='left', ", "namespace=LaunchConfig
 
 @pytest.mark.parametrize(("node", "key", "right"), [
     (NAME, "own", IN_FILE), (NAME, "/own", IN_FILE), (NAME, "/**", IN_FILE), (NAME, "other", IN_CODE), (NAME, "/*", IN_FILE),
-    (NAME + LEFT, "own", IN_CODE), (NAME + LEFT, "/own", IN_CODE), (NAME + LEFT, "/**", IN_FILE),
-    (NAME + LEFT, "/*", IN_CODE), (NAME + SIDE, "own", OPEN), (NAME + SIDE, "/**", IN_FILE),
+    (NAME + LEFT, "own", IN_CODE), (NAME + LEFT, "/own", IN_CODE), (NAME + LEFT, "/left/own", IN_FILE),
+    (NAME + LEFT, "left/own", IN_FILE), (NAME + LEFT, "/right/own", IN_CODE), (NAME + LEFT, "/**", IN_FILE),
+    (NAME + LEFT, "/**/own", IN_FILE), (NAME + LEFT, "/*/own", IN_FILE), (NAME + LEFT, "/left/*", IN_FILE),
+    (NAME + LEFT, "/*", IN_CODE), (NAME + LEFT, "/left/**", IN_FILE), (NAME, "/**/own", IN_FILE), (NAME, "/*/own", IN_CODE),
+    (NAME + SIDE, "own", OPEN), (NAME + SIDE, "/**", IN_FILE), (NAME + SIDE, "/**/own", IN_FILE), (NAME + SIDE, "/left/own", OPEN),
     (NAME + SIDE, "other", IN_CODE), (LEFT, "own", IN_CODE), (LEFT, "/**", IN_FILE), ("", "/**", IN_FILE),
 ], ids=str)
 def test_the_value_that_ros_takes(tmp_path, node, key, right):
