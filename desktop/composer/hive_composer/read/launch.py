@@ -1,5 +1,6 @@
 """Which programs a launch file starts, read as text. Python, XML and YAML alike; nothing is run."""
 
+import posixpath
 import re
 import shlex
 from dataclasses import replace
@@ -21,6 +22,12 @@ SETS = ("PushRosNamespace", "PushROSNamespace", "SetRemap", "push-ros-namespace"
 JOINS = ("join", "PathJoinSubstitution", "Path")
 SAME_PATH = ("get_package_share_directory", "get_package_share_path", "FindPackageShare", "find", "TextSubstitution", "str",
              "abspath", "normpath", "realpath")
+# Where Python writes to a variable, with the field that names it; and the calls that change a list or a dictionary.
+WRITES = {"assignment": "left", "augmented_assignment": "left", "for_statement": "left", "for_in_clause": "left",
+          "named_expression": "name"}
+LOOPS = ("for_statement", "for_in_clause")
+CHANGES = ("append", "extend", "insert", "remove", "pop", "clear", "update", "setdefault")
+SEVERAL = "one of several "  # in the braces of a variable that is written more than once
 
 
 def read(file: File, package: str, found: Found) -> None:
@@ -32,16 +39,65 @@ def read(file: File, package: str, found: Found) -> None:
         _yaml(file, package, found)
 
 
+class _Names:
+    """What stands on the right side of each variable, to follow `parameters=[params]`.
+
+    A variable that is written more than once, or changed, is not followed: what it holds where it is used is not worked out."""
+
+    def __init__(self, root):
+        self.other = _other_names(root)
+        self.written: dict[tuple, list] = {}  # (function, name): the right sides, None where it is not a plain one
+        self.shared = {tree.text(name) for node in tree.walk(root) if node.type in ("global_statement", "nonlocal_statement")
+                       for name in node.named_children}  # another function writes them
+        changed = []
+        for node in tree.walk(root):
+            if node.type == "function_definition":
+                for one in node.child_by_field_name("parameters").named_children:
+                    self._write(next((word for word in tree.walk(one) if word.type == "identifier"), None))
+            elif node.type == "call" and called(node) in CHANGES:
+                changed.append(node.child_by_field_name("function").child_by_field_name("object"))
+            elif node.type == "as_pattern_target":
+                for one in node.named_children:
+                    self._write(one)
+            elif node.type in WRITES and (node.type != "assignment" or node.child_by_field_name("right")):
+                target = node.child_by_field_name(WRITES[node.type])
+                plain = node.type == "assignment" and target.type == "identifier"
+                if target.type in ("subscript", "attribute"):
+                    changed.append(target.named_children[0])
+                    continue
+                for one in tree.walk(target):
+                    self._write(one, node.child_by_field_name("right") if plain else None)
+                    if node.type in LOOPS:  # a loop writes it again and again
+                        self._write(one)
+        for one in changed:
+            if one is not None and self._of(one):
+                self._of(one).append(None)
+
+    def _write(self, name, value=None) -> None:
+        if name is not None and name.type == "identifier":
+            self.written.setdefault((tree.function(name).id, tree.text(name)), []).append(value)
+
+    def _of(self, name) -> list:
+        """What is written to this variable, in the nearest function around it that writes one of this name."""
+        place = tree.function(name)
+        while (place.id, tree.text(name)) not in self.written and place.parent:
+            place = tree.function(place.parent)
+        return self.written.get((place.id, tree.text(name)), [])
+
+    def value(self, name):
+        written = self._of(name)
+        return written[0] if len(written) == 1 and not self.several(name) else None
+
+    def several(self, name) -> bool:
+        return len(self._of(name)) > 1 or tree.text(name) in self.shared
+
+
 def _python(file: File, package: str, found: Found) -> None:
     root = tree.PYTHON.parse(file.data).root_node
-    names = {}  # variable: the text that stands on its right side, to follow `parameters=[params]`
-    for node in tree.walk(root):
-        if node.type == "assignment" and node.child_by_field_name("left").type == "identifier" and node.child_by_field_name("right"):
-            names[tree.text(node.child_by_field_name("left"))] = node.child_by_field_name("right")
-    other = _other_names(root)
+    names = _Names(root)
 
     def action(node) -> str:
-        return other.get(called(node), called(node))
+        return names.other.get(called(node), called(node))
 
     before = len(found.launch)
     sets = [node for node in tree.walk(root) if node.type == "call" and action(node) in SETS]
@@ -70,7 +126,7 @@ def _python(file: File, package: str, found: Found) -> None:
             _process(file, package, found, words or [tree.text(node)[:80]], file.source(tree.line(node), tree.last_line(node)))
         elif action(node) == "IncludeLaunchDescription":
             count = len(found.launch)
-            _include(file, found, node, names)
+            _include(file, package, found, node, names)
             if len(found.launch) > count and not starts(node):
                 found.launch[-1] = replace(found.launch[-1], unstarted=True)
     if group:  # which nodes the group holds is not followed, so each of the file waits for the expanded one
@@ -141,7 +197,12 @@ def _substituted(value: str) -> str:
 
 def _share(value: str) -> str:
     """$(find-pkg-share own)/a.yaml is own/a.yaml, as get_package_share_directory("own") is in Python."""
-    return re.sub(r"\$\(find(?:-pkg-share)?\s+([^\s()$]+)\s*\)", r"\1", value)
+    return _above(re.sub(r"\$\(find(?:-pkg-share)?\s+([^\s()$]+)\s*\)", r"\1", value))
+
+
+def _above(path: str) -> str:
+    """own/../other/a.yaml is other/a.yaml. What only a run knows may hold folders itself, so beside it the path stays."""
+    return posixpath.normpath(path) if ".." in path.split("/") and not re.search(r"\{|\$\(", path) else path
 
 
 def _split(value: str) -> tuple[str, ...]:
@@ -201,7 +262,7 @@ def _node(file, package, found, node, names, class_name: str) -> None:
                                    arguments=(*words("arguments"), *(("--ros-args", *ros, "--") if ros else ()))))
 
 
-def _include(file, found, node, names) -> None:
+def _include(file, package, found, node, names) -> None:
     plain, named = arguments(node)
     target = named.get("launch_description_source", plain[0] if plain else None)
     target = _resolve(target, names)
@@ -209,9 +270,12 @@ def _include(file, found, node, names) -> None:
         return
     # an unknown folder in front is left out: the end of the path is enough to look for the file
     try:
-        path = re.sub(r"^(\{[^{}'\"]*\}/*)+", "", _path(target, names, {}))[:400]
+        path = _above(re.sub(rf"^(\{{(?!{SEVERAL})[^{{}}'\"]*\}}/*)+", "", _path(target, names, {})))[:400]
     except RecursionError:
         path = ""
+    if "{" in path:
+        found.unsettled(tree.text(target)[:80], "The launch file builds the path of this include at run time.", package,
+                        file.source(tree.line(target), tree.last_line(target)))
     path = path or tree.text(target)[:120]
     conditional = _held(node) if "condition" not in named else tree.text(named["condition"])[:80]
     found.launch.append(LaunchNode("", "", "", "", (), (), conditional,
@@ -267,19 +331,31 @@ def _returns(node) -> bool:
     return node.type not in ("function_definition", "class_definition") and any(map(_returns, node.named_children))
 
 
-def _path(node, names, held: dict) -> str:
+def _joins_folders(call, names) -> bool:
+    """Whether a call puts a path together. `'_'.join` puts a text together."""
+    if called(call) != "join":
+        return called(call) in JOINS
+    module = tree.text(call.child_by_field_name("function")).rpartition(".")[0]
+    return not module or names.other.get(module, module).rpartition(".")[2] == "path"
+
+
+def _path(node, names: _Names, held: dict) -> str:
     """The path that this code builds, with what its variables hold. What only a run knows stays as its code in braces.
 
     `held` is what the variables hold, each read once and cut: else one that names itself would never end, and a few
     lines that double each other would fill the memory."""
     def each(nodes, between: str = "") -> str:
-        return between.join(_path(one, names, held) for one in nodes if one.type != "comment")
+        words = [_path(one, names, held) for one in nodes if one.type != "comment"]
+        top = max((place for place, word in enumerate(words) if between and word.startswith("/")), default=0)
+        return between.join(words[top:])  # os.path.join leaves out what stands before a path that starts at the top
 
-    if node.type == "identifier" and (name := tree.text(node)) in names:
-        if name not in held:
-            held[name] = _braced(name)
-            held[name] = _path(names[name], names, held)[:400]
-        return held[name]
+    if node.type == "identifier" and names.several(node):
+        return _braced(SEVERAL + tree.text(node))
+    if node.type == "identifier" and (value := names.value(node)):
+        if value.id not in held:
+            held[value.id] = _braced(tree.text(node))
+            held[value.id] = _path(value, names, held)[:400]
+        return held[value.id]
     if node.type == "string_content":
         return tree.text(node)
     if node.type == "interpolation":
@@ -293,17 +369,17 @@ def _path(node, names, held: dict) -> str:
     if node.type == "call":
         plain, named = arguments(node)
         given = [*plain, *named.values()]
-        if called(node) in JOINS:
+        if _joins_folders(node, names):
             return each(given[0].named_children if len(given) == 1 and given[0].type == "list" else given, "/")
         if given and (called(node) in SAME_PATH or called(node).endswith("LaunchDescriptionSource")):
             return each(given)
     return _braced(tree.text(node))
 
 
-def _resolve(node, names):
+def _resolve(node, names: _Names):
     for _ in range(3):
-        if node is not None and node.type == "identifier" and tree.text(node) in names:
-            node = names[tree.text(node)]
+        if node is not None and node.type == "identifier":
+            node = names.value(node) or node
     return node
 
 

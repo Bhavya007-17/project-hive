@@ -18,10 +18,14 @@ def generate_launch_description():
 """
 
 
-def included(body):
+def launched(body):
     found = Found()
     launch.read(File("code1", "a.launch.py", (HEAD + body).encode()), "mower", found)
-    return [one.file.replace("//", "/") for one in found.launch if one.what == "include"]
+    return found
+
+
+def included(body):
+    return [one.file.replace("//", "/") for one in launched(body).launch if one.what == "include"]
 
 
 @pytest.mark.parametrize("path", [
@@ -42,8 +46,86 @@ def test_a_path_that_stands_in_a_variable_itself():
 
 
 def test_a_variable_that_names_itself_ends():
-    body = "    share = share + '/launch'\n    return LaunchDescription([IncludeLaunchDescription([share, '/gps.launch.py'])])\n"
+    body = "    part = part + '/launch'\n    return LaunchDescription([IncludeLaunchDescription([part, '/gps.launch.py'])])\n"
     assert included(body) == ["launch/gps.launch.py"]
+
+
+GPS = "IncludeLaunchDescription(os.path.join(share, 'launch', 'gps.launch.py'))"
+
+
+@pytest.mark.parametrize("lines", [
+    "    if real:\n        share = get_package_share_directory('mower_sim')\n    return LaunchDescription([{}])\n",
+    "    gps = {}\n    share = get_package_share_directory('other')\n    return LaunchDescription([gps])\n",
+    "    share += '_real'\n    return LaunchDescription([{}])\n",
+    "    share, _ = find()\n    return LaunchDescription([{}])\n",
+    "    with find() as share:\n        return LaunchDescription([{}])\n",
+    "    for share in folders:\n        return LaunchDescription([{}])\n",
+    "    return LaunchDescription([{} for share in folders])\n",
+    "    for folder in folders:\n        return LaunchDescription([IncludeLaunchDescription(folder + '/launch/gps.launch.py')])\n",
+    "    if share := find():\n        return LaunchDescription([{}])\n",
+    "    def other():\n        nonlocal share\n        share = 'x'\n    other()\n    return LaunchDescription([{}])\n",
+    "    folder = share\n    share = find()\n    return LaunchDescription([IncludeLaunchDescription(folder + '/launch/gps.launch.py')])\n",
+])
+def test_a_folder_that_is_written_more_than_once_is_not_read(lines):
+    found = launched(lines.replace("{}", GPS))
+    (file,) = [one.file for one in found.launch if one.what == "include"]
+    assert file.startswith("{") and file.endswith("}/launch/gps.launch.py") and "mower" not in file
+    assert [one for one in found.unclear if "share" in one.what or "folder" in one.what]
+
+
+@pytest.mark.parametrize("lines", [
+    "    return LaunchDescription([{}])\n\ndef other():\n    share = get_package_share_directory('other')\n    return share\n",
+    "    return LaunchDescription([{}])\n\ndef other(share):\n    share = share + 'x'\n",
+    "    shares = []\n    shares.append(share)\n    return LaunchDescription([{}])\n",
+    "    def setup(context):\n        return [{}]\n    return LaunchDescription([OpaqueFunction(function=setup)])\n",
+])
+def test_a_variable_of_another_function_with_the_same_name_changes_nothing(lines):
+    assert included(lines.replace("{}", GPS)) == ["mower/launch/gps.launch.py"]
+
+
+def test_the_parameter_of_a_function_is_not_the_variable_around_it():
+    assert included(f"    def setup(share):\n        return [{GPS}]\n    return LaunchDescription(setup('other'))\n") == ["launch/gps.launch.py"]
+
+
+@pytest.mark.parametrize("path", [
+    "''.join([share, '/launch/gps', '.launch.py'])",
+    "os.path.join(share, 'launch', '_'.join(['gps', 'left.launch.py']))",
+    "os.path.join(share, 'launch', line.join(['gps', 'left.launch.py']))",
+])
+def test_the_join_of_a_text_is_no_path(path):
+    found = launched(f"    line = '_'\n    return LaunchDescription([IncludeLaunchDescription({path})])\n")
+    (include,) = found.launch
+    assert "{" in include.file and "gps/" not in include.file and found.unclear
+
+
+@pytest.mark.parametrize("line, path", [
+    ("import os.path as osp", "osp.join(share, 'launch', 'gps.launch.py')"),
+    ("from os import path", "path.join(share, 'launch', 'gps.launch.py')"),
+    ("from os.path import join", "join(share, 'launch', 'gps.launch.py')"),
+    ("from os.path import join as j", "os.path.join(share, 'launch/sub', '..', 'gps.launch.py')"),
+    ("", "os.path.join(share, '..', 'mower', 'launch', 'gps.launch.py')"),
+    ("", "share + '/../mower/launch/gps.launch.py'"),
+])
+def test_the_join_of_os_path_and_the_folder_above(line, path):
+    assert included(f"    {line}\n    return LaunchDescription([IncludeLaunchDescription({path})])\n") == ["mower/launch/gps.launch.py"]
+
+
+@pytest.mark.parametrize("path, file", [
+    ("os.path.join(share, '/opt/x/gps.launch.py')", "/opt/x/gps.launch.py"),
+    ("PathJoinSubstitution([share, '/opt/x', 'gps.launch.py'])", "/opt/x/gps.launch.py"),
+    ("share + '/opt/x/gps.launch.py'", "mower/opt/x/gps.launch.py"),
+])
+def test_a_path_that_starts_at_the_top_leaves_out_what_stands_before_it(path, file):
+    assert included(f"    return LaunchDescription([IncludeLaunchDescription({path})])\n") == [file]
+
+
+@pytest.mark.parametrize("name, text", [
+    ("launch/a.launch.xml", '<launch><include file="$(find-pkg-share own)/../other/launch/gps.launch.xml"/></launch>'),
+    ("launch/a.launch.yaml", "launch:\n- include:\n    file: $(find-pkg-share own)/../other/launch/gps.launch.xml\n"),
+])
+def test_the_folder_above_in_xml_and_yaml(name, text, tmp_path):
+    (include,) = read(tmp_path, {"package.xml": PACKAGE, name: text})["launch_nodes"]
+    assert include["file"] == "other/launch/gps.launch.xml"
 
 
 def test_a_word_that_only_a_run_knows_is_not_left_out_of_the_path():
@@ -151,3 +233,18 @@ def test_a_hidden_default_of_a_launch_argument_is_asked(tmp_path):
 def test_a_launch_file_in_which_nothing_was_hidden_keeps_its_words(tmp_path):
     node, topic, built = started(tmp_path, python_node(", remappings=[('/ready', '/hidden')]"))
     assert startup.sure_name(built, topic) == "/hidden" and node["namespace"] == "left" and not hidden(built)
+
+
+@pytest.mark.parametrize("change", ["renames.append(('/ready', '/b'))", "renames.extend(more)", "renames += more",
+                                    "renames[0] = ('/ready', '/b')", "renames = more"])
+def test_a_list_of_renames_that_is_changed_later_leaves_the_name_open(change, tmp_path):
+    lines = "    renames = [('/other', '/c')]\n    {}\n    return"
+    text = python_node(", remappings=renames").replace("    return", lines, 1)
+    _, topic, built = started(tmp_path, text.replace("{}", change))
+    assert startup.sure_name(built, topic) is None
+
+
+def test_a_change_of_another_list_leaves_the_renames_alone(tmp_path):
+    lines = "    renames = [('/ready', '/b')]\n    others.append(renames)\n    return"
+    _, topic, built = started(tmp_path, python_node(", remappings=renames").replace("    return", lines, 1))
+    assert startup.sure_name(built, topic) == "/b"
