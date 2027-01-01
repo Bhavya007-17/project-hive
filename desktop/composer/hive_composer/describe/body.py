@@ -13,12 +13,15 @@ MOVING = ("revolute", "prismatic", "continuous")
 ARM_JOINTS = 3  # one after another and not on the way to a wheel: more than a camera that turns and tilts has
 MOST_ARMS = 2  # in one file; what has more rows of joints on one body walks on them, or is a hand
 LONGEST = 100  # joints on the way from a part to the body. No robot has more, and a made-up file must not take all the time
-NO_DRIVE = re.compile(r"(steering|mouse)[_ ]?wheel")
+NO_DRIVE = re.compile(r"(steering|mouse|reaction|momentum|paddle|landing|nose|tail)[_ ]?wheel")
 DRIVE = {"radius", "separation", "base", "diameter", "joint", "joints", "names", "omni", "mecanum"}
-SAYS_NOTHING = ("base.joystick_input", "arm.joint_state")  # every kind of robot can have these
+# Every kind of robot can have these: a force sensor is sold alone, and a tool or a camera tells where it is without an arm.
+SAYS_NOTHING = ("base.joystick_input", "arm.joint_state", "arm.wrench_state", "arm.tool_pose", "arm.tool_io_command")
+TELLS = ("base.odometry", "base.flight_odometry", "base.wheel_state", "base.bumper_state", "base.dock_state")  # and takes nothing
 OTHER_KINDS = {
     "walks": {"leg", "legs", "hip", "knee", "thigh", "calf", "shin", "ankle", "gait"},
-    "flies": {"takeoff", "rotor", "rotors", "quadrotor", "multirotor", "copter", "drone", "uav"},
+    "flies": {"takeoff", "rotor", "rotors", "quadrotor", "multirotor", "copter", "drone", "uav", "aileron", "ailerons",
+              "elevon", "elevons"},
     "swims or flies": {"propeller", "propellers", "thruster", "thrusters"},
     "swims": {"rudder", "hull"},
 }
@@ -27,7 +30,7 @@ NAMED = ("joint", "link", "topic", "service", "action", "parameter", "controller
 # The numbers that name a vehicle which is no multirotor. 9 (custom) and a type of 0 (generic) name none.
 # SYS_AUTOSTART: the scripts in ROMFS/px4fmu_common/init.d/airframes and init.d-posix/airframes, by the rc.*_defaults that
 # each one starts (mc is a multirotor). 4020 and 5001 are a multirotor in one folder only, so they name none.
-RELEASE = "1.18.0"
+RELEASE = re.compile(r"\s*v?1\.18(\.0)?(?![.\d])", re.I)  # people write v1.18.0, 1.18 or 1.18.0-rc1
 NO_MULTIROTOR = {
     "CA_AIRFRAME": {1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15},
     "MAV_TYPE": {1, 3, 4, 7, 8, 10, 11, 12, 19, 20, 21, 22, 23},
@@ -77,7 +80,7 @@ def _of_the_picked(facts: dict, sure: list[dict], base: list[dict], arm: list[di
     settings = {one["id"]: one["sources"][0] for one in sure
                 if one["kind"] == "parameter" and one["sources"][0].get("kind") == "param_file"}
     files = {(one["input"], one["file"]): one for one in settings.values()}
-    left = {place for place, source in files.items() if not startup.loading(facts, source)}
+    left = {place for place, source in files.items() if not startup.loading(facts, source, maybe=True)}
     others = {ident for ident, source in settings.items() if (source["input"], source["file"]) in left}
 
     def runs(found: list[dict]) -> bool:  # a broadcaster tells of any joint, so it is no sign of wheels
@@ -121,7 +124,8 @@ def airframe(facts: dict, intake: dict) -> list[dict]:
                        f"No export of this drone that Hive could read shows a multirotor. A person typed {_typed(typed)}. Only an "
                        "export settles it, when CA_AIRFRAME, MAV_TYPE or SYS_AUTOSTART in it names one."}]
     numbers, own = _numbers(typed), {one["value"] for one in _exported(facts, "SYS_AUTOSTART")}
-    if _names_other(typed) or numbers and own and not numbers & own:
+    # The numbers of another release are compared as well: a false alarm is for a person to see, a wrong vehicle would fly.
+    if _names_other(typed) or numbers & NO_MULTIROTOR["SYS_AUTOSTART"] or numbers and own and not numbers & own:
         named = next((one for one in _exported(facts, "SYS_AUTOSTART") if numbers), said)
         return [gap | {"kind": "conflict", "source": named["sources"][0], "text":
                        f"{named['name']} is {named['value']:g} in the export of this drone, which shows a multirotor. A person typed "
@@ -144,13 +148,12 @@ def _typed_other(facts: dict, firmware: dict) -> str | None:
 
 def _names_other(firmware: dict) -> bool:
     words = f"{firmware['airframe']} | {firmware['build_target']}"
-    return bool(OTHER_VEHICLE.search(words) or _numbers(firmware) & NO_MULTIROTOR["SYS_AUTOSTART"])
+    known = RELEASE.match(firmware["version"])  # another release can give a number to another vehicle
+    return bool(OTHER_VEHICLE.search(words) or known and _numbers(firmware) & NO_MULTIROTOR["SYS_AUTOSTART"])
 
 
 def _numbers(firmware: dict) -> set[int]:
-    """The numbers of airframe scripts in the typed airframe. Another release can give a number to another vehicle."""
-    if firmware["version"] != RELEASE:
-        return set()
+    """The numbers of airframe scripts in the typed airframe."""
     return {int(number) for number in re.findall(r"(?<!\d)\d{4,5}(?!\d)", firmware["airframe"])}
 
 
@@ -175,8 +178,8 @@ def _against_a_base(sure: list[dict], base: list[dict], arm: list[dict]) -> str 
     wheels, moving = _wheels(sure), _moving(sure)
     if not wheels and moving:
         return f"something takes a speed for the whole robot, but none of its joints is a wheel, such as {moving[0]['value']}"
-    if not wheels and not any(one["level"] in ("L3", "L4") for one in base):
-        return "something may take a speed for the whole robot, but that is not sure and nothing in the files shows wheels"
+    if not wheels and not any(one["level"] in ("L3", "L4") and one["role"] not in TELLS for one in base):
+        return "nothing takes a speed for the whole robot for sure, and nothing in the files shows wheels"
     row = [] if arm else max(rows(sure), key=len, default=[])
     if len(row) >= ARM_JOINTS:
         names = ", ".join(one["value"] for one in row[:ARM_JOINTS])

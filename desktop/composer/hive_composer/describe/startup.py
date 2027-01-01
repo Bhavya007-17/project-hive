@@ -175,9 +175,10 @@ def programs_of(facts: dict, fact: dict) -> set[str]:
             for one in package["programs"] if files & set(one["files"])}
 
 
-def loading(facts: dict, source: dict) -> list[dict]:
-    """The launch nodes that load the parameter file of this source, as a setting or as an argument of the spawner."""
-    return [node for node in started(facts) if "hangs_on" not in node
+def loading(facts: dict, source: dict, maybe: bool = False) -> list[dict]:
+    """The launch nodes that load the parameter file of this source, as a setting or as an argument of the spawner. With
+    `maybe`, also those that nobody knows to start."""
+    return [node for node in started(facts) if (maybe or "hangs_on" not in node)
             and (any(_loads(facts, setting, source) for setting in node["settings"])
                  or any(_loads(facts, node | {"file": word}, source) for word in node.get("arguments", []) if "/" in word))]
 

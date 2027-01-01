@@ -88,12 +88,20 @@ def test_signs_that_agree_name_the_kind(facts, roles, expected):
     (joints(*WHEELS), ["arm.joint_state"], "neither a base nor an arm"),
     ([], ["base.joystick_input"], "neither a base nor an arm"),
     (joints(*WHEELS, ARM), [(DRIVES, "L0"), (MOVES, "L0")], "neither a base nor an arm"),
+    ([], ["arm.wrench_state"], "neither a base nor an arm"),
+    ([], ["arm.tool_pose", "arm.tool_io_command"], "neither a base nor an arm"),
+    ([], ["base.odometry"], "nothing in the files shows wheels"),
+    (joints("left_paddle_wheel", "right_paddle_wheel"), [DRIVES], "none of its joints is a wheel"),
+    (joints("reaction_wheel_x", "reaction_wheel_y"), [DRIVES], "none of its joints is a wheel"),
+    (joints("nose_wheel", *WHEELS) + joints("aileron_left", "aileron_right"), [DRIVES], "the word aileron, as of a robot that flies"),
 ], ids=["legs without a telling name", "legs that follow a trajectory", "a weak match alone", "a humanoid",
         "legs in a list of joints", "a drone with a speed command", "a boat", "wheels on legs",
         "an arm on a base that nobody reads", "wheels that are called an arm", "a camera that turns and tilts", "four legs that follow a trajectory",
         "wheels and three legs", "a wheel to steer by hand",
         "the size of a wheel to steer by hand", "a laser that measures a wheel",
-        "an arm that nobody reads", "only joint states", "only a joystick", "no match"])
+        "an arm that nobody reads", "only joint states", "only a joystick", "no match", "a force sensor",
+        "a tool without an arm", "a camera that tells where it is", "a paddle boat", "a body that turns itself in space",
+        "a plane on its landing wheels"])
 def test_signs_that_do_not_agree_or_are_too_few_name_no_kind(facts, roles, why):
     named, said = kind(facts, *roles)
     assert named is None
@@ -188,6 +196,22 @@ def test_typed_words_of_another_vehicle_never_become_a_multirotor(airframe, buil
     assert named is None and f'"{airframe}"' in said and f'"{build_target}"' in said and len(said) <= 300
 
 
+@pytest.mark.parametrize("version", ["v1.18.0", "1.18", "1.18.0-rc1", "1.17.0", "main"])
+@pytest.mark.parametrize("airframe, settings", [("13200", [("CA_AIRFRAME", 0)]), ("4001_quad_x", [("SYS_AUTOSTART", 4015)])])
+def test_a_typed_number_is_compared_with_the_export_however_the_version_is_written(version, airframe, settings):
+    facts, intake = drone(airframe, *settings)
+    intake["firmware"] = intake["firmware"] | {"version": version}
+    gap, = body.airframe(facts, intake)
+    assert (gap["kind"], gap["blocks"]) == ("conflict", "all_motion")
+
+
+@pytest.mark.parametrize("version", ["v1.18.0", "1.18", "1.18.0"])
+def test_a_typed_number_of_another_vehicle_is_no_multirotor_however_the_version_is_written(version):
+    facts, intake = drone("13200")
+    intake["firmware"] = intake["firmware"] | {"version": version}
+    assert body.kind(facts, intake, [])[0] is None
+
+
 def test_an_export_with_the_airframe_of_another_vehicle_is_no_multirotor():
     named, said = body.kind(*drone("own", ("SYS_AUTOSTART", 13200)), [])
     assert named is None and "SYS_AUTOSTART is 13200" in said
@@ -238,6 +262,17 @@ def test_settings_that_the_picked_robot_does_not_load_are_no_part_of_it(loaded, 
     facts, found = two_robots(*loaded, **more)
     facts["facts"] += joints(*WHEELS) if expected != "fixed_arm" else []
     assert body.kind(facts, {}, found) == (expected, None)
+
+
+@pytest.mark.parametrize("shown", [joints(*WHEELS, ARM), []])
+def test_settings_that_load_on_a_condition_keep_their_signs(shown):
+    """Nobody has settled if the arm is there, so the robot is not one without an arm."""
+    facts, found = two_robots("config/wheels.yaml", picked=True)
+    arm = facts["launch_nodes"][0] | {"id": "robot.arm", "hangs_on": ["if_arm.parameter"]}
+    arm["settings"] = [arm["settings"][0] | {"file": "config/arm.yaml"}]
+    facts["launch_nodes"].append(arm)
+    facts["facts"] = [one for one in facts["facts"] if one["kind"] != "joint"] + shown
+    assert body.kind(facts, {}, found)[0] == "wheeled_base_with_arm"
 
 
 def test_the_fingers_of_a_hand_are_one_arm():
