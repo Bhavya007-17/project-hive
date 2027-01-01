@@ -401,3 +401,40 @@ def test_a_package_that_installs_nothing_elsewhere_is_one_link(tmp_path):
     (tmp_path / "CMakeLists.txt").write_text("install(DIRECTORY launch DESTINATION share/${PROJECT_NAME}/)", "utf-8")
     (tmp_path / "launch").mkdir()
     assert job.moved(tmp_path, "own") == []
+
+
+def fake_walks(monkeypatch, needs: dict[str, list[str]]) -> list[dict]:
+    """A launch file with these arguments without a default, and one more that is true or false. Gives what was asked."""
+    asked = []
+
+    def apart(path, arguments):
+        asked.append(arguments)
+        if missing := [name for name in needs if name not in arguments]:
+            return {"why": f"missing required argument '{missing[0]}'", "needs": {name: needs[name] for name in missing}}
+        return {"hash": str(arguments), "declared": [argument("gui", "true"), *(argument(name, None, *choices) | {"value": arguments[name]}
+                                                                               for name, choices in needs.items())]}
+
+    monkeypatch.setattr(job, "apart", apart)
+    return asked
+
+
+def test_an_argument_without_a_default_gives_one_setup_for_each_choice(monkeypatch):
+    fake_walks(monkeypatch, {"robot_model": ["crx3ia", "crx5ia"]})
+    done = job.compare(Path("up.launch.py"), {})
+    assert [one["arguments"] for one in done["sets"]] == [
+        {"robot_model": "crx3ia"}, {"robot_model": "crx5ia"}, {"robot_model": "crx3ia", "gui": "false"},
+        {"robot_model": "crx5ia", "gui": "false"}]
+    assert all(one["hash"] == str(one["arguments"]) for one in done["sets"]) and done["left_out"] == 0
+
+
+def test_an_argument_whose_value_nobody_knows_is_not_invented(monkeypatch):
+    asked = fake_walks(monkeypatch, {"robot_model": ["crx3ia", "crx5ia"], "serial": []})
+    with pytest.raises(RuntimeError, match="missing required argument 'robot_model'"):
+        job.compare(Path("up.launch.py"), {})
+    assert asked == [{}]
+
+
+@pytest.mark.parametrize("text, more", [("x" * (scripts.LONGEST + 1), False), ("x" * scripts.LONGEST + " ros2 launch a b.launch.py", True)],
+                         ids=["a lock file of a web page", "a script"])
+def test_only_a_long_file_that_launches_something_can_lack_a_setup(text, more):
+    assert scripts.ways(text) == ([], more)

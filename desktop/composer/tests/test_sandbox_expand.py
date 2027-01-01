@@ -151,3 +151,19 @@ def generate_launch_description():
 """)
     [node] = result["nodes"]
     assert node["settings"][0] == {"file": "code1/bringup/config/own.yaml"}  # the robot's file, not the link
+
+
+def test_a_robot_model_that_must_be_named_is_a_choice_for_a_person(asked, tmp_path):
+    (tmp_path / "up.launch.py").write_text("""from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
+
+
+def generate_launch_description():
+    return LaunchDescription([DeclareLaunchArgument("model", choices=["small", "big"]),
+                              Node(package="own", executable=["arm_", LaunchConfiguration("model")])])
+""", "utf-8")
+    result = json.loads(BOX.run({"do": "compare", "file": "code1/up.launch.py", "arguments": {}}, {"code1": tmp_path})["result.json"])
+    assert [one["arguments"] for one in result["sets"]] == [{"model": "small"}, {"model": "big"}]
+    assert len({one["hash"] for one in result["sets"]}) == 2

@@ -37,7 +37,7 @@ class _Block:
 def ways(text: str) -> tuple[list[list[str]], bool]:
     """Every way that launches something, and whether some were left out because of MOST or LONGEST."""
     if len(text) > LONGEST:
-        return [], True
+        return [], bool(LAUNCH.search(text))
     try:
         script = _Script(text)
         found = script.follow(script.top.branches[0])

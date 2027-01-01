@@ -164,13 +164,16 @@ def fingerprint(path: Path, arguments: dict[str, str]) -> dict:
 
 
 def compare(path: Path, arguments: dict[str, str]) -> dict:
-    """The same for every known choice of the other arguments."""
-    first = apart(path, arguments)
+    """The same for every known choice of the other arguments. One that has no default is always given one of its choices."""
+    first, start = apart(path, arguments), arguments
+    if (needs := first.get("needs")) and all(needs.values()):
+        start = arguments | {name: choices[0] for name, choices in needs.items()}
+        first = apart(path, start)
     if "why" in first:
         raise RuntimeError(first["why"])
     sets, left_out = variations(first["declared"], arguments)
-    found = [first, *(apart(path, arguments | one) for one in sets[1:])]
-    return {"left_out": left_out, "sets": [{"arguments": arguments | one, key: result[key]} for one, result in
+    found = [first, *(apart(path, start | one) for one in sets[1:])]
+    return {"left_out": left_out, "sets": [{"arguments": start | one, key: result[key]} for one, result in
                                            zip(sets, found, strict=True) for key in ("hash", "why") if key in result]}
 
 
@@ -209,7 +212,7 @@ def apart(path: Path, arguments: dict[str, str]) -> dict:
             words = json.dumps([done, texts], sort_keys=True, default=str)
             said = {"hash": sha256(words.encode()).hexdigest(), "declared": declared}
         except BaseException as wrong:
-            said = {"why": reason(wrong)}
+            said = {"why": reason(wrong), "needs": {} if path.suffix == ".xacro" else needed(path, arguments)}
         (folder / "said.json").write_text(json.dumps(said, default=str))
         os._exit(0)
     os.waitpid(child, 0)
@@ -218,6 +221,19 @@ def apart(path: Path, arguments: dict[str, str]) -> dict:
     for left in set(Path("/tmp").iterdir()) - before:  # the next walk gets the same names for its files
         shutil.rmtree(left) if left.is_dir() else left.unlink()
     return result
+
+
+def needed(path: Path, arguments: dict[str, str]) -> dict[str, list[str]]:
+    """The arguments that a launch file wants and nobody gave, with the choices that it lists."""
+    from launch import LaunchContext
+    from launch.launch_description_sources import AnyLaunchDescriptionSource
+
+    try:
+        declared = AnyLaunchDescriptionSource(str(path)).get_launch_description(LaunchContext()).get_launch_arguments()
+    except BaseException:  # the file itself is broken, and the reason is said already
+        return {}
+    return {one.name: [str(choice) for choice in one.choices or []] for one in declared
+            if one.default_value is None and one.name not in arguments}
 
 
 def xacro_arguments(path: Path) -> list[dict]:

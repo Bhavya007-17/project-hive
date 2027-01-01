@@ -48,7 +48,7 @@ def add(found: Found, taken: Intake, jobs: list[Job], place: Path, program: Path
         ident = f"expanded{len(expanded) + 1}"
         if job.why:
             words = " ".join([_places(job, owners)[0][1], *(f"{name}:={value}" for name, value in job.arguments.items())])
-            gaps.append(_gap(len(gaps), words, f"{words} could not be expanded: {job.why}"))
+            gaps.append(_gap(len(gaps), words, f"{words}{' could not be expanded' if job.program else ''}: {job.why}"))
             if job.program == "launch":
                 unwalked.append(job)
             continue

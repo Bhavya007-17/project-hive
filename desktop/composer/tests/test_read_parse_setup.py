@@ -140,6 +140,11 @@ def test_a_pick_holds_when_it_cannot_be_expanded(tmp_path, monkeypatch):
     assert any("p/launch/real.launch.py could not be expanded" in one["text"] for one in found["gaps"])
 
 
+def test_a_word_about_the_setups_does_not_say_that_a_file_failed(tmp_path):
+    found = run(tmp_path, [Job(("code1",), "", "", "start.sh", {}, {}, "57 combinations of its arguments were not compared.")])
+    assert "start.sh: 57 combinations of its arguments were not compared." in [one["text"] for one in found["gaps"]]
+
+
 def test_what_the_picked_file_includes_is_picked_too(tmp_path, monkeypatch):
     include = 'IncludeLaunchDescription(os.path.join(get_package_share_directory("p"), "launch", "{}.launch.py"))\n'
     with_files(monkeypatch, real=include.format("middle"), middle=include.format("base"), base=OTHER.format("base"),
