@@ -4,6 +4,7 @@ import ast
 import builtins
 import keyword
 import re
+import time
 
 import pytest
 from lxml import etree
@@ -99,3 +100,75 @@ def test_two_hidden_places_in_one_line():
 ])
 def test_a_place_that_cuts_a_word_in_two(before, now, after):
     assert mend._python(before.encode(), now.encode()).decode() == after
+
+
+@pytest.mark.parametrize("line", [
+    "pass_through = False", "use_auth = True", "token = None  # not yet", "self.pass_through = False", "login: bool = False",
+])
+def test_a_plain_true_false_or_none_is_no_secret_and_keeps_its_meaning(line):
+    """As a text it would be true, and the launch file would start the other program."""
+    start = line.index("=") + 2
+    code = f"def f(self, sim, a):\n    {line}\n    return [a for a in sim if a]\n"
+    after = mend._python(code.encode(), code.replace(line[start:], "<hidden>").encode()).decode()
+    assert line.split("  #")[0] in after
+    compile(after, "a.launch.py", "exec")
+
+
+DECIDES = [
+    "password = get('{}')\nif password:\n    start = 1\n",
+    "password = get('{}')\nstart = 1 if not password else 2\n",
+    "password = get('{}')\nlogin = password.strip()\nstart = [1, 2][login == 'none']\n",
+    "class A:\n    def f(self):\n        self.password = get('{}')\n\n    def g(self):\n        while self.password:\n            pass\n",
+    "password = '{}'\nif password:\n    start = 1\n",  # the filter left it readable
+    "password = \"\"\"{}\nx\"\"\"; a = 1\nif password:\n    start = 1\n",
+    "password = f'{}'\nif password:\n    start = 1\n",
+    "def f(password=get('{}')):\n    return 1 if password else 2\n",
+    "a = DeclareLaunchArgument('password', default_value=get('{}'))\nb = Node(condition=LaunchConfigurationEquals('password', 'none'))\n",
+    "a = DeclareLaunchArgument('password', default_value=get('{}'))\nb = LaunchConfiguration('password').perform(c)\nif b == 'none':\n    start = 1\n",
+]
+
+
+@pytest.mark.parametrize("code", DECIDES)
+def test_a_hidden_value_that_decides_something_stops_the_file(tmp_path, no_scanner, code):  # noqa: F811
+    """Nobody knows which way the real value goes, so no name stands for it, and Python says so."""
+    result = cleaned(tmp_path, "a.launch.py", code.format(SECRET))
+    ast.parse(result)
+    assert mend.UNKNOWN in result
+
+
+def test_a_hidden_value_that_only_goes_to_a_node_stops_nothing(tmp_path, no_scanner):  # noqa: F811
+    code = f"password = get('{SECRET}')\nif sim:\n    start(parameters=[{{'password': password}}])\n"
+    assert mend.UNKNOWN not in cleaned(tmp_path, "a.launch.py", code)
+
+
+@pytest.mark.parametrize("line, after", [
+    ('   "says": "The low pass filter of the arm",', '   "says": "<hidden>",'),
+    ('   "password": "abc"', '   "password": "<hidden>"'),
+    ('   "pass_through": false,', '   "pass_through": false,'),
+    ('    "--password abc"', '    "<hidden>"'),
+])
+def test_a_result_of_the_sandbox_can_be_read_again(line, after):
+    """The filter took the closing quote as well, and every node of the launch file was lost."""
+    start = line.index("pass ") + 5 if "pass " in line else line.index("abc") if "--" in line else line.find(":") + 2
+    before, now, wanted = ((' "nodes": [\n' + one + "\n ]\n").encode() for one in (line, line[:start] + "<hidden>", after))
+    assert mend._json(before, now) == wanted
+
+
+def test_a_hidden_key_of_a_result_comes_back_only_when_it_stands_at_another_place():
+    before = '{\n "name": "a",\n "name": "b",\n "hunter2": [\n  "c"\n ]\n}'
+    now = '{\n "name": "a",\n<hidden>\n<hidden>\n<hidden>"\n ]\n}'
+    wanted = '{\n "name": "a",\n "name": "<hidden>",\n "<hidden>": [\n  "<hidden>"\n ]\n}'
+    assert mend._json(before.encode(), now.encode()).decode() == wanted
+
+
+def test_a_big_file_is_mended_in_seconds():
+    code = "".join(f"a{number} = f(password='x{number}', b=[1, 2])\n" for number in range(3000))
+    started = time.perf_counter()
+    after = mend._python(code.encode(), re.sub("'x.*", "<hidden>", code).encode())
+    assert ast.parse(after) and time.perf_counter() - started < 5
+
+
+def test_a_text_that_is_whole_or_empty_is_not_marked(tmp_path, no_scanner):  # noqa: F811
+    """EnvironmentVariable('PWD') became 'PWD<hidden>', another variable, and an empty password became a true one."""
+    code = "password = ''\nhere = Join([EnvironmentVariable('PWD'), custom_config]),\nb = custom_config\nif password:\n    start = 1\n"
+    assert cleaned(tmp_path, "a.launch.py", code) == code

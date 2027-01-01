@@ -199,3 +199,20 @@ def test_what_moves_a_joint_is_named(tmp_path):
     found = run(tmp_path, launched(("ros_gz_sim", "create")))
     actuator, = [one for one in found["facts"] if one["kind"] == "actuator"]
     assert actuator["hardware"] == ["gz_ros2_control/GazeboSimSystem"]
+
+
+def test_a_result_with_a_hidden_place_is_still_read(tmp_path):
+    """The filter took "pass filter of the arm"," with the closing quote, and every node of the launch file was lost."""
+    nodes = [RESULT["nodes"][0] | {"settings": [{"name": "says", "value": "The low pass filter of the arm"},
+                                                {"name": "max_speed", "value": 0.5}]}]
+    result = (json.dumps(RESULT | {"nodes": nodes, "unsure": ["The files look at /etc/pass word."]}, indent=1) + "\n").encode()
+    facts = run(tmp_path, [job("launch", {"result.json": result})])
+    assert [node["program"] for node in facts["launch_nodes"]] == ["drive"]
+    assert 0.5 in [each.get("value") for each in facts["launch_nodes"][0]["settings"]]
+    assert not [one for one in facts["gaps"] if "cannot be read" in one["text"]]
+
+
+@pytest.mark.parametrize("program", ["xacro", "launch"])
+def test_a_result_that_nobody_can_read_is_said_once(tmp_path, program):
+    facts = run(tmp_path, [job(program, {"result.json": b'{"unsure": [\n', "robot_1.urdf": URDF.encode()})])
+    assert len([one for one in facts["gaps"] if "a.launch.py cannot be read" in one["text"]]) == 1

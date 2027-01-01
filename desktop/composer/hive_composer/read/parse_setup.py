@@ -130,11 +130,11 @@ def _walked(file: File | None, job: Job, owners: dict, found: Found, gaps: list)
 
 
 def _unsure(file: File | None, job: Job, gaps: list) -> list[dict]:
-    """What the sandbox had to guess, in its own words. A result that cannot be read is said by _walked."""
+    """What the sandbox had to guess, in its own words. Of a launch file, _walked says when its result cannot be read."""
     try:
-        said = [f"{one}" for one in json.loads(file.data).get("unsure", [])]
+        said = [f"{one}" for one in json.loads(file.data).get("unsure", [])] if file else []
     except (AttributeError, TypeError, ValueError):
-        return []
+        return [] if job.program == "launch" else [_gap(len(gaps), job.file, f"The result of expanding {job.file} cannot be read.")]
     return [_gap(len(gaps) + number, job.file, one) for number, one in enumerate(said)]
 
 
