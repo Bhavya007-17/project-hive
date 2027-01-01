@@ -877,7 +877,7 @@
   - wheeled_base
   - wheeled_base_with_arm
   what: The robot's own program takes a Twist or a TwistStamped on cmd_vel or commands/velocity and publishes the
-    odometry itself.
+    odometry itself. The name of the odometry may be open.
   recognizer:
     interface:
       in: facts
@@ -900,6 +900,7 @@
       program: $program
       value:
         like: .*odom.*
+      unnamed: true
     never:
     - in: facts
       kind: topic
@@ -965,6 +966,13 @@
   - navigate_to
   safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself.'
   seen_in:
+  - repository: https://github.com/agilexrobotics/bunker_ros2
+    commit: f24f722b245eb1d2572c47d091fc847d9fd68cf4
+    license: Apache-2.0
+    file: bunker_base/include/bunker_base/bunker_messenger.hpp
+    lines:
+    - 52
+    - 55
   - repository: https://github.com/AutonomyLab/create_robot
     commit: 5e2215bda34b15e2d5d5ea4ede8bb9d2cf9003f0
     license: BSD-3-Clause
@@ -1097,8 +1105,8 @@
   bodies:
   - wheeled_base
   - wheeled_base_with_arm
-  what: The robot's own program turns a Twist or a TwistStamped into commands for the wheels, and another program of
-    its package reports the state of the wheels.
+  what: The robot's own program turns a Twist or a TwistStamped into a command for the drive, the wheels or the motors,
+    in a message of the robot's own that says so.
   recognizer:
     interface:
       in: facts
@@ -1116,17 +1124,12 @@
     - in: facts
       kind: topic
       direction: publishes
+      message_type:
+        like: '[^/]+/msg/((Cmd|Command)(Drive|Wheels?|Motors?)|(Drive|Wheels?|Motors?)(Cmd|Commands?))'
       package: $package
       program: $program
       value:
         like: (.*/)?((cmd|command)_?(drive|wheels?|motors?)|(drive|wheels?|motors?)_?(cmd|commands?))
-    - in: facts
-      kind: topic
-      direction: publishes
-      message_type: sensor_msgs/msg/JointState
-      package: $package
-      value:
-        like: .*(drive|wheel|motor).*
     never:
     - in: facts
       kind: topic
@@ -1186,6 +1189,13 @@
   - navigate_to
   safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself.'
   seen_in:
+  - repository: https://github.com/mgonzs13/ros2_rover
+    commit: 537e3ad5ebef292d6c3cdad5f254c8add72d6435
+    license: MIT
+    file: rover_motor_controller_cpp/src/motor_controller/vel_parser_node.cpp
+    lines:
+    - 74
+    - 75
   - repository: https://github.com/nasa-jpl/osr-rover-code
     commit: faa36b94af281d5cadaa15355fb0b9bc9d4709d9
     license: Apache-2.0

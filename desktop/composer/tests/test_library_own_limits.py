@@ -89,3 +89,14 @@ def test_a_parameter_file_that_nobody_gives_to_the_driver_says_nothing():
                                    "sources": [file["sources"][0] | {"file": "tiny_bringup/config/unused.yaml"}]}
                            for at, (name, value) in enumerate([("max_speed", 0.1), ("max_angular_speed", 0.2), ("command_timeout", 0.3)])]
     assert said(change=beside) == said()
+
+
+def test_a_robot_on_tracks_may_not_move_until_a_person_settles_its_body():
+    """Its driver takes the speed and gives an odometry whose name is open, and no file shows a wheel."""
+    facts = json.loads(FACTS)
+    assert "wheel" not in FACTS and [one["id"] for one in facts["unclear"] if "message_type" in one] == ["odom.topic"]
+    found = find.match(facts, LIBRARY, "wheeled_base", {}, "jazzy")
+    of = {one["role"]: one for one in found["matches"]}
+    assert of["base.velocity_command"]["level"] == "L3" and of["base.odometry"]["level"] == "L0"
+    described = manifest.describe(facts, found, LIBRARY, "rover-01", "wheeled_base")
+    assert "all_motion" in [one["blocks"] for one in described["gaps"] if one["id"] == "body.not_seen"]

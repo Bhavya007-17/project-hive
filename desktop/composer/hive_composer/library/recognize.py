@@ -10,6 +10,7 @@ of a parameter file does: what it says to every node may set the value, and the 
 `file` of a fact is a file that says it, so `file: $file` in two clauses asks for two entries of one file.
 `arm: true` asks that the value names the joints of an arm, as arms.py tells them from the model of the robot.
 `export: true` asks that the flight controller itself says it, in an export of its parameters that the intake gives.
+`unnamed: true` takes an open question as well, when only the name of the topic is open: the program surely gives it or takes it.
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from hive_composer.describe import startup
 from hive_composer.library import arms
 from hive_composer.outputs.join_record import exported
 
-ASKED = ("in", "program", "file", "arm", "export")  # words of a clause that are no field of an entry
+ASKED = ("in", "program", "file", "arm", "export", "unnamed")  # words of a clause that are no field of an entry
 ROWS = "rows_of_joints"  # of the models: worked out once for all bricks, and no list of hive.facts/v1
 NESTED = ("depends", "programs", "settings", "renames")
 VARIABLE = re.compile(r"\$[a-z_]+")
@@ -143,11 +144,14 @@ def from_export(facts: dict, entry: dict) -> bool:
 
 
 def open_questions(clause: dict, facts: dict, bindings: dict):
-    """Unclear entries that may be what the clause asks for: what they do not say counts as fitting."""
+    """Unclear entries that may be what the clause asks for: what they do not say counts as fitting.
+
+    A yes-or-no question asks whether something starts, not for a value: what hangs on it is in the facts and says so.
+    """
     if clause["in"] != "facts":
         return
     for entry in facts.get("unclear", []):
-        if "kind" in clause and entry["id"].rpartition(".")[2] != clause["kind"]:
+        if entry.get("type") == "yes_no" or "kind" in clause and entry["id"].rpartition(".")[2] != clause["kind"]:
             continue
         fields = {k: v for k, v in clause.items() if k not in ("in", "kind", "value") and k in entry}
         for bound in fit(fields, entry, bindings):
@@ -168,6 +172,19 @@ def matches(clause: dict, facts: dict, bindings: dict, doubtful: bool = False, a
                 break
             in_file = any_file and sources_of(entry)[0]["kind"] == "param_file"
             for final in in_place(clause, facts, entry, bound, doubtful or in_file):
+                yield final, entry
+    if "unnamed" in clause:
+        yield from without_a_name(clause, facts, bindings)
+
+
+def without_a_name(clause: dict, facts: dict, bindings: dict):
+    """The open questions that fit in all but the name, which the code keeps in a variable. What may not run at all is none."""
+    fields = {key: value for key, value in clause.items() if key not in (*ASKED, "kind", "value")}
+    for entry in facts.get("unclear", []):
+        if entry["id"].rpartition(".")[2] != clause["kind"] or entry["why"] != "variable" or "hangs_on" in entry:
+            continue
+        for bound in fit(fields, entry, bindings):
+            for final in in_place(clause, facts, entry, bound, any_program=False):
                 yield final, entry
 
 

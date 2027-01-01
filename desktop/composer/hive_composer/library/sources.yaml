@@ -1,456 +1,548 @@
 # The mined repositories the library is built from. Pinned commits; the held-out ones are not here.
 # `license` is what the lists of 2026-12-25 and, from mrs_uav_managers on, of 2027-01-01 state; `clones.py` prints the license files it finds.
+# `roles` is what the library gives on the facts of each repository, and the arm roles that only wait for a model that can be
+# read. `check.py` names every robot that loses one. Take a role out only when the robot's own code shows that it was wrong.
 sources:
 - repo: https://github.com/PX4/PX4-Autopilot
   commit: 935addf1d6bec6e955b155494a52e7eb4b750eb3
   robot: "PX4 with its airframe files"
   body: "Drone"
   license: "BSD-3-Clause"
+  roles: []
 - repo: https://github.com/PX4/px4_ros_com
   commit: 86e9aeb20e55a4673fa8a9f1c29ea06a6c5ad1af
   robot: "PX4 ROS 2 examples"
   body: "Drone"
   license: "BSD-3-Clause"
+  roles: []
 - repo: https://github.com/Auterion/px4-ros2-interface-lib
   commit: 3223bb1aae6a7368cf750080464c3d39f69ec373
   robot: "PX4 ROS 2 interface library"
   body: "Drone"
   license: "BSD-3-Clause"
+  roles: []
 - repo: https://github.com/mavlink/mavros
   commit: d8a7fc24822971eb15f3094da024581ef1c08419
   robot: "MAVROS"
   body: "Drone"
   license: "BSD (chosen from its three licenses)"
+  roles: [base.flight_arm, base.flight_mode, base.flight_odometry, base.land_command, base.takeoff_command, sensor.gnss_fix, sensor.imu]
 - repo: https://github.com/aerostack2/aerostack2
   commit: 1ef258b430351c4edda2433d504faf07c74fa8fb
   robot: "Aerostack2 with its PX4 platform"
   body: "Drone"
   license: "BSD-3-Clause"
+  roles: []
 - repo: https://github.com/aerostack2/as2_platform_pixhawk
   commit: fcba062219935acef69dfa009c8be376c707ee8a
   robot: "Aerostack2 with its PX4 platform"
   body: "Drone"
   license: "BSD-3-Clause"
+  roles: []
 - repo: https://github.com/ctu-mrs/mrs_uav_px4_api
   commit: b4dcd9d2a114082a98df8b35f3adabe570533ccb
   robot: "MRS drones, PX4 part"
   body: "Drone"
   license: "BSD-3-Clause (named in the package file)"
+  roles: []
 - repo: https://github.com/IMRCLab/crazyswarm2
   commit: 71c633c0ca00e89574e53ea3455f7209bbb55aa7
   robot: "Crazyswarm2"
   body: "Drone"
   license: "MIT"
+  roles: [base.flight_arm, base.goto_command, base.joystick_input, base.land_command, base.position_setpoint, base.takeoff_command]
 - repo: https://github.com/husarion/rosbot_ros
   commit: 9291521c8b6075eed313ce63612889a3ec1b7b61
   robot: "Husarion ROSbot"
   body: "Wheeled or tracked base"
   license: "Apache-2.0"
+  roles: [arm.joint_state, arm.trajectory_action, arm.trajectory_topic, base.odometry, base.velocity_command, base.wheel_state, sensor.imu]
 - repo: https://github.com/husarion/husarion_ugv_ros
   commit: 559e784b84c05c813b6ecfce02751d8b3966528a
   robot: "Husarion Lynx and Panther"
   body: "Wheeled or tracked base"
   license: "Apache-2.0"
+  roles: [base.odometry, base.velocity_command, base.wheel_state, sensor.imu]
 - repo: https://github.com/clearpathrobotics/clearpath_common
   commit: 3ef850050f5b55a4b6672e94fee2fa372be74405
   robot: "Clearpath robots"
   body: "Wheeled or tracked base"
   license: "BSD-3-Clause"
+  roles: [arm.joint_state, arm.trajectory_action, arm.trajectory_topic, base.odometry, base.velocity_command, base.wheel_state, gripper.command]
 - repo: https://github.com/clearpathrobotics/clearpath_robot
   commit: cf167c6357a2bca09f745b592a80e1b7748417a8
   robot: "Clearpath robots"
   body: "Wheeled or tracked base"
   license: "BSD-3-Clause"
+  roles: [sensor.camera_info, sensor.color_image, sensor.depth_image, sensor.imu, sensor.point_cloud]
 - repo: https://github.com/turtlebot/turtlebot4
   commit: 7fd29fb420e906f3aca4a904adb54b69b11c7c00
   robot: "TurtleBot 4"
   body: "Wheeled or tracked base"
   license: "Apache-2.0"
+  roles: [base.dock_state]
 - repo: https://github.com/turtlebot/turtlebot4_robot
   commit: 28e115f86930bb3273f1a1aa4738dbd8747513f0
   robot: "TurtleBot 4"
   body: "Wheeled or tracked base"
   license: "Apache-2.0"
+  roles: [base.bumper_state, base.dock_command, base.dock_state, base.undock_command, sensor.laser_scan]
 - repo: https://github.com/iRobotEducation/create3_sim
   commit: 6c305843afcfe094bf8eb2a0c6997f531e526b9d
   robot: "iRobot Create 3 (simulated)"
   body: "Wheeled or tracked base"
   license: "BSD-3-Clause"
+  roles: [base.bumper_state, base.odometry, base.velocity_command, base.wheel_state]
 - repo: https://github.com/ROBOTIS-GIT/turtlebot3
   commit: 0def6a8d61f169a5727846a6aa7d79ebf4406b0a
   robot: "TurtleBot3"
   body: "Wheeled or tracked base"
   license: "Apache-2.0"
+  roles: []
 - repo: https://github.com/linorobot/linorobot2
   commit: e781faab1f15f6178dc32352419db12170d69c3a
   robot: "linorobot2 with its firmware"
   body: "Wheeled or tracked base"
   license: "Apache-2.0"
+  roles: []
 - repo: https://github.com/linorobot/linorobot2_hardware
   commit: 8ba5ea746dfa94c2c7bb5e8d9ec42f83904a63e8
   robot: "linorobot2 with its firmware"
   body: "Wheeled or tracked base"
   license: "Apache-2.0"
+  roles: []
 - repo: https://github.com/agilexrobotics/scout_ros2
   commit: bf0110ff44cc70cdda2931d69f0e2669a3e26b9d
   robot: "AgileX Scout with its SDK"
   body: "Wheeled or tracked base"
   license: "Apache-2.0"
+  roles: [base.velocity_command]
 - repo: https://github.com/agilexrobotics/ugv_sdk
   commit: f2704eacdc90357078cd93ec60aae08bb4baab35
   robot: "AgileX Scout with its SDK"
   body: "Wheeled or tracked base"
   license: "Apache-2.0"
+  roles: []
 - repo: https://github.com/agilexrobotics/bunker_ros2
   commit: f24f722b245eb1d2572c47d091fc847d9fd68cf4
   robot: "AgileX Bunker"
   body: "Wheeled or tracked base"
   license: "Apache-2.0"
+  roles: [base.velocity_command]
 - repo: https://github.com/agilexrobotics/hunter_ros2
   commit: 2c932a8d4517e9c91760d0b581b071b3a724838b
   robot: "AgileX Hunter"
   body: "Wheeled or tracked base"
   license: "Apache-2.0"
+  roles: [base.velocity_command]
 - repo: https://github.com/RoverRobotics/roverrobotics_ros2
   commit: 51aeb0a966040d99fc34bf57b62b91e664c40afe
   robot: "Rover Robotics bases"
   body: "Wheeled or tracked base"
   license: "Apache-2.0"
+  roles: []
 - repo: https://github.com/nasa-jpl/osr-rover-code
   commit: faa36b94af281d5cadaa15355fb0b9bc9d4709d9
   robot: "NASA JPL Open Source Rover"
   body: "Wheeled or tracked base"
   license: "Apache-2.0"
+  roles: [base.velocity_command]
 - repo: https://github.com/joshnewans/diffdrive_arduino
   commit: bcb3499d638a14f24da5d646d7deffbc21bf3b91
   robot: "diffdrive_arduino"
   body: "Wheeled or tracked base"
   license: "BSD-3-Clause"
+  roles: [base.odometry, base.velocity_command, base.wheel_state]
 - repo: https://github.com/ROBOTIS-GIT/turtlebot3_manipulation
   commit: d9892409da89a44ab1de0945a2ca3ea3fa87385f
   robot: "TurtleBot3 with arm"
   body: "Base with an arm"
   license: "Apache-2.0"
+  roles: [arm.joint_state, arm.trajectory_action, arm.trajectory_topic, base.odometry, base.velocity_command, base.wheel_state, gripper.command, sensor.imu]
 - repo: https://github.com/pal-robotics/tiago_robot
   commit: 734095ca1844d989c50033833b90c44f6a9264b1
   robot: "PAL TIAGo"
   body: "Base with an arm"
   license: "Apache-2.0"
+  roles: []
 - repo: https://github.com/hello-robot/stretch_ros2
   commit: a0866b77ff2e732d01af14634213ff114b98bc38
   robot: "Hello Robot Stretch"
   body: "Base with an arm"
   license: "Apache-2.0 for the driver"
+  roles: [base.joystick_input, base.odometry, base.velocity_command, sensor.laser_scan]
 - repo: https://github.com/neobotix/neo_mpo_700-2
   commit: 7f55472be8d891be5f19cc65281bdecd9c6b2e0b
   robot: "Neobotix MPO-700"
   body: "Base with an arm"
   license: "BSD (named in the package file)"
+  roles: [arm.joint_state, arm.position_command, arm.tool_io_command, arm.tool_pose, arm.torque_enable, arm.trajectory_action, arm.trajectory_topic, arm.velocity_command, arm.wrench_state, sensor.depth_image, sensor.laser_scan]
 - repo: https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver
   commit: b3c599ece67487ebb81ee490ffbda2409b2e1255
   robot: "Universal Robots arms"
   body: "Arm or gripper"
   license: "BSD-3-Clause"
+  roles: [arm.effort_command, arm.joint_state, arm.position_command, arm.tool_io_command, arm.tool_pose, arm.torque_enable, arm.trajectory_action, arm.trajectory_topic, arm.velocity_command, arm.wrench_state]
 - repo: https://github.com/UniversalRobots/Universal_Robots_ROS2_Description
   commit: 8ea2f545ee723b8dbbe9f0509078400228a3e425
   robot: "Universal Robots arms"
   body: "Arm or gripper"
   license: "BSD-3-Clause"
+  roles: []
 - repo: https://github.com/frankarobotics/franka_ros2
   commit: e3dc9aca67ec0a8e0150bebe20ad6cbcf98fe50c
   robot: "Franka arms"
   body: "Arm or gripper"
   license: "Apache-2.0"
+  roles: [arm.joint_state, arm.trajectory_action, arm.trajectory_topic, gripper.activate, gripper.command]
 - repo: https://github.com/xArm-Developer/xarm_ros2
   commit: fb9e3547713d39bb0d68ea70a3cb5363b07d62f6
   robot: "UFACTORY xArm"
   body: "Arm or gripper"
   license: "BSD-3-Clause"
+  roles: [arm.joint_state, arm.trajectory_action, arm.trajectory_topic, base.odometry, base.velocity_command, base.wheel_state]
 - repo: https://github.com/lbr-stack/lbr_fri_ros2_stack
   commit: d37b75142d5390132a6092305e6753f569e21f6a
   robot: "KUKA LBR arms"
   body: "Arm or gripper"
   license: "Apache-2.0"
+  roles: [arm.joint_state, arm.position_command, arm.trajectory_action, arm.trajectory_topic, arm.wrench_state]
 - repo: https://github.com/Kinovarobotics/ros2_kortex
   commit: 462dab9aa4732d733be55e1846530dd920c7c7d3
   robot: "Kinova Gen3"
   body: "Arm or gripper"
   license: "BSD-3-Clause"
+  roles: [arm.joint_state, arm.trajectory_action, arm.trajectory_topic, arm.velocity_command, gripper.command]
 - repo: https://github.com/Interbotix/interbotix_ros_manipulators
   commit: 01c557d65f781697c3a05bffebafbd3404e03eab
   robot: "Interbotix arms"
   body: "Arm or gripper"
   license: "BSD-3-Clause"
+  roles: [arm.joint_state, arm.trajectory_action, arm.trajectory_topic]
 - repo: https://github.com/ROBOTIS-GIT/open_manipulator
   commit: 17efe42bd1df178fa44d49c43250fc4304343dbb
   robot: "ROBOTIS OpenMANIPULATOR"
   body: "Arm or gripper"
   license: "Apache-2.0"
+  roles: [arm.joint_state, arm.torque_enable, arm.trajectory_action, arm.trajectory_topic, gripper.command, sensor.camera_info, sensor.color_image]
 - repo: https://github.com/ros-physical-ai/ros2_so_arm
   commit: e166df9d51f43b24da9b99047c6c51c306bda74f
   robot: "SO-100 and SO-101 arms"
   body: "Arm or gripper"
   license: "BSD-3-Clause"
+  roles: [arm.joint_state, arm.position_command, arm.trajectory_action, arm.trajectory_topic, gripper.command]
 - repo: https://github.com/PickNikRobotics/ros2_robotiq_gripper
   commit: 5cede13bf15d66c016931e9b1da559599c982f9e
   robot: "Robotiq grippers"
   body: "Arm or gripper"
   license: "BSD-3-Clause"
+  roles: [gripper.activate, gripper.command]
 - repo: https://github.com/unitreerobotics/unitree_ros2
   commit: 668d1ec5a05d1c38d3306bdca7d59f2ba3581a88
   robot: "Unitree Go2, B2 and H1"
   body: "Walking or underwater robot"
   license: "BSD-3-Clause"
+  roles: []
 - repo: https://github.com/Slamtec/sllidar_ros2
   commit: 34300099fadfc772965962dec837bf436706188f
   robot: "Slamtec 2D LiDARs"
   body: "Sensor driver"
   license: "BSD-2-Clause"
+  roles: [sensor.laser_scan, sensor.lidar_motor]
 - repo: https://github.com/unitreerobotics/unilidar_sdk2
   commit: 0e3c51f512e6b8ff60b8c32f160b412cb48445c2
   robot: "Unitree L2 LiDAR"
   body: "Sensor driver"
   license: "BSD-3-Clause"
+  roles: []
 - repo: https://github.com/realsenseai/realsense-ros
   commit: 960306819f45006ca3f903aa046bed32c509679a
   robot: "Intel RealSense cameras"
   body: "Sensor driver"
   license: "Apache-2.0"
+  roles: []
 - repo: https://github.com/ouster-lidar/ouster-ros
   commit: 73cf03684ae3576b40a263ae31bb64a617268aca
   robot: "Ouster 3D LiDARs"
   body: "Sensor driver"
   license: "BSD-3-Clause"
+  roles: [sensor.imu, sensor.point_cloud]
 - repo: https://github.com/ros-drivers/usb_cam
   commit: 772b25f4e2e8f94f54501a32d36c3bffca56141d
   robot: "USB cameras (usb_cam)"
   body: "Sensor driver"
   license: "BSD"
+  roles: [sensor.camera_info, sensor.color_image]
 - repo: https://github.com/odriverobotics/ros_odrive
   commit: e230203c7836d421687dae432205b27deb722fbd
   robot: "ODrive motor controllers"
   body: "Motor control"
   license: "MIT"
+  roles: [base.odometry, base.velocity_command, base.wheel_state]
 - repo: https://github.com/ros-controls/ros2_control_demos
   commit: a4089b736c756065703333389818d1dba20c555e
   robot: "ros2_control examples"
   body: "Motor control"
   license: "Apache-2.0"
+  roles: [arm.joint_state, base.odometry, base.velocity_command, base.wheel_state]
 - repo: https://github.com/ctu-mrs/mrs_uav_managers
   commit: 7fb1db22c5cbb072c6e5130aa976665329ea23c1
   robot: "MRS UAV system, managers"
   body: "Drone"
   license: "BSD-3-Clause"
+  roles: []
 - repo: https://github.com/KumarRobotics/kr_mav_control
   commit: 071c02d4862514a07242d200da178942987f833a
   robot: "Kumar Lab MAV"
   body: "Drone"
   license: "BSD-3-Clause"
+  roles: [base.land_command, base.takeoff_command]
 - repo: https://github.com/umdlife/psdk_ros2
   commit: 16256842674ab098cb6859035251db61a0edbb34
   robot: "DJI through PSDK"
   body: "Drone"
   license: "MPL-2.0"
+  roles: [sensor.gnss_fix, sensor.imu]
 - repo: https://github.com/andriyukr/anafi_ros
   commit: 885f12d177ad22530baf3a2b91bdbc7e450f21b9
   robot: "Parrot Anafi"
   body: "Drone"
   license: "BSD-3-Clause"
+  roles: [base.land_command, base.takeoff_command]
 - repo: https://github.com/clydemcqueen/tello_ros
   commit: def89aac448acd554cffcbe1295933f8e741c285
   robot: "Ryze Tello"
   body: "Drone"
   license: "BSD-3-Clause"
+  roles: [base.joystick_input]
 - repo: https://github.com/JacopoPan/aerial-autonomy-stack
   commit: ab7b0a22994311d5d01da4289e1e2f4be98261c0
   robot: "Aerial autonomy stack"
   body: "Drone"
   license: "MIT"
+  roles: [sensor.imu]
 - repo: https://github.com/Ekumen-OS/andino
   commit: 76175f790db014c9ec7c6b4dfe0a1a52c1871f45
   robot: "Andino"
   body: "Wheeled or tracked base"
   license: "BSD-3-Clause"
+  roles: [base.odometry, base.velocity_command, base.wheel_state, sensor.imu]
 - repo: https://github.com/waveshareteam/ugv_ws
   commit: 2680d2d543b35f26f304874c3f6c0d68af11d2e2
   robot: "Waveshare UGV"
   body: "Wheeled or tracked base"
   license: "Apache-2.0 (bundled parts GPL-3.0, LGPL and CC-BY-NC-SA)"
+  roles: [base.joystick_input, sensor.camera_info, sensor.color_image]
 - repo: https://github.com/mgonzs13/ros2_rover
   commit: 537e3ad5ebef292d6c3cdad5f254c8add72d6435
   robot: "Sawppy rover"
   body: "Wheeled or tracked base"
   license: "MIT"
+  roles: [base.velocity_command, base.wheel_command]
 - repo: https://github.com/kobuki-base/kobuki_ros
   commit: e1fbf7bdec199411008bd7c94c6e4b7d82903347
   robot: "Kobuki"
   body: "Wheeled or tracked base"
   license: "BSD (named in the package files)"
+  roles: [base.bumper_state, base.odometry, base.velocity_command, base.wheel_state, sensor.imu]
 - repo: https://github.com/AutonomyLab/create_robot
   commit: 5e2215bda34b15e2d5d5ea4ede8bb9d2cf9003f0
   robot: "iRobot Create 1 and 2"
   body: "Wheeled or tracked base"
   license: "BSD-3-Clause"
+  roles: [base.bumper_state, base.odometry, base.velocity_command]
 - repo: https://github.com/rt-net/raspimouse2
   commit: 83a59f371d8e3054594cd0dc46971ed825395492
   robot: "Raspberry Pi Mouse"
   body: "Wheeled or tracked base"
   license: "Apache-2.0"
+  roles: [base.odometry, base.velocity_command]
 - repo: https://github.com/RobotnikAutomation/robotnik_description
   commit: 48b4d3cbe9c9db56cca7b6b1976890547c431d95
   robot: "Robotnik bases"
   body: "Wheeled or tracked base"
   license: "BSD-3-Clause"
+  roles: []
 - repo: https://github.com/TheNoobInventor/lidarbot
   commit: 6a40caf713e4aab65ca3e7a6fc5108852d41ad86
   robot: "Lidarbot"
   body: "Wheeled or tracked base"
   license: "BSD-3-Clause (lidarbot_bringup is CC-BY-SA-4.0)"
+  roles: [base.odometry, base.velocity_command, base.wheel_state, sensor.camera_info, sensor.color_image, sensor.imu, sensor.laser_scan]
 - repo: https://github.com/jkaflik/OpenMowerNext
   commit: ba1f9235a16ad221c967c518d0b95bdc8193210b
   robot: "OpenMower mower"
   body: "Wheeled or tracked base"
   license: "Apache-2.0 (the package file says MIT)"
+  roles: [base.odometry, base.velocity_command, base.wheel_state]
 - repo: https://github.com/hoverboard-robotics/hoverboard-driver
   commit: 7353c262ea41f257f75cc4ff40cd349a59617a65
   robot: "Hoverboard base"
   body: "Wheeled or tracked base"
   license: "Apache-2.0 (package file and headers; no license file)"
+  roles: [base.odometry, base.velocity_command, base.wheel_state]
 - repo: https://github.com/pf-robotics/kachaka-api
   commit: 5e6042d11b9d391b01cadc298fdf9d2aa2bea53a
   robot: "Kachaka"
   body: "Wheeled or tracked base"
   license: "Apache-2.0"
+  roles: []
 - repo: https://github.com/ROBOTIS-GIT/ai_worker
   commit: 53d4a1010d570a3a677d7afdd7628289b206c5bb
   robot: "ROBOTIS AI Worker"
   body: "Base with an arm"
   license: "Apache-2.0"
+  roles: [arm.joint_state, arm.torque_enable, arm.trajectory_action, arm.trajectory_topic]
 - repo: https://github.com/DoosanRobotics/doosan-robot2
   commit: 8a17c43590f30ed21b229fa9beb0047e66def641
   robot: "Doosan arms"
   body: "Arm or gripper"
   license: "Apache-2.0"
+  roles: [arm.joint_state, arm.position_command, arm.trajectory_action, arm.trajectory_topic, base.odometry, base.velocity_command, base.wheel_state, gripper.command]
 - repo: https://github.com/FANUC-CORPORATION/fanuc_driver
   commit: 4666ea3e4c0f80eea9411798522e1f1710078ba3
   robot: "FANUC arms"
   body: "Arm or gripper"
   license: "Apache-2.0 (named in the package files; no license file)"
+  roles: [arm.trajectory_action, arm.wrench_state]
 - repo: https://github.com/kroshu/kuka_drivers
   commit: d8267cb005e1532cfcd62658466193fdeecdfdd7
   robot: "KUKA arms (RSI, iiQKA, Sunrise)"
   body: "Arm or gripper"
   license: "Apache-2.0 (bundled FRI SDK under KUKA's terms)"
+  roles: [arm.effort_command, arm.trajectory_action, arm.trajectory_topic]
 - repo: https://github.com/enactic/openarm_ros2
   commit: 1bc420ce10d7859dbb6a57354d606e8e9facb3c6
   robot: "OpenArm"
   body: "Arm or gripper"
   license: "Apache-2.0"
+  roles: [arm.joint_state, arm.trajectory_action, arm.trajectory_topic]
 - repo: https://github.com/TechmanRobotInc/tmr_ros2
   commit: c40bfc0d296337311f311c837861fd6318b00407
   robot: "Techman cobots"
   body: "Arm or gripper"
   license: "BSD-3-Clause"
+  roles: [arm.joint_state, arm.trajectory_action, arm.trajectory_topic]
 - repo: https://github.com/MitsubishiElectric/melfa_ros2_driver
   commit: 72a0430e2190f4e7ef243e4bc91ca0afbd01ced6
   robot: "Mitsubishi MELFA arms"
   body: "Arm or gripper"
   license: "Apache-2.0"
+  roles: [arm.joint_state, arm.trajectory_action, arm.trajectory_topic]
 - repo: https://github.com/RealManRobot/ros2_rm_robot
   commit: f37a6652f9fd6aecc1c484b9263e56f821c98067
   robot: "RealMan arms"
   body: "Arm or gripper"
   license: "Apache-2.0 (some package files say BSD)"
+  roles: [arm.joint_state, arm.tool_pose, arm.trajectory_action, arm.trajectory_topic]
 - repo: https://github.com/Dobot-Arm/DOBOT_6Axis_ROS2_V4
   commit: 79f71d7d2bd3e84e53330487b154fd11b4573ec8
   robot: "Dobot 6-axis arms"
   body: "Arm or gripper"
   license: "MIT (package files say BSD or TODO)"
+  roles: [arm.joint_state, arm.trajectory_action, arm.trajectory_topic]
 - repo: https://github.com/agilexrobotics/agx_arm_ros
   commit: 747d0722074d4cebc095d8d44f3ef68d2023ba6f
   robot: "AgileX arms"
   body: "Arm or gripper"
   license: "MIT (agx_arm_ctrl is Apache-2.0)"
+  roles: [arm.joint_state, arm.tool_pose, arm.trajectory_action, arm.trajectory_topic]
 - repo: https://github.com/flexivrobotics/flexiv_ros2
   commit: 93519bf81fd35c6cbcd8c19bead69edcc0252992
   robot: "Flexiv Rizon"
   body: "Arm or gripper"
   license: "Apache-2.0"
+  roles: [arm.joint_state, arm.trajectory_action, arm.trajectory_topic]
 - repo: https://github.com/PickNikRobotics/ros2_epick_gripper
   commit: d07391307d2d16cacf88daa168ce02839589397e
   robot: "Robotiq EPick"
   body: "Arm or gripper"
   license: "BSD-3-Clause"
+  roles: []
 - repo: https://github.com/legubiao/quadruped_ros2_control
   commit: 5434c5810d1a7fe223bcfd04550e9d3bfdd4b458
   robot: "Several quadrupeds"
   body: "Walking or underwater robot"
   license: "Apache-2.0 (copied descriptions BSD-3-Clause)"
+  roles: [sensor.imu]
 - repo: https://github.com/limxdynamics/tron1-rl-deploy-ros2
   commit: 19e604c10fa720a8fc509f270e704641e07a81d5
   robot: "LimX TRON1"
   body: "Walking or underwater robot"
   license: "Apache-2.0"
+  roles: []
 - repo: https://github.com/tier4/nebula
   commit: 19e7a277d83ac4a6f7ca77a2912a5727f88ab959
   robot: "Hesai, Velodyne, Robosense LiDARs"
   body: "Sensor driver"
   license: "Apache-2.0"
+  roles: []
 - repo: https://github.com/luxonis/depthai-ros
   commit: 303255b4d613cfac767aeeb23c6f86dc278bfc84
   robot: "Luxonis OAK cameras"
   body: "Sensor driver"
   license: "MIT"
+  roles: []
 - repo: https://github.com/stereolabs/zed-ros2-wrapper
   commit: 69ad6fc06f331c7db6ec2338f27d12f340b2562d
   robot: "ZED cameras"
   body: "Sensor driver"
   license: "Apache-2.0"
+  roles: []
 - repo: https://github.com/SICKAG/sick_safetyscanners2
   commit: dc30114a5d17e8ab291b187d80705a89d6e735a5
   robot: "SICK safety scanners"
   body: "Sensor driver"
   license: "Apache-2.0"
+  roles: [sensor.laser_scan]
 - repo: https://github.com/Hokuyo-aut/urg_node2
   commit: 536b2d285ef09b25782b58ee497d7a10baf3fc28
   robot: "Hokuyo 2D LiDARs"
   body: "Sensor driver"
   license: "Apache-2.0"
+  roles: []
 - repo: https://github.com/septentrio-gnss/septentrio_gnss_driver
   commit: cf6686e5e9e7e76ab4fe7ec1409b4bc4546b67df
   robot: "Septentrio GNSS"
   body: "Sensor driver"
   license: "BSD-3-Clause"
+  roles: []
 - repo: https://github.com/aussierobots/ublox_dgnss
   commit: addb3aa338287750fabe19e0f7b9949d064e22dd
   robot: "u-blox RTK GNSS"
   body: "Sensor driver"
   license: "Apache-2.0"
+  roles: [sensor.gnss_fix]
 - repo: https://github.com/flynneva/bno055
   commit: 45e1ff16936101711260c9fda63fbad99376ce3b
   robot: "Bosch BNO055 IMU"
   body: "Sensor driver"
   license: "BSD-3-Clause"
+  roles: [sensor.imu]
 - repo: https://github.com/gbartyzel/ros2_net_ft_driver
   commit: 0e903e03030db6282fb55d4d5c07a506f2c5a7ee
   robot: "Network force-torque sensors"
   body: "Sensor driver"
   license: "Apache-2.0"
+  roles: [arm.wrench_state]
 - repo: https://github.com/ros-industrial/ros2_canopen
   commit: 23f5203368cbcee7969b3beb73a8229c208b5cc6
   robot: "CANopen devices"
   body: "Motor control"
   license: "Apache-2.0 (canopen_402_driver is LGPL-3.0)"
+  roles: []
 - repo: https://github.com/ICube-Robotics/ethercat_driver_ros2
   commit: fb0298960a0fcb0455df6266c09ec752bd042d57
   robot: "EtherCAT drives"
   body: "Motor control"
   license: "Apache-2.0"
+  roles: []
 - repo: https://github.com/wimblerobotics/ros2_roboclaw_driver
   commit: 2cc62016d7b2f8bfd47e3fdfd4330f9894107863
   robot: "RoboClaw controllers"
   body: "Motor control"
   license: "MIT"
+  roles: [base.velocity_command]
 # Interface definitions the raw layer is built from. They are not robot repositories.
 # Versions from site/notes/software/composer.md, "Brick library".
 raw:

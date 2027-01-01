@@ -84,8 +84,7 @@ OWN_DRIVERS = {
     "base.own_driver_twist": [param("wheel_radius", 0.1)],
     "base.own_driver_twist_with_odometry": [topic("publishes", "nav_msgs/msg/Odometry", "odom")],
     "base.own_driver_twist_on_wheels": [param("wheel_radius", 0.1), topic("publishes", "nav_msgs/msg/Odometry", "odom")],
-    "base.own_driver_twist_to_wheel_commands": [topic("publishes", "base_msgs/msg/Drive", "cmd_drive"),
-                                                topic("publishes", "sensor_msgs/msg/JointState", "drive_state")],
+    "base.own_driver_twist_to_wheel_commands": [topic("publishes", "base_msgs/msg/DriveCommand", "cmd_drive")],
 }
 
 
@@ -278,6 +277,14 @@ def test_a_gray_picture_is_none_in_color(picture):
 def test_a_picture_format_that_nobody_can_read_shows_no_color():
     unknown = {"id": "pixel_format.parameter", "name": "pixel_format", "package": "rig", "type": "text", "why": "launch_argument"}
     assert "sensor.color_image" not in roles(started((*USB, {"pixel_format": None})) | {"unclear": [unknown]})
+
+
+def test_a_question_whether_something_starts_hides_no_setting():
+    """As in the workspace of a rover: a launch file of the navigation includes another one twice, and its camera gives color."""
+    asked = {"id": "started_include.parameter", "package": "navigation", "type": "yes_no", "why": "other"}
+    assert "sensor.color_image" in roles(started((*USB, {"pixel_format": "mjpeg2rgb"})) | {"unclear": [asked]})
+    gray = started((*USB, {"pixel_format": "mono8"})) | {"unclear": [asked]}
+    assert "sensor.color_image" not in roles(gray)
 
 
 FILTER = ("laser_filters", "scan_to_scan_filter_chain", {})
