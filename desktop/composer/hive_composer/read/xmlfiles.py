@@ -1,4 +1,4 @@
-"""package.xml, URDF and xacro, read with lxml. No entity is resolved and nothing is fetched."""
+"""package.xml, URDF and xacro, read with lxml. Nothing is fetched, and a file with a DOCTYPE is refused."""
 
 import math
 
@@ -12,14 +12,20 @@ UNITS = ("lower", "upper", "velocity", "effort")
 
 
 def parse(file: File, found: Found):
-    """The root element, or None with a gap when the file is no XML."""
+    """The root element, or None with a gap when the file is no XML, or has a DOCTYPE.
+
+    A DOCTYPE can hold parts of the file, which ROS fills in and lxml leaves out here without a word."""
     parser = etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False)
+    why = "has a DOCTYPE, which can hold parts of the file. None of it was read."
     try:
-        return etree.fromstring(file.data, parser)
+        root = etree.fromstring(file.data, parser)
+        if root.getroottree().docinfo.internalDTD is None:
+            return root
     except etree.XMLSyntaxError:
-        found.gaps.append({"id": f"{file.input}.xml{len(found.gaps) + 1}", "kind": "unreadable_source", "about": file.name[:200],
-                           "text": f"{file.name} is not readable XML."[:300], "blocks": "nothing", "closed_by": "person"})
-        return None
+        why = "is not readable XML."
+    found.gaps.append({"id": f"{file.input}.xml{len(found.gaps) + 1}", "kind": "unreadable_source", "about": file.name[:200],
+                       "text": f"{file.name[:200]} {why}", "blocks": "nothing", "closed_by": "person"})
+    return None
 
 
 def tag_of(element) -> str:
