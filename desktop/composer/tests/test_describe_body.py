@@ -1,0 +1,203 @@
+"""The kind of body is named only when the signs in the files agree. Every robot here is made up."""
+
+import time
+from pathlib import Path
+
+import pytest
+from hive_common import pages
+
+import hive_models.clean_copy
+from hive_composer import compose
+from hive_composer.describe import body
+
+from .test_break_full_names import FILES
+from .test_break_held_out import BODY, LEGS
+from .test_compose import order, settings
+
+DRONE = {"firmware": {"autopilot": "px4", "version": "1.18.0", "build_target": "x", "airframe": "own"}}
+
+
+def fact(kind: str, value, **more) -> dict:
+    return {"id": f"{more.get('name') or value}.{kind}", "kind": kind, "value": value, "status": "confirmed",
+            "sources": [{"file": "own.urdf"}]} | more
+
+
+def joints(*rows: str, turns: str = "revolute") -> list[dict]:
+    """Rows of joints that hang on the body one after another: "a b c" is the joint a, on it b, on it c."""
+    made = []
+    for row in rows:
+        parent = "body"
+        for name in row.split():
+            how = "fixed" if name.startswith("fixed") else "continuous" if "wheel" in name else turns
+            made.append(fact("joint", name, joint_type=how, parent=parent, child=f"{name}_part"))
+            parent = f"{name}_part"
+    return made
+
+
+def match(role: str, level: str = "L3") -> dict:
+    return {"role": role, "level": level, "brick": role}
+
+
+def kind(facts: list[dict], *roles, intake=None) -> tuple:
+    return body.kind({"facts": facts}, intake or {}, [match(*one) if isinstance(one, tuple) else match(one) for one in roles])
+
+
+DRIVES, MOVES = "base.velocity_command", "arm.trajectory_action"
+WHEELS = ("left_wheel", "right_wheel")
+ARM = "shoulder fixed_plate elbow wrist"
+
+
+@pytest.mark.parametrize("facts, roles, expected", [
+    (joints(*WHEELS), [DRIVES], "wheeled_base"),
+    (joints(*WHEELS), [(DRIVES, "L1")], "wheeled_base"),
+    ([fact("parameter", 0.1, name="wheel_radius")], [DRIVES], "wheeled_base"),
+    (joints(*WHEELS, ARM), [DRIVES, MOVES], "wheeled_base_with_arm"),
+    (joints(ARM), [MOVES], "fixed_arm"),
+    (joints("rocker bogie steer front_wheel", "pan tilt"), [DRIVES], "wheeled_base"),
+    (joints(*WHEELS), [DRIVES, "arm.joint_state"], "wheeled_base"),
+    (joints(ARM, ARM.replace(" ", "_2 ") + "_2"), [MOVES], "fixed_arm"),
+    (joints(ARM) + [fact("topic", "/drone/pose")], [MOVES], "fixed_arm"),
+    ([fact("topic", "wheels", message_type="own_msgs/msg/WheelStatus")], [(DRIVES, "L1")], "wheeled_base"),
+    ([], [DRIVES], "wheeled_base"),
+    ([], [MOVES], "fixed_arm"),
+], ids=["wheels", "wheels and a weak match", "a setting of the wheels", "wheels and an arm", "an arm", "wheels on a rocker",
+        "joint states are no arm", "two arms", "an arm that looks at a drone", "a message about the wheels",
+        "nothing of the body is shown", "nothing of the arm is shown"])
+def test_signs_that_agree_name_the_kind(facts, roles, expected):
+    assert kind(facts, *roles) == (expected, None)
+
+
+@pytest.mark.parametrize("facts, roles, why", [
+    (joints("a1 a2", "b1 b2", "c1 c2", "d1 d2"), [DRIVES], "none of its joints is a wheel, such as a1"),
+    (joints("a1 a2", "b1 b2"), [DRIVES, MOVES], "none of its joints is a wheel"),
+    ([], [(DRIVES, "L1")], "nothing in the files shows wheels"),
+    ([fact("topic", "LHipYaw/state")], [MOVES], "the word hip, as of a robot that walks"),
+    ([fact("parameter", ["FL_calf_joint"], name="joints")], [MOVES], "the parameter joints has the word calf"),
+    ([fact("service", "take_off")], [DRIVES], "the service take_off has the word takeoff, as of a robot that flies"),
+    ([fact("topic", "left_thruster")], [DRIVES], "as of a robot that swims or flies"),
+    (joints(*WHEELS) + [fact("link", "knee")], [DRIVES], "the word knee"),
+    (joints(*WHEELS), [MOVES], "speaks of wheels, but nothing known drives them"),
+    (joints(*WHEELS), [DRIVES, MOVES], "the files show no 3 joints one after another"),
+    (joints("pan tilt"), [MOVES], "the files show no 3 joints one after another"),
+    (joints("a1 a2 a3", "b1 b2 b3", "c1 c2 c3", "d1 d2 d3"), [MOVES], "own.urdf shows 4 rows of joints on one body"),
+    (joints(*WHEELS, "a1 a2 a3", "b1 b2 b3", "c1 c2 c3"), [DRIVES, MOVES], "own.urdf shows 3 rows of joints on one body"),
+    (joints("a1 a2 steering_wheel"), [(DRIVES, "L1")], "none of its joints is a wheel"),
+    ([fact("parameter", 0.2, name="steering_wheel_radius")], [(DRIVES, "L1")], "nothing in the files shows wheels"),
+    (joints("fixed_wheel_laser"), [(DRIVES, "L1")], "nothing in the files shows wheels"),
+    (joints(*WHEELS, ARM), [DRIVES], "(shoulder, elbow, wrist), but nothing known moves them"),
+    (joints(*WHEELS), ["arm.joint_state"], "neither a base nor an arm"),
+    ([], ["base.joystick_input"], "neither a base nor an arm"),
+    (joints(*WHEELS, ARM), [(DRIVES, "L0"), (MOVES, "L0")], "neither a base nor an arm"),
+], ids=["legs without a telling name", "legs that follow a trajectory", "a weak match alone", "a humanoid",
+        "legs in a list of joints", "a drone with a speed command", "a boat", "wheels on legs",
+        "an arm on a base that nobody reads", "wheels that are called an arm", "a camera that turns and tilts", "four legs that follow a trajectory",
+        "wheels and three legs", "a wheel to steer by hand",
+        "the size of a wheel to steer by hand", "a laser that measures a wheel",
+        "an arm that nobody reads", "only joint states", "only a joystick", "no match"])
+def test_signs_that_do_not_agree_or_are_too_few_name_no_kind(facts, roles, why):
+    named, said = kind(facts, *roles)
+    assert named is None
+    assert why in said and "kind of body is unknown" in said and len(said) <= 300
+
+
+@pytest.mark.parametrize("facts, why", [
+    ([fact("parameter", 6, name="CA_AIRFRAME")], "CA_AIRFRAME is 6"),
+    ([fact("parameter", 1.0, name="MAV_TYPE")], "MAV_TYPE is 1"),
+    (joints(*WHEELS), "left_wheel is a wheel"),
+], ids=["a rover with an autopilot", "a plane", "wheels"])
+def test_a_firmware_alone_does_not_make_a_multirotor(facts, why):
+    named, said = kind(facts, intake=DRONE)
+    assert named is None and why in said
+
+
+@pytest.mark.parametrize("facts", [
+    [],
+    [fact("parameter", 0, name="CA_AIRFRAME"), fact("parameter", 2, name="MAV_TYPE")],
+    [fact("parameter", [6], name="CA_AIRFRAME")],
+    [fact("parameter", 0.1, name="odometry.wheel_radius")],
+    joints("gimbal_yaw gimbal_pitch gimbal_roll"),
+    [fact("topic", "rotor_speeds")],
+])
+def test_a_firmware_that_nothing_speaks_against_is_a_multirotor(facts):
+    assert kind(facts, DRIVES, intake=DRONE) == ("multirotor", None)
+
+
+def test_the_fingers_of_a_hand_are_one_arm():
+    """Three rows of nine joints, and all of them begin with the joints of the arm. Legs begin on the body."""
+    arm = joints("j1 j2 j3 j4 j5 j6")
+    hand = [one | ({"parent": "j6_part"} if one["parent"] == "body" else {}) for one in joints("a1 a2 a3", "b1 b2 b3", "c1 c2 c3")]
+    assert kind(arm + hand, MOVES) == ("fixed_arm", None)
+    assert kind(joints(*WHEELS) + arm + hand, DRIVES, MOVES) == ("wheeled_base_with_arm", None)
+
+
+def test_a_fact_that_is_not_sure_is_no_sign():
+    wheels = [one | {"status": "unclear"} for one in joints(*WHEELS)]
+    assert kind(wheels, (DRIVES, "L1"))[0] is None
+
+
+def test_a_ring_of_joints_ends():
+    """The files of a stranger decide how the joints hang together."""
+    ring = [fact("joint", "a", joint_type="revolute", parent="two", child="one"),
+            fact("joint", "b", joint_type="revolute", parent="one", child="two")]
+    assert kind(joints(*WHEELS) + ring, DRIVES) == ("wheeled_base", None)
+
+
+def test_a_very_long_row_of_joints_is_read_in_no_time():
+    start = time.perf_counter()
+    assert kind(joints(*WHEELS, " ".join(f"a{number}" for number in range(5000))), DRIVES)[0] is None
+    assert time.perf_counter() - start < 5
+
+
+@pytest.mark.parametrize("facts, named, words", [
+    ([], "wheeled_base", "shows wheels. "), ([], "fixed_arm", "shows the joints of an arm. "),
+    ([], "wheeled_base_with_arm", "shows wheels or the joints of an arm. "),
+])
+def test_a_kind_that_no_file_shows_is_said_to_a_person(facts, named, words):
+    gap, = body.not_seen({"facts": facts}, named)
+    assert words in gap["text"] and (gap["blocks"], gap["closed_by"]) == ("all_motion", "person")
+    assert pages.errors(gap, "hive.gap/v1") == []
+
+
+@pytest.mark.parametrize("facts, named", [(joints(*WHEELS), "wheeled_base"), (joints(ARM), "fixed_arm"), ([], "multirotor"),
+                                          (joints(*WHEELS, ARM), "wheeled_base_with_arm")])
+def test_a_kind_that_the_files_show_needs_no_word(facts, named):
+    assert body.not_seen({"facts": facts}, named) == []
+
+
+def package(files: dict[str, str], tmp_path, monkeypatch) -> dict:
+    """The package of a made-up robot, from its files on."""
+    monkeypatch.setattr(hive_models.clean_copy, "scan", lambda program, folder: [])
+
+    def fetch(repo, commit, folder):
+        for name, text in files.items():
+            (Path(folder) / name).parent.mkdir(parents=True, exist_ok=True)
+            (Path(folder) / name).write_text(text, encoding="utf-8", newline="\n")
+
+    intake = {"schema": "hive.intake/v1", "robot_id": "rover-01", "by": "Tester", "not_provided": ["urdf"], "inputs": [
+        {"kind": "code", "repo": "https://example.org/made-up/own", "commit": "7" * 40, "path": "."}]}
+    return compose.compose(order(intake=intake), tmp_path / "work", settings(fetcher=fetch))[0].package
+
+
+NO_TELLING_NAME = BODY.replace("hip", "upper").replace("knee", "lower").replace("thigh", "a").replace("shin", "b")
+DRIVER = FILES | {"own/src/own.cpp": LEGS.replace("legs", "marks")}
+STARTED = DRIVER | {
+    "own/launch/own.launch.xml": '<launch>\n  <node pkg="own" exec="own" name="own"/>\n</launch>\n',
+    "own/package.xml": "<package><name>own</name><version>1.0.0</version><depend>rclcpp</depend>"
+                       "<depend>geometry_msgs</depend><depend>nav_msgs</depend></package>\n"}
+
+
+@pytest.mark.parametrize("files, why", [
+    (STARTED | {"own/urdf/own.urdf": BODY}, "as of a robot that walks"),
+    (STARTED | {"own/urdf/own.urdf": NO_TELLING_NAME}, "none of its joints is a wheel"),
+    (DRIVER, "nothing in the files shows wheels"),
+], ids=["legs", "legs without a telling name", "a driver that nothing starts"])
+def test_a_run_ends_without_a_package_when_the_kind_of_body_is_not_shown(files, why, tmp_path, monkeypatch):
+    with pytest.raises(compose.NotRead, match=f"kind of body is unknown: .*{why}"):
+        package(files, tmp_path, monkeypatch)
+
+
+def test_a_package_says_when_no_file_shows_the_body(tmp_path, monkeypatch):
+    made = package(STARTED, tmp_path, monkeypatch)
+    assert made["body"] == "wheeled_base"
+    gap, = [one for one in made["gaps"] if one["id"] == "body.not_seen"]
+    assert "nothing in the files shows wheels" in gap["text"]

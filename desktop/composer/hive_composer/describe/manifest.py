@@ -11,6 +11,7 @@ from hive_common import pages
 
 from .. import shapes
 from . import disagree, startup
+from .body import not_seen
 
 LOWEST, ORDER, CHANGED, RELEASED = "min_of_sources", "launch_order", "read_with_unit", "brick_endpoint"
 HANGS = "It hangs on a setting that nobody settled."
@@ -60,7 +61,8 @@ def describe(facts: dict, matches: dict, library, robot_id: str, body: str) -> d
               for one in facts["inputs"]]
     return check({"schema": "hive.package/v1", "robot_id": robot_id, "body": body, "inputs": inputs,
                   "facts": [fact for fact, _ in results if fact],
-                  "gaps": [*facts["gaps"], *_unclear(facts), *disagree.gaps(facts), *_not_bound(matches), *gaps.values()]})
+                  "gaps": [*facts["gaps"], *_unclear(facts), *disagree.gaps(facts), *_not_bound(matches), *not_seen(facts, body),
+                           *gaps.values()]})
 
 
 def check(description: dict) -> dict:

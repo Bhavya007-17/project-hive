@@ -36,6 +36,7 @@ from hive_models.code_readers import CHECKER, READER, Stopped
 from hive_models.read_robot import NoCode, fetch
 
 from . import level, shapes
+from .describe import body as body_rule
 from .describe import manifest
 from .library import load
 from .match import embedding, find, meaning
@@ -266,18 +267,14 @@ def _open_roles(roles: list[str], why: str) -> str:
 
 
 def body_of(facts: dict, intake: dict, library) -> str:
-    """The kind of body, from what the files show: a firmware means it flies, otherwise the roles that a brick names."""
-    if "firmware" in intake:
-        return "multirotor"
-    if not library.bricks:
+    """The kind of body. Stops the run when the signs in the files do not agree or are too few."""
+    if "firmware" not in intake and not library.bricks:
         raise NotRead(_nothing_approved())
     found = find.match(facts, library, "wheeled_base_with_arm", intake)["matches"]
-    parts = {one["role"].partition(".")[0] for one in found if one["level"] != "L0"}
-    if "base" in parts:
-        return "wheeled_base_with_arm" if "arm" in parts else "wheeled_base"
-    if "arm" in parts:
-        return "fixed_arm"
-    raise NotRead("The files show neither a base nor an arm, and no firmware was named: the kind of body is unknown.")
+    body, why = body_rule.kind(facts, intake, found)
+    if body is None:
+        raise NotRead(why)
+    return body
 
 
 def _nothing_approved() -> str:
