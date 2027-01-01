@@ -704,6 +704,179 @@
   release:
     package: mecanum_drive_controller
     versions: '4'
+- id: base.mecanum_odometry
+  role: base.odometry
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  what: The mecanum drive controller publishes wheel odometry.
+  recognizer:
+    interface:
+      in: facts
+      kind: parameter
+      name: $controller.type
+      value: mecanum_drive_controller/MecanumDriveController
+    context:
+    - in: facts
+      kind: parameter
+      name:
+        like: .*wheel_command_joint_name
+      node: $controller
+    never: []
+  reads: []
+  modules:
+  - dock_to
+  - drive_step
+  - hold
+  - map_area
+  - move_aside
+  - navigate_to
+  safe_test: Push or drive the base a measured distance and compare with the reading.
+  seen_in:
+  - repository: https://github.com/clearpathrobotics/clearpath_common
+    commit: 3ef850050f5b55a4b6672e94fee2fa372be74405
+    license: BSD-3-Clause
+    file: clearpath_control/config/do150/control/omni_4wd.yaml
+    lines:
+    - 8
+    - 8
+  versions:
+    ros_distro:
+    - jazzy
+  approved: null
+  endpoint:
+    kind: topic
+    name: /$controller/odometry
+    message_type: nav_msgs/msg/Odometry
+    direction: publishes
+    source:
+      repository: https://github.com/ros-controls/ros2_controllers
+      commit: bee185cbb98815116af9cfb00ff595b0b800e91a
+      license: Apache-2.0
+      file: mecanum_drive_controller/src/mecanum_drive_controller.cpp
+      lines:
+      - 139
+      - 139
+  release:
+    package: mecanum_drive_controller
+    versions: '4'
+- id: base.bicycle_command
+  role: base.velocity_command
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  what: The bicycle steering controller takes a TwistStamped reference. It steers, so the base cannot turn on the spot.
+  recognizer:
+    interface:
+      in: facts
+      kind: parameter
+      name: $controller.type
+      value: bicycle_steering_controller/BicycleSteeringController
+    context:
+    - in: facts
+      kind: parameter
+      name: steering_joints_names
+      node: $controller
+    never: []
+  reads:
+  - fact: command_timeout
+    from:
+      in: facts
+      kind: parameter
+      name: reference_timeout
+      node: $controller
+    unit: s
+  modules:
+  - dock_to
+  - drive_step
+  - hold
+  - map_area
+  - move_aside
+  - navigate_to
+  safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself.'
+  seen_in:
+  - repository: https://github.com/ros-controls/ros2_control_demos
+    commit: a4089b736c756065703333389818d1dba20c555e
+    license: Apache-2.0
+    file: example_11/bringup/config/carlikebot_controllers.yaml
+    lines:
+    - 11
+    - 11
+  versions:
+    ros_distro:
+    - jazzy
+  approved: null
+  endpoint:
+    kind: topic
+    name: /$controller/reference
+    message_type: geometry_msgs/msg/TwistStamped
+    direction: subscribes
+    source:
+      repository: https://github.com/ros-controls/ros2_controllers
+      commit: bee185cbb98815116af9cfb00ff595b0b800e91a
+      license: Apache-2.0
+      file: steering_controllers_library/src/steering_controllers_library.cpp
+      lines:
+      - 335
+      - 335
+  release:
+    package: bicycle_steering_controller
+    versions: '4'
+- id: base.bicycle_odometry
+  role: base.odometry
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  what: The bicycle steering controller publishes wheel odometry.
+  recognizer:
+    interface:
+      in: facts
+      kind: parameter
+      name: $controller.type
+      value: bicycle_steering_controller/BicycleSteeringController
+    context:
+    - in: facts
+      kind: parameter
+      name: steering_joints_names
+      node: $controller
+    never: []
+  reads: []
+  modules:
+  - dock_to
+  - drive_step
+  - hold
+  - map_area
+  - move_aside
+  - navigate_to
+  safe_test: Push or drive the base a measured distance and compare with the reading.
+  seen_in:
+  - repository: https://github.com/ros-controls/ros2_control_demos
+    commit: a4089b736c756065703333389818d1dba20c555e
+    license: Apache-2.0
+    file: example_11/bringup/config/carlikebot_controllers.yaml
+    lines:
+    - 11
+    - 11
+  versions:
+    ros_distro:
+    - jazzy
+  approved: null
+  endpoint:
+    kind: topic
+    name: /$controller/odometry
+    message_type: nav_msgs/msg/Odometry
+    direction: publishes
+    source:
+      repository: https://github.com/ros-controls/ros2_controllers
+      commit: bee185cbb98815116af9cfb00ff595b0b800e91a
+      license: Apache-2.0
+      file: steering_controllers_library/src/steering_controllers_library.cpp
+      lines:
+      - 345
+      - 345
+  release:
+    package: bicycle_steering_controller
+    versions: '4'
 
 - id: base.own_driver_odometry
   role: base.odometry

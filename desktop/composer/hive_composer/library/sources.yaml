@@ -164,7 +164,7 @@ sources:
   robot: "PAL TIAGo"
   body: "Base with an arm"
   license: "Apache-2.0"
-  roles: []
+  roles: [arm.wrench_state]
 - repo: https://github.com/hello-robot/stretch_ros2
   commit: a0866b77ff2e732d01af14634213ff114b98bc38
   robot: "Hello Robot Stretch"
@@ -284,7 +284,7 @@ sources:
   robot: "ros2_control examples"
   body: "Motor control"
   license: "Apache-2.0"
-  roles: [arm.joint_state, base.odometry, base.velocity_command, base.wheel_state]
+  roles: [arm.joint_state, arm.wrench_state, base.odometry, base.velocity_command, base.wheel_state]
 - repo: https://github.com/ctu-mrs/mrs_uav_managers
   commit: 7fb1db22c5cbb072c6e5130aa976665329ea23c1
   robot: "MRS UAV system, managers"

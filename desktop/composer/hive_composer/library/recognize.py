@@ -164,13 +164,21 @@ def open_questions(clause: dict, facts: dict, bindings: dict):
                 yield final, entry
 
 
+def type_by_manager(entry: dict) -> dict:
+    """A controller of ros2_control may say its type in its own section, where its spawner takes it. Read like the
+    `<controller>.type` of the manager."""
+    own = entry.get("name") == "type" and entry["kind"] == "parameter" and "*" not in entry.get("node", "*")
+    return entry | {"name": f"{entry['node']}.type"} if own else entry
+
+
 def matches(clause: dict, facts: dict, bindings: dict, doubtful: bool = False, any_file: bool = False):
     """(bindings, entry) for every entry of the clause's list that fits. `any_file`: one of a parameter file whose program is unknown, too."""
     asked = ASKED if clause["in"] == "facts" else ("in",)
     fields = {key: value for key, value in clause.items() if key not in asked}
     rows = (facts[ROWS] if ROWS in facts else arms.rows(facts)) if "arm" in clause else None
+    of_controller = str(fields.get("name", "")).endswith(".type")
     for entry in entries(facts, clause["in"], doubtful):
-        for bound in fit(fields, entry, bindings):
+        for bound in fit(fields, type_by_manager(entry) if of_controller else entry, bindings):
             if "arm" in clause and not arms.is_arm(entry["value"], rows):
                 break
             if "export" in clause and not from_export(facts, entry):

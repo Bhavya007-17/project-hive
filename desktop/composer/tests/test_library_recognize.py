@@ -177,3 +177,33 @@ def test_file_in_a_clause_is_a_file_that_says_the_entry():
     assert files(fact("a", "one.yaml"), fact("b", "one.yaml"), unclear=[asked]) == set()
     asked["source"]["file"] = "two.yaml"
     assert files(fact("a", "one.yaml"), fact("b", "one.yaml"), unclear=[asked]) == {"one.yaml"}
+
+
+def controller(name, node, kind="arm_controller/Arm"):
+    return fact(f"{node}.parameter", kind="parameter", name=name, value=kind, node=node)
+
+
+@pytest.fixture
+def released(brick):
+    """A brick on the type of a controller of ros2_control."""
+    brick["recognizer"] = {"interface": {"in": "facts", "kind": "parameter", "name": "$controller.type", "value": "arm_controller/Arm"},
+                           "context": [{"in": "facts", "kind": "parameter", "name": "joints", "node": "$controller"}], "never": []}
+    brick["reads"] = []
+    return brick
+
+
+def test_a_controller_may_say_its_type_in_its_own_section(released):
+    """The spawner of ros2_control (jazzy) takes it from there, out of the file that it is given."""
+    joints = fact("j.parameter", kind="parameter", name="joints", value=["a"], node="mover")
+    [hit] = recognize.run_brick(released, robot(controller("type", "mover"), joints))
+    assert hit.bindings == {"$controller": "mover"} and hit.interface == ("mover.parameter",)
+    assert hit == recognize.run_brick(released, robot(controller("type", "mover"), controller("type", "other"), joints))[0]
+
+
+@pytest.mark.parametrize("said", [
+    controller("type", "other"), controller("type", "/**"), controller("type", "mover", "other/Arm"), controller("kind", "mover"),
+    controller("arm.type", "mover"), {key: value for key, value in controller("type", "mover").items() if key != "node"},
+], ids=["of another controller", "to every node", "another type", "another setting", "of a part of it", "no node"])
+def test_what_is_no_type_in_the_section_of_this_controller_says_nothing(released, said):
+    joints = fact("j.parameter", kind="parameter", name="joints", value=["a"], node="mover")
+    assert recognize.run_brick(released, robot(said, joints)) == []

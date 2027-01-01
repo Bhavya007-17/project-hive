@@ -142,6 +142,32 @@ def test_a_mecanum_base_gives_the_time_out_of_its_own_controller():
     assert hit.reads == {}
 
 
+def controller_roles(kind, *settings):
+    """The roles that a controller of this type gives, with the topic of each."""
+    found = facts(param("ctl.type", kind, "controller_manager"), *settings)
+    return {brick["role"]: hit.endpoint["name"] for brick in BRICKS for hit in recognize.run_brick(brick, found)}
+
+
+def test_a_mecanum_base_gives_its_odometry_too():
+    """As in clearpath_control: without the wheels it is no base, and a controller of another maker has other topics."""
+    wheel = param("front_left_wheel_command_joint_name", "front_left_wheel_joint")
+    given = {"base.velocity_command": "/ctl/reference", "base.odometry": "/ctl/odometry"}
+    assert controller_roles("mecanum_drive_controller/MecanumDriveController", wheel) == given
+    assert controller_roles("mecanum_drive_controller/MecanumDriveController") == {}
+    assert controller_roles("other_mecanum_drive_controller/MecanumDriveController", wheel) == {}
+
+
+def test_a_base_that_steers_like_a_bicycle_takes_a_speed_and_gives_its_odometry():
+    """As the car of ros2_control_demos. Without the joint that steers nobody knows that it is set up for a base."""
+    kind, steers = "bicycle_steering_controller/BicycleSteeringController", param("steering_joints_names", ["front_wheel_joint"])
+    assert controller_roles(kind, steers) == {"base.velocity_command": "/ctl/reference", "base.odometry": "/ctl/odometry"}
+    assert controller_roles(kind) == controller_roles("other/BicycleSteeringController", steers) == {}
+    [brick] = [one for one in BRICKS if one["id"] == "base.bicycle_command"]
+    said = facts(param("ctl.type", kind, "controller_manager"), steers, param("reference_timeout", 2.0), param("reference_timeout", 3.0, "other"))
+    [hit] = recognize.run_brick(brick, said)
+    assert hit.reads == {"command_timeout": ["x2.parameter"]}
+
+
 def export(**parameters):
     """A parameter export as the reader gives it: names and values, no package and no node."""
     source = {"kind": "param_file", "input": "own", "file": "own.params", "lines": [1, 1], "quote": "x"}
