@@ -77,6 +77,14 @@ async def test_two_models_that_differ_leave_the_spot_open_for_a_person(read, tmp
     assert [one["id"] for one in filled.disagreed] == ["odom_topic.topic"] * len(filled.disagreed) and filled.disagreed
 
 
+async def test_the_gap_of_two_readings_names_both_values_and_where_they_were_asked(read, tmp_path):
+    filled = await run(read, tmp_path, answers("/cmd_vel", checked="odometry"))
+    gap, = [one for one in filled.facts["gaps"] if ".two_values" in one["id"]]
+    assert all(word in gap["text"] for word in ("/cmd_vel", "odometry", "odom_topic.topic", "stays open"))
+    assert (gap["about"], gap["blocks"]) == ("odom_topic.topic", "nothing") and gap["source"]["file"]
+    assert shapes.check("facts", filled.facts)
+
+
 async def test_private_code_reaches_no_model(read, tmp_path):
     calls = []
     filled = await run(read, tmp_path, answers("/cmd_vel", calls=calls), public=())

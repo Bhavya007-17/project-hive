@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from hive_models.clean_copy import CleanCopy
-from hive_models.code_readers import (CHECKER, CODE_CHARS, READER, Asker, compare, read_code, read_spots)
+from hive_models.code_readers import (CHECKER, CODE_CHARS, READER, Asker, compare, read_code, read_spots, same_value)
 
 from .. import shapes
 from . import check_quotes
@@ -128,8 +128,26 @@ def _take(result: Filled, runs: list[dict], input_id: str) -> None:
         "launch_nodes": [_free(one, found) for one in result.facts["launch_nodes"]],
         "unclear": [_free(one, found) for one in result.facts["unclear"] if one["id"] not in found]}
     result.disagreed += [one for one in first["for_a_person"]] + both["different"]
+    unsure = {one["id"] for one in both["different"]}  # the two runs do not even agree on what differs
+    for one in first["for_a_person"]:
+        if one["id"] not in unsure and (gap := _two_values(one, unclear[one["id"]])):
+            result.facts["gaps"].append(gap | {"id": f"{input_id}.two_values{len(result.facts['gaps']) + 1}"})
     result.orders_in_the_code += [order for run in runs for order in run["orders_in_the_code"]
                                   if order not in result.orders_in_the_code]
+
+
+def _two_values(said: dict, asked: dict) -> dict | None:
+    """The gap that shows a person both readings, or None: both models read a value, the two differ, and the reader's
+    stands written in its quote. The checker gives no line."""
+    reader, checker = said["reader"], said["checker"]
+    if not checker.get("found") or same_value(reader["value"], checker["value"]) or not _written(reader):
+        return None
+    where, quoted = asked["source"], reader["sources"][0]
+    one, other = (str(value)[:60].replace("\n", " ") for value in (reader["value"], checker["value"]))
+    text = (f"Two models read {one} (line {quoted['lines'][0]} of {quoted['file']}) and {other} (no line) for "
+            f"{said['id']}, asked at {where['file']} line {where['lines'][0]}. It stays open until a source settles it.")
+    return {"kind": "unreadable_source", "about": said["id"], "text": text[:300], "blocks": "nothing",
+            "closed_by": "person", "source": where}
 
 
 def _written(answer: dict) -> bool:
