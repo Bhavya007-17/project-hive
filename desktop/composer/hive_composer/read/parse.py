@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from . import cpp, environment, launch, mavlink, params, programs, python, video, xmlfiles
+from . import cpp, environment, launch, mavlink, params, programs, python, switches, video, xmlfiles
 from .code import File
 from .intake import Intake
 from .items import Found
@@ -72,14 +72,20 @@ def read_files(listed: list[tuple[str, Path, str, str]], under: str = "", firmwa
             found.packages.append(package)
     folders = {(one.input, one.folder): one.name for one in found.packages}
     fixed = _constants(files, folders)
+    beside: dict = {}  # (input, package, whether it is Python): the code of a package
+    for file, kind in files:
+        if kind == "source":
+            beside.setdefault((file.input, _package_of(file, folders), _is_python(file)), []).append(file)
     for file, kind in files:
         if under and not file.name.startswith(under):
             continue
         package = _package_of(file, folders)
-        read = _one(file, kind, package, found, firmware, fixed.get((file.input, package), {}))
+        read = _one(file, kind, package, found, firmware, fixed.get((file.input, package), {}),
+                    beside.get((file.input, package, _is_python(file)), []))
         if not read and kind != "binary" and file.name.rpartition("/")[2] != "package.xml":
             why = "deployment" if kind == "deploy_config" else "srdf" if file.name.lower().endswith(SRDF) else "other"
             _count(unread, file.input, why, file.name)
+    found.for_all += switches.given(files)
     found.gaps += _not_read(unread) + programs.by_command(files, found)
     if firmware:  # also where no file of parameters was given
         mavlink.release(firmware, found)
@@ -117,7 +123,11 @@ def _constants(files: list, folders: dict) -> dict:
             for key, names in seen.items()}
 
 
-def _one(file: File, kind: str, package: str, found: Found, firmware: str, fixed: dict) -> bool:
+def _is_python(file: File) -> bool:
+    return file.name.lower().endswith(".py") or file.data.startswith(b"#!")
+
+
+def _one(file: File, kind: str, package: str, found: Found, firmware: str, fixed: dict, beside: list) -> bool:
     """Whether any parser took the file."""
     name = file.name.lower()
     last = name.rpartition("/")[2]
@@ -134,10 +144,10 @@ def _one(file: File, kind: str, package: str, found: Found, firmware: str, fixed
     elif kind == "deploy_config":
         routes = mavlink.ground_stations(file, found)
         return environment.read(file, package, found) or routes or shows
-    if kind == "source" and (name.endswith(".py") or file.data.startswith(b"#!")):
-        python.read(file, package, found)
+    if kind == "source" and _is_python(file):
+        python.read(file, package, found, beside)
     elif kind == "source" and name.endswith(CPP_ENDS):
-        cpp.read(file, package, found, fixed)
+        cpp.read(file, package, found, fixed, beside)
     elif kind == "launch":
         launch.read(file, package, found)
         if name.endswith(".py"):

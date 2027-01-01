@@ -6,7 +6,7 @@ import re
 
 from tree_sitter import Node
 
-from . import node_names, tree
+from . import node_names, switches, tree
 from .code import File
 from .items import Found, Interface
 from .python import broadcasts, stamps
@@ -153,8 +153,8 @@ def _declared(node: Node) -> list[tuple[str, str]]:
     return result
 
 
-def read(file: File, package: str, found: Found, fixed: dict | None = None) -> None:
-    """`fixed` maps each constant of the package that has one value to (value, source)."""
+def read(file: File, package: str, found: Found, fixed: dict | None = None, beside: list[File] | None = None) -> None:
+    """`fixed` maps each constant of the package that has one value to (value, source). `beside` holds its C++ files."""
     root = tree.CPP.parse(file.data).root_node
     known = aliases(root)
     stamps(file, package, found, root, literal, "call_expression")
@@ -169,7 +169,7 @@ def read(file: File, package: str, found: Found, fixed: dict | None = None) -> N
             continue
         if filtered:
             _call(file, package, found, node, name, "topic", "subscriber",
-                  message_type(template.partition("<")[2].rpartition(">")[0], known), 1, fixed)  # the node comes first
+                  message_type(template.partition("<")[2].rpartition(">")[0], known), 1, fixed, beside)  # the node comes first
             continue
         channel, direction = CALLS[name]
         if name == "create_client" and "action" in tree.text(function):
@@ -177,7 +177,7 @@ def read(file: File, package: str, found: Found, fixed: dict | None = None) -> N
         if name == "create_server" and "action" not in tree.text(function):
             continue
         _call(file, package, found, node, name, channel, direction, message_type(template, known) if template else "",
-              fixed=fixed)
+              fixed=fixed, beside=beside)
 
 
 def _fixed(node: Node | None, fixed: dict):
@@ -211,11 +211,11 @@ def _empty(kind: str):
 
 
 def _call(file, package, found, node, what, channel, direction, type_, at: int | None = None,
-          fixed: dict | None = None) -> None:
+          fixed: dict | None = None, beside: list[File] | None = None) -> None:
     given = arguments(node)
     whole = tree.statement(node)
     where = file.source(tree.line(whole), tree.last_line(whole))
-    conditional = tree.condition(node)
+    decided, conditional = switches.around(node, file, beside or [], lambda one: _fixed(one, fixed or {}))
     if what == "declare_parameters":
         found.unsettled(tree.text(node)[:80], "A list of parameters that the parser cannot read.", package, where)
         return
@@ -234,7 +234,7 @@ def _call(file, package, found, node, what, channel, direction, type_, at: int |
     found.interfaces.append(Interface(channel, direction, name, "" if channel == "parameter" else type_, package,
                                       where, written, default, conditional,
                                       node=node_names.cpp(node) if channel == "parameter" else "",
-                                      holder=tree.holder(node) if direction == "publisher" else "", also=also,
+                                      holder=tree.holder(node) if direction == "publisher" else "", also=also, switches=decided,
                                       qos=tree.delivery(tree.text(given[1]))
                                       if channel == "topic" and at == 0 and len(given) > 1 else ""))
     if not name:

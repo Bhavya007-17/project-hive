@@ -53,7 +53,7 @@ def _leaves(statement: Node) -> bool:
 
 def always(node: Node) -> bool:
     """Whether it runs each time that the function around it does."""
-    if never(node) or tree.condition(node) or _left_before(node):
+    if never(node) or tree.condition(node) or left_before(node):
         return False
     while (parent := node.parent) and parent.type != "function_definition":
         decides = parent.type == "boolean_operator" or parent.type == "binary_expression"
@@ -65,7 +65,7 @@ def always(node: Node) -> bool:
     return True
 
 
-def _left_before(node: Node) -> bool:
+def left_before(node: Node) -> bool:
     """Whether something in front of it may leave the function, or the lambda, in which it stands."""
     for one in tree.walk(tree.function(node)):
         if one.start_byte < node.start_byte and (one.type in LEAVES or one.type in CALL and LEAVING_CALL.search(_called(one))):
@@ -89,7 +89,7 @@ def _handed_over(node: Node) -> bool:
     return False
 
 
-def _class(function: Node) -> str:
+def class_of(function: Node) -> str:
     """The class of a function: the one around it, or Own of `void Own::tick()`."""
     outside = _declared(function).rpartition("::")[0].rpartition("::")[2]
     while not outside and (function := function.parent):
@@ -104,10 +104,10 @@ def _declared(function: Node) -> str:
     return tree.text(name).partition("(")[0].strip("*& ") if name else ""
 
 
-def _name(function: Node) -> str:
+def name_of(function: Node) -> str:
     """The name by which other code starts it. A constructor has that of its class."""
     name = _declared(function).rpartition("::")[2]
-    return _class(function) if name == "__init__" else name
+    return class_of(function) if name == "__init__" else name
 
 
 def running(root: Node, beside: list[Node]) -> set[int]:
@@ -118,10 +118,10 @@ def running(root: Node, beside: list[Node]) -> set[int]:
     functions = [one for one in tree.walk(root) if one.type == "function_definition"]
     named: dict[str, list[Node]] = {}
     for one in functions:
-        named.setdefault(_name(one), []).append(one)
+        named.setdefault(name_of(one), []).append(one)
     around = {one.id: one for one in map(tree.function, beside)}
     sure = {root.id, *(around if len(around) == 1 else ())}
-    sure |= {one.id for name in ("main", *map(_class, around.values())) for one in named.get(name, []) if name}
+    sure |= {one.id for name in ("main", *map(class_of, around.values())) for one in named.get(name, []) if name}
     uses = [one for one in tree.walk(root) if one.type in ("identifier", "field_identifier")
             and len(named.get(tree.text(one), [])) == 1 and _starts(one) and always(one)]
     while more := {named[tree.text(one)][0].id for one in uses if tree.function(one).id in sure} - sure:

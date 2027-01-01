@@ -129,6 +129,10 @@ def _python(file: File, package: str, found: Found) -> None:
             _include(file, package, found, node, names)
             if len(found.launch) > count and not starts(node):
                 found.launch[-1] = replace(found.launch[-1], unstarted=True)
+        elif action(node) in ("SetParameter", "SetParametersFromFile"):
+            plain, named = arguments(node)
+            name = literal(named.get("name", plain[0] if plain else None))[1] if action(node) == "SetParameter" else ""
+            found.for_all.append(name if isinstance(name, str) else "")
         elif action(node) == "SetEnvironmentVariable":
             plain, named = arguments(node)
             name, value = (literal(_resolve(named.get(key, plain[at] if len(plain) > at else None), names))[1]
@@ -484,6 +488,8 @@ def _xml(file: File, package: str, found: Found) -> None:
     for element in root.iter("set_env"):
         _set(found, element.get("name"), None if _condition(element) else element.get("value"), "\n".join(file.lines), package,
              xmlfiles.source_of(file, element, "set_env", "code_line"))
+    for element in root.iter("set_parameter", "set_parameters_from_file"):
+        found.for_all.append(element.get("name", ""))
     for element in root.iter("include"):
         if element.get("file"):
             found.launch.append(LaunchNode(
@@ -587,6 +593,8 @@ def _yaml_entries(file, package, found, loader, node, conditional: str, group: s
                 name, written = (_pairs(value).get(word, (None, None))[1] for word in ("name", "value"))
                 _set(found, getattr(name, "value", None), None if own else getattr(written, "value", None), "\n".join(file.lines),
                      package, start)
+            elif what in ("set_parameter", "set_parameters_from_file") and isinstance(inner, dict):
+                found.for_all.append(str(inner.get("name", "")))
             elif what == "node" and isinstance(inner, dict):
                 found.launch.append(_yaml_node(file, package, found, inner, own, group, start))
 

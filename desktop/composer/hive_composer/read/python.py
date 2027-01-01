@@ -5,7 +5,7 @@ import re
 
 from tree_sitter import Node
 
-from . import node_names, runs, tree
+from . import node_names, runs, switches, tree
 from .code import File
 from .items import Broadcast, Found, Interface, Stamp
 
@@ -65,14 +65,15 @@ def called(call: Node) -> str:
     return tree.text(function).rpartition(".")[2] if function else ""
 
 
-def read(file: File, package: str, found: Found) -> None:
+def read(file: File, package: str, found: Found, beside: list[File] | None = None) -> None:
+    """`beside` holds the Python files of the package."""
     root = tree.PYTHON.parse(file.data).root_node
     known = imports(root)
     stamps(file, package, found, root, literal, "call")
     broadcasts(file, found, root, literal, "call")
     for node in tree.walk(root):
         if node.type == "call" and (kind := CALLS.get(called(node))):
-            _call(file, package, found, node, called(node), kind, known)
+            _call(file, package, found, node, called(node), kind, known, beside or [])
 
 
 def stamps(file: File, package: str, found: Found, root: Node, read_literal, call_type: str) -> None:
@@ -173,11 +174,11 @@ def _delivery(node: Node, channel: str, direction: str) -> str:
     return tree.delivery(tree.text(given)) if channel == "topic" and given is not None else ""
 
 
-def _call(file, package, found, node, what, kind, known) -> None:
+def _call(file, package, found, node, what, kind, known, beside) -> None:
     channel, direction = kind
     plain, named = arguments(node)
     where = file.source(tree.line(tree.statement(node)), tree.last_line(tree.statement(node)))
-    conditional = tree.condition(node)
+    decided, conditional = switches.around(node, file, beside, literal)
 
     def pick(position, *names):
         for name in names:
@@ -192,12 +193,12 @@ def _call(file, package, found, node, what, kind, known) -> None:
         found.interfaces.append(Interface(channel, direction, name, type_, package, where, written, default, conditional,
                                           node=node_names.python(node) if channel == "parameter" else "",
                                           holder=tree.holder(node) if direction == "publisher" else "",
-                                          qos=_delivery(node, channel, direction)))
+                                          qos=_delivery(node, channel, direction), switches=decided))
         if not name:
             found.unsettled(written or what, "The name is built at run time.", package, where)
 
     if what == "declare_parameters":
-        _declare_many(file, package, found, node, pick(1, "parameters"), pick(0, "namespace"), conditional)
+        _declare_many(file, package, found, node, pick(1, "parameters"), pick(0, "namespace"), conditional, decided)
     elif channel == "parameter":
         value = pick(1, "value")
         add(pick(0, "name"), default=literal(value)[1])
@@ -209,7 +210,7 @@ def _call(file, package, found, node, what, kind, known) -> None:
         add(pick(1, *name_names), message_type(type_at, known))
 
 
-def _declare_many(file, package, found, node, listed, space, conditional) -> None:
+def _declare_many(file, package, found, node, listed, space, conditional, decided) -> None:
     """declare_parameters("ns", [("a", 1), ("b", 2)]) is one call for a whole list."""
     ok, prefix = literal(space) if space is not None else (True, "")
     if listed is None or listed.type not in ("list", "tuple") or not ok:
@@ -226,8 +227,8 @@ def _declare_many(file, package, found, node, listed, space, conditional) -> Non
             default = literal(parts[1])[1] if len(parts) > 1 else None
             full = f"{prefix}.{name}" if prefix else name
             found.interfaces.append(Interface("parameter", "declare", full, "", package, where, "", default, conditional,
-                                              node=node_names.python(node)))
+                                              node=node_names.python(node), switches=decided))
         else:
             found.interfaces.append(Interface("parameter", "declare", "", "", package, where, tree.text(entry)[:80],
-                                              None, conditional))
+                                              None, conditional, switches=decided))
             found.unsettled(tree.text(entry)[:80], "The name is built at run time.", package, where)

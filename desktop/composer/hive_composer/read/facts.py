@@ -32,6 +32,7 @@ class _Builder:
         self.found, self.taken, self.sizes = found, taken, sizes
         self.facts, self.unclear, self.nodes, self.gaps = [], [], [], list(taken.gaps) + list(found.gaps)
         self.ids, self.conditions, self.joints = set(), {}, {}
+        self.silent: set = set()  # where a call stands that a setting switches off
         self.publishers: dict = {}  # (input, file, variable): id of the topic entry
 
     def build(self, robot: str) -> dict:
@@ -147,7 +148,11 @@ class _Builder:
 
     def _interface(self, one: Interface) -> str:
         """The id of the entry it made, or ""."""
-        hangs = [self._condition(one.condition, one.source, one.package)] if one.condition else []
+        condition, said = self._decided(one)
+        if condition is None:  # like code in `#if 0`: nothing of it is there
+            self.silent.add(_place(one.source))
+            return ""
+        hangs = [self._condition(condition, one.source, one.package)] if condition else []
         if one.channel == "parameter":
             self._parameter(one, hangs)
             return ""
@@ -160,7 +165,7 @@ class _Builder:
             self.gaps.append(_gap(f"bad_name{len(self.gaps) + 1}", one.source,
                                   f"ROS takes no {one.channel} with the name {one.name!r}, which the code writes here."))
         elif one.name:
-            ident = self._fact(one.name, one.channel, one.name, [one.source, *one.also], one.package,
+            ident = self._fact(one.name, one.channel, one.name, [one.source, *one.also, *said], one.package,
                                message_type=type_, direction=direction, hangs_on=hangs)
             if one.qos:
                 self._fact(f"{ident.rpartition('.')[0]}_qos", "qos", one.qos, [one.source], one.package, of=ident,
@@ -172,6 +177,47 @@ class _Builder:
             return self._ask(one.written, one.channel, "text", "variable", question, one.source, one.package,
                       message_type=type_, direction=direction, hangs_on=hangs)
         return ""
+
+    def _decided(self, one: Interface) -> tuple[str | None, list]:
+        """The condition that is still open, or "", with the lines that settled the others. None: a setting keeps it from running."""
+        said, open_ = [], []
+        for switch in one.switches:
+            values = self._values(switch.setting, one)
+            if {type(value) for value, _ in values} != {bool} or len({value for value, _ in values}) > 1:
+                open_.append(switch.condition)
+            elif values[0][0] != switch.wanted:
+                return None, []
+            else:
+                said += [source for _, source in values if source not in said]
+        return ([*open_, one.condition][0], [] if open_ else said)
+
+    def _values(self, setting: str, user: Interface) -> list[tuple]:
+        """Everything that is said about a setting of the node that this code belongs to: (value, source), the default first.
+
+        None as the value: it gets one that nobody can read."""
+        declared = [one for one in self.found.interfaces if one.channel == "parameter" and one.name == setting
+                    and (one.package, one.source["input"]) == (user.package, user.source["input"])]
+        started = [one for one in self.found.launch if one.what != "include" and one.package in (user.package, "")]
+        names = {one.node for one in declared} | {one.name for one in started if one.name}
+        known = "" not in names and not any("{" in one for one in names)
+        values = [(one.default, one.source) for one in declared] or [(None, user.source)]
+        for name, value, _, source, node in self.found.settings:
+            short = node.rpartition("/")[2]
+            if name == setting and (not known or "*" in short or short in ("", *names)):
+                values.append((value, source))
+        in_files = any(source["kind"] == "param_file" for _, source in values)
+        read = {where["file"].rpartition("/")[2] for _, _, _, where, _ in self.found.settings}
+        for node in started:
+            given = ros_args.node(node.arguments)
+            line = [(name, value if name is None or ros_args.UNREAD in value else params.word(value), node.source)
+                    for name, value in given.settings]
+            for name, value, source in (*node.parameters, *line):
+                unread = name is None and not in_files and (value or "").rpartition("/")[2] not in read
+                if name == setting or unread:
+                    values.append((None if unread else value, source))
+        if {setting, ""} & set(self.found.for_all):
+            values.append((None, user.source))
+        return values
 
     def _blank(self, name: str, what: str, source: dict) -> bool:
         """A name of nothing but spaces is no name: it is said as a gap, and no entry is made of it."""
@@ -375,10 +421,9 @@ class _Builder:
 
     def _unsettled(self) -> None:
         """Everything that a parser could not settle and that no entry above stands for."""
-        asked = {(one["source"]["input"], one["source"]["file"], str(one["source"]["lines"]))
-                 for one in self.unclear if "lines" in one["source"]}
+        asked = {_place(one["source"]) for one in self.unclear if "lines" in one["source"]}
         for one in self.found.unclear:
-            if (one.source["input"], one.source["file"], str(one.source.get("lines"))) not in asked:
+            if _place(one.source) not in asked | self.silent:
                 self._ask(one.what, "parameter", "text", "other", f"What is `{one.what}`? {one.why}", one.source,
                           one.package, name=one.what)
 
@@ -400,6 +445,10 @@ class _Builder:
             if name := folders.get((source["input"], "/".join(parts[:end]))):
                 return name
         return ""
+
+
+def _place(source: dict) -> tuple[str, str, str]:
+    return source["input"], source["file"], str(source.get("lines"))
 
 
 def _each_its_own_id(gaps: list) -> list:

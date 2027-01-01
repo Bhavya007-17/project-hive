@@ -4,6 +4,15 @@ from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
+class Switch:
+    """An `if` around a call that one setting of the node decides alone."""
+
+    condition: str  # its text
+    setting: str  # the name
+    wanted: bool  # the call runs when the setting has this value
+
+
+@dataclass(frozen=True)
 class Interface:
     """One call that makes a topic, service, action or parameter. One entry for each call, never merged by name."""
 
@@ -20,6 +29,7 @@ class Interface:
     holder: str = ""  # of a publisher: the variable that keeps it, such as image_pub
     qos: str = ""  # reliable or best_effort, when the call says it
     also: tuple = ()  # further sources, such as the line of the constant that holds the name
+    switches: tuple[Switch, ...] = ()  # the `if`s inside `condition`, from the inside out, that settings decide
 
 
 @dataclass(frozen=True)
@@ -139,6 +149,7 @@ class Found:
     links: list = field(default_factory=list)  # name, source
     joints: list = field(default_factory=list)
     settings: list = field(default_factory=list)  # name, value, package, source, node: every entry of a parameter file
+    for_all: list = field(default_factory=list)  # names of settings that something gives to nodes that are not worked out, "" for a name that is not read
     environment: list = field(default_factory=list)  # variable, value, package, source
     programs: list = field(default_factory=list)  # package name, program, files, source
     actuators: list = field(default_factory=list)
