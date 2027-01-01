@@ -17,7 +17,7 @@ Rules:
 
 ## Folders
 
-All paths are under `hive_composer/`.
+The paths are under `hive_composer/`, except the last three, which lie beside it.
 
 | Folder or file | What it does |
 | --- | --- |
@@ -32,6 +32,9 @@ All paths are under `hive_composer/`.
 | `configure.py` | Sets up the modules of the body and grants or blocks each skill. No model |
 | `shapes.py` | The files that the parts hand to each other, and their checks |
 | `compose.py` | One run from the input of a person to the review bundle |
+| `score/` | Reads test robots with the whole Composer and counts right, missed and wrong facts and wrong grants against answers that a person wrote from the code |
+| `systemd/` | The unit file that runs the service (`hive-composer.service`) |
+| `tests/` | The tests, with made-up robots and files and the answers for the test robots. `run_robot.py` takes one of four robots from its code to a bundle, and `tests/app/` runs the app against the service by hand |
 
 ## Start
 
@@ -108,6 +111,8 @@ The systemd unit expects the repository and its environment in `~/hive`. It sets
 uv run pytest desktop/composer
 uv run pytest desktop/composer/tests/test_sandbox_walls.py     # needs Podman and gVisor; skipped with a loud reason otherwise
 ```
+
+`test_sandbox_walls.py` and `test_break_walls.py` count every box (`hive-box-...`) of the user. Start nothing else that opens a box beside them, such as a whole run of a robot, the service or a second test run, or a test can go red without a fault of the wall.
 
 The Composer tab of the app, in a headless browser against the real service, on a made-up drone only:
 
