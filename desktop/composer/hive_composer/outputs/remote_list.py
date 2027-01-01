@@ -171,6 +171,10 @@ def _fly(made: _Buttons, entry: dict) -> None:
 
 
 def _take_off(made: _Buttons, entry: dict) -> None:
+    if entry["message_type"] == "std_srvs/srv/Trigger":
+        words = "The take-off of this drone climbs to a height of its own, which Hive can neither set nor check, so there is no button."
+        made.gap(entry["part"], "take_off", words)
+        return
     rows = made.rows(entry["part"], "altitude", "vertical_speed")
     if rows is None:
         return

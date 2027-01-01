@@ -160,10 +160,11 @@ class Drone(robots.Rover):
         self.matches = {role: robots.match(role) for role in roles}
         self.cards, self.commands = [], commands
 
-    def buttons(self):
+    def buttons(self, **take_off):
         join = json.loads((EXAMPLES / "join_record--drone.json").read_text(encoding="utf-8"))
         first = join["command_inputs"][0]
-        join["command_inputs"] = [first | {"id": role, "part": "rover-01/base"} for role in self.commands]
+        join["command_inputs"] = [first | {"id": role, "part": "rover-01/base"} | (take_off if role == "base.takeoff_command" else {})
+                                  for role in self.commands]
         description = {"facts": list(self.facts.values())}
         return remote_list.build(join, description, self.made()["limits"], [], 1.0)
 
@@ -222,3 +223,11 @@ def test_two_buttons_that_cannot_be_told_apart_are_no_buttons():
 def test_a_join_record_that_names_one_command_of_a_part_twice_is_refused():
     with pytest.raises(ValueError, match="gripper.command"):
         two_grippers("rover-01/gripper")
+
+
+def test_a_take_off_that_takes_no_height_gets_no_button_that_promises_one():
+    """A brick for drones that take off on a call without a height made a button that named a height."""
+    card, gaps = Drone("base.takeoff_command", "base.position_setpoint").buttons(
+        channel="ros_service", target="/drone/takeoff", message_type="std_srvs/srv/Trigger")
+    assert not [one for one in card["controls"] if one["id"].startswith("take_off")]
+    assert any("a height of its own" in gap["text"] for gap in gaps)
