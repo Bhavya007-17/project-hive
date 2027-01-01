@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from . import cpp, environment, launch, mavlink, params, programs, python, xmlfiles
+from . import cpp, environment, launch, mavlink, params, programs, python, video, xmlfiles
 from .code import File
 from .intake import Intake
 from .items import Found
@@ -18,7 +18,7 @@ NOT_READ = {  # why a file reached no parser, as the sentence that counts them
     "skipped": "in test, doc or hidden folders",
     "example": "in example folders that no installed program uses",
     "gone": "left out of the clean copy by the secret filter",
-    "deployment": "deployment files and scripts in which no ROS environment and no mavlink-router endpoint was found",
+    "deployment": "deployment files and scripts in which no ROS environment, mavlink-router endpoint or video was found",
     "other": "of a kind that no parser reads, such as pictures, meshes and documents",
 }
 CPP_ENDS = (".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".ipp", ".tpp", ".ino")
@@ -123,11 +123,12 @@ def _one(file: File, kind: str, package: str, found: Found, firmware: str, fixed
     if name.endswith((".params", ".parm")):
         mavlink.parameters(file, found, firmware)
         return True
+    shows = kind in ("source", "launch", "deploy_config") and video.read(file, kind, found)
     if kind == "source":
         mavlink.companion(file, package, found)
     elif kind == "deploy_config":
         routes = mavlink.ground_stations(file, found)
-        return environment.read(file, package, found) or routes
+        return environment.read(file, package, found) or routes or shows
     if kind == "source" and (name.endswith(".py") or file.data.startswith(b"#!")):
         python.read(file, package, found)
     elif kind == "source" and name.endswith(CPP_ENDS):
