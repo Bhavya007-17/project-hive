@@ -136,6 +136,11 @@ def _take(result: Filled, runs: list[dict], input_id: str) -> None:
                                   if order not in result.orders_in_the_code]
 
 
+def _short(path: str) -> str:
+    """The end of a long path: the sentence of a gap holds 300 characters."""
+    return path if len(path) <= 40 else f"...{path[-37:]}"
+
+
 def _two_values(said: dict, asked: dict) -> dict | None:
     """The gap that shows a person both readings, or None: both models read a value, the two differ, and the reader's
     stands written in its quote. The checker gives no line."""
@@ -143,9 +148,11 @@ def _two_values(said: dict, asked: dict) -> dict | None:
     if not checker.get("found") or same_value(reader["value"], checker["value"]) or not _written(reader):
         return None
     where, quoted = asked["source"], reader["sources"][0]
-    one, other = (str(value)[:60].replace("\n", " ") for value in (reader["value"], checker["value"]))
-    text = (f"Two models read {one} (line {quoted['lines'][0]} of {quoted['file']}) and {other} (no line) for "
-            f"{said['id']}, asked at {where['file']} line {where['lines'][0]}. It stays open until a source settles it.")
+    one, other = (str(value)[:40].replace("\n", " ") for value in (reader["value"], checker["value"]))
+    asked_in = _short(where["file"])
+    read_in = "the same file" if quoted["file"] == where["file"] else _short(quoted["file"])
+    text = (f"Two models differ on {said['id'][:50]}, asked at line {where['lines'][0]} of {asked_in}: {one} (line "
+            f"{quoted['lines'][0]} of {read_in}) or {other} (no line). It stays open until a source settles it.")
     return {"kind": "unreadable_source", "about": said["id"], "text": text[:300], "blocks": "nothing",
             "closed_by": "person", "source": where}
 

@@ -85,6 +85,15 @@ async def test_the_gap_of_two_readings_names_both_values_and_where_they_were_ask
     assert shapes.check("facts", filled.facts)
 
 
+def test_long_paths_do_not_cut_the_place_out_of_the_gap():
+    path = "a_package_with_a_very_long_name/" * 5 + "src/node.cpp"
+    said = {"id": "odom_topic_of_a_long_name.topic", "reader": {"value": "x" * 80, "sources": [
+        {"file": path, "lines": [118, 118], "quote": f'"{"x" * 80}"'}]}, "checker": {"found": True, "value": "y" * 80}}
+    gap = fill_gaps._two_values(said, {"source": {"kind": "code_line", "file": path, "lines": [120, 120]}})
+    assert "line 120 of ..." in gap["text"] and "line 118 of the same file" in gap["text"]
+    assert gap["text"].endswith("until a source settles it.")
+
+
 async def test_private_code_reaches_no_model(read, tmp_path):
     calls = []
     filled = await run(read, tmp_path, answers("/cmd_vel", calls=calls), public=())
