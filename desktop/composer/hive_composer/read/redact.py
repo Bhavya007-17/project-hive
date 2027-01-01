@@ -119,7 +119,7 @@ def _stage_pdfs(taken: Intake, stage: Path) -> tuple[list[dict], list[tuple]]:
 
 def _secrets(stage: Path, target: Path) -> set[str]:
     """The values that were hidden, to look for them in the other files and in names. They are never stored or returned."""
-    values = set()
+    values, logins = set(), set()
     for path in target.rglob("*"):
         if not path.is_file() or HIDDEN.encode() not in path.read_bytes():
             continue
@@ -128,15 +128,21 @@ def _secrets(stage: Path, target: Path) -> set[str]:
         for before, after in zip(original, clean_lines):
             if HIDDEN not in after:
                 continue
-            pattern = "(.*?)".join(map(re.escape, after.split(HIDDEN)))
-            if match := re.fullmatch(pattern, before, re.DOTALL):
+            around = after.split(HIDDEN)
+            if match := re.fullmatch("(.*?)".join(map(re.escape, around)), before, re.DOTALL):
                 values |= {part for value in match.groups() for part in _parts(value)}
-    # A short or plain word, such as the name of the robot, would take honest files with it.
-    values = {value for value in values if len(value) >= 8 and re.search(r"\d", value) and re.search(r"[A-Za-z]", value)}
+                logins |= {value.partition(":")[2] for value, left, right in zip(match.groups(), around, around[1:])
+                           if left.endswith("://") and right.startswith("@")}  # user:password, whatever signs it has
+    values, logins = _long_enough(values), _long_enough(logins)
     for path in target.rglob("*"):  # the filter hides a secret everywhere, so what still stands somewhere is code or a word
         text = path.read_bytes().decode("latin-1") if values and path.is_file() else ""
         values = {value for value in values if value not in text}
-    return values
+    return values | logins
+
+
+def _long_enough(values: set[str]) -> set[str]:
+    """A short or plain word, such as the name of the robot, would take honest files with it."""
+    return {value for value in values if len(value) >= 8 and re.search(r"\d", value) and re.search(r"[A-Za-z]", value)}
 
 
 def _parts(value: str) -> set[str]:

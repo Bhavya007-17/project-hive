@@ -1,5 +1,5 @@
 """Finds a hidden value in the other forms that files write it in: & is &amp; in XML and %26 in an address, and a quote has a
-backslash in code.
+backslash in code. YAML, compose and systemd files write some signs twice.
 
 Each text is read into its plain form, where every sign stands as itself, and the plain values are looked for there. The
 pattern for the forms is fixed. So neither a value nor a file of a stranger can make the search slow.
@@ -17,7 +17,8 @@ ODD = "\x7f"  # stands for letters outside of ASCII, which each encoding writes 
 FORMS = re.compile(
     r"&(?:amp;)*(?:#0*(?P<number>\d{1,7})|#x0*(?P<hex>[0-9a-f]{1,6})|(?P<name>[a-z][a-z0-9]{1,30}));"
     r"|%(?:25)*(?P<byte>[0-9a-f]{2})"
-    r"|\\+(?:x(?P<code>[0-9a-f]{2})|u(?P<long>[0-9a-f]{4}))?"
+    r"|\\+(?:x(?P<code>[0-9a-f]{2})|u(?P<long>[0-9a-f]{4})|(?P<octal>[0-3][0-7]{2}))?"
+    r"|(?P<twice>['\"%${}])(?P=twice)+"  # as '' in YAML and $$ in a compose file; any number of them is one here
     r"|[^\0-\x7f]+", re.IGNORECASE)
 
 
@@ -92,12 +93,14 @@ def _sign(found: re.Match) -> tuple[str, int]:
     kind = found.lastgroup
     if kind is None:
         return ("" if found[0].startswith("\\") else ODD), found.end()
+    if kind == "twice":
+        return found[kind], found.end()
     if kind == "name":
         sign = html5.get(f"{found[kind]};") or html5.get(f"{found[kind].lower()};")
         if sign is None:  # a word of the code, as in "&speed;"
             return "&", found.start(kind)
     else:
-        code = int(found[kind], 10 if kind == "number" else 16)
+        code = int(found[kind], {"number": 10, "octal": 8}.get(kind, 16))
         sign = chr(code) if code < 128 else ODD
     return (sign if sign.isascii() else ODD), found.end()
 

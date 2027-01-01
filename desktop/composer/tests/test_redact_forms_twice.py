@@ -63,3 +63,27 @@ def test_a_file_that_is_named_in_a_hidden_line_stays(tmp_path):
     _, cleaned, place = run(tmp_path, ("user_doc", "a.md", b"The password is asked by ps4_controller.launch.py at the start.\n"),
                             ("deploy_config", "ps4_controller.launch.py", b"speed = 0.5\n"))
     assert any(path.name == "ps4_controller.launch.py" for path in place.rglob("*"))
+
+
+@pytest.mark.parametrize("password", ["Gr8Mule.Kx27vQ", "Gr8Mule_Kx27vQ", "Gr8Mule:Kx27vQ", "Gr8Mule,Kx27vQ", "Gr8Mule(Kx27vQ"])
+def test_a_password_of_a_camera_address_is_hidden_in_the_other_files(tmp_path, password):
+    """In a sentence a word with such a sign is a file or a topic. Between the name of a user and the address it is not."""
+    _, cleaned, place = run(tmp_path, ("deploy_config", "camera.yaml", f"url: rtsp://pilot:{password}@192.0.2.7:554/live\n".encode()),
+                            ("deploy_config", "a.txt", f"first line\ntype {password} or {percent(password)} first\nlast line\n".encode()))
+    seen = everything(cleaned, place)
+    assert "Kx27vQ" not in seen and "Gr8Mule" not in seen
+    assert "first line" in seen and "last line" in seen
+
+
+def test_the_name_of_the_user_in_an_address_stays(tmp_path):
+    honest = "the pilot of pilot_station1 flies, pilot%5Fstation1 and operator_12 look on\n"
+    _, _, place = run(tmp_path, ("deploy_config", "camera.yaml", b"a: rtsp://pilot:Gr8Mule.Kx27vQ@192.0.2.7/live\nb: rtsp://pilot_station1:Gr8Mule.Kx27vQ@192.0.2.7/live\n"),
+                      ("deploy_config", "a.txt", honest.encode()))
+    assert next(place.rglob("a.txt")).read_text() == honest
+
+
+def test_a_token_that_stands_alone_in_an_address(tmp_path):
+    _, cleaned, place = run(tmp_path, ("deploy_config", "a.repos", b"url: https://Gr8Mule_Kx27vQ@example.org/lab.git\n"),
+                            ("deploy_config", "a.txt", b"first line\nGr8Mule_Kx27vQ or Gr8Mule%5FKx27vQ\nlast line\n"))
+    seen = everything(cleaned, place)
+    assert "Kx27vQ" not in seen and "first line" in seen and "last line" in seen
