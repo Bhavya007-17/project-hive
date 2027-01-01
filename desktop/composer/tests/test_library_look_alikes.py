@@ -3,7 +3,7 @@
 import pytest
 
 from hive_composer import library
-from hive_composer.describe import manifest
+from hive_composer.describe import disagree, manifest
 from hive_composer.library import recognize
 from hive_composer.match import find
 from hive_composer.read import safety
@@ -99,6 +99,19 @@ def test_every_driver_of_the_robot_itself_gives_its_time_out_and_its_speed(name,
 
 
 @pytest.mark.parametrize("name", OWN_DRIVERS)
+@pytest.mark.parametrize("prefix", ["base.", "driver.", "hunter_base.", "rover_driver.", "drive.wheels.", "robot.chassis."])
+def test_a_driver_may_put_its_own_name_before_its_time_out(name, prefix):
+    assert driver_reads(name, param(f"{prefix}command_timeout", 0.4)) == {"command_timeout": ["x1.parameter"]}
+
+
+@pytest.mark.parametrize("name", OWN_DRIVERS)
+@pytest.mark.parametrize("prefix", ["gripper.", "arm.", "arm_driver.", "left_gripper_1.", "base.arm.", "gripper.driver.", "lift.", "camera_driver.",
+                                    "turret.", "charm."])
+def test_the_time_out_of_another_part_is_not_the_one_of_the_base(name, prefix):
+    assert driver_reads(name, param(f"{prefix}command_timeout", 0.5)) == {}
+
+
+@pytest.mark.parametrize("name", OWN_DRIVERS)
 def test_other_limits_of_the_same_driver_are_not_taken_for_them(name):
     """A servo of the arm that waits for commands, a step, a turn and a motor speed: none is the limit of the base."""
     others = ("incoming_command_timeout", "velocity_timeout_ms", "max_velocity_step", "max_vel_theta", "max_speed_rpm")
@@ -119,8 +132,22 @@ def test_a_mecanum_base_gives_the_time_out_of_its_own_controller():
 
 def export(**parameters):
     """A parameter export as the reader gives it: names and values, no package and no node."""
-    listed = [{"kind": "parameter", "name": name, "value": value, "package": None} for name, value in parameters.items()]
-    return facts(*listed)
+    source = {"kind": "param_file", "input": "own", "file": "own.params", "lines": [1, 1], "quote": "x"}
+    listed = [{"kind": "parameter", "name": name, "value": value, "package": None, "sources": [source]} for name, value in parameters.items()]
+    return facts(*listed) | {"inputs": [{"id": "own", "kind": "param_file", "path": "own.params"}]}
+
+
+def companion(**parameters):
+    """The same names in a parameter file of the computer on the drone, or of a simulation."""
+    source = {"kind": "param_file", "input": "code1", "file": "rig/config/sim.yaml", "lines": [1, 1], "quote": "x"}
+    listed = [param(name, value, "/**") | {"sources": [source]} for name, value in parameters.items()]
+    return facts(*listed) | {"inputs": [{"id": "code1", "kind": "code", "path": "."}]}
+
+
+def both(one, other):
+    """Two inputs of one drone."""
+    second = [entry | {"id": f"y{entry['id']}"} for entry in other["facts"]]
+    return one | {"facts": one["facts"] + second, "inputs": one["inputs"] + other["inputs"]}
 
 
 DRONE = {"SYS_AUTOSTART": 4001, "MPC_XY_VEL_MAX": 1.0}
@@ -135,12 +162,34 @@ def test_a_drone_whose_ekf2_runs_tells_where_it_is(height_source):
 @pytest.mark.parametrize(
     "parameters",
     [
-        DRONE | {"EKF2_EN": 0, "LPE_EN": 1},  # another estimator
+        DRONE | {"EKF2_HGT_REF": 1, "EKF2_EN": 0},  # switched off
+        DRONE | {"EKF2_HGT_REF": 1, "EKF2_EN": 0, "LPE_EN": 1},  # another estimator
         {"EKF2_HGT_REF": 1},  # a list of parameters that is no export of a whole drone
     ],
 )
 def test_an_export_without_a_running_ekf2_does_not(parameters):
     assert "base.flight_odometry" not in roles(export(**parameters))
+
+
+def test_a_drone_that_says_that_ekf2_is_on_tells_where_it_is():
+    assert "base.flight_odometry" in roles(export(**DRONE, EKF2_HGT_REF=1, EKF2_EN=1))
+    other = both(export(**DRONE, EKF2_HGT_REF=1), companion(EKF2_EN=0))  # what a simulation switches off is off there only
+    assert "base.flight_odometry" in roles(other)
+
+
+def test_only_the_export_of_the_drone_says_what_it_does():
+    """A parameter file of the computer on the drone may have names of PX4 too, for a simulation or another drone."""
+    everything = DRONE | {"EKF2_HGT_REF": 1, "RC_IN_MODE": 0, "MPC_LAND_SPEED": 0.7, "COM_OBL_RC_ACT": 0, "COM_RC_IN_MODE": 1}
+    flight = {"base.flight_odometry", "base.position_setpoint", "base.flight_mode", "base.land_command", "base.flight_arm"}
+    assert roles(export(**everything)) == flight
+    assert roles(companion(**everything)) == set()
+    assert "base.flight_odometry" not in roles(both(export(**DRONE), companion(**everything)))
+
+
+def test_a_height_limit_out_of_another_file_is_not_the_one_of_the_drone():
+    [brick] = [one for one in BRICKS if one["id"] == "flight.px4_position_setpoint"]
+    [hit] = recognize.run_brick(brick, both(export(**DRONE), companion(GF_MAX_VER_DIST=50.0, MPC_Z_VEL_MAX_UP=9.0)))
+    assert set(hit.reads) == {"speed_limit"}
 
 
 def drone_reads(**more):
@@ -193,10 +242,36 @@ def test_a_realsense_camera_gives_a_depth_picture(settings):
         started((*REALSENSE, {})) | {"facts": facts(param("enable_depth", False, "camera"))["facts"]},
         started(("depthimage_to_laserscan", "depthimage_to_laserscan_node", {})),
         started(("usb_cam", "usb_cam_node_exe", {})),
+        started((*REALSENSE, {"enable_depth": "FALSE"})),  # a launch file reads the text as YAML does
+        started((*REALSENSE, {"enable_depth": "off"})),
     ],
 )
 def test_a_camera_without_a_depth_picture_gives_none(found):
     assert "sensor.depth_image" not in roles(found)
+
+
+USB = ("usb_cam", "usb_cam_node_exe")
+IN_COLOR = ["yuyv", "yuyv2rgb", "uyvy", "uyvy2rgb", "rgb8", "mjpeg2rgb", "m4202rgb"]  # usb_cam, include/usb_cam/formats
+GRAY = ["mono8", "mono16", "y102mono8", "MONO8", "L8", "l_int8", "GREY", "8UC1"]
+
+
+@pytest.mark.parametrize("picture", IN_COLOR)
+def test_a_usb_camera_gives_a_picture_in_color(picture):
+    assert "sensor.color_image" in roles(started((*USB, {"pixel_format": picture})))
+    assert disagree.shows(picture) != "gray"
+
+
+@pytest.mark.parametrize("picture", GRAY)
+def test_a_gray_picture_is_none_in_color(picture):
+    assert "sensor.color_image" not in roles(started((*USB, {"pixel_format": picture})))
+    in_a_file = started((*USB, {})) | {"facts": facts(param("pixel_format", picture, "usb_cam"))["facts"]}
+    assert "sensor.color_image" not in roles(in_a_file)
+    assert "sensor.camera_info" in roles(in_a_file)
+
+
+def test_a_picture_format_that_nobody_can_read_shows_no_color():
+    unknown = {"id": "pixel_format.parameter", "name": "pixel_format", "package": "rig", "type": "text", "why": "launch_argument"}
+    assert "sensor.color_image" not in roles(started((*USB, {"pixel_format": None})) | {"unclear": [unknown]})
 
 
 FILTER = ("laser_filters", "scan_to_scan_filter_chain", {})
@@ -222,14 +297,6 @@ def test_the_slamtec_driver_gives_a_scan(program):
     assert scans(started(("rplidar_ros", program, settings))) == {RPLIDAR_BRICKS[program]: "scan"}
 
 
-@pytest.mark.parametrize("driver", [RPLIDAR, ("sllidar_ros2", "sllidar_node", {})])
-def test_behind_a_filter_only_the_cleaned_scan_counts(driver):
-    assert scans(started(driver, FILTER)) == {"sensor.filtered_scan": "scan_filtered"}
-
-
-OWN_SCAN = topic("publishes", "sensor_msgs/msg/LaserScan", "depth_scan")
-
-
 @pytest.mark.parametrize(
     "found",
     [
@@ -237,9 +304,6 @@ OWN_SCAN = topic("publishes", "sensor_msgs/msg/LaserScan", "depth_scan")
         started((*RPLIDAR[:2], {"topic_name": "front"})),  # it publishes under another name
         started(("rplidar_ros", "rplidar_composition", {"topic_name": None})),  # a name that nobody can read
         started(RPLIDAR) | {"facts": facts(param("topic_name", "front", "laser"))["facts"]},
-        started(FILTER),  # no LiDAR: in a simulation, or behind a camera
-        started(RPLIDAR, FILTER, ("depthimage_to_laserscan", "depthimage_to_laserscan_node", {})),
-        started(RPLIDAR, FILTER) | {"facts": facts(OWN_SCAN)["facts"]},  # which of the two scans goes in?
     ],
 )
 def test_a_scan_whose_source_or_name_is_open_gives_no_role(found):
@@ -279,33 +343,114 @@ def test_another_filter_changes_nothing():
     assert scans(found) == {"sensor.rplidar_node_scan": "scan"}
 
 
-def mule(*nodes, **copies):
-    """What the scan of a robot is that starts these programs: (package, program, {from: to}). `copies` are packages in
-    its own workspace with their version."""
+def mule(*nodes, role="sensor.laser_scan", listed=(), **copies):
+    """What gives this role on a robot that starts these programs: (package, program, {from: to}, more fields of the node).
+    `listed` are facts of its own code. `copies` are packages in its own workspace with their version."""
     def line(number, quote):
         return {"kind": "code_line", "input": "code1", "file": "a.launch.py", "lines": [number, number], "quote": quote}
 
     packages = [{"name": "bringup", "version": "0.1.0", "programs": [], "source": line(1, "bringup"),
-                 "depends": [{"name": name, "tag": "exec_depend", "source": line(2, name)} for name, *_ in nodes]}]
+                 "depends": [{"name": name, "tag": "exec_depend", "source": line(2, name)} for name in sorted({one[0] for one in nodes})]}]
     packages += [{"name": name, "version": version, "programs": [], "source": line(3, name), "depends": []}
                  for name, version in copies.items()]
-    launched = [{"id": program, "what": "node", "package": package, "program": program, "name": program,
+    launched = [{"id": f"{program}{at}", "what": "node", "package": package, "program": program, "name": f"{program}{at}",
                  "namespace": "mule_01", "settings": [], "source": line(4, program),
-                 "renames": [{"from": old, "to": new, "source": line(5, old)} for old, new in renames.items()]}
-                for package, program, renames in nodes]
+                 "renames": [{"from": old, "to": new, "source": line(5, old)} for old, new in renames.items()]} | dict(*more)
+                for at, (package, program, renames, *more) in enumerate(nodes)]
     code = {"id": "code1", "kind": "code", "path": ".", "content_hash": "sha256:" + "4" * 64}
-    read = {"robot": "Mule", "gaps": [], "unclear": [], "inputs": [code], "packages": packages, "facts": [],
+    unclear = [{"id": ident, "package": "bringup", "type": "text", "why": "launch_argument", "files": ["a.launch.py"],
+                "question": f"What is {ident}?", "source": line(6, ident)}
+               for ident in sorted({ident for node in launched for ident in node.get("hangs_on", ())})]
+    read = {"robot": "Mule", "gaps": [], "unclear": unclear, "inputs": [code], "packages": packages, "facts": list(listed),
             "launch_nodes": launched}
     matches = find.match(read, library.load(drafts=True), "wheeled_base", ros_distro="jazzy")["matches"]
-    return next(one for one in matches if one["role"] == "sensor.laser_scan")
+    return next(one for one in matches if one["role"] == role)
 
 
 LIDAR = ("rplidar_ros", "rplidar_node", {"scan": "scan_raw"})
+FRONT = ("rplidar_ros", "rplidar_composition", {})
+REAR = ("rplidar_ros", "rplidar_composition", {"scan": "scan_rear"})
+CLEANED = ("L4", "sensor.filtered_scan", "/mule_01/scan_filtered")
+
+
+def what(match):
+    return match["level"], match["brick"], match["endpoint"]["name"]
+
+
+@pytest.mark.parametrize("driver, copies", [(FRONT, {}), (("sllidar_ros2", "sllidar_node", {}), {"sllidar_ros2": "1.0.1"})])
+def test_behind_a_filter_only_the_cleaned_scan_counts(driver, copies):
+    found = mule(driver, FILTER, **copies)
+    assert what(found) == CLEANED and "made out of /mule_01/scan." in found["why"]
 
 
 def test_the_cleaned_scan_of_the_mule_binds_under_its_new_name():
-    found = mule(LIDAR, ("laser_filters", "scan_to_scan_filter_chain", {"scan": "scan_raw", "scan_filtered": "scan"}))
-    assert (found["level"], found["brick"], found["endpoint"]["name"]) == ("L4", "sensor.filtered_scan", "/mule_01/scan")
+    renames = {"scan": "scan_raw", "scan_filtered": "scan"}
+    found = mule((*FRONT[:2], {"scan": "scan_raw"}), (*FILTER[:2], renames))
+    assert what(found) == ("L4", "sensor.filtered_scan", "/mule_01/scan")
+
+
+def test_the_cleaned_scan_of_a_cleaned_scan_counts():
+    found = mule(FRONT, FILTER, (*FILTER[:2], {"scan": "scan_filtered", "scan_filtered": "scan_clean"}))
+    assert what(found) == ("L4", "sensor.filtered_scan", "/mule_01/scan_clean")
+
+
+@pytest.mark.parametrize("nodes", [
+    [(*FRONT, {"namespace": "front"}), FILTER],
+    [(*FRONT[:2], {"scan": "scan_raw"}), FILTER],
+    [(*FRONT[:2], {"scan": "scan_filtered"}), (*FILTER[:2], {"scan": "scan_filtered"})],  # it reads what it writes
+    [LIDAR, (*FILTER[:2], {"scan": "scan_raw"})],  # no release has this program, so nothing may be there
+    [FRONT, (*FILTER, {"hangs_on": ["use_filter.parameter"]})],
+    [FRONT, (*FILTER[:2], {"scan": "{scan_topic}"})],
+    [FRONT, FILTER, ("depthimage_to_laserscan", "depthimage_to_laserscan_node", {})],
+    [FILTER],  # no LiDAR: in a simulation, or behind a camera
+    [REAR, FRONT, FILTER, (*FILTER[:2], {"scan": "scan_left", "scan_filtered": "left_filtered"})],
+])
+def test_a_filter_that_does_not_surely_read_a_scan_that_fits_leaves_the_scan_open(nodes):
+    found = mule(*nodes)
+    assert found["level"] in ("L0", "L1") and found["gap"] == "match.sensor.laser_scan"
+
+
+def test_a_filter_beside_the_scan_names_both():
+    found = mule((*FRONT, {"namespace": "front"}), FILTER)
+    said = str(found["tried"])
+    assert "reads /front/scan" in said and "It reads /mule_01/scan, and what fits this role is at /front/scan." in said
+
+
+def test_a_scan_of_the_robot_itself_changes_nothing_when_the_filter_reads_the_one_of_the_lidar():
+    own = topic("publishes", "sensor_msgs/msg/LaserScan", "depth_scan") | {"id": "x1.topic", "status": "confirmed", "sources": [SOURCE], "package": "toy"}
+    assert what(mule(FRONT, FILTER, listed=[own])) == CLEANED
+
+
+@pytest.mark.parametrize("nodes, names", [
+    ([FRONT, REAR], ("/mule_01/scan", "/mule_01/scan_rear")),
+    ([REAR, FRONT], ("/mule_01/scan", "/mule_01/scan_rear")),
+    ([REAR, FRONT, FILTER], ("/mule_01/scan_filtered", "/mule_01/scan_rear")),
+    ([FRONT, ("sllidar_ros2", "sllidar_node", {"scan": "scan_rear"})], ("/mule_01/scan", "/mule_01/scan_rear")),
+])
+def test_two_lidars_leave_the_scan_open_and_the_gap_names_both(nodes, names):
+    found = mule(*nodes, sllidar_ros2="1.0.1")
+    assert found["level"] == "L1" and found["why"] == f"Several places fit, and nothing says which one counts: {', '.join(names)}."
+
+
+@pytest.mark.parametrize("role, package, program, topics", [
+    ("sensor.depth_image", *REALSENSE, ("/mule_01/front/depth/image_rect_raw", "/mule_01/rear/depth/image_rect_raw")),
+    ("sensor.color_image", *USB, ("/front/image_raw", "/rear/image_raw")),
+    ("sensor.camera_info", *USB, ("/front/camera_info", "/rear/camera_info")),
+])
+def test_two_cameras_leave_the_picture_open_and_the_gap_names_both(role, package, program, topics):
+    private = package == REALSENSE[0]
+    rear, front = ((package, program, {}, {"name": name} if private else {"namespace": name}) for name in ("rear", "front"))
+    found = mule(rear, front, role=role)
+    assert found["level"] == "L1" and found["why"] == f"Several places fit, and nothing says which one counts: {', '.join(topics)}."
+    alone = mule(front, role=role)
+    assert (alone["level"], alone["endpoint"]["name"]) == ("L4", topics[0])
+
+
+def test_the_evidence_of_one_of_two_lidars_is_its_own_line():
+    places = [hit.sources for brick in BRICKS if brick["id"] == "sensor.rplidar_scan" for hit in recognize.run_brick(
+        brick, facts() | {"launch_nodes": [{"id": name, "package": FRONT[0], "program": FRONT[1], "source": SOURCE | {"quote": name}}
+                                           for name in ("front", "rear")]})]
+    assert [[one["quote"] for one in place] for place in places] == [["front"], ["rear"]]
 
 
 def test_a_program_that_the_release_does_not_hold_binds_only_from_a_copy_that_does():

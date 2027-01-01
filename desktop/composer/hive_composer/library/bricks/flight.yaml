@@ -335,10 +335,12 @@
       in: facts
       kind: parameter
       name: $mpc_RC_IN_MODE
+      export: true
     context:
     - in: facts
       kind: parameter
       name: SYS_AUTOSTART
+      export: true
     never: []
   reads: []
   modules:
@@ -389,10 +391,12 @@
       in: facts
       kind: parameter
       name: $mpc_LAND_SPEED
+      export: true
     context:
     - in: facts
       kind: parameter
       name: SYS_AUTOSTART
+      export: true
     never: []
   reads: []
   modules:
@@ -436,10 +440,12 @@
       in: facts
       kind: parameter
       name: $mpc_OBL_RC_ACT
+      export: true
     context:
     - in: facts
       kind: parameter
       name: SYS_AUTOSTART
+      export: true
     never: []
   reads: []
   modules:
@@ -491,11 +497,18 @@
       in: facts
       kind: parameter
       name: EKF2_HGT_REF
+      export: true
     context:
     - in: facts
       kind: parameter
       name: SYS_AUTOSTART
-    never: []
+      export: true
+    never:
+    - in: facts
+      kind: parameter
+      name: EKF2_EN
+      value: 0
+      export: true
   reads: []
   modules:
   - fly_step
@@ -552,10 +565,12 @@
       in: facts
       kind: parameter
       name: MPC$_XY_VEL_MAX
+      export: true
     context:
     - in: facts
       kind: parameter
       name: SYS_AUTOSTART
+      export: true
     never: []
   reads:
   - fact: speed_limit
@@ -563,12 +578,14 @@
       in: facts
       kind: parameter
       name: MPC$_XY_VEL_MAX
+      export: true
     unit: m/s
   - fact: speed_limit
     from:
       in: facts
       kind: parameter
       name: MPC$_Z_VEL_MAX_UP
+      export: true
     unit: m/s
     name: vertical
   - fact: altitude_limit
@@ -576,6 +593,7 @@
       in: facts
       kind: parameter
       name: GF$_MAX_VER_DIST
+      export: true
     unit: m
   modules:
   - fly_step

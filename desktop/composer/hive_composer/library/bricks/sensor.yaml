@@ -57,7 +57,7 @@
   - wheeled_base_with_arm
   - multirotor
   - fixed_arm
-  what: The filter chain of laser_filters publishes the scan of the LiDAR without the points that it takes out. Where it
+  what: The filter chain of laser_filters publishes the scan that it reads without the points that it takes out. Where it
     runs, its scan is the one to read and not the raw one.
   recognizer:
     interface:
@@ -66,27 +66,14 @@
       program: scan_to_scan_filter_chain
     context:
     - in: launch_nodes
-      package:
-        one_of:
-        - rplidar_ros
-        - sllidar_ros2
-      program:
-        one_of:
-        - rplidar_node
-        - rplidar_composition
-        - sllidar_node
+      package: laser_filters
+      program: scan_to_scan_filter_chain
     never:
     - in: launch_nodes
       package:
         one_of:
         - depthimage_to_laserscan
         - pointcloud_to_laserscan
-    - in: facts
-      kind: topic
-      direction: publishes
-      message_type: sensor_msgs/msg/LaserScan
-      value:
-        like: (?!.*scan_filtered$).*
   reads: []
   modules:
   - dock_to
@@ -107,6 +94,7 @@
   endpoint:
     kind: topic
     name: scan_filtered
+    takes: scan
     message_type: sensor_msgs/msg/LaserScan
     direction: publishes
     source:
@@ -115,8 +103,8 @@
       license: BSD-3-Clause
       file: src/scan_to_scan_filter_chain.cpp
       lines:
-      - 105
-      - 106
+      - 108
+      - 109
   release:
     package: laser_filters
     versions: '2.0'
@@ -368,7 +356,7 @@
       settings:
         name: enable_depth
         value:
-          like: '[Ff]alse'
+          like: '(?i)false|off|no|n'
     - in: launch_nodes
       package: realsense2_camera
       settings:
@@ -379,7 +367,7 @@
       settings:
         name: colorizer.enable
         value:
-          like: '[Tt]rue'
+          like: '(?i)true|on|yes|y'
     - in: facts
       kind: parameter
       name:
@@ -449,9 +437,6 @@
       program: rplidar_node
     never:
     - in: launch_nodes
-      package: laser_filters
-      program: scan_to_scan_filter_chain
-    - in: launch_nodes
       package: rplidar_ros
       settings:
         name: topic_name
@@ -518,9 +503,6 @@
       package: rplidar_ros
       program: rplidar_composition
     never:
-    - in: launch_nodes
-      package: laser_filters
-      program: scan_to_scan_filter_chain
     - in: launch_nodes
       package: rplidar_ros
       settings:
@@ -594,10 +576,7 @@
     - in: launch_nodes
       package: sllidar_ros2
       program: sllidar_node
-    never:
-    - in: launch_nodes
-      package: laser_filters
-      program: scan_to_scan_filter_chain
+    never: []
   reads: []
   modules:
   - dock_to
@@ -638,7 +617,7 @@
   - wheeled_base_with_arm
   - multirotor
   - fixed_arm
-  what: The released usb_cam driver publishes pictures.
+  what: The released usb_cam driver publishes pictures, in color unless its pixel format is a gray one.
   recognizer:
     interface:
       in: launch_nodes
@@ -648,7 +627,19 @@
     - in: launch_nodes
       package: usb_cam
       program: usb_cam_node_exe
-    never: []
+    never:
+    - in: launch_nodes
+      package: usb_cam
+      settings:
+        name: pixel_format
+        value:
+          like: '(?i)(.*mono.*|gr[ea]y.*|l_?(int)?(8|16).*|8uc1)'
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?pixel_format
+      value:
+        like: '(?i)(.*mono.*|gr[ea]y.*|l_?(int)?(8|16).*|8uc1)'
   reads: []
   modules:
   - give_view

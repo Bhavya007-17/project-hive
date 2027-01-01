@@ -691,7 +691,7 @@
       in: facts
       kind: parameter
       name:
-        like: (.*\.)?(cmd_vel_timeout(_sec)?|command_timeout|cmd_timeout|velocity_timeout|latch_cmd_duration|max_seconds_uncommanded_travel)
+        like: '(?!(.*[._])?(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|lidar|laser|sonar|imu|gps|servo|tool|joint|brush|blade|mower|pump|winch|conveyor|dock)s?\d*[._])((.*[._])?(base|driver?|wheels?|chassis|platform|vehicle|robot|rover)\.)?(cmd_vel_timeout(_sec)?|command_timeout|cmd_timeout|velocity_timeout|latch_cmd_duration|max_seconds_uncommanded_travel)'
       package: $package
     unit: s
   modules:
@@ -793,7 +793,7 @@
       in: facts
       kind: parameter
       name:
-        like: (.*\.)?(cmd_vel_timeout(_sec)?|command_timeout|cmd_timeout|velocity_timeout|latch_cmd_duration|max_seconds_uncommanded_travel)
+        like: '(?!(.*[._])?(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|lidar|laser|sonar|imu|gps|servo|tool|joint|brush|blade|mower|pump|winch|conveyor|dock)s?\d*[._])((.*[._])?(base|driver?|wheels?|chassis|platform|vehicle|robot|rover)\.)?(cmd_vel_timeout(_sec)?|command_timeout|cmd_timeout|velocity_timeout|latch_cmd_duration|max_seconds_uncommanded_travel)'
       package: $package
     unit: s
   modules:
@@ -901,7 +901,7 @@
       in: facts
       kind: parameter
       name:
-        like: (.*\.)?(cmd_vel_timeout(_sec)?|command_timeout|cmd_timeout|velocity_timeout|latch_cmd_duration|max_seconds_uncommanded_travel)
+        like: '(?!(.*[._])?(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|lidar|laser|sonar|imu|gps|servo|tool|joint|brush|blade|mower|pump|winch|conveyor|dock)s?\d*[._])((.*[._])?(base|driver?|wheels?|chassis|platform|vehicle|robot|rover)\.)?(cmd_vel_timeout(_sec)?|command_timeout|cmd_timeout|velocity_timeout|latch_cmd_duration|max_seconds_uncommanded_travel)'
       package: $package
     unit: s
   modules:
@@ -996,7 +996,7 @@
       in: facts
       kind: parameter
       name:
-        like: (.*\.)?(cmd_vel_timeout(_sec)?|command_timeout|cmd_timeout|velocity_timeout|latch_cmd_duration|max_seconds_uncommanded_travel)
+        like: '(?!(.*[._])?(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|lidar|laser|sonar|imu|gps|servo|tool|joint|brush|blade|mower|pump|winch|conveyor|dock)s?\d*[._])((.*[._])?(base|driver?|wheels?|chassis|platform|vehicle|robot|rover)\.)?(cmd_vel_timeout(_sec)?|command_timeout|cmd_timeout|velocity_timeout|latch_cmd_duration|max_seconds_uncommanded_travel)'
       package: $package
     unit: s
   modules:

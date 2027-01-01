@@ -2,7 +2,8 @@
 
 A role is looked at when a brick was found for it or when a module for this body needs it. When two different places
 of the code fit one role, the one that leads to the other counts, or the one that a person named as the command
-entry; otherwise nothing binds, and the gap names both.
+entry; otherwise nothing binds, and the gap names both. A program that reads one place and gives the same role at
+another one, as a filter of a scan does, stands for the place that it reads.
 """
 
 from dataclasses import dataclass, field
@@ -29,6 +30,7 @@ class Place:
     not_exact: str | None  # why this is no L4; None for a released package that is used as released
     wrong: str | None  # the first check that fails
     passed: int  # how many checks hold before it
+    takes: str | None = None  # the name at run time of what a filter reads
     reads: dict = field(default_factory=dict)  # the values that count
 
 
@@ -47,14 +49,16 @@ def match(facts: dict, library, body: str, intake: dict | None = None, ros_distr
     for hit in recognize.run(bricks, seen):
         brick = library.bricks[hit.brick]
         entry = next(one for _, one in recognize.matches(brick["recognizer"]["interface"], seen, hit.bindings)
-                     if not hit.interface or one["id"] in hit.interface)
+                     if one["id"] in (hit.interface or (hit.node,)))
         places.setdefault(brick["role"], []).append(_place(facts, brick, hit, entry, firmware, ros_distro))
     paths, unpicked = graph.build(facts), checks.unpicked(facts)
     matches = []
     for role in sorted(needed | set(places)):
         tried = [one for one in bricks if one["role"] == role]
         part = library.roles[role]["part"]
-        choice = _choose(_joined(facts, places.get(role, [])), tried, paths, intake.get("command_entry"), unpicked)
+        here = _joined(facts, places.get(role, []))
+        _without_open_filters(here, _filters(tried, seen))
+        choice = _choose(here, tried, paths, intake.get("command_entry"), unpicked)
         matches.append(level.decide({"role": role, "part": part, **choice}))
     used = {ident for one in matches for ident in one["interface"]}
     unmatched = [{"fact": one["id"], "why": shapes.NO_BRICK} for one in facts["facts"]
@@ -83,7 +87,31 @@ def _place(facts: dict, brick: dict, hit, entry: dict, firmware: dict, ros_distr
     held = {who: {key: kept for key, ids in hit.reads.items() if (kept := [one for one in ids if has(values[one])])}
             for who, has in holders.items()}
     shown = name or (hit.endpoint["name"] if hit.endpoint else entry["value"])
-    return Place(brick, shown, list(hit.interface), _once(hit.sources), held, not_exact, next(filter(None, problems), None), passed)
+    takes = startup.one_name([_named(brick["endpoint"]["takes"], entry)]) if "takes" in brick.get("endpoint", {}) else None
+    return Place(brick, shown, list(hit.interface), _once(hit.sources), held, not_exact, next(filter(None, problems), None), passed, takes)
+
+
+def _filters(bricks: list[dict], seen: dict) -> dict[str, str]:
+    """The launch nodes that give a role out of the same role, with their program. One that may not start counts too."""
+    return {node["id"]: f"{node['package']}/{node['program']}" for brick in bricks if "takes" in brick.get("endpoint", {})
+            for _, node in recognize.matches(brick["recognizer"]["interface"], seen, {}, doubtful=True)}
+
+
+def _without_open_filters(places: list[Place], filters: dict[str, str]) -> None:
+    """A filter counts only when it reads a place that fits. While one of them is open, nobody knows whether its output
+    is the one to read or what goes into it, so no place of the role counts."""
+    shown = set()
+    for one in places:
+        if "takes" in one.brick.get("endpoint", {}) and not one.wrong:
+            names = {other.name for other in places if not other.wrong} - {one.name}
+            if one.takes in names:
+                shown |= set(one.held)
+            else:
+                where = f"what fits this role is at {_listed(names)}" if names else "nothing that fits this role is there"
+                one.wrong = f"It reads {one.takes or 'a topic whose name is not settled'}, and {where}."
+    for program in sorted({program for ident, program in filters.items() if ident not in shown}):
+        for one in places:
+            one.wrong = one.wrong or f"{program} runs or may run, and nothing shows that it reads {one.name}. So nobody knows what counts."
 
 
 # For each kind of place: its name at run time, what each check says, and for each program that is there, which
@@ -168,7 +196,8 @@ def _joined(facts: dict, places: list[Place]) -> list[Place]:
 def _choose(places: list[Place], bricks: list[dict], paths, command_entry: str | None, unpicked: str) -> dict:
     """The place that counts for a role, and a line for every brick that was tried."""
     good = [one for one in places if not one.wrong]
-    names, chosen, reason = {one.name for one in good}, None, ""
+    read = {one.takes for one in good if one.takes}
+    names, chosen, reason = {one.name for one in good} - read, None, f" It is made out of {_listed(read)}." if read else ""
     if len(names) == 1:
         chosen = min(names)
     elif command_entry in names:
