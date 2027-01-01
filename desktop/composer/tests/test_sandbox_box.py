@@ -20,6 +20,7 @@ def command(**changes) -> list[str]:
     return box.podman(**given | changes)
 
 
+@linux
 def test_the_container_has_no_network_no_rights_and_nothing_to_write_but_out_and_tmp():
     words = command()
     for needed in ("--network=none", "--read-only", "--cap-drop=all", "--security-opt=no-new-privileges", "--pull=never",
@@ -44,6 +45,14 @@ def test_a_path_that_podman_would_read_as_options_is_refused(name):
     with pytest.raises(JobFailed) as wrong:
         command(code={"code1": name})
     assert wrong.value.why == "no_box"
+
+
+@linux
+def test_the_reason_does_not_name_the_folder_of_this_computer():
+    """It becomes a gap in the bundle, and the folder holds the name of a user."""
+    with pytest.raises(JobFailed) as failed:
+        command(code={"code1": Path("/home/tester/a b")})
+    assert "tester" not in str(failed.value) and "' '" in str(failed.value)
 
 
 def test_the_keys_of_the_service_do_not_reach_podman(monkeypatch):

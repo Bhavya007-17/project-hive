@@ -257,8 +257,8 @@ def _keep_tail(stream, ended: Ended) -> None:
 
 def _plain(value) -> str:
     """A path or name that Podman cannot read as more options."""
-    if not re.fullmatch(r"[A-Za-z0-9_./@+-]+", str(value)):
-        raise JobFailed("no_box", f"The path {str(value)[:80]!r} holds a sign that a mount cannot carry.")
+    if odd := re.search(r"[^A-Za-z0-9_./@+-]|^$", str(value)):  # the reason becomes a gap, so it does not name the folder
+        raise JobFailed("no_box", f"The path of a folder for the sandbox holds {odd[0]!r}, which a mount cannot carry.")
     return str(value)
 
 
