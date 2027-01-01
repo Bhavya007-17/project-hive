@@ -21,7 +21,7 @@ REPOSITORY = re.compile(  # no "?", "#", "@" or second ":" after the host: a tok
 REQUIRED = ("code", "urdf", "param_file", "deploy_config")
 BLOCKS_MOTION = ("code", "urdf", "param_file")  # without them nothing may move
 SOURCES = {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".ipp", ".tpp", ".ino", ".py"}
-CONFIG = {".yaml", ".yml", ".json", ".toml", ".conf", ".ini", ".cfg", ".service", ".env", ".sh"}
+CONFIG = {".yaml", ".yml", ".json", ".toml", ".conf", ".ini", ".cfg", ".service", ".env", ".sh", ".bash"}
 DOCUMENTS = {".md", ".txt", ".rst", ".pdf"}
 
 
@@ -130,6 +130,8 @@ def kind_of(name: str, content: bytes) -> str:
     named_launch = ".launch" in path.name or path.name.endswith("_launch.py")
     if end in {".yaml", ".yml"} and not named_launch and b"ros__parameters" in content:
         return "parameter"
+    if path.name.startswith(".env") or end in {".yaml", ".yml"} and path.name.startswith(("docker-compose", "compose.")):
+        return "deploy_config"
     starts = end in {".xml", ".yaml"} or end == ".py" and b"generate_launch_description" in content  # not a helper beside it
     if named_launch or "launch" in path.parts[:-1] and starts:
         return "launch"
@@ -139,7 +141,7 @@ def kind_of(name: str, content: bytes) -> str:
         return "source"
     if end in {".params", ".parm"} or end in {".yaml", ".yml"}:
         return "parameter"
-    if path.name.startswith(("Dockerfile", "docker-compose", "compose.")) or end in CONFIG:
+    if path.name.startswith("Dockerfile") or end in CONFIG:
         return "deploy_config"
     return "document" if end in DOCUMENTS else "other"
 

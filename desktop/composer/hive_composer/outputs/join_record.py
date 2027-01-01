@@ -14,6 +14,12 @@ from .. import shapes
 from ..describe import startup
 
 NETWORK = ("host_name", "ip", "ros_domain_id")  # what a person decides for every robot
+# What the files of the robot say too: (fact kind, name of the variable).
+IN_FILES = {
+    "ros_domain_id": ("parameter", "ROS_DOMAIN_ID"),
+    "ros_distro": ("ros_distro", None),
+    "middleware": ("middleware", None),
+}
 CHANNELS = {"topic": "ros_topic", "action": "ros_action", "service": "ros_service", "mavlink_message": "mavlink"}
 MAVLINK_PORT = 14550  # site/notes/software/composer.md, "Join record": drone address udpout://10.42.0.13:14550
 HIVE_SYSTEM, HIVE_COMPONENT = 245, 190  # the same notes: Hive ground station id
@@ -136,9 +142,13 @@ def build(intake: dict, body: str, network: dict, facts: dict, description: dict
                 )
             )
     sources, complete = _sources(intake, facts, _commands(robot_id, inputs, matches, by_id), _types(inputs), gaps)
-    security = "unknown" if _secured(facts) or "security" not in intake else "none"
+    secured = _secured(facts)
+    security = "unknown" if secured or "security" not in intake else "none"
     if "security" not in intake:
         gaps.append(_unanswered("security", "Nobody said how the robot is secured, so Hive only reads."))
+    elif secured:
+        text = f"The person says that the robot has no security, and {secured}. Hive only reads."[:300]
+        gaps.append(_unanswered("security", text, "conflict"))
     entry = _entry(intake, inputs, robot_id, gaps)
     stop = DRONE_STOP if flies and _has(matches, "base.position_setpoint") else _stop(matches, described, robot_id)
     if not inputs:
@@ -179,10 +189,18 @@ def build(intake: dict, body: str, network: dict, facts: dict, description: dict
             {gap["text"] for gap in [*facts["gaps"], *description["gaps"], *gaps] if gap["kind"] == "unsafe_setting"}
         ),
     }
-    for key in ("ros_distro", "middleware"):
-        values = {one["value"] for one in facts["facts"] if one["kind"] == key and one["status"] == "confirmed"}
-        if key not in record and len(values) == 1:
-            record[key] = str(values.pop())
+    for key, (kind, name) in IN_FILES.items():
+        said = {
+            str(one["value"]): _said(one)
+            for one in reversed(facts["facts"])
+            if one["kind"] == kind and name in (None, one.get("name")) and one["status"] == "confirmed"
+        }
+        if key not in record and len(said) == 1:
+            record[key] = min(said)
+        elif others := [text for value, text in sorted(said.items()) if value != str(record.get(key))]:
+            first = f"The network settings say {record[key]}" if key in record else others.pop()
+            text = f"{first}, and {others[0]}."[:300]
+            gaps.append(_gap(f"join.{key}", "conflict", key, text, "nothing", "person"))
     if stop is not None:
         record["stop"] = stop
     if flies:
@@ -356,10 +374,23 @@ def _has(matches: dict, role: str) -> bool:
     return any(match["role"] == role and shapes.binds(match) for match in matches["matches"])
 
 
-def _secured(facts: dict) -> bool:
-    return any(
-        one["kind"] == "security_mode" and str(one["value"]).lower() not in ("none", "false") for one in facts["facts"]
-    )
+def _secured(facts: dict) -> str:
+    """What a file says that secures the robot, or may secure it, or ""."""
+    found = [
+        _said(one)
+        for one in facts["facts"]
+        if one["kind"] == "security_mode" and str(one["value"]).lower() not in ("none", "false", "0")
+    ]
+    found += [_said(one) for one in facts["unclear"] if one.get("name", "").startswith("ROS_SECURITY_")]
+    return next(iter(found), "")
+
+
+def _said(entry: dict) -> str:
+    """What a file sets and where. An entry without a value is one that nobody could read."""
+    source = (entry.get("sources") or [entry["source"]])[0]
+    line = f" line {source['lines'][0]}" if "lines" in source else ""
+    value = entry.get("value", "a value that nobody can read")
+    return f"{entry.get('name') or entry['kind']} is {value} in {source.get('file', source['input'])}{line}"
 
 
 def _target(robot_id: str, name: str) -> str | None:

@@ -129,6 +129,7 @@ class Found:
     links: list = field(default_factory=list)  # name, source
     joints: list = field(default_factory=list)
     settings: list = field(default_factory=list)  # name, value, package, source, node: every entry of a parameter file
+    environment: list = field(default_factory=list)  # variable, value, package, source
     programs: list = field(default_factory=list)  # package name, program, files, source
     actuators: list = field(default_factory=list)
     messages: list = field(default_factory=list)  # MAVLink

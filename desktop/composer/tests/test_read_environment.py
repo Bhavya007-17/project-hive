@@ -1,0 +1,84 @@
+"""The ROS environment that compose files, Dockerfiles, systemd units, .env files and start scripts set."""
+
+import pytest
+
+from hive_composer.read import check_quotes, facts, parse
+from hive_composer.read.intake import Intake, Taken
+
+
+def read(folder, files):
+    for name, content in files.items():
+        (folder / name).parent.mkdir(parents=True, exist_ok=True)
+        (folder / name).write_text(content, encoding="utf-8")
+    taken = Intake("rover-01", (Taken("code1", "code", ".", "sha256:" + "0" * 64),), (), (), ())
+    return check_quotes.verify(facts.build(parse.read_folder(folder), taken, "Rover"), {"code1": folder})
+
+
+def said(built):
+    return [(one["name"], one["value"], one["sources"][0]["lines"][0]) for one in built["facts"]]
+
+
+def not_read(built):
+    return [one["text"] for one in built["gaps"] if ".not_read_" in one["id"]]
+
+
+@pytest.mark.parametrize("name, content, expected", [
+    ("docker-compose.yml", "services:\n  robot:\n    environment:\n      - ROS_DOMAIN_ID=42\n      - 'RMW_IMPLEMENTATION=rmw_cyclonedds_cpp'\n"
+     "      - ROS_STATIC_PEERS=10.0.0.5;10.0.0.6\n",
+     [("ROS_DOMAIN_ID", 42, 4), ("RMW_IMPLEMENTATION", "rmw_cyclonedds_cpp", 5), ("ROS_STATIC_PEERS", "10.0.0.5;10.0.0.6", 6)]),
+    ("docker/compose.robot.yaml", "x-all: &all\n  environment:\n    ROS_DOMAIN_ID: \"42\"\n    ROS_SECURITY_ENABLE: 'true'\n",
+     [("ROS_DOMAIN_ID", 42, 3), ("ROS_SECURITY_ENABLE", "true", 4)]),
+    ("compose.yaml", "services: {robot: {environment: {ROS_DOMAIN_ID: 42, RMW_IMPLEMENTATION: rmw_zenoh_cpp}}}\n",
+     [("ROS_DOMAIN_ID", 42, 1), ("RMW_IMPLEMENTATION", "rmw_zenoh_cpp", 1)]),
+    ("Dockerfile", "FROM ros:jazzy\nENV ROS_DOMAIN_ID 42\nENV RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \\\n    ROS_SECURITY_STRATEGY=Enforce\n",
+     [("ROS_DOMAIN_ID", 42, 2), ("RMW_IMPLEMENTATION", "rmw_cyclonedds_cpp", 3), ("ROS_SECURITY_STRATEGY", "Enforce", 4)]),
+    ("robot.service", "[Service]\nEnvironment=\"ROS_DOMAIN_ID=7\" ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST\nExecStart=/opt/start\n",
+     [("ROS_DOMAIN_ID", 7, 2), ("ROS_AUTOMATIC_DISCOVERY_RANGE", "LOCALHOST", 2)]),
+    (".env", "ROS_DOMAIN_ID=5\n", [("ROS_DOMAIN_ID", 5, 1)]),
+    ("start.sh", "source /opt/ros/jazzy/setup.bash && export ROS_DOMAIN_ID=5; RMW_IMPLEMENTATION=rmw_fastrtps_cpp ros2 launch a b.py\n",
+     [("ROS_DOMAIN_ID", 5, 1), ("RMW_IMPLEMENTATION", "rmw_fastrtps_cpp", 1)]),
+    ("start", "#!/bin/bash\nif [ -z \"$DISPLAY\" ]; then\n  echo none\nfi\ndocker run -e ROS_DOMAIN_ID=5 robot\n", [("ROS_DOMAIN_ID", 5, 5)]),
+    ("start.bash", "export ROS_DOMAIN_ID=5\n", [("ROS_DOMAIN_ID", 5, 1)]),
+])
+def test_what_a_deployment_file_sets_is_a_fact_with_its_line(tmp_path, name, content, expected):
+    built = read(tmp_path, {name: content})
+    assert said(built) == expected and not built["unclear"] and not not_read(built)
+    assert {one["sources"][0]["kind"] for one in built["facts"]} == {"deploy_config"}
+    kinds = {"RMW_IMPLEMENTATION": "middleware", "ROS_SECURITY_ENABLE": "security_mode", "ROS_SECURITY_STRATEGY": "security_mode"}
+    assert all(one["kind"] == kinds.get(one["name"], "parameter") for one in built["facts"])
+
+
+@pytest.mark.parametrize("name, content", [
+    ("compose.yaml", "services:\n  a:\n    environment:\n      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}\n"),
+    ("compose.yaml", "services:\n  a:\n    environment:\n      - ROS_DOMAIN_ID\n"),
+    ("compose.yaml", "services:\n  a:\n    environment:\n      ROS_DOMAIN_ID:\n"),
+    ("Dockerfile", "FROM ros:jazzy\nRUN echo 'export ROS_DOMAIN_ID=42' >> /root/.bashrc\n"),
+    ("start.sh", "if [ \"$1\" = lab ]; then\n  export ROS_DOMAIN_ID=42\nfi\n"),
+    ("start.sh", "if [ \"$1\" = lab ]; then export ROS_DOMAIN_ID=42; fi\n"),
+    ("start.sh", "[ -z \"$ROS_DOMAIN_ID\" ] && export ROS_DOMAIN_ID=42\n"),
+    ("start.sh", ": \"${ROS_DOMAIN_ID:=42}\"\n"),
+    ("start.sh", "log 'starts with ROS_DOMAIN_ID=42'\n"),
+    ("start.sh", "lab() {\n  export ROS_DOMAIN_ID=42\n}\n"),
+    ("start.sh", "cat > /etc/robot.env <<EOF\nROS_DOMAIN_ID=42\nEOF\n"),
+    ("start.sh", "export ROS_DOMAIN_ID=$(hostname | tr -dc 0-9)\n"),
+    ("robot.service", "[Service]\nEnvironment=ROS_DOMAIN_ID=%i\n"),
+])
+def test_a_value_that_the_file_does_not_settle_is_asked_and_no_fact(tmp_path, name, content):
+    built = read(tmp_path, {name: content})
+    assert not built["facts"] and [one["name"] for one in built["unclear"]] == ["ROS_DOMAIN_ID"] and not not_read(built)
+
+
+@pytest.mark.parametrize("name, content", [
+    ("compose.yaml", "services:\n  a:\n    environment:\n      # - ROS_DOMAIN_ID=42\n      - MY_ROS_DOMAIN_ID=42\n"),
+    ("Dockerfile", "FROM ros:jazzy\n# ENV ROS_DOMAIN_ID=42\nARG ROS_DOMAIN_ID=42\n"),
+    ("robot.service", "[Service]\n;Environment=ROS_DOMAIN_ID=42\n#Environment=ROS_DOMAIN_ID=42\n"),
+    (".env", "ROS_DOMAIN_ID=\n"),
+    ("start.sh", "echo \"Usage: export A=1; export ROS_DOMAIN_ID=42; ros2 launch\"\ngrep -q 'ROS_DOMAIN_ID=42' ~/.bashrc\n"),
+    ("start.sh", "echo \"Runs with ROS_DOMAIN_ID=42\"\nif [ \"$ROS_DOMAIN_ID\" = \"42\" ]; then echo lab; fi\n"),
+    ("settings.json", "{\"speed\": 1}\n"),
+])
+def test_a_deployment_file_in_which_nothing_was_found_counts_as_not_read(tmp_path, name, content):
+    built = read(tmp_path, {name: content})
+    assert not built["facts"] and not built["unclear"]
+    (text,) = not_read(built)
+    assert name in text and "deployment" in text

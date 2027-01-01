@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from . import cpp, launch, mavlink, params, programs, python, xmlfiles
+from . import cpp, environment, launch, mavlink, params, programs, python, xmlfiles
 from .code import File
 from .intake import Intake
 from .items import Found
@@ -18,6 +18,7 @@ NOT_READ = {  # why a file reached no parser, as the sentence that counts them
     "skipped": "in test, doc or hidden folders",
     "example": "in example folders that no installed program uses",
     "gone": "left out of the clean copy by the secret filter",
+    "deployment": "deployment files and scripts in which no ROS environment and no mavlink-router endpoint was found",
     "other": "of a kind that no parser reads, such as pictures, meshes and documents",
 }
 CPP_ENDS = (".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".ipp", ".tpp", ".ino")
@@ -75,7 +76,7 @@ def read_files(listed: list[tuple[str, Path, str, str]], under: str = "", firmwa
         package = _package_of(file, folders)
         read = _one(file, kind, package, found, firmware, fixed.get((file.input, package), {}))
         if not read and kind != "binary" and file.name.rpartition("/")[2] != "package.xml":
-            _count(unread, file.input, "other", file.name)
+            _count(unread, file.input, "deployment" if kind == "deploy_config" else "other", file.name)
     found.gaps += _not_read(unread)
     programs.reach(found, {file.name: file for file, _ in files})
     found.packages = [one for one in found.packages if not under or (one.folder + "/").startswith(under)]
@@ -125,7 +126,8 @@ def _one(file: File, kind: str, package: str, found: Found, firmware: str, fixed
     if kind == "source":
         mavlink.companion(file, package, found)
     elif kind == "deploy_config":
-        mavlink.ground_stations(file, found)
+        routes = mavlink.ground_stations(file, found)
+        return environment.read(file, package, found) or routes
     if kind == "source" and (name.endswith(".py") or file.data.startswith(b"#!")):
         python.read(file, package, found)
     elif kind == "source" and name.endswith(CPP_ENDS):
@@ -139,7 +141,7 @@ def _one(file: File, kind: str, package: str, found: Found, firmware: str, fixed
     elif kind == "parameter" and name.endswith((".yaml", ".yml")) and _is_parameters(file):
         params.read(file, found, package)
     else:
-        return last in ("cmakelists.txt", "setup.py") or kind in ("source", "deploy_config")
+        return last in ("cmakelists.txt", "setup.py") or kind == "source"
     return True
 
 

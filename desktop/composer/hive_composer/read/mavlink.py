@@ -104,14 +104,15 @@ def companion(file: File, package: str, found: Found) -> None:
             found.messages.append(MavMessage((match[1] or match[2]).upper(), "subscribes", "", package, where, only_if))
 
 
-def ground_stations(file: File, found: Found) -> None:
-    """Every endpoint of mavlink-router may be a second ground station; PX4 counts any heartbeat."""
+def ground_stations(file: File, found: Found) -> bool:
+    """Every endpoint of mavlink-router may be a second ground station; PX4 counts any heartbeat. Whether there is one."""
     text = "\n".join(file.lines)
     for match in ENDPOINT.finditer(text):
         number = text.count("\n", 0, match.start()) + 1
         found.gaps.append(_gap(f"endpoint.{len(found.gaps) + 1}", "command_source", "other_command_source",
                                f"mavlink-router has another endpoint in {file.name} line {number}.", "nothing",
                                file.source(number, kind="deploy_config")))
+    return ENDPOINT.search(text) is not None
 
 
 def _value(text: str, kind: str) -> int | float | None:

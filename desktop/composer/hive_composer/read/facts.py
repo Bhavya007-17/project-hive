@@ -13,6 +13,9 @@ from .intake import Intake
 from .items import Found, Interface, LaunchNode
 
 DIRECTIONS = {"publisher": "publishes", "subscriber": "subscribes", "server": "serves", "client": "calls"}
+# The list of fact kinds has no kind for the domain, the discovery range and the peers, so those are settings.
+ENVIRONMENT = {"RMW_IMPLEMENTATION": "middleware", "ROS_SECURITY_ENABLE": "security_mode",
+               "ROS_SECURITY_STRATEGY": "security_mode"}
 NO_PACKAGE = "no_package"  # for a file that stands in no folder with a package.xml
 FILE_CHARS = 200_000  # the files of one question; hive_models.code_readers takes 300,000 for one package
 
@@ -39,6 +42,7 @@ class _Builder:
         self._stamps()
         self._sensors()
         self._settings()
+        self._environment()
         self._actuators()
         self._launch_args()
         self._messages()
@@ -185,6 +189,11 @@ class _Builder:
                 short = node.rpartition("/")[2]
                 self._fact(name, "parameter", value, [source], package, name=name, node=short,
                            node_path=node if node.strip("/") != short else "", hint=self.found.hints.get(name))
+
+    def _environment(self) -> None:
+        for name, value, package, source in self.found.environment:
+            self._fact(name, ENVIRONMENT.get(name, "parameter"), int(value) if value.isdigit() else value, [source], package,
+                       name=name)
 
     def _messages(self) -> None:
         for value, source in self.found.firmware:

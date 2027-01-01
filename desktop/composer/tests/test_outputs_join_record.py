@@ -116,6 +116,69 @@ def test_silence_is_no_answer(unanswered, gap):
     assert record["security_mode"] == ("unknown" if unanswered == "security" else "none")
 
 
+def sets(name, value, kind="parameter", line=4):
+    """A change of the facts: a compose file sets this variable."""
+    source = {"kind": "deploy_config", "input": "code1", "file": "compose.yaml", "lines": [line, line], "quote": "x"}
+
+    def change(facts):
+        ident = f"{name.lower()}{len(facts['facts'])}.{kind}"
+        facts["facts"].append(
+            {"id": ident, "kind": kind, "name": name, "value": value, "status": "confirmed", "sources": [source]}
+        )
+
+    return change
+
+
+def asks(name):
+    """A change of the facts: a compose file sets this variable to something that nobody can read."""
+    source = {"kind": "deploy_config", "input": "code1", "file": "compose.yaml", "lines": [4, 4], "quote": "x"}
+    entry = {"id": "open.parameter", "package": "no_package", "type": "text", "files": ["compose.yaml"], "why": "other"}
+    return lambda facts: facts["unclear"].append(entry | {"question": "What is it?", "source": source, "name": name})
+
+
+@pytest.mark.parametrize(
+    "change, secured",
+    [
+        (sets("ROS_SECURITY_ENABLE", "true", "security_mode"), True),
+        (sets("ROS_SECURITY_STRATEGY", "Enforce", "security_mode"), True),
+        (asks("ROS_SECURITY_ENABLE"), True),
+        (sets("ROS_SECURITY_ENABLE", "false", "security_mode"), False),
+        (asks("ROS_DOMAIN_ID"), False),
+    ],
+)
+def test_a_file_that_secures_the_robot_is_never_outvoted_by_the_person(change, secured):
+    record, gaps = complete(facts_change=change)
+    assert (record["security_mode"], record["may_command"]) == (("unknown", False) if secured else ("none", True))
+    found = [one for one in gaps if one["id"] == "join.security"]
+    assert [(one["kind"], one["blocks"]) for one in found] == [("conflict", "all_motion")] * secured
+    assert all("compose.yaml line 4" in one["text"] for one in found)
+
+
+ONE, OTHER = (sets("RMW_IMPLEMENTATION", value, "middleware", line) for value, line in (("rmw_x", 4), ("rmw_y", 9)))
+
+
+@pytest.mark.parametrize(
+    "changes, network, conflict, middleware",
+    [
+        ([sets("ROS_DOMAIN_ID", 42)], {}, ["join.ros_domain_id"], None),
+        ([sets("ROS_DOMAIN_ID", 17)], {}, [], None),
+        ([sets("OTHER", 42)], {}, [], None),
+        ([ONE], {"middleware": "rmw_y"}, ["join.middleware"], "rmw_y"),
+        ([ONE], {}, [], "rmw_x"),
+        ([ONE, OTHER], {}, ["join.middleware"], None),
+    ],
+)
+def test_a_file_that_disagrees_with_the_network_settings_or_another_file(changes, network, conflict, middleware):
+    facts, described, matches = made()
+    for change in changes:
+        change(facts)
+    matches["facts_hash"] = shapes.content_hash(facts)
+    record, gaps = build(facts, described, matches, NETWORK | network)
+    found = [one for one in gaps if one["kind"] == "conflict"]
+    assert [one["id"] for one in found] == conflict and all("compose.yaml line" in one["text"] for one in found)
+    assert (record["ros_domain_id"], record.get("middleware")) == (17, middleware)
+
+
 def test_a_command_entry_that_the_code_does_not_show_is_a_conflict():
     record, gaps = complete(intake(command_entry="/other/cmd_vel"))
     assert record["may_command"] is False
