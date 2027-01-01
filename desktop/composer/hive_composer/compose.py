@@ -22,7 +22,7 @@ import signal
 import sys
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
 
@@ -92,11 +92,13 @@ def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]
         known = place.parent / "setups.json"  # beside work/, which the next reading of the run empties
 
         def jobs(taken, cleaned):
-            return settings.setups(order.intake, taken, cleaned, order.setup_id, known)
+            return settings.setups(cleaned.hide(order.intake), taken, cleaned, order.setup_id, known)
 
         read = pipeline.read(
             order.intake, place, settings.program, order.robot_id, settings.uploads, settings.fetcher, jobs=jobs
         )
+        hide = read.cleaned.hide  # a person can have typed what the filter found in the code
+        order = replace(order, intake=hide(order.intake), answers=hide(order.answers), margins=hide(order.margins))
         step = "fill gaps"
         found = read.facts | ({"picked": True} if order.setup_id else {})  # only a person picks
         facts, unsure, orders = _fill_gaps(found, read.cleaned.folders, place, settings, campus)

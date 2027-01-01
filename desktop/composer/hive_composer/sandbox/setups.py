@@ -31,6 +31,7 @@ LEFT_OUT = (f"Some ways through this script were not followed, so the list can l
             f"launches, is nested too deeply, or is longer than {scripts.LONGEST} characters.")
 TOO_MANY = f"The code has more than {MOST_COMPARED} starts to compare. The others stand in the list, and nobody looked for equal ones."
 HIDDEN_WORDS = "It launches '{}'. The filter hid a secret there, and what stood behind it in the line, so an argument can be missing."
+HIDDEN_ARGUMENT = "It was not expanded: an argument that was typed for it holds a value that the filter hid in the code."
 OTHER_BODY = "With the arguments that were given it makes another body than the chosen launch files. Theirs is used."
 
 
@@ -99,14 +100,18 @@ class _Work:
         self.box, self.no_box = box, ""
         self.code = {folder.name: folder for folder in cleaned.folders.values()}
         self.made_from = tuple(one.id for one in taken.taken if one.kind in ("code", "urdf"))
+        self.notes: list[tuple[str, str]] = []  # file and sentence of what is not certain about the list
         self.xacro = []  # the body files that a person handed in, with the arguments of the real robot if they gave some
         for entry, one in zip(message["inputs"], taken.taken, strict=True):
             given = dict(words.split(":=", 1) for words in entry.get("xacro_args", []))
             if one.kind == "urdf" and len(one.files) == 1 and (given or one.path.endswith(".xacro")):
-                self.xacro.append(Start(f"{cleaned.folders[one.id].name}/{next(iter(one.files))}", given, "xacro"))
+                start = Start(f"{cleaned.folders[one.id].name}/{next(iter(one.files))}", given, "xacro")
+                if any(HIDDEN in word for word in entry.get("xacro_args", [])):
+                    self.notes.append((next(iter(one.files)), HIDDEN_ARGUMENT))
+                else:
+                    self.xacro.append(start)
         self.files = _files(taken, cleaned)
         self.packages = _packages(self.files, self.code)
-        self.notes: list[tuple[str, str]] = []  # file and sentence of what is not certain about the list
         self.compared: dict[str, list[tuple[Start, str, bool]]] = {}  # each question to the sandbox once
 
     # What the code holds

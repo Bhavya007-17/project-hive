@@ -25,7 +25,8 @@ def read(message: dict, place: Path, program: Path, robot: str, uploads: Path | 
     `jobs` is asked for the sandbox runs of the chosen setup once the clean copy is there, and its errors go through."""
     taken = take(message, place, uploads, fetcher)
     cleaned = clean(taken, place, program)
-    taken = replace(taken, gaps=cleaned.gaps)
+    named = tuple(replace(one, path=said["path"]) for one, said in zip(taken.taken, cleaned.hide(message)["inputs"], strict=True))
+    taken = replace(taken, taken=named, gaps=cleaned.gaps)
     firmware = message.get("firmware", {}).get("version", "")
     found = parse.read(taken, cleaned, firmware)
     found, taken, expanded = parse_setup.add(found, taken, jobs(taken, cleaned) if jobs else [], place, program)

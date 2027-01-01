@@ -7,6 +7,7 @@ every other one. The originals that intake fetched are removed here, so that onl
 import logging
 import re
 import shutil
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -18,6 +19,8 @@ from . import forms
 from .intake import Intake, freeze, is_pdf, is_text, remove_original
 
 PAGES = "_pages"  # the folder of the PDF texts beside the folders of the inputs
+# what a person types freely in the intake and the review; an address or an id never changes, also when a password is the robot's own name
+TYPED = ("path", "xacro_args", "by", "command_entry", "other_command_sources", "says")
 logging.getLogger("pdfminer").setLevel(logging.ERROR)  # it warns about fonts, in words from the file
 
 
@@ -28,6 +31,7 @@ class Cleaned:
     left_out: tuple[dict, ...]
     documents: dict[str, dict]  # input id: {file of a PDF: text of each page}, only PDFs without a secret
     gaps: tuple[dict, ...] = ()  # those of intake, which was written from the originals, without a name that holds a secret
+    hide: Callable = lambda said: said  # gives a message of a person back without the values that were hidden in the code
 
 
 def clean(taken: Intake, place: Path, program: Path) -> Cleaned:
@@ -86,7 +90,8 @@ def clean(taken: Intake, place: Path, program: Path) -> Cleaned:
     folders = {one.id: target / one.folder.name for one in taken.taken}
     unnamed = "A file or folder that could not be taken is not named here: its name holds a hidden value."
     gaps = tuple(one | {"text": unnamed} if _holds(one["text"], secrets) else one for one in taken.gaps)
-    return Cleaned(folders, tuple(hidden), tuple(left_out), documents, gaps)
+    # no partial: its repr would show the secrets, in a log too
+    return Cleaned(folders, tuple(hidden), tuple(left_out), documents, gaps, lambda said: _typed(secrets, said))
 
 
 def _not_copied(_, names: list) -> list:
@@ -180,6 +185,22 @@ def _hide_again(target: Path, secrets: tuple[str, ...]) -> list[dict]:
         if pieces:
             path.write_bytes("".join([*pieces, text[last:]]).encode("latin-1"))
     return hidden
+
+
+def _typed(secrets: tuple[str, ...], value: object, free: bool = False) -> object:
+    """The same message, with every hidden value taken out of the words in TYPED."""
+    if isinstance(value, dict):
+        return {key: _typed(secrets, one, free or key in TYPED) for key, one in value.items()}
+    if isinstance(value, list | tuple):
+        return type(value)(_typed(secrets, one, free) for one in value)
+    if not free or not isinstance(value, str):
+        return value
+    text = value.encode().decode("latin-1")  # as the files are read, so that a secret is found in the same way
+    pieces, last = [], 0
+    for start, end in forms.places(text, secrets):
+        pieces += [text[last:start], HIDDEN]
+        last = end
+    return "".join([*pieces, text[last:]]).encode("latin-1").decode()
 
 
 def _holds(name: str, secrets: tuple[str, ...]) -> bool:
