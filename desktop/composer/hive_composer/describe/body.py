@@ -167,7 +167,7 @@ def _export_says(facts: dict) -> dict | None:
 def _exported(facts: dict, name: str) -> list[dict]:
     inputs = {one["id"]: one for one in facts.get("inputs", ())}
     return [one for one in facts["facts"] if one["kind"] == "parameter" and one.get("name") == name and one["status"] == "confirmed"
-            and type(one["value"]) in (int, float) and join_record._exported(one, inputs)]
+            and type(one["value"]) in (int, float) and join_record.exported(one, inputs)]
 
 
 def _unknown(why: str) -> str:

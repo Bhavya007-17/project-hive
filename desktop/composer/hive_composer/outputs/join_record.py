@@ -239,7 +239,7 @@ def _failsafes(facts: dict) -> list[dict]:
             if one["kind"] == "parameter"
             and one.get("name") == name
             and one["status"] == "confirmed"
-            and _exported(one, inputs)
+            and exported(one, inputs)
         ]
         wrong = (
             None
@@ -265,7 +265,7 @@ def _failsafes(facts: dict) -> list[dict]:
     return gaps
 
 
-def _exported(fact: dict, inputs: dict) -> bool:
+def exported(fact: dict, inputs: dict) -> bool:
     """Whether the drone itself says this: an export of its parameters that the intake gives, and no ROS parameter of the
     companion computer that happens to have the same name."""
     source = fact["sources"][0]

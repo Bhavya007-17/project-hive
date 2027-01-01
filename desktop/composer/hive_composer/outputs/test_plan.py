@@ -17,7 +17,7 @@ from hive_common import pages
 
 from .. import shapes
 from ..describe import startup
-from .join_record import _exported, on_hive
+from .join_record import exported, on_hive
 
 FIRST_DRIVE_M = 0.2  # site/notes/software/composer.md, "Test plan and expected graph"
 TURN_CAP_RAD = math.radians(45)  # contracts/start-values.json, test-step-cap: no first turn is larger
@@ -623,7 +623,7 @@ def _system_id(facts: dict) -> int | None:
         if one["kind"] == "parameter"
         and one.get("name") == "MAV_SYS_ID"
         and one["status"] == "confirmed"
-        and _exported(one, inputs)
+        and exported(one, inputs)
     }
     number = found.pop() if len(found) == 1 else None
     return number if isinstance(number, int) and 1 <= number <= 255 else None

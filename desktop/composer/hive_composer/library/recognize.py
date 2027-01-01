@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from hive_composer import shapes
 from hive_composer.describe import startup
 from hive_composer.library import arms
-from hive_composer.outputs.join_record import _exported
+from hive_composer.outputs.join_record import exported
 
 ASKED = ("in", "program", "arm", "export")  # words of a clause that are no field of an entry
 ROWS = "rows_of_joints"  # of the models: worked out once for all bricks, and no list of hive.facts/v1
@@ -127,7 +127,7 @@ def in_program(clause: dict, facts: dict, entry: dict, bindings: dict, doubtful:
 
 def from_export(facts: dict, entry: dict) -> bool:
     inputs = {one["id"]: one for one in facts.get("inputs", [])}
-    return entry["sources"][0].get("input") in inputs and _exported(entry, inputs)
+    return entry["sources"][0].get("input") in inputs and exported(entry, inputs)
 
 
 def open_questions(clause: dict, facts: dict, bindings: dict):
