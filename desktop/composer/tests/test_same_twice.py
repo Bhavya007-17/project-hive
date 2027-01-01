@@ -165,6 +165,7 @@ def test_no_gap_of_a_failed_job_names_a_folder_of_this_computer(code, why):
     assert stopped.value.why == why and "/code/code1/own/a.yaml" in str(stopped.value)
 
 
+@pytest.mark.sandbox
 @pytest.mark.parametrize("name", ROBOTS)
 def test_two_runs_give_the_same_package_and_hash(name, tmp_path):
     import json
