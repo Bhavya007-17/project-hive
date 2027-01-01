@@ -126,7 +126,7 @@ def _one(file: File, kind: str, package: str, found: Found, firmware: str, fixed
     if name.endswith((".params", ".parm")):
         mavlink.parameters(file, found, firmware)
         return True
-    shows = kind in ("source", "launch", "deploy_config") and video.read(file, kind, found)
+    shows = kind in ("source", "launch", "deploy_config", "parameter") and video.read(file, kind, found)
     if kind == "source":
         mavlink.companion(file, package, found)
     elif kind == "deploy_config":
@@ -147,7 +147,7 @@ def _one(file: File, kind: str, package: str, found: Found, firmware: str, fixed
     elif kind == "parameter" and name.endswith((".yaml", ".yml")) and _is_parameters(file):
         params.read(file, found, package)
     else:
-        return last in ("cmakelists.txt", "setup.py") or kind == "source"
+        return last in ("cmakelists.txt", "setup.py") or kind == "source" or shows
     return True
 
 
