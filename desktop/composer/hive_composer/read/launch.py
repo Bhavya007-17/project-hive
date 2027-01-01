@@ -19,7 +19,7 @@ NODES = ("Node", "ComposableNode", "LifecycleNode", "ComposableNodeContainer")
 SETS = ("PushRosNamespace", "PushROSNamespace", "SetRemap", "push-ros-namespace", "push_ros_namespace",
         "set_remap")
 # How Python puts a path together: with a slash between the words, or only around the path.
-JOINS = ("join", "PathJoinSubstitution", "Path")
+JOINS = ("join", "PathJoinSubstitution", "PathSubstitution", "Path")
 SAME_PATH = ("get_package_share_directory", "get_package_share_path", "FindPackageShare", "find", "TextSubstitution", "str",
              "abspath", "normpath", "realpath")
 # Where Python writes to a variable, with the field that names it; and the calls that change a list or a dictionary.
@@ -256,6 +256,8 @@ def _node(file, package, found, node, names, class_name: str) -> None:
         result = []
         for one in (one for one in listed if one.type != "comment"):
             ok, word = literal(one)
+            if not ok and (path := _path(one, names, {})).endswith((".yaml", ".yml")) and "{" not in path:
+                ok, word = True, path  # the settings that a spawner is given
             if not ok or not isinstance(word, str):
                 found.unsettled(f"{key} {tree.text(one)[:80]}", "The launch file builds it at run time.", package,
                                 file.source(tree.line(one), tree.last_line(one)))

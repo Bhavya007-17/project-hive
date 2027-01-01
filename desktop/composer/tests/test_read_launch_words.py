@@ -158,6 +158,29 @@ def test_every_usual_way_to_build_the_path(path):
     assert included(body) == ["mower/launch/gps.launch.py"]
 
 
+@pytest.mark.parametrize("path, file", [
+    ("PathSubstitution(FindPackageShare('mower')) / 'config' / 'base.yaml'", "mower/config/base.yaml"),
+    ("PathJoinSubstitution([FindPackageShare('mower'), 'config', 'base.yaml'])", "mower/config/base.yaml"),
+    ("os.path.join(share, 'config', 'base.yml')", "mower/config/base.yml"), ("settings", "mower/config/base.yaml"),
+])
+def test_the_parameter_file_that_a_spawner_is_given_keeps_its_path(path, file):
+    """As in ros2_control_demos: the spawner of a controller loads its settings."""
+    body = f"""    settings = os.path.join(share, 'config', 'base.yaml')
+    return LaunchDescription([Node(package='controller_manager', executable='spawner', arguments=['wheels', '--param-file', {path}])])
+"""
+    found = launched(body)
+    [spawner] = found.launch
+    assert spawner.arguments == ("wheels", "--param-file", file) and not found.unclear
+
+
+@pytest.mark.parametrize("path", ["LaunchConfiguration('file')", "PathJoinSubstitution([FindPackageShare('mower'), LaunchConfiguration('file')])",
+                                  "[LaunchConfiguration('robot'), '.yaml']"])
+def test_a_parameter_file_that_only_a_run_knows_stays_open(path):
+    body = f"    return LaunchDescription([Node(package='controller_manager', executable='spawner', arguments=['-p', {path}])])\n"
+    found = launched(body)
+    assert found.launch[0].arguments[1].startswith("{") and len(found.unclear) == 1
+
+
 def test_variables_that_double_each_other_and_a_very_deep_line_come_to_an_end():
     doubled = "".join(f"    a{one} = a{one + 1} + a{one + 1}\n" for one in range(60)) + "    a60 = 'x'\n"
     deep = " + ".join(["'x'"] * 5000)
