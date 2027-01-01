@@ -104,6 +104,17 @@ def test_other_limits_of_the_same_driver_are_not_taken_for_them(name):
     assert driver_reads(name, param("max_speed", 0.8) | {"package": "other"}) == {}
 
 
+def test_a_mecanum_base_gives_the_time_out_of_its_own_controller():
+    """As in clearpath_control: `reference_timeout`. The same word at another controller is not the time-out of this one."""
+    [brick] = [one for one in BRICKS if one["id"] == "base.mecanum_command"]
+    controller = [param("ctl.type", "mecanum_drive_controller/MecanumDriveController", "controller_manager"),
+                  param("front_left_wheel_command_joint_name", "front_left_wheel_joint")]
+    [hit] = recognize.run_brick(brick, facts(*controller, param("reference_timeout", 0.1)))
+    assert hit.reads == {"command_timeout": ["x2.parameter"]}
+    [hit] = recognize.run_brick(brick, facts(*controller, param("reference_timeout", 2.0, "steering")))
+    assert hit.reads == {}
+
+
 def export(**parameters):
     """A parameter export as the reader gives it: names and values, no package and no node."""
     listed = [{"kind": "parameter", "name": name, "value": value, "package": None} for name, value in parameters.items()]
