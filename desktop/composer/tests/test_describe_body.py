@@ -201,3 +201,22 @@ def test_a_package_says_when_no_file_shows_the_body(tmp_path, monkeypatch):
     assert made["body"] == "wheeled_base"
     gap, = [one for one in made["gaps"] if one["id"] == "body.not_seen"]
     assert "nothing in the files shows wheels" in gap["text"]
+
+
+def body_file(joint: str, kind: str) -> dict[str, str]:
+    return {"own/urdf/own.urdf": f"""<robot name="own"><link name="base_link"/><link name="part"/>
+<joint name="{joint}" type="{kind}"><parent link="base_link"/><child link="part"/></joint></robot>"""}
+
+
+def test_what_the_gap_asks_for_settles_it(tmp_path, monkeypatch):
+    """A gap may only ask for something that a person can hand in today."""
+    gap, = body.not_seen({"facts": []}, "wheeled_base")
+    assert "body file (URDF)" in gap["text"]
+    made = package(STARTED | body_file("left_wheel", "continuous"), tmp_path, monkeypatch)
+    assert made["body"] == "wheeled_base" and "body.not_seen" not in {one["id"] for one in made["gaps"]}
+
+
+def test_a_robot_on_tracks_is_told_that_no_file_settles_it(tmp_path, monkeypatch):
+    made = package(STARTED | body_file("left_track", "fixed"), tmp_path, monkeypatch)
+    gap, = [one for one in made["gaps"] if one["id"] == "body.not_seen"]
+    assert "on tracks" in gap["text"] and "nobody can settle it yet" in gap["text"]

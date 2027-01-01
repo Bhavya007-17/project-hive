@@ -57,9 +57,12 @@ def not_seen(facts: dict, body: str) -> list[dict]:
         missing.append("the joints of an arm")
     if not missing:
         return []
+    text = (f"The kind of body is {body}, only because of what the programs take: nothing in the files shows "
+            f"{' or '.join(missing)}. The body file (URDF) of this robot settles it when it shows them.")
+    if "wheels" in missing:  # hive.intake/v1 has no field in which a person can name the kind
+        text += " For a robot without wheels, such as one on tracks, nobody can settle it yet."
     return [{"id": "body.not_seen", "kind": "low_confidence_match", "about": "body", "blocks": "all_motion", "closed_by": "person",
-             "text": f"The kind of body is {body}, only because of what the programs take: nothing in the files "
-                     f"shows {' or '.join(missing)}. A person has to hand in the body file (URDF) that shows them."}]
+             "text": text}]
 
 
 def _unknown(why: str) -> str:
