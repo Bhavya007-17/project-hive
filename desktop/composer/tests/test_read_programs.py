@@ -1,5 +1,7 @@
 """Which files a program is made of, as CMake files say it. What a file does not settle is a gap, and never a guess."""
 
+import time
+
 import pytest
 
 from hive_composer.describe import startup
@@ -131,3 +133,10 @@ def test_a_component_of_a_library_that_the_file_does_not_make_is_known_by_name_o
 def test_a_cmake_file_of_no_package_says_nothing(tmp_path):
     (tmp_path / "CMakeLists.txt").write_text("add_executable(${X} a.cpp)\n", encoding="utf-8")
     assert not said(parse.read_folder(tmp_path))
+
+
+def test_brackets_that_nobody_closes_do_not_hold_up_the_reading(tmp_path):
+    """Each of them was looked for to the end of the file: 120 kB took ten seconds."""
+    began = time.monotonic()
+    found = read(tmp_path, "add_executable(drive src/a.cpp)\n" + "[[ " * 40000)
+    assert programs(found) == {"drive": ["src/a.cpp"]} and time.monotonic() - began < 3

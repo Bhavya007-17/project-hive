@@ -11,7 +11,7 @@ from . import tree
 from .code import File
 from .items import Found
 
-TOKEN = re.compile(r'#?\[(=*)\[.*?\]\1\]|#[^\n]*|"(?P<quoted>(?:\\.|[^"\\])*)"|[()]|[^\s()#"]+', re.DOTALL)
+TOKEN = re.compile(r'#?\[(=*)\[.*?(?:\]\1\]|\Z)|#[^\n]*|"(?P<quoted>(?:\\.|[^"\\])*)"|[()]|[^\s()#"]+', re.DOTALL)
 VARIABLE = re.compile(r"\$\{([^${}]+)\}")
 BLOCKS = ("if", "foreach", "while", "function", "macro", "block")
 MAKES = re.compile(r"(?:ament_auto_)?add_(?:executable|library)|target_sources")
