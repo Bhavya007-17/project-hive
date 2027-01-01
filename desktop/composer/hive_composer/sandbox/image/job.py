@@ -28,6 +28,8 @@ OUT = Path("/out")
 SKIP = {".git", "build", "install", "log"}
 INSTALL = re.compile(r"(?is)\binstall\s*\(\s*(?:DIRECTORY|FILES|PROGRAMS)\b([^()]*?)\bDESTINATION\s+([^\s()]+)([^()]*)")
 COMMENT = re.compile(r"(?s)#\[(=*)\[.*?\]\1\]|#[^\n]*")
+TRACE = re.compile(r"Traceback \(most recent call last\):\n(?:[ \t].*\n)+")
+COLOR = re.compile(r"\x1b\[[\d;]*m")
 NO_BOX, FAILED = 70, 3
 MOST = 32  # sets of arguments that are compared for one file; chosen
 OTHER = {"true": ["false"], "false": ["true"], "True": ["False"], "False": ["True"]}
@@ -451,7 +453,10 @@ def reason(wrong: BaseException) -> str:
     """One line for the gap. A missing package is the usual one, so it gets plain words."""
     while wrong.__cause__ is not None:
         wrong = wrong.__cause__
-    words = " ".join(str(wrong).split())
+    words, _, printed = str(wrong).partition("\nCaptured stderr output:")
+    if printed := " ".join(TRACE.sub("", printed).split()):
+        words = f"{printed} ({words})"  # a long path in the command may not push out what the command said
+    words = " ".join(COLOR.sub("", words).split())
     if type(wrong).__name__ == "PackageNotFoundError":
         name = re.search(r"[A-Za-z][A-Za-z0-9_]+(?=')|^[A-Za-z0-9_]+$", words)
         return f"The package {name[0] if name else words[:80]} is neither in the code nor in the sandbox."

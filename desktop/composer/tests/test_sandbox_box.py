@@ -219,3 +219,20 @@ def test_what_podman_leaves_where_it_was_started_goes_with_the_job(tmp_path, mon
     monkeypatch.chdir(here)
     assert box._watch(["sh", "-c", "touch oom"], "n", work, 10).code == 0
     assert not list(here.iterdir())
+
+
+TRACE = "Traceback (most recent call last):\n  File \"/opt/x.py\", line 1, in f\n    import a\nModuleNotFoundError: No module named 'a'\n"
+
+
+@pytest.mark.parametrize(("printed", "said"), [
+    (TRACE, "ModuleNotFoundError: No module named 'a'"),
+    ("error: package 'b' not found\nwhen processing file: c.xacro\n", "error: package 'b' not found when processing file: c.xacro"),
+    ("\x1b[31mwarning: old\x1b[0m\n" + TRACE, "warning: old ModuleNotFoundError: No module named 'a'"),
+])
+def test_the_gap_of_a_failed_command_tells_what_the_command_said(monkeypatch, printed, said):
+    """Its own words stood behind the long path of the file, and the end of the line was cut off."""
+    monkeypatch.syspath_prepend(str(Path(box.__file__).parent / "image"))
+    import job
+    wrong = RuntimeError(f"executed command failed. Command: /opt/ros/jazzy/bin/xacro {'/long' * 40}/a.xacro\nCaptured stderr output: {printed}")
+    assert job.reason(wrong).startswith(f"RuntimeError: {said} (executed command failed. Command: /opt/ros/jazzy/bin/xacro /long")
+    assert len(job.reason(wrong)) <= 200
