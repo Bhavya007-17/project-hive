@@ -5,6 +5,7 @@ import os
 import re
 import subprocess
 import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -245,13 +246,82 @@ def test_the_gap_of_a_failed_command_tells_what_the_command_said(monkeypatch, pr
      "It needs a value for robot_ip, which only this robot has. Hand in its start script, with the line that starts this file."),
     ("RuntimeError", "Required launch argument 'robot_sn' (description: 'Serial number.') was not provided",
      "It needs a value for robot_sn, which only this robot has. Hand in its start script, with the line that starts this file."),
+    ("RuntimeError", 'Required launch argument "robot_sn" was not provided.',
+     "It needs a value for robot_sn, which only this robot has. Hand in its start script, with the line that starts this file."),
     ("RuntimeError", "no such thing", "RuntimeError: no such thing"),
+    ("TypeError", "function missing required argument 'day' (pos 3)", "TypeError: function missing required argument 'day' (pos 3)"),
+    ("TypeError", "Missing required argument 'x'", "TypeError: Missing required argument 'x'"),
+    ("TypeError", "main() missing 1 required positional argument: 'ctx'", "TypeError: main() missing 1 required positional argument: 'ctx'"),
+    ("RuntimeError", "required argument 'robot_ip' is set to a value that does not fit",
+     "RuntimeError: required argument 'robot_ip' is set to a value that does not fit"),
+    ("RuntimeError", f"Required launch argument '{'do this. ' * 40}' was not provided", f"RuntimeError: Required launch argument '{'do this. ' * 40}"[:200]),
 ])
 def test_the_gap_says_what_is_missing_in_plain_words(monkeypatch, kind, text, said):
     """xarm_ros2, flexiv_ros2 and fanuc_driver stop at a value that stands in no repository. The way to give it exists and was not said."""
     monkeypatch.syspath_prepend(str(Path(box.__file__).parent / "image"))
     import job
     assert job.reason(type(kind, (Exception,), {})(text)) == said
+
+
+ONE, TWO = {"name": "robot_description", "file": "robot_1.urdf"}, {"name": "robot_description", "file": "robot_2.urdf"}
+RENAMED = ["--ros-args", "-r", "__node:=left"]
+
+
+@pytest.mark.parametrize(("asked", "nodes", "answer"), [
+    ("/rsp", [{"settings": [ONE]}], "<robot A>"),
+    ("rsp", [{"settings": [ONE, TWO]}], "<robot B>"),  # the later one wins
+    ("/rsp", [{"settings": [ONE, TWO, ONE]}], None),  # unless a third one is written in another section
+    ("/rsp", [{"settings": [ONE, {"file": "rate.yaml"}]}], "<robot A>"),
+    ("/rsp", [{"settings": [ONE, {"file": "model.yaml"}]}], None),
+    ("/rsp", [{"settings": [{"file": "model.yaml"}, ONE]}], None),  # its section for this node comes after the one for all
+    ("/rsp", [{"settings": [ONE, {"file": "params_1.yaml"}]}], None),  # one that launch wrote just now
+    ("/rsp", [{"settings": [ONE, {"file": "broken.yaml"}]}], None),
+    ("/rsp", [{"settings": [ONE, {"file": "gone.yaml"}]}], None),
+    ("/rsp", [{"settings": [ONE], "arguments": ["--ros-args", "-p", "robot_description:=x"]}], None),
+    ("/rsp", [{"settings": [ONE], "arguments": ["--ros-args", "--params-file", "model.yaml"]}], None),
+    ("/rsp", [{"settings": [ONE], "arguments": ["--ros-args", "--params-file", "rate.yaml", "-p", "rate:=5"]}], "<robot A>"),
+    ("/rsp", [{"settings": [ONE], "arguments": RENAMED}], None),
+    ("/left", [{"settings": [ONE], "arguments": RENAMED}], "<robot A>"),
+    ("/left", [{"settings": [ONE], "arguments": ["--ros-args", "--remap", "__name:=left", "-r", "__node:=b"]}], "<robot A>"),  # the first one wins
+    ("/left", [{"settings": [ONE], "arguments": ["__node:=left"]}], "<robot A>"),  # the old form, which rcl still takes
+    ("/left", [{"settings": [ONE], "arguments": ["--ros-args", "--", "-r", "__node:=left"]}], "<robot A>"),
+    ("/rsp", [{"settings": [ONE], "arguments": ["--ros-args", "-r", "other:__node:=left"]}], "<robot A>"),
+    ("/left", [{"settings": [ONE], "arguments": ["--ros-args", "-r", "program:__node:=left"]}], "<robot A>"),
+    ("/a/rsp", [{"settings": [ONE], "arguments": ["--ros-args", "-r", "__ns:=/a"]}], "<robot A>"),
+    ("/a/rsp", [{"settings": [ONE], "arguments": ["--ros-args", "-r", "__ns:=/a"], "namespace": "/b"}], "<robot A>"),
+    ("/rsp", [{"settings": [ONE], "renames": [{"from": "__node", "to": "left"}]}], "<robot A>"),  # name= stands in front of it
+    ("/left", [{"settings": [ONE], "renames": [{"from": "__node", "to": "left"}], "name": None}], "<robot A>"),
+    ("/program", [{"settings": [ONE], "name": None}], "<robot A>"),
+    ("/rsp", [{"settings": [ONE]}, {"settings": [TWO]}], None),  # nobody knows which of the two answers
+    ("/rsp", [{"settings": [ONE]}, {"settings": [ONE]}], "<robot A>"),
+    ("/rsp", [{"settings": [ONE]}, {"settings": [TWO], "arguments": RENAMED}], "<robot A>"),
+    ("/rsp", [{"settings": [{"name": "robot_description", "value": "x"}]}], None),
+    ("/rsp", [], None),
+])
+def test_a_node_answers_under_its_own_name_with_what_it_would_have(monkeypatch, tmp_path, asked, nodes, answer):
+    """As rcl and rclcpp of Jazzy do it: the first rule for a name wins. Settings are sorted by the section of the parameter
+    files that they stand in, so a file that names the setting too can win wherever it stands. Then nobody guesses."""
+    monkeypatch.syspath_prepend(str(Path(box.__file__).parent / "image"))
+    import job
+    command = types.ModuleType("launch.substitutions.command")
+    for name, module in {"launch": types.ModuleType("launch"), "launch.substitutions": types.ModuleType("launch.substitutions"),
+                         "launch.substitutions.command": command}.items():
+        monkeypatch.setitem(sys.modules, name, module)
+    sys.modules["launch.substitutions"].command = command
+    monkeypatch.setattr(job, "CODE", tmp_path)
+    (tmp_path / "rate.yaml").write_text("rsp:\n  ros__parameters:\n    rate: 5.0  # robot_description comes from the launch file\n")
+    (tmp_path / "model.yaml").write_text("/**:\n  ros__parameters:\n    rate: 5.0\nrsp:\n  ros__parameters:\n    robot_description: x\n")
+    (tmp_path / "broken.yaml").write_text("rsp: [\n")
+    walk = job.Walk(types.SimpleNamespace(environment={}))
+    walk.texts = {"<robot A>": "robot_1.urdf", "<robot B>": "robot_2.urdf", "a:\n  rsp: {ros__parameters: {robot_description: x}}\n": "params_1.yaml"}
+    walk.nodes = [{"program": "program", "name": "rsp", "namespace": None, "arguments": [], "renames": []} | one for one in nodes]
+    walk.answer()
+    words = ["ros2", "param", "get", "--hide-type", asked, "robot_description"]
+    if answer:
+        assert command.subprocess.run(words).stdout == answer
+    else:
+        with pytest.raises(job.Running, match="^It asks the running robot"):
+            command.subprocess.run(words)
 
 
 @pytest.mark.parametrize(("wrong", "said"), [

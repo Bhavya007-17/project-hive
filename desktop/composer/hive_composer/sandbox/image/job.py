@@ -29,6 +29,8 @@ SKIP = {".git", "build", "install", "log"}
 INSTALL = re.compile(r"(?is)\binstall\s*\(\s*(?:DIRECTORY|FILES|PROGRAMS)\b([^()]*?)\bDESTINATION\s+([^\s()]+)([^()]*)")
 COMMENT = re.compile(r"(?s)#\[(=*)\[.*?\]\1\]|#[^\n]*")
 TRACE = re.compile(r"Traceback \(most recent call last\):\n(?:[ \t].*\n)+")
+# How launch says that nobody gave an argument. Python says something like it about a function.
+MISSING = re.compile(r"""(?:Included launch description missing required|Required launch) argument (['"])([^'"]{1,80})\1 (?:\(description: |was not provided)""")
 COLOR = re.compile(r"\x1b\[[\d;]*m")
 NO_BOX, FAILED = 70, 3
 MOST = 32  # sets of arguments that are compared for one file; chosen
@@ -313,15 +315,35 @@ class Walk:
         def run(words, **how):
             if Path(words[0]).name != "ros2":
                 return subprocess.run(words, **how)
-            asked = [one for one in self.nodes if words[1:4] == ["param", "get", "--hide-type"] and len(words) == 6
-                     and f"{(one['namespace'] or '').rstrip('/')}/{one['name'] or one['program']}" == f"/{words[4].lstrip('/')}"]
-            given = [one for node in asked[-1:] for one in node["settings"] if one.get("name") == words[5]]
-            text = next((text for text, file in self.texts.items() if given and file == given[-1].get("file")), None)
-            if text is None:
+            known = words[1:4] == ["param", "get", "--hide-type"] and len(words) == 6
+            texts = {self.given(one, words[5]) for one in self.nodes if known and full_name(one) == f"/{words[4].lstrip('/')}"}
+            if len(texts) != 1 or None in texts:
                 raise Running(f"It asks the running robot ({' '.join(words)[:120]}), and no robot runs here.")
-            return subprocess.CompletedProcess(words, 0, text, "")
+            return subprocess.CompletedProcess(words, 0, texts.pop(), "")
 
         command.subprocess = SimpleNamespace(run=run, PIPE=subprocess.PIPE, STDOUT=subprocess.STDOUT)
+
+    def given(self, node: dict, name: str) -> str | None:
+        """The text that this node has as a setting. None when that is not sure: rcl joins all settings by the section of the
+        parameter files that they stand in, and the section that was named last wins. So another place that names the setting can
+        win wherever it stands. Of two values from the launch file itself the later one always wins, of three not."""
+        words = node["arguments"]
+        files = [one["file"] for one in node["settings"] if "name" not in one]
+        files += [word for before, word in itertools.pairwise(words) if before == "--params-file"]
+        given = [one.get("file") for one in node["settings"] if one.get("name") == name]
+        if len(given) > 2 or any(name in word for word in words) or any(self.can_set(file, name) for file in files):
+            return None
+        return next((text for text, file in self.texts.items() if given and file == given[-1]), None)
+
+    def can_set(self, file: str, name: str) -> bool:
+        """Whether a parameter file names this setting, for whatever node. Also true when it cannot be read."""
+        import yaml
+
+        try:
+            text = next((text for text, known in self.texts.items() if known == file), None) or (CODE / file).read_text()
+            return any(key.endswith(f"ros__parameters.{name}") for key, _ in flat(yaml.safe_load(text)))
+        except Exception:
+            return True
 
     def through(self, entities) -> None:
         from launch.action import Action
@@ -461,6 +483,20 @@ class Walk:
         return None if value is None else perform_substitutions(self.context, normalize_to_list_of_substitutions(value))
 
 
+def full_name(node: dict) -> str:
+    """The name that a node answers to. As in rcl, the first rule that fits wins, also one in the old form without --ros-args.
+    Launch writes the words of the launch file first, then name= and namespace=, then the remappings. Without a rule the node is
+    taken to be called like its program."""
+    rules = [*node["arguments"]]
+    rules += [f"{rule}:={node[key]}" for rule, key in (("__node", "name"), ("__ns", "namespace")) if node[key]]
+    rules += [f"{one['from']}:={one['to']}" for one in node["renames"]]
+    found = [rule for rule in (re.fullmatch(r"(?:([^:]+):)?__(node|name|ns):=(.+)", rule) for rule in rules) if rule]
+    name = node["program"]
+    name = next((rule[3] for rule in found if rule[2] != "ns" and rule[1] in (None, name)), name)
+    space = next((rule[3] for rule in found if rule[2] == "ns" and rule[1] in (None, name)), "")
+    return f"{space.rstrip('/')}/{name}"
+
+
 def flat(values: dict, before: str = ""):
     for key, value in values.items():
         if isinstance(value, dict):
@@ -490,8 +526,8 @@ def reason(wrong: BaseException) -> str:
     if type(wrong).__name__ == "PackageNotFoundError" or "PackageNotFoundError'>:" in words:  # a substitution keeps it as text
         name = re.search(r"package '([\w.+-]+)' not found", words) or re.search(r"(?:^|')(\w+)(?:'|$)", words)
         return f"The package {name[1] if name else words[:80]} is neither in the code nor in the sandbox."
-    if value := re.search(r"equired (?:launch )?argument '([^']+)'", words):
-        return (f"It needs a value for {value[1]}, which only this robot has. Hand in its start script, with the line that "
+    if value := MISSING.search(words):
+        return (f"It needs a value for {value[2]}, which only this robot has. Hand in its start script, with the line that "
                 "starts this file.")
     said = f"{type(wrong).__name__}: {words}"[:200]
     if names := list(hive_asked.missing):

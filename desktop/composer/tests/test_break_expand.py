@@ -91,7 +91,16 @@ DESCRIBED = """        Node(package="robot_state_publisher", executable="robot_s
             {"robot_description": Command(["ros2 param get --hide-type /robot_state_publisher robot_description"])}])])"""
 
 
+IN_FILE = 'PathJoinSubstitution([FindPackageShare("small_robot"), "config", "FILE.yaml"])'
+LATER = DESCRIBED.replace("NAMED", "").replace('"rate": 5.0}', '"rate": 5.0}, ' + IN_FILE)
+RENAMED = DESCRIBED.replace("NAMED", 'name="robot_state_publisher", arguments=["--ros-args", "-r", "__node:=left"], ')
+
+
 @pytest.mark.parametrize(("body", "asks"), [
+    (LATER.replace("FILE", "rate"), False),
+    (LATER.replace("FILE", "model"), True),
+    (RENAMED, True),
+    (RENAMED.replace("/robot_state_publisher robot", "/left robot"), False),
     (DESCRIBED.replace("NAMED", ""), False),
     (DESCRIBED.replace("NAMED", 'name="robot_state_publisher", '), False),
     (DESCRIBED.replace("NAMED", 'name="other", '), True),
@@ -104,8 +113,10 @@ def test_a_launch_file_that_asks_a_node_it_has_started_gets_the_setting(asked, t
     """Two of 32 robots, and the course that many small robots follow. No node runs here, but what the file gives it is known.
     Anything else that a launch file asks a running robot stays a gap in plain words."""
     top = TOP.replace("import RegisterEventHandler", "import RegisterEventHandler, TimerAction").replace("import Env", "import Command, Env")
-    facts = read(tmp_path, "", **{"launch/up.launch.py": f"{top}{body}\n    ])\n"})
+    facts = read(tmp_path, "", **{"launch/up.launch.py": f"{top}{body}\n    ])\n",
+                                  "config/rate.yaml": "/**:\n  ros__parameters:\n    rate: 5.0\n",
+                                  "config/model.yaml": "/**:\n  ros__parameters:\n    robot_description: <robot name='b'/>\n"})
     assert bool(said(facts, "asks the running robot")) == asks
     if not asks:
-        first, second = ([one["file"] for one in node["settings"] if "file" in one] for node in facts["launch_nodes"])
+        first, second = ([one["file"] for one in node["settings"] if one.get("file", "").startswith("robot_")] for node in facts["launch_nodes"])
         assert programs(facts) == {"robot_state_publisher", "ros2_control_node"} and first == second == ["robot_1.urdf"]
