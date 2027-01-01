@@ -200,11 +200,12 @@ def joints_of(facts: dict, match: dict) -> list[str]:
     return list(dict.fromkeys(joint for one in entries for joint in joints_named(facts, one["name"].removesuffix(".type"))))
 
 
-def spawned(facts: dict, controller: str) -> bool | None:
-    """Whether a launch file starts and activates this controller. None: an argument that nobody can read leaves it open."""
+def spawned(facts: dict, controller: str, maybe: bool = False) -> bool | None:
+    """Whether a launch file starts and activates this controller. None: an argument that nobody can read leaves it open.
+    With `maybe`, a spawner that nobody knows to start counts too."""
     answers = [_spawns(node.get("arguments", []), controller) for node in started(facts)
                if node.get("package") == "controller_manager" and node.get("program", "").startswith("spawner")
-               and "hangs_on" not in node]
+               and (maybe or "hangs_on" not in node)]
     return True if True in answers else None if None in answers else False
 
 

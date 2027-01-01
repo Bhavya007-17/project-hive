@@ -393,6 +393,41 @@ def test_of_several_controllers_with_the_same_first_problem_the_one_that_is_star
     assert "Nobody has said" in match["why"] and match["interface"] == ["arm_controller_type.parameter"]
 
 
+@pytest.mark.parametrize("spawner", [{}, {"hangs_on": [UNCLEAR["id"]]}], ids=["it starts", "it starts on a condition"])
+@pytest.mark.parametrize("ros_distro, also_in", [("jazzy", []), (None, []), (None, ["heron/config/a_simulator.yaml"])])
+def test_a_controller_that_may_start_is_shown_before_one_that_nothing_starts(ros_distro, also_in, spawner):
+    """The demo passes more checks: the arm runs on mock hardware and in a namespace that nobody can read."""
+    facts = heron()
+    demo = [one | {"id": f"demo_{one['id']}", "node": one["node"].replace("arm_", "demo_"), "name": one["name"].replace("arm_", "demo_"),
+                   "sources": [one["sources"][0] | {"file": "heron/config/demo.yaml"}]} for one in facts["facts"][:2]]
+    demo[1]["value"] = ["wrist"]
+    unloaded = [facts["facts"][0] | {"id": "a_simulator.parameter", "sources": [facts["facts"][0]["sources"][0] | {"file": one}]} for one in also_in]
+    facts["facts"] = [*demo, *unloaded, *facts["facts"], entry(facts, "elbow.joint") | {"id": "wrist.joint", "value": "wrist"}]
+    facts["unclear"] = [UNCLEAR]
+    moved_by("mock_components/GenericSystem")(facts)
+    manager = entry(facts, "ros2_control_node")
+    facts["launch_nodes"].append(manager | {"id": "demo", "settings": [manager["settings"][0] | {"file": "config/demo.yaml"}]})
+    manager["namespace"] = "{ns}"
+    entry(facts, "spawner").update(spawner)
+    match = role(find.match(facts, library(ARM), "fixed_arm", ros_distro=ros_distro), CONTROL)
+    assert match["level"] == "L1" and match["interface"] == [one["id"] for one in unloaded] + ["arm_controller_type.parameter"]
+
+
+def test_a_driver_that_may_start_is_shown_before_one_that_nothing_starts():
+    """The one that starts on a condition fails one check more: its package does not ask for the message."""
+    facts = example("facts")
+    spare = json.loads(json.dumps([facts["packages"][0], entry(facts, "cmd_vel.topic"), entry(facts, "max_speed.parameter")]).replace(
+        "tiny_base", "spare"))
+    facts["packages"].append(spare[0])
+    facts["facts"] += [one | {"id": f"a_{one['id']}"} for one in spare[1:]]
+    on_a_condition(facts)
+    not_asked_for(facts)
+    brick = example("brick")
+    del brick["recognizer"]["context"][0]  # the launch node
+    match = role(find.match(facts, library(brick), "wheeled_base"), TWIST)
+    assert match["level"] == "L1" and match["interface"] == ["cmd_vel.topic"]
+
+
 def test_another_version_than_the_brick_knows_is_not_exact():
     old = ARM | {"release": {"package": "joint_trajectory_controller", "versions": "2"}}
     match = role(find.match(heron(), library(old), "fixed_arm", ros_distro="jazzy"), CONTROL)

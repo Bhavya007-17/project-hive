@@ -66,6 +66,17 @@ def test_a_file_that_only_looks_alike_is_not_loaded(word):
     assert not startup.loading(facts, facts["facts"][0]["sources"][0])
 
 
+@pytest.mark.parametrize("more, sure, maybe", [
+    ({}, True, True), ({"hangs_on": ["sim.parameter"]}, False, True), ({"arguments": ["{names}"]}, None, None),
+    ({"arguments": ["{names}"], "hangs_on": ["sim.parameter"]}, False, None),
+    ({"arguments": ["arm", "--inactive"], "hangs_on": ["sim.parameter"]}, False, False), ({"arguments": ["gripper"]}, False, False),
+], ids=["sure", "on a condition", "unread", "unread and on a condition", "never active", "another one"])
+def test_a_spawner_that_hangs_on_a_condition_counts_only_when_it_is_asked_for(more, sure, maybe):
+    facts = robot(("expanded1", "spawner", ""), files=[])
+    facts["launch_nodes"][0] |= {"package": "controller_manager", "settings": [], "arguments": ["arm"]} | more
+    assert (startup.spawned(facts, "arm"), startup.spawned(facts, "arm", maybe=True)) == (sure, maybe)
+
+
 def include(ident, home, file, **node):
     return {"id": ident, "what": "include", "file": file, "settings": [], "renames": [],
             "source": source("code1", home, "launch_file")} | node

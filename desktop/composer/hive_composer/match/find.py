@@ -29,7 +29,8 @@ class Place:
     held: dict  # for each program at this place, the values that it has: what the brick reads, and the facts for it
     not_exact: str | None  # why this is no L4; None for a released package that is used as released
     wrong: str | None  # the first check that fails
-    passed: int  # how many checks hold: of several places with the same first problem, the one that the robot starts has more
+    passed: int  # how many checks hold
+    starts: bool  # surely or possibly. What nothing starts is shown only when there is no other
     takes: str | None = None  # the name at run time of what a filter reads
     reads: dict = field(default_factory=dict)  # the values that count
 
@@ -75,14 +76,19 @@ def _place(facts: dict, brick: dict, hit, entry: dict, firmware: dict, ros_distr
     release, clause = brick.get("release"), brick["recognizer"]["interface"]
     not_exact = checks.identity(facts, release, firmware, ros_distro) if release else "It is no released package."
     problems = [checks.own_version(facts, release, firmware, ros_distro) if release and not_exact else None]
+    starts = True  # firmware, and what stands in a launch file
     if clause["in"] == "launch_nodes":
         name, more, holders = _driver(facts, brick, hit, entry)
     elif str(clause.get("name", "")).endswith(".type"):
         name, more, holders = _controller(facts, brick, hit, entry)
+        starts = bool(startup.loading(facts, entry["sources"][0], maybe=True)) and (
+            startup.spawned(facts, entry["name"].removesuffix(".type"), maybe=True) is not False)
     elif "endpoint" in brick:
         name, more, holders = hit.endpoint["name"], [], {brick["id"]: lambda _: True}  # firmware: nothing renames it
     else:
-        name, more, holders = _own_code(facts, brick, entry, recognize.fill(clause.get("program", ""), hit.bindings))
+        program = recognize.fill(clause.get("program", ""), hit.bindings)
+        name, more, holders = _own_code(facts, brick, entry, program)
+        starts = not _runs(facts, entry, program) and startup.nodes_of(facts, entry) != []  # None: nobody knows which program it is
     problems += [*more, None if name else "Its name at run time is not settled."]
     passed = sum(not one for one in problems)
     values = {one["id"]: one for one in facts["facts"]}
@@ -90,7 +96,8 @@ def _place(facts: dict, brick: dict, hit, entry: dict, firmware: dict, ros_distr
             for who, has in holders.items()}
     shown = name or (hit.endpoint["name"] if hit.endpoint else entry["value"])
     takes = startup.one_name([_named(brick["endpoint"]["takes"], entry)]) if "takes" in brick.get("endpoint", {}) else None
-    return Place(brick, shown, list(hit.interface), _once(hit.sources), held, not_exact, next(filter(None, problems), None), passed, takes)
+    return Place(brick, shown, list(hit.interface), _once(hit.sources), held, not_exact, next(filter(None, problems), None), passed,
+                 starts, takes)
 
 
 def _filters(bricks: list[dict], seen: dict) -> dict[str, str]:
@@ -181,6 +188,7 @@ def _joined(facts: dict, places: list[Place]) -> list[Place]:
         first = joined[key]
         first.interface = _once(first.interface + one.interface)
         first.evidence = _once(first.evidence + one.evidence)
+        first.starts |= one.starts
         for who, reads in one.held.items():
             here = first.held.setdefault(who, {})
             first.held[who] = {key: here.get(key, []) + reads.get(key, []) for key in sorted({*here, *reads})}
@@ -212,7 +220,7 @@ def _choose(places: list[Place], bricks: list[dict], paths, command_entry: str |
     several = f"Several places fit, and nothing says which one counts: {_listed(names)}."
     tried = []
     for brick in bricks:
-        own = sorted((one for one in places if one.brick is brick), key=lambda one: -one.passed)
+        own = sorted((one for one in places if one.brick is brick), key=lambda one: (not one.starts, -one.passed))
         if not own:
             why = no_arm.get(brick["id"], "No code that surely starts fits it.")
             tried.append(_try("structure", brick, False, f"{why}{unpicked}"))
@@ -229,7 +237,7 @@ def _choose(places: list[Place], bricks: list[dict], paths, command_entry: str |
         elif not here:
             why = own[0].wrong or (several if not chosen else f"{chosen} counts instead of {own[0].name}.{reason}")
             tried.append(_try("structure", brick, False, why))
-    seen = best or min(places, key=lambda one: (one.wrong is not None, -one.passed, one.brick["id"]), default=None)
+    seen = best or min(places, key=lambda one: (one.wrong is not None, not one.starts, -one.passed, one.brick["id"]), default=None)
     result = {"brick": seen.brick["id"] if seen else None, "interface": seen.interface if seen else [],
               "evidence": seen.evidence if seen else [], "tried": tried, "reads": best.reads if best else {}}
     behind = [_best_first(one for one in good if one.name == name)[0]
