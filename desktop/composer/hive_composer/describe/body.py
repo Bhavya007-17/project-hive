@@ -85,7 +85,8 @@ def _of_the_picked(facts: dict, sure: list[dict], base: list[dict], arm: list[di
     others = {ident for ident, source in settings.items() if (source["input"], source["file"]) in left}
 
     def runs(found: list[dict]) -> bool:  # a broadcaster tells of any joint, so it is no sign of wheels
-        return any(not others & set(one.get("interface", ())) for one in found if one["role"] != "base.wheel_state")
+        named = [set(one.get("interface", ())) for one in found if one["role"] != "base.wheel_state"]
+        return any(not one or one - others for one in named)  # a match can name one controller in several files
 
     if runs(base) == runs(arm):
         return sure, base, arm

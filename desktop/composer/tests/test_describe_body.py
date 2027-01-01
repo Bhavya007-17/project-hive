@@ -275,6 +275,19 @@ def test_settings_that_load_on_a_condition_keep_their_signs(shown):
     assert body.kind(facts, {}, found)[0] == "wheeled_base_with_arm"
 
 
+def test_an_arm_with_settings_for_a_simulator_too_is_still_there():
+    """turtlebot3_manipulation: one controller stands in two files, and the setup for the real robot loads one of them. As
+    long as nobody has said which ROS 2 runs, the match names both."""
+    facts, found = two_robots("config/arm.yaml", "config/wheels.yaml", picked=True)
+    arm = next(one for one in found if one["role"] == MOVES)
+    sources = {one["id"]: one for one in facts["facts"]}
+    other = sources[arm["interface"][0]]
+    facts["facts"].append(other | {"id": "arm_of_the_simulator", "sources": [other["sources"][0] | {"file": "config/simulator.yaml"}]})
+    arm["interface"] = ["arm_of_the_simulator", *arm["interface"]]
+    facts["facts"] += joints(*WHEELS)
+    assert body.kind(facts, {}, found) == ("wheeled_base_with_arm", None)
+
+
 def test_the_fingers_of_a_hand_are_one_arm():
     """Three rows of nine joints, and all of them begin with the joints of the arm. Legs begin on the body."""
     arm = joints("j1 j2 j3 j4 j5 j6")
