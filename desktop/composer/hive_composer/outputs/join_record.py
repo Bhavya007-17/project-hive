@@ -6,6 +6,8 @@ Measured fields are added when the robot joins; a part that the code does not se
 
 from __future__ import annotations
 
+from pathlib import PurePosixPath
+
 from hive_common import pages
 
 from .. import shapes
@@ -191,7 +193,7 @@ def _failsafes(facts: dict) -> list[dict]:
     """One gap for each PX4 setting of the drone's own export that can make it return, that is not the required one,
     or that the export does not give. A setting that is not there is unknown, never the default of PX4."""
     wanted = dict(FAILSAFES)
-    own = {one["id"] for one in facts["inputs"] if one["kind"] == "param_file"}
+    inputs = {one["id"]: one for one in facts["inputs"]}
     gaps = []
     for name in sorted({*wanted, *RETURN, FLIGHT_TIME}):
         said = [
@@ -200,10 +202,15 @@ def _failsafes(facts: dict) -> list[dict]:
             if one["kind"] == "parameter"
             and one.get("name") == name
             and one["status"] == "confirmed"
-            and _exported(one, own)
+            and _exported(one, inputs)
         ]
         wrong = (
-            None if said else (f"The parameter file gives no {name}, so what the drone does there is unknown.", None)
+            None
+            if said
+            else (
+                f"No export of this drone that Hive could read gives {name}, so what the drone does there is unknown.",
+                None,
+            )
         )
         for one in said:
             value, source = one["value"], one["sources"][0]
@@ -221,11 +228,27 @@ def _failsafes(facts: dict) -> list[dict]:
     return gaps
 
 
-def _exported(fact: dict, own: set) -> bool:
+def _exported(fact: dict, inputs: dict) -> bool:
     """Whether the drone itself says this: an export of its parameters that the intake gives, and no ROS parameter of the
     companion computer that happens to have the same name."""
     source = fact["sources"][0]
-    return source["input"] in own and source["file"].lower().endswith((".params", ".parm"))
+    name, read = source["file"], inputs[source["input"]]
+    return name.lower().endswith((".params", ".parm")) and any(
+        one["kind"] == "param_file" and (one["id"] == read["id"] or _lies_in(name, read, one))
+        for one in inputs.values()
+    )
+
+
+def _lies_in(name: str, read: dict, given: dict) -> bool:
+    """Whether the input `given` holds the file that was read under the input `read`: a file of the code is read once,
+    under the first input that has it."""
+    if "repository" not in given or (given["repository"], given.get("commit")) != (
+        read.get("repository"),
+        read.get("commit"),
+    ):
+        return False
+    path = PurePosixPath(given["path"])
+    return path == PurePosixPath(".") or PurePosixPath(name).is_relative_to(path)
 
 
 def _unanswered(field: str, text: str, kind: str = "missing_role") -> dict:
