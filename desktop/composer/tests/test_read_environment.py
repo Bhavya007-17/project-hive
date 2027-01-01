@@ -39,6 +39,17 @@ def not_read(built):
      [("ROS_DOMAIN_ID", 5, 1), ("RMW_IMPLEMENTATION", "rmw_fastrtps_cpp", 1)]),
     ("start", "#!/bin/bash\nif [ -z \"$DISPLAY\" ]; then\n  echo none\nfi\ndocker run -e ROS_DOMAIN_ID=5 robot\n", [("ROS_DOMAIN_ID", 5, 5)]),
     ("start.bash", "export ROS_DOMAIN_ID=5\n", [("ROS_DOMAIN_ID", 5, 1)]),
+    ("start.sh", "cd /opt && . ./setup.sh && \\\n  export ROS_DOMAIN_ID=5\n", [("ROS_DOMAIN_ID", 5, 2)]),
+    ("start.sh", "unset ROS_DOMAIN_ID\n[ -f x ] || exit 0\nexport ROS_DOMAIN_ID=232\n", [("ROS_DOMAIN_ID", 232, 3)]),
+    ("start.sh", "function log {\n  echo \"$1\"\n}\necho 'if a; then'\nexport ROS_DOMAIN_ID=0\n", [("ROS_DOMAIN_ID", 0, 5)]),
+    ("start.sh", "docker run --rm \\\n  -e ROS_DOMAIN_ID=5 \\\n  robot bash -c \"source /opt/setup.bash && ros2 launch a b.py\"\n",
+     [("ROS_DOMAIN_ID", 5, 2)]),
+    ("Dockerfile", "FROM ros:jazzy AS base\nENV ROS_DOMAIN_ID=42\nFROM base AS build\nRUN colcon build\nFROM Base\nCMD [\"ros2\"]\n",
+     [("ROS_DOMAIN_ID", 42, 2)]),
+    ("compose.yaml", "x-env: &env\n  ROS_DOMAIN_ID: 42\nservices:\n  sim:\n    profiles: [sim]\n    environment: *env\n"
+     "  robot:\n    build: {args: {A: 1}}\n    environment:\n      <<: *env\n      B: 1\n", [("ROS_DOMAIN_ID", 42, 2)]),
+    ("compose.yaml", "services:\n  robot:\n    command: >\n      bash -c \"source /opt/ros/jazzy/setup.bash &&\n      ROS_DOMAIN_ID=42 ros2 launch a b.py\"\n",
+     [("ROS_DOMAIN_ID", 42, 5)]),
 ])
 def test_what_a_deployment_file_sets_is_a_fact_with_its_line(tmp_path, name, content, expected):
     built = read(tmp_path, {name: content})
@@ -62,6 +73,32 @@ def test_what_a_deployment_file_sets_is_a_fact_with_its_line(tmp_path, name, con
     ("start.sh", "cat > /etc/robot.env <<EOF\nROS_DOMAIN_ID=42\nEOF\n"),
     ("start.sh", "export ROS_DOMAIN_ID=$(hostname | tr -dc 0-9)\n"),
     ("robot.service", "[Service]\nEnvironment=ROS_DOMAIN_ID=%i\n"),
+    ("start.sh", "$SIM && export ROS_DOMAIN_ID=42\n"),
+    ("start.sh", "(( sim )) && export ROS_DOMAIN_ID=42\n"),
+    ("start.sh", "grep -q sim /etc/robot && export ROS_DOMAIN_ID=42\n"),
+    ("start.sh", "cd /opt && grep -q sim robot && export ROS_DOMAIN_ID=42\n"),
+    ("start.sh", "bash -c \"ping -c1 host && export ROS_DOMAIN_ID=42\"\n"),
+    ("start.sh", "[ \"$1\" = lab ] && \\\n  export ROS_DOMAIN_ID=42\n"),
+    ("start.sh", "[ \"$1\" = lab ] &&\n  export ROS_DOMAIN_ID=42\n"),
+    ("start.sh", "sim_wanted &&\n  # the lab\n  export ROS_DOMAIN_ID=42\n"),
+    ("start.sh", "[[ $1 == lab ]] && {\n  export ROS_DOMAIN_ID=42\n}\n"),
+    ("start.sh", "function sim {\n  export ROS_DOMAIN_ID=42\n}\n"),
+    ("start.sh", "if a; then\n  echo 'x; done'\n  export ROS_DOMAIN_ID=42\nfi\n"),
+    ("start.sh", "ros2 launch a b.py\nexit 0\nexport ROS_DOMAIN_ID=42\n"),
+    ("start.sh", "export ROS_DOMAIN_ID=42\nunset ROS_DOMAIN_ID\nros2 launch a b.py\n"),
+    ("start.sh", "export ROS_DOMAIN_ID=42\nif sim; then\n  unset -v RMW_IMPLEMENTATION ROS_DOMAIN_ID\nfi\n"),
+    ("start.sh", "export ROS_DOMAIN_ID=999\n"),
+    ("start.sh", "export ROS_DOMAIN_ID=233\n"),
+    ("start.sh", "export ROS_DOMAIN_ID=042\n"),  # ROS 2 reads it as an octal number: 34
+    ("Dockerfile", "FROM ros:jazzy AS test\nENV ROS_DOMAIN_ID=42\nRUN colcon test\n\nFROM ros:jazzy\nCMD [\"ros2\"]\n"),
+    ("compose.yaml", "services:\n  robot:\n    build:\n      context: .\n      args:\n        ROS_DOMAIN_ID: 42\n"),
+    ("compose.yaml", "services:\n  robot:\n    build:\n      args: [ROS_DOMAIN_ID=42]\n"),
+    ("compose.yaml", "services:\n  robot:\n    labels:\n      ROS_DOMAIN_ID: 42\n"),
+    ("compose.yaml", "services:\n  sim:\n    profiles: [sim]\n    environment:\n      - ROS_DOMAIN_ID=42\n"),
+    ("compose.yaml", "services: {sim: {environment: {ROS_DOMAIN_ID: 42}, profiles: [sim]}}\n"),
+    ("compose.yaml", "services:\n  sim:\n  environment:\n      - ROS_DOMAIN_ID=42\n - broken\n"),
+    (".env.example", "ROS_DOMAIN_ID=42\n"),
+    ("docker-compose.example.yml", "services:\n  a:\n    environment:\n      - ROS_DOMAIN_ID=42\n"),
 ])
 def test_a_value_that_the_file_does_not_settle_is_asked_and_no_fact(tmp_path, name, content):
     built = read(tmp_path, {name: content})
