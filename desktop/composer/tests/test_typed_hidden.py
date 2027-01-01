@@ -1,9 +1,11 @@
 """A person types something in the intake that the filter then finds as a password in the code. The passwords are made up."""
 
 import hashlib
+import json
 from pathlib import Path
 
 import pytest
+from hive_common import pages
 from hive_composer.read import intake, redact
 from hive_composer.read.intake import Intake, Taken
 from hive_composer.read.redact import Cleaned
@@ -16,6 +18,26 @@ from .test_break_password_whole import PASSWORD, PLANTED, Whole
 from .test_break_redact import PROGRAM
 
 OWN = "turtle4bot"  # a robot whose password is its own name
+
+
+def free(node: dict, name: str = ""):
+    """The fields of a format that take any words: no list, no pattern, no fixed value."""
+    if node.get("type") == "string" and not {"pattern", "enum", "const", "x-list"} & node.keys():
+        yield name
+    for key, one in node.get("properties", {}).items():
+        yield from free(one, key)
+    if "items" in node:
+        yield from free(node["items"], name)
+
+
+@pytest.mark.parametrize(("page", "stays"), [
+    ("intake", {"repo"}),  # an address: the code could not be found again without it
+    ("review_decision", {"unit"}),  # the service takes only the unit that the limit has
+])
+def test_every_field_that_takes_free_words_is_hidden(page, stays):
+    """A field that a format gets later is missing here until somebody decides about it."""
+    found = set(free(json.loads((pages.FOLDER / f"onboarding/{page}.schema.json").read_text("utf-8"))))
+    assert found - set(redact.TYPED) == stays
 
 
 @needs_filter

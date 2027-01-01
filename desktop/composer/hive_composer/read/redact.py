@@ -20,7 +20,7 @@ from .intake import Intake, freeze, is_pdf, is_text, remove_original
 
 PAGES = "_pages"  # the folder of the PDF texts beside the folders of the inputs
 # what a person types freely in the intake and the review; an address or an id never changes, also when a password is the robot's own name
-TYPED = ("path", "xacro_args", "by", "command_entry", "other_command_sources", "says")
+TYPED = ("path", "xacro_args", "version", "build_target", "airframe", "by", "command_entry", "other_command_sources", "says")
 logging.getLogger("pdfminer").setLevel(logging.ERROR)  # it warns about fonts, in words from the file
 
 
