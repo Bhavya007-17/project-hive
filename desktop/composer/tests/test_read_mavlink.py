@@ -24,7 +24,7 @@ def read(tmp_path, files, firmware="1.18.0"):
 def test_every_line_is_a_typed_setting_with_what_the_release_says(tmp_path):
     found = read(tmp_path, {"d.params": PARAMS.read_bytes()})
     values = {name: (value, source["lines"][0]) for name, value, _, source, _ in found.settings}
-    assert len(values) == 42 and values["SYS_AUTOSTART"][0] == 4001 and isinstance(values["SYS_AUTOSTART"][0], int)
+    assert len(values) == 52 and values["SYS_AUTOSTART"][0] == 4001 and isinstance(values["SYS_AUTOSTART"][0], int)
     assert values["MPC_XY_VEL_MAX"][0] == 1.0 and "unit m/s" in found.hints["MPC_XY_VEL_MAX"]
     assert not found.unclear and not found.gaps
     line = values["GF_ACTION"][1]
