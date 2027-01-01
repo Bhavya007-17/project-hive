@@ -123,3 +123,31 @@ def generate_launch_description():
 """)
     assert [one.split()[2] for one in result["unsure"]] == ["ROBOT_MODEL", "OTHER_MODEL", "HOME"]
     assert [one["program"] for one in result["nodes"]] == ["small"] and result["not_followed"] == []
+
+
+def test_a_package_is_laid_out_as_its_build_installs_it(asked, tmp_path):
+    """Many robots on ros2_control have their launch files in bringup/launch, and find them as <package>/launch."""
+    for name, text in {
+        "package.xml": "<package><name>own</name></package>",
+        "CMakeLists.txt": "install(DIRECTORY description/urdf DESTINATION share/own)\n"
+                          "install(DIRECTORY bringup/launch bringup/config DESTINATION share/${PROJECT_NAME})\n",
+        "description/urdf/own.urdf.xacro": "<robot name='own'><link name='base'/></robot>",
+        "bringup/config/own.yaml": "own:\n  ros__parameters:\n    speed: 1.0\n",
+    }.items():
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text(text, "utf-8")
+    (tmp_path / "bringup/launch").mkdir()
+    result = run(tmp_path, "bringup/launch/own.launch.py", """from launch import LaunchDescription
+from launch.substitutions import Command, PathJoinSubstitution
+from launch_ros.actions import Node
+from launch_ros.substitutions import FindPackageShare
+
+
+def generate_launch_description():
+    own = FindPackageShare("own")
+    body = Command(["xacro ", PathJoinSubstitution([own, "urdf", "own.urdf.xacro"])])
+    return LaunchDescription([Node(package="own", executable="own", parameters=[
+        PathJoinSubstitution([own, "config", "own.yaml"]), {"robot_description": body}])])
+""")
+    [node] = result["nodes"]
+    assert node["settings"][0] == {"file": "code1/bringup/config/own.yaml"}  # the robot's file, not the link

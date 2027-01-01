@@ -350,3 +350,54 @@ def test_too_many_combinations_are_counted():
 
 def test_the_two_programs_agree_on_the_longest_list():
     assert job.MOST == setups.MOST
+
+
+CMAKE = """
+project(own)
+# install(DIRECTORY old DESTINATION share/own/launch)
+install(
+  DIRECTORY description/launch description/urdf
+  DESTINATION share/own
+)
+install(DIRECTORY bringup/launch bringup/config DESTINATION "share/${PROJECT_NAME}")
+install(FILES extra/a.yaml extra/gone.yaml DESTINATION ${CMAKE_INSTALL_PREFIX}/share/${PROJECT_NAME}/config/more)
+install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/maps/ DESTINATION share/own/worlds PATTERN "*.png" EXCLUDE)
+install(DIRECTORY rviz DESTINATION share/own)
+install(DIRECTORY ../other DESTINATION share/own)
+install(DIRECTORY bringup DESTINATION share/own_other)
+install(FILES extra/a.yaml DESTINATION share/own/../../..)
+install(PROGRAMS run.py DESTINATION lib/own)
+"""
+TREE = ["package.xml", "description/launch/view.launch.py", "description/urdf/own.urdf", "bringup/launch/own.launch.py",
+        "bringup/config/own.yaml", "extra/a.yaml", "maps/hall.yaml", "rviz/own.rviz", "run.py"]
+
+
+def test_a_package_lies_as_its_build_installs_it(tmp_path, monkeypatch):
+    package, robot = tmp_path / "code/own", tmp_path / "robot"
+    for name in TREE:
+        (package / name).parent.mkdir(parents=True, exist_ok=True)
+        (package / name).write_text(name, "utf-8")
+    (tmp_path / "code/other").mkdir()
+    (package / "CMakeLists.txt").write_text(CMAKE, "utf-8")
+    before = sorted(package.rglob("*"))
+    monkeypatch.setattr(job, "ROBOT", robot)
+    (robot / "share").mkdir(parents=True)
+    job.lay(package, robot / "share/own")
+    for source, target in job.moved(package, "own"):
+        job.lay(source, robot / "share/own" / target)
+    share = robot / "share/own"
+    installed = {"launch/view.launch.py": "description/launch/view.launch.py", "launch/own.launch.py": "bringup/launch/own.launch.py",
+                 "urdf/own.urdf": "description/urdf/own.urdf", "config/own.yaml": "bringup/config/own.yaml",
+                 "config/more/a.yaml": "extra/a.yaml", "worlds/hall.yaml": "maps/hall.yaml"}
+    for name, source in (installed | {one: one for one in TREE}).items():
+        assert (share / name).read_text("utf-8") == source, name
+        assert (share / name).resolve() == package / source  # a fact names the file of the robot, not the link
+    assert not (share / "other").exists()
+    assert [one.name for one in robot.iterdir()] == ["share"] and [one.name for one in (robot / "share").iterdir()] == ["own"]
+    assert sorted(package.rglob("*")) == before  # nothing is laid into the robot's own folder
+
+
+def test_a_package_that_installs_nothing_elsewhere_is_one_link(tmp_path):
+    (tmp_path / "CMakeLists.txt").write_text("install(DIRECTORY launch DESTINATION share/${PROJECT_NAME}/)", "utf-8")
+    (tmp_path / "launch").mkdir()
+    assert job.moved(tmp_path, "own") == []

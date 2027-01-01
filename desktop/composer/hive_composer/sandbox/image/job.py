@@ -23,6 +23,7 @@ from hive_asked import CODE, ROBOT
 
 OUT = Path("/out")
 SKIP = {".git", "build", "install", "log"}
+INSTALL = re.compile(r"(?is)\binstall\s*\(\s*(?:DIRECTORY|FILES|PROGRAMS)\b([^()]*?)\bDESTINATION\s+([^\s()]+)")
 NO_BOX, FAILED = 70, 3
 MOST = 32  # sets of arguments that are compared for one file; chosen
 OTHER = {"true": ["false"], "false": ["true"], "True": ["False"], "False": ["True"]}
@@ -55,7 +56,9 @@ def prepare() -> None:
     python.mkdir()
     for name, folder in packages(CODE).items():
         (index / name).touch()
-        (ROBOT / "share" / name).symlink_to(folder)
+        lay(folder, ROBOT / "share" / name)
+        for source, target in moved(folder, name):
+            lay(source, ROBOT / "share" / name / target)
         if (folder / name / "__init__.py").is_file():
             (python / name).symlink_to(folder / name)
     sys.path.insert(0, str(python))
@@ -77,6 +80,47 @@ def packages(top: Path) -> dict[str, Path]:
                 twice |= {name[1]} & found.keys()
                 found[name[1]] = Path(folder)
     return {name: folder for name, folder in found.items() if name not in twice}
+
+
+def moved(folder: Path, name: str) -> list[tuple[Path, str]]:
+    """What the CMakeLists.txt puts at another place than it has in the source, as (source, place in the share folder)."""
+    lists = folder / "CMakeLists.txt"
+    text = re.sub(r"#.*", "", lists.read_text(errors="replace")) if lists.is_file() else ""
+    found = []
+    for sources, target in INSTALL.findall(text.replace("${PROJECT_NAME}", name).replace("${CMAKE_CURRENT_SOURCE_DIR}/", "")):
+        share, _, below = target.strip('"').strip("/").removeprefix("${CMAKE_INSTALL_PREFIX}/").partition(f"share/{name}")
+        for one in sources.replace('"', "").split():
+            source = Path(os.path.normpath(folder / one))
+            place = os.path.normpath(f"./{below}/{'' if one.endswith('/') else source.name}")
+            inside = source.is_relative_to(folder) and not place.startswith("..") and not share and below[:1] in ("", "/")
+            if inside and source.exists() and source != folder / place:
+                found.append((source, place))
+    return found
+
+
+def lay(source: Path, target: Path) -> None:
+    """Links a file or folder to its place. What is there already stays beside it, as when a build installs both."""
+    for above in reversed(target.relative_to(ROBOT).parents):
+        unfold(ROBOT / above)
+    if source.is_dir() and target.is_dir():
+        unfold(target)
+        for one in source.iterdir():
+            lay(one, target / one.name)
+        return
+    target.unlink(missing_ok=True)
+    target.symlink_to(source)
+
+
+def unfold(folder: Path) -> None:
+    """Makes a link to a folder a real folder with links in it, so that more can be laid into it."""
+    if not folder.is_symlink():
+        folder.mkdir(exist_ok=True)
+        return
+    there = folder.resolve()
+    folder.unlink()
+    folder.mkdir()
+    for one in there.iterdir():
+        (folder / one.name).symlink_to(one)
 
 
 def expand_xacro(path: Path, arguments: dict[str, str]) -> dict:
