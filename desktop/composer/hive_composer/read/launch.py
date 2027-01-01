@@ -17,6 +17,10 @@ NODES = ("Node", "ComposableNode", "LifecycleNode", "ComposableNodeContainer")
 # What a launch group sets for everything in it, by its Python, XML and YAML names.
 SETS = ("PushRosNamespace", "PushROSNamespace", "SetRemap", "push-ros-namespace", "push_ros_namespace",
         "set_remap")
+# How Python puts a path together: with a slash between the words, or only around the path.
+JOINS = ("join", "PathJoinSubstitution", "Path")
+SAME_PATH = ("get_package_share_directory", "get_package_share_path", "FindPackageShare", "find", "TextSubstitution", "str",
+             "abspath", "normpath", "realpath")
 
 
 def read(file: File, package: str, found: Found) -> None:
@@ -203,8 +207,12 @@ def _include(file, found, node, names) -> None:
     target = _resolve(target, names)
     if target is None:
         return
-    words = [tree.text(one).strip("\"'") for one in tree.walk(_followed(target, names)) if one.type == "string"]
-    path = "/".join(word for word in words if word) or tree.text(target)[:120]
+    # an unknown folder in front is left out: the end of the path is enough to look for the file
+    try:
+        path = re.sub(r"^(\{[^{}'\"]*\}/*)+", "", _path(target, names, {}))[:400]
+    except RecursionError:
+        path = ""
+    path = path or tree.text(target)[:120]
     conditional = _held(node) if "condition" not in named else tree.text(named["condition"])[:80]
     found.launch.append(LaunchNode("", "", "", "", (), (), conditional,
                                    file.source(tree.line(node), tree.last_line(node)), file.name, "include", path))
@@ -259,12 +267,37 @@ def _returns(node) -> bool:
     return node.type not in ("function_definition", "class_definition") and any(map(_returns, node.named_children))
 
 
-def _followed(node, names):
-    """PythonLaunchDescriptionSource(path) where `path` was set above."""
-    for one in tree.walk(node):
-        if one.type == "identifier" and tree.text(one) in names:
-            return names[tree.text(one)]
-    return node
+def _path(node, names, held: dict) -> str:
+    """The path that this code builds, with what its variables hold. What only a run knows stays as its code in braces.
+
+    `held` is what the variables hold, each read once and cut: else one that names itself would never end, and a few
+    lines that double each other would fill the memory."""
+    def each(nodes, between: str = "") -> str:
+        return between.join(_path(one, names, held) for one in nodes if one.type != "comment")
+
+    if node.type == "identifier" and (name := tree.text(node)) in names:
+        if name not in held:
+            held[name] = _braced(name)
+            held[name] = _path(names[name], names, held)[:400]
+        return held[name]
+    if node.type == "string_content":
+        return tree.text(node)
+    if node.type == "interpolation":
+        return _path(node.child_by_field_name("expression"), names, held)
+    if node.type == "string":
+        return each(one for one in node.named_children if one.type in ("string_content", "interpolation"))
+    if node.type in ("concatenated_string", "parenthesized_expression", "list", "tuple"):
+        return each(node.named_children)
+    if node.type == "binary_operator" and (sign := tree.text(node.child_by_field_name("operator"))) in "+/":
+        return each((node.child_by_field_name("left"), node.child_by_field_name("right")), sign.strip("+"))
+    if node.type == "call":
+        plain, named = arguments(node)
+        given = [*plain, *named.values()]
+        if called(node) in JOINS:
+            return each(given[0].named_children if len(given) == 1 and given[0].type == "list" else given, "/")
+        if given and (called(node) in SAME_PATH or called(node).endswith("LaunchDescriptionSource")):
+            return each(given)
+    return _braced(tree.text(node))
 
 
 def _resolve(node, names):
