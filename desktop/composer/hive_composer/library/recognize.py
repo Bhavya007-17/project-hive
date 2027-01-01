@@ -6,6 +6,8 @@ The interface and the context are satisfied only by confirmed facts and by launc
 
 `program` is no field of an entry: it is the program that the entry stands in, so `program: $program` in two clauses asks
 for two entries of one program. In `never` an entry counts too when nobody knows which program it is in.
+`arm: true` asks that the value names the joints of an arm, as arms.py tells them from the model of the robot.
+`export: true` asks that the flight controller itself says it, in an export of its parameters that the intake gives.
 """
 
 from __future__ import annotations
@@ -15,8 +17,11 @@ from dataclasses import dataclass
 
 from hive_composer import shapes
 from hive_composer.describe import startup
+from hive_composer.library import arms
+from hive_composer.outputs.join_record import _exported
 
-ASKED = ("in", "program")  # words of a clause that are no field of an entry
+ASKED = ("in", "program", "arm", "export")  # words of a clause that are no field of an entry
+ROWS = "rows_of_joints"  # of the models: worked out once for all bricks, and no list of hive.facts/v1
 NESTED = ("depends", "programs", "settings", "renames")
 VARIABLE = re.compile(r"\$[a-z_]+")
 LIMIT = re.compile(r"(?P<prefix>(.*\.)?)(max|min)_(?P<quantity>velocity|acceleration|jerk|effort|position)")
@@ -29,6 +34,7 @@ class Hit:
     bindings: dict
     endpoint: dict | None  # the endpoint of the released package, variables filled in
     sources: list  # hive.source/v1 of every entry used
+    node: str | None  # the id of the launch node of the interface clause; None when that is a fact
     reads: dict  # shapes.read_key to the ids of all facts that say the value; which one counts is decided later
 
 
@@ -36,6 +42,8 @@ def word(pattern, actual, bindings: dict) -> dict | None:
     """The bindings after this word fits, or None."""
     if isinstance(pattern, bool):
         return bindings if actual is pattern else None
+    if isinstance(pattern, (int, float)):
+        return bindings if actual == pattern and not isinstance(actual, bool) else None
     if not isinstance(actual, str):
         return None
     if isinstance(pattern, dict):
@@ -117,6 +125,11 @@ def in_program(clause: dict, facts: dict, entry: dict, bindings: dict, doubtful:
             yield bound
 
 
+def from_export(facts: dict, entry: dict) -> bool:
+    inputs = {one["id"]: one for one in facts.get("inputs", [])}
+    return entry["sources"][0].get("input") in inputs and _exported(entry, inputs)
+
+
 def open_questions(clause: dict, facts: dict, bindings: dict):
     """Unclear entries that may be what the clause asks for: what they do not say counts as fitting."""
     if clause["in"] != "facts":
@@ -134,8 +147,13 @@ def matches(clause: dict, facts: dict, bindings: dict, doubtful: bool = False):
     """(bindings, entry) for every entry of the clause's list that fits."""
     asked = ASKED if clause["in"] == "facts" else ("in",)
     fields = {key: value for key, value in clause.items() if key not in asked}
+    rows = prepared([clause], facts)[ROWS] if "arm" in clause else None
     for entry in entries(facts, clause["in"], doubtful):
         for bound in fit(fields, entry, bindings):
+            if "arm" in clause and not arms.is_arm(entry["value"], rows):
+                break
+            if "export" in clause and not from_export(facts, entry):
+                break
             for final in in_program(clause, facts, entry, bound, doubtful):
                 yield final, entry
 
@@ -179,28 +197,49 @@ def reads_of(brick: dict, facts: dict, bindings: dict) -> dict:
     return {kind: sorted(ids) for kind, ids in found.items()}
 
 
+def prepared(clauses: list[dict], facts: dict) -> dict:
+    """The facts with the rows of joints beside them, when one of the clauses asks for an arm."""
+    return facts if ROWS in facts or not any("arm" in one for one in clauses) else facts | {ROWS: arms.rows(facts)}
+
+
+def no_arm(brick: dict, facts: dict) -> str | None:
+    """Why this brick has no hit, when only the arm is missing: all else of it fits some controller."""
+    clauses = [{key: value for key, value in one.items() if key != "arm"} for one in brick["recognizer"]["context"]]
+    if not any("arm" in one for one in brick["recognizer"]["context"]):
+        return None
+    for bound, main in matches(brick["recognizer"]["interface"], facts, {}):
+        for _, used in solve(clauses, facts, bound):
+            named = next(one["value"] for one, clause in zip(used, brick["recognizer"]["context"]) if "arm" in clause)
+            if isinstance(named, list) and named:
+                return f"{main['name'].removesuffix('.type')} is set up for {', '.join(map(str, named))[:80]}. {arms.why_not(named, facts[ROWS])}"
+    return None
+
+
 def run_brick(brick: dict, facts: dict) -> list[Hit]:
-    recognizer = brick["recognizer"]
+    recognizer, facts = brick["recognizer"], prepared(brick["recognizer"]["context"], facts)
+    around = [one for one in recognizer["context"] if one != recognizer["interface"]]  # the same words say nothing more
     hits: dict[tuple, Hit] = {}
     for bound, main in matches(recognizer["interface"], facts, {}):
-        for final, used in solve(recognizer["context"], facts, bound):
+        for final, used in solve(around, facts, bound):
             if any(
                 next(matches(no, facts, final, doubtful=True), None) or next(open_questions(no, facts, final), None)
                 for no in recognizer.get("never", [])
             ):
                 continue
             ids = (main["id"],) if recognizer["interface"]["in"] == "facts" else ()
-            key = (ids, tuple(sorted(final.items())))
+            node = None if ids else main.get("id")
+            key = (ids, node or "", tuple(sorted(final.items())))
             if key in hits:
                 continue
             endpoint = None
             if "endpoint" in brick:
                 endpoint = {k: fill(v, final) for k, v in brick["endpoint"].items() if k != "source"}
             sources = [source for entry in [main, *used] for source in sources_of(entry)]
-            hits[key] = Hit(brick["id"], ids, final, endpoint, sources, reads_of(brick, facts, final))
+            hits[key] = Hit(brick["id"], ids, final, endpoint, sources, node, reads_of(brick, facts, final))
     return [hits[key] for key in sorted(hits)]
 
 
 def run(bricks: list[dict], facts: dict) -> list[Hit]:
     """Every hit of every brick, in a fixed order."""
+    facts = prepared([clause for brick in bricks for clause in brick["recognizer"]["context"]], facts)
     return [hit for brick in sorted(bricks, key=lambda b: b["id"]) for hit in run_brick(brick, facts)]

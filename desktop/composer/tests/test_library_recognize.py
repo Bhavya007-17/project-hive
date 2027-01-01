@@ -145,3 +145,16 @@ def test_a_limit_counts_only_while_it_is_switched_on(flag, node, counts):
         {"id": "b", "name": "linear.x.has_velocity_limits", "node": node, "value": flag},
     ]
     assert recognize.switched_off(entries[0], {"facts": entries}) is not counts
+
+
+@pytest.mark.parametrize("value, fits", [(0, True), (0.0, True), (1, False), (False, False), ("0", False), (None, False)])
+def test_a_number_in_a_clause_is_that_number_and_no_other_word(value, fits):
+    assert (recognize.word(0, value, {}) is not None) == fits
+
+
+def test_only_a_program_that_a_launch_file_starts_can_take_what_another_one_gives():
+    """Of a controller or a flight controller nothing tells under which name it reads something."""
+    [brick] = [one for one in library.load(drafts=True).bricks.values() if one["id"] == "sensor.imu_broadcaster"]
+    brick = brick | {"endpoint": brick["endpoint"] | {"takes": "imu"}}
+    with pytest.raises(shapes.BadShape, match="takes what another one of its role gives"):
+        shapes.check("brick", brick)

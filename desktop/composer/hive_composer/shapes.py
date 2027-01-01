@@ -115,14 +115,15 @@ def _clause_form() -> dict:
     $name inside a word stands for any text, the same one in every clause: "$controller.type" and then "$controller".
     {"like": …} is a pattern for the whole word, {"one_of": […]} a choice. For a list, one of its entries has to fit.
 
-    `program` in a fact is the program that the entry stands in, as package/program: see library/recognize.py."""
+    `program` in a fact is the program that the entry stands in, as package/program, `arm` says that its value names the
+    joints of an arm, and `export` that the flight controller itself says it: see library/recognize.py."""
     word = {"anyOf": [TEXT, BOOL, _form({"like": TEXT}), _form({"one_of": _many(TEXT, 1)})]}
     inner = {"depends": ("name", "tag"), "programs": ("name", "files"), "settings": ("name", "value", "file"),
              "renames": ("from", "to")}
     nested = {name: _form({}, dict.fromkeys(keys, word)) | {"minProperties": 1} for name, keys in inner.items()}
     fields = {"facts": dict.fromkeys(("id", "value", "package", "message_type", "direction", "name", "node", "joint_type",
                                       "parent", "child", "commands", "states", "of", "program"), word)
-              | {"kind": _list("package:fact_kind")},
+              | {"value": {"anyOf": [word, NUMBER]}, "kind": _list("package:fact_kind"), "arm": {"const": True}, "export": {"const": True}},
               "packages": {"name": word, "version": word, "depends": nested["depends"], "programs": nested["programs"]},
               "launch_nodes": dict.fromkeys(("what", "package", "program", "name", "namespace", "arguments", "file"), word)
               | {"settings": nested["settings"], "renames": nested["renames"]}}
@@ -147,7 +148,7 @@ def _brick_form() -> dict:
                   "versions": _form({}, {"ros_distro": _many(TEXT, 1), "firmware": _many(TEXT, 1)}), "approved": APPROVED},
                  {"conversion": TEXT, "release": _form({"package": TEXT, "versions": TEXT}),
                   "endpoint": _form({"kind": _one_of(*ENDPOINTS), "name": TEXT, "source": seen},
-                                    {"message_type": TEXT, "direction": TEXT})})
+                                    {"message_type": TEXT, "direction": TEXT, "takes": TEXT})})
 
 
 def _module_form() -> dict:
@@ -351,6 +352,8 @@ def _brick_rules(brick):
     if "endpoint" in brick:
         if "release" not in brick:
             yield f"{brick['id']}: only a released package has an endpoint that the robot's code does not show"
+        if "takes" in brick["endpoint"] and interface["in"] != "launch_nodes":
+            yield f"{brick['id']}: only a program that a launch file starts takes what another one of its role gives"
         if loose := _variables(brick["endpoint"]) - bound:
             yield f"{brick['id']}: nothing binds {min(loose)} of the endpoint"
     ways = {}
