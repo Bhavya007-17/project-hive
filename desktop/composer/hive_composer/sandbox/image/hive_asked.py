@@ -2,8 +2,11 @@
 its own answer. So each question becomes a sentence, and the sentence becomes a gap."""
 
 import datetime
+import importlib.util
 import os
 import platform
+import random
+import shutil
 import sys
 import time
 from pathlib import Path
@@ -12,8 +15,8 @@ CODE, ROBOT = Path("/code"), Path("/tmp/robot")
 # The substitutions of launch and xacro that ask in the name of the robot's file.
 FOR_THE_ROBOT = "environment_variable.py", "substitution_args.py", "anon_name.py", "command.py"
 # A question goes through these on its way from the robot's file.
-BETWEEN = {f"<frozen {name}>" for name in ("os", "posixpath", "genericpath", "_collections_abc", "codecs")} | {
-    str(Path(os.__file__).with_name(f"{name}.py")) for name in ("pathlib", "glob", "subprocess")}
+BETWEEN = {f"<frozen {name}>" for name in ("os", "posixpath", "genericpath", "_collections_abc", "codecs", "importlib._bootstrap")} | {
+    str(Path(os.__file__).with_name(f"{name}.py")) for name in ("pathlib", "glob", "subprocess", "shutil", "socket", "getpass", "uuid")}
 SAME = "ROS_VERSION", "ROS_PYTHON_VERSION"  # these variables are the same on every robot with ROS 2
 OURS = "/code/", "/tmp/", "/opt/ros/jazzy/"  # what is there comes from the robot's code or from ROS
 SAID = {
@@ -23,8 +26,13 @@ SAID = {
     "computer": "The files ask for the host name or the kind of the computer. The sandbox answered, not the robot's computer.",
     "path": "The files look at {}, which is not in the code. The sandbox answered, not the robot's computer.",
     "program": "The files run a program while they are read: {}. It ran in the sandbox, not on the robot's computer.",
+    "user": "The files ask for the user who starts them. The sandbox answered, not the robot's computer.",
+    "find": "The files look for the program {}. The sandbox answered, not the robot's computer.",
+    "package": "The files ask if {} is installed. The sandbox answered, not the robot's computer.",
+    "chance": "The files make a name or a number by chance. Here it is the same in every run, on the robot it can be another one in every start.",
     "time": "The files ask for the date or the time. They were read as if it is 1970-01-01 00:00.",
 }
+CHANCE = "random", "randint", "randrange", "choice", "choices", "sample", "shuffle", "uniform", "gauss", "getrandbits"
 NOW = {  # in place of the real time, so that a name made of it is the same in every run
     "time": lambda: 0.0, "time_ns": lambda: 0,
     "localtime": lambda: time.gmtime(0), "gmtime": lambda: time.gmtime(0),
@@ -38,8 +46,10 @@ models = []  # the words of each call of xacro as a program of its own, where no
 def asks(kind: str, *what: str) -> bool:
     """Notes a question if a file of the robot, or a launch file of ROS that it uses, is the one that asks."""
     asking = sys._getframe(2)
+    while asking.f_code.co_filename == __file__:
+        asking = asking.f_back
     while asking.f_back and asking.f_code.co_filename in BETWEEN:
-        if asking.f_code.co_name == "get_exec_path":  # the search for a program, and that one is said by itself
+        if asking.f_code.co_name in ("get_exec_path", "which"):  # the search for a program, and that one is said by itself
             return False
         asking = asking.f_back
     file = Path(asking.f_code.co_filename)
@@ -115,11 +125,22 @@ def listen() -> None:
     datetime.datetime, datetime.date = Moment, Day
     for name, now in NOW.items():
         setattr(time, name, _timed(getattr(time, name), now))
-    for name in ("exists", "lexists", "isfile", "isdir"):
-        setattr(os.path, name, _looking(getattr(os.path, name)))
-    Path.stat = _looking(Path.stat)
-    for holder, name in ((os, "uname"), *((platform, name) for name in ("node", "machine", "processor", "uname", "platform"))):
-        setattr(holder, name, _naming(getattr(holder, name)))
+    for name in ("stat", "lstat", "access", "readlink"):  # os.path and pathlib look at a file through these
+        _put(os, name, lambda path, *_, **__: outside(path) and asks("path", str(path)))
+    for name in ("uname", "cpu_count"):
+        _put(os, name, lambda *_: asks("computer"))
+    for name in ("node", "machine", "processor", "uname", "platform", "release", "version"):
+        _put(platform, name, lambda *_, **__: asks("computer"))
+    for name in ("getuid", "geteuid", "getgid", "getegid", "getlogin"):
+        _put(os, name, lambda: asks("user"))
+    for name in CHANCE:
+        _put(random, name, lambda *_, **__: asks("chance"))
+    _put(shutil, "which", lambda program, *_, **__: asks("find", str(program)))
+    _put(importlib.util, "find_spec", lambda name, *_: (ROBOT / "python" / name.split(".")[0]).exists() or asks("package", name))
+    sys.meta_path.append(NotThere)
+    _hear_missing_packages()
+    real = os.urandom  # uuid makes its names of it
+    os.urandom = lambda size: random.randbytes(size) if asks("chance") else real(size)
     sys.addaudithook(heard)
 
 
@@ -129,16 +150,35 @@ def _timed(real, now):
     return told
 
 
-def _looking(real):
-    def told(path, *args, **named):
-        if outside(path):
-            asks("path", str(path))
-        return real(path, *args, **named)
-    return told
+class NotThere:
+    """Python comes here last, for a module that nobody has. A file can go on without it, and the robot may have it."""
+
+    @staticmethod
+    def find_spec(name, path=None, target=None):
+        asks("package", name)
 
 
-def _naming(real):
+def _hear_missing_packages() -> None:
+    import ament_index_python  # only the image has it
+    from ament_index_python import packages
+
+    BETWEEN.add(packages.__file__)
+    real = packages.get_package_prefix
+
+    def told(name):
+        try:
+            return real(name)
+        except packages.PackageNotFoundError:
+            asks("package", str(name))
+            raise
+    packages.get_package_prefix = ament_index_python.get_package_prefix = told
+
+
+def _put(holder, name: str, ask) -> None:
+    """The same function, which first says that it was asked."""
+    real = getattr(holder, name)
+
     def told(*args, **named):
-        asks("computer")
+        ask(*args, **named)
         return real(*args, **named)
-    return told
+    setattr(holder, name, told)

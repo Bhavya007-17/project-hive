@@ -21,6 +21,7 @@ QUESTIONS = {
     "from pathlib import Path; found = Path.home() / 'maps'": "HOME",
     "from datetime import datetime; found = datetime.now().strftime('%Y%m%d-%H%M%S-%f')": "time",
     "import time; found = time.strftime('%H%M%S'), time.time()": "time",
+    "\n    try: import jetson_stats as found\n    except ImportError: found = None": "jetson_stats",
 }
 QUIET = {
     "import os; found = os.path.exists(os.path.dirname(__file__))": "a folder of the code",
@@ -28,6 +29,8 @@ QUIET = {
     "import os; found = os.environ['ROS_VERSION']": "2 on every robot",
     "from ament_index_python.packages import get_package_share_directory as at; found = at('small_robot')": "a package of the code",
     "import subprocess; found = subprocess.run(['cat', __file__], capture_output=True).returncode": "a file of the code",
+    "import logging; logging.getLogger('up').warning('starting'); found = 1": "the time of a log line",
+    "import shutil, tempfile; found = bool(shutil.copy(__file__, tempfile.mkdtemp()))": "a copy of a file of the code",
 }
 
 
