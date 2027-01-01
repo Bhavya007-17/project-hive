@@ -15,6 +15,7 @@ from hive_models.code_readers import Asker
 
 from .. import shapes
 from .gap_report import stops
+from .remote_list import NOTES
 
 USABLE = ("confirmed", "set_by_rule")
 NAMED = ("topic", "service", "action")  # the kinds whose value is a name, which a campus model may read
@@ -27,13 +28,14 @@ class BadPackage(ValueError):
 
 
 def checked_rows(facts: list[dict], limits: list[dict]) -> list[dict]:
-    """What the body prompt may say: the settled facts and the limits, each as id, value and unit."""
+    """What the body prompt may say: the settled facts and the limits, each as id, value and unit. The creep speed that
+    Hive keeps to while the robot has no known limit says nothing about the robot, so it stays out."""
     rows = [
         {key: one[key] for key in ("id", "value", "unit") if key in one}
         for one in facts
         if one["status"] in USABLE and _sayable(one)
     ]
-    for limit in limits:
+    for limit in (one for one in limits if one["source"].get("stated_by") != NOTES):
         rows += [
             {"id": f"{limit['id']}.{side}", "value": limit[side], "unit": limit["unit"]}
             for side in ("min", "max")

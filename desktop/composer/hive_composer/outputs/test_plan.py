@@ -20,6 +20,7 @@ from ..describe import startup
 from .join_record import _exported, on_hive
 
 FIRST_DRIVE_M = 0.2  # site/notes/software/composer.md, "Test plan and expected graph"
+TURN_CAP_RAD = math.radians(45)  # contracts/start-values.json, test-step-cap: no first turn is larger
 FIRST_JOINT_RAD = math.radians(5)  # the same table
 FIRST_HOVER_M = 0.5  # the same table
 PENDING = "granted_pending_test"
@@ -373,6 +374,25 @@ def _motions(package: dict, pending: list, missing: list) -> tuple[list[dict], d
                 ],
             )
         )
+        turn = least("base", "turn_rate")
+        owed = any(
+            gap["about"] == "base.turn_rate_limit" and gap.get("closed_by") == "live_test" for gap in package["gaps"]
+        )
+        if turn and owed:  # no table names a first turn: it is as far as one step may take
+            cap = least("base", "step_angle") or TURN_CAP_RAD
+            angle = round(min(cap, turn * time_s), 4)
+            tests[-1]["steps"][-1:-1] = [
+                {
+                    "kind": "move",
+                    "says": f"Turn {angle} rad to the left on the spot.",
+                    "motion": "turn",
+                    "angle_rad": angle,
+                    "speed_radps": turn,
+                    "max_angle_rad": cap,
+                    "max_time_s": time_s,
+                }
+            ]
+            tests[-1]["steps"][-1]["says"] = "Work out the speed, the turn rate, the delay and the stopping distance."
         about["ground_motion"] = [
             one["id"] for quantity in ("speed", "deceleration") for one in rows("base", quantity) if "skills" not in one
         ]

@@ -515,3 +515,24 @@ def test_many_hints_still_make_a_plan_that_fits_the_format():
     hints = [gap("mass", id=f"hint{number}", hint=f"It weighs {number} kg.") for number in range(60)]
     (test,) = holding(planned(gaps=hints), "mass")
     assert all(f"It weighs {number} kg." in str(test["steps"]) for number in range(60))
+
+
+@pytest.mark.parametrize(("about", "turns"), [("base.turn_rate_limit", True), ("base.speed_limit", False)])
+def test_the_first_motion_turns_once_when_the_turn_rate_is_still_to_be_measured(about, turns):
+    tests = planned(gaps=[gap(about)])
+    (test,) = holding(tests, about)
+    found = [step for step in test["steps"] if step.get("motion") == "turn"]
+    assert test["test_id"] == "base_motion" and bool(found) == turns
+    for step in found:  # the smallest turn rate of the limits, and no further than the time of one step allows
+        assert step["speed_radps"] == 0.3 and step["max_angle_rad"] == pytest.approx(math.pi / 4, abs=1e-3)
+        assert step["angle_rad"] <= min(step["max_angle_rad"], step["speed_radps"] * step["max_time_s"])
+
+
+def test_without_a_limit_of_the_turn_rate_the_first_motion_does_not_turn():
+    rows = [row for row in package("rover-01")["limits"] if row["quantity"] != "turn_rate"]
+    given = package("rover-01")
+    for card in given["skills"]:
+        card["limits"] = [one for one in card["limits"] if one in {row["id"] for row in rows}]
+    tests = planned(gaps=[gap("base.turn_rate_limit")], limits=rows, skills=given["skills"])
+    (test,) = holding(tests, "base.turn_rate_limit")
+    assert not [step for step in test["steps"] if step.get("motion") == "turn"]

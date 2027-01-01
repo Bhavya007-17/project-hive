@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 from hive_composer import compose, library, shapes
 from hive_composer import configure as step
-from hive_composer.outputs import gap_report
+from hive_composer.outputs import gap_report, remote_list
 from hive_composer.service import work
 
 import hive_models.clean_copy
@@ -52,7 +52,8 @@ class Rover:
         self.matches = {one["role"]: one for one in map(match, (
             "base.velocity_command", "base.odometry", "sensor.laser_scan"))}
         self.cards = [card("odometry"), card("lidar_2d")]
-        self.raw, self.gaps, self.margins, self.may_command, self.library = {"facts": []}, [], (), True, KNOWN
+        self.raw = {"facts": [], "unclear": []}
+        self.gaps, self.margins, self.may_command, self.library = [], (), True, KNOWN
 
     def made(self):
         done = step.configure(
@@ -198,14 +199,102 @@ def test_the_gap_that_the_match_step_made_names_the_skills_and_gets_no_twin():
     assert robot.gaps[0]["blocks"] == "nothing"  # what was handed in stays as it is
 
 
-@pytest.mark.parametrize("name", ["base.speed_limit", "base.turn_rate_limit", "base.command_timeout"])
-def test_a_missing_value_stops_every_skill_that_works_with_it(name):
+def test_a_missing_time_out_stops_every_skill_that_works_with_it():
+    robot = Rover()
+    del robot.facts["base.command_timeout"]
+    done = robot.made()
+    assert not granted(done) and "missing.base.command_timeout" in stopping(done, "drive_step")
+
+
+# A speed that the code does not limit: Hive's creep speed until a live test has measured it
+
+CREEP = {"base.speed_limit": ("base.speed", 0.1), "base.turn_rate_limit": ("base.turn_rate", 0.3)}
+COMPLETE = [one for one in GROUND if one != "dock_to"]  # this base has no camera
+
+
+def without_limit(name, *settings, unclear=()):
+    """A base whose driver names no such limit, as the description hands it over, and what else stands in the code."""
     robot = Rover()
     del robot.facts[name]
+    robot.gaps = [{"id": f"missing.{name}", "kind": "missing_role", "about": name, "blocks": "nothing",
+                   "closed_by": "person", "text": "The code does not say it where own-driver has it."}]
+    robot.raw = {"facts": [setting(*one) for one in settings], "unclear": list(unclear)}
+    return robot
+
+
+def setting(name, value, **more):
+    return {"id": f"{name}.parameter", "kind": "parameter", "name": name, "value": value, "package": "driver",
+            "status": "confirmed"} | more
+
+
+def about(done, name):
+    return [one for one in done["gaps"] if one["about"] == name]
+
+
+@pytest.mark.parametrize("name", CREEP)
+def test_a_speed_that_nobody_limits_is_kept_to_creep_speed_until_a_live_test_has_measured_it(name):
+    done = without_limit(name).made()
+    ident, number = CREEP[name]
+    row, (gap,) = of(done, "limits", ident), about(done, name)
+    assert granted(done) == COMPLETE
+    assert row["max"] == number and "skills" not in row and row["status"] == "unconfirmed" and not row["calibrated"]
+    assert row["source"]["kind"] == "safety_margin" and row["source"]["stated_by"] == remote_list.NOTES
+    assert "Hive's creep speed" in row["source"]["reason"] and "no value of the robot" in row["source"]["reason"]
+    assert (gap["kind"], gap["closed_by"], gap["blocks"]) == ("calibration_required", "live_test", "nothing")
+    assert "creep" in gap["text"] and "skills" not in gap
+
+
+def test_a_margin_below_the_creep_speed_wins_over_it():
+    robot = without_limit("base.speed_limit")
+    robot.margins = (margin("base.speed", 0.05),)
     done = robot.made()
-    assert "drive_step" not in granted(done) and f"missing.{name}" in stopping(done, "drive_step")
-    assert ("hold" in granted(done)) == (name != "base.command_timeout")
-    assert of(done, "limits", "base.speed" if "speed" in name else "base.turn_rate") is None or "timeout" in name
+    assert of(done, "limits", "base.speed")["max"] == 0.05
+    assert of(done, "skills", "drive_step")["params"]["properties"]["speed_mps"]["maximum"] == 0.05
+
+
+@pytest.mark.parametrize("name", CREEP)
+@pytest.mark.parametrize("body, role", [("multirotor", None), ("wheeled_base", "base.velocity_command")])
+def test_a_drone_and_a_base_whose_driver_nobody_knows_get_no_creep_speed(name, body, role):
+    robot = without_limit(name, ("max_speed", 0.05), ("max_yaw_speed", 0.05))
+    robot.body = body
+    robot.matches.pop(role, None)
+    done = robot.made()
+    assert of(done, "limits", CREEP[name][0]) is None
+    assert all(gap["kind"] == "missing_role" and "creep" not in gap["text"] for gap in about(done, name))
+
+
+@pytest.mark.parametrize("limit, name, value", [
+    ("base.speed_limit", "max_speed", 0.05), ("base.speed_limit", "maxLinearVel", [0.05, 0.05]),
+    ("base.speed_limit", "speed_limit", "0.08"), ("base.speed_limit", "max_speed_cm_s", 5),
+    ("base.turn_rate_limit", "max_ang_speed", 0.2), ("base.turn_rate_limit", "angular.z.max_velocity", 0.25),
+    ("base.turn_rate_limit", "max_turn_speed_deg", 10), ("base.turn_rate_limit", "yaw_velocity_max", -0.1)])
+def test_a_setting_that_may_be_a_lower_limit_stops_the_skill_and_is_named(limit, name, value):
+    done = without_limit(limit, (name, value)).made()
+    assert of(done, "limits", CREEP[limit][0]) is None and "drive_step" not in granted(done)
+    assert any(name in gap["text"] and gap["blocks"] == "skills" for gap in about(done, limit))
+
+
+def test_a_setting_whose_value_nobody_can_read_stops_the_skill_too():
+    open_one = {"id": "b.parameter", "name": "max_speed", "package": "driver", "why": "launch_argument"}
+    done = without_limit("base.speed_limit", unclear=[open_one]).made()
+    assert of(done, "limits", "base.speed") is None and "drive_step" not in granted(done)
+    assert any("max_speed" in gap["text"] for gap in about(done, "base.speed_limit"))
+
+
+@pytest.mark.parametrize("limit, name, value", [
+    ("base.speed_limit", "FollowPath.max_vel_x", 0.26), ("base.speed_limit", "FollowPath.max_vel_y", 0.0),
+    ("base.speed_limit", "max_ang_speed", 0.05), ("base.speed_limit", "laser_max_range", 0.05),
+    ("base.speed_limit", "joint_limits.finger.max_velocity", 0.05), ("base.speed_limit", "min_speed", 0.05),
+    ("base.speed_limit", "has_velocity_limits", True), ("base.speed_limit", "speed_limit_topic", "speed_limit"),
+    ("base.turn_rate_limit", "max_speed", 0.05), ("base.turn_rate_limit", "max_range_speed", 0.05)])
+def test_a_look_alike_of_a_lower_limit_changes_nothing(limit, name, value):
+    done = without_limit(limit, (name, value)).made()
+    assert granted(done) == COMPLETE and of(done, "limits", CREEP[limit][0])["max"] == CREEP[limit][1]
+
+
+def test_a_setting_without_a_default_that_gets_its_value_elsewhere_is_not_open():
+    open_one = {"id": "b.parameter", "name": "max_speed", "package": "driver", "why": "no_value"}
+    assert granted(without_limit("base.speed_limit", ("max_speed", 0.5), unclear=[open_one]).made()) == COMPLETE
 
 
 @pytest.mark.parametrize("value", [0, 0.0, -1.0, float("nan"), float("inf"), True])

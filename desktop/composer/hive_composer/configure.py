@@ -2,7 +2,8 @@
 
 A skill is granted when every role is bound, every value it works with has a source, every setting works out to a number
 with a unit, and every stream is there. "Granted" still means pending its test. What is missing is a gap that names the
-skill, and a skill is blocked exactly when a gap stops it, so no skill is blocked or granted without a reason.
+skill, and a skill is blocked exactly when a gap stops it, so no skill is blocked or granted without a reason. Only for a
+speed or turn rate that the code of a ground robot does not limit does Hive set a cap of its own: its creep speed.
 """
 
 import copy
@@ -16,12 +17,20 @@ from . import shapes
 from .describe import startup
 from .outputs.gap_report import stops
 from .outputs.join_record import namespace, on_hive
+from .outputs.remote_list import CREEP_SPEED, CREEP_TURN, NOTES
 from .service import review
 
 WORD = re.compile(r"\{([a-z_]+)\}")  # a check of a card names a part or an argument of the call in this way
 GRANTED, BLOCKED = "granted_pending_test", "blocked"
 # Measured on the robot before it drives. Hive's own example packages grant driving while the outline is still open.
 MEASURED = ("footprint",)
+# What Hive keeps a ground robot to while its code names no limit and no live test has measured one.
+CREEP, WHEELED = {"base.speed_limit": CREEP_SPEED, "base.turn_rate_limit": CREEP_TURN}, ("wheeled_base", "wheeled_base_with_arm")
+# A setting with such a name may hold a limit of the robot. In another unit its number says nothing here.
+CAMEL = re.compile(r"(?<=[a-z])(?=[A-Z])")
+SAYS_LIMIT = re.compile(r"(max|limit).*(vel|speed)|(vel|speed).*(max|limit)")
+SAYS_TURN = re.compile(r"(?<![a-z])(ang|rot|turn|yaw|theta|spin|z(?![a-z]))")
+SAYS_UNIT = re.compile(r"(?<![a-z])(deg[a-z]*|dps|rpm|percent|mph|kmp?h|km_h|kph|[cm]mps|[cm]m)(?![a-z])")
 BY_JOINT = ("position_limit", "velocity_limit", "effort_limit")
 FIELDS = {"stream_rate": ("rate_hz",), "frame": ("frame",), "encoding": ("encoding",),
           "intrinsics": ("intrinsics_topic",), "resolution": ("width_px", "height_px"),
@@ -51,6 +60,11 @@ class _Gaps:
         new = {"id": ident, "kind": kind, "about": about, "text": text[:300], "blocks": "nothing",
                "closed_by": closed_by}
         return self.by_id.setdefault(ident, new)
+
+    def measure(self, about: str, text: str) -> None:
+        """Only a live test can give this value. That takes the place of the gap that says that the code lacks it."""
+        self.by_id.pop(f"missing.{about}", None)
+        self.note(f"missing.{about}", "calibration_required", about, text, "live_test")
 
     def stop(self, skill: str, about: str, text: str, kind: str = "missing_role", closed_by: str = "person",
              ident: str | None = None) -> None:
@@ -95,6 +109,7 @@ class _Robot:
         self.may_command = join["may_command"]
         self.facts = {one["id"]: one for one in description["facts"]}
         self.read = {one["id"]: one for one in facts["facts"]}  # what the code says, before any rule
+        self.unclear = facts["unclear"]
         parts = {}
         for one in filter(shapes.binds, matches["matches"]):
             parts.setdefault(one["role"], []).append(one["part"])
@@ -175,7 +190,14 @@ class _Robot:
             self.gaps.note(f"missing.{name}", "calibration_required", name,
                            "The code does not say it. It is measured on the robot before it drives.", "live_test")
             return False
-        if fact is None:
+        if fact is None and self.creep(name):
+            self.gaps.measure(name, "The code does not say it. Until a live test has measured it, Hive keeps to its own "
+                                    f"creep speed, {CREEP[name]} {unit}.")
+            return True
+        if fact is None and (setting := self._unread(name)):
+            self.gaps.stop(skill, name, f"The setting {setting} may be this limit, and Hive cannot tell whether it is "
+                                        "lower than its own creep speed.", ident=f"unread.{name}")
+        elif fact is None:
             self.gaps.stop(skill, name, "Nothing in the code says it, and the skill works with it.")
         elif fact["status"] == "conflict":
             self.gaps.stop(skill, name, "The code does not settle it.")
@@ -192,8 +214,39 @@ class _Robot:
             return True
         return False
 
+    def _unlimited(self, name: str) -> bool:
+        """Whether this is a speed that the known driver of a ground robot does not limit."""
+        return (name in CREEP and name not in self.facts and self.body in WHEELED
+                and "base.velocity_command" in self.bound)
+
+    def creep(self, name: str) -> Value | None:
+        """Hive's own cap on a speed that the robot's driver does not limit. It is no value of the robot."""
+        if not self._unlimited(name) or self._unread(name):
+            return None
+        reason = f"Hive's creep speed until a live test has measured {name}, a guess. It is no value of the robot."
+        source = {"kind": "safety_margin", "stated_by": NOTES, "stated_at": 0, "reason": reason}
+        return Value(CREEP[name], source, "unconfirmed")
+
+    def _unread(self, name: str) -> str | None:
+        """A setting that no brick reads as this limit, and that may be a limit below the creep speed."""
+        if not self._unlimited(name):
+            return None
+        given = [one for one in self.read.values() if one["kind"] == "parameter"]
+        elsewhere = {(one.get("package"), one["name"]) for one in given}
+        open_ones = [one for one in self.unclear if "name" in one and one.get("type") != "yes_no" and not (
+            one["why"] == "no_value" and (one["package"], one["name"]) in elsewhere)]
+        for one in (*given, *open_ones):
+            said = CAMEL.sub("_", one["name"]).lower()
+            if (SAYS_LIMIT.search(said) and "joint" not in said
+                    and bool(SAYS_TURN.search(said)) == (name == "base.turn_rate_limit")
+                    and ("value" not in one or _may_be_below(CREEP[name], one["value"], SAYS_UNIT.search(said)))):
+                return one["name"]
+        return None
+
     def work_out(self, module: dict, term) -> Value | None:
         """The number of a term whose facts are all usable. None for a range of every joint: there is no single one."""
+        if isinstance(term, str) and (creep := self.creep(term)):
+            return creep
         if isinstance(term, str):
             facts = [self.facts[name] for name in self.names(term)]
             if len(facts) != 1 and any(isinstance(one["value"], list) for one in facts) or not facts:
@@ -272,6 +325,18 @@ def _is_bound(value) -> bool:
     return len(value) == 2 and value[0] < value[1] if isinstance(value, list) else value > 0
 
 
+def _may_be_below(cap: float, value, other_unit) -> bool:
+    """Whether a setting may limit the robot to less than the cap. Zero as a limit often means that there is none."""
+    for one in value if isinstance(value, list) else [value]:
+        try:
+            number = 0 if isinstance(one, bool) else abs(float(one))
+        except (TypeError, ValueError):
+            continue
+        if number and (other_unit or number < cap):
+            return True
+    return False
+
+
 def _said(fact: dict) -> Value:
     return Value(fact["value"], fact["sources"][0], fact["status"])
 
@@ -328,7 +393,8 @@ def _rows(robot: _Robot, modules: list[dict], values: dict) -> dict[str, dict]:
 
 def _own(robot: _Robot, module: dict, term: str, part: str, base: dict, side: str) -> dict[str, dict]:
     """The rows of the robot's own limit, and a note when several places in the code disagree about it."""
-    facts, rows = [robot.facts[name] for name in robot.names(term)], {}
+    creep = robot.creep(term)
+    facts, rows = [] if creep else [robot.facts[name] for name in robot.names(term)], {}
     for fact in facts:
         if fact.get("derived_from", {}).get("rule") == "min_of_sources":
             said = [robot.read[ident] for ident in fact["derived_from"]["facts"] if ident in robot.read]
@@ -343,8 +409,7 @@ def _own(robot: _Robot, module: dict, term: str, part: str, base: dict, side: st
             low, high = fact["value"]
             rows[ident] = base | {"id": ident, "min": low, "max": high, "status": fact["status"],
                                   "source": fact["sources"][0]}
-    if facts and not rows:
-        value = robot.work_out(module, term)
+    if value := creep or (facts and not rows and robot.work_out(module, term)):
         ident = f"{part}.{base['quantity']}"
         rows[ident] = base | {"id": ident, side: value.number, "status": value.status, "source": value.source}
     return rows

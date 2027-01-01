@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 import pytest
-from hive_composer.outputs import agent_package
+from hive_composer.outputs import agent_package, remote_list
 
 EXAMPLES = Path(__file__).parents[3] / "contracts/package/examples"
 
@@ -96,3 +96,12 @@ def test_the_prompt_writer_gets_numbers_and_names_and_no_free_text_of_the_code()
     ]
     rows = agent_package.checked_rows(facts, [])
     assert [row["id"] for row in rows] == ["base.speed_limit", "base.footprint", "base.velocity_command.topic"]
+
+
+def test_the_prompt_writer_never_gets_the_creep_speed_of_hive_as_a_fact_of_the_robot():
+    def row(ident, stated_by):
+        source = {"kind": "safety_margin", "stated_by": stated_by, "stated_at": 0, "reason": "x"}
+        return {"id": ident, "max": 0.1, "unit": "m/s", "source": source}
+
+    rows = agent_package.checked_rows([], [row("base.speed", remote_list.NOTES), row("arm.speed", "Tester")])
+    assert [one["id"] for one in rows] == ["arm.speed.max"]
