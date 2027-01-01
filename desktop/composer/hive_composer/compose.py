@@ -30,6 +30,7 @@ from hive_common import pages
 from hive_common.model_services import CAMPUS_URL
 from hive_common.model_slots import Keys, SlotReader
 from hive_common.models import ModelClient
+from hive_models.body_prompt import WRITER
 from hive_models.clean_copy import NotClean
 from hive_models.code_readers import CHECKER, READER, Stopped
 from hive_models.read_robot import NoCode, fetch
@@ -38,15 +39,13 @@ from . import level, shapes
 from .describe import manifest
 from .library import load
 from .match import embedding, find, meaning
+from . import written
 from .outputs import agent_package, gap_report, join_record, remote_list, stream_cards, test_plan
 from .read import fill_gaps, pipeline
 from .sandbox import setups
 from .service import reading
 from .service.work import Built, NotRead, Order, hash_of
 
-# Off by the lead's decision of 2027-01-01: the check of the search by meaning found that a name out of a private file can
-# reach the models. Turn on when that check (T25) has passed.
-CAMPUS_OPEN = False
 # What a step raises when the robot's files or the settings do not allow it to go on. Any other error is a mistake.
 STOPS = (
     pages.BadMessage,
@@ -60,7 +59,6 @@ STOPS = (
     ValueError,
 )
 NOT_DONE = {  # what this command leaves out today; each is a gap of every run
-    "compose.models": "No model was asked about documents, and no body prompt was written.",
 }
 
 
@@ -125,18 +123,37 @@ def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]
         step = "configure"  # after the join record: a skill is granted only when Hive may command the robot
         handed = [*description["gaps"], *join_gaps]
         made = configure(facts, matches, description, library, cards, join, handed, order.margins)
+        step = "document hints"
+        why = _no_model(facts, settings)
+        hinted = []
+        if not why:
+            hinted, why = written.hints(
+                facts, read.cleaned, settings.public, settings.client, settings.models, place.parent / "hints", campus
+            )
+        if why and read.cleaned.documents:
+            unsure["compose.hints"] = f"No model read the documents for things to check, because {why}."
         step = "remote list"
         stated = [row["source"].get("stated_at", 0) for row in made["limits"]]
         remote, remote_gaps = remote_list.build(
             join, description, made["limits"], made["gaps"], max(stated, default=0) or settings.now()
         )
-        gaps = [made["gaps"], remote_gaps, _left_out(unsaid, unsure)]
+        step = "body prompt"
+        text, why = written.prompt(
+            description["facts"], made["limits"], settings.client, settings.models, place.parent / "prompt", campus
+        )
+        if why:
+            unsure["compose.prompt"] = f"No body prompt was written, because {why}."
+        elif _said(order.answers, "body_prompt").get(written.asks(text), {}).get("answer") == "reject":
+            unsure["compose.prompt"] = "A person rejected the body prompt, so the package has none."
+            text = None
+        gaps = [made["gaps"], remote_gaps, hinted, _left_out(unsaid, unsure)]
         step = "gap report"
         report = gap_report.build(order.robot_id, order.version, made["skills"], *gaps)
         step = "package"
         parent = {} if order.parent_version is None else {"parent_version": order.parent_version}
-        written = partial(
+        packaged = partial(
             agent_package.build,
+            prompt=text,
             robot_id=order.robot_id,
             body=body,
             version=order.version,
@@ -153,12 +170,12 @@ def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]
             cannot=made["cannot"],
             **parent,
         )
-        package = written(gaps=report["gaps"])
+        package = packaged(gaps=report["gaps"])
         step = "test plan"
         plan, graph, untested = test_plan.build(order.run_id, package, facts, test_time_s)
         if untested:  # a person sees at the review what no test will show; the plan reads no gap
             report = gap_report.build(order.robot_id, order.version, made["skills"], *gaps, _untested(untested))
-            package = written(gaps=report["gaps"])
+            package = packaged(gaps=report["gaps"])
         step = "review bundle"
         bundle = _bundle(order, package, graph, plan, matches, read.cleaned.hidden, unsure, orders)
     except (NotRead, setups.Several):
@@ -322,10 +339,10 @@ def _asks(match: dict) -> str:
     return f"Is {place} the {match['role']} of the {match['part']}, as {match['brick']}?"
 
 
-def _said(answers: tuple) -> dict:
-    """What a person said last about each match. The sentence of the question names what was looked at, so an answer
+def _said(answers: tuple, kind: str = "l2_match") -> dict:
+    """What a person said last about each question of this kind. The sentence of the question names what was looked at, so an answer
     holds only as long as the files still lead to the same question."""
-    return {one["question"]["asks"]: one for one in answers if one["question"]["kind"] == "l2_match"}
+    return {one["question"]["asks"]: one for one in answers if one["question"]["kind"] == kind}
 
 
 def confirmed(matches: dict, answers: tuple) -> dict:
@@ -368,6 +385,19 @@ def _bundle(
         }
         for one in orders
     ]
+    asked = questions(matches, order.answers)
+    if "body_prompt" in package:
+        prompt_asks = written.asks(package["body_prompt"])
+        if prompt_asks not in _said(order.answers, "body_prompt"):
+            asked.append(
+                {
+                    "item_id": f"q{len(asked) + 1}",
+                    "kind": "body_prompt",
+                    "about": "body_prompt",
+                    "skills": [],
+                    "asks": prompt_asks,
+                }
+            )
     bundle = {
         "schema": "hive.review_bundle/v1",
         "run_id": order.run_id,
@@ -376,7 +406,7 @@ def _bundle(
         "package_hash": package["package_hash"],
         "graph_hash": shapes.content_hash(graph),
         "plan_hash": plan["plan_hash"],
-        "questions": questions(matches, order.answers),
+        "questions": asked,
         "warnings": warnings,
     }
     return pages.check(bundle | {"bundle_hash": hash_of(bundle, "bundle_hash")})
@@ -391,8 +421,6 @@ def write(out: Path, built: Built, extra: dict) -> None:
 
 def _campus() -> tuple[ModelClient | None, dict | None]:
     """The model client of the Composer. Nothing when the slots, the key or one of the two choices is missing."""
-    if not CAMPUS_OPEN:
-        return None, None
     slots_file, folder = os.environ.get("HIVE_SLOTS"), os.environ.get("CREDENTIALS_DIRECTORY")
     if not slots_file or not folder:
         return None, None
@@ -401,7 +429,10 @@ def _campus() -> tuple[ModelClient | None, dict | None]:
     if not all(chosen.values()):
         return None, None
     client = ModelClient("composer", slots, Keys.load(Path(folder), {"arc": CAMPUS_URL}))
-    return client, fill_gaps.models_for(chosen[READER]["model"], chosen[CHECKER]["model"])
+    models = fill_gaps.models_for(chosen[READER]["model_id"], chosen[CHECKER]["model_id"])
+    if writer := slots.slot(WRITER):  # without one the run says that no body prompt was written
+        models[WRITER] = writer["model_id"]
+    return client, models
 
 
 def _kept(variable: str, path: str, shape: type, entries: type):

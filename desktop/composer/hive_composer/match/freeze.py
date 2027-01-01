@@ -11,7 +11,18 @@ from pathlib import Path
 from ..library import freeze
 
 PACKAGE = Path(__file__).parents[1]
-FROZEN = ("read/", "describe/", "match/", "outputs/", "sandbox/", "level.py", "configure.py", "shapes.py", "compose.py")
+FROZEN = (
+    "read/",
+    "describe/",
+    "match/",
+    "outputs/",
+    "sandbox/",
+    "level.py",
+    "configure.py",
+    "shapes.py",
+    "compose.py",
+    "written.py",
+)
 LEFT_OUT = {"library", "service", "__init__.py"}
 
 

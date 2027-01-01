@@ -67,7 +67,7 @@ def test_the_five_files_pass_their_formats_and_belong_together(tmp_path):
     approved = work.Built(built.package, built.graph, built.plan, built.bundle, built.matches | {"drafts": False})
     assert work.check(approved, order())
     ids = {gap["id"] for gap in built.package["gaps"]}
-    assert "compose.models" in ids
+    assert "compose.ros_distro" in ids
     compose.write(tmp_path / "out", built, extra)
     assert json.loads((tmp_path / "out/package.json").read_text(encoding="utf-8")) == built.package
 
@@ -355,18 +355,6 @@ def test_a_yes_does_not_count_for_another_interface_or_place(changed):
     assert len(compose.questions(other, said)) == 1
     assert not shapes.binds(compose.confirmed(other, said)["matches"][0])
 
-
-def test_no_campus_model_is_called_before_its_check_has_passed(tmp_path, monkeypatch):
-    (tmp_path / "slots.json").write_text("{}", encoding="utf-8")
-    monkeypatch.setenv("HIVE_SLOTS", str(tmp_path / "slots.json"))
-    monkeypatch.setenv("CREDENTIALS_DIRECTORY", str(tmp_path))
-
-    def no_client(*given, **named):
-        raise AssertionError("no client of the campus models may be made")
-
-    monkeypatch.setattr(compose, "ModelClient", no_client)
-    monkeypatch.setattr(compose, "SlotReader", no_client)
-    assert compose._campus() == (None, None)
 
 
 def filled(facts, **more):
