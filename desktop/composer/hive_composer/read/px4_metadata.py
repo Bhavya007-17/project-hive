@@ -18,7 +18,14 @@ def table(clone: Path) -> dict:
     found = {}
     for path in sorted((clone / "src").rglob("*.yaml")):
         data = yaml.safe_load(path.read_text("utf-8", errors="replace"))
-        groups = data.get("parameters") if isinstance(data, dict) else None
+        if not isinstance(data, dict):
+            continue
+        for driver in data.get("serial_config") or []:  # PX4 makes the setting for the port itself, in Tools/serial
+            label = driver.get("label", data.get("module_name", ""))
+            for number in range(driver.get("num_instances", 1)):
+                name = driver["port_config_param"]["name"].replace("${i}", str(number))
+                found[name] = {"type": "enum", "short": f"Serial Configuration for {label}"[:120]}
+        groups = data.get("parameters")
         for group in groups if isinstance(groups, list) else []:
             for name, about in (group.get("definitions") or {}).items():
                 entry = {key: about[key] for key in KEPT if key in about}

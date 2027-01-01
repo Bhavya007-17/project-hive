@@ -284,8 +284,8 @@ def _links_off(facts: dict) -> list[dict]:
         return []
     source = said[0]["sources"][0]
     text = (
-        f"{', '.join(LINKS)} are all 0 in {source['file']}, so PX4 opens no MAVLink link on its ports. It may still speak "
-        "MAVLink over USB, which no setting shows. Nothing says how Hive reaches this drone."
+        f"{', '.join(LINKS)} are all 0 in {source['file']}, so PX4 opens no MAVLink link on its ports. USB has a setting "
+        "of its own, SYS_USB_AUTO. Nothing says how Hive reaches this drone."
     )
     gap = _gap("join.mavlink_off", "conflict", "mavlink", text[:300], "all_motion", "robot_owner")
     return [gap | {"source": source}]

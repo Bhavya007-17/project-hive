@@ -596,6 +596,18 @@ def test_a_tailsitter_that_only_a_person_named_gets_no_package_of_a_multirotor(t
         flown(tmp_path, monkeypatch, ("SYS_AUTOSTART", "SYS_HITL"), {"airframe": "VTOL tailsitter"})
 
 
+@pytest.mark.parametrize("ports", [(0, 0, 0), (0, 0, 102), (0, 0)])
+def test_a_drone_whose_export_switches_off_every_mavlink_link_may_not_fly(ports, tmp_path, monkeypatch):
+    """PX4 makes these three settings from `serial_config` and not from `parameters`, so the table has to hold both."""
+    line = "1\t1\tMAV_SYS_ID\t1\t6"
+    lines = [line, *[f"1\t1\tMAV_{number}_CONFIG\t{port}\t6" for number, port in enumerate(ports)]]
+    built, _ = flown(tmp_path, monkeypatch, (line, "\n".join(lines)))
+    gaps = [gap for gap in built.package["gaps"] if gap["id"] == "join.mavlink_off"]
+    assert len(gaps) == (ports == (0, 0, 0))
+    moving = [card for card in built.package["skills"] if card["needs_motion_grant"]]
+    assert moving and all(stops(gap, card) and card["state"] == "blocked" for gap in gaps for card in moving)
+
+
 def test_a_drone_that_would_return_on_a_lost_link_may_not_fly(tmp_path, monkeypatch):
     built, join = flown(tmp_path, monkeypatch, ("NAV_DLL_ACT\t3", "NAV_DLL_ACT\t2"))
     (gap,) = [gap for gap in built.package["gaps"] if gap["id"].startswith("unsafe.px4.")]

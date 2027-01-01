@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 import hive_models.clean_copy
-from hive_composer.read import facts, mavlink, parse, pipeline
+from hive_composer.read import facts, mavlink, parse, pipeline, px4_metadata
 from hive_composer.read.intake import Intake, Taken
 from hive_composer.read.code import File
 from hive_composer.read.items import Found
@@ -30,6 +30,34 @@ def test_every_line_is_a_typed_setting_with_what_the_release_says(tmp_path):
     assert not found.unclear and not found.gaps
     line = values["GF_ACTION"][1]
     assert PARAMS.read_text().splitlines()[line - 1].split("\t")[2] == "GF_ACTION"
+
+
+def test_the_table_holds_the_port_settings_that_px4_makes_for_its_drivers(tmp_path):
+    (tmp_path / "src/link").mkdir(parents=True)
+    (tmp_path / "src/link/module.yaml").write_text("""module_name: Link
+serial_config:
+    - command: link start
+      port_config_param:
+        name: LNK_${i}_CONFIG
+        group: Link
+      num_instances: 2
+    - command: eye start
+      label: Eye
+      port_config_param:
+        name: EYE_CFG
+        group: Link
+parameters:
+    - group: Link
+      definitions:
+        LNK_RATE: {description: {short: Rate}, type: int32, unit: Hz}
+""")
+    (tmp_path / "src/empty.yaml").write_text("")
+    assert px4_metadata.table(tmp_path) == {
+        "LNK_0_CONFIG": {"type": "enum", "short": "Serial Configuration for Link"},
+        "LNK_1_CONFIG": {"type": "enum", "short": "Serial Configuration for Link"},
+        "EYE_CFG": {"type": "enum", "short": "Serial Configuration for Eye"},
+        "LNK_RATE": {"type": "int32", "unit": "Hz", "short": "Rate"},
+    }
 
 
 def test_another_release_never_lends_its_table(tmp_path):
