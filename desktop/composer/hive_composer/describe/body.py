@@ -44,7 +44,8 @@ MULTIROTOR = {
 CUSTOM = ("CA_AIRFRAME", 9)
 OTHER_VEHICLE = re.compile(
     r"vtol|tail[ _-]?sitter|tilt[ _-]?rotor|(?<!x)(?<!x-)plane|(?:(?<![a-z])|fixed|flying|delta)wing|glider|autogyro|"
-    r"gyrocopter|helicopter|airship|balloon|rover|ackermann|mecanum|boat|uuv|submarine|under[ _-]?water|spacecraft|(_fw|(?<![a-z])(car|heli|ship))(?![a-z])", re.I)
+    r"gyrocopter|helicopter|airship|balloon|rover|ackermann|mecanum|boat|uuv|submarine|under[ _-]?water|spacecraft|"
+    r"(_fw|(?<![a-z])(car|heli|ship))(?![a-z])", re.I)
 
 
 def kind(facts: dict, intake: dict, matches: list[dict]) -> tuple[str | None, str | None]:
