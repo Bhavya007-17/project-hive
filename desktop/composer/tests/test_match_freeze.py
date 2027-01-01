@@ -13,7 +13,7 @@ def copy(tmp_path):
 def test_a_change_in_any_part_changes_the_hash(tmp_path):
     folder = copy(tmp_path)
     before = freeze.files(folder)
-    for name in ("read/facts.py", "describe/startup.py", "match/meaning.py", "level.py", "configure.py", "outputs/agent_package.py"):
+    for name in ("read/facts.py", "describe/startup.py", "match/meaning.py", "level.py", "configure.py", "outputs/join_record.py"):
         place = folder / name
         place.write_bytes(place.read_bytes() + b"\n# changed\n")
         after = freeze.files(folder)

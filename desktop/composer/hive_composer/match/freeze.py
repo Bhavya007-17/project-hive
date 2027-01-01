@@ -3,7 +3,7 @@
     uv run python -m hive_composer.match.freeze
 
 The prompt texts and the thresholds stand in these files. Not in it: the library, which has its own hash, the filter in
-desktop/models, and the models themselves, which a person picks in the settings.
+desktop/models, the formats in contracts/, and the models themselves, which a person picks in the settings.
 """
 
 from pathlib import Path
@@ -11,9 +11,8 @@ from pathlib import Path
 from ..library import freeze
 
 PACKAGE = Path(__file__).parents[1]
-FROZEN = ("read/", "describe/", "match/", "sandbox/", "level.py", "configure.py", "shapes.py", "compose.py",
-          "outputs/agent_package.py")  # the last one for the text of its prompt
-LEFT_OUT = {"library", "service", "outputs", "__init__.py"}
+FROZEN = ("read/", "describe/", "match/", "outputs/", "sandbox/", "level.py", "configure.py", "shapes.py", "compose.py")
+LEFT_OUT = {"library", "service", "__init__.py"}
 
 
 def files(package: Path = PACKAGE) -> dict[str, str]:
