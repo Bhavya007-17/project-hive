@@ -302,12 +302,14 @@ def _not_bound(matches: dict) -> list[dict]:
 
 
 def _unclear(facts: dict) -> list[dict]:
-    """One gap for each thing that neither the parsers nor the models settled."""
+    """One gap for each thing that neither the parsers nor the models settled. Hive uses no battery data, so nobody is asked
+    for any."""
     set_elsewhere = {(one.get("package"), one["name"]) for one in facts["facts"] if one["kind"] == "parameter"}
     return [{"id": f"unclear.{one['id']}", "kind": "unreadable_source", "about": one["id"], "blocks": "nothing",
              "closed_by": "person", "text": f"The code does not settle it ({one['why']}). {one['question']}"[:300],
              "source": one["source"]} for one in facts["unclear"]
-            if not (one["why"] == "no_value" and (one["package"], one.get("name")) in set_elsewhere)]
+            if "batter" not in one["id"].lower()
+            and not (one["why"] == "no_value" and (one["package"], one.get("name")) in set_elsewhere)]
 
 
 def _once(sources) -> list[dict]:

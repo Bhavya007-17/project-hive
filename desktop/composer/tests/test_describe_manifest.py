@@ -53,6 +53,17 @@ def test_every_value_has_a_source_and_the_rest_is_a_gap():
     assert of(description, "base.command_timeout") is None
 
 
+def test_nobody_is_asked_about_a_battery():
+    """Hive reads, shows and decides on no battery data, so the report does not ask for a setting of one."""
+    def change(facts):
+        plain = {key: given for key, given in facts["unclear"][0].items() if key not in ("direction", "message_type")}
+        for name in ("initial_battery_capacity", "batteries.low", "publish_rate"):
+            facts["unclear"].append(plain | {"id": f"{name}.parameter", "name": name})
+    description = described(change)
+    asked = {one["about"] for one in description["gaps"] if one["id"].startswith("unclear.")}
+    assert "publish_rate.parameter" in asked and not [one for one in asked if "batter" in one]
+
+
 def test_a_topic_has_the_name_that_the_launch_file_gives_it():
     fact = of(described(), RENAMED)
     assert (fact["value"], fact["status"]) == ("/tiny/cmd_vel", "set_by_rule")
