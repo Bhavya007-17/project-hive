@@ -670,12 +670,3 @@ def spots(facts: dict, input_id: str, public: list[str]) -> dict | None:
              if one["kind"] in ENDPOINTS + ("frame",) and any(s.get("input") == input_id for s in one["sources"])]
     return {"robot": facts["robot"], "repository": code["repository"], "commit": code["commit"], "known": known,
             "spots": asked}
-
-
-def package_fact(fact: dict, ident: str) -> dict:
-    """A fact as hive.package/v1 holds it: with its id there (part, dot, kind) and without the Composer's own fields.
-
-    What hangs on something unclear is not confirmed there, because that page cannot say on what it hangs."""
-    kept = ("kind", "value", "unit", "status", "sources", "derived_from", "hint")
-    hanging = {"status": "unconfirmed", "hint": f"It hangs on {', '.join(fact['hangs_on'])}."} if "hangs_on" in fact else {}
-    return {"id": ident} | {key: value for key, value in (fact | hanging).items() if key in kept}

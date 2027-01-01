@@ -229,11 +229,6 @@ def test_a_change_after_the_approval_makes_a_draft_again():
     assert not shapes.is_approved(brick)
 
 
-def test_a_fact_for_the_package_has_none_of_our_own_fields():
-    fact = shapes.package_fact(entry(example("facts"), "mast_joint.position_limit"), "arm.position_limit")
-    assert set(fact) == {"id", "kind", "value", "unit", "status", "sources"} and fact["id"] == "arm.position_limit"
-
-
 def test_the_example_matches_fit_the_example_facts():
     assert shapes.check_against(example("matches"), example("facts"))
     with pytest.raises(shapes.BadShape, match="made from other facts"):

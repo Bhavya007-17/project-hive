@@ -46,18 +46,6 @@ def test_a_type_is_written_in_one_way():
     refused("facts", facts)
 
 
-def test_a_fact_that_hangs_on_something_unclear_is_not_confirmed_for_the_package():
-    """package_fact drops hangs_on, so a subscriber behind an if would leave the Composer as a confirmed fact."""
-    facts = example("facts")
-    topic = fact(facts, "cmd_vel.topic")
-    topic["hangs_on"] = ["publish_body.parameter"]
-    try:
-        shapes.check("facts", facts)
-    except shapes.BadShape:
-        return
-    assert shapes.package_fact(topic, "base.topic")["status"] != "confirmed"
-
-
 def test_hangs_on_names_something_unclear():
     facts = example("facts")
     facts["launch_nodes"][0]["hangs_on"] = ["cmd_vel.topic"]  # a sure fact decides nothing
