@@ -61,7 +61,7 @@ def _of_several(file: File, found: Found) -> bool:
     one, other = list(first.values())[:2]
     found.gaps.append(_gap(f"px4_vehicles{other}", "unreadable_source", file.name,
                            f"{file.name} holds values of more than one vehicle or component, as lines {one} and {other} show. "
-                           "None of its values is used: export the parameters of this drone only.", "all_motion",
+                           "None of its values is used: give a file with the lines of the flight controller only.", "all_motion",
                            file.source(other, kind="param_file")))
     return True
 
