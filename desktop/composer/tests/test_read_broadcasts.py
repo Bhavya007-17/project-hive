@@ -93,3 +93,80 @@ def test_a_frame_that_is_built_at_run_time_stays_a_question_also_when_the_code_b
     assert frame in facts["unclear"] and frame["parent"] == "base_link" and not conflicts
     _, frame, _ = read(python(body, frame="self.other"), tmp_path / "other")
     assert "parent" not in frame
+
+
+SEND = "t.child_frame_id = 'lens'\nself.tf.sendTransform(t)"
+HELPER = """
+
+class Camera(Node):
+    def send(self):
+        t = TransformStamped()
+        t.header.frame_id = 'base_link'
+        t.child_frame_id = 'lens'
+        self.tf.sendTransform(t)
+"""
+
+
+def helped(body, first="", send=HELPER):
+    """The camera with a second function, `send`, that broadcasts."""
+    (name, text), = python(body, first=first).items()
+    return {name: text + send.partition("class Camera(Node):\n")[2]}
+
+
+@pytest.mark.parametrize("files", [
+    helped("pass"),
+    helped("if self.real:\n    self.send()"),
+    helped("self.real and self.send()"),
+    helped("return\nself.send()"),
+    helped("for one in self.all:\n    self.send()"),
+    helped("later = lambda: self.send()"),
+    helped("pass", first="self.create_service(Trigger, 'send', self.send)"),
+    helped("pass", first="print(self.send)"),
+    python("pass") | {"own/tools/fake_camera.py": "def main():\n    t.child_frame_id = 'lens'\n    tf.sendTransform(t)\n"},
+    python("t.header = image.header\nt.child_frame_id = 'lens'\nself.tf.sendTransform(t)"),
+    python("t.child_frame_id = 'lens'\nt = TransformStamped()\nself.tf.sendTransform(t)"),
+    python("t.child_frame_id = 'lens'\nif self.again:\n    t = TransformStamped()\nself.tf.sendTransform(t)"),
+    python("t.child_frame_id = 'lens'\nt, u = self.pair()\nself.tf.sendTransform(t)"),
+    python("t.header.frame_id = 'lens'\n" + SEND),
+    python("try:\n    go()\nexcept Exception:\n    t.child_frame_id = 'lens'\n    self.tf.sendTransform(t)"),
+    python("try:\n    t.child_frame_id = 'lens'\nexcept Exception:\n    pass\nself.tf.sendTransform(t)"),
+    python("raise ValueError()\n" + SEND),
+    python("sys.exit(1)\n" + SEND),
+    python("def never():\n    t.child_frame_id = 'lens'\n    self.tf.sendTransform(t)"),
+    python("t.child_frame_id = 'lens'\nself.real and self.tf.sendTransform(t)"),
+    python("t.child_frame_id = 'lens'\nsend = lambda: self.tf.sendTransform(t)"),
+    python("t.child_frame_id = 'lens'\nmatch kind:\n    case 1:\n        self.tf.sendTransform(t)"),
+    python("self.tf.sendTransform(self.t)", first="self.t.child_frame_id = 'lens'\nself.t = TransformStamped()"),
+    python("self.tf.sendTransform(self.t)", first="if self.real:\n    self.t.child_frame_id = 'lens'"),
+    {"own/src/own.cpp": CPP % '  t.child_frame_id = "lens";\n  throw 1;\n  tf_->sendTransform(t);'},
+    {"own/src/own.cpp": CPP % '  t.child_frame_id = "lens";\n  t.header = msg->header;\n  tf_->sendTransform(t);'},
+    {"own/src/own.cpp": CPP % '  t.child_frame_id = "lens";\n  real_ && tf_->sendTransform(t);'},
+    {"own/src/own.cpp": CPP % "" + 'void Own::never() {\n  t.child_frame_id = "lens";\n  tf_->sendTransform(t);\n}\n'},
+])
+def test_a_broadcast_that_does_not_surely_run_or_is_written_over_leaves_the_conflict(tmp_path, files):
+    _, frame, conflicts = read(files, tmp_path)
+    assert len(conflicts) == 1 and "parent" not in frame and len(frame["sources"]) == 1
+
+
+@pytest.mark.parametrize("files", [
+    helped("self.send()"),
+    helped("pass", first="self.create_timer(0.1, self.send)"),
+    helped("pass", first="self.create_timer(0.1, lambda: self.send())"),
+    helped("pass", first="self.start()", send=HELPER + "\n    def start(self):\n        self.send()\n"),
+    helped("try:\n    self.send()\nexcept Exception:\n    pass"),
+    python("with self.lock:\n    t.child_frame_id = 'lens'\nself.tf.sendTransform(t)"),
+    python("t.child_frame_id = 'lens'\nself.tf.sendTransform(t)\nt = TransformStamped()"),
+    python("t = TransformStamped()\nt.header = Header()\nt.header.frame_id = 'base_link'\n" + SEND),
+    python("self.tf.sendTransform(self.t)",
+           first="self.t = TransformStamped()\nself.t.header.frame_id = 'base_link'\nself.t.child_frame_id = 'lens'"),
+    {"own/src/own.cpp": (CPP % "  send();") + 'void Own::send() {\n  t.header.frame_id = "base_link";\n  t.child_frame_id = "lens";\n'
+                        "  tf_->sendTransform(t);\n}\n"},
+    {"own/src/own.cpp": (CPP % "") + 'Own::Own() {\n  timer_ = create_wall_timer(10ms, std::bind(&Own::send, this));\n}\n'
+                        'void Own::send() {\n  t.header.frame_id = "base_link";\n  t.child_frame_id = "lens";\n  tf_->sendTransform(t);\n}\n'},
+    {"own/src/own.cpp": (CPP % "") + 'Own::Own() {\n  on_ = create_subscription<A>("a", 1, [](A a) {\n    return;\n  });\n'
+                        "  timer_ = create_wall_timer(10ms, [this]() {\n    t.header.frame_id = \"base_link\";\n"
+                        '    t.child_frame_id = "lens";\n    tf_->sendTransform(t);\n  });\n}\n'},
+])
+def test_a_broadcast_in_a_function_that_surely_runs_counts(tmp_path, files):
+    _, frame, conflicts = read(files, tmp_path)
+    assert not conflicts and frame["parent"] == "base_link"

@@ -5,7 +5,7 @@ import re
 
 from tree_sitter import Node
 
-from . import node_names, tree
+from . import node_names, runs, tree
 from .code import File
 from .items import Broadcast, Found, Interface, Stamp
 
@@ -100,18 +100,22 @@ def stamps(file: File, package: str, found: Found, root: Node, read_literal, cal
 
 
 def broadcasts(file: File, found: Found, root: Node, read_literal, call_type: str) -> None:
-    """`message.child_frame_id = "x"`, followed to the sendTransform that sends `message`."""
+    """`message.child_frame_id = "x"`, followed to the sendTransform that sends `message`.
+
+    Only one that surely runs when the code sends a picture, or something else, with this frame."""
     for call in tree.walk(root):
         sent = call.child_by_field_name("arguments") if call.type == call_type else None
-        if not sent or not re.search(r"\bsendTransform$", tree.text(call.child_by_field_name("function"))):
-            continue
-        if tree.dead(call) or tree.condition(call) or _may_return_before(call):
+        if not sent or not re.search(r"\bsendTransform$", tree.text(call.child_by_field_name("function"))) or not runs.always(call):
             continue
         for message in _messages(sent):
-            child, parent = (_written_last(f"{message}.{field}", call, root) for field in ("child_frame_id", "header.frame_id"))
-            if child is None:
+            places = [_written_for(f"{message}.{field}", call, root) for field in ("child_frame_id", "header.frame_id")]
+            (child, sure), (parent, parent_sure) = places
+            if child is None or not sure or not parent_sure:
                 continue
             (_, name), (_, above) = read_literal(child), read_literal(parent)
+            running = runs.running(root, _framed(file, found, root, name, tree.text(child)))
+            if name and name == above or not {tree.function(call).id, tree.function(child).id} <= running:
+                continue
             found.broadcasts.append(Broadcast(
                 name if isinstance(name, str) else "", tree.text(child),
                 above if isinstance(above, str) and above else f"{{{tree.text(parent) if parent else f'{message}.header.frame_id'}}}",
@@ -129,28 +133,20 @@ def _messages(sent: Node) -> list[str]:
     return found
 
 
-def _may_return_before(call: Node) -> bool:
-    return any(one.type == "return_statement" and tree.line(one) < tree.line(call) for one in tree.walk(tree.function(call)))
+def _framed(file: File, found: Found, root: Node, name: str | None, words: str) -> list[Node]:
+    """Where this file writes the frame of this name, or of these words, into what it publishes."""
+    lines = [one.source["lines"] for one in found.stamps if one.kind == "frame" and one.source["file"] == file.name
+             and (one.written == words or name and one.value == name)]
+    return [one for one in tree.walk(root) if one.type in runs.WRITES and [tree.line(one), tree.last_line(one)] in lines]
 
 
-def _written_last(name: str, call: Node, root: Node) -> Node | None:
-    """What the code last wrote into this field before the call. None when it wrote nothing there, or only perhaps.
-
-    A member may also be filled in another function, when nothing else is ever written into it."""
-    def writes(place: Node) -> list[Node]:
-        return [one for one in tree.walk(place) if one.type in ("assignment", "assignment_expression", "augmented_assignment")
-                and (left := one.child_by_field_name("left")) and one.child_by_field_name("right")
-                and tree.text(left).replace("->", ".") == name]
-
-    here = [one for one in writes(tree.function(call)) if one.end_byte <= call.start_byte]
-    if not here and re.match(r"(self|this)\.|\w+_\.", name):
-        here = writes(root)
-        if len({tree.text(one.child_by_field_name("right")) for one in here}) > 1:
-            return None
-    if not here or tree.condition(here[-1]):
-        return None
-    adds = here[-1].child_by_field_name("operator")  # += leaves a name that stands nowhere
-    return here[-1].child_by_field_name("right") if adds is None or tree.text(adds) == "=" else None
+def _written_for(field: str, call: Node, root: Node) -> tuple[Node | None, bool]:
+    """What the field holds when the call sends it, and whether that is sure. A member may be filled in another function."""
+    write, sure = runs.last_write(field, call, tree.function(call))
+    if write is None and re.match(r"(self|this)\.|\w+_\.", field) and runs.writes_to(field, root):
+        write = runs.member_write(field, root)
+        sure = write is not None
+    return write and write.child_by_field_name("right"), sure
 
 
 def _delivery(node: Node, channel: str, direction: str) -> str:

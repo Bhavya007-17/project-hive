@@ -122,10 +122,13 @@ class _Builder:
                           one.source, one.package, of=topic, **parent)
 
     def _broadcast(self, stamp: Stamp) -> Broadcast | None:
-        """The call that broadcasts this frame: by its name, or for a member of the same file by the same words."""
+        """The call of the same file that broadcasts this frame: by its name, or for a member by the same words.
+
+        Another file may belong to another program, such as a simulator, that runs without this one."""
         member = re.fullmatch(r"(self\.|this->)\w+|\w+_", stamp.written)
-        return next((one for one in self.found.broadcasts if (one.child == stamp.value if stamp.value else
-                     member and one.written == stamp.written and one.source["file"] == stamp.source["file"])), None)
+        return next((one for one in self.found.broadcasts
+                     if (one.source["input"], one.source["file"]) == (stamp.source["input"], stamp.source["file"])
+                     and (one.child == stamp.value if stamp.value else member and one.written == stamp.written)), None)
 
     def _sensors(self) -> None:
         for one in self.found.sensors:
