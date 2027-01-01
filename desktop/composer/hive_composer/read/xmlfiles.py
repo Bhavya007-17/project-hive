@@ -84,6 +84,8 @@ def urdf(file: File, found: Found, package: str) -> bool:
         return False
     for element in root.iter(etree.Element):
         tag, name = tag_of(element), element.get("name", "")
+        if tag == "link" and element.getparent() is not None and tag_of(element.getparent()) == "group":
+            continue  # MoveIt only names a link there
         if tag in ("link", "joint") and name:
             around = next((one for one in element.iterancestors() if tag_of(one) in ("xacro:if", "xacro:unless")), None)
             if around is not None:

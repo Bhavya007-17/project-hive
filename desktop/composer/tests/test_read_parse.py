@@ -252,6 +252,15 @@ def test_the_delivery_setting_of_a_topic_is_read_only_when_the_call_says_it(tmp_
         "a": "reliable", "b": "best_effort", "d": "reliable", "e": "best_effort", "g": "best_effort", "h": "reliable"}
 
 
+@pytest.mark.parametrize("name", ["own/srdf/own_arm.xacro", "own/config/own.semantic.xml", "own/urdf/own.urdf.xacro"])
+def test_a_link_that_a_group_of_moveit_names_is_no_part_of_the_body(tmp_path, name):
+    write(tmp_path, name, """<robot name="own" xmlns:xacro="http://www.ros.org/wiki/xacro"><link name="real"/>
+<xacro:macro name="arm"><group name="arm"><joint name="j1"/><link name="ghost_tcp"/></group></xacro:macro>
+<group name="hand"><link name="ghost_finger"/></group></robot>""")
+    found = parse.read_folder(tmp_path)
+    assert {one[0] for one in found.links} <= {"real"} and not found.joints
+
+
 @pytest.mark.parametrize("name", ["own/config/arm.srdf", "own/config/Arm.srdf.xacro"])
 def test_a_file_with_arm_groups_gives_no_link_and_counts_as_not_read_with_a_reason_of_its_own(tmp_path, name):
     write(tmp_path, name, '<robot name="own">\n  <group name="arm"><link name="ghost"/><joint name="a"/></group>\n'
