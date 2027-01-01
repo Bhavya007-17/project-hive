@@ -29,6 +29,8 @@ def parameters(file: File, found: Found, version: str) -> None:
         found.gaps.append(_gap(f"px4_metadata.{len(found.gaps) + 1}", "unreadable_source", "firmware_version",
                                f"Hive has no parameter table for PX4 {version or 'of an unknown version'}.", "all_motion"))
     _header(file, found, version)
+    if _of_several(file, found):  # nobody can tell which lines are the ones of this drone, so none counts
+        return
     for number, line in enumerate(file.lines, 1):
         if not line.strip() or line.startswith("#"):
             continue
@@ -45,6 +47,23 @@ def parameters(file: File, found: Found, version: str) -> None:
             continue
         found.settings.append((name, value, "", where, ""))
         found.hints[name] = _hint(about)
+
+
+def _of_several(file: File, found: Found) -> bool:
+    """Whether the export holds lines of more than one vehicle or component, and then the gap that says so."""
+    first: dict = {}  # (vehicle, component): the first line of that pair
+    for number, line in enumerate(file.lines, 1):
+        fields = line.split("\t")
+        if len(fields) == 5 and not line.startswith("#"):
+            first.setdefault((fields[0].strip(), fields[1].strip()), number)
+    if len(first) < 2:
+        return False
+    one, other = list(first.values())[:2]
+    found.gaps.append(_gap(f"px4_vehicles{other}", "unreadable_source", file.name,
+                           f"{file.name} holds values of more than one vehicle or component, as lines {one} and {other} show. "
+                           "None of its values is used: export the parameters of this drone only.", "all_motion",
+                           file.source(other, kind="param_file")))
+    return True
 
 
 def _header(file: File, found: Found, version: str) -> None:

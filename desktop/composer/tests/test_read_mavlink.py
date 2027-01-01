@@ -78,3 +78,13 @@ def test_the_firmware_of_an_export_header_is_kept_and_another_version_than_the_i
         mavlink.parameters(File("px4", "a.params", text), found, given)
         assert [(value, source["lines"][0]) for value, source in found.firmware] == [("1.15.4", 2)]
         assert any(gap["id"].startswith("px4_version") and gap["blocks"] == "all_motion" for gap in found.gaps) == stopped
+
+
+@pytest.mark.parametrize("second", ["2\t1", "1\t100"], ids=["another vehicle", "another component"])
+def test_an_export_with_more_than_one_vehicle_or_component_gives_no_value(tmp_path, second):
+    text = f"# Stack: PX4\n1\t1\tNAV_DLL_ACT\t3\t6\n{second}\tNAV_RCL_ACT\t3\t6\n"
+    found = Found()
+    mavlink.parameters(File("param_file1", "drone.params", text.encode()), found, "1.18.0")
+    assert not found.settings
+    (gap,) = [one for one in found.gaps if "more than one vehicle" in one["text"]]
+    assert gap["blocks"] == "all_motion" and "lines 2 and 3" in gap["text"]
