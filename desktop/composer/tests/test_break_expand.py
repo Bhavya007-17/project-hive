@@ -17,7 +17,8 @@ TOP = """import os
 from launch import LaunchDescription
 from launch.actions import RegisterEventHandler
 from launch.substitutions import EnvironmentVariable, PathJoinSubstitution
-from launch_ros.actions import Node
+from launch_ros.actions import ComposableNodeContainer, Node, SetParameter, SetParametersFromFile
+from launch_ros.descriptions import ComposableNode
 from launch_ros.substitutions import FindPackageShare
 
 
@@ -54,6 +55,22 @@ def test_a_settings_file_that_is_not_there_is_a_gap(asked, tmp_path):  # noqa: F
         parameters=[PathJoinSubstitution([FindPackageShare("small_robot"), "installed", "base.yaml"])])""",
                  **{"config/base.yaml": "base:\n  ros__parameters:\n    max_speed: 0.3\n"})
     assert programs(facts) == {"base"} and said(facts, "base.yaml")
+
+
+def test_a_setting_for_all_nodes_reaches_those_behind_it_and_their_own_setting_wins(asked, tmp_path):  # noqa: F811
+    """launch_ros writes such a setting only on the command line of each node."""
+    facts = read(tmp_path, """Node(package="small_robot", executable="before"),
+        SetParameter("max_speed", 0.3),
+        SetParametersFromFile(PathJoinSubstitution([FindPackageShare("small_robot"), "config", "all.yaml"])), SetParameter("use_sim_time", True),
+        Node(package="small_robot", executable="base"),
+        Node(package="small_robot", executable="slow", parameters=[{"max_speed": 0.1}]),
+        ComposableNodeContainer(package="rclcpp_components", executable="component_container", name="box", namespace="",
+            composable_node_descriptions=[ComposableNode(package="small_robot", plugin="Part", name="part")])""",
+                 **{"config/all.yaml": "/**:\n  ros__parameters:\n    rate: 5.0\n"})
+    settings = {one["program"]: [one.get("value", one.get("file", "").rpartition("/")[2]) for one in one["settings"]]
+                for one in facts["launch_nodes"]}
+    for_all = [0.3, "all.yaml", True]
+    assert settings == {"before": [], "base": for_all, "slow": [*for_all, 0.1], "component_container": for_all, "Part": [0.3, 5.0, True]}
 
 
 def test_a_node_that_starts_after_another_one_ended_is_read(asked, tmp_path):  # noqa: F811

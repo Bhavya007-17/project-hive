@@ -413,7 +413,11 @@ class Walk:
         if for_ros:  # so launch_ros starts the node; the last word ends the words for ROS
             words = [*words, "--ros-args", *for_ros, "--"]
         settings = []
-        for value, is_file in node._Node__expanded_parameter_arguments or []:
+        for_all = self.context.launch_configurations.get("global_params", [])
+        for one in for_all:  # SetParameter: launch_ros writes it only on the command line, in front of what is the node's own
+            settings += self.parameter(one[0], str(one[1])) if isinstance(one, tuple) else self.parameter_file(one, node.node_name)
+        own = (node._Node__expanded_parameter_arguments or [])[sum(not isinstance(one, tuple) for one in for_all):]
+        for value, is_file in own:
             settings += self.parameter_file(value, node.node_name) if is_file else self.parameter(*value.split(":=", 1))
         renames = [{"from": old, "to": new} for old, new in node.expanded_remapping_rules or []]
         self.nodes.append(entry | {"arguments": [self.text(word) for word in words], "settings": settings,
