@@ -260,6 +260,95 @@
   release:
     package: ouster_ros
     versions: '0'
+- id: sensor.realsense_depth
+  role: sensor.depth_image
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  - multirotor
+  - fixed_arm
+  what: The released RealSense driver publishes the depth picture of the camera, unless its depth is switched off.
+  recognizer:
+    interface:
+      in: launch_nodes
+      package: realsense2_camera
+      program: realsense2_camera_node
+    context:
+    - in: launch_nodes
+      package: realsense2_camera
+      program: realsense2_camera_node
+    never:
+    - in: launch_nodes
+      package: realsense2_camera
+      settings:
+        name: enable_depth
+        value: false
+    - in: launch_nodes
+      package: realsense2_camera
+      settings:
+        name: enable_depth
+        value:
+          like: '[Ff]alse'
+    - in: launch_nodes
+      package: realsense2_camera
+      settings:
+        name: colorizer.enable
+        value: true
+    - in: launch_nodes
+      package: realsense2_camera
+      settings:
+        name: colorizer.enable
+        value:
+          like: '[Tt]rue'
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?enable_depth
+      value: false
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?colorizer\.enable
+      value: true
+  reads: []
+  modules:
+  - pick
+  - place
+  safe_test: Read the topic and compare its rate, frame and values with the card.
+  seen_in:
+  - repository: https://github.com/clearpathrobotics/clearpath_robot
+    commit: cf167c6357a2bca09f745b592a80e1b7748417a8
+    license: BSD-3-Clause
+    file: clearpath_sensors/launch/intel_realsense.launch.py
+    lines:
+    - 116
+    - 124
+  - repository: https://github.com/neobotix/neo_mpo_700-2
+    commit: 7f55472be8d891be5f19cc65281bdecd9c6b2e0b
+    license: BSD (named in the package file)
+    file: configs/realsense/rs_launch.py
+    lines:
+    - 105
+    - 112
+  versions: {}
+  approved: null
+  conversion: The pixels are 16UC1 in millimeters. The role wants meters, so divide them by 1000.
+  endpoint:
+    kind: topic
+    name: ~/depth/image_rect_raw
+    message_type: sensor_msgs/msg/Image
+    direction: publishes
+    source:
+      repository: https://github.com/realsenseai/realsense-ros
+      commit: 960306819f45006ca3f903aa046bed32c509679a
+      license: Apache-2.0
+      file: realsense2_camera/src/rs_node_setup.cpp
+      lines:
+      - 277
+      - 282
+  release:
+    package: realsense2_camera
+    versions: '4.59'
 - id: sensor.sllidar_scan
   role: sensor.laser_scan
   bodies:

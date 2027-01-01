@@ -3,6 +3,7 @@
 import pytest
 
 from hive_composer import library
+from hive_composer.describe import manifest
 from hive_composer.library import recognize
 from hive_composer.read import safety
 
@@ -100,3 +101,85 @@ def test_other_limits_of_the_same_driver_are_not_taken_for_them(name):
     others = ("incoming_command_timeout", "velocity_timeout_ms", "max_velocity_step", "max_vel_theta", "max_speed_rpm")
     assert driver_reads(name, *(param(one, 0.75) for one in others)) == {}
     assert driver_reads(name, param("max_speed", 0.8) | {"package": "other"}) == {}
+
+
+def export(**parameters):
+    """A parameter export as the reader gives it: names and values, no package and no node."""
+    listed = [{"kind": "parameter", "name": name, "value": value, "package": None} for name, value in parameters.items()]
+    return facts(*listed)
+
+
+DRONE = {"SYS_AUTOSTART": 4001, "MPC_XY_VEL_MAX": 1.0}
+
+
+@pytest.mark.parametrize("height_source", [0, 3])
+def test_a_drone_whose_ekf2_runs_tells_where_it_is(height_source):
+    """An export lists only the parameters in use, so EKF2's own are there only while EKF2 runs."""
+    assert "base.flight_odometry" in roles(export(**DRONE, EKF2_HGT_REF=height_source))
+
+
+@pytest.mark.parametrize(
+    "parameters",
+    [
+        DRONE | {"EKF2_EN": 0, "LPE_EN": 1},  # another estimator
+        {"EKF2_HGT_REF": 1},  # a list of parameters that is no export of a whole drone
+    ],
+)
+def test_an_export_without_a_running_ekf2_does_not(parameters):
+    assert "base.flight_odometry" not in roles(export(**parameters))
+
+
+def drone_reads(**more):
+    [brick] = [one for one in BRICKS if one["id"] == "flight.px4_position_setpoint"]
+    [hit] = recognize.run_brick(brick, export(**DRONE, **more))
+    return hit.reads
+
+
+def test_the_height_of_the_geofence_is_the_altitude_limit():
+    assert drone_reads(GF_MAX_VER_DIST=3.0) == {"speed_limit": ["x1.parameter"], "altitude_limit": ["x2.parameter"]}
+
+
+@pytest.mark.parametrize("meters, status", [(3.0, "confirmed"), (0.0, "conflict")])
+def test_a_geofence_of_zero_is_no_limit_so_it_gives_no_value(meters, status):
+    [brick] = [one for one in BRICKS if one["id"] == "flight.px4_position_setpoint"]
+    [read] = [one for one in brick["reads"] if one["fact"] == "altitude_limit"]
+    found = export(**DRONE, GF_MAX_VER_DIST=meters)
+    fact, _ = manifest.settle(found, [(found["facts"][2], read)], "base.altitude_limit")
+    assert fact["status"] == status
+
+
+def test_no_other_height_or_distance_of_px4_is():
+    others = {"GF_MAX_HOR_DIST": 5.0, "MIS_TAKEOFF_ALT": 2.5, "RTL_RETURN_ALT": 30.0, "LNDMC_ALT_MAX": -1.0}
+    assert drone_reads(**others) == {"speed_limit": ["x1.parameter"]}
+
+
+def started(*nodes):
+    """Launch nodes that start for sure, each as (package, program, {setting: value})."""
+    listed = [
+        {"package": package, "program": program, "settings": [{"name": k, "value": v} for k, v in settings.items()]}
+        for package, program, settings in nodes
+    ]
+    return facts() | {"launch_nodes": listed}
+
+
+REALSENSE = ("realsense2_camera", "realsense2_camera_node")
+
+
+@pytest.mark.parametrize("settings", [{}, {"enable_depth": True, "colorizer.enable": False}, {"enable_color": False}])
+def test_a_realsense_camera_gives_a_depth_picture(settings):
+    assert "sensor.depth_image" in roles(started((*REALSENSE, settings)))
+
+
+@pytest.mark.parametrize(
+    "found",
+    [
+        started((*REALSENSE, {"enable_depth": False})),
+        started((*REALSENSE, {"enable_depth": "false"})),
+        started((*REALSENSE, {"colorizer.enable": True})),  # the depth becomes a picture in colors
+        started((*REALSENSE, {})) | {"facts": facts(param("enable_depth", False, "camera"))["facts"]},
+        started(("depthimage_to_laserscan", "depthimage_to_laserscan_node", {})),
+        started(("usb_cam", "usb_cam_node_exe", {})),
+    ],
+)
+def test_a_camera_without_a_depth_picture_gives_none(found):
+    assert "sensor.depth_image" not in roles(found)
