@@ -44,6 +44,21 @@ def test_an_ordinary_place_stays_whole(tmp_path):
         *(f"line {n}" for n in range(5, 10)), NEEDLE, *(f"line {n}" for n in range(1, 6))]
 
 
+@pytest.mark.parametrize("sign", ["\f", "\v", "\x85", "\u2028"])
+def test_a_sign_that_only_python_takes_for_a_line_end_moves_no_line(tmp_path, sign):
+    """The facts count lines at \\n, \\r\\n and \\r only."""
+    assert NEEDLE in text_around(tmp_path, "//" + sign * 9 + "\n", "", lines=(2, 2))
+    place = {"value": "/cmd_vel", "sources": [{"file": "a.cpp", "lines": [2, 2]}]}
+    assert meaning._shows({"file": "a.cpp", "lines": [2, 2], "quote": NEEDLE}, place, tmp_path)
+
+
+def test_a_list_of_places_that_is_cut_says_so():
+    names = [f"place_{n}.topic" for n in range(60)]
+    gap, = manifest._not_bound({"matches": [], "unmatched": [{"fact": one, "why": shapes.NO_BRICK} for one in names]})
+    listed = gap["text"].partition(" places: ")[2].split(", ")
+    assert len(gap["text"]) <= 300 and "these 60 places" in gap["text"] and listed == [*names[:len(listed) - 1], "..."]
+
+
 def why_of(matches: dict, done, name: str) -> str:
     ident = next(one["id"] for one in done.facts["facts"] if one["value"] == name)
     return next(one["why"] for one in matches["unmatched"] if one["fact"] == ident)

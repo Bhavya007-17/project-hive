@@ -18,6 +18,7 @@ from hive_models.decide import MAX_OUTPUT, form_error
 
 from .. import level, shapes
 from ..describe import startup
+from ..read.code import File
 from ..read.fill_gaps import Limited
 from . import find
 
@@ -113,11 +114,16 @@ def _size(fact: dict, folders: dict) -> int:
     return (folders[fact["sources"][0]["input"]] / fact["sources"][0]["file"]).stat().st_size
 
 
+def _lines(folder: Path, name: str) -> list[str]:
+    """Counted as the facts and the models count them: Python's splitlines ends a line at more signs."""
+    return File("", name, (folder / name).read_bytes()).lines
+
+
 def _around(fact: dict, folders: dict) -> tuple[str, bool]:
     """The lines around the place, and whether that is all of them. They only rank the candidates, so of very long lines
     the part around the quote is enough."""
     source = fact["sources"][0]
-    text = (folders[source["input"]] / source["file"]).read_text("utf-8", errors="replace").splitlines()
+    text = _lines(folders[source["input"]], source["file"])
     first, last = source["lines"]
     before = "".join(line + "\n" for line in text[max(first - 1 - AROUND, 0):first - 1])
     whole = before + "\n".join(text[first - 1:last + AROUND])
@@ -221,7 +227,7 @@ def _shows(quote: dict, fact: dict, folder: Path) -> bool:
     if quote["file"] != place["file"] or not any(
             word and re.search(rf"(?<![A-Za-z0-9]){re.escape(word)}(?![A-Za-z0-9])", quote["quote"]) for word in said):
         return False
-    lines = (folder / quote["file"]).read_text("utf-8", errors="replace").splitlines()
+    lines = _lines(folder, quote["file"])
     first, last = quote["lines"]
     text = "\n".join(lines[first - 1:last])
     found = text.find(quote["quote"])

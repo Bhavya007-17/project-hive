@@ -4,6 +4,7 @@ Nothing is filled in. Where sources differ, the lower limit wins; otherwise the 
 decides; otherwise a person does. What nobody settled is a gap.
 """
 
+import textwrap
 from collections import Counter
 
 from hive_common import pages
@@ -293,7 +294,8 @@ def _not_bound(matches: dict) -> list[dict]:
         said = "".join(f"For {more[why]} of them: {why} " for why in sorted(more) if why)
         gaps.append({"id": "match.no_brick", "kind": "low_confidence_match", "about": "code that no brick fits",
                      "blocks": "nothing", "closed_by": "person",
-                     "text": f"{said}Hive does not use these {len(others)} places: {', '.join(others)}"[:300]})
+                     "text": textwrap.shorten(f"{said}Hive does not use these {len(others)} places: {', '.join(others)}",
+                                              300, placeholder=" ...")})
     return gaps
 
 
