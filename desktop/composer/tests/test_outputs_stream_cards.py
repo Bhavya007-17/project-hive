@@ -1,5 +1,7 @@
 """Cards from made-up facts: what the code gives, and nothing more."""
 
+import pytest
+
 from hive_common import pages
 from hive_composer import shapes
 from hive_composer.outputs import stream_cards
@@ -56,6 +58,29 @@ def test_a_color_that_only_the_tag_for_a_simulator_gives_is_no_proof_of_color():
         return card["kind"], "color" in card["can_prove"], len(missing)
     assert camera("R8G8B8") == ("other", False, 1)
     assert camera("L8") == ("mono_camera", False, 0)
+
+
+FORMATS = {
+    "color_camera": ["rgb8", "RGBA8", "bgr8", "bgra16", "bayer_rggb8", "yuv422", "yuv422_yuy2", "UYVY", "yuyv", "nv21", "nv24",
+                     "R8G8B8", "B8G8R8", "R16G16B16"],
+    "mono_camera": ["mono8", "mono16", "L8", "L16", "L_INT8", "L_INT16", "8UC1"],
+    "depth_camera": ["16UC1", "32FC1", "R_FLOAT32"],
+    "other": ["8UC3", "jpeg", ""],
+}
+
+
+@pytest.mark.parametrize("kind, encoding", [(kind, one) for kind, some in FORMATS.items() for one in some])
+def test_each_picture_format_makes_the_camera_that_it_can_show(kind, encoding):
+    (card,), _ = build(topic("front.topic", "front", "sensor_msgs/msg/Image"),
+                       *([fact("a.encoding", "encoding", encoding, of="front.topic")] if encoding else []))
+    assert card["kind"] == kind
+
+
+@pytest.mark.parametrize("encoding, kind", [("mono16", "depth_camera"), ("16UC1", "depth_camera"), ("mono8", "mono_camera"),
+                                            ("8UC1", "mono_camera")])
+def test_a_depth_camera_may_send_its_depth_as_mono16(encoding, kind):
+    """16 bits without a color hold a distance in mm. 8 bits are a picture of it to look at."""
+    assert stream_cards._camera([fact("a.encoding", "encoding", encoding, of="d.topic")], "depth_camera") == kind
 
 
 def test_a_picture_of_unknown_kind_and_a_topic_that_is_only_heard():

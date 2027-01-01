@@ -8,7 +8,7 @@ from difflib import get_close_matches
 from . import startup
 
 # The words of sensor_msgs/image_encodings and of the SDF camera format, by what the picture can show.
-SHOWS = {"color": r"(rgb|bgr|bayer|yuv|uyvy|yuyv|nv2|r8g8b8|b8g8r8|r16g16b16).*", "gray": r"(mono|l_?(int)?(8|16)).*",
+SHOWS = {"color": r"(rgb|bgr|bayer|yuv|uyvy|yuyv|nv2|r8g8b8|b8g8r8|r16g16b16).*", "gray": r"(mono|l_?(int)?(8|16)).*|8uc1",
          "depth": r"16uc1|32fc1|r_float32"}
 SENSOR_DATA = re.compile(r"sensor_msgs/msg/(?!JointState|Joy)\w+")  # odometry and maps have frames that are no part of the robot
 

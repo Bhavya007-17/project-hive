@@ -11,7 +11,7 @@ import re
 from hive_common import pages
 
 from .. import shapes
-from ..describe import startup
+from ..describe import disagree, startup
 from .join_record import on_hive
 
 KINDS = {  # message type: kind of stream; a picture gets its kind from its encoding or its role
@@ -148,14 +148,13 @@ def _camera(encodings: list[dict], role_kind: str | None) -> str:
 
     Color and depth need an encoding that is confirmed: the tag for a simulator tells of the simulator's camera.
     """
-    if any((low := str(one["value"]).lower()).startswith("mono") or low in ("l8", "8uc1") for one in encodings):
+    gray = [str(one["value"]) for one in encodings if disagree.shows(str(one["value"])) == "gray"]
+    if gray and not (role_kind == "depth_camera" and all("16" in one for one in gray)):  # 16 bits can be a distance
         return "mono_camera"
-    low = {str(one["value"]).lower() for one in encodings if one["status"] == "confirmed"}
-    if low & {"16uc1", "32fc1", "mono16"} or role_kind == "depth_camera":
+    sure = {disagree.shows(str(one["value"])) for one in encodings if one["status"] == "confirmed"}
+    if "depth" in sure or role_kind == "depth_camera":
         return "depth_camera"
-    if any(one.startswith(("rgb", "bgr", "r8g8b8", "b8g8r8", "yuv", "bayer")) for one in low):
-        return "color_camera"
-    return role_kind or "other"
+    return "color_camera" if "color" in sure else role_kind or "other"
 
 
 def _status(groups: list, kind: str, values: dict) -> list[dict]:
