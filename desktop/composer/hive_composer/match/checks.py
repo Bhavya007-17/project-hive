@@ -120,10 +120,10 @@ def joints(facts: dict, name: str) -> str | None:
 
 
 def motors(facts: dict, name: str) -> str | None:
-    """What this controller moves is no stand-in for the motors, such as the mock hardware of ros2_control."""
-    moved = startup.joints_named(facts, name)
+    """What this controller moves or tells of is no stand-in for the motors, such as the mock hardware of ros2_control."""
+    named = startup.joints_named(facts, name)  # none: a broadcaster that tells of every joint
     for one in facts["facts"]:
-        if one["kind"] == "actuator" and one["value"] in moved:
+        if one["kind"] == "actuator" and (not named or one["value"] in named):
             if hardware := next((word for word in one.get("hardware", []) if PRETENDS.search(word.lower())), None):
                 return f"The robot model gives the joint {one['value']} to {hardware}, a stand-in for the motors."
     return None

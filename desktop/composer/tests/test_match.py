@@ -341,6 +341,13 @@ def test_a_controller_of_real_motors_binds():
     assert arm(moved_by("heron_driver/HeronSystem"))[0]["level"] == arm()[0]["level"] != "L1"
 
 
+def test_a_broadcaster_that_names_no_joints_tells_of_all_of_them():
+    """So it also tells of motors that are a stand-in."""
+    facts = heron()
+    moved_by("gz_ros2_control/GazeboSimSystem")(facts)
+    assert "shoulder" in checks.motors(facts, "joint_state_broadcaster")
+
+
 def own_copy(facts, version="4.40.0"):
     facts["packages"].append(facts["packages"][0] | {"name": "joint_trajectory_controller", "version": version})
 
