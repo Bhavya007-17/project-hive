@@ -84,7 +84,7 @@ def read_files(listed: list[tuple[str, Path, str, str]], under: str = "", firmwa
         if under and not file.name.startswith(under):
             continue
         package = _package_of(file, folders)
-        read = _one(file, kind, package, found, firmware, fixed.get((file.input, package), {}),
+        read = _one(file, kind, package, found, firmware, made.constants((file.input, file.name)),
                     beside.get((file.input, package, python.is_python(file)), []), made)
         if not read and kind != "binary" and file.name.rpartition("/")[2] != "package.xml":
             why = ("deployment" if kind == "deploy_config" else "srdf" if file.name.lower().endswith(SRDF)
@@ -119,7 +119,8 @@ def _not_read(unread: dict) -> list[dict]:
 
 
 def _constants(files: list, folders: dict) -> dict:
-    """For each package the C++ constants that have one value everywhere in it, and whose name means nothing else there."""
+    """For each package the C++ constants that have one value everywhere in it, and whose name means nothing else there:
+    (value, source) of each place where one stands."""
     seen: dict = {}
     used: dict = {}
     code = [(file, (file.input, _package_of(file, folders))) for file, kind in files
@@ -129,8 +130,8 @@ def _constants(files: list, folders: dict) -> dict:
     for file, package in code:
         names = seen.setdefault(package, {})
         for name, value, source in cpp.constants(file, used[package]):
-            names.setdefault(name, {}).setdefault((type(value), value), (value, source))
-    return {key: {name: one for name, values in names.items() if len(values) == 1 and (one := next(iter(values.values())))[0] is not None}
+            names.setdefault(name, {}).setdefault((type(value), value), []).append((value, source))
+    return {key: {name: places for name, values in names.items() if len(values) == 1 and (places := next(iter(values.values())))[0][0] is not None}
             for key, names in seen.items()}
 
 

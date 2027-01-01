@@ -53,7 +53,7 @@ SURE = {
     "a variable of the function": {"own/src/a.cpp": cpp("auto " + DECLARE + TAKE, members="")},
     "a log line before": {"own/src/a.cpp": cpp(DECLARE + 'RCLCPP_INFO(get_logger(), "on %s", topic_.c_str());' + TAKE)},
     "two calls with the name": {"own/src/a.cpp": cpp(DECLARE + "pub_ = create_publisher<std_msgs::msg::Empty>(topic_, 1);" + TAKE)},
-    "a constant as the default": {"own/src/a.cpp": cpp('topic_ = declare_parameter("speed_topic", SPEED);' + TAKE),
+    "a constant as the default": {"own/src/a.cpp": '#include "own/a.hpp"\n' + cpp('topic_ = declare_parameter("speed_topic", SPEED);' + TAKE),
                                   "own/include/own/a.hpp": 'constexpr char SPEED[] = "/cmd_vel/managed";\n'},
     "a constant of the class": {"own/src/a.cpp": cpp('topic_ = declare_parameter("speed_topic", SPEED_);' + TAKE,
                                                      members='std::string topic_;\n  const std::string SPEED_ = "/cmd_vel/managed";')},
@@ -155,7 +155,18 @@ NOT_ONE_VALUE = {
 @pytest.mark.parametrize("files", NOT_ONE_VALUE.values(), ids=NOT_ONE_VALUE)
 def test_a_name_with_more_than_one_value_in_the_package_gives_a_setting_no_default(tmp_path, files):
     """Each of these was stated as 1.0. Another thing of that name stands where the code uses it."""
+    if "own/include/own/a.hpp" in files:
+        files = files | {"own/src/a.cpp": '#include "own/a.hpp"\n' + files["own/src/a.cpp"]}
     assert not [one for one in read(tmp_path, files)["facts"] if one["kind"] == "parameter"]
+
+
+@pytest.mark.parametrize("include, value", [('#include "own/limits.hpp"\n', 1.0), ('#include "own/all.hpp"\n', 1.0),
+                                            ("#include <library/limits.hpp>\n", None), ("extern const double TOP;\n", None), ("", None)])
+def test_a_constant_counts_only_where_the_file_includes_it(tmp_path, include, value):
+    """Without the include, TOP is one of a library or of the build, and the file that nobody includes says nothing about it."""
+    facts = read(tmp_path, {"own/src/a.cpp": include + cpp(DEFAULT), "own/include/own/limits.hpp": OTHER,
+                            "own/include/own/all.hpp": '#include "limits.hpp"\n'})["facts"]
+    assert [one["value"] for one in facts if one["kind"] == "parameter"] == ([value] if value else [])
 
 
 @pytest.mark.parametrize("line, value", [("constexpr double TOP = 2;", 2.0), ("const bool TOP = 1;", True), ("const double TOP = -2;", -2.0)])
@@ -166,7 +177,6 @@ def test_a_constant_has_the_type_that_stands_before_it(tmp_path, line, value):
 
 @pytest.mark.parametrize("files", [
     {"own/src/a.cpp": cpp(DEFAULT, members="static const double TOP;", more="const double Own::TOP = 2.5;")},
-    {"own/src/a.cpp": cpp(DEFAULT), "own/include/own/a.hpp": "extern const double TOP;\n", "own/src/b.cpp": "const double TOP = 2.5;\n"},
     {"own/src/a.cpp": "constexpr double TOP = 2.5;\n" + cpp(DEFAULT, members="double TOP_SPEED = 1.0;\n  double top() const;")},
     {"own/src/a.cpp": "constexpr double TOP = 2.5;\n" + cpp(DEFAULT, more="void other() { double TOP = 1.0; }")},
     {"own/src/a.cpp": "template <typename T, int = 0>\nclass Any;\nconstexpr double TOP = 2.5;\n" + cpp(DEFAULT)},

@@ -120,10 +120,11 @@ class Made:
 
 
 class Helpers:
-    """`files` are the C++ files, each with its package. `fixed` has the constants of each package."""
+    """`files` are the C++ files, each with its package. `fixed` has the places of the constants of each package."""
 
     def __init__(self, files: list[tuple[File, str]], fixed: dict):
         self.fixed = fixed
+        self.known: dict[tuple, dict] = {}  # by file: its constants
         self.settled: set[tuple] = set()  # the places in such functions that their calls speak for
         self.calls: dict[tuple, list[Made]] = {}  # (input, file, begin, end): what this call makes
         self.functions: dict[str, list[Function]] = {}
@@ -213,6 +214,18 @@ class Helpers:
             if len(self.roots) > KEPT:
                 del self.roots[next(iter(self.roots))]
         return self.roots[key]
+
+    def constants(self, key: tuple) -> dict:
+        """The constants of the package that stand in this file or in one that it includes, each as (value, source). One that
+        only stands somewhere else may be another one of this name, such as one of a library or of the build."""
+        if key not in self.files:
+            return {}
+        if key not in self.known:
+            sees = self._alone(key)
+            near = {name: [one for one in places if (one[1]["input"], one[1]["file"]) in sees]
+                    for name, places in self.fixed.get((key[0], self.packages[key]), {}).items()}
+            self.known[key] = {name: places[0] for name, places in near.items() if places}
+        return self.known[key]
 
     def _alone(self, key: tuple) -> set:
         """Like `_sees`, but a file without an #include is taken alone: which file it is a piece of, nobody says."""
@@ -473,7 +486,7 @@ class Helpers:
                 " && ".join(f"({words})" if "||" in words and needs[1:] else words for words in needs),
                 any(len(words) >= switches.LONG or one.own & set(re.findall(r"\w+", words)) for words in needs),
                 "" if on in ("this", "*this", "shared_from_this()") else on, "" if held in one.own else held,
-                self.fixed.get((function.file[0], self.packages[function.file]), {})))
+                self.constants(function.file)))
         return result
 
 
