@@ -90,3 +90,15 @@ def test_arm_skills_need_the_joint_ranges_and_driving_skills_the_footprint():
             assert "joint_position" in {limit["quantity"] for limit in module["limits"]}, module["id"]
         if "base.velocity_command" in roles and module["hazard"] != "none":
             assert "base.footprint" in used, module["id"]
+
+
+def test_nobody_stands_beside_propellers():
+    everything = library.load(drafts=True)
+    takes = [one for one in everything.bricks.values()
+             if "multirotor" in one["bodies"] and everything.roles[one["role"]]["direction"] == "robot_takes"]
+    assert len(takes) >= 15
+    assert [one["id"] for one in takes if "person" in one["safe_test"] or "propellers off" not in one["safe_test"]] == []
+
+
+def test_a_take_off_without_a_height_is_told():
+    assert "takes no height" in library.load(drafts=True).roles["base.takeoff_command"]["what"]

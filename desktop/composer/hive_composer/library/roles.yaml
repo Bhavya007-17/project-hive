@@ -136,7 +136,8 @@
   - https://docs.px4.io/main/en/
 - id: base.takeoff_command
   part: base
-  what: Climbs from the ground to a given height.
+  what: Climbs from the ground to a given height. A take-off that takes no height climbs to a height that the robot itself
+    decides.
   direction: robot_takes
   units:
     height: m

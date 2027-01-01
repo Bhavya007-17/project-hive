@@ -394,7 +394,7 @@
     never: []
   reads: []
   modules: []
-  safe_test: Read the topic and compare its rate, frame and values with the card.
+  safe_test: Call it once while the robot stands still, a drone with its propellers off, and look whether the lidar turns or stops.
   seen_in:
   - repository: https://github.com/Slamtec/sllidar_ros2
     commit: 34300099fadfc772965962dec837bf436706188f

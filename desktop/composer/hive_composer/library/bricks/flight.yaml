@@ -29,7 +29,7 @@
   - move_aside_flight
   - search_area
   - take_off
-  safe_test: Call it with a person at the robot and nothing within its reach.
+  safe_test: With the propellers off, send it once and read the answer.
   seen_in:
   - repository: https://github.com/IMRCLab/crazyswarm2
     commit: 71c633c0ca00e89574e53ea3455f7209bbb55aa7
@@ -67,7 +67,7 @@
   - move_aside_flight
   - search_area
   - take_off
-  safe_test: Call it with a person at the robot and nothing within its reach.
+  safe_test: With the propellers off, send it once and read the answer.
   seen_in:
   - repository: https://github.com/IMRCLab/crazyswarm2
     commit: 71c633c0ca00e89574e53ea3455f7209bbb55aa7
@@ -101,7 +101,7 @@
     never: []
   reads: []
   modules: []
-  safe_test: Call it with a person at the robot and nothing within its reach.
+  safe_test: With the propellers off, send it once and read the answer.
   seen_in:
   - repository: https://github.com/IMRCLab/crazyswarm2
     commit: 71c633c0ca00e89574e53ea3455f7209bbb55aa7
@@ -136,7 +136,7 @@
   reads: []
   modules:
   - land
-  safe_test: Call it with a person at the robot and nothing within its reach.
+  safe_test: With the propellers off, send it once and read the answer.
   seen_in:
   - repository: https://github.com/IMRCLab/crazyswarm2
     commit: 71c633c0ca00e89574e53ea3455f7209bbb55aa7
@@ -170,7 +170,7 @@
     never: []
   reads: []
   modules: []
-  safe_test: Call it with a person at the robot and nothing within its reach.
+  safe_test: With the propellers off, send it once and read the answer.
   seen_in:
   - repository: https://github.com/IMRCLab/crazyswarm2
     commit: 71c633c0ca00e89574e53ea3455f7209bbb55aa7
@@ -233,7 +233,7 @@
   - move_aside_flight
   - search_area
   - take_off
-  safe_test: Call it with a person at the robot and nothing within its reach.
+  safe_test: With the propellers off, send it once and read the answer.
   seen_in:
   - repository: https://github.com/mavlink/mavros
     commit: d8a7fc24822971eb15f3094da024581ef1c08419
@@ -305,7 +305,7 @@
   reads: []
   modules:
   - land
-  safe_test: Call it with a person at the robot and nothing within its reach.
+  safe_test: With the propellers off, send it once and read the answer.
   seen_in:
   - repository: https://github.com/mavlink/mavros
     commit: d8a7fc24822971eb15f3094da024581ef1c08419
@@ -384,7 +384,7 @@
   - move_aside_flight
   - search_area
   - take_off
-  safe_test: Call it with a person at the robot and nothing within its reach.
+  safe_test: With the propellers off, send it once and read the answer.
   seen_in:
   - repository: https://github.com/mavlink/mavros
     commit: d8a7fc24822971eb15f3094da024581ef1c08419
@@ -534,7 +534,7 @@
         like: (?!mavros$).*
   reads: []
   modules: []
-  safe_test: Call it with a person at the robot and nothing within its reach.
+  safe_test: With the propellers off, send it once and read the answer.
   seen_in:
   - repository: https://github.com/mavlink/mavros
     commit: d8a7fc24822971eb15f3094da024581ef1c08419
@@ -912,7 +912,7 @@
   reads: []
   modules:
   - land
-  safe_test: Call it with a person at the robot and nothing within its reach.
+  safe_test: With the propellers off, send it once and read the answer.
   seen_in:
   - repository: https://github.com/andriyukr/anafi_ros
     commit: 885f12d177ad22530baf3a2b91bdbc7e450f21b9
@@ -969,7 +969,7 @@
           like: (gz|ignition)[-_](transport|msgs).*
   reads: []
   modules: []
-  safe_test: Call it with a person at the robot and nothing within its reach.
+  safe_test: With the propellers off, send it once and read the answer.
   seen_in:
   - repository: https://github.com/andriyukr/anafi_ros
     commit: 885f12d177ad22530baf3a2b91bdbc7e450f21b9
