@@ -5,6 +5,7 @@ It starts no node. Actions that would start a program are written down and never
 Do not run it anywhere else: loading a launch file runs the robot's code.
 """
 
+import filecmp
 import importlib
 import itertools
 import json
@@ -15,6 +16,7 @@ import re
 import shutil
 import sys
 import tempfile
+from bisect import bisect
 from hashlib import sha256
 from importlib.metadata import version
 from pathlib import Path
@@ -24,7 +26,8 @@ from hive_asked import CODE, ROBOT
 
 OUT = Path("/out")
 SKIP = {".git", "build", "install", "log"}
-INSTALL = re.compile(r"(?is)\binstall\s*\(\s*(?:DIRECTORY|FILES|PROGRAMS)\b([^()]*?)\bDESTINATION\s+([^\s()]+)")
+INSTALL = re.compile(r"(?is)\binstall\s*\(\s*(?:DIRECTORY|FILES|PROGRAMS)\b([^()]*?)\bDESTINATION\s+([^\s()]+)([^()]*)")
+COMMENT = re.compile(r"(?s)#\[(=*)\[.*?\]\1\]|#[^\n]*")
 NO_BOX, FAILED = 70, 3
 MOST = 32  # sets of arguments that are compared for one file; chosen
 OTHER = {"true": ["false"], "false": ["true"], "True": ["False"], "False": ["True"]}
@@ -57,9 +60,7 @@ def prepare() -> None:
     python.mkdir()
     for name, folder in packages(CODE).items():
         (index / name).touch()
-        lay(folder, ROBOT / "share" / name)
-        for source, target in moved(folder, name):
-            lay(source, ROBOT / "share" / name / target)
+        hive_asked.said |= dict.fromkeys(install(folder, name, ROBOT / "share" / name))
         if (folder / name / "__init__.py").is_file():
             (python / name).symlink_to(folder / name)
     sys.path.insert(0, str(python))
@@ -83,33 +84,60 @@ def packages(top: Path) -> dict[str, Path]:
     return {name: folder for name, folder in found.items() if name not in twice}
 
 
-def moved(folder: Path, name: str) -> list[tuple[Path, str]]:
-    """What the CMakeLists.txt puts at another place than it has in the source, as (source, place in the share folder)."""
+def install(folder: Path, name: str, share: Path) -> list[str]:
+    """Lays a package out as its build does. Gives a sentence for each line of its CMakeLists.txt that nobody can follow."""
+    lay(folder, share)
+    said = []
+    for source, place, sure in dict.fromkeys(moved(folder, name)):
+        try:
+            open_ = lay(source, share / place, sure)
+        except OSError:  # such as a name that is too long
+            open_ = [share / place]
+        if open_:
+            said.append(f"The CMakeLists.txt of {name} installs {str(source.relative_to(folder))[:80]} at "
+                        f"{str(open_[0].relative_to(share))[:80]}{f' and {len(open_) - 1} more places' if open_[1:] else ''}, "
+                        "and nobody can tell what lies there on the robot.")
+    return said
+
+
+def moved(folder: Path, name: str) -> list[tuple[Path, str, bool]]:
+    """What the CMakeLists.txt puts at another place than it has in the source, as (source, place in the share folder, sure).
+    It is not sure on a condition, or when some files can be left out."""
     lists = folder / "CMakeLists.txt"
-    text = re.sub(r"#.*", "", lists.read_text(errors="replace")) if lists.is_file() else ""
+    text = COMMENT.sub("", lists.read_text(errors="replace")) if lists.is_file() else ""
+    text = text.replace("${PROJECT_NAME}", name).replace("${CMAKE_CURRENT_SOURCE_DIR}/", "")
+    opens, closes = ([one.start() for one in re.finditer(rf"(?i)\b{word}\s*\(", text)] for word in ("(?:if|foreach)", "end(?:if|foreach)"))
     found = []
-    for sources, target in INSTALL.findall(text.replace("${PROJECT_NAME}", name).replace("${CMAKE_CURRENT_SOURCE_DIR}/", "")):
+    for line in INSTALL.finditer(text):
+        sources, target, more = line.groups()
         share, _, below = target.strip('"').strip("/").removeprefix("${CMAKE_INSTALL_PREFIX}/").partition(f"share/{name}")
+        sure = bisect(opens, line.start()) == bisect(closes, line.start()) and not re.search(r"(?i)\b(PATTERN|REGEX)\b", more)
+        renamed = re.search(r"(?i)\bRENAME\s+\"?([^\s\"]+)", more)
         for one in sources.replace('"', "").split():
             source = Path(os.path.normpath(folder / one))
-            place = os.path.normpath(f"./{below}/{'' if one.endswith('/') else source.name}")
+            place = os.path.normpath(f"./{below}/{'' if one.endswith('/') else renamed[1] if renamed else source.name}")
             inside = source.is_relative_to(folder) and not place.startswith("..") and not share and below[:1] in ("", "/")
-            if inside and source.exists() and source != folder / place:
-                found.append((source, place))
+            if inside and os.path.exists(source) and source != folder / place:
+                found.append((source, place, sure))
     return found
 
 
-def lay(source: Path, target: Path) -> None:
-    """Links a file or folder to its place. What is there already stays beside it, as when a build installs both."""
+def lay(source: Path, target: Path, sure: bool = True) -> list[Path]:
+    """Links a file or folder to its place. What is there already stays beside it, as when a build installs both. Gives the
+    places where something else lies that does not go together with it, or that it replaces without being sure."""
     for above in reversed(target.relative_to(ROBOT).parents):
+        if (ROBOT / above).is_file():
+            return [target]
         unfold(ROBOT / above)
     if source.is_dir() and target.is_dir():
         unfold(target)
-        for one in source.iterdir():
-            lay(one, target / one.name)
-        return
+        return [place for one in source.iterdir() for place in lay(one, target / one.name, sure)]
+    if target.is_dir() or source.is_dir() and target.exists():
+        return [target]
+    other = not sure and target.is_file() and not filecmp.cmp(source, target, shallow=False)
     target.unlink(missing_ok=True)
     target.symlink_to(source)
+    return [target] if other else []
 
 
 def unfold(folder: Path) -> None:
@@ -166,16 +194,25 @@ def fingerprint(path: Path, arguments: dict[str, str]) -> dict:
 
 def compare(path: Path, arguments: dict[str, str]) -> dict:
     """The same for every known choice of the other arguments. One that has no default is always given one of its choices."""
-    first, start = apart(path, arguments), arguments
-    if (needs := first.get("needs")) and all(needs.values()):
-        start = arguments | {name: choices[0] for name, choices in needs.items()}
-        first = apart(path, start)
+    start, first = working(path, arguments, iter(range(MOST)))
     if "why" in first:
         raise RuntimeError(first["why"])
     sets, left_out = variations(first["declared"], arguments)
     found = [first, *(apart(path, start | one) for one in sets[1:])]
     return {"left_out": left_out, "sets": [{"arguments": start | one, key: result[key]} for one, result in
                                            zip(sets, found, strict=True) for key in ("hash", "why") if key in result]}
+
+
+def working(path: Path, arguments: dict[str, str], tries) -> tuple[dict[str, str], dict]:
+    """The first choices of the arguments without a default with which the file can be read, and what it gives then. When none
+    works, the last one that was tried."""
+    done = arguments, apart(path, arguments)
+    for name, choices in done[1].get("needs", {}).items():
+        for choice, _ in zip(choices, tries):  # noqa: B905  the tries end first when there are too many
+            done = working(path, arguments | {name: choice}, tries)
+            if "why" not in done[1]:
+                break
+    return done
 
 
 def variations(declared: list[dict], given: dict[str, str]) -> tuple[list[dict[str, str]], int]:
@@ -214,7 +251,7 @@ def apart(path: Path, arguments: dict[str, str]) -> dict:
             words = json.dumps([done, texts], sort_keys=True, default=str)
             said = {"hash": sha256(words.encode()).hexdigest(), "declared": declared}
         except BaseException as wrong:
-            said = {"why": reason(wrong), "needs": {} if path.suffix == ".xacro" else needed(path, arguments)}
+            said = {"why": reason(wrong), "needs": {} if path.suffix == ".xacro" else needed(path, arguments, str(wrong))}
         (folder / "said.json").write_text(json.dumps(said, default=str))
         os._exit(0)
     os.waitpid(child, 0)
@@ -231,8 +268,8 @@ def load_ros() -> None:
         importlib.import_module(name)
 
 
-def needed(path: Path, arguments: dict[str, str]) -> dict[str, list[str]]:
-    """The arguments that a launch file wants and nobody gave, with the choices that it lists."""
+def needed(path: Path, arguments: dict[str, str], wrong: str) -> dict[str, list[str]]:
+    """The argument that a launch file stopped for, because nobody gave it, with the choices that the file lists."""
     from launch import LaunchContext
     from launch.launch_description_sources import AnyLaunchDescriptionSource
 
@@ -241,7 +278,7 @@ def needed(path: Path, arguments: dict[str, str]) -> dict[str, list[str]]:
     except BaseException:  # the file itself is broken, and the reason is said already
         return {}
     return {one.name: [str(choice) for choice in one.choices or []] for one in declared
-            if one.default_value is None and one.name not in arguments}
+            if one.default_value is None and one.name not in arguments and re.search(rf"""argument ['"]{re.escape(one.name)}['"]""", wrong)}
 
 
 def xacro_arguments(path: Path) -> list[dict]:

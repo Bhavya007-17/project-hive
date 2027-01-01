@@ -389,10 +389,8 @@ def test_a_package_lies_as_its_build_installs_it(tmp_path, monkeypatch):
     before = sorted(package.rglob("*"))
     monkeypatch.setattr(job, "ROBOT", robot)
     (robot / "share").mkdir(parents=True)
-    job.lay(package, robot / "share/own")
-    for source, target in job.moved(package, "own"):
-        job.lay(source, robot / "share/own" / target)
     share = robot / "share/own"
+    assert job.install(package, "own", share) == []
     installed = {"launch/view.launch.py": "description/launch/view.launch.py", "launch/own.launch.py": "bringup/launch/own.launch.py",
                  "urdf/own.urdf": "description/urdf/own.urdf", "config/own.yaml": "bringup/config/own.yaml",
                  "config/more/a.yaml": "extra/a.yaml", "worlds/hall.yaml": "maps/hall.yaml"}
@@ -404,20 +402,84 @@ def test_a_package_lies_as_its_build_installs_it(tmp_path, monkeypatch):
     assert sorted(package.rglob("*")) == before  # nothing is laid into the robot's own folder
 
 
+def installed(tmp_path, monkeypatch, cmake: str, files: dict[str, str]) -> tuple[Path, list[str]]:
+    """The share folder of a package with this CMakeLists.txt, and what is said about it."""
+    package, robot = tmp_path / "code/own", tmp_path / "robot"
+    for name, text in (files | {"launch/up.launch.py": "up", "CMakeLists.txt": cmake}).items():
+        (package / name).parent.mkdir(parents=True, exist_ok=True)
+        (package / name).write_text(text, "utf-8")
+    monkeypatch.setattr(job, "ROBOT", robot)
+    (robot / "share").mkdir(parents=True)
+    said = job.install(package, "own", robot / "share/own")
+    assert (robot / "share/own/launch/up.launch.py").read_text("utf-8") == "up"  # whatever else is wrong
+    return robot / "share/own", said
+
+
+TO = "DESTINATION share/own"
+
+
+@pytest.mark.parametrize("cmake, files, place, text", [
+    (f"install(FILES config/real.yaml {TO}/config RENAME own.yaml)", {"config/real.yaml": "real", "config/own.yaml": "old"},
+     "config/own.yaml", "real"),
+    (f"install(FILES {'a' * 300} config/real.yaml {TO}/more)", {"config/real.yaml": "real"}, "more/real.yaml", "real"),
+    (f"#[[\ninstall(DIRECTORY old/config {TO})\n]]", {"old/config/a.yaml": "old", "config/a.yaml": "right"}, "config/a.yaml", "right"),
+    (f"#[==[\ninstall(DIRECTORY old/config {TO})\n]] ]==]", {"old/config/a.yaml": "old", "config/a.yaml": "right"}, "config/a.yaml", "right"),
+    (f"if(SIM)\ninstall(DIRECTORY sim/config {TO})\nendif()", {"sim/config/a.yaml": "sim"}, "config/a.yaml", "sim"),
+    (f'install(DIRECTORY maps {TO} PATTERN "*.png" EXCLUDE)\n' * 2, {"maps/a.yaml": "a"}, "maps/a.yaml", "a"),
+], ids=["another name", "a file whose name is too long to be there", "a comment over lines", "a comment with signs", "a folder that only the simulator has", "the same line twice"])
+def test_what_an_install_line_does_is_done_without_a_word(tmp_path, monkeypatch, cmake, files, place, text):
+    share, said = installed(tmp_path, monkeypatch, cmake, files)
+    assert (share / place).read_text("utf-8") == text and said == []
+
+
+@pytest.mark.parametrize("cmake, files, word", [
+    (f"install(DIRECTORY maps {TO}/{'a' * 300})", {"maps/a.yaml": "a"}, "maps"),
+    (f"install(DIRECTORY x/maps {TO})\ninstall(FILES y/maps {TO})", {"x/maps/a.yaml": "a", "y/maps": "a file"}, "y/maps"),
+    (f"install(FILES a.yaml {TO}/readme/more)", {"a.yaml": "a", "readme": "r"}, "a.yaml"),
+    (f"install(FILES scripts/launch {TO})", {"scripts/launch": "#!/bin/sh"}, "scripts/launch"),
+    (f"install(DIRECTORY x/readme {TO})", {"readme": "r", "x/readme/a": "a"}, "x/readme"),
+    (f"if(SIM)\ninstall(DIRECTORY sim/config {TO})\nelse()\ninstall(DIRECTORY real/config {TO})\nendif()",
+     {"sim/config/a.yaml": "sim", "real/config/a.yaml": "real"}, "config/a.yaml"),
+    (f"if(SIM)\ninstall(DIRECTORY sim/config {TO})\nendif()", {"sim/config/a.yaml": "sim", "config/a.yaml": "real"}, "config/a.yaml"),
+    (f'install(DIRECTORY sim/config {TO} PATTERN "a.yaml" EXCLUDE)', {"sim/config/a.yaml": "sim", "config/a.yaml": "real"}, "config/a.yaml"),
+], ids=["a name that is too long", "a file on a folder", "a place below a file", "a file on the launch folder", "a folder on a file",
+        "two places by a condition", "a condition over a file of the source", "a file that is left out"])
+def test_an_install_line_that_nobody_can_follow_is_said_and_stops_nothing(tmp_path, monkeypatch, cmake, files, word):
+    said = installed(tmp_path, monkeypatch, cmake, files)[1]
+    assert len(said) == 1 and word in said[0] and "CMakeLists.txt of own" in said[0] and len(said[0]) < 300
+
+
+def test_a_file_does_not_take_the_place_of_a_folder(tmp_path, monkeypatch):
+    share, _ = installed(tmp_path, monkeypatch, f"install(FILES y/maps {TO})", {"maps/b.yaml": "b", "y/maps": "a file"})
+    assert (share / "maps/b.yaml").read_text("utf-8") == "b"
+
+
+def test_many_lines_about_one_folder_are_laid_once(tmp_path, monkeypatch):
+    laid = []
+    real = job.lay
+    monkeypatch.setattr(job, "lay", lambda *args: laid.append(args) or real(*args))
+    installed(tmp_path, monkeypatch, f"install(DIRECTORY big {TO}/x)\n" * 500, {"big/a.yaml": "a"})
+    assert len(laid) < 10
+
+
 def test_a_package_that_installs_nothing_elsewhere_is_one_link(tmp_path):
     (tmp_path / "CMakeLists.txt").write_text("install(DIRECTORY launch DESTINATION share/${PROJECT_NAME}/)", "utf-8")
     (tmp_path / "launch").mkdir()
     assert job.moved(tmp_path, "own") == []
 
 
-def fake_walks(monkeypatch, needs: dict[str, list[str]]) -> list[dict]:
-    """A launch file with these arguments without a default, and one more that is true or false. Gives what was asked."""
+def fake_walks(monkeypatch, needs: dict[str, list[str]], fails: dict[str, str] | None = None) -> list[dict]:
+    """A launch file with these arguments without a default, and one more that is true or false. Gives what was asked.
+    It fails with the values in `fails`, and with every value of an argument that has none there."""
     asked = []
 
     def apart(path, arguments):
         asked.append(arguments)
         if missing := [name for name in needs if name not in arguments]:
-            return {"why": f"missing required argument '{missing[0]}'", "needs": {name: needs[name] for name in missing}}
+            return {"why": f"missing required argument '{missing[0]}'", "needs": {missing[0]: needs[missing[0]]}}
+        for name, value in (fails or {}).items():
+            if arguments[name] == value or not value:
+                return {"why": f"{arguments[name]} is broken", "needs": {}}
         return {"hash": str(arguments), "declared": [argument("gui", "true"), *(argument(name, None, *choices) | {"value": arguments[name]}
                                                                                for name, choices in needs.items())]}
 
@@ -436,9 +498,24 @@ def test_an_argument_without_a_default_gives_one_setup_for_each_choice(monkeypat
 
 def test_an_argument_whose_value_nobody_knows_is_not_invented(monkeypatch):
     asked = fake_walks(monkeypatch, {"robot_model": ["crx3ia", "crx5ia"], "serial": []})
-    with pytest.raises(RuntimeError, match="missing required argument 'robot_model'"):
+    with pytest.raises(RuntimeError, match="missing required argument 'serial'"):
         job.compare(Path("up.launch.py"), {})
-    assert asked == [{}]
+    assert not any("serial" in one for one in asked)
+
+
+def test_a_choice_that_fails_does_not_hide_the_others(monkeypatch):
+    fake_walks(monkeypatch, {"robot_model": ["crx3ia", "crx5ia"]}, fails={"robot_model": "crx3ia"})
+    done = job.compare(Path("up.launch.py"), {})
+    assert done["sets"][0] == {"arguments": {"robot_model": "crx5ia"}, "hash": "{'robot_model': 'crx5ia'}"}
+    assert {"arguments": {"robot_model": "crx3ia"}, "why": "crx3ia is broken"} in done["sets"]
+
+
+def test_when_every_choice_fails_the_reason_is_said_and_the_tries_end(monkeypatch):
+    many = {name: list("abcdefgh") for name in ("one", "two", "three")}
+    asked = fake_walks(monkeypatch, many, fails={"three": ""})
+    with pytest.raises(RuntimeError, match="is broken"):
+        job.compare(Path("up.launch.py"), {})
+    assert len(asked) <= job.MOST + len(many)
 
 
 @pytest.mark.parametrize("text, more", [("x" * (scripts.LONGEST + 1), False), ("x" * scripts.LONGEST + " ros2 launch a b.launch.py", True)],
