@@ -68,10 +68,13 @@ def _spread(ways: dict, reached: set, counts) -> set:
 
 def _ways(facts: dict) -> dict[tuple[str, str], list[tuple]]:
     """For each launch file the includes that lead to it, each as (the file it stands in, what it hangs on)."""
-    files = {_place(node["source"]): node["source"] for node in facts["launch_nodes"]}
+    ways = {_place(node["source"]): [] for node in facts["launch_nodes"]}
     includes = [node for node in facts["launch_nodes"] if node["what"] == "include"]
-    return {place: [(_place(node["source"]), node.get("hangs_on", [])) for node in includes if _loads(facts, node, source)]
-            for place, source in files.items()}
+    files = _files(facts) if includes else set()
+    for node in includes:
+        for place in _meant(facts, node, ways, files):
+            ways[place].append((_place(node["source"]), node.get("hangs_on", [])))
+    return ways
 
 
 def _conditions(ways: dict) -> dict[tuple[str, str], list[str]]:
@@ -353,12 +356,22 @@ def _meant_for(entry: dict, node: dict, own: str) -> bool | None:
 
 def _loads(facts: dict, entry: dict, source: dict) -> bool:
     """Whether a setting or an include of a launch file means the file of this source."""
-    place, fitting = _place(source), _could_be(facts, entry)
-    if not fitting(place):
-        return False
-    file, others = place[1], {one for _, one in filter(fitting, _files(facts)) if one != place[1]}
+    return bool(_meant(facts, entry, [_place(source)]))
+
+
+def _meant(facts: dict, entry: dict, places, files: set | None = None) -> list[tuple[str, str]]:
+    """Those of the places that a setting or an include means. `files` are `_files`, for a caller that asks often.
+
+    Of several files that fit, it is the one in the package of the launch file."""
+    fits = _could_be(facts, entry)
+    fitting = list(filter(fits, places))
+    if not fitting:
+        return []
+    named = {file for _, file in filter(fits, files or _files(facts))}
     home = _home(facts, entry["source"].get("file", ""))
-    return not others or file.startswith(home) and not any(one.startswith(home) for one in others)
+    own = {file for file in named if file.startswith(home)}
+    return [place for place in fitting
+            if not named - {place[1]} or place[1].startswith(home) and not own - {place[1]}]
 
 
 def _could_be(facts: dict, entry: dict):
