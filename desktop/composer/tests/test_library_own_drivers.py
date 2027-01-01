@@ -32,7 +32,7 @@ def found(*listed, depends=()):
             for brick in BRICKS for hit in recognize.run_brick(brick, facts)}
 
 
-@pytest.mark.parametrize("more", [WHEELS, gives(ODOMETRY, "odom"), gives(JOINTS, "wheel_states")])
+@pytest.mark.parametrize("more", [WHEELS, gives(ODOMETRY, "odom")])
 @pytest.mark.parametrize("name", ["cmd_vel", "commands/velocity", "/base/commands/velocity"])
 @pytest.mark.parametrize("message_type", [TWIST, STAMPED])
 def test_an_own_driver_is_found_with_the_type_that_it_takes(message_type, name, more):
@@ -78,7 +78,7 @@ def test_a_bridge_to_a_simulator_is_no_driver(command, library_of_gazebo):
 
 
 @pytest.mark.parametrize(
-    "command", [takes(TWIST, "commands/velocity_limit"), takes(TWIST, "subcommands/velocity"), takes(STAMPED, "twist"),
+    "command", [takes(TWIST, "commands/velocity_limit"), takes(TWIST, "subcommands/velocity"), takes(STAMPED, "filtered_twist"),
                 takes("geometry_msgs/msg/TwistWithCovarianceStamped", "cmd_vel")]
 )
 def test_another_name_or_type_is_no_velocity_command(command):
@@ -91,3 +91,138 @@ def test_beside_the_hardware_of_ros2_control_it_is_not_the_topic_that_turns_the_
     """As in clearpath_hardware_interfaces: there the lights take the command, and a controller drives the wheels."""
     both = [takes(message_type, "platform/cmd_vel"), more]
     assert not {one for one in found(*both, depends=["hardware_interface"]) if one[0] == "base.velocity_command"}
+
+
+# The program counts, not the package. Each made-up program here stands in a file of its own.
+
+LASER = "sensor_msgs/msg/LaserScan"
+OWN_CODE = [one for one in library.load(drafts=True).bricks.values() if one["id"].startswith(("base.own_driver", "sensor.driver_"))]
+
+
+def has(name, value="/dev/ttyUSB0"):
+    return {"kind": "parameter", "name": name, "value": value, "node": "base", "package": "base"}
+
+
+def found_in(made_of=None, **programs):
+    """Every role with the name of its topic, in one package with these programs. `made_of`: the files that it names."""
+    made = [{"id": f"x{at}.{one['kind']}", "status": "confirmed", "sources": [SOURCE | {"file": f"{program}.cpp"}]} | one
+            for at, (program, one) in enumerate((program, one) for program, listed in programs.items() for one in listed)]
+    known = programs if made_of is None else made_of
+    package = {"name": "base", "depends": [], "programs": [{"name": one, "files": [f"{one}.cpp"]} for one in known]}
+    facts = {"facts": made, "packages": [package], "launch_nodes": []}
+    topics = {one["id"]: one for one in made}
+    return {(brick["role"], topics[hit.interface[0]]["value"]) for brick in OWN_CODE for hit in recognize.run_brick(brick, facts)}
+
+
+COMMAND, SCAN = ("base.velocity_command", "cmd_vel"), ("sensor.laser_scan", "scan")
+
+
+@pytest.mark.parametrize("name", ["serial_port", "baud_rate", "can_interface", "port_name"])
+def test_a_wire_to_something_is_no_sign_of_wheels(name):
+    """A program for the lights has a serial port too, and it listens to the speed to blink when the robot turns."""
+    assert found_in(lights=[takes(TWIST, "cmd_vel"), has(name)]) == set()
+
+
+@pytest.mark.parametrize("beside", [has("serial_port"), has("wheel_radius", 0.05), gives(ODOMETRY, "odom"), gives(JOINTS, "wheel_states")])
+def test_a_program_that_only_listens_is_no_driver_because_of_another_one_in_its_package(beside):
+    assert COMMAND not in found_in(logger=[takes(TWIST, "cmd_vel")], other=[beside])
+    assert COMMAND not in found_in(logger=[takes(TWIST, "cmd_vel")], other=[beside], made_of=["logger"])
+
+
+@pytest.mark.parametrize("more", [has("wheel_radius", 0.05), gives(ODOMETRY, "odom")])
+def test_a_driver_counts_beside_a_program_that_sends_commands(more):
+    driver, teleop = [takes(TWIST, "cmd_vel"), more], [gives(TWIST, "cmd_vel"), has("wheel_button", 3)]
+    assert COMMAND in found_in(driver=driver, teleop=teleop)
+    assert COMMAND not in found_in(driver=driver, teleop=teleop, made_of=["driver"]), "the sender may be a part of the driver"
+    assert COMMAND not in found_in(driver=[*driver, *teleop])
+
+
+def test_the_odometry_comes_from_the_program_that_drives():
+    driver, filtered = [takes(TWIST, "cmd_vel"), gives(ODOMETRY, "odom")], [takes(ODOMETRY, "odom"), gives(ODOMETRY, "odom_filtered")]
+    assert found_in(driver=driver, filter=filtered) == {COMMAND, ("base.odometry", "odom")}
+
+
+@pytest.mark.parametrize("name", ["/twist", "base/twist", "cmd_twist", "twist_cmd"])
+def test_another_name_of_the_command_needs_wheels_and_odometry(name):
+    wheels, odometry = has("wheel_radius", 0.05), gives(ODOMETRY, "odom")
+    assert ("base.velocity_command", name) in found_in(driver=[takes(TWIST, name), wheels, odometry])
+    assert found_in(driver=[takes(TWIST, name), wheels]) == set()
+    assert found_in(driver=[takes(TWIST, name), odometry]) == set()
+
+
+@pytest.mark.parametrize("name", ["vel_raw", "twist_measured", "filtered_twist"])
+def test_a_measured_speed_is_no_command(name):
+    """As in the program of a Yahboom robot that makes the odometry out of the speed that its board measured."""
+    assert found_in(odometry=[takes(TWIST, name), has("wheelbase", 0.25), gives(ODOMETRY, "odom_raw")]) == set()
+
+
+@pytest.mark.parametrize("name", ["serial_port", "serial_baudrate", "device_ip", "hostname", "sensor_ip", "udp_port", "lidar_ip",
+                                  "ip_address", "host_ip", "port"])
+def test_a_scan_comes_from_the_program_that_is_wired_to_the_lidar(name):
+    assert found_in(lidar=[gives(LASER, "scan"), has(name)]) == {SCAN}
+    assert found_in(relay=[gives(LASER, "scan_filtered")], other=[has(name)]) == set()
+    assert found_in(lidar=[gives(LASER, "scan"), has(name)], relay=[gives(LASER, "scan_low"), takes(LASER, "scan")]) == {SCAN}
+
+
+@pytest.mark.parametrize("name", ["support_radius", "range_min", "transport", "description", "reported_frame"])
+def test_a_word_that_only_holds_the_word_of_a_wire_is_none(name):
+    assert found_in(maker=[gives(LASER, "scan"), has(name)]) == set()
+
+
+@pytest.mark.parametrize("taken", [LASER, "sensor_msgs/msg/PointCloud2", "sensor_msgs/msg/Image"])
+def test_a_scan_that_is_made_of_other_readings_is_no_scan_of_a_driver(taken):
+    assert found_in(maker=[gives(LASER, "scan"), has("device_ip"), takes(taken, "points")]) == set()
+
+
+@pytest.mark.parametrize("command", ["cmd_vel", "commands/velocity"])
+def test_a_program_that_makes_the_clock_is_a_simulator(command):
+    """As the one of Stretch in MuJoCo, that takes and sends the same as the driver of the real robot."""
+    clock = gives("rosgraph_msgs/msg/Clock", "/clock")
+    both = [takes(TWIST, command), gives(ODOMETRY, "odom"), has("wheel_radius", 0.05)]
+    assert found_in(simulator=[*both, clock]) == set()
+    assert ("base.velocity_command", command) in found_in(driver=both, simulator=[clock])
+
+
+@pytest.mark.parametrize("name", ["cmd_vel_timeout_sec", "latch_cmd_duration", "max_seconds_uncommanded_travel"])
+def test_the_time_without_a_command_is_read(name):
+    """Kobuki, Create and the RoboClaw driver stop after that time, and each has its own word for it."""
+    both = [takes(TWIST, "cmd_vel"), gives(ODOMETRY, "odom"), gives(JOINTS, "wheel_states"), gives("base_msgs/msg/Drive", "cmd_drive"),
+            has("wheel_radius", 0.05)]
+    made = [{"id": f"x{at}.{one['kind']}", "status": "confirmed", "sources": [SOURCE]} | one for at, one in enumerate([*both, has(name, 0.6)])]
+    facts = {"facts": made, "packages": [{"name": "base", "depends": [], "programs": []}], "launch_nodes": []}
+    drivers = [one for one in OWN_CODE if one["role"] == "base.velocity_command"]
+    assert [hit.reads["command_timeout"] for one in drivers for hit in recognize.run_brick(one, facts)] == [["x5.parameter"]] * len(drivers)
+
+
+def test_the_program_that_turns_the_speed_into_wheel_commands_takes_the_command():
+    """As at the rover of JPL: one program works out the speed of each wheel, and another one turns the motors."""
+    rover, motors = [takes(TWIST, "cmd_vel"), gives("base_msgs/msg/Drive", "/cmd_drive"), takes(JOINTS, "/drive_state")], gives(JOINTS, "/drive_state")
+    assert found_in(rover=rover, motors=[motors]) == {COMMAND}
+    assert found_in(rover=rover) == set(), "nothing shows that wheels follow"
+    assert found_in(logger=[rover[0], rover[2]], motors=[motors, rover[1]]) == set()
+    assert found_in(logger=[rover[0], gives("base_msgs/msg/Drive", "drive_report")], motors=[motors]) == set()
+
+
+@pytest.mark.parametrize("name", ["wheel_odom_topic", "wheel_frame", "wheel_button", "left_wheel_topic"])
+def test_a_name_of_something_else_is_no_sign_of_wheels(name):
+    assert found_in(logger=[takes(TWIST, "cmd_vel"), has(name)]) == set()
+
+
+def test_a_parameter_file_speaks_of_the_program_that_gets_it():
+    """The launch file gives base.yaml to the driver and not to the logger. What it says to every node says it of none."""
+    def read(node, started):
+        kept = has("wheel_radius", 0.05) | {"id": "w.parameter", "status": "confirmed", "node": node, "sources": [
+            {"kind": "param_file", "input": "code", "file": "bringup/config/base.yaml", "lines": [3, 3]}]}
+        drives = {"id": "t.topic", "status": "confirmed", "sources": [SOURCE | {"file": "driver.cpp"}]} | takes(TWIST, "cmd_vel")
+        listens = {"id": "l.topic", "status": "confirmed", "sources": [SOURCE | {"file": "logger.cpp"}]} | takes(TWIST, "cmd_vel_seen")
+        place = {"input": "code", "file": "bringup/launch/a.launch.py", "lines": [5, 9], "kind": "code_line", "quote": "Node("}
+        runs = {"id": "n", "what": "node", "package": "base", "program": started, "name": started, "arguments": [], "renames": [],
+                "settings": [{"file": "config/base.yaml", "source": place}], "source": place}
+        programs = [{"name": one, "files": [f"{one}.cpp"]} for one in ("driver", "logger")]
+        facts = {"facts": [kept, drives, listens], "packages": [{"name": "base", "depends": [], "programs": programs, "source": place | {
+            "file": "bringup/package.xml"}}], "launch_nodes": [runs], "inputs": [], "unclear": []}
+        return {one for brick in OWN_CODE for hit in recognize.run_brick(brick, facts) for one in hit.interface}
+
+    assert read("driver", "driver") == {"t.topic"}
+    assert read("logger", "logger") == {"l.topic"}, "the file decides, not the name of the package"
+    assert read("driver", "logger") == read("/**", "driver") == set()

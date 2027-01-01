@@ -113,13 +113,15 @@ def _clause_form() -> dict:
     """One line of a recognizer: an entry of the facts file that must be there, with these words in these fields.
 
     $name inside a word stands for any text, the same one in every clause: "$controller.type" and then "$controller".
-    {"like": …} is a pattern for the whole word, {"one_of": […]} a choice. For a list, one of its entries has to fit."""
+    {"like": …} is a pattern for the whole word, {"one_of": […]} a choice. For a list, one of its entries has to fit.
+
+    `program` in a fact is the program that the entry stands in, as package/program: see library/recognize.py."""
     word = {"anyOf": [TEXT, BOOL, _form({"like": TEXT}), _form({"one_of": _many(TEXT, 1)})]}
     inner = {"depends": ("name", "tag"), "programs": ("name", "files"), "settings": ("name", "value", "file"),
              "renames": ("from", "to")}
     nested = {name: _form({}, dict.fromkeys(keys, word)) | {"minProperties": 1} for name, keys in inner.items()}
     fields = {"facts": dict.fromkeys(("id", "value", "package", "message_type", "direction", "name", "node", "joint_type",
-                                      "parent", "child", "commands", "states", "of"), word)
+                                      "parent", "child", "commands", "states", "of", "program"), word)
               | {"kind": _list("package:fact_kind")},
               "packages": {"name": word, "version": word, "depends": nested["depends"], "programs": nested["programs"]},
               "launch_nodes": dict.fromkeys(("what", "package", "program", "name", "namespace", "arguments", "file"), word)

@@ -14,18 +14,25 @@
       direction: publishes
       message_type: sensor_msgs/msg/LaserScan
       package: $package
+      program: $program
     context:
     - in: facts
       kind: parameter
       name:
-        like: (serial_port|serial_baudrate|port_name|video_device|lidar_ip|sensor_hostname|serial_no|device_type|tcp_ip|udp_ip|serial_number)
+        like: (.*[_.])?(serial(_.*)?|baud(_?rate)?|port(_name)?|ip(_.*)?|host(name|_ip)?|device(_(ip|port|name|path|type))?)
       package: $package
+      program: $program
     never:
     - in: facts
       kind: topic
       direction: subscribes
-      message_type: sensor_msgs/msg/PointCloud2
+      message_type:
+        one_of:
+        - sensor_msgs/msg/LaserScan
+        - sensor_msgs/msg/PointCloud2
+        - sensor_msgs/msg/Image
       package: $package
+      program: $program
   reads: []
   modules:
   - dock_to
@@ -193,19 +200,22 @@
       direction: serves
       message_type: std_srvs/srv/Empty
       package: $package
+      program: $program
       value:
         like: .*start_motor
     context:
     - in: facts
       kind: parameter
       name:
-        like: (serial_port|serial_baudrate|port_name|video_device|lidar_ip|sensor_hostname|serial_no|device_type|tcp_ip|udp_ip|serial_number)
+        like: (.*[_.])?(serial(_.*)?|baud(_?rate)?|port(_name)?|ip(_.*)?|host(name|_ip)?|device(_(ip|port|name|path|type))?)
       package: $package
+      program: $program
     - in: facts
       kind: service
       direction: serves
       message_type: std_srvs/srv/Empty
       package: $package
+      program: $program
       value:
         like: .*stop_motor
     never: []

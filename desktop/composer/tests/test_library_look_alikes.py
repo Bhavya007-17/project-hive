@@ -76,16 +76,18 @@ def test_the_same_controller_on_arm_joints_is_found():
 
 
 OWN_DRIVERS = {
-    "base.own_driver_twist": param("wheel_radius", 0.1),
-    "base.own_driver_twist_with_odometry": topic("publishes", "nav_msgs/msg/Odometry", "odom"),
-    "base.own_driver_twist_with_wheel_states": topic("publishes", "sensor_msgs/msg/JointState", "drive_state"),
+    "base.own_driver_twist": [param("wheel_radius", 0.1)],
+    "base.own_driver_twist_with_odometry": [topic("publishes", "nav_msgs/msg/Odometry", "odom")],
+    "base.own_driver_twist_on_wheels": [param("wheel_radius", 0.1), topic("publishes", "nav_msgs/msg/Odometry", "odom")],
+    "base.own_driver_twist_to_wheel_commands": [topic("publishes", "base_msgs/msg/Drive", "cmd_drive"),
+                                                topic("publishes", "sensor_msgs/msg/JointState", "drive_state")],
 }
 
 
 def driver_reads(name, *more):
     """What the brick reads on a driver of its own kind that also holds `more`. The id of an entry tells its place."""
     [brick] = [one for one in BRICKS if one["id"] == name]
-    [hit] = recognize.run_brick(brick, facts(topic("subscribes", TWIST, "cmd_vel"), OWN_DRIVERS[name], *more))
+    [hit] = recognize.run_brick(brick, facts(topic("subscribes", TWIST, "cmd_vel"), *more, *OWN_DRIVERS[name]))
     return hit.reads
 
 
@@ -93,7 +95,7 @@ def driver_reads(name, *more):
 @pytest.mark.parametrize("name", OWN_DRIVERS)
 def test_every_driver_of_the_robot_itself_gives_its_time_out_and_its_speed(name, timeout):
     found = driver_reads(name, param(timeout, 0.4), param("max_linear_speed", 0.8))
-    assert found == {"command_timeout": ["x2.parameter"], "speed_limit": ["x3.parameter"]}
+    assert found == {"command_timeout": ["x1.parameter"], "speed_limit": ["x2.parameter"]}
 
 
 @pytest.mark.parametrize("name", OWN_DRIVERS)

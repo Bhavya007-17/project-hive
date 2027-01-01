@@ -3,6 +3,9 @@
 A clause holds when at least one entry of its list fits every field. A `$name` is the same text in all clauses.
 The interface and the context are satisfied only by confirmed facts and by launch nodes that hang on nothing;
 `never` counts every entry and every open question of its kind, so a doubt keeps a brick silent. Launch renames are not applied to the endpoint here.
+
+`program` is no field of an entry: it is the program that the entry stands in, so `program: $program` in two clauses asks
+for two entries of one program. In `never` an entry counts too when nobody knows which program it is in.
 """
 
 from __future__ import annotations
@@ -11,7 +14,9 @@ import re
 from dataclasses import dataclass
 
 from hive_composer import shapes
+from hive_composer.describe import startup
 
+ASKED = ("in", "program")  # words of a clause that are no field of an entry
 NESTED = ("depends", "programs", "settings", "renames")
 VARIABLE = re.compile(r"\$[a-z_]+")
 LIMIT = re.compile(r"(?P<prefix>(.*\.)?)(max|min)_(?P<quantity>velocity|acceleration|jerk|effort|position)")
@@ -84,6 +89,34 @@ def entries(facts: dict, name: str, doubtful: bool = False) -> list[dict]:
     return [e for e in found if e.get("status", "confirmed") == "confirmed" and "hangs_on" not in e]
 
 
+def programs_of(facts: dict, entry: dict) -> list[str]:
+    """The programs that an entry stands in, each as package/program. None are known when no program is made of its file.
+
+    A parameter file says it of each node that it names. What it says to every node (/**) tells nothing about one of them."""
+    sources = sources_of(entry)
+    if sources[0]["kind"] != "param_file":
+        return [f"{entry.get('package')}/{one}" for one in sorted(startup.programs_of(facts, entry | {"sources": sources}))]
+    if "*" in entry.get("node", "*"):
+        return []
+    return [f"{node.get('package')}/{node.get('program')}" for node in facts["launch_nodes"]
+            if node["what"] in startup.PROGRAMS and startup.set_for(facts, entry, node)]
+
+
+def in_program(clause: dict, facts: dict, entry: dict, bindings: dict, doubtful: bool):
+    """The bindings with which the entry stands in the program that the clause asks for."""
+    if "program" not in clause or clause["in"] != "facts":
+        yield bindings
+        return
+    known = programs_of(facts, entry)
+    if doubtful and not known:
+        yield bindings
+        return
+    for one in known or sorted({source.get("file", "") for source in sources_of(entry)}):  # one file is in one program
+        bound = word(clause["program"], one, bindings)
+        if bound is not None:
+            yield bound
+
+
 def open_questions(clause: dict, facts: dict, bindings: dict):
     """Unclear entries that may be what the clause asks for: what they do not say counts as fitting."""
     if clause["in"] != "facts":
@@ -93,15 +126,18 @@ def open_questions(clause: dict, facts: dict, bindings: dict):
             continue
         fields = {k: v for k, v in clause.items() if k not in ("in", "kind", "value") and k in entry}
         for bound in fit(fields, entry, bindings):
-            yield bound, entry
+            for final in in_program(clause, facts, entry, bound, doubtful=True):
+                yield final, entry
 
 
 def matches(clause: dict, facts: dict, bindings: dict, doubtful: bool = False):
     """(bindings, entry) for every entry of the clause's list that fits."""
-    fields = {key: value for key, value in clause.items() if key != "in"}
+    asked = ASKED if clause["in"] == "facts" else ("in",)
+    fields = {key: value for key, value in clause.items() if key not in asked}
     for entry in entries(facts, clause["in"], doubtful):
         for bound in fit(fields, entry, bindings):
-            yield bound, entry
+            for final in in_program(clause, facts, entry, bound, doubtful):
+                yield final, entry
 
 
 def solve(clauses: list, facts: dict, bindings: dict):

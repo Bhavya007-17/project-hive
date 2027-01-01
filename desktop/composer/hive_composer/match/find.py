@@ -76,7 +76,7 @@ def _place(facts: dict, brick: dict, hit, entry: dict, firmware: dict, ros_distr
     elif "endpoint" in brick:
         name, more, holders = hit.endpoint["name"], [], {brick["id"]: lambda _: True}  # firmware: nothing renames it
     else:
-        name, more, holders = _own_code(facts, brick, entry)
+        name, more, holders = _own_code(facts, brick, entry, recognize.fill(clause.get("program", ""), hit.bindings))
     problems += [*more, None if name else "Its name at run time is not settled."]
     passed = next((at for at, one in enumerate(problems) if one), len(problems))
     values = {one["id"]: one for one in facts["facts"]}
@@ -108,13 +108,21 @@ def _controller(facts: dict, brick: dict, hit, entry: dict) -> tuple:
     return name, problems, {own: lambda value: checks.loaded(facts, value)}
 
 
-def _own_code(facts: dict, brick: dict, entry: dict) -> tuple:
-    """A topic, service or action in the robot's own code."""
+def _own_code(facts: dict, brick: dict, entry: dict, program: str = "") -> tuple:
+    """A topic, service or action in the robot's own code. `program` is the one, of those made of this file, that has the
+    rest of what the brick asks for, as package/program."""
     used = entry.get("message_type", "").partition("/")[0]
-    problems = [checks.program(facts, entry), checks.depends(facts, entry.get("package"), used),
+    problems = [checks.program(facts, entry), _runs(facts, entry, program), checks.depends(facts, entry.get("package"), used),
                 disagree.frame(facts, entry), checks.picture(facts, entry, brick["role"])]
     return startup.sure_name(facts, entry), problems, {
         node["id"]: partial(startup.set_for, facts, node=node) for node in startup.nodes_of(facts, entry) or []}
+
+
+def _runs(facts: dict, entry: dict, program: str) -> str | None:
+    nodes = startup.nodes_of(facts, entry)
+    if not program or not nodes or any(f"{node['package']}/{node['program']}" == program for node in nodes):
+        return None
+    return f"No launch file starts {program}, the program that has all of this brick."
 
 
 def _under(name: str, own: str, controller: dict) -> startup.Outcome:
