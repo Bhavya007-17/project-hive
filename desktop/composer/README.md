@@ -178,7 +178,7 @@ Measured once in WSL on commit 76f8286, with draft bricks, without a model and w
 - **After a hard kill of the reader** an empty Podman entry (state Created) can stay. It runs nothing and can be removed with `podman rm`.
 - **The battery failsafe of PX4 can also make a drone return.** Hive does not read it, because no program here reads battery data, so a person has to check `COM_LOW_BAT_ACT`.
 - **Two kinds of file are not read at all, with a gap that says so:** an XML file with a DOCTYPE, and a YAML file that repeats a part through an alias (`*name`). ROS reads both in a launch file; it refuses the alias in a parameter file.
-- **3-D shapes are not copied** (`.dae`, `.obj`, `.ply`, `.step`, `.stl`, `.stp`). So they are not searched for secrets either, and a gap counts them.
+- **3-D shapes** (`.dae`, `.obj`, `.ply`, `.step`, `.stl`, `.stp`) are searched for secrets without their lists of numbers, and are not in the clean copy. A gap counts them.
 
 ## What nobody has tried
 
