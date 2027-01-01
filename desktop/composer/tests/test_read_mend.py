@@ -123,7 +123,8 @@ DECIDES = [
     "password = \"\"\"{}\nx\"\"\"; a = 1\nif password:\n    start = 1\n",
     "password = f'{}'\nif password:\n    start = 1\n",
     "def f(password=get('{}')):\n    return 1 if password else 2\n",
-    "a = DeclareLaunchArgument('password', default_value=get('{}'))\nb = Node(condition=LaunchConfigurationEquals('password', 'none'))\n",
+    "from a import Node, LaunchConfigurationEquals\na = DeclareLaunchArgument('password', default_value=get('{}'))\n"
+    "b = Node(condition=LaunchConfigurationEquals('password', 'none'))\n",
     "a = DeclareLaunchArgument('password', default_value=get('{}'))\nb = LaunchConfiguration('password').perform(c)\nif b == 'none':\n    start = 1\n",
 ]
 
