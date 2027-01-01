@@ -2,9 +2,13 @@
 
 import pytest
 
+from hive_composer.describe import startup
 from hive_composer.read import launch, tree
 from hive_composer.read.code import File
 from hive_composer.read.items import Found
+
+from .test_break_parse import PACKAGE, PYTHON
+from .test_read_environment import read
 
 HEAD = """import os
 from ament_index_python.packages import get_package_share_directory
@@ -92,3 +96,58 @@ def test_a_file_in_which_the_filter_hid_too_much_is_read_to_its_end():
     raise ValueError("""
     assert tree.PYTHON.parse(text.encode()).root_node.type == "ERROR"
     launch.read(File("code1", "a.launch.py", text.encode()), "mower", Found())
+
+
+SETUP = "from setuptools import setup\nsetup(name='own', packages=['own'], entry_points={'console_scripts': ['ready = own.ready:main']})\n"
+NODE = {"package": "own", "executable": "ready", "name": "ready", "namespace": "left"}
+
+
+def started(folder, text, name="up.launch.py"):
+    """The one launch entry, the topic /ready of its program, and the facts."""
+    built = read(folder, {"package.xml": PACKAGE, "setup.py": SETUP, "own/ready.py": PYTHON, f"launch/{name}": text})
+    (node,), (topic,) = built["launch_nodes"], [one for one in built["facts"] if one["kind"] == "topic"]
+    return node, topic, built
+
+
+def python_node(more="", **changed):
+    words = ", ".join(f"{key}={value!r}" for key, value in (NODE | changed).items())
+    return f"def generate_launch_description():\n    return LaunchDescription([Node({words}{more})])\n"
+
+
+def hidden(built):
+    return [one for one in built["gaps"] if "secret filter" in one["text"]]
+
+
+@pytest.mark.parametrize("name, text", [
+    ("up.launch.py", python_node(", remappings=[('<hidden>', '<hidden>')]")),
+    ("up.launch.py", python_node(", remappings=[('/ready', '/<hidden>')]")),
+    ("up.launch.py", python_node(", arguments=['--ros-args', '-r', '<hidden>']")),
+    ("up.launch.xml", "<launch><node pkg='own' exec='ready'><remap from='&lt;hidden&gt;' to='/b'/></node></launch>\n"),
+    ("up.launch.yaml", "launch:\n- node:\n    pkg: own\n    exec: ready\n    remap:\n    - from: /ready\n      to: '<hidden>'\n"),
+    ("up.launch.py", python_node(package="<hidden>")),
+    ("up.launch.py", python_node(executable="<hidden>")),
+])
+def test_a_word_of_a_launch_file_that_the_filter_hid_leaves_the_name_of_the_topic_open(tmp_path, name, text):
+    node, topic, built = started(tmp_path, text, name)
+    assert startup.sure_name(built, topic) is None
+    assert not [one for one in node["renames"] if "<hidden>" in one["from"] + one["to"]]
+    assert node.get("package") != "<hidden>" != node.get("program") and len(hidden(built)) == 1
+
+
+def test_a_hidden_name_namespace_setting_and_file_are_not_read(tmp_path):
+    more = ", parameters=['/opt/<hidden>.yaml', {'speed': '<hidden>'}], arguments=['--ros-args', '-p', 'rate:=a<hidden>']"
+    node, _, built = started(tmp_path, python_node(more, name="<hidden>", namespace="a<hidden>"))
+    assert (node["name"], node["namespace"]) == ("{hidden}", "a{hidden}")
+    assert [(one.get("name"), one.get("value"), one.get("file")) for one in node["settings"]] == [
+        ("rate", None, None), (None, None, None), ("speed", None, None)]
+    assert len(hidden(built)) == 1
+
+
+def test_a_hidden_default_of_a_launch_argument_is_asked(tmp_path):
+    text = "<launch><arg name='side' default='&lt;hidden&gt;'/><node pkg='own' exec='ready'/></launch>\n"
+    assert [one["name"] for one in started(tmp_path, text, "up.launch.xml")[2]["unclear"]] == ["side"]
+
+
+def test_a_launch_file_in_which_nothing_was_hidden_keeps_its_words(tmp_path):
+    node, topic, built = started(tmp_path, python_node(", remappings=[('/ready', '/hidden')]"))
+    assert startup.sure_name(built, topic) == "/hidden" and node["namespace"] == "left" and not hidden(built)

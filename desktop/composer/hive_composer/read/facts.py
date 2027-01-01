@@ -7,6 +7,8 @@ import math
 import re
 from dataclasses import replace
 
+from hive_models.clean_copy import HIDDEN
+
 from .. import shapes
 from . import params, ros_args, safety
 from .intake import Intake
@@ -194,7 +196,7 @@ class _Builder:
 
     def _settings(self) -> None:
         for name, value, package, source, node in self.found.settings:
-            if _allowed(value) and "<hidden>" not in str(value) and not self._blank(name, "setting", source):
+            if _allowed(value) and HIDDEN not in str(value) and not self._blank(name, "setting", source):
                 short = node.rpartition("/")[2]
                 self._fact(name, "parameter", value, [source], package, name=name, node=short,
                            node_path=node if node.strip("/") != short else "", hint=self.found.hints.get(name))
@@ -274,10 +276,26 @@ class _Builder:
 
     def _launch_args(self) -> None:
         for name, default, package, source in self.found.launch_args:
-            if default is None:
+            if default is None or HIDDEN in str(default):
                 self._ask(f"arg_{name}", "parameter", "text", "launch_argument",
                           f"Which value does the launch argument {name} have when nobody changes it?", source, package,
                           name=name)
+
+    def _without_hidden(self, node: LaunchNode) -> LaunchNode:
+        """A word in which the secret filter hid something stands in braces, as every word that nobody can read."""
+        def shown(word: str) -> str:
+            return word.replace(HIDDEN, "{hidden}")
+
+        read = replace(node, package="" if HIDDEN in node.package else node.package,
+                       executable="" if HIDDEN in node.executable else node.executable, name=shown(node.name),
+                       namespace=shown(node.namespace), file=shown(node.file), arguments=tuple(map(shown, node.arguments)),
+                       remaps=tuple((shown(old), shown(new), *rest) for old, new, *rest in node.remaps),
+                       parameters=tuple((name and shown(str(name)), None if HIDDEN in str(value) else value, where)
+                                        for name, value, where in node.parameters))
+        if read != node:
+            self.gaps.append(_gap(f"hidden{len(self.gaps) + 1}", node.source,
+                                  "The secret filter hid a word of what is started here, so that word counts as not read."))
+        return read
 
     def _with_arguments(self, node: LaunchNode) -> LaunchNode:
         """A node with the names and settings that its command line gives it, beside those of the launch file."""
@@ -294,13 +312,14 @@ class _Builder:
         if ros_args.controllers(node.arguments).settings:
             self.gaps.append(_gap(f"ros_args{len(self.gaps) + 1}", where,
                                   "A spawner gives its controllers settings on its command line, and they are not read."))
-        parameters = [(name, value if name is None else params.word(value), where) for name, value in given.settings]
+        parameters = [(name, value if name is None else None if ros_args.UNREAD in value else params.word(value), where)
+                      for name, value in given.settings]
         # the command line stands before the renames of the launch file, and its settings before those that count more
         return replace(node, remaps=(*remaps, *node.remaps), parameters=(*parameters, *node.parameters),
                        namespace=moved.get("namespace", node.namespace), name=moved.get("name", node.name))
 
     def _launch(self, node: LaunchNode) -> None:
-        node = self._with_arguments(node)
+        node = self._with_arguments(self._without_hidden(node))
         hangs, settings = [], []
         if node.condition:
             hangs.append(self._condition(node.condition, node.source, self._package_of(node.source)))
