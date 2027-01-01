@@ -528,6 +528,16 @@ def test_the_first_motion_turns_once_when_the_turn_rate_is_still_to_be_measured(
         assert step["angle_rad"] <= min(step["max_angle_rad"], step["speed_radps"] * step["max_time_s"])
 
 
+@pytest.mark.parametrize(("joint", "joint_type", "turns"), [
+    ("front_left_steering_joint", "revolute", False), ("steering_column_joint", "fixed", True), ("front_left_wheel_joint", "continuous", True)])
+def test_a_base_that_steers_its_wheels_is_never_asked_to_turn_on_the_spot(joint, joint_type, turns):
+    given = package("rover-01") | {"gaps": [gap("base.turn_rate_limit")]}
+    read = {"id": "a.joint", "kind": "joint", "value": joint, "joint_type": joint_type, "sources": [SCAN]}
+    plan, _, _ = test_plan.build("c1", given, NOTHING | {"facts": [read]}, skill_cap_s=120)
+    assert bool([step for step in moves(plan) if step["motion"] == "turn"]) == turns
+    assert [step for step in moves(plan) if step["motion"] == "drive"]
+
+
 def test_without_a_limit_of_the_turn_rate_the_first_motion_does_not_turn():
     rows = [row for row in package("rover-01")["limits"] if row["quantity"] != "turn_rate"]
     given = package("rover-01")

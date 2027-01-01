@@ -100,7 +100,7 @@ def build(
     missing: list[tuple[str, list[str]]] = []
     robot_id, flies = package["robot_id"], package["body"] == "multirotor"
     pending = [card for card in package["skills"] if card["state"] == PENDING]
-    motion, about_motion = _motions(package, pending, missing)
+    motion, about_motion = _motions(package, facts, pending, missing)
     motions = {test["kind"] for test in motion}
     about, gaps = _sorted_facts(package, motions), _sorted_gaps(package, motions)
     for name, ident, _, _ in gaps:
@@ -301,7 +301,13 @@ def _still(package: dict, about: dict, gaps: list[tuple], pending: list) -> list
     return tests
 
 
-def _motions(package: dict, pending: list, missing: list) -> tuple[list[dict], dict]:
+def steering(facts: dict) -> str | None:
+    """A joint that steers a wheel. A base that has one drives a curve and cannot turn on the spot."""
+    joints = (one for one in facts["facts"] if one["kind"] == "joint" and one.get("joint_type") != "fixed")
+    return next((one["value"] for one in joints if "steer" in one["value"].lower()), None)
+
+
+def _motions(package: dict, facts: dict, pending: list, missing: list) -> tuple[list[dict], dict]:
     """One small motion for each part that a pending skill moves."""
     flies = package["body"] == "multirotor"
     moved = {"arm" if card["motion_class"] == "arm" else "base" for card in pending if card["needs_motion_grant"]}
@@ -378,7 +384,7 @@ def _motions(package: dict, pending: list, missing: list) -> tuple[list[dict], d
         owed = any(
             gap["about"] == "base.turn_rate_limit" and gap.get("closed_by") == "live_test" for gap in package["gaps"]
         )
-        if turn and owed:  # no table names a first turn: it is as far as one step may take
+        if turn and owed and not steering(facts):  # no table names a first turn: it is as far as one step may take
             cap = least("base", "step_angle") or TURN_CAP_RAD
             angle = round(min(cap, turn * time_s), 4)
             tests[-1]["steps"][-1:-1] = [

@@ -344,6 +344,26 @@ def test_a_limit_of_a_wheel_joint_leaves_no_number(name, joint_type, counts):
     assert no_number(done, "base.speed_limit", name, "rover.urdf") if counts else granted(done) == COMPLETE
 
 
+@pytest.mark.parametrize("name, joint_type, steers", [
+    ("front_left_steering_joint", "revolute", True), ("fr_steer", "continuous", True), ("steering_column_joint", "fixed", False),
+    ("front_left_wheel_joint", "continuous", False)])
+def test_a_base_that_steers_its_wheels_gets_no_turn_rate_of_hive(name, joint_type, steers):
+    """A car cannot turn on the spot, and how fast it turns hangs on how fast it drives."""
+    robot = without_limit("base.turn_rate_limit")
+    robot.raw["facts"].append({"id": "a.joint", "kind": "joint", "value": name, "joint_type": joint_type,
+                               "sources": [line(20, "rover/rover.urdf")]})
+    done = robot.made()
+    if not steers:
+        assert granted(done) == COMPLETE and of(done, "limits", "base.turn_rate")["max"] == 0.3
+        return
+    assert of(done, "limits", "base.turn_rate") is None and "drive_step" not in granted(done)
+    (gap,) = [one for one in about(done, "base.turn_rate_limit") if one["blocks"] == "skills"]
+    assert name in gap["text"] and "on the spot" in gap["text"]
+    robot = without_limit("base.speed_limit")
+    robot.raw["facts"].append({"id": "a.joint", "kind": "joint", "value": name, "joint_type": joint_type, "sources": [line(20)]})
+    assert of(robot.made(), "limits", "base.speed")["max"] == 0.1  # it can still drive slowly
+
+
 @pytest.mark.parametrize("name, value", [
     ("control_rate", 50), ("publishRate", 20.0), ("odom_hz", 100.0), ("wheel_diameter", 0.048), ("wheelbase", 0.3),
     ("track_width", 0.2), ("pulses_per_revolution", 400.0), ("port_name", "can0"), ("baud_rate", 38400), ("left_pin", 12),

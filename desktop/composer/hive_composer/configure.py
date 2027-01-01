@@ -21,6 +21,7 @@ from .describe import body, startup
 from .outputs.gap_report import stops
 from .outputs.join_record import namespace, on_hive
 from .outputs.remote_list import CREEP_SPEED, CREEP_TURN, NOTES
+from .outputs.test_plan import steering
 from .read.facts import NO_PACKAGE
 from .service import review
 
@@ -203,9 +204,11 @@ class _Robot:
                                     f"creep speed, {CREEP[name]} {unit}.")
             return True
         if self._unlimited(name):
-            self.gaps.stop(skill, name, textwrap.shorten(
-                "Hive found no limit that it can read, and sets no number while one of these may be a limit. A person has "
-                f"to look: {', '.join(self.unread)}", 300, placeholder=" ..."), ident=f"unread.{name}")
+            text = (f"The joint {joint} steers the base, so it cannot turn on the spot, and Hive sets no turn rate of "
+                    "its own. The code names no limit that Hive can read." if (joint := self._steers(name)) else
+                    "Hive found no limit that it can read, and sets no number while one of these may be a limit. A person has "
+                    f"to look: {', '.join(self.unread)}")
+            self.gaps.stop(skill, name, textwrap.shorten(text, 300, placeholder=" ..."), ident=f"unread.{name}")
         elif fact is None:
             self.gaps.stop(skill, name, "Nothing in the code says it, and the skill works with it.")
         elif fact["status"] == "conflict":
@@ -230,11 +233,14 @@ class _Robot:
 
     def creep(self, name: str) -> Value | None:
         """Hive's own cap on a speed that the robot's driver does not limit. It is no value of the robot."""
-        if not self._unlimited(name) or self.unread:
+        if not self._unlimited(name) or self._steers(name) or self.unread:
             return None
         reason = f"Hive's creep speed until a live test has measured {name}, a guess. It is no value of the robot."
         source = {"kind": "safety_margin", "stated_by": NOTES, "stated_at": 0, "reason": reason}
         return Value(CREEP[name], source, "unconfirmed")
+
+    def _steers(self, name: str) -> str | None:
+        return steering(self.code) if name == "base.turn_rate_limit" else None
 
     @cached_property
     def unread(self) -> list[str]:
