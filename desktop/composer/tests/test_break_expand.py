@@ -84,3 +84,28 @@ def test_a_variable_that_the_start_script_sets_counts(asked, tmp_path):  # noqa:
 def test_a_file_that_cannot_go_on_without_a_variable_says_how_to_hand_it_in(asked, tmp_path):  # noqa: F811
     facts = read(tmp_path, """Node(package="small_robot", executable=os.environ["ROBOT_MODEL"])""")
     assert any("export ROBOT_MODEL=..." in one for one in said(facts, "could not be expanded"))
+
+
+DESCRIBED = """        Node(package="robot_state_publisher", executable="robot_state_publisher", NAMEDparameters=[{"robot_description": "<robot name='a'/>", "rate": 5.0}]),
+        TimerAction(period=3.0, actions=[Node(package="controller_manager", executable="ros2_control_node", parameters=[
+            {"robot_description": Command(["ros2 param get --hide-type /robot_state_publisher robot_description"])}])])"""
+
+
+@pytest.mark.parametrize(("body", "asks"), [
+    (DESCRIBED.replace("NAMED", ""), False),
+    (DESCRIBED.replace("NAMED", 'name="robot_state_publisher", '), False),
+    (DESCRIBED.replace("NAMED", 'name="other", '), True),
+    (DESCRIBED.replace("NAMED", 'namespace="left", '), True),
+    (DESCRIBED.replace("NAMED", "").replace("publisher robot_description", "publisher gone"), True),
+    (DESCRIBED.replace("NAMED", "").replace("publisher robot_description", "publisher rate"), True),
+    (DESCRIBED.replace("NAMED", "").replace("--hide-type ", ""), True),
+])
+def test_a_launch_file_that_asks_a_node_it_has_started_gets_the_setting(asked, tmp_path, body, asks):  # noqa: F811
+    """Two of 32 robots, and the course that many small robots follow. No node runs here, but what the file gives it is known.
+    Anything else that a launch file asks a running robot stays a gap in plain words."""
+    top = TOP.replace("import RegisterEventHandler", "import RegisterEventHandler, TimerAction").replace("import Env", "import Command, Env")
+    facts = read(tmp_path, "", **{"launch/up.launch.py": f"{top}{body}\n    ])\n"})
+    assert bool(said(facts, "asks the running robot")) == asks
+    if not asks:
+        first, second = ([one["file"] for one in node["settings"] if "file" in one] for node in facts["launch_nodes"])
+        assert programs(facts) == {"robot_state_publisher", "ros2_control_node"} and first == second == ["robot_1.urdf"]

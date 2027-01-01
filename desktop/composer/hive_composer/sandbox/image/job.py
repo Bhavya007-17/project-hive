@@ -172,6 +172,7 @@ def walk_launch(path: Path, arguments: dict[str, str]) -> dict:
     top = AnyLaunchDescriptionSource(str(path))
     context = LaunchContext(argv=[f"{name}:={value}" for name, value in arguments.items()])
     walk = Walk(context)
+    walk.answer()
     walk.through([IncludeLaunchDescription(top, launch_arguments=list(arguments.items()))])
     read_models_again()
     return {"version": version("launch"), "declared": walk.declared, "nodes": walk.nodes, "processes": walk.processes,
@@ -300,6 +301,27 @@ class Walk:
         self.start = dict(context.environment)
         self.declared, self.nodes, self.processes, self.not_followed, self.unsure = [], [], [], [], []
         self.texts = {}  # text of an exported file -> its name
+
+    def answer(self) -> None:
+        """A launch file can ask a node that it has just started for one of its settings. No node runs here, but what the file
+        gave this node is written down. Nobody can answer another question to a running robot."""
+        import subprocess
+        from types import SimpleNamespace
+
+        from launch.substitutions import command
+
+        def run(words, **how):
+            if Path(words[0]).name != "ros2":
+                return subprocess.run(words, **how)
+            asked = [one for one in self.nodes if words[1:4] == ["param", "get", "--hide-type"] and len(words) == 6
+                     and f"{(one['namespace'] or '').rstrip('/')}/{one['name'] or one['program']}" == f"/{words[4].lstrip('/')}"]
+            given = [one for node in asked[-1:] for one in node["settings"] if one.get("name") == words[5]]
+            text = next((text for text, file in self.texts.items() if given and file == given[-1].get("file")), None)
+            if text is None:
+                raise Running(f"It asks the running robot ({' '.join(words)[:120]}), and no robot runs here.")
+            return subprocess.CompletedProcess(words, 0, text, "")
+
+        command.subprocess = SimpleNamespace(run=run, PIPE=subprocess.PIPE, STDOUT=subprocess.STDOUT)
 
     def through(self, entities) -> None:
         from launch.action import Action
@@ -451,10 +473,16 @@ def write(name: str, text: str) -> None:
     (OUT / name).write_text(text, encoding="utf-8")
 
 
+class Running(Exception):
+    """The launch file wants to know something of the robot while it runs."""
+
+
 def reason(wrong: BaseException) -> str:
     """One line for the gap. A missing package and a value that only this robot has are the usual ones, so they get plain words."""
     while wrong.__cause__ is not None:
         wrong = wrong.__cause__
+    if isinstance(wrong, Running):
+        return str(wrong)
     words, _, printed = str(wrong).partition("\nCaptured stderr output:")
     if printed := " ".join(TRACE.sub("", printed).split()):
         words = f"{printed} ({words})"  # a long path in the command may not push out what the command said
