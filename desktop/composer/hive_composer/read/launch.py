@@ -526,6 +526,8 @@ def _paths(node) -> str:
 
 def _xml(file: File, package: str, found: Found) -> None:
     root = xmlfiles.parse(file, found)
+    if root is None:
+        params.lost(file, found, r"\w+")
     if root is None or root.tag != "launch":
         return
 
@@ -616,6 +618,7 @@ def _yaml(file: File, package: str, found: Found) -> None:
         if top is not None:
             _yaml_entries(file, package, found, loader, top[1], "", "")
     except (yaml.YAMLError, ValueError, RecursionError) as wrong:
+        params.lost(file, found, r"\w+")
         found.gaps.append({"id": f"{file.input}.launch{len(found.gaps) + 1}", "kind": "unreadable_source",
                            "about": file.name[:200], "text": params.unread(file, wrong),
                            "blocks": "nothing", "closed_by": "person"})

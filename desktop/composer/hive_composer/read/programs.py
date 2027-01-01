@@ -21,11 +21,12 @@ READS = re.compile(rf"{MAKES.pattern}|target_\w+|set_target_properties|add_depen
 INCLUDE = re.compile(r'(?m)^[ \t]*#include[ \t]*[<"]([^>"]+)[>"]')
 IMPORT = re.compile(r"(?m)^[ \t]*(?:from[ \t]+([\w.]+)[ \t]+import[ \t]+([\w, \t]+)|import[ \t]+([\w.]+))")
 RUN = re.compile(r"""\bros2\s+run\s+(?:-\S+\s+(?:"[^"]*"\s+|'[^']*'\s+)?)*([^\s"'-][^\s"']*)\s+([^\s"'\\;&|)]+)""")
-NOT_RUN = re.compile(r"(?:^|\s|<%)#|^\s*//|\b(?:echo|printf|alias)\b")  # before `ros2 run`: a comment, or only words
+COMMENT = re.compile(r"(?:^|\s|<%)#|^\s*//")
+ONLY_WORDS = re.compile(r"""\b(?:echo|printf|alias)\b(?:[^"';&|]|"[^"]*"|'[^']*')*(?:"[^"]*|'[^']*)?$""")  # up to the end of that command
 LISTED = re.compile(r"""["']\s*,\s*["']""")  # Docker writes a command as a list of words, too
 SHELL = re.compile(r"\$\([^)]*\)|\$\{[^}]*\}|\$[\w@*#]+|`[^`]*`|<%.*?%>|\{\{.*?\}\}")  # what only the shell or a template knows
 CHOICE = re.compile(r"""<%=[^?%]*\?\s*(['"])(.*?)\1\s*:\s*(['"])(.*?)\3\s*%>""")  # a template that chooses between two plain texts
-STARTS = (b"subprocess", b"os.system", b"Popen", b"popen", b"execv", b"system(")  # how other code starts a program
+STARTS = (b"subprocess", b"os.system", b"Popen", b"popen", b"execv", b"system(", b"NodeOptions")  # how other code starts a program or a node
 ENTRY = re.compile(r"^\s*([\w.-]+)\s*=\s*([\w.]+):\w+\s*$")
 
 
@@ -239,7 +240,7 @@ def by_command(files: list[tuple[File, str]], found: Found) -> list[dict]:
         for number, line in enumerate(file.lines, 1):
             line = LISTED.sub(" ", line)
             for one in RUN.finditer(line):
-                if not NOT_RUN.search(line[:one.start()]):
+                if not _only_said(line[:one.start()]):
                     seen.setdefault(file.input, {}).setdefault(one.groups(), file.source(number, kind="deploy_config"))
     gaps = []
     for input_id, programs in sorted(seen.items()):
@@ -263,15 +264,22 @@ def given_by_command(files: list[tuple[File, str]], found: Found) -> list[Launch
         for at in re.finditer(r"--ros-args\b", text):
             line = text.count("\n", 0, at.start()) + 1
             before = _one_line(text[max(at.start() - 400, 0):at.start()]).rpartition("\n")[2]
-            if NOT_RUN.search(before):
+            if _only_said(before):
                 continue
+            before = re.split(r"[;&|]", before)[-1]
             after = CHOICE.sub(r"\2 \4", _one_line(text[at.start():at.start() + 2000]))
-            after = re.split(r"[\n;|]|&&", after)[0]
+            after = re.split(r"[\n;|&]", after)[0]
             words = [word.strip("\"',[]()") for word in SHELL.sub("{env}", after).split()]
             runs = RUN.findall(before)
-            package = SHELL.sub("", runs[-1][0]) if runs else next((one for one in own if re.search(rf"\b{re.escape(one)}\b", before)), "")
+            named = [one for one in own if re.search(rf"\b{re.escape(one)}\b", before)]
+            package = SHELL.sub("", runs[-1][0]) if runs else named[0] if len(named) == 1 else ""
             given.append(LaunchNode(package, "", "", "", (), (), "", file.source(line), file.name, arguments=tuple(words)))
     return given
+
+
+def _only_said(before: str) -> bool:
+    """Whether what follows is in a comment, or only words for the screen."""
+    return bool(COMMENT.search(before) or ONLY_WORDS.search(before))
 
 
 def _one_line(text: str) -> str:

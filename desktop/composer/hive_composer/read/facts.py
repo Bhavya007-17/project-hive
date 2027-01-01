@@ -211,7 +211,9 @@ class _Builder:
         None as the value: it gets one that nobody can read."""
         declared = [one for one in self.found.interfaces if one.channel == "parameter" and one.name == setting
                     and (one.package, one.source["input"]) == (user.package, user.source["input"])]
-        started = [one for one in self.found.launch if one.what != "include" and one.package in (user.package, "")]
+        users = {user.package, "", *(one.name for one in self.found.packages for name, tag, _ in one.dependencies
+                                     if name == user.package and tag not in ("test_depend", "buildtool_depend"))}  # a program there may hold this class
+        started = [one for one in self.found.launch if one.what != "include" and one.package in users]
         given = [(one, ros_args.node(one.arguments)) for one in (
             *started, *(one for one in self.found.commands if one.package in (user.package, "")))]
         names = {one.node for one in declared} | {one.name for one in started if one.name} | {
@@ -222,12 +224,11 @@ class _Builder:
             short = node.rpartition("/")[2]
             if (name == setting or HIDDEN in name) and (not known or "*" in short or short in ("", *names)):
                 values.append((None if HIDDEN in f"{name}{value}" else value, source))
-        in_files = any(source["kind"] == "param_file" for _, source in values)
         for node, line in given:
             said = [(name, value if name is None or ros_args.UNREAD in value else params.word(value), node.source)
                     for name, value in line.settings]
             for name, value, source in (*node.parameters, *said):
-                unread = name is None and self._not_here(value or "", in_files)
+                unread = name is None and self._not_here(value or "")
                 if name == setting or unread:
                     values.append((None if unread else value, source))
             if line.unread:
@@ -243,15 +244,20 @@ class _Builder:
         return any(f"/{where['file']}".endswith((f"/{path}", f"/{rest}") if first == package else f"/{path}")
                    for _, _, package, where, _ in self.found.settings)
 
-    def _not_here(self, path: str, in_files: bool) -> bool:
+    def _not_here(self, path: str) -> bool:
         """Whether a launch file or a command gives a parameter file that is none of those that were read. A path from outside
-        of the code is one of them only when it names the package."""
-        outside = OUTSIDE.match(path)
-        packages = {package for _, _, package, where, _ in self.found.settings
-                    if where["file"].rpartition("/")[2] == path.rpartition("/")[2]}
-        if outside:
-            return not any(f"/{one}/" in path for one in packages)
-        return not packages and not in_files
+        of the code is one of them only when it ends with the package and the whole way to the file inside of it."""
+        outside = "/share/" not in path and OUTSIDE.match(path)
+        path = re.sub(r"^(.*\}|/code/)?[./]*/*", "/", path.rpartition("/share/")[2].replace("//", "/"))
+        folders = {(one.input, one.name): one.folder for one in self.found.packages}
+        for package, input_id, file in {(package, where["input"], where["file"]) for _, _, package, where, _ in self.found.settings}:
+            folder = folders.get((input_id, package), "")
+            inside = file.removeprefix(f"{folder}/")
+            if path != "/" and any(one.endswith(path) for one in (f"/{package}/{inside}", f"/{input_id}/{file}") if not outside):
+                return False
+            if outside and "/" in inside and path.endswith((f"/{package}/{inside}", f"/{folder.rpartition('/')[2] or package}/{inside}")):
+                return False
+        return True
 
     def _blank(self, name: str, what: str, source: dict) -> bool:
         """A name of nothing but spaces is no name: it is said as a gap, and no entry is made of it."""

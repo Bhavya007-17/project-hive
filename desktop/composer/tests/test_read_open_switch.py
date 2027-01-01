@@ -16,7 +16,45 @@ def launched(arguments: str, before: str = "") -> dict:
             f"    return LaunchDescription([{NODE.format(arguments)}])\n"}
 
 
+def started(text: str) -> dict:
+    """An XML launch file whose node has this inside."""
+    return {"own/launch/own.launch.xml": f'<launch>\n  <node pkg="own" exec="own">{text}</node>\n</launch>\n'}
+
+
+READ = {"own/config/own.yaml": ON.format("own").replace("true", "false")}  # a file that was read, and that says the same as the code
+SHARE = 'os.path.join(get_package_share_directory("{}"), "config", "{}")'
+APP = {"app/package.xml": PACKAGE.format("app").replace("</package>", "<depend>own</depend></package>")}
+
+
 OPEN = {
+    "a file that only a run knows behind one that was read": READ | launched(f'parameters=[{SHARE.format("own", "own.yaml")}, LaunchConfiguration("file")]'),
+    "a file of a package that is not here behind one that was read": READ | launched(
+        f'parameters=[{SHARE.format("own", "own.yaml")}, {SHARE.format("robot_cfg", "site.yaml")}]'),
+    "a file of a package that is not here with the same name": READ | launched(f'parameters=[{SHARE.format("robot_cfg", "own.yaml")}]'),
+    "a copy of the file in /etc": READ | launched('parameters=["/etc/own/own.yaml"]'),
+    "a copy of the file in the home folder": READ | launched('parameters=[os.path.expanduser("~/own/own.yaml")]'),
+    "a copy of the file in /etc, in XML": READ | started('<param from="/etc/own/own.yaml"/>'),
+    "a launch file of a program that has the class of this package": APP | {
+        "app/launch/app.launch.py": launched('parameters=[{"odom": True}]')["own/launch/own.launch.py"].replace('"own"', '"app"')},
+    "the same with a value that only a run knows": APP | {
+        "app/launch/app.launch.py": launched('parameters=[{"odom": LaunchConfiguration("odom")}]')["own/launch/own.launch.py"].replace('"own"', '"app"')},
+    "a parameter file on one line that nobody can read": {"own/config/own.yaml": "{own: {ros__parameters: {rate: 3, odom: true}}\n"},
+    "an XML launch file that is broken": {"own/launch/own.launch.xml": '<launch>\n  <node pkg="own" exec="own"><param name="odom" value="true"/>\n</launch>\n'},
+    "an XML launch file with a DOCTYPE": {"own/launch/own.launch.xml": '<!DOCTYPE launch [<!ENTITY a "b">]>\n' + started(
+        '<param name="odom" value="true"/>')["own/launch/own.launch.xml"]},
+    "a YAML launch file that is broken": {"own/launch/own.launch.yaml": "launch:\n- node: {pkg: own, exec: own, param: [{name: odom, value: true}]\n"},
+    "a setting for a node by its name on the command line": launched('arguments=["--ros-args", "-p", "own:odom:=true"]'),
+    "a setting for a node by its name in XML": {
+        "own/launch/own.launch.xml": '<launch>\n  <node pkg="own" exec="own" args="--ros-args -p own:odom:=true"/>\n</launch>\n'},
+    "a command behind a word on the screen": {"own/start.sh": 'echo "start" && ros2 run own own --ros-args --params-file /etc/robot/own.yaml\n'},
+    "a command behind a word on the screen and a semicolon": {"own/start.sh": "echo start; ros2 run own own --ros-args --params-file $FILE\n"},
+    "a program by its path in a folder with the name of another package": {
+        "base/package.xml": PACKAGE.format("base"), "own/start.sh": "/home/base/ws/install/own/lib/own/own --ros-args --params-file /etc/robot/own.yaml\n"},
+    "a second command on the line": OTHER | {
+        "own/start.sh": "ros2 run other other & /opt/ws/install/own/lib/own/own --ros-args --params-file /etc/robot/own.yaml\n"},
+    "options in the code": {"own/src/main.cpp": 'int main() { auto some = rclcpp::NodeOptions().parameter_overrides({{"rate", 3}, {"odom", true}}); }\n'},
+    "a command line in the code": {
+        "own/src/main.cpp": 'int main() { auto some = rclcpp::NodeOptions().arguments({"--ros-args", "--params-file", path}); }\n'},
     "a file outside of the code with the name of another package's file": OTHER | {
         "other/config/params.yaml": "other:\n  ros__parameters:\n    rate: 10\n"} | launched('parameters=["/etc/robot/params.yaml"]'),
     "a file of the code whose name a file outside has too": {
@@ -72,6 +110,19 @@ def test_the_same_in_python(tmp_path, more):
 
 
 SETTLED = {
+    "a file that was read and says the same": READ | launched(f'parameters=[{SHARE.format("own", "own.yaml")}]'),
+    "the same file in XML": READ | started('<param from="$(find-pkg-share own)/config/own.yaml"/>'),
+    "the same file by the folder of the launch file": READ | launched('parameters=[os.path.join(os.path.dirname(__file__), "..", "config", "own.yaml")]'),
+    "a file of another package of the code": OTHER | {"other/config/all.yaml": ON.format("other")} | launched(f'parameters=[{SHARE.format("other", "all.yaml")}]'),
+    "a launch file of a program that only uses this package": APP | {
+        "app/launch/app.launch.py": launched('parameters=[{"rate": 3}]')["own/launch/own.launch.py"].replace('"own"', '"app"')},
+    "a launch file of a program that has nothing of this package": {"app/package.xml": PACKAGE.format("app")} | {
+        "app/launch/app.launch.py": launched('parameters=[{"odom": True}]')["own/launch/own.launch.py"].replace('"own"', '"app"')},
+    "a broken XML launch file that does not name it": {"own/launch/own.launch.xml": '<launch>\n  <node pkg="own" exec="own">\n</launch>\n'},
+    "a word on the screen about a command": {"own/start.sh": 'echo "ros2 run own own --ros-args --params-file /etc/robot/own.yaml"\n'},
+    "a comment with two commands": {"own/start.sh": "# cd ws; ros2 run own own --ros-args --params-file /etc/robot/own.yaml\n"},
+    "a command before one of another program": OTHER | {
+        "own/start.sh": "ros2 run own own --ros-args -p rate:=3 & ros2 run other other --ros-args --params-file /etc/robot/other.yaml\n"},
     "nothing more": {},
     "a launch file without settings": launched('name="own"'),
     "a hidden key of another node": {"own/config/own.yaml": "other:\n  ros__parameters:\n    <hidden>: true\n"},

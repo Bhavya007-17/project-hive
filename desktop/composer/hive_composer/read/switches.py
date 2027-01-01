@@ -37,6 +37,7 @@ BY_NAME = re.compile(rb"\bsetattr\(\s*self\b|\bself\.__dict__|\bvars\(self\)")
 # A setting that a command in a script or other code gives. Which node gets it is not worked out.
 GIVEN = re.compile(rb"""[\s"'>](?:-p|--param)["'\s,]+(?:[\w/]+:)?([\w.]+):=|"""
                    rb"""\b(?:Parameter\s*\w*|append_parameter_override)\s*[({]\s*(?:name\s*=\s*)?["']([\w.]+)["']\s*,""")
+OVERRIDES = re.compile(rb"\bparameter_overrides\s*\(([^;]*)")
 CLASS = re.compile(rb"\b(?:class|struct)\s+([^;{}()]*?:[^;{}]*?)\{|\bclass\s+(\w+\s*\([^)]*\))\s*:")
 # What a statement may be made of and still run each time that its block does.
 PLAIN = ("expression_statement", "assignment", "assignment_expression", "declaration", "init_declarator", "call",
@@ -207,7 +208,7 @@ def _first(call: Node) -> tuple[str, str, str]:
 def names(name: Node, call: Node, file: File, beside: list[File], read_literal) -> str:
     """The setting of this node whose value the name in a call surely is, or ""."""
     if direct := _value(name, read_literal):
-        return direct[1] if _declared(_root(call), *direct, read_literal) else ""
+        return direct[1] if _declared(call, file, *direct, read_literal) else ""
     said = ALONE.fullmatch(tree.text(name))
     return _setting(said[3], bool(said[2]), call, file, beside, read_literal) if said and not said[1] else ""
 
@@ -215,7 +216,8 @@ def names(name: Node, call: Node, file: File, beside: list[File], read_literal) 
 def given(files: list[tuple[File, str]]) -> list[str]:
     """The names of all settings that a command or a piece of code gives to some node."""
     return sorted({(one[0] or one[1]).decode() for file, kind in files if kind not in ("launch", "document", "binary")
-                   or kind == "launch" and b"ExecuteProcess" in file.data for one in GIVEN.findall(file.data)})
+                   or kind == "launch" and b"ExecuteProcess" in file.data for one in (*GIVEN.findall(file.data), *(
+                       (name, b"") for words in OVERRIDES.findall(file.data) for name in re.findall(rb'\{\s*"([\w.]+)"\s*,', words)))})
 
 
 def _setting(variable: str, member: bool, fork: Node, file: File, beside: list[File], read_literal) -> str:
@@ -233,7 +235,7 @@ def _setting(variable: str, member: bool, fork: Node, file: File, beside: list[F
         places, family = [root, *(parser.parse(one.data).root_node for one in others)], _family(own, [file, *beside])
     uses = [use for place in places for use in _uses(variable, family, place, read_literal)]
     settings = {setting for setting, _ in uses}
-    if len(settings) != 1 or None in settings or not _declared(root, *min(settings), read_literal):
+    if len(settings) != 1 or None in settings or not _declared(fork, file, *min(settings), read_literal):
         return ""
     order = _Order(root, own)
     return min(settings)[1] if any(order.before(node, fork) for _, node in uses if _root(node) == root) else ""
@@ -360,11 +362,18 @@ def _named(call: Node, read_literal) -> tuple | None:
     return (_called(call)[0], name) if isinstance(name, str) and name else None
 
 
-def _declared(root: Node, owner: str, name: str, read_literal) -> bool:
+def _declared(place: Node, file: File, owner: str, name: str, read_literal) -> bool:
     """Whether this file declares the setting on the same node. Without that, its default is not the one in the facts."""
+    family = _family(_class(place), [file])
     return any(one.type in runs.CALL and _called(one)[0] == owner and _called(one)[1] in ("declare_parameter", "declare_parameters")
                and any(read_literal(word)[1] == name for word in tree.walk(one.child_by_field_name("arguments")))
-               for one in tree.walk(root))
+               and (owner or _class(one) in family) for one in tree.walk(_root(place)))
+
+
+def _class(place: Node) -> str:
+    """The class in whose code a place stands, or ""."""
+    function = tree.function(place)
+    return runs.class_of(function if function.parent else place)
 
 
 class _Order:

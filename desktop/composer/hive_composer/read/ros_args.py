@@ -7,6 +7,7 @@ UNREAD = "{"  # a word of a launch file that nobody can read stands there as {wo
 CONTROLLERS = "--controller-ros-args"
 FILES = ("-p", "--param-file")  # of a spawner
 MANAGER = ("-c", "--controller-manager")  # of a spawner
+NAMESPACE = ("-n", "--namespace")  # of a spawner
 WITH_VALUE = {"--log-level", "--log-config-file", "-e", "--enclave"}  # they change no name and no setting
 
 
@@ -34,7 +35,8 @@ def node(words) -> Given:
             _rename(found, next(rest, ""))
         elif word in ("-p", "--param"):
             name, sign, value = next(rest, "").partition(":=")
-            found.settings.append((name, value)) if sign else found.unread.append(word)
+            only, _, name = name.rpartition(":")  # "node:name:=value" holds only for the node of that name, which may be another one
+            found.settings.append((name, f"{UNREAD}{value}}}" if only else value)) if sign else found.unread.append(word)
         elif word == "--params-file":
             found.settings.append((None, next(rest, "")))
         elif word in WITH_VALUE:
@@ -66,6 +68,11 @@ def controller_files(words) -> list[str]:
 def manager(words) -> str:
     """The manager that a spawner asks, or nothing when it takes the usual one."""
     return (_values(words, MANAGER) or [""])[-1]
+
+
+def namespace(words) -> str:
+    """The namespace that a spawner is told to be in, or nothing when it stays in that of its launch node."""
+    return (_values(words, NAMESPACE) or [""])[-1]
 
 
 def _values(words, options) -> list[str]:

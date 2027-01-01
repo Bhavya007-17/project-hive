@@ -67,6 +67,12 @@ def unread(file: File, wrong: Exception) -> str:
     return f"{file.name[:150]} {wrong if type(wrong) is yaml.YAMLError else 'is not readable YAML.'}"
 
 
+def lost(file: File, found: Found, names: str) -> None:
+    """Notes the names of settings in a file that nobody can read, so that none of them counts as one that nothing changes."""
+    text = file.data.decode("utf-8", errors="replace")
+    found.lost.update(re.findall(names, text, re.MULTILINE), [HIDDEN] * (HIDDEN in text))
+
+
 def read(file: File, found: Found, package: str) -> None:
     loader = Loader(file.data.decode("utf-8", errors="replace"))
     try:
@@ -76,8 +82,7 @@ def read(file: File, found: Found, package: str) -> None:
         for document in documents:
             _walk(file, found, package, loader, document, [], set(), "")
     except (yaml.YAMLError, ValueError, RecursionError) as wrong:
-        text = file.data.decode("utf-8", errors="replace")
-        found.lost.update(re.findall(r"""^[\s-]*["']?[\w./]*?(\w+)["']?\s*:""", text, re.MULTILINE), [HIDDEN] * (HIDDEN in text))
+        lost(file, found, r"""(?:^[\s-]*|[{,]\s*)["']?[\w./]*?(\w+)["']?\s*:""")
         found.gaps.append({"id": f"{file.input}.yaml{len(found.gaps) + 1}", "kind": "unreadable_source",
                            "about": file.name[:200], "text": unread(file, wrong),
                            "blocks": "nothing", "closed_by": "person"})

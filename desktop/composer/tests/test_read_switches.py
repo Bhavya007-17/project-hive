@@ -196,7 +196,7 @@ PLAIN = {"own/src/own.cpp": cpp(DECLARE + GET + IF)}
     ({"own/launch/a.launch.py": LAUNCH.format("own", '{"odom": LaunchConfiguration("odom")}')}, "asked"),
     ({"own/launch/a.launch.py": LAUNCH.format("own", '{"rate": LaunchConfiguration("rate")}')}, "sure"),
     ({"own/launch/a.launch.py": LAUNCH.format("own", 'LaunchConfiguration("file")')}, "asked"),
-    ({"own/launch/a.launch.py": LAUNCH.format("own", 'LaunchConfiguration("file")'), "own/config/own.yaml": YAML.format("true")}, "sure"),
+    ({"own/launch/a.launch.py": LAUNCH.format("own", 'LaunchConfiguration("file")'), "own/config/own.yaml": YAML.format("true")}, "asked"),
     ({"own/launch/a.launch.py": LAUNCH.format("own", '"/etc/own.yaml"')}, "asked"),
     ({"own/launch/a.launch.py": LAUNCH.format("own", "").replace("parameters=[]", 'name="left"'),
       "own/config/own.yaml": YAML.format("false").replace("own:", "left:")}, "asked"),
