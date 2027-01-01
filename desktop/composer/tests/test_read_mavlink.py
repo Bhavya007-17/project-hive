@@ -125,3 +125,14 @@ def test_an_export_with_more_than_one_vehicle_or_component_gives_no_value(tmp_pa
     assert not found.settings
     (gap,) = [one for one in found.gaps if "more than one vehicle" in one["text"]]
     assert gap["blocks"] == "all_motion" and "lines 2 and 3" in gap["text"]
+
+
+def test_a_file_without_a_mavlink_word_costs_no_tree(monkeypatch):
+    """Generated headers of a megabyte or more took most of the time of a whole reading."""
+    asked = []
+    monkeypatch.setattr(mavlink.tree, "walk", lambda node: asked.append(node) or [])
+    for content in (b"int a = 1;\n", b"// mavlink_msg_heartbeat_send(x);\nint a = 1;\n"):
+        mavlink.companion(File("code1", "src/a.pb.h", content), "own", found := Found())
+        assert not asked and not found.messages
+    mavlink.companion(File("code1", "src/a.cpp", b"mavlink_msg_heartbeat_send(x);\n"), "own", found)
+    assert len(asked) == 1 and [one.name for one in found.messages] == ["HEARTBEAT"]

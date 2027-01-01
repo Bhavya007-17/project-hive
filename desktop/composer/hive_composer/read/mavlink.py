@@ -88,12 +88,13 @@ def _header(file: File, found: Found, version: str) -> None:
 def companion(file: File, package: str, found: Found) -> None:
     """MAVLink messages that code sends or waits for, by their names in the calls, and whose heartbeat it sends."""
     lines, beats = [_code(line) for line in file.lines], {}
+    speaks = [number for number, code in enumerate(lines, 1) if any(word.search(code) for word in (HEARTBEAT, SENDS, RECEIVES))]
     built = {}  # line: the node that starts there, to see the build settings around it
-    if not file.name.endswith(".py"):
+    if speaks and not file.name.endswith(".py"):
         for node in tree.walk(tree.CPP.parse(file.data).root_node):
             if node.is_named and node.type != "translation_unit":
                 built.setdefault(tree.line(node), node)
-    for number in range(1, len(lines) + 1):
+    for number in speaks:
         here = built.get(number)
         if here is not None and tree.dead(here):
             continue
