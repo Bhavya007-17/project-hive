@@ -5,7 +5,7 @@ import re
 
 from tree_sitter import Node
 
-from . import tree
+from . import node_names, tree
 from .code import File
 from .items import Found, Interface, Stamp
 
@@ -123,6 +123,7 @@ def _call(file, package, found, node, what, kind, known) -> None:
         name = value if ok and isinstance(value, str) else ""
         written = "" if name else tree.text(name_node) if name_node else ""
         found.interfaces.append(Interface(channel, direction, name, type_, package, where, written, default, conditional,
+                                          node=node_names.python(node) if channel == "parameter" else "",
                                           holder=tree.holder(node) if direction == "publisher" else "",
                                           qos=_delivery(node, channel, direction)))
         if not name:
@@ -157,7 +158,8 @@ def _declare_many(file, package, found, node, listed, space, conditional) -> Non
         if good and isinstance(name, str):
             default = literal(parts[1])[1] if len(parts) > 1 else None
             full = f"{prefix}.{name}" if prefix else name
-            found.interfaces.append(Interface("parameter", "declare", full, "", package, where, "", default, conditional))
+            found.interfaces.append(Interface("parameter", "declare", full, "", package, where, "", default, conditional,
+                                              node=node_names.python(node)))
         else:
             found.interfaces.append(Interface("parameter", "declare", "", "", package, where, tree.text(entry)[:80],
                                               None, conditional))

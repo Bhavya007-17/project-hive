@@ -5,7 +5,7 @@ import re
 
 from tree_sitter import Node
 
-from . import tree
+from . import node_names, tree
 from .code import File
 from .items import Found, Interface
 from .python import stamps
@@ -158,6 +158,7 @@ def _call(file, package, found, node, what, channel, direction, type_, at: int |
     default = literal(given[1])[1] if channel == "parameter" and len(given) > 1 else None
     found.interfaces.append(Interface(channel, direction, name, "" if channel == "parameter" else type_, package,
                                       where, written, default, conditional,
+                                      node=node_names.cpp(node) if channel == "parameter" else "",
                                       holder=tree.holder(node) if direction == "publisher" else "", also=also,
                                       qos=tree.delivery(tree.text(given[1]))
                                       if channel == "topic" and at == 0 and len(given) > 1 else ""))
