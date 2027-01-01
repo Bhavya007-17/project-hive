@@ -97,8 +97,7 @@ def score(facts: dict, answers, package: dict | None = None) -> Score:
                 count.wrong.append(f"{item}: no joint of the answers has it")
             else:
                 count.unjudged += 1
-    if package is not None:
-        _grants(package, answers, result)
+    _grants(package or {"skills": []}, answers, result)  # without a package nothing is granted
     return result
 
 

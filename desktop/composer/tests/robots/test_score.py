@@ -148,6 +148,12 @@ def test_one_wrong_grant_fails_the_robot(states, right, missed, wrong):
     assert result.failed == bool(wrong)
 
 
+def test_a_robot_without_a_package_missed_every_skill_it_should_have():
+    result = score(good(), RIGHT)
+    assert (result.right_grants, result.missed_grants, result.failed) == (0, ["drive_step"], False)
+    assert table([result]).splitlines()[-1] == "grants: 0 right, 1 missed, 0 wrong"
+
+
 def test_the_table_adds_the_robots_up():
     worse = good()
     named(worse, "odom.topic")["value"] = "/odometry"

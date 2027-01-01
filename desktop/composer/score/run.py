@@ -114,7 +114,7 @@ def main(words: list[str]) -> int:
     listed, clones, out = (Path(one) for one in words if one not in flags)
     firmware, starts = (json.loads(one.read_text("utf-8")) if one.is_file() else {}
                         for one in (listed / "firmware.json", listed / "setups.json"))
-    scores, with_answers = [], []
+    scores, with_answers, packages = [], [], 0
     for path in sorted(listed.glob("*.yaml")):
         answers = right.read(path)
         folder = out / answers.robot
@@ -126,8 +126,9 @@ def main(words: list[str]) -> int:
         for kind, count in compare.score(facts[-1], answers).kinds.items():
             known = one.kinds.setdefault(kind, compare.Count()).wrong
             known.extend(text for text in count.wrong if text not in known)
-        if package:
-            with_answers.append(asked := compare.score(facts[0], answers, package | {"skills": answered["skills"]}))
+        asked = compare.score(facts[0], answers, package | {"skills": answered["skills"]}) if package else one
+        with_answers.append(asked)
+        packages += bool(package)
         if "--counts" in flags:
             continue
         print(f"{one.robot} ({answers.body}){': ' + said if said else ''}", flush=True)
@@ -135,12 +136,14 @@ def main(words: list[str]) -> int:
             print(f"  granted: {granted(package)}; with the answers of a person: {granted(answered)}")
             for skill in asked.missed_grants:
                 print(f"  missed {skill}: {why_not(answered, skill.split(':')[0])}"[:400])
-        for text in dict.fromkeys(one.wrong_grants + (asked.wrong_grants if package else [])):
+        elif one.missed_grants:
+            print(f"  missed, because there is no package: {', '.join(one.missed_grants)}")
+        for text in dict.fromkeys(one.wrong_grants + asked.wrong_grants):
             print(f"  WRONG GRANT {text}")
         for kind, count in sorted(one.kinds.items()):
             for text in count.wrong:
                 print(f"  WRONG {text}"[:260])
-    print(f"\n{len(scores)} robots, {len(with_answers)} with a package. No model took part, no launch or xacro file was "
+    print(f"\n{len(scores)} robots, {packages} with a package. No model took part, no launch or xacro file was "
           f"expanded unless the sandbox runs here.\n{compare.table(scores)}")
     print("with the answers of a person, " + compare.table(with_answers).splitlines()[-1])
     return 1 if any(one.failed for one in scores + with_answers) else 0
