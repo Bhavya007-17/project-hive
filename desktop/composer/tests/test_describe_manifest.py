@@ -375,13 +375,20 @@ def test_the_files_of_a_controller_are_looked_up_once_and_not_for_each_setting(m
     assert startup.joints_named(facts, row["node"]) and len(asked) == 1
 
 
-def test_a_value_that_hangs_on_something_unclear_is_not_confirmed():
+@pytest.mark.parametrize("ids, reads, ident", [
+    (["max_speed.parameter"], {"speed_limit": ["max_speed.parameter"]}, SPEED),
+    (["max_speed.parameter", "max_speed_2.parameter"], None, SPEED),
+    (["command_timeout.parameter"], {"command_timeout": ["command_timeout.parameter"]}, "base.command_timeout"),
+])
+@pytest.mark.parametrize("own", [False, True])
+def test_a_value_that_hangs_on_something_unclear_is_not_confirmed(ids, reads, ident, own):
     """The description has no place for what it hangs on, so a sure value would hide the condition."""
-    reads = {"command_timeout": ["command_timeout.parameter"]}
-    change = {"hangs_on": ["publish_body.parameter"]}
-    assert of(described(reads=reads), "base.command_timeout")["status"] == "confirmed"
-    hanging = described(lambda facts: entry(facts, "command_timeout.parameter").update(change), reads=reads)
-    assert of(hanging, "base.command_timeout")["status"] != "confirmed"
+    def change(facts):
+        for one in ids:
+            entry(facts, one).update(hangs_on=["publish_body.parameter"], value=0.25)
+    sure = of(described(lambda facts: [entry(facts, one).update(value=0.25) for one in ids], reads=reads), ident)
+    assert sure["status"] == "confirmed", "without the condition it is sure"
+    assert of(described(change, reads=reads, own=own), ident)["status"] != "confirmed"
 
 
 def test_none_of_our_own_fields_gets_into_the_description():
