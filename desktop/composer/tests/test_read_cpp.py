@@ -17,7 +17,7 @@ def declared(folder, word):
     ("1'000", 1000), ("0x7F'FF", 32767), ("1'000.5f", 1000.5), ("010", 8), ("0'17", 15), ("00", 0), ("0", 0), ("0b101", 5), ("0B11u", 3),
     *((f"12{end}", 12) for end in "u U l L ul uL Ul UL lu LU ll LL ull uLL Ull ULL llu LLU z Z uz UZ zu".split()),
     ("1.5f", 1.5), ("1.5F", 1.5), ("1.5l", 1.5), ("1.5L", 1.5), ("2.f", 2.0), (".5f", 0.5), ("1e3", 1000.0), ("1E-3f", 0.001), ("010.5", 10.5),
-    ("0x1p3", 8.0), ("0x1.8p1", 3.0), ("0x1.8P+1f", 3.0), ("0x.8p0", 0.5), ("0xFp-1L", 7.5),
+    ("0x1p3", 8.0), ("0X1p3", 8.0), ("0x1.8p1", 3.0), ("0x1.8P+1f", 3.0), ("0x.8p0", 0.5), ("0xFp-1L", 7.5),
 ])
 def test_a_number_is_what_cpp_makes_of_it(tmp_path, word, value):
     found = declared(tmp_path, word)
