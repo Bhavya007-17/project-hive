@@ -72,10 +72,18 @@ def test_names_without_quotes_are_of_one_sort_too(text):
 
 def test_what_differs_in_more_than_a_name_stays_apart():
     names = [unread(number, f"The message type of the topic /a{number} is not in the code.") for number in range(1, 4)]
-    assert len(shown(*names, unread(9, "The message type of the topic /a9 is not in the code.", "b.py"))) == 4
     assert len(shown(*names, unread(9, "The message type of the service /a9 is not in the code."))) == 4
     assert len(shown(*names, unread(9, "The message type of the topic /a9 is not in the code.", blocks="all_motion"))) == 4
     assert len(shown(*names, unread(9, "The message type of the topic /a9 is not in the code.", kind="missing_role"))) == 4
+
+
+def test_one_sort_in_several_files_is_one_gap_that_counts_the_files():
+    """Ten launch files of one arm, of which a person picked one, gave the same sentence ten times."""
+    many = [unread(number, f"launch/arm{number % 3}.launch.py could not be expanded.", f"launch/arm{number % 3}.launch.py") for number in range(1, 8)]
+    (one,) = shown(*many)
+    assert one["text"].startswith("7 of this sort in 3 files. The first: launch/arm1.launch.py could") and one["about"] == "code1"
+    other = [gap | {"source": gap["source"] | {"input": "code2"}} for gap in many[:3]]
+    assert len(shown(*many[:3], *[gap | {"id": f"other_{gap['id']}"} for gap in other])) == 6
 
 
 def test_a_long_first_sentence_still_fits():
