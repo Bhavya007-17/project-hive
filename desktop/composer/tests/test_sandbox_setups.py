@@ -284,6 +284,21 @@ def test_above_the_limit_every_launch_file_is_still_listed(tmp_path, monkeypatch
     assert done.files and not done.why and gap.why == setups.TOO_MANY
 
 
+def test_what_is_open_about_setups_that_nobody_picked_is_one_gap(tmp_path):
+    """A robot with 45 launch files of MoveIt gave 64 gaps about the launch files of other arms."""
+    class LeftOut(FakeBox):
+        def run(self, order, code):
+            files = super().run(order, code)
+            result = json.loads(files["result.json"])
+            return files | {"result.json": json.dumps(result | ({"left_out": 243} if "left_out" in result else {})).encode()}
+
+    robot, box = Robot(tmp_path, launch(*(f"{name}.launch.py" for name in "abcd"))), LeftOut()
+    listed = robot.listed(box)
+    done, own, others = robot.jobs(box, listed["my_robot/launch/b.launch.py"])
+    assert done.files and (own.file, own.why) == ("my_robot/launch/b.launch.py", "243 combinations of its arguments were not compared.")
+    assert others.file == "my_robot/launch/a.launch.py" and "3 places" in others.why and "243 combinations" in others.why
+
+
 def test_without_the_sandbox_nothing_runs_and_everything_is_a_gap(tmp_path):
     robot = Robot(tmp_path, launch("a.launch.py", "b.launch.py"))
     box = FakeBox(fails={"*": ("no_box", "gVisor did not start.")})

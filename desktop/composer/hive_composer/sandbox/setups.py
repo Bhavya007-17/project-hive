@@ -32,6 +32,7 @@ LEFT_OUT = (f"Some ways through this script were not followed, so the list can l
 TOO_MANY = f"The code has more than {MOST_COMPARED} starts to compare. The others stand in the list, and nobody looked for equal ones."
 HIDDEN_WORDS = "It launches '{}'. The filter hid a secret there, and what stood behind it in the line, so an argument can be missing."
 HIDDEN_ARGUMENT = "It was not expanded: an argument that was typed for it holds a value that the filter hid in the code."
+OTHERS = "At {} places that the chosen setup does not use, something about the list of setups is open. Here: {}"
 OTHER_BODY = "With the arguments that were given it makes another body than the chosen launch files. Theirs is used."
 
 
@@ -90,7 +91,16 @@ def jobs(message: dict, taken: Intake, cleaned: Cleaned, picked: str, known: Pat
     if len(chosen) > 1:
         raise Several(chosen)
     done = [work.expand(start) for one in chosen for start in one.starts]
-    return done + work.bodies(done) + [work.note(file, why) for file, why in notes]
+    return done + work.bodies(done) + [work.note(file, why) for file, why in _shortened(notes, chosen)]
+
+
+def _shortened(notes: list[tuple[str, str]], chosen: list[Setup]) -> list[tuple[str, str]]:
+    """The sentences about the chosen setup, and one for all that is open about the setups that nobody picked."""
+    starts = [start for one in chosen for start in one.starts]
+    own = {one.script for one in chosen} | {words for start in starts for words in (start.words(), Start(start.file, {}).words())}
+    near = [note for note in notes if note[0] in own or note[1] == TOO_MANY]
+    far = [note for note in notes if note not in near]
+    return near + ([(far[0][0], OTHERS.format(len(far), far[0][1]))] if len(far) > 1 else far)
 
 
 class _Work:
