@@ -32,7 +32,7 @@ The paths are under `hive_composer/`, except the last three, which lie beside it
 | `configure.py` | Sets up the modules of the body and grants or blocks each skill. No model |
 | `shapes.py` | The files that the parts hand to each other, and their checks |
 | `compose.py` | One run from the input of a person to the review bundle |
-| `score/` | Reads test robots with the whole Composer and counts right, missed and wrong facts and wrong grants against answers that a person wrote from the code |
+| `score/` | Reads test robots with the whole Composer and counts right, missed and wrong facts and wrong grants against answers that the reviewer, an AI agent, wrote from the code; see Score |
 | `systemd/` | The unit file that runs the service (`hive-composer.service`) |
 | `tests/` | The tests, with made-up robots and files and the answers for the test robots. `run_robot.py` takes one of four robots from its code to a bundle, and `tests/app/` runs the app against the service by hand |
 
