@@ -48,6 +48,16 @@ def test_a_gray_driver_and_a_color_model_never_prove_a_color():
     assert status(card)["encoding"] == "conflict" and "encoding" not in card
 
 
+def test_a_color_that_only_the_tag_for_a_simulator_gives_is_no_proof_of_color():
+    """The simulator's camera is not the robot's. A gray one is believed, because it claims less."""
+    def camera(encoding):
+        (card,), missing = build(topic("front.topic", "front/image_raw", "sensor_msgs/msg/Image"),
+                                 fact("a.encoding", "encoding", encoding, of="front.topic", status="unconfirmed"))
+        return card["kind"], "color" in card["can_prove"], len(missing)
+    assert camera("R8G8B8") == ("other", False, 1)
+    assert camera("L8") == ("mono_camera", False, 0)
+
+
 def test_a_picture_of_unknown_kind_and_a_topic_that_is_only_heard():
     cards, missing = build(topic("img.topic", "image", "sensor_msgs/msg/Image"),
                            topic("imu.topic", "imu/data", "sensor_msgs/msg/Imu", "subscribes"))

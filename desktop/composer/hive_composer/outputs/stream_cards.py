@@ -93,9 +93,8 @@ def _ros(cards: dict, missing: list, robot_id: str, name: str, message_type: str
     if any(card.get("topic") == topic for card in cards.values()):
         return
     about = [one for one in facts["facts"] if fact and one.get("of") == fact["id"] and "hangs_on" not in one]
-    encodings = {str(one["value"]) for one in about if one["kind"] == "encoding"}
     if kind == "camera":
-        kind = _camera(encodings, ROLES.get(role), name)
+        kind = _camera([one for one in about if one["kind"] == "encoding"], ROLES.get(role))
         if kind == "other":
             missing.append(f"Nothing says whether the pictures of {name} are color, gray or depth.")
     sure = fact is not None and fact["status"] == "confirmed" and "hangs_on" not in fact
@@ -144,11 +143,14 @@ def _part(match: dict) -> str:
     return "camera" if word in ("color_image", "depth_image", "camera_info") else word
 
 
-def _camera(encodings: set, role_kind: str | None, name: str) -> str:
-    """Gray wins over color, because a gray camera that is called color would prove colors it never saw."""
-    low = {one.lower() for one in encodings}
-    if any(one.startswith("mono") or one in ("l8", "8uc1") for one in low):
+def _camera(encodings: list[dict], role_kind: str | None) -> str:
+    """Gray wins over color, because a gray camera that is called color would prove colors it never saw.
+
+    Color and depth need an encoding that is confirmed: the tag for a simulator tells of the simulator's camera.
+    """
+    if any((low := str(one["value"]).lower()).startswith("mono") or low in ("l8", "8uc1") for one in encodings):
         return "mono_camera"
+    low = {str(one["value"]).lower() for one in encodings if one["status"] == "confirmed"}
     if low & {"16uc1", "32fc1", "mono16"} or role_kind == "depth_camera":
         return "depth_camera"
     if any(one.startswith(("rgb", "bgr", "r8g8b8", "b8g8r8", "yuv", "bayer")) for one in low):
