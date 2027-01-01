@@ -129,7 +129,19 @@ BETTERLEAKS=<program> uv run python -m score.run <answers> <clones> <empty folde
 
 It uses the draft bricks, asks no model, and takes `jazzy` for every robot.
 
-Numbers, on the mined robots and once on the held-out robots: not entered yet.
+Measured once in WSL on commit 76f8286, with draft bricks, without a model and with no launch file expanded:
+
+| | 10 mined robots | 10 held-out robots |
+| --- | --- | --- |
+| Facts right / missed / wrong | 238 / 0 / 0 | 448 / 99 / 2 |
+| Unclear spots right / missed / wrong | 34 / 0 / 0 | 15 / 3 / 0 |
+| Grants right / missed / wrong | 0 / 6 / 0 | 0 / 0 / 0 |
+| Values that nobody judged | 4057 | 2374 |
+
+- **The mined numbers are not blind:** the Composer was built with these robots in view.
+- **The held-out robots ran once, in two parts,** because the first part ended in a crash on one robot. That crash is 53 of the 99 missed facts and all 3 missed unclear spots. By hand the reviewer found more that the scorer does not count: 2 wrong launch nodes, 5 wrong default values and 1 wrong kind of body. For one of these robots the test is weaker, because its address already stood in this repository.
+- **The state after 76f8286 has no blind number.** The commits that say "after the held-out score" were made because of this result, and the held-out robots are not run again.
+- **"0 wrong grants" shows little,** because nothing was granted. All 6 missed grants need an expanded launch file.
 
 ## Limits to know
 
@@ -141,7 +153,8 @@ Numbers, on the mined robots and once on the held-out robots: not entered yet.
 - **A script beside a launch file is not mentioned.** When a launch file starts a driver and a script starts the same one with `ros2 run ... --ros-args -r`, the Composer takes the launch file and does not say that the script is there. The review shows which launch file was taken.
 - **A password that stands only in a file name is not found,** and the name can appear as the example in the sentence that counts files not read.
 - **A password that a person types into the intake or the review stays in the stored message.** The service refuses words that look like a password or a key. When the filter found the same value in the code, every output shows `<hidden>` in its place. The message itself stays as typed in `composer.sqlite` and in `runs/<run>/order.json`, because a stored line is never changed. Only the user that runs the service and root can read these files (mode 0600 in folders with mode 0700, measured in WSL, not on the Hive desktop). A typed word that does not look like a password and stands nowhere in the code is not recognised and can reach the outputs. The address of a repository is never changed, so a password in its name or path stays in the outputs.
-- **Which programs a launch file starts is read from its text.** A node behind a second `return` in the same block is taken as started, though it is never reached.
+- **Which programs a launch file starts is read from its text.** A node counts as surely started although a later `if` replaces its variable, a `try` or `match` chooses it, or a filter over a list leaves it out.
+- **A parameter file named by a relative path,** such as `config/own.yaml`, is read as if launch starts in the package folder. Started from elsewhere, launch only warns and the node starts without these settings.
 - **A robot whose files show no joint and have no telling word gets the kind of body that its commands suggest.** It may not move then (`body.not_seen`).
 - **A repository with files for several robots can show signs of more than one body.** xarm_ros2 is named a base with an arm.
 - **ArduPilot settings are not looked at for the kind of body:** FRAME_CLASS has other meanings for a copter than for a rover.
