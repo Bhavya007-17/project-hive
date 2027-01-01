@@ -10,7 +10,7 @@ import pytest
 import yaml
 from lxml import etree
 
-from hive_composer.read import mend, redact
+from hive_composer.read import mend, parse, redact
 from .test_read_redact import PROGRAM, SECRET, no_scanner, nowhere, taken  # noqa: F401
 
 
@@ -143,20 +143,56 @@ DECIDES = [
     "from a import Node, LaunchConfigurationEquals\na = DeclareLaunchArgument('password', default_value=get('{}'))\n"
     "b = Node(condition=LaunchConfigurationEquals('password', 'none'))\n",
     "a = DeclareLaunchArgument('password', default_value=get('{}'))\nb = LaunchConfiguration('password').perform(c)\nif b == 'none':\n    start = 1\n",
+    # given to a function of the file, or to what makes an object
+    "def start(mode, word):\n    return 1 if word == 'a' else 2\n\n\npassword = get('{}')\nx = start(1, password)\n",
+    "class A:\n    def start(self, word):\n        return 1 if word else 2\n\n    def f(self):\n        password = get('{}')\n        return self.start(password)\n",
+    "def start(mode=1, *, word=None):\n    return 1 if word else 2\n\n\npassword = get('{}')\nx = start(word=password)\n",
+    "class A:\n    def __init__(self, word):\n        self.it = word\n\n    def f(self):\n        return 1 if self.it else 2\n\n\npassword = get('{}')\na = A(password)\n",
+    # given back by a function
+    "def mode():\n    password = '{}'\n    return password\n\n\nstart = 1 if mode() == 'a' else 2\n",
+    "def mode():\n    password = '{}'\n    return password\n\n\nstart = 1 if mode().startswith('a') else 2\n",
+    # the ROS names under another name
+    "from launch.conditions import LaunchConfigurationEquals as Eq\na = DeclareLaunchArgument('password', default_value='{}')\n"
+    "b = Node(condition=Eq('password', 'none'))\n",
+    "a = DeclareLaunchArgument('password', default_value='{}')\nb = Node(condition=only_if('password', 'none'))\n",
+    # a list became one text, so that nobody knows how many it had: with the text there were eight nodes
+    "token_sides = [get('{}'), 'right']\nx = [Node(namespace=one) for one in token_sides]\n",
+    "token_sides = [get('{}'), 'right']\nfor at, one in enumerate(token_sides):\n    start(one)\n",
+    "class A:\n    def f(self):\n        self.tokens = [get('{}'), 'right']\n        for one in self.tokens:\n            start(one)\n",
+    "token_sides = [get('{}'), 'right']\nx = Node(name=token_sides[0])\n",  # the first letter of the text
+    "token_sides = [get('{}'), 'right']\nx = Node(arguments=[*token_sides])\n",
+    "token_sides = [get('{}'), 'right']\nx = Node(count=len(token_sides))\n",
+    "token_sides = ['{}', 'right']\nx = [1 if one == 'left' else 2 for one in token_sides]\n",
+    # a table in which nobody can look it up
+    "password = get('{}')\nx = Node(package=names.get(password, 'simulated'))\n",
+    "password = get('{}')\nx = Node(package=names[password])\n",
+    "password = '{}'\ntry:\n    rate = int(password)\nexcept ValueError:\n    rate = 5\n",
+    "def start(context, word):\n    return 1 if word == 'a' else 2\n\n\npassword = get('{}')\nx = OpaqueFunction(function=start, args=[password])\n",
 ]
 
 
 @pytest.mark.parametrize("code", DECIDES)
 def test_a_hidden_value_that_decides_something_stops_the_file(tmp_path, no_scanner, code):  # noqa: F811
     """Nobody knows which way the real value goes, so no name stands for it, and Python says so."""
-    result = cleaned(tmp_path, "a.launch.py", code.format(SECRET))
+    result = cleaned(tmp_path, "a.launch.py", code.replace("{}", SECRET))
     ast.parse(result)
     assert mend.UNKNOWN in result
 
 
-def test_a_hidden_value_that_only_goes_to_a_node_stops_nothing(tmp_path, no_scanner):  # noqa: F811
-    code = f"password = get('{SECRET}')\nif sim:\n    start(parameters=[{{'password': password}}])\n"
-    assert mend.UNKNOWN not in cleaned(tmp_path, "a.launch.py", code)
+@pytest.mark.parametrize("code", [
+    "password = get('{}')\nif sim:\n    start(parameters=[{'password': password}])\n",
+    "def start(word, sim):\n    return Node(parameters=[{'password': word}]) if sim else None\n\n\npassword = it = get('{}')\nx = start(it, 1)\n",
+    "def start():\n    return Node(parameters=[{'password': get('{}')}])\n\n\nx = [start(), start()]\n",
+    "for name, value in [('password', get('{}')), ('b', 1)]:\n    declare(name, value)\n",  # the list is there with all its entries
+    "given = [{'name': 'password', 'default': get('{}')}, {'name': 'b', 'default': 1}]\nx = [declare(**one) for one in given]\n",
+    "for password in ['{}', 'b']:\n    start(password)\n",
+    "token_sides = ['{}', 'right']\nx = [Node(namespace=one) for one in token_sides]\n",
+    "def start(context):\n    return [Node(parameters=[{'password': get('{}')}])] if context.sim else []\n\n\nx = OpaqueFunction(function=start)\n",
+])
+def test_a_hidden_value_that_only_goes_to_a_node_stops_nothing(tmp_path, no_scanner, code):  # noqa: F811
+    result = cleaned(tmp_path, "a.launch.py", code.replace("{}", SECRET))
+    ast.parse(result)
+    assert mend.UNKNOWN not in result and "<hidden>" in result
 
 
 @pytest.mark.parametrize("line, after", [
@@ -184,6 +220,13 @@ def test_a_big_file_is_mended_in_seconds():
     started = time.perf_counter()
     after = mend._python(code.encode(), re.sub("'x.*", "<hidden>", code).encode())
     assert ast.parse(after) and time.perf_counter() - started < 5
+
+
+@pytest.mark.parametrize("line", ["a{0} = a{1}\n", "def f{0}(x{0}):\n    return f{1}(x{0})\n"])
+def test_a_long_way_of_a_hidden_value_is_followed_in_seconds(line):
+    code = "".join(line.format(number, number + 1) for number in range(1500)) + "a1500 = f1500 = '<hidden>'\nif f0(a0):\n    start = 1\n"
+    started = time.perf_counter()
+    assert mend._decides(code.encode()) and time.perf_counter() - started < 5
 
 
 def test_a_text_that_is_whole_or_empty_is_not_marked(tmp_path, no_scanner):  # noqa: F811
@@ -378,7 +421,7 @@ def test_a_letter_whose_byte_looks_like_a_blank_ends_no_value(tmp_path, no_scann
 
 
 SPOKEN = {  # a hidden value with letters outside of ASCII (@); the filter takes signs of the code with it, so that each file is mended
-    "a.yaml": ["a: {token: x@y@z, rate: 5}\n", "a: {token: [@x, y@], b@: @}\n", "a: {token: 1, b: x@}\npassword: @x @#y@\n"],
+    "a.yaml": ["a: {token: x@y@z, rate: 5}\nrate: 5\n", "a: {token: {b@: [@x, y@]}}\n", "a: {token: 1, b: x@}\npassword: @x @#y@\nb: 1\n"],
     "a.xacro": ["<robot>\n <password>\n @x y@</password>\n</robot>\n",
                 '<robot>\n <arg name="password" default="@x@"/><!-- the password is @x y@-->\n</robot>\n'],
     "a.json": ['{\n "password": ["@x y@"],\n "b": 1\n}\n'],
@@ -416,3 +459,115 @@ def test_a_long_line_is_mended_in_seconds(tmp_path, name, hides, line):
     mend.mend(tmp_path / "stage", tmp_path / "clean")
     assert time.perf_counter() - started < 5
     assert mend.WAYS[name[2:].replace("xacro", "xml")][0]((tmp_path / "clean" / name).read_bytes())
+
+
+NODE = "launch:\n- node:\n    pkg: a\n    exec: b\n    # the password is only for the simulation\n    {}\n    name: c\n"  # the comment takes the next line
+
+
+@pytest.mark.parametrize("line, key, value", [
+    ("if: $(var sim)", "if", f"$({mend.UNKNOWN})"),
+    ("unless: $(var real)", "unless", f"$({mend.UNKNOWN})"),
+    ("namespace: left", "namespace", "<hidden>"),
+    ("remap:\n    - {from: scan, to: left/scan}", "remap", [{"from": "scan", "to": "left/scan"}]),
+    ("param:\n    - {name: rate, value: 5}", "param", [{"name": "rate", "value": 5}]),
+])
+def test_a_hidden_key_of_a_launch_file_in_yaml_comes_back_when_ros_gave_it(tmp_path, no_scanner, line, key, value):  # noqa: F811
+    """Without its `if` a node counted as one that surely starts, and without `remap` its topics had other names."""
+    node = yaml.safe_load(cleaned(tmp_path, "a.launch.yaml", NODE.replace("{}", line)))["launch"][0]["node"]
+    assert node[key] == value
+    assert set(node) == {"pkg", "exec", "name", key}
+
+
+def test_a_node_with_a_hidden_condition_does_not_surely_start(tmp_path, no_scanner):  # noqa: F811
+    cleaned(tmp_path, "a.launch.yaml", NODE.replace("{}", "if: $(var sim)"))
+    node, = parse.read_folder(tmp_path / "clean/repo1").launch
+    assert node.condition == f"if $({mend.UNKNOWN})"
+
+
+LOST = {  # a key that nobody can know any more, outside of what belongs to a password
+    "a.yaml": ["camera:\n  ros__parameters:\n    # the password is not needed\n    enable_depth: false\n    rate: 5\n",
+               "camera:\n  ros__parameters:\n    # the password is not needed\n    enable_depth: false\n",  # it opened with one text as the settings
+               "a: 1\ncamera: {ros__parameters: {enable_depth: false}}  # no password\n",
+               "token_reader:\n  ros__parameters:\n    enable_depth: false\nb: 1\n",
+               "token_space:\n  camera:\n    ros__parameters:\n      enable_depth: false\nb: 1\n"],  # a node with such a name has settings like any other
+    "a.launch.yaml": ["launch:\n- node:\n    pkg: a\n    exec: b\n    # the password is in the next one\n    own_key_of_us: 5\n    name: c\n"],
+}
+
+
+@pytest.mark.parametrize("name, text", [(name, text) for name, texts in LOST.items() for text in texts])
+def test_a_settings_file_that_lost_a_key_stays_closed(tmp_path, no_scanner, name, text):  # noqa: F811
+    """enable_depth: false was lost without a word, and the camera gave a depth image."""
+    yaml.safe_load(text)
+    result = cleaned(tmp_path, name, text)
+    with pytest.raises(yaml.YAMLError):
+        yaml.safe_load(result)
+    found = parse.read_folder(tmp_path / "clean/repo1")
+    assert [one["about"] for one in found.gaps] == [f"src/{name}"] and not found.settings and not found.launch
+
+
+@pytest.mark.parametrize("text, result", [
+    ("c:\n  # the password is not needed\n  ros__parameters:\n    rate: 5\n", {"c": {"ros__parameters": {"rate": 5}}}),
+    ("c:\n  rate: 5\n  # the password is not needed\n  rate_2: 6\nd:\n  rate_2: 7\n", {"c": {"rate": 5, "rate_2": "<hidden>"}, "d": {"rate_2": 7}}),
+    ("c:\n  login: {user: me, port: 5}\n  # pass it on\n  rate: 5\n  # the password\n  rate: 6\n", {"c": {"login": {"<hidden>": "<hidden>"}, "rate": "<hidden>"}}),
+])
+def test_a_settings_file_that_lost_no_key_that_counts_can_be_read(tmp_path, no_scanner, text, result):  # noqa: F811
+    assert yaml.safe_load(cleaned(tmp_path, "a.yaml", text)) == result
+
+
+@pytest.mark.parametrize("value, count", [("['left', 'right']", 2), ("['left']", 1), ("(\n  'left',  # a\n  'right',\n  'arm',\n)", 3), ("[[1, 2], [3, 4]]", 2),
+                                          ("[]", 0)])
+def test_a_hidden_list_in_python_keeps_its_number_of_entries(tmp_path, no_scanner, value, count):  # noqa: F811
+    """It was one text, and a launch file started a node for each of its letters."""
+    space = {}
+    exec(cleaned(tmp_path, "a.launch.py", f"token_sides = {value}\nx = [[one] for one in token_sides]\n"), space)
+    assert len(space["x"]) == count and not re.search("left|right|arm|[1-4]", repr(space["x"]))
+
+
+@pytest.mark.parametrize("end, opens", [("\r", True), ("\u0085", False), ("\u2028", False)])
+def test_a_line_that_yaml_ends_and_the_filter_does_not_stops_nobody(tmp_path, end, opens):
+    """For the scanner those letters are others, so it could not read the file, and its error came out of here."""
+    shown = "# rate:\na: 1\n"
+    for folder, text in (("stage", f"c: {{password: 1}}{end}rate: 5\n"), ("clean", "c: {password: <hidden>\n")):
+        (tmp_path / folder).mkdir()
+        (tmp_path / folder / "a.yaml").write_bytes((text + shown).encode())
+    mend.mend(tmp_path / "stage", tmp_path / "clean")
+    assert (mend._yaml_opens((tmp_path / "clean/a.yaml").read_bytes()) is not None) == opens
+
+
+BETWEEN = ('<launch>\n <node pkg="a" exec="b"><param name="x"><![CDATA[token > 5]]></param></node>{}\n <node pkg="c" exec="d"/>\n'
+           ' <node pkg="e" exec="f"><param name="y"><![CDATA[a > 5]]></param></node>\n</launch>\n')
+
+
+def test_a_node_between_two_raw_texts_does_not_vanish(tmp_path, no_scanner):  # noqa: F811
+    """The filter took the ]]> with it, so that all up to the next ]]> was one text, and the file could be opened."""
+    root = etree.fromstring(cleaned(tmp_path, "a.launch.xml", BETWEEN.replace("{}", "")).encode())
+    assert [one.get("pkg") for one in root] == ["a", "c", "e"]
+
+
+def test_a_file_that_opens_only_because_a_part_of_it_vanished_is_closed(tmp_path, no_scanner):  # noqa: F811
+    with pytest.raises(etree.XMLSyntaxError):
+        etree.fromstring(cleaned(tmp_path, "a.launch.xml", BETWEEN.replace("{}", "<arm_of_ours/>")).encode())
+    assert parse.read_folder(tmp_path / "clean/repo1").gaps
+
+
+@pytest.mark.parametrize("text, result", [
+    ("password: |\n  [[{,}]]\n  - x: [y]\n\n  true\nb: 2\n", "password: |\n  <hidden>\n  <hidden>\n\n  <hidden>\nb: 2\n"),
+    ("password: >-\n  true: no\nb: 2\n", "password: >-\n  <hidden>\nb: 2\n"),
+    ("password: |\n  true\nb: 2\n", "password: |\n  <hidden>\nb: 2\n"),
+    ("a:\n- password: |2-  # {x}\n      'x': {y}\nb: 2\n", "a:\n- password: |2-  # <hidden>\n      <hidden>\nb: 2\n"),
+    ("password: \"Qz[7,\n  {x}: y]\\\n  true\"  # {x}\nb: 2\n", "password: \"<hidden>\n  <hidden>\n  <hidden>\"  # <hidden>\nb: 2\n"),
+    ("password: Qz[7,\n  {x}y]\nb: 2\n", "password: <hidden>\n  <hidden>\nb: 2\n"),
+])
+def test_of_a_hidden_text_over_several_lines_no_sign_comes_back(text, result):
+    now = "\n".join(line if line == "b: 2" or not line.strip() else "<hidden>" for line in text.split("\n"))
+    shown = "password a"  # both names stand somewhere else
+    assert mend._yaml(f"{text}# {shown}\n".encode(), f"{now}# {shown}\n".encode()).decode() == f"{result}# {shown}\n"
+
+
+@pytest.mark.parametrize("text, result", [
+    ("joints: [\n  'left',  # the password\n  'right',\n  'arm']\n", ["<hidden>", "right", "arm"]),
+    ("joints: [left,  # the password\n  right, 'the arm',\n  {name: 1}]\n", ["<hidden>", "<hidden>", "<hidden>", {"name": "<hidden>"}]),
+    ("joints: [1, 2]  # the password\nb: 1\n", ["<hidden>", "<hidden>"]),
+])
+def test_a_list_over_several_lines_keeps_its_number_of_entries(tmp_path, no_scanner, text, result):  # noqa: F811
+    assert yaml.safe_load(cleaned(tmp_path, "a.yaml", text))["joints"] == result

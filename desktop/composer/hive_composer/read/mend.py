@@ -6,7 +6,8 @@ text and number stands there as "<hidden>", and a name as hidden_1, unless the c
 place or Python or ROS gave it. True, False and None are no secret and stay. A file in which a hidden value decides
 something gets a name that does not exist for its hidden values: it can be read, and it stops when it is launched, because
 nobody knows which way the real value goes. This holds for launch files in Python and YAML; a model or a launch file in XML of
-that kind stays closed. What still cannot be opened stays as the filter left it, and the reading says so.
+that kind stays closed. So does a file in XML or YAML that lost a tag or a key: what it said would be missing without a word. What
+still cannot be opened stays as the filter left it, and the reading says so.
 """
 
 import ast
@@ -17,6 +18,7 @@ import keyword
 import re
 import tokenize
 from bisect import bisect_left, bisect_right
+from collections.abc import Iterator
 from dataclasses import dataclass
 from html import escape
 from itertools import accumulate
@@ -24,7 +26,7 @@ from pathlib import Path
 from string import whitespace
 
 import yaml
-from hive_models.clean_copy import HIDDEN
+from hive_models.clean_copy import HIDDEN, field_values
 from lxml import etree
 
 XML = (".xml", ".launch", ".xacro", ".urdf", ".srdf", ".sdf")
@@ -35,6 +37,7 @@ PLAIN = ("True", "False", "None")
 ASKS = {"IfCondition", "UnlessCondition", "LaunchConfigurationEquals", "LaunchConfigurationNotEquals", "PythonExpression",
         "IfElseSubstitution", "EqualsSubstitution", "NotEqualsSubstitution", "NotSubstitution", "AndSubstitution",
         "OrSubstitution", "AnySubstitution", "AllSubstitution", "bool", "any", "all"}  # what these get decides something
+GOES_THROUGH = {"len", "list", "tuple", "set", "map", "filter", "zip", "enumerate", "sorted", "reversed", "iter"}  # one entry after the other
 # The names of ROS for what a launch file gives to a node or an argument. Without one, a value would be lost unseen.
 KEPT = {"package", "executable", "name", "namespace", "parameters", "remappings", "arguments", "ros_arguments", "condition",
         "output", "default_value", "description", "choices"}
@@ -54,13 +57,16 @@ NAMED = {"arg", "let", "xacro:arg", "xacro:property", "xacro:macro"}  # the tags
 XML_NAMES = set("""name value default type arg param node pkg exec launch include file group let remap from to if unless robot link joint parent
 child origin xyz rpy axis limit lower upper effort velocity mesh filename scale geometry visual collision inertial mass inertia plugin hardware
 ros2_control command_interface state_interface xacro:arg xacro:property xacro:macro xacro:include xacro:if xacro:unless params""".split())
-# A line of YAML: its start, the key, the value and the comment. Then the parts of a list or a table in one line.
-YAML_LINE = re.compile(r"""([ \t]*+(?:-[ \t]++)*+)(?:("[^"]*"|'[^']*'|[^ \t\r"'#\[\]{},:&*!|>][^"'#\[\]{},]*?)(:(?=[ \t\r]|$)))?([ \t]*+)"""
-                       r"""("(?:[^"\\]|\\.)*+"|'(?:[^']|'')*+'|(?:(?!\#)[^ \t\r]++(?:[ \t\r]++(?!\#)[^ \t\r]++)*+)?)"""
-                       r"""([ \t\r]*+)(?:(?<![^ \t\r\n])(\#[ \t]*+)(.*))?""")
-IN_LIST = re.compile(r"""(")((?:[^"\\]|\\.)*+)(")|(')((?:[^']|'')*+)(')|((?:[\[\]{}, \t\r]|:(?=[ \t\r]|$))++)|"""
-                     r"""((?:[^\[\]{}, \t\r"':]|:(?![ \t\r]|$))++)""")
-STRUCTURE = {"", "|", "|-", "|+", ">", ">-", ">+", "true", "false", "null", "~"}  # a value that is no secret
+# The keys of a launch file in YAML, as the ROS 2 Jazzy packages launch, launch_ros and launch_yaml read them, and the one of a settings file.
+YAML_NAMES = set("""launch arg let node node_container composable_node load_composable_node lifecycle_node executable group include set_env unset_env
+append_env set_parameter set_parameters_from_file set_remap set_use_sim_time push_ros_namespace push-ros-namespace timer ros_timer log shutdown name
+value default description choice if unless pkg exec plugin namespace param remap from to args ros_args extra_arg allow_substs children file filename
+scoped forwarding cmd cwd env shell output respawn respawn_delay launch-prefix on_exit emulate_tty period ros__parameters""".split())
+NOTE = re.compile(r"(#[ \t]*+)(.*)")
+BLOCK = re.compile(r"[|>][-+\d]*+(?:[ \t]++\#[ \t]*+)?")  # how a text over several lines begins
+STRUCTURE = {"true", "false", "null", "~"}  # a value that is no secret
+LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+CLOSES = {"xml": b"<", "yaml": b"\t", "yml": b"\t"}  # no file can begin with it
 # What an expression of xacro may do with a hidden value: write it down, join it, calculate with it. Anything else can decide.
 CALCULATES = (ast.Expression, ast.Name, ast.Attribute, ast.Constant, ast.expr_context, ast.BinOp, ast.UnaryOp, ast.Add, ast.Sub, ast.Mult,
               ast.Div, ast.UAdd, ast.USub)
@@ -68,6 +74,10 @@ CALCULATES = (ast.Expression, ast.Name, ast.Attribute, ast.Constant, ast.expr_co
 PASSES = {"arg", "var", "env", "optenv", "find", "find-pkg-share", "find-pkg-prefix", "find-exec", "exec-in-pkg", "dirname", "filename", "anon",
           "param", "command"}
 OF_XACRO = {"property", "arg", "macro", "include", "if", "unless", "insert_block", "element", "attribute"}  # no macro of the file
+LIST = re.compile(r"(?:\[|\((?=[^,]*+,))[\[\](),x-]*+(?<=[\])])")  # the signs of a list, with an x for each text and number
+SELF = ("self", "cls")
+LOOP = ast.For | ast.AsyncFor | ast.comprehension
+FUNCTION = ast.FunctionDef | ast.AsyncFunctionDef
 KINDS = {tokenize.NAME: "name", tokenize.NUMBER: "number", tokenize.STRING: "text", tokenize.OP: "sign",
          tokenize.NEWLINE: "end", tokenize.COMMENT: "comment"}
 
@@ -114,10 +124,12 @@ def mend(stage: Path, target: Path) -> None:
         if kind not in WAYS:
             continue
         opens, ways = WAYS[kind]
-        if not opens(before):
+        if not (had := opens(before)):
             continue
-        new = now if opens(now) else next(filter(opens, (way(before, now) for way in ways)), None)
+        new = next((one for one in (now, *(way(before, now) for way in ways)) if opens(one) == had), None)
         if not new or kind == "xml" and _model_decides(new):
+            if kind in CLOSES and (lost := [one for one in (now, *(way(before, now) for way in ways)) if opens(one)]):
+                path.write_bytes(CLOSES[kind] + lost[-1])  # it must not open: a part is missing, or a hidden value decides
             continue
         if kind == "py" and _decides(new):
             new = _stopped(new)
@@ -162,21 +174,43 @@ def _json(before: bytes, now: bytes) -> bytes:
     return "\n".join(lines).encode("latin-1")
 
 
-def _xml_opens(data: bytes) -> bool:
+def _xml_opens(data: bytes) -> list | None:
+    """Its tags, which the mended file must have too. None when it cannot be opened."""
     try:
-        etree.fromstring(data, etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False))
+        return [one.tag for one in etree.fromstring(data, etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False)).iter()]
     except etree.XMLSyntaxError:
-        return False
-    return True
+        return None
 
 
-def _yaml_opens(data: bytes) -> bool:
+def _yaml_opens(data: bytes) -> list | None:
+    """Its keys and the number of its entries, which the mended file must have too, without what belongs to the name of a secret.
+    None when it cannot be opened."""
+    top = ["list"]
+    around, nodes = [top], set()  # the parts in which the settings of a node stand
     try:
-        for _ in yaml.parse(data.decode("utf-8", errors="replace"), getattr(yaml, "CSafeLoader", yaml.SafeLoader)):
-            pass
+        for one in yaml.parse(data.decode("utf-8", errors="replace"), LOADER):
+            if isinstance(one, yaml.CollectionEndEvent):
+                done = around.pop()
+                if id(done) in nodes or "ros__parameters" in done[1::2]:
+                    nodes |= {id(done), id(around[-1])}
+            elif isinstance(one, yaml.NodeEvent):
+                part = getattr(one, "value", "")
+                if isinstance(one, yaml.CollectionStartEvent):
+                    part = ["table" if isinstance(one, yaml.MappingStartEvent) else "list"]
+                around[-1].append(part)
+                around += [part] if isinstance(part, list) else []
     except (yaml.YAMLError, ValueError, RecursionError):
-        return False
-    return True
+        return None
+    found, todo = [], [top]
+    while todo:
+        kind, *parts = todo.pop()
+        keys, values = (parts[::2], parts[1::2]) if kind == "table" else ([""] * len(parts), parts)
+        for key, value in zip(keys, values, strict=True):
+            counts = isinstance(value, list) and (id(value) in nodes or not field_values(f"{key}: x"))  # a node can be called so
+            found.append((key if isinstance(key, str) else "", counts))
+            todo += [value] * counts + [key] * isinstance(key, list)
+        found.append(kind)
+    return found
 
 
 def _xml(before: bytes, now: bytes) -> bytes:
@@ -199,21 +233,31 @@ def _xml(before: bytes, now: bytes) -> bytes:
 
 def _yaml(before: bytes, now: bytes) -> bytes:
     def parts(text):
-        at = 0
-        for line in text.split("\n"):
-            one = YAML_LINE.fullmatch(text, at, at + len(line))
-            at += len(line) + 1
-            if not one:
+        top = len(text) - len(text.removeprefix("\xef\xbb\xbf"))
+        last, key = top, False
+        for one in yaml.scan(re.sub(r"[^\0-\x7f]", "x", text[top:].replace("\r\n", " \n")), LOADER):  # one letter for each byte
+            start, end = top + one.start_mark.index, top + one.end_mark.index
+            for note in NOTE.finditer(text, last, start):  # only blanks and comments stand between two words
+                yield from ((note.span(1), "sign"), (note.span(2), "text"))
+            last, kind = max(last, end), "name" if key else "text"
+            if not isinstance(one, yaml.ScalarToken):
+                hides = isinstance(one, yaml.AnchorToken | yaml.AliasToken | yaml.TagToken | yaml.DirectiveToken)
+                key = isinstance(one, yaml.KeyToken) or key and hides
+                yield (start, end), "text" if hides else "sign"
                 continue
-            yield from ((one.span(group), kind) for group, kind in ((1, "sign"), (2, "name"), (3, "sign"), (4, "sign")))
-            if one[5][:1] in tuple("[{\"'"):
-                for inner in IN_LIST.finditer(text, *one.span(5)):
-                    yield from ((inner.span(group), "text" if group in (2, 5, 8) else "sign") for group in range(1, 9))
-            else:
-                yield one.span(5), "sign" if one[5].lower() in STRUCTURE else "text"
-            yield from ((one.span(6), "sign"), (one.span(7), "sign"), (one.span(8), "text"))
+            if one.style:
+                first = BLOCK.match(text, start).end() if one.style in "|>" else start + 1
+                yield from (((start, first), "sign"), ((end - 1, end), "sign")) if one.style in "'\"" else (((start, first), "sign"),)
+                start, end = first, end - (one.style in "'\"")
+            elif not key and text[start:end].lower() in STRUCTURE:
+                kind = "sign"
+            yield (start, end), kind
+            key = False
 
-    return _by_part(before, now, parts, HIDDEN, set())
+    try:
+        return _by_part(before, now, parts, HIDDEN, YAML_NAMES)
+    except yaml.YAMLError:  # a letter outside of ASCII ends a line in it
+        return now
 
 
 def _by_part(before: bytes, now: bytes, parts, mark: str, known: set[str]) -> bytes:
@@ -355,19 +399,45 @@ def _decides(code: bytes) -> bool:
         every = list(ast.walk(ast.parse(code)))
     except (SyntaxError, ValueError, RecursionError, MemoryError):
         return False
-    made = {HIDDEN}  # the names and the texts that lead to a hidden value
-    while True:
-        new = {name for one in every for name in _leads(one, made)} - made
-        if not new:
-            break
-        made |= new
+    takes = {}  # the arguments of each function, and of each class under the name of the class
+    for one in every:
+        for part in [one] if isinstance(one, FUNCTION) else one.body if isinstance(one, ast.ClassDef) else []:
+            if isinstance(part, FUNCTION) and (part is one or part.name == "__init__"):
+                takes.setdefault(one.name, []).append(part.args)
+    flows = [flow for one in every for flow in _flows(one, takes)]
+    made, whole = _made(flows, False), _made(flows, True)
+    asks = ASKS | {part.asname for one in every if isinstance(one, ast.ImportFrom) for part in one.names if part.name in ASKS}
     tests = [part for one in every for part in
              ([one.test] if isinstance(one, ast.If | ast.IfExp | ast.While | ast.Assert) else
               one.ifs if isinstance(one, ast.comprehension) else
               [one.subject] if isinstance(one, ast.Match) else
               [one] if isinstance(one, ast.Compare | ast.BoolOp) or isinstance(one, ast.UnaryOp) and isinstance(one.op, ast.Not) else
-              [*one.args, *(each.value for each in one.keywords)] if isinstance(one, ast.Call) and _name(one.func) in ASKS else [])]
-    return any(_holds(one, made) for one in tests)
+              [one.slice] if isinstance(one, ast.Subscript) and not isinstance(one.slice, ast.Constant | ast.Slice) else
+              [part for line in one.body for part in ast.walk(line) if isinstance(part, ast.Call) and _name(part.func) in ("int", "float")]
+              if isinstance(one, ast.Try) else  # the hidden text is no number, and the except would take that for the answer
+              [one.value] if isinstance(one, ast.keyword) and one.arg == "condition" else
+              [*one.args, *(each.value for each in one.keywords)] if isinstance(one, ast.Call) and _name(one.func) in asks else
+              [part for part in one.args[:1] if not isinstance(part, ast.Constant)]
+              if isinstance(one, ast.Call) and isinstance(one.func, ast.Attribute) and one.func.attr == "get" else [])]
+    # A list that became one text has as many entries as the text has letters.
+    through = [part for one in every for part in
+               ([one.iter] if isinstance(one, LOOP) else
+                [one.value] if isinstance(one, ast.Starred | ast.Subscript) else
+                one.args if isinstance(one, ast.Call) and _name(one.func) in GOES_THROUGH else [])]
+    return any(_holds(one, made) for one in tests) or any(_holds(one, whole, True) for one in through)
+
+
+def _made(flows: list[tuple[ast.AST, list[str]]], whole: bool) -> set[str]:
+    """The names and the texts that lead to a hidden value."""
+    leads, made, todo = {}, set(), [HIDDEN]
+    for value, names in flows:
+        for word in _held(value, whole):
+            leads.setdefault(word, []).append(names)
+    while todo:
+        if (word := todo.pop()) and word not in made:
+            made.add(word)
+            todo += [name for names in leads.get(word, []) for name in names]
+    return made
 
 
 def _stopped(code: bytes) -> bytes:
@@ -386,23 +456,53 @@ def _stopped(code: bytes) -> bytes:
     return b"\n".join(lines)
 
 
-def _leads(one: ast.AST, made: set[str]) -> list[str]:
-    """What a hidden value is called from here on: a variable, a field, an argument of a function or of the launch file."""
-    if isinstance(one, ast.Assign | ast.AnnAssign | ast.AugAssign | ast.NamedExpr) and one.value and _holds(one.value, made):
-        return [_name(part) for target in (one.targets if isinstance(one, ast.Assign) else [one.target]) for part in ast.walk(target)
-                if isinstance(part, ast.Name | ast.Attribute)]
-    if isinstance(one, ast.arguments):
+def _flows(one: ast.AST, takes: dict[str, list[ast.arguments]]) -> Iterator[tuple[ast.AST, list[str]]]:
+    """Each value with what it is called from here on: a variable, a field, a function, an argument of one or of the launch file."""
+    if isinstance(one, ast.Assign | ast.AnnAssign | ast.AugAssign | ast.NamedExpr | LOOP):
+        every = [part for target in (one.targets if isinstance(one, ast.Assign) else [one.target]) for part in ast.walk(target)]
+        places = {id(part) for each in every if isinstance(each, ast.Subscript) for part in ast.walk(each.slice)}  # x[place] = value
+        names = [_name(part) for part in every if isinstance(part, ast.Name | ast.Attribute) and id(part) not in places]
+        yield one.iter if isinstance(one, LOOP) else one.value, [name for name in names if name not in SELF]
+    elif isinstance(one, FUNCTION):
+        yield from ((part.value, [one.name]) for part in ast.walk(one) if isinstance(part, ast.Return | ast.Yield | ast.YieldFrom))
+    elif isinstance(one, ast.arguments):
         places = [*one.posonlyargs, *one.args]
         pairs = [*zip(places[len(places) - len(one.defaults):], one.defaults, strict=True), *zip(one.kwonlyargs, one.kw_defaults, strict=True)]
-        return [place.arg for place, value in pairs if value and _holds(value, made)]
-    if isinstance(one, ast.Call) and _name(one.func) == "DeclareLaunchArgument" and one.args and _holds(one, {HIDDEN}):
-        return [part.value for part in one.args[:1] if isinstance(part, ast.Constant) and isinstance(part.value, str)]
-    return []
+        yield from ((value, [place.arg]) for place, value in pairs)
+    elif isinstance(one, ast.Call):
+        if _name(one.func) == "DeclareLaunchArgument" and one.args and isinstance(one.args[0], ast.Constant) and _holds(one, {HIDDEN}):
+            yield ast.Constant(HIDDEN), [_name(one.args[0])]
+        given = [*enumerate(one.args), *((part.arg, part.value) for part in one.keywords)]
+        spread = any(isinstance(part, ast.Starred) for part in one.args)
+        for args in takes.get(_name(one.func), []):
+            places = [part.arg for part in (*args.posonlyargs, *args.args) if part.arg not in SELF]
+            for at, value in given:
+                yield value, [at] if at in _all(args) else isinstance(at, int) and not spread and places[at:at + 1] or _all(args)
+        # OpaqueFunction(function=start, args=[password])
+        called = {name for _, value in given for args in takes.get(_name(value), []) for name in _all(args)}
+        yield from ((value, called) for _, value in given if called and _name(value) not in takes)
 
 
-def _holds(one: ast.AST, made: set[str]) -> bool:
-    return any(_name(part) in made or isinstance(part, ast.Constant) and isinstance(part.value, str) and HIDDEN in part.value
-               for part in ast.walk(one))
+def _all(args: ast.arguments) -> list[str]:
+    every = (*args.posonlyargs, *args.args, *args.kwonlyargs, args.vararg, args.kwarg)
+    return [part.arg for part in every if part and part.arg not in SELF]
+
+
+def _holds(one: ast.AST, made: set[str], whole: bool = False) -> bool:
+    """Is there a hidden value in it, or something that was made of one?"""
+    return any(word in made for word in _held(one, whole))
+
+
+def _held(one: ast.AST | None, whole: bool) -> Iterator[str | None]:
+    """The names and the texts in it. As a `whole`: without those in a list or a table, because that one still has all its entries."""
+    todo = [one] if one else []
+    while todo:
+        part = todo.pop()
+        if whole and isinstance(part, ast.List | ast.Tuple | ast.Set | ast.Dict):
+            continue
+        name = _name(part)
+        yield HIDDEN if isinstance(part, ast.Constant) and name and HIDDEN in name else name
+        todo += ast.iter_child_nodes(part)
 
 
 def _name(one: ast.AST) -> str | None:
@@ -469,8 +569,12 @@ def _filled(words: list[Word], place: list[tuple[int, int, int]], begins: bool, 
 
 
 def _values(inside: list[Word]) -> list[list[Word]]:
-    """The value that a place begins with. Of a step of a launch file it is each value in its brackets, but no list."""
+    """The value that a place begins with. Of a step of a launch file it is each value in its brackets, but no list. Neither is it a
+    list of texts and numbers: its signs come back, so that it keeps the number of its entries."""
     value = _value(inside)
+    signs = "".join(one.text if one.kind == "sign" else "x" if one.kind != "name" or one.text in PLAIN else "n" for one in value)
+    if LIST.fullmatch(signs) and not re.search(r"[\])][\[(]", signs):
+        return []
     if len(value) < 3 or value[0].text not in STEPS or value[1].text != "(":
         return [value] if value else []
     found, rest = [], value[2:]
