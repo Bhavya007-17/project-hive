@@ -19,6 +19,7 @@ def gives(message_type, name, package="base"):
     return takes(message_type, name, package) | {"direction": "publishes"}
 
 
+BUMPER = gives("base_msgs/msg/Bumper", "bumper")  # what it touches, or a wheel that hangs in the air: a driver of wheels tells it
 WHEELS = {"kind": "parameter", "name": "wheel_diameter", "value": 0.05, "node": "base", "package": "base"}
 
 
@@ -32,11 +33,11 @@ def found(*listed, depends=()):
             for brick in BRICKS for hit in recognize.run_brick(brick, facts)}
 
 
-@pytest.mark.parametrize("more", [WHEELS, gives(ODOMETRY, "odom")])
+@pytest.mark.parametrize("more", [[WHEELS], [gives(ODOMETRY, "odom"), BUMPER]])
 @pytest.mark.parametrize("name", ["cmd_vel", "commands/velocity", "/base/commands/velocity"])
 @pytest.mark.parametrize("message_type", [TWIST, STAMPED])
 def test_an_own_driver_is_found_with_the_type_that_it_takes(message_type, name, more):
-    commands = {one for one in found(takes(message_type, name), more) if one[0] == "base.velocity_command"}
+    commands = {one for one in found(takes(message_type, name), *more) if one[0] == "base.velocity_command"}
     assert commands == {("base.velocity_command", message_type, name)}
 
 
@@ -54,7 +55,7 @@ def test_the_programs_around_a_driver_do_not_count():
     assert found(*driver, *around) == found(*driver) != set()
 
 
-@pytest.mark.parametrize("more", [WHEELS, gives(ODOMETRY, "odom"), gives(JOINTS, "wheel_states")])
+@pytest.mark.parametrize("more", [[WHEELS], [gives(ODOMETRY, "odom"), BUMPER], [gives(JOINTS, "wheel_states")]])
 @pytest.mark.parametrize(
     "taken, sent",
     [
@@ -66,43 +67,42 @@ def test_the_programs_around_a_driver_do_not_count():
     ],
 )
 def test_a_program_that_passes_the_command_on_is_no_driver(taken, sent, more):
-    assert not {one for one in found(taken, sent, more) if one[0] == "base.velocity_command"}
+    assert not {one for one in found(taken, sent, *more) if one[0] == "base.velocity_command"}
 
 
 PORT = WHEELS | {"name": "serial_port", "value": "/dev/ttyUSB0"}
 
 
-@pytest.mark.parametrize("more", [WHEELS, gives(ODOMETRY, "odom")])
+@pytest.mark.parametrize("more", [[WHEELS, gives(ODOMETRY, "odom")], [WHEELS, gives(JOINTS, "joint_states")],
+                                  [WHEELS | {"name": "encoder_resolution"}, gives("sensor_msgs/msg/Imu", "imu")]])
 @pytest.mark.parametrize("measured", ["vel_raw", "wheel_odometry", "odom/twist", "actual_velocity", "measured_vel", "/base/current_speed",
                                       "wheel_feedback", "state/velocity", "estimated/vel"])
 @pytest.mark.parametrize("message_type", [TWIST, STAMPED])
 def test_a_driver_on_a_port_may_also_tell_the_speed_that_it_measured(message_type, measured, more):
-    """Without the port it can just as well be a program that passes the speed on: both have the very same facts."""
-    listed = takes(TWIST, "cmd_vel"), gives(message_type, measured), more
-    assert ("base.velocity_command", TWIST, "cmd_vel") in found(*listed, PORT)
-    assert not {one for one in found(*listed) if one[0] == "base.velocity_command"}
+    """The Rosmaster X3 has only the last of these three: the counts of its encoder and an IMU."""
+    assert ("base.velocity_command", TWIST, "cmd_vel") in found(takes(TWIST, "cmd_vel"), gives(message_type, measured), *more, PORT)
 
 
-@pytest.mark.parametrize("more", [WHEELS, gives(ODOMETRY, "odom")])
+@pytest.mark.parametrize("more", [[WHEELS, gives(JOINTS, "joint_states")], [WHEELS, gives(ODOMETRY, "odom")]])
 @pytest.mark.parametrize("sent", ["crawler/velocity", "brawn_vel", "factual_twist", "currents", "understated"])
 def test_a_word_that_only_holds_the_word_of_a_measured_speed_is_none(sent, more):
-    assert not {one for one in found(takes(TWIST, "cmd_vel"), gives(TWIST, sent), more, PORT) if one[0] == "base.velocity_command"}
+    assert not {one for one in found(takes(TWIST, "cmd_vel"), gives(TWIST, sent), *more, PORT) if one[0] == "base.velocity_command"}
 
 
-@pytest.mark.parametrize("more", [WHEELS, gives(ODOMETRY, "odom")])
+@pytest.mark.parametrize("more", [[WHEELS, gives(JOINTS, "joint_states")], [WHEELS, gives(ODOMETRY, "odom")]])
 @pytest.mark.parametrize("sent", ["cmd_vel_raw", "raw_cmd_vel", "command/current", "vel_out", "control_vel", "odom_cmd"])
 def test_a_command_with_such_a_word_in_its_name_is_still_passed_on(sent, more):
-    assert not {one for one in found(takes(TWIST, "cmd_vel"), gives(TWIST, sent), more, PORT) if one[0] == "base.velocity_command"}
+    assert not {one for one in found(takes(TWIST, "cmd_vel"), gives(TWIST, sent), *more, PORT) if one[0] == "base.velocity_command"}
 
 
 @pytest.mark.parametrize("name", ["gimbal/cmd_vel", "/robot/arm/cmd_vel", "ptz_cmd_vel", "left_arm/cmd_vel", "arm2/commands/velocity",
-                                  "cmd_vel_head", "conveyor/cmd_vel"])
+                                  "cmd_vel_head", "conveyor/cmd_vel", "panTilt/cmd_vel", "leftArm/cmd_vel", "robotHead/cmd_vel", "PTZ/cmd_vel", "Gimbal/cmd_vel"])
 @pytest.mark.parametrize("more", [WHEELS, WHEELS | {"name": "encoder_resolution"}, gives(ODOMETRY, "odom"), gives("a_msgs/msg/WheelCommand", "wheel_cmd")])
 def test_the_speed_of_another_part_is_none_of_the_base(name, more):
     assert found(takes(TWIST, name), more, PORT) == set()
 
 
-@pytest.mark.parametrize("name", ["/robot/base/cmd_vel", "harmony/cmd_vel", "cmd_vel_nav", "ahead/cmd_vel", "mower/cmd_vel"])
+@pytest.mark.parametrize("name", ["/robot/base/cmd_vel", "harmony/cmd_vel", "cmd_vel_nav", "ahead/cmd_vel", "mower/cmd_vel", "robotHarmony/cmd_vel"])
 def test_a_name_that_only_holds_the_word_of_such_a_part_still_counts(name):
     assert found(takes(TWIST, name), WHEELS) == {("base.velocity_command", TWIST, name)}
 
@@ -113,9 +113,11 @@ def test_the_encoder_of_another_part_is_no_sign_of_wheels(name):
 
 
 @pytest.mark.parametrize("name", ["encoder_cpr", "left_encoder_ticks", "encoder_resolution"])
-def test_the_counts_of_an_encoder_are_a_sign_of_wheels(name):
-    """The only sign of the Rosmaster X3: it has no setting for the size of a wheel and sends no odometry."""
-    assert found(takes(TWIST, "cmd_vel"), WHEELS | {"name": name}) == {("base.velocity_command", TWIST, "cmd_vel")}
+def test_the_counts_of_an_encoder_are_a_sign_of_wheels_beside_a_port_and_a_measured_speed(name):
+    """All that the Rosmaster X3 shows: it has no setting for the size of a wheel and sends no odometry. A gimbal has an encoder too."""
+    count, more = WHEELS | {"name": name}, [PORT, gives("sensor_msgs/msg/Imu", "imu"), gives(TWIST, "vel_raw")]
+    assert found(takes(TWIST, "cmd_vel"), count, *more) == {("base.velocity_command", TWIST, "cmd_vel")}
+    assert found(takes(TWIST, "cmd_vel"), count) == found(takes(TWIST, "cmd_vel"), count, *more[:2]) == set()
 
 
 def test_a_driver_may_call_its_command_control_vel():
@@ -126,7 +128,7 @@ def test_a_driver_may_call_its_command_control_vel():
 @pytest.mark.parametrize("library_of_gazebo", ["gz-transport13", "gz_transport_vendor", "ignition-transport11", "gz-msgs10"])
 @pytest.mark.parametrize("command", [takes(STAMPED, "cmd_vel"), takes(TWIST, "commands/velocity"), takes(TWIST, "cmd_vel")])
 def test_a_bridge_to_a_simulator_is_no_driver(command, library_of_gazebo):
-    both = [command, gives(ODOMETRY, "odom")]
+    both = [command, gives(ODOMETRY, "odom"), BUMPER]
     assert found(*both, depends=["rclcpp", library_of_gazebo]) == set()
     assert found(*both, depends=["rclcpp", "ros_gz_sim"]) != set(), "a driver whose package can also start Gazebo"
 
@@ -183,16 +185,16 @@ def test_a_program_that_only_listens_is_no_driver_because_of_another_one_in_its_
     assert COMMAND not in found_in(logger=[takes(TWIST, "cmd_vel")], other=[beside], made_of=["logger"])
 
 
-@pytest.mark.parametrize("more", [has("wheel_radius", 0.05), gives(ODOMETRY, "odom")])
+@pytest.mark.parametrize("more", [[has("wheel_radius", 0.05)], [gives(ODOMETRY, "odom"), BUMPER]])
 def test_a_driver_counts_beside_a_program_that_sends_commands(more):
-    driver, teleop = [takes(TWIST, "cmd_vel"), more], [gives(TWIST, "cmd_vel"), has("wheel_button", 3)]
+    driver, teleop = [takes(TWIST, "cmd_vel"), *more], [gives(TWIST, "cmd_vel"), has("wheel_button", 3)]
     assert COMMAND in found_in(driver=driver, teleop=teleop)
     assert COMMAND not in found_in(driver=driver, teleop=teleop, made_of=["driver"]), "the sender may be a part of the driver"
     assert COMMAND not in found_in(driver=[*driver, *teleop])
 
 
 def test_the_odometry_comes_from_the_program_that_drives():
-    driver, filtered = [takes(TWIST, "cmd_vel"), gives(ODOMETRY, "odom")], [takes(ODOMETRY, "odom"), gives(ODOMETRY, "odom_filtered")]
+    driver, filtered = [takes(TWIST, "cmd_vel"), gives(ODOMETRY, "odom"), BUMPER], [takes(ODOMETRY, "odom"), gives(ODOMETRY, "odom_filtered")]
     assert found_in(driver=driver, filter=filtered) == {COMMAND, ("base.odometry", "odom")}
 
 
@@ -240,10 +242,10 @@ def test_a_program_that_makes_the_clock_is_a_simulator(command):
 @pytest.mark.parametrize("name", ["cmd_vel_timeout_sec", "latch_cmd_duration", "max_seconds_uncommanded_travel"])
 def test_the_time_without_a_command_is_read(name):
     """Kobuki, Create and the RoboClaw driver stop after that time, and each has its own word for it."""
-    both = [takes(TWIST, "cmd_vel"), gives(ODOMETRY, "odom"), gives(JOINTS, "wheel_states"), gives("base_msgs/msg/DriveCommand", "cmd_drive"),
-            gives("base_msgs/msg/MotorsCommand", "cmd_motors"), has("serial_port"), has("wheel_radius", 0.05)]
+    both = [takes(TWIST, "cmd_vel"), gives(ODOMETRY, "odom"), BUMPER, gives("base_msgs/msg/DriveCommand", "cmd_drive"),
+            gives("rover_msgs/msg/MotorsCommand", "cmd_motors"), has("serial_port"), has("wheel_radius", 0.05)]
     made = [{"id": f"x{at}.{one['kind']}", "status": "confirmed", "sources": [SOURCE]} | one for at, one in enumerate([*both, has(name, 0.6)])]
-    facts = {"facts": made, "packages": [{"name": "base", "depends": [], "programs": []}], "launch_nodes": []}
+    facts = {"facts": made, "packages": [{"name": "base", "depends": [{"name": "ugv_sdk", "tag": "depend"}], "programs": []}], "launch_nodes": []}
     drivers = [one for one in OWN_CODE if one["role"] == "base.velocity_command"]
     assert [hit.reads["command_timeout"] for one in drivers for hit in recognize.run_brick(one, facts)] == [["x7.parameter"]] * len(drivers)
 
@@ -308,9 +310,13 @@ OPEN_ODOMETRY = nameless(gives(ODOMETRY, "odom"))
 
 def test_a_driver_whose_odometry_has_no_known_name_takes_the_speed():
     """The speed has a name and so it counts. The odometry has none, and a role without a topic is made up. Without a port it can
-    be a program that works out where the robot will be."""
-    assert found_with_open({"tracks": [takes(TWIST, "cmd_vel"), has("port_name")]}, {"tracks": [OPEN_ODOMETRY]}) == {COMMAND}
-    assert found_with_open({"tracks": [takes(TWIST, "cmd_vel")]}, {"tracks": [OPEN_ODOMETRY]}) == set()
+    be a program that works out where the robot will be, and without the library for a vehicle on the ground a boat or a drone."""
+    tracks = {"tracks": [takes(TWIST, "cmd_vel"), has("port_name")]}
+    for ground in (["ugv_sdk"], ["my_rover_msgs"]):
+        assert found_with_open(tracks, {"tracks": [OPEN_ODOMETRY]}, ground) == {COMMAND}
+        assert found_with_open({"tracks": [takes(TWIST, "cmd_vel")]}, {"tracks": [OPEN_ODOMETRY]}, ground) == set()
+    for other in ([], ["libserial"], ["debugverse"]):
+        assert found_with_open(tracks, {"tracks": [OPEN_ODOMETRY]}, other) == set()
 
 
 @pytest.mark.parametrize("sure, open_ones, why", [
@@ -328,32 +334,34 @@ def test_a_driver_whose_odometry_has_no_known_name_takes_the_speed():
     ([], [{key: value for key, value in OPEN_ODOMETRY.items() if key != "direction"}], "nobody knows whether it gives or takes"),
 ], ids=lambda one: one if isinstance(one, str) else "")
 def test_an_open_odometry_makes_no_driver_of_another_program(sure, open_ones, why):
-    assert COMMAND not in found_with_open({"own": [takes(TWIST, "cmd_vel"), has("port_name"), *sure]}, {"own": open_ones}), why
+    assert COMMAND not in found_with_open({"own": [takes(TWIST, "cmd_vel"), has("port_name"), *sure]}, {"own": open_ones}, ["ugv_sdk"]), why
 
 
 def test_an_open_odometry_of_another_program_says_nothing():
     """A logger takes the speed, and the filter beside it in the same package gives an odometry."""
     logger = {"logger": [takes(TWIST, "cmd_vel"), has("port_name")]}
-    assert found_with_open(logger, {"filter": [OPEN_ODOMETRY]}) == set()
-    assert found_with_open(logger, {"logger": [], "unbuilt": [OPEN_ODOMETRY]}) == set()
+    assert found_with_open(logger, {"filter": [OPEN_ODOMETRY]}, ["ugv_sdk"]) == set()
+    assert found_with_open(logger, {"logger": [], "unbuilt": [OPEN_ODOMETRY]}, ["ugv_sdk"]) == set()
 
 
 @pytest.mark.parametrize("library_of_gazebo", ["gz-transport13", "ignition-msgs8"])
 def test_a_bridge_to_a_simulator_with_an_open_odometry_is_no_driver(library_of_gazebo):
     bridge = {"bridge": [takes(TWIST, "cmd_vel"), has("port_name")]}
-    assert found_with_open(bridge, {"bridge": [OPEN_ODOMETRY]}, [library_of_gazebo]) == set()
+    assert found_with_open(bridge, {"bridge": [OPEN_ODOMETRY]}, ["ugv_sdk", library_of_gazebo]) == set()
 
 
 # The third sign of a driver: the command for its motors, in a message of the robot's own. The name and the type both say so.
 
 @pytest.mark.parametrize("command, name", [("rover_msgs/msg/MotorsCommand", "motors_command"), ("osr_interfaces/msg/CommandDrive", "/cmd_drive"),
-                                           ("crawler_msgs/msg/WheelCommands", "base/wheel_cmd"), ("crawler_msgs/msg/MotorCmd", "motor_commands")])
+                                           ("crawler_msgs/msg/WheelCommands", "base/wheel_cmd"), ("my_rover_msgs/msg/MotorCmd", "motor_commands")])
 def test_a_driver_that_sends_its_motors_their_command_takes_the_speed(command, name):
     assert found_with_open({"parser": [takes(TWIST, "cmd_vel"), gives(command, name)]}, {}) == {COMMAND}
 
 
-@pytest.mark.parametrize("walks", [[gives("unitree_go/msg/MotorCmd", "motor_cmd")],
-                                   *([gives("dog_msgs/msg/MotorCmd", "motor_cmd"), takes(state, "state")] for state in
+@pytest.mark.parametrize("walks", [[gives("unitree_go/msg/MotorCmd", "motor_cmd")], [gives("dog_msgs/msg/MotorCommands", "motor_cmd")],
+                                   *([gives("dog_msgs/msg/MotorCommands", "motor_cmd"), takes(f"dog_msgs/msg/{state}", "state")] for state in
+                                     ("MotorStateArray", "MotorStateStamped", "ImuStamped", "ImuData", "MotorFeedback")),
+                                   *([gives("rover_msgs/msg/MotorCmd", "motor_cmd"), takes(state, "state")] for state in
                                      (JOINTS, "sensor_msgs/msg/Imu", "dog_msgs/msg/LowState", "dog_msgs/msg/MotorStates", "dog_msgs/msg/IMU"))])
 def test_a_program_that_walks_is_no_driver(walks):
     """It takes the same speed and sends the same kind of message to the motors of its legs."""
@@ -401,8 +409,8 @@ SPEED = takes(TWIST, "cmd_vel")
     ([takes(ODOMETRY, "odom"), gives(ODOMETRY, "odom/filtered")], (), "a filter"),
     ([takes(TWIST, "cmd_vel_nav"), gives(TWIST, "cmd_vel_out")], (), "a multiplexer"),
     ([nameless(gives(TWIST, "out"))], (), "a multiplexer whose output has an open name"),
-    ([gives(ODOMETRY, "odom")], ("gz-transport13",), "a bridge to a simulator"),
-    ([gives(ODOMETRY, "odom"), gives("rosgraph_msgs/msg/Clock", "clock")], (), "a simulator"),
+    ([gives(ODOMETRY, "odom"), BUMPER], ("gz-transport13",), "a bridge to a simulator"),
+    ([gives(ODOMETRY, "odom"), BUMPER, gives("rosgraph_msgs/msg/Clock", "clock")], (), "a simulator"),
     ([takes("sensor_msgs/msg/Joy", "joy"), gives(TWIST, "cmd_vel")], (), "a program for a joystick"),
     ([gives("platform_msgs/msg/Lights", "platform/mcu/_cmd_lights")], (), "the lights, as at a Clearpath base"),
 ], ids=lambda one: one if isinstance(one, str) else "")
@@ -415,4 +423,58 @@ def test_the_only_program_that_takes_the_speed_is_no_driver_for_that(more, depen
 def test_of_two_programs_that_take_the_speed_only_the_one_with_a_sign_counts():
     both = {"driver": [SPEED], "recorder": [SPEED, takes(JOINTS, "joint_states")], "model": TURNING}
     assert found_with_open(both, {}) == set()
-    assert found_with_open(both | {"driver": [SPEED, has("port_name")]}, {"driver": [OPEN_ODOMETRY]}) == {COMMAND}
+    assert found_with_open(both | {"driver": [SPEED, has("port_name")]}, {"driver": [OPEN_ODOMETRY]}, ["ugv_sdk"]) == {COMMAND}
+
+
+# Programs that take the speed and drive no wheels. Each shows a part of what a driver shows.
+
+IMU = gives("sensor_msgs/msg/Imu", "imu/data")
+ENCODER = WHEELS | {"name": "encoder_resolution", "value": 4096}
+SEPARATION = WHEELS | {"name": "wheel_separation", "value": 0.3}
+
+
+@pytest.mark.parametrize("name", ["predicted_odom", "odom_prediction", "fake_odom", "predicted/odom", "odometry_predicted"])
+@pytest.mark.parametrize("more", [(), (SEPARATION,), (SEPARATION, PORT), (BUMPER,)], ids=["plain", "wheels", "wheels and port", "bumper"])
+def test_a_program_that_works_out_where_the_robot_will_be_is_no_driver(name, more):
+    assert found(takes(TWIST, "cmd_vel"), gives(ODOMETRY, name), *more) == set()
+
+
+@pytest.mark.parametrize("name", ["odom", "/robot/odom", "wheel_odom", "odometry", "odom_raw", "base/odometry", "wheel/odometry", "chassis_odom"])
+def test_the_odometry_of_a_driver_has_one_of_these_names(name):
+    assert {one[0] for one in found(takes(TWIST, "cmd_vel"), gives(ODOMETRY, name), SEPARATION)} == {"base.velocity_command", "base.odometry"}
+
+
+@pytest.mark.parametrize("more, why", [
+    ([gives(ODOMETRY, "odom")], "a program that works out the way from the speed"),
+    ([gives(ODOMETRY, "odom"), PORT], "a drone, a boat or a robot with legs on a wire"),
+    ([gives(ODOMETRY, "odom"), PORT, IMU, gives(JOINTS, "joint_states")], "a robot with legs that tells its joints"),
+    ([ENCODER], "a gimbal with an encoder"),
+    ([ENCODER, PORT], "a gimbal on a port"),
+    ([ENCODER, PORT, gives(JOINTS, "joint_states")], "a gimbal that tells its joints"),
+    ([ENCODER, PORT, gives(JOINTS, "joint_states"), IMU], "a gimbal with an IMU"),
+], ids=lambda one: one if isinstance(one, str) else "")
+def test_a_speed_without_a_sign_of_wheels_is_none_of_a_wheeled_base(more, why):
+    assert not {one for one in found(takes(TWIST, "cmd_vel"), *more) if one[0] == "base.velocity_command"}, why
+
+
+@pytest.mark.parametrize("message_type", [TWIST, STAMPED])
+@pytest.mark.parametrize("sent", ["vel_raw", "twist_raw", "base/state/vel", "estimated_speed", "measured_vel", "current_vel"])
+def test_a_program_that_passes_the_speed_on_is_no_driver_for_its_wheels_and_its_port(sent, message_type):
+    """A driver also tells what it measured itself: where it is, how its wheels stand or how it turns."""
+    assert found(takes(TWIST, "cmd_vel"), gives(message_type, sent), SEPARATION, PORT) == set()
+
+
+@pytest.mark.parametrize("message_type", [TWIST, STAMPED])
+@pytest.mark.parametrize("measured", ["measured_vel", "actual_vel", "odom/twist", "wheel_feedback"])
+def test_a_driver_without_a_port_may_tell_the_speed_that_it_measured(measured, message_type):
+    assert ("base.velocity_command", TWIST, "cmd_vel") in found(takes(TWIST, "cmd_vel"), gives(message_type, measured), SEPARATION, gives(ODOMETRY, "odom"))
+
+
+@pytest.mark.parametrize("sent", ["vel_raw", "base/state/vel", "estimated_speed", "current_vel", "vel_out", "cmd_vel_measured"])
+def test_without_a_port_an_unsure_name_may_be_the_speed_passed_on(sent):
+    listed = takes(TWIST, "cmd_vel"), gives(TWIST, sent), SEPARATION, gives(ODOMETRY, "odom")
+    assert not {one for one in found(*listed) if one[0] == "base.velocity_command"}
+
+
+def test_a_driver_with_wheels_may_keep_the_name_of_its_odometry_open():
+    assert found_with_open({"own": [takes(TWIST, "cmd_vel"), SEPARATION]}, {"own": [OPEN_ODOMETRY]}) == {COMMAND}

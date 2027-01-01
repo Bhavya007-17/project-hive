@@ -883,7 +883,8 @@
   bodies:
   - wheeled_base
   - wheeled_base_with_arm
-  what: The program that takes the velocity command also publishes the odometry.
+  what: The program that takes the velocity command also publishes the odometry, under a name that says no more than that. Where
+    the robot will be is no odometry.
   recognizer:
     interface:
       in: facts
@@ -892,6 +893,8 @@
       message_type: nav_msgs/msg/Odometry
       package: $package
       program: $program
+      value:
+        like: (?!.*(pred|fake))(.*/)?((wheels?|base|chassis|robot|raw|encoders?)[/_]?)?odom(etry)?([/_]?(raw|wheels?|encoders?))?
     context:
     - in: facts
       kind: topic
@@ -903,7 +906,7 @@
       package: $package
       program: $program
       value:
-        like: '(?!.*(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-zA-Z]))(.*cmd_vel.*|(.*/)?commands/velocity)'
+        like: '(?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*cmd_vel.*|(.*/)?commands/velocity)'
     never:
     - in: facts
       kind: topic
@@ -961,15 +964,25 @@
       package: $package
       program: $program
       value:
-        like: '(?!.*(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-zA-Z]))(.*cmd_vel.*|(.*/)?(commands/velocity|control_vel))'
+        like: '(?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*cmd_vel.*|(.*/)?(commands/velocity|control_vel))'
     context:
     - in: facts
       kind: parameter
       name:
-        like: '(?!.*(topic|frame|button|odom|(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint_encoder|winch|pump|conveyor|brush|blade|lidar|laser|sonar)(?![a-zA-Z]))).*(wheel|track_width|ticks_per|encoder_(cpr|ppr|ticks|resolution)).*'
+        like: '(?!.*(topic|frame|button|odom|(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint_encoder|winch|pump|conveyor|brush|blade|lidar|laser|sonar)(?![a-zA-Z]))).*(wheel|track_width|(ticks|pulses|counts)_per_(m|mm|cm|meter|metre)(?![a-z])).*'
       package: $package
       program: $program
     never:
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type:
+        one_of:
+        - nav_msgs/msg/Odometry
+      package: $package
+      program: $program
+      value:
+        like: .*(pred|fake).*
     - in: facts
       kind: topic
       direction: publishes
@@ -1028,20 +1041,20 @@
   - navigate_to
   safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself.'
   seen_in:
-  - repository: https://github.com/agilexrobotics/hunter_ros2
-    commit: 2c932a8d4517e9c91760d0b581b071b3a724838b
-    license: Apache-2.0
-    file: hunter_base/include/hunter_base/hunter_messenger.hpp
+  - repository: https://github.com/wimblerobotics/ros2_roboclaw_driver
+    commit: 2cc62016d7b2f8bfd47e3fdfd4330f9894107863
+    license: MIT
+    file: src/motor_driver.cpp
     lines:
-    - 90
-    - 93
-  - repository: https://github.com/agilexrobotics/scout_ros2
-    commit: bf0110ff44cc70cdda2931d69f0e2669a3e26b9d
+    - 176
+    - 177
+  - repository: https://github.com/rt-net/raspimouse2
+    commit: 83a59f371d8e3054594cd0dc46971ed825395492
     license: Apache-2.0
-    file: scout_base/include/scout_base/scout_messenger.hpp
+    file: raspimouse/src/raspimouse_component.cpp
     lines:
-    - 55
-    - 58
+    - 132
+    - 133
   versions: {}
   approved: null
 
@@ -1050,8 +1063,8 @@
   bodies:
   - wheeled_base
   - wheeled_base_with_arm
-  what: The robot's own program takes a Twist or a TwistStamped on cmd_vel or commands/velocity and publishes the
-    odometry itself.
+  what: The robot's own program takes a Twist or a TwistStamped, publishes the odometry itself and tells something of
+    its wheels, its bumper or its mobile base. The odometry alone can also come from a drone, a boat or a prediction.
   recognizer:
     interface:
       in: facts
@@ -1064,7 +1077,7 @@
       package: $package
       program: $program
       value:
-        like: '(?!.*(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-zA-Z]))(.*cmd_vel.*|(.*/)?commands/velocity)'
+        like: '(?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*cmd_vel.*|(.*/)?commands/velocity)'
     context:
     - in: facts
       kind: topic
@@ -1073,7 +1086,14 @@
       package: $package
       program: $program
       value:
-        like: .*odom.*
+        like: (?!.*(pred|fake))(.*/)?((wheels?|base|chassis|robot|raw|encoders?)[/_]?)?odom(etry)?([/_]?(raw|wheels?|encoders?))?
+    - in: facts
+      kind: topic
+      direction: publishes
+      package: $package
+      program: $program
+      value:
+        like: (?!.*odom)(.*[/_])?(wheels?(drop|_.*)?|bumpers?|cliffs?|mobile_base)
     never:
     - in: facts
       kind: topic
@@ -1161,8 +1181,8 @@
   bodies:
   - wheeled_base
   - wheeled_base_with_arm
-  what: The robot's own program takes a Twist or a TwistStamped on a command topic, knows the size of its wheels and
-    publishes the odometry itself.
+  what: The robot's own program takes a Twist or a TwistStamped, knows the size of its wheels and publishes the
+    odometry itself. The name of the odometry may be open, and it may also publish a speed that is surely a measured one.
   recognizer:
     interface:
       in: facts
@@ -1175,7 +1195,7 @@
       package: $package
       program: $program
       value:
-        like: '(?!.*(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-zA-Z]))(.*cmd_vel.*|(.*/)?(commands/velocity|(cmd_|command_)?twist(_cmd|_command)?))'
+        like: '(?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*cmd_vel.*|(.*/)?(commands/velocity|(cmd_|command_)?twist(_cmd|_command)?))'
     context:
     - in: facts
       kind: topic
@@ -1184,11 +1204,12 @@
       package: $package
       program: $program
       value:
-        like: .*odom.*
+        like: (?!.*(pred|fake))(.*/)?((wheels?|base|chassis|robot|raw|encoders?)[/_]?)?odom(etry)?([/_]?(raw|wheels?|encoders?))?
+      unnamed: true
     - in: facts
       kind: parameter
       name:
-        like: .*(wheel_?(radius|diameter)|ticks_per).*
+        like: .*(wheel_?(radius|diameter|separation)|track_?width|ticks_per).*
       package: $package
       program: $program
     never:
@@ -1201,6 +1222,8 @@
         - geometry_msgs/msg/TwistStamped
       package: $package
       program: $program
+      value:
+        like: (?!(?!.*(cmd|command)).*(?<![a-zA-Z])(odom(etry)?|meas(ured|urement)?|actual|feedback)(?![a-zA-Z])).*
     - in: facts
       kind: topic
       direction: subscribes
@@ -1285,7 +1308,7 @@
       package: $package
       program: $program
       value:
-        like: '(?!.*(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-zA-Z]))(.*cmd_vel.*|(.*/)?commands/velocity)'
+        like: '(?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*cmd_vel.*|(.*/)?commands/velocity)'
     context:
     - in: facts
       kind: topic
@@ -1295,7 +1318,7 @@
       package: $package
       program: $program
       value:
-        like: '(?!.*(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-zA-Z]))(.*/)?((cmd|command)_?(drive|wheels?)|(drive|wheels?)_?(cmd|commands?))'
+        like: '(?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*/)?((cmd|command)_?(drive|wheels?)|(drive|wheels?)_?(cmd|commands?))'
     never:
     - in: facts
       kind: topic
@@ -1370,8 +1393,8 @@
   bodies:
   - wheeled_base
   - wheeled_base_with_arm
-  what: The robot's own program turns a Twist or a TwistStamped into a command for the motors, in a message of the robot's own
-    that says so. It reads no state of joints or motors, as a program that walks does that looks the same otherwise.
+  what: The robot's own program turns a Twist or a TwistStamped into a command for the motors, in a message of a
+    rover that says so. It reads no state of joints or motors. A program that walks looks the same otherwise.
   recognizer:
     interface:
       in: facts
@@ -1384,17 +1407,17 @@
       package: $package
       program: $program
       value:
-        like: '(?!.*(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-zA-Z]))(.*cmd_vel.*|(.*/)?commands/velocity)'
+        like: '(?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*cmd_vel.*|(.*/)?commands/velocity)'
     context:
     - in: facts
       kind: topic
       direction: publishes
       message_type:
-        like: '(?!unitree_)[^/]+/msg/((Cmd|Command)Motors?|Motors?(Cmd|Commands?))'
+        like: '[^/]*(rover|ugv|wheel)[^/]*/msg/((Cmd|Command)Motors?|Motors?(Cmd|Commands?))'
       package: $package
       program: $program
       value:
-        like: '(?!.*(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-zA-Z]))(.*/)?((cmd|command)_?motors?|motors?_?(cmd|commands?))'
+        like: '(?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*/)?((cmd|command)_?motors?|motors?_?(cmd|commands?))'
     never:
     - in: facts
       kind: topic
@@ -1476,8 +1499,8 @@
   bodies:
   - wheeled_base
   - wheeled_base_with_arm
-  what: The robot's own program takes a Twist or a TwistStamped, has settings for its wheels and a port to
-    the board that turns them. It may also publish the speed that it measured.
+  what: The robot's own program takes a Twist or a TwistStamped, has settings for its wheels or encoders and a port,
+    and publishes a speed or an odometry and a reading of its own. One that only passes the speed on has no such reading.
   recognizer:
     interface:
       in: facts
@@ -1490,7 +1513,7 @@
       package: $package
       program: $program
       value:
-        like: '(?!.*(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-zA-Z]))(.*cmd_vel.*|(.*/)?(commands/velocity|control_vel))'
+        like: '(?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*cmd_vel.*|(.*/)?(commands/velocity|control_vel))'
     context:
     - in: facts
       kind: parameter
@@ -1502,6 +1525,28 @@
       kind: parameter
       name:
         like: '(?!.*(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade|imu|gps|gnss|lidar|laser|sonar)(?![a-zA-Z])).*(?<![a-zA-Z])(serial(_(port|device))?|(serial_)?baud(_?rate)?|port(_name)?|can_(interface|device|port|bus|channel))'
+      package: $package
+      program: $program
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type:
+        one_of:
+        - geometry_msgs/msg/Twist
+        - geometry_msgs/msg/TwistStamped
+        - nav_msgs/msg/Odometry
+      package: $package
+      program: $program
+      value:
+        like: (?!.*(cmd|command|pred|fake)).*(?<![a-zA-Z])(odom(etry)?|raw|meas(ured|urement)?|actual|current|feedback|states?|estimat(ed|ion|or|e))(?![a-zA-Z]).*
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type:
+        one_of:
+        - nav_msgs/msg/Odometry
+        - sensor_msgs/msg/JointState
+        - sensor_msgs/msg/Imu
       package: $package
       program: $program
     never:
@@ -1580,8 +1625,8 @@
   bodies:
   - wheeled_base
   - wheeled_base_with_arm
-  what: The robot's own program takes a Twist or a TwistStamped, publishes the odometry itself and has a port to
-    the board that turns the wheels. The name of the odometry may be open, and it may also publish the speed that it measured.
+  what: The robot's own program takes a Twist or a TwistStamped, publishes the odometry itself, has a port and
+    uses a library or messages for a vehicle on the ground. The name of the odometry may be open.
   recognizer:
     interface:
       in: facts
@@ -1594,7 +1639,7 @@
       package: $package
       program: $program
       value:
-        like: '(?!.*(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-zA-Z]))(.*cmd_vel.*|(.*/)?commands/velocity)'
+        like: '(?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*cmd_vel.*|(.*/)?commands/velocity)'
     context:
     - in: facts
       kind: topic
@@ -1603,7 +1648,7 @@
       package: $package
       program: $program
       value:
-        like: .*odom.*
+        like: (?!.*(pred|fake))(.*/)?((wheels?|base|chassis|robot|raw|encoders?)[/_]?)?odom(etry)?([/_]?(raw|wheels?|encoders?))?
       unnamed: true
     - in: facts
       kind: parameter
@@ -1611,6 +1656,11 @@
         like: '(?!.*(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade|imu|gps|gnss|lidar|laser|sonar)(?![a-zA-Z])).*(?<![a-zA-Z])(serial(_(port|device))?|(serial_)?baud(_?rate)?|port(_name)?|can_(interface|device|port|bus|channel))'
       package: $package
       program: $program
+    - in: packages
+      name: $package
+      depends:
+        name:
+          like: (.*[_-])?(ugv|rover)([_-].*)?
     never:
     - in: facts
       kind: topic
@@ -1691,6 +1741,20 @@
     lines:
     - 52
     - 55
+  - repository: https://github.com/agilexrobotics/hunter_ros2
+    commit: 2c932a8d4517e9c91760d0b581b071b3a724838b
+    license: Apache-2.0
+    file: hunter_base/include/hunter_base/hunter_messenger.hpp
+    lines:
+    - 90
+    - 93
+  - repository: https://github.com/agilexrobotics/scout_ros2
+    commit: bf0110ff44cc70cdda2931d69f0e2669a3e26b9d
+    license: Apache-2.0
+    file: scout_base/include/scout_base/scout_messenger.hpp
+    lines:
+    - 55
+    - 58
   versions: {}
   approved: null
 

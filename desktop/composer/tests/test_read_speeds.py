@@ -26,20 +26,21 @@ def python(top: str = "", body: str = "", start: str = "", member: str = "", **m
     def lines(text, by):
         return "".join(" " * by + one + "\n" for one in text.splitlines())
 
-    code = (f"import rclpy\nfrom geometry_msgs.msg import Twist\nfrom nav_msgs.msg import Odometry\nfrom rclpy.node import Node\n{top}\n"
+    code = (f"import rclpy\nfrom geometry_msgs.msg import Twist\nfrom nav_msgs.msg import Odometry\nfrom std_msgs.msg import Bool\nfrom rclpy.node import Node\n{top}\n"
             f"class Drive(Node):\n{lines(member, 4)}    def __init__(self):\n        super().__init__('drive')\n{lines(start, 8)}"
             "        self.create_subscription(Twist, 'cmd_vel', self.take, 1)\n"
-            "        self.pub = self.create_publisher(Odometry, 'odom', 1)\n"
+            "        self.pub = self.create_publisher(Odometry, 'odom', 1)\n        self.hit = self.create_publisher(Bool, 'bumper', 1)\n"
             f"    def take(self, msg):\n        v, w = msg.linear.x, msg.angular.z\n{lines(body, 8)}        self.send(v, w)\n"
             "def main():\n    rclpy.init()\n    rclpy.spin(Drive())\n")
     return COMMON | {"base/setup.py": SETUP, "base/base/__init__.py": "", "base/base/drive.py": code, **more}
 
 
 def cpp(top: str = "", body: str = "", member: str = "", start: str = "", **more) -> dict:
-    code = (f"#include <rclcpp/rclcpp.hpp>\n#include <geometry_msgs/msg/twist.hpp>\n#include \"more.hpp\"\n{top}\n"
+    code = (f"#include <rclcpp/rclcpp.hpp>\n#include <geometry_msgs/msg/twist.hpp>\n#include <std_msgs/msg/bool.hpp>\n#include \"more.hpp\"\n{top}\n"
             f"class Drive : public rclcpp::Node {{\n public:\n  Drive() : Node(\"drive\"){start} {{\n"
             "    sub_ = create_subscription<geometry_msgs::msg::Twist>(\"cmd_vel\", 1, [this](const geometry_msgs::msg::Twist & msg) { take(msg); });\n"
-            "    pub_ = create_publisher<nav_msgs::msg::Odometry>(\"odom\", 1);\n  }\n"
+            "    pub_ = create_publisher<nav_msgs::msg::Odometry>(\"odom\", 1);\n"
+            "    hit_ = create_publisher<std_msgs::msg::Bool>(\"bumper\", 1);\n  }\n"
             f"  void take(const geometry_msgs::msg::Twist & msg) {{\n    double v = msg.linear.x;\n{body}\n    send(v);\n  }}\n"
             f"{member}\n}};\nint main() {{ rclcpp::spin(std::make_shared<Drive>()); }}\n")
     return COMMON | {"base/CMakeLists.txt": CMAKE, "base/src/drive.cpp": code, **{name: text for name, text in more.items()}}

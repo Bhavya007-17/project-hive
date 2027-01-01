@@ -445,7 +445,7 @@ def package(files: dict[str, str], tmp_path, monkeypatch) -> dict:
 
 
 NO_TELLING_NAME = BODY.replace("hip", "upper").replace("knee", "lower").replace("thigh", "a").replace("shin", "b")
-DRIVER = FILES | {"own/src/own.cpp": LEGS.replace("legs", "marks")}
+DRIVER = FILES | {"own/src/own.cpp": LEGS.replace("legs", "marks").replace("\n}", '\n  hit_ = create_publisher<std_msgs::msg::Bool>("bumper", 10);\n}')}
 STARTED = DRIVER | {
     "own/launch/own.launch.xml": '<launch>\n  <node pkg="own" exec="own" name="own"/>\n</launch>\n',
     "own/package.xml": "<package><name>own</name><version>1.0.0</version><depend>rclcpp</depend>"

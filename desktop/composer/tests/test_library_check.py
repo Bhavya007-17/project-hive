@@ -15,7 +15,8 @@ COMMAND = {"id": "speed.topic", "kind": "topic", "status": "confirmed", "sources
 OPEN = {"id": "odom.topic", "why": "variable", "source": SOURCE, "package": "own", "direction": "publishes",
         "message_type": "nav_msgs/msg/Odometry"}
 PORT = {"id": "port.parameter", "kind": "parameter", "status": "confirmed", "sources": [SOURCE], "package": "own", "name": "port_name", "value": "can0"}
-TRACKS = {"facts": [COMMAND, PORT], "unclear": [OPEN], "packages": [], "launch_nodes": []}
+GROUND = {"name": "own", "depends": [{"name": "ugv_sdk", "tag": "depend", "source": SOURCE}], "programs": []}
+TRACKS = {"facts": [COMMAND, PORT], "unclear": [OPEN], "packages": [GROUND], "launch_nodes": []}
 MINED = [{"repo": "https://github.com/made/up", "roles": ["base.velocity_command"]}]
 
 

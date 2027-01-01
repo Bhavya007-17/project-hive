@@ -82,11 +82,11 @@ def test_the_same_controller_on_arm_joints_is_found():
 
 OWN_DRIVERS = {
     "base.own_driver_twist": [param("wheel_radius", 0.1)],
-    "base.own_driver_twist_with_odometry": [topic("publishes", "nav_msgs/msg/Odometry", "odom")],
+    "base.own_driver_twist_with_odometry": [topic("publishes", "nav_msgs/msg/Odometry", "odom"), topic("publishes", "base_msgs/msg/Bumper", "bumper")],
     "base.own_driver_twist_on_wheels": [param("wheel_radius", 0.1), topic("publishes", "nav_msgs/msg/Odometry", "odom")],
     "base.own_driver_twist_to_wheel_commands": [topic("publishes", "base_msgs/msg/DriveCommand", "cmd_drive")],
-    "base.own_driver_twist_to_motor_commands": [topic("publishes", "base_msgs/msg/MotorsCommand", "cmd_motors")],
-    "base.own_driver_twist_on_a_port": [param("wheel_radius", 0.1), param("serial_port", "/dev/ttyUSB0")],
+    "base.own_driver_twist_to_motor_commands": [topic("publishes", "rover_msgs/msg/MotorsCommand", "cmd_motors")],
+    "base.own_driver_twist_on_a_port": [param("wheel_radius", 0.1), param("serial_port", "/dev/ttyUSB0"), topic("publishes", "nav_msgs/msg/Odometry", "odom")],
     "base.own_driver_twist_on_a_port_with_odometry": [topic("publishes", "nav_msgs/msg/Odometry", "odom"), param("serial_port", "/dev/ttyUSB0")],
 }
 
@@ -98,7 +98,8 @@ def test_every_own_driver_stands_in_the_table():
 def driver_reads(name, *more):
     """What the brick reads on a driver of its own kind that also holds `more`. The id of an entry tells its place."""
     [brick] = [one for one in BRICKS if one["id"] == name]
-    [hit] = recognize.run_brick(brick, facts(topic("subscribes", TWIST, "cmd_vel"), *more, *OWN_DRIVERS[name]))
+    toy = {"name": "toy", "depends": [{"name": "ugv_sdk", "tag": "depend"}], "programs": []}
+    [hit] = recognize.run_brick(brick, facts(topic("subscribes", TWIST, "cmd_vel"), *more, *OWN_DRIVERS[name]) | {"packages": [toy]})
     return hit.reads
 
 
