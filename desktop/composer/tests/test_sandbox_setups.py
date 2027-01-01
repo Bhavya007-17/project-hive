@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from hive_composer.read.intake import Intake, Taken, kind_of
+from hive_composer.read.intake import BadIntake, Intake, Taken, kind_of
 from hive_composer.read.redact import Cleaned
 from hive_composer.sandbox import scripts, setups
 from hive_composer.sandbox.box import JobFailed
@@ -257,6 +257,13 @@ def test_a_file_that_fails_can_still_be_picked_and_is_a_gap_then(tmp_path):
     listed = robot.listed(box)
     [done] = robot.jobs(box, listed["my_robot/launch/b.launch.py (not expanded)"])
     assert "nav2" in done.why and not done.files and done.file == "repo1/my_robot/launch/b.launch.py"
+
+
+def test_a_picked_setup_that_is_gone_is_told_as_such(tmp_path):
+    robot, box = Robot(tmp_path, launch("a.launch.py", "b.launch.py")), FakeBox()
+    robot.listed(box)
+    with pytest.raises(BadIntake, match="not in the code any more"):
+        robot.jobs(box, "no-such-setup")
 
 
 def test_the_same_launch_is_compared_once(tmp_path):

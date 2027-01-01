@@ -51,12 +51,12 @@ class _Buttons:
         if all(one["id"] != ident for one in self.gaps):
             self.gaps.append(pages.check(gap | {"closed_by": "person"}, "hive.gap/v1"))
 
-    def capped(self, creep: float, rows: list[dict], quantity: str, side: str = "max"):
+    def capped(self, creep: float, rows: list[dict], quantity: str):
         """The creep value or the tightest bound of the rows, the lower one, and where it comes from."""
-        bounds = [row for row in rows if row["quantity"] == quantity and side in row]
-        tightest = min(bounds, key=lambda row: row[side], default=None)
-        if tightest and tightest[side] <= creep:
-            return tightest[side], tightest["source"]
+        bounds = [row for row in rows if row["quantity"] == quantity and "max" in row]
+        tightest = min(bounds, key=lambda row: row["max"], default=None)
+        if tightest and tightest["max"] <= creep:
+            return tightest["max"], tightest["source"]
         return creep, {
             "kind": "safety_margin",
             "stated_by": NOTES,

@@ -13,7 +13,7 @@ from pathlib import Path
 from hive_models.clean_copy import HIDDEN
 from lxml import etree
 
-from ..read.intake import Intake
+from ..read.intake import BadIntake, Intake
 from ..read.parse import NOT_BUILT, SKIPPED
 from ..read.parse_setup import RESULT, Job
 from ..read.redact import Cleaned
@@ -86,7 +86,7 @@ def jobs(message: dict, taken: Intake, cleaned: Cleaned, picked: str, known: Pat
         known.write_text(json.dumps({"setups": [asdict(one) for one in setups], "notes": notes}), encoding="utf-8")
     chosen = [one for one in setups if one.setup_id == picked] if picked else setups
     if picked and not chosen:
-        raise ValueError("The picked setup is not in the code any more.")
+        raise BadIntake("The picked setup is not in the code any more.")
     if len(chosen) > 1:
         raise Several(chosen)
     done = [work.expand(start) for one in chosen for start in one.starts]

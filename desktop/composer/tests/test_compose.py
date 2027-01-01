@@ -83,13 +83,16 @@ def test_a_step_that_cannot_go_on_stops_with_a_sentence(given, said, changed, tm
         compose.compose(given, tmp_path, settings(**changed))
 
 
-def test_without_the_skill_step_nothing_is_made(tmp_path, monkeypatch):
-    def missing(name):
-        raise ModuleNotFoundError(name, name=name)
+def test_a_mistake_of_a_program_is_not_told_as_something_about_the_files(tmp_path):
+    with pytest.raises(ValueError, match="invalid literal"):
+        compose.compose(order(), tmp_path, settings(configure=lambda *given: int("no number")))
 
-    monkeypatch.setattr(compose.importlib, "import_module", missing)
-    with pytest.raises(work.NotRead, match="not built yet"):
-        compose.compose(order(), tmp_path, settings(configure=None))
+
+def test_a_bad_order_stops_with_its_step_and_its_first_error(tmp_path):
+    wrong = order()
+    wrong.intake["inputs"][0]["commit"] = "main"
+    with pytest.raises(work.NotRead, match="The step 'read' stopped: .*commit"):
+        compose.compose(wrong, tmp_path, settings())
 
 
 def test_the_command_writes_why_it_stopped(tmp_path, monkeypatch):

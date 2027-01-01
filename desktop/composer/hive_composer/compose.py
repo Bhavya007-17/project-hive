@@ -13,7 +13,6 @@ the list of the repositories that are public), HIVE_SLOTS and CREDENTIALS_DIRECT
 from __future__ import annotations
 
 import asyncio
-import importlib
 import json
 import math
 import os
@@ -36,6 +35,7 @@ from hive_models.code_readers import CHECKER, READER, Stopped
 from hive_models.read_robot import NoCode, fetch
 
 from . import level, shapes
+from .configure import configure as set_up_skills
 from .describe import body as body_rule
 from .describe import manifest
 from .library import load
@@ -43,6 +43,7 @@ from .match import embedding, find, meaning
 from . import written
 from .outputs import agent_package, gap_report, join_record, remote_list, stream_cards, test_plan
 from .read import fill_gaps, pipeline
+from .read.intake import BadIntake
 from .sandbox import setups
 from .service import reading
 from .service.work import Built, NotRead, Order, hash_of
@@ -56,11 +57,9 @@ STOPS = (
     join_record.NoRecord,
     agent_package.BadPackage,
     gap_report.NoGap,
+    BadIntake,
     OSError,
-    ValueError,
 )
-NOT_DONE = {  # what this command leaves out today; each is a gap of every run
-}
 
 
 @dataclass(frozen=True)
@@ -84,7 +83,7 @@ def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]
     step = "start"
     campus = asyncio.Runner()  # one event loop for all model calls: the client keeps its connections to it
     try:
-        configure = settings.configure or _configure()
+        configure = settings.configure or set_up_skills
         network = settings.network.get(order.robot_id)
         if network is None:
             raise NotRead(f"The network settings have no address for {order.robot_id}.")
@@ -190,13 +189,6 @@ def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]
         campus.close()
     extra = {"join-record.json": join, "gap-report.json": report, "facts.json": facts, "not-tested.json": untested}
     return Built(package, graph, plan, bundle, matches), extra
-
-
-def _configure() -> Callable:
-    try:
-        return importlib.import_module("hive_composer.configure").configure
-    except ModuleNotFoundError as error:
-        raise NotRead("The step that sets up the skills (configure) is not built yet.") from error
 
 
 def _no_model(facts: dict, settings) -> str:
@@ -312,8 +304,8 @@ def _untested(sentences: list[tuple[str, list[str]]]) -> list[dict]:
 
 
 def _left_out(sentences: list[str], unsure: dict[str, str]) -> list[dict]:
-    """The gaps of what stream cards could not say, and of what this command does not do."""
-    said = NOT_DONE | unsure | {f"compose.stream{number}": text for number, text in enumerate(sentences, 1)}
+    """The gaps of what stream cards could not say, and of what this run could not do."""
+    said = unsure | {f"compose.stream{number}": text for number, text in enumerate(sentences, 1)}
     return [
         {
             "id": ident,
