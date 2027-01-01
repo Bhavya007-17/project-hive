@@ -168,7 +168,7 @@ def _module_form() -> dict:
     return _form({"id": _word(WORD), "skill": _list("package:skill"), "bodies": _many(_body(), 1),
                   "roles": _many(_form({"role": _word(ID), "min_level": _one_of("L4", "L3", "L2")})),
                   "streams": _many(_form({"kind": _list("package:stream_kind"), "needs": _many(_list("package:fact_kind")),
-                                          "proof": BOOL})),
+                                          "proof": BOOL}, {"message": _word(r"^[A-Z][A-Z0-9_]*$")})),
                   "settings": _many(setting), "card": {"type": "object"}, "hazard": _one_of("none", "moving", "contact"),
                   "safe_test": _form({"kind": _list("onboarding:test_kind"), "tier": _one_of(1, 2, 3), "what": SENTENCE,
                                       "checks": _many(_word(ID))}),

@@ -14,6 +14,16 @@
     min_level: L3
   streams:
   - kind: robot_state
+    message: HEARTBEAT
+    needs:
+    - stream_rate
+    proof: false
+  - kind: odometry
+    needs:
+    - stream_rate
+    proof: true
+  - kind: robot_state
+    message: EXTENDED_SYS_STATE
     needs:
     - stream_rate
     proof: true
@@ -138,6 +148,11 @@
     min_level: L3
   streams:
   - kind: robot_state
+    message: HEARTBEAT
+    needs:
+    - stream_rate
+    proof: false
+  - kind: odometry
     needs:
     - stream_rate
     proof: true
@@ -158,6 +173,9 @@
       - margin: 0.2
         unit: m/s
         stated_in: contracts/start-values.json creep-drone, label guessed
+  - name: height
+    unit: m
+    value: base.altitude_limit
   card:
     description: Fly to a hover pose in checked position steps.
     params:
@@ -256,6 +274,8 @@
     setting: speed
   - quantity: vertical_speed
     setting: vertical_speed
+  - quantity: altitude
+    setting: height
   uses:
   - name: MAVSDK
     version: 4.7.0
@@ -281,9 +301,14 @@
     min_level: L3
   streams:
   - kind: robot_state
+    message: HEARTBEAT
     needs:
     - stream_rate
-    proof: true
+    proof: false
+  - kind: odometry
+    needs:
+    - stream_rate
+    proof: false
   - kind: color_camera
     needs:
     - encoding
@@ -308,6 +333,9 @@
       - margin: 0.2
         unit: m/s
         stated_in: contracts/start-values.json creep-drone, label guessed
+  - name: height
+    unit: m
+    value: base.altitude_limit
   card:
     description: 'Look for things in this room: turn and look around with both cameras, fly over what may fit and check it
       from above. The drone gets no corners, no size and no place: it sees the walls and the floor itself. Report every thing
@@ -410,6 +438,8 @@
     setting: speed
   - quantity: vertical_speed
     setting: vertical_speed
+  - quantity: altitude
+    setting: height
   uses:
   - name: MAVSDK
     version: 4.7.0
@@ -431,6 +461,11 @@
     min_level: L3
   streams:
   - kind: robot_state
+    message: HEARTBEAT
+    needs:
+    - stream_rate
+    proof: false
+  - kind: odometry
     needs:
     - stream_rate
     proof: true
@@ -485,6 +520,9 @@
     - param: yaw_rad
       as: minimum
       negative: true
+  - name: height
+    unit: m
+    value: base.altitude_limit
   card:
     description: One short correction from the present place, then hover and look.
     params:
@@ -563,6 +601,8 @@
     setting: step_distance
   - quantity: step_angle
     setting: step_angle
+  - quantity: altitude
+    setting: height
   uses:
   - name: MAVSDK
     version: 4.7.0
@@ -584,6 +624,16 @@
     min_level: L3
   streams:
   - kind: robot_state
+    message: HEARTBEAT
+    needs:
+    - stream_rate
+    proof: false
+  - kind: odometry
+    needs:
+    - stream_rate
+    proof: true
+  - kind: robot_state
+    message: EXTENDED_SYS_STATE
     needs:
     - stream_rate
     proof: true
@@ -681,6 +731,11 @@
     min_level: L3
   streams:
   - kind: robot_state
+    message: HEARTBEAT
+    needs:
+    - stream_rate
+    proof: false
+  - kind: odometry
     needs:
     - stream_rate
     proof: true
@@ -701,6 +756,9 @@
       - margin: 0.2
         unit: m/s
         stated_in: contracts/start-values.json creep-drone, label guessed
+  - name: height
+    unit: m
+    value: base.altitude_limit
   card:
     description: Leave the path of another robot. Code picks the place. A landed drone never moves aside. Not used in the
       first demo.
@@ -785,6 +843,8 @@
     setting: speed
   - quantity: vertical_speed
     setting: vertical_speed
+  - quantity: altitude
+    setting: height
   uses:
   - name: MAVSDK
     version: 4.7.0
@@ -807,6 +867,15 @@
   - role: sensor.camera_info
     min_level: L3
   streams:
+  - kind: robot_state
+    message: HEARTBEAT
+    needs:
+    - stream_rate
+    proof: false
+  - kind: odometry
+    needs:
+    - stream_rate
+    proof: false
   - kind: color_camera
     needs:
     - encoding
@@ -831,6 +900,9 @@
       - margin: 0.2
         unit: m/s
         stated_in: contracts/start-values.json creep-drone, label guessed
+  - name: height
+    unit: m
+    value: base.altitude_limit
   card:
     description: Hover where it is and take fresh pictures of a target. The asked check is judged on them.
     params:
@@ -878,6 +950,8 @@
     setting: speed
   - quantity: vertical_speed
     setting: vertical_speed
+  - quantity: altitude
+    setting: height
   uses:
   - name: MAVSDK
     version: 4.7.0
@@ -897,8 +971,15 @@
     min_level: L3
   - role: base.position_setpoint
     min_level: L3
+  - role: base.land_command
+    min_level: L3
   streams:
   - kind: robot_state
+    message: HEARTBEAT
+    needs:
+    - stream_rate
+    proof: false
+  - kind: odometry
     needs:
     - stream_rate
     proof: true

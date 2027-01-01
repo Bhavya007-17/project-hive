@@ -12,7 +12,7 @@ import pytest
 from hive_common import pages
 
 import hive_models.clean_copy
-from hive_composer import compose, level, shapes
+from hive_composer import compose, level, library, shapes
 from hive_composer.outputs.gap_report import stops
 from hive_composer.sandbox import setups
 from hive_composer.service import work
@@ -552,6 +552,25 @@ def test_the_stream_that_shows_the_stop_of_a_px4_drone_is_there(tmp_path, monkey
     assert (card["kind"], card["mavlink_message"]) == ("robot_state", "HEARTBEAT")
     assert {one["status"] for one in card["field_status"]} == {"unconfirmed"}  # until the running drone shows it
     assert "missing.stream.robot_state" not in {gap["id"] for gap in built.package["gaps"]}
+
+
+def test_a_heartbeat_proves_no_flight_skill(tmp_path, monkeypatch):
+    """It holds no place and no landed state. The proofs are those of contracts/package/examples/package--drone-01.json."""
+    built, _ = flown(tmp_path, monkeypatch)
+    message = {one["id"]: one.get("mavlink_message") for one in built.package["streams"]}
+    flight = [one for one in built.package["skills"] if one["skill"] not in ("search_area", "give_view")]
+    place, both = {"ODOMETRY"}, {"ODOMETRY", "EXTENDED_SYS_STATE"}
+    assert {one["skill"]: {message[ident] for ident in one["proof_streams"]} for one in flight} == {
+        "take_off": both, "land": both, "fly_to": place, "fly_step": place, "move_aside": place, "hold": place}
+    assert all("HEARTBEAT" in {message[ident] for ident in one["needs_streams"]} for one in flight)
+
+
+def test_a_drone_without_a_height_limit_flies_nowhere_and_a_hold_asks_for_the_way_down(tmp_path, monkeypatch):
+    built, _ = flown(tmp_path, monkeypatch)
+    (gap,) = [one for one in built.package["gaps"] if one["id"] == "missing.base.altitude_limit"]
+    assert set(gap["skills"]) == {"take_off", "fly_to", "fly_step", "move_aside", "search_area", "give_view"}
+    (hold,) = [one for one in library.load(drafts=True).modules.values() if one["id"] == "hold_flight"]
+    assert "base.land_command" in {one["role"] for one in hold["roles"]}
 
 
 def test_the_live_check_of_a_drone_knows_its_number_and_its_firmware(tmp_path, monkeypatch):

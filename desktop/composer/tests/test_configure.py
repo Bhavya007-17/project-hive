@@ -492,6 +492,19 @@ def test_a_stream_that_is_not_there_stops_the_skill():
     assert "missing.stream.lidar_2d" in stopping(robot.made(), "navigate_to")
 
 
+def test_a_stream_of_the_same_kind_with_another_message_does_not_count():
+    """A heartbeat is a robot_state too, and it does not say whether the drone has landed."""
+    robot, heard = Rover(), {"id": "heartbeat", "kind": "robot_state", "mavlink_message": "HEARTBEAT", "part": "rover-01/base",
+                             "field_status": []}
+    asks = {"kind": "robot_state", "message": "EXTENDED_SYS_STATE", "needs": ["stream_rate"], "proof": True}
+    step_of = KNOWN.modules["drive_step"]
+    robot.library = SimpleNamespace(roles=KNOWN.roles, modules={"drive_step": step_of | {"streams": [*step_of["streams"], asks]}})
+    robot.cards.append(heard)
+    assert "missing.stream.extended_sys_state" in stopping(robot.made(), "drive_step")
+    robot.cards.append(heard | {"id": "landed", "mavlink_message": "EXTENDED_SYS_STATE"})
+    assert of(robot.made(), "skills", "drive_step")["proof_streams"] == ["odometry", "landed"]
+
+
 def test_what_the_code_does_not_say_about_a_stream_is_read_on_the_robot_and_a_conflict_stops():
     robot = Rover()
     robot.cards[1] = card("lidar_2d", "unconfirmed")

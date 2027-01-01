@@ -25,6 +25,9 @@ NO_STREAM = ("Joy", "CameraInfo", "BatteryState")
 ROLES = {"sensor.color_image": "color_camera", "sensor.depth_image": "depth_camera", "base.stop_state": "robot_state"}
 MAVLINK = {"ODOMETRY": "odometry", "LOCAL_POSITION_NED": "odometry", "HIGHRES_IMU": "imu", "SCALED_IMU": "imu",
            "ATTITUDE": "imu", "GPS_RAW_INT": "gps", "GLOBAL_POSITION_INT": "gps"}
+# What PX4 1.18 sends without being asked (src/modules/mavlink/mavlink_main.cpp): the heartbeat on every link (line 2578), and
+# the landed state on each link that carries the odometry (modes onboard, external vision and config, from line 1743).
+PX4_SENDS, WITH_ODOMETRY = ("HEARTBEAT",), ("ODOMETRY", "EXTENDED_SYS_STATE")
 # What shared perception may learn from a stream of this kind, as the example packages of contracts/ say it.
 PROVES = {"color_camera": ["color", "class", "size", "pose", "presence"],
           "mono_camera": ["luminance", "class", "size", "pose", "presence"],
@@ -54,7 +57,8 @@ def build(robot_id: str, facts: dict, matches: dict) -> tuple[list[dict], list[s
         if endpoint and endpoint["kind"] == "topic" and endpoint.get("direction") == "publishes":
             _ros(cards, missing, robot_id, endpoint["name"], endpoint.get("message_type", ""), match, facts, None)
         if endpoint and endpoint["kind"] == "mavlink_message":
-            _heartbeat(cards, f"{robot_id}/{match['part']}")
+            for name in (*PX4_SENDS, *(WITH_ODOMETRY if endpoint["name"] == "ODOMETRY" else ())):
+                _sent_by_px4(cards, f"{robot_id}/{match['part']}", name)
     for name, kind in _listened(facts):
         if not any(card.get("topic", "").endswith("/" + name.strip("/")) for card in cards.values()):
             missing.append(f"The code listens to the {kind} topic {name}, and nothing shows what sends it: no card.")
@@ -183,14 +187,17 @@ def _mavlink(cards: dict, fact: dict) -> None:
                     "field_status": _status([group], kind, values)}
 
 
-def _heartbeat(cards: dict, part: str) -> None:
-    """PX4 sends it on every link, once a second (mavlink_main.cpp line 2578 of 1.18), and no line of the robot's code shows
-    that. So the card is the one of contracts/package/examples/stream_card--drone-heartbeat.json: the running drone confirms it."""
-    if not any(card.get("mavlink_message") == "HEARTBEAT" for card in cards.values()):
-        values = {"mavlink_message": "HEARTBEAT", "stamp_means": "arrival_at_desktop"}
-        ident = _ident("heartbeat", cards)
-        cards[ident] = {"id": ident, "kind": "robot_state", **values, "part": part, "can_prove": [],
-                        "field_status": _status([(list(values), "unconfirmed", None)], "robot_state", values)}
+def _sent_by_px4(cards: dict, part: str, name: str) -> None:
+    """No line of the robot's code shows that PX4 sends it. So the card is like the one of
+    contracts/package/examples/stream_card--drone-heartbeat.json: the running drone confirms it."""
+    for card in cards.values():
+        if card.get("mavlink_message") == name:  # a program of the robot waits for it
+            card.setdefault("part", part)
+            return
+    kind, ident = MAVLINK.get(name, "robot_state"), _ident(name.lower(), cards)
+    values = {"mavlink_message": name, "stamp_means": "arrival_at_desktop"}
+    cards[ident] = {"id": ident, "kind": kind, **values, "part": part, "can_prove": PROVES.get(kind, []),
+                    "field_status": _status([(list(values), "unconfirmed", None)], kind, values)}
 
 
 def _ident(wanted: str, cards: dict) -> str:

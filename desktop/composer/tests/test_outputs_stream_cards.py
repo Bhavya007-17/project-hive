@@ -114,6 +114,22 @@ def test_a_robot_that_surely_speaks_mavlink_sends_one_heartbeat(level, listens, 
     assert [(one["id"], one["kind"]) for one in made] == [("heartbeat", "robot_state")] * cards
 
 
+@pytest.mark.parametrize("listens", [False, True])
+def test_px4_sends_the_landed_state_wherever_it_sends_the_odometry(listens):
+    """A program that waits for one of them changes nothing: the card stays one, and it belongs to the base."""
+    found = [fact("height.parameter", "parameter", 3, name="EKF2_HGT_REF")]
+    if listens:
+        found.append(fact("landed.mavlink_message", "mavlink_message", "EXTENDED_SYS_STATE", direction="subscribes"))
+    sends = by_mavlink("height.parameter")
+    sends |= {"role": "base.flight_odometry", "brick": "flight.px4_odometry", "tried": [sends["tried"][0] | {"brick": "flight.px4_odometry"}],
+              "endpoint": {"kind": "mavlink_message", "message_type": "mavlink/ODOMETRY", "direction": "publishes", "name": "ODOMETRY"}}
+    made, _ = build(*found, matched=[sends])
+    assert {one["mavlink_message"]: (one["kind"], one.get("part", "").partition("/")[2], one["can_prove"]) for one in made} == {
+        "HEARTBEAT": ("robot_state", "base", []), "ODOMETRY": ("odometry", "base", ["pose"]),
+        "EXTENDED_SYS_STATE": ("robot_state", "base", [])}
+    assert len(made) == 3
+
+
 def test_every_sensor_message_gets_a_card_and_battery_data_gets_none():
     cards, _ = build(topic("mag.topic", "imu/mag", "sensor_msgs/msg/MagneticField"),
                      topic("range.topic", "range", "sensor_msgs/msg/Range"),

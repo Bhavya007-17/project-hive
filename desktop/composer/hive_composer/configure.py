@@ -291,15 +291,19 @@ class _Robot:
         inner = [self.work_out(module, one) for one in term.get("lowest_of") or term["highest_of"]]
         return (min if "lowest_of" in term else max)(inner, key=lambda one: one.number)
 
-    def streams(self, kind: str) -> list[dict]:
-        """The streams of this kind: those that a role is bound to, otherwise all of them."""
-        found = [one for one in self.cards if one["kind"] == kind]
+    def streams(self, wanted: dict) -> list[dict]:
+        """The streams that a module asks for, by kind and by MAVLink message if it names one: those that a role is bound to,
+        otherwise all of them."""
+        found = [one for one in self.cards if one["kind"] == wanted["kind"]
+                 and wanted.get("message", one.get("mavlink_message")) == one.get("mavlink_message")]
         return [one for one in found if "part" in one] or found
 
     def _stream(self, skill: str, wanted: dict) -> None:
-        kind = wanted["kind"]
-        found = self.streams(kind)
-        if not found:
+        kind, found = wanted["kind"], self.streams(wanted)
+        if not found and "message" in wanted:
+            self.gaps.stop(skill, f"stream.{wanted['message'].lower()}",
+                           f"The files show no {kind} stream with {wanted['message']}, and the skill needs one.")
+        elif not found:
             self.gaps.stop(skill, f"stream.{kind}", f"The files show no {kind} stream, and the skill needs one.")
         for card in found:
             status = {field: one["status"] for one in card["field_status"] for field in one["fields"]}
@@ -335,7 +339,7 @@ class _Robot:
                 number = strictest([number, *(one[side] for one in _of(rows, module, limit) if side in one)])
             for fill in setting["fills"]:
                 card["params"]["properties"][fill["param"]][fill["as"]] = -number if fill.get("negative") else number
-        needs = {one["id"]: wanted["proof"] for wanted in module["streams"] for one in self.streams(wanted["kind"])}
+        needs = {one["id"]: wanted["proof"] for wanted in module["streams"] for one in self.streams(wanted)}
         limits = [one["id"] for limit in module["limits"] for one in _of(rows, module, limit)]
         return {"skill": skill, "state": BLOCKED, **card, "needs_streams": list(needs),
                 "proof_streams": [ident for ident, proof in needs.items() if proof],
