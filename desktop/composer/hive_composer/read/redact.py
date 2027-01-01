@@ -21,6 +21,12 @@ from .intake import SHAPES, Intake, freeze, is_pdf, is_text, remove_original
 PAGES = "_pages"  # the folder of the PDF texts beside the folders of the inputs
 # what a person types freely in the intake and the review; an address or an id never changes, also when a password is the robot's own name
 TYPED = ("path", "xacro_args", "version", "build_target", "airframe", "by", "command_entry", "other_command_sources", "says")
+# What a 3-D shape consists of: numbers, signs and these words. Any other word, and a letter beside a digit, ends the run.
+WORDS = (rb"v|vn|vt|f|facet|normal|outer|loop|vertex|endloop|endfacet|CARTESIAN_POINT|DIRECTION|VECTOR|LINE|CIRCLE|PLANE|VERTEX_POINT|"
+         rb"EDGE_CURVE|ORIENTED_EDGE|EDGE_LOOP|FACE_BOUND|FACE_OUTER_BOUND|ADVANCED_FACE|AXIS2_PLACEMENT_3D|B_SPLINE_CURVE_WITH_KNOTS")
+NUMBERS = re.compile(rb"(?:[\s\d.,;+\-/#=()*$]++|[eE](?=[-+]?\d)|[TFU](?=\.)|'(?:|NONE|Origin|Ctrl Pts)'|(?<!\w)(?:" + WORDS + rb")(?!\w))++")
+BESIDE = 100  # bytes of a run that stay at both ends, so that a number behind the name of a password is searched; chosen
+WHOLE = re.compile(rb"(?s)\s(.*)\s")  # no word is cut in two
 logging.getLogger("pdfminer").setLevel(logging.ERROR)  # it warns about fonts, in words from the file
 
 
@@ -43,11 +49,13 @@ def clean(taken: Intake, place: Path, program: Path) -> Cleaned:
     stage, target = place / "stage", place / "clean"
     try:
         for folder in originals:
-            shutil.copytree(folder, stage / folder.name, symlinks=True, ignore=_not_copied)
+            shutil.copytree(folder, stage / folder.name, symlinks=True, ignore=_not_copied, copy_function=_copy)
         unread, pdfs = _stage_pdfs(taken, stage)
         copy = make(stage, target, program)
         secrets = forms.plain_values(_secrets(stage, target))
         again = _hide_again(target, secrets)
+        for path in [path for path in target.rglob("*") if path.name.lower().endswith(SHAPES) and path.is_file()]:
+            path.unlink()  # it was only there to be searched
         mend.mend(stage, target)
     finally:
         remove_original(stage, place)
@@ -96,9 +104,29 @@ def clean(taken: Intake, place: Path, program: Path) -> Cleaned:
 
 
 def _not_copied(folder: str, names: list) -> list:
-    """`.git`, what has a name that is no UTF-8 text, and 3-D shapes: they are counted, and nothing reads them."""
+    """`.git`, what has a name that is no UTF-8 text, and links to 3-D shapes: shapes are counted, and nothing reads them."""
     return [name for name in names if name == ".git" or not is_text(name)
-            or name.lower().endswith(SHAPES) and not (Path(folder) / name).is_dir()]
+            or name.lower().endswith(SHAPES) and (Path(folder) / name).is_symlink() and not (Path(folder) / name).is_dir()]
+
+
+def _copy(source: str, target: str) -> None:
+    """A 3-D shape is only searched for secrets, so it comes without its numbers, and not at all when it is no text."""
+    if source.lower().endswith(SHAPES) and not is_pdf(source, content := Path(source).read_bytes()):
+        if b"\0" not in content:
+            Path(target).write_bytes(without_numbers(content))
+    else:
+        shutil.copy2(source, target)
+
+
+def without_numbers(shape: bytes) -> bytes:
+    """A shape without its long runs of numbers, often hundreds of megabytes. Every line keeps its number."""
+    pieces, last = [], 0
+    for run in NUMBERS.finditer(shape):
+        start, end = run.start() + BESIDE, run.end() - BESIDE
+        if start < end and (inside := WHOLE.search(shape, start, end)):
+            pieces += [shape[last:inside.start(1)], b"\n" * shape.count(b"\n", *inside.span(1))]
+            last = inside.end(1)
+    return b"".join([*pieces, shape[last:]])
 
 
 def _stage_pdfs(taken: Intake, stage: Path) -> tuple[list[dict], list[tuple]]:

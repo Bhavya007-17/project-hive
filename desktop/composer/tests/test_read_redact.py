@@ -43,17 +43,48 @@ def test_the_secret_is_nowhere_on_the_disk_and_the_lines_stay(tmp_path, no_scann
     assert SECRET not in repr(found)
 
 
-def test_a_shape_is_not_searched_for_secrets_and_is_counted(tmp_path, monkeypatch):
-    """The arms of one maker hold 700 MB of shapes as text. The search took nine minutes, and nothing reads a shape."""
-    shapes = {"src/arm/meshes/link_1.dae": b"<COLLADA/>\n", "src/arm/meshes/link_2.STL": b"solid link\n", "src/arm/a.obj/b.yaml": b"c: 1\n"}
+POINTS = b"0.125 -1.5e-05 3\n" * 20_000
+SHAPES = {
+    "a.dae": b"<float_array>%s</float_array>\n<!-- %s -->\n<p>%s</p>\n",
+    "a.OBJ": b"o arm\n" + b"v 0.1 -0.2 3e-05\nvn 0 0 1\nf 1/2/3 4//5 6\n" * 9000 + b"# %.0s%s%.0s\n" + b"vt 0.1 0.2\n" * 9000,
+    "a.step": b"#1=CARTESIAN_POINT('',(1.,-2.E-05,3.));\r\n#2 = EDGE_CURVE ( 'NONE', #7, #8, #9, .T. ) ;\r\n" * 9000
+              + b"#3=PRODUCT(%.0s'%s'%.0s,#4);\r\n" + b"#5=DIRECTION('Ctrl Pts',(0.,0.,1.));\n" * 9000,
+    "a.stl": b"solid arm %.0s%s%.0s\n" + b"facet normal 0 0 1\nouter loop\nvertex 1 2 3\nendloop\nendfacet\n" * 9000,
+}
+
+
+@pytest.mark.parametrize("name", SHAPES)
+def test_a_secret_in_a_shape_is_hidden_in_every_other_file(tmp_path, monkeypatch, name):
+    """The arms of one maker hold 700 MB of shapes as text, and the search took nine minutes. So it gets them without their
+    numbers. Nothing reads a shape, so none is in the clean copy."""
+    shape = SHAPES[name] % (POINTS, b"api_key='%s'" % SECRET.encode(), POINTS)
     seen = []
     monkeypatch.setattr(hive_models.clean_copy, "scan", lambda program, folder: seen.extend(
-        path.relative_to(folder).as_posix().partition("/")[2] for path in folder.rglob("*") if path.is_file()) or [])
-    handed = taken(tmp_path, CODE | shapes)
+        path.read_bytes() for path in folder.rglob(name)) or [])
+    handed = taken(tmp_path, {f"src/meshes/{name}": shape, "src/meshes/b.stl": b"\0\1", "src/a.yaml": f"note: {SECRET}\n".encode(),
+                              "src/arm/a.obj/b.yaml": b"c: 1\n"})
     found = redact.clean(handed, tmp_path, PROGRAM)
-    assert set(seen) == {*CODE, "src/arm/a.obj/b.yaml"}
+    assert nowhere(tmp_path, SECRET)
+    assert sorted(path.name for path in found.folders["code1"].rglob("*") if path.is_file()) == ["a.yaml", "b.yaml"]
+    assert SECRET.encode() in seen[0] and len(seen[0].replace(b"\n", b"")) < 1500
+    line = shape[:shape.index(SECRET.encode())].count(b"\n") + 1
+    assert [(one["file"], one["line"]) for one in found.hidden] == [("src/a.yaml", 1), (f"src/meshes/{name}", line)]
+    assert not found.left_out
     said = [gap["text"] for gap in parse.read(handed, found).gaps if gap["id"] == "code1.not_read_mesh"]
-    assert said == ["Files not read, 3-D shapes of parts, which decide nothing here: 2."]
+    assert said == ["Files not read, 3-D shapes of parts, which decide nothing here: 1."]
+
+
+@pytest.mark.parametrize("around", [b"%s", b"1 %s 2", b"1\n%s\n2", b"token: %s\n", b"v 1 2\npassword:\n  %s\n"])
+@pytest.mark.parametrize("value", [b"HUNTER2ZQ8RT4MW", b"12e45e99-7+3a", b"LINE-PLANE-77f2", b"v1.vertex.99x"])
+def test_only_numbers_and_the_words_of_a_shape_are_kept_from_the_search(around, value):
+    text = POINTS + around % value + POINTS
+    assert value in redact.without_numbers(text)
+    assert redact.without_numbers(text).count(b"\n") == text.count(b"\n")
+
+
+def test_a_number_behind_the_name_of_its_field_is_searched():
+    text = POINTS + b"password: 1234567890 1 2 3\n" + POINTS
+    assert b"password: 1234567890 1 2 3\n" in redact.without_numbers(text)
 
 
 def test_the_original_goes_away_also_when_the_scan_fails(tmp_path, monkeypatch):
@@ -95,6 +126,13 @@ def test_a_clean_pdf_gives_its_pages_and_one_with_a_password_is_not_read(tmp_pat
     assert any(e["file"] == "src/bad.pdf" and "page 1" in e["why"] for e in found.left_out)
     assert not list(found.folders["code1"].rglob("*.pdf"))
     assert nowhere(tmp_path, SECRET) and SECRET not in repr(found)
+
+
+@pytest.mark.parametrize("behind", [b"", b"\0"])
+def test_a_pdf_with_the_ending_of_a_shape_is_searched_as_a_pdf(tmp_path, no_scanner, behind):
+    files = {"src/arm.stl": pdf(f"password: {SECRET}") + behind, "src/a.yaml": f"note: {SECRET}\n".encode()}
+    redact.clean(taken(tmp_path, files), tmp_path, PROGRAM)
+    assert nowhere(tmp_path, SECRET)
 
 
 @pytest.mark.skipif("BETTERLEAKS" not in os.environ, reason="$BETTERLEAKS does not name the program")
