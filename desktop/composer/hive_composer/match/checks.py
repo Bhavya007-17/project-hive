@@ -10,8 +10,11 @@ from ..describe import disagree, startup
 from . import released
 
 # The words with which a program says that it stands in for the robot. Short ones count only as a word of their own.
-PRETENDS = re.compile(r"fake|mock|dummy|simul|gazebo|emulat|virtual|pretend|webots|mujoco|sim(?![a-z])"
-                      r"|(?<![a-z])(stubs?|tests?|gz|ign|ignition|sitl|hitl|hil|null|noop)(?![a-z])|_stub(?![a-z])")
+# A virtual wall or bumper, the null space of an arm and a test bench are words of real robots.
+PRETENDS = re.compile(r"fake|mock|dummy|simulat|gazebo|emulat|pretend|webots|mujoco|sim(?![a-z0-9])"
+                      r"|virtual(?!_?(wall|bumper|fence|border|boundary|zone|obstacle|joint|fixture|laser|scan))"
+                      r"|(?<![a-z])(stubs?|tests?(?!_?(bench|stand|rig))|gz|ign|ignition|sitl|hitl|hil|null(?!_?space)|noop)(?![a-z])"
+                      r"|_stub(?![a-z])")
 
 
 def identity(facts: dict, release: dict, firmware: dict, ros_distro: str | None) -> str | None:

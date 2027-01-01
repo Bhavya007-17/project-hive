@@ -547,9 +547,21 @@ def test_a_stand_in_is_known_by_its_source_file_too():
     assert "stand-in" in role(own_driver(pretend)[0], TWIST)["why"]
 
 
-@pytest.mark.parametrize("name", ["simple_driver", "stubborn", "contest_base", "signal_node", "fault_monitor"])
+@pytest.mark.parametrize("name", [
+    "simple_driver", "stubborn", "contest_base", "signal_node", "fault_monitor", "sim7600_modem", "simultaneous_localization",
+    "virtual_bumper_driver", "virtual_wall_filter", "virtualwall", "null_space_controller", "nullspace", "test_bench_arm", "test_stand"])
 def test_other_words_are_no_stand_in(name):
     assert not checks.PRETENDS.search(name)
+
+
+@pytest.mark.parametrize("name", [
+    "fake_base", "mock_components/GenericSystem", "dummy_driver", "robot_simulator", "simulated_arm", "gazebo_ros2_control",
+    "emulator", "virtual_robot", "virtual_tm12", "pretend_arm", "webots_driver", "mujoco_ros2_control", "base_sim", "robosim",
+    "sim_base", "driver_stub", "stubs", "test_node", "tests", "gz_ros2_control", "ign_bridge", "ignition", "px4_sitl", "hitl",
+    "hil_driver", "null_driver", "noop"])
+def test_each_word_of_a_stand_in_counts(name):
+    """One name for each word of the list, so that none can go without a red test."""
+    assert checks.PRETENDS.search(name)
 
 
 # Several setups in one repository.
