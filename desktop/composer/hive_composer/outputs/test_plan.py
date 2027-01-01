@@ -389,7 +389,7 @@ def _motions(package: dict, facts: dict, pending: list, missing: list) -> tuple[
         )
         turn = least("base", "turn_rate")
         owed = any(
-            gap["about"] == "base.turn_rate_limit" and gap.get("closed_by") == "live_test" for gap in package["gaps"]
+            gap["about"] == "base.turn_rate_limit" and gap["kind"] == "calibration_required" for gap in package["gaps"]
         )
         if turn and owed and not steering(facts):  # no table names a first turn: it is as far as one step may take
             cap = least("base", "step_angle") or TURN_CAP_RAD

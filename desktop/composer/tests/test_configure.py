@@ -260,6 +260,9 @@ def test_a_speed_that_nobody_limits_is_kept_to_creep_speed(name):
     assert row["source"]["kind"] == "safety_margin" and row["source"]["stated_by"] == remote_list.NOTES
     assert "Hive's creep speed" in row["source"]["reason"] and "no value of the robot" in row["source"]["reason"]
     assert gap["text"].startswith("Hive found no limit that it can read") and "creep" in gap["text"] and "skills" not in gap
+    # the test of the first motion drives at this speed, so it can never tell a higher one
+    assert (gap["kind"], gap["closed_by"]) == ("calibration_required", "person") and "has to name" in gap["text"]
+    assert "until a live test" not in f"{gap['text']} {row['source']['reason']}".lower()
 
 
 def test_a_margin_below_the_creep_speed_wins_over_it():

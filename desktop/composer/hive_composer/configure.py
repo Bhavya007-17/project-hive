@@ -70,10 +70,10 @@ class _Gaps:
                "closed_by": closed_by}
         return self.by_id.setdefault(ident, new)
 
-    def measure(self, about: str, text: str) -> None:
-        """Only a live test can give this value. That takes the place of the gap that says that the code lacks it."""
+    def guessed(self, about: str, text: str) -> None:
+        """Hive works with a number of its own. That takes the place of the gap that says that the code lacks it."""
         self.by_id.pop(f"missing.{about}", None)
-        self.note(f"missing.{about}", "calibration_required", about, text, "live_test")
+        self.note(f"missing.{about}", "calibration_required", about, text, "person")
 
     def stop(self, skill: str, about: str, text: str, kind: str = "missing_role", closed_by: str = "person",
              ident: str | None = None) -> None:
@@ -200,8 +200,9 @@ class _Robot:
                            "The code does not say it. It is measured on the robot before it drives.", "live_test")
             return False
         if fact is None and self.creep(name):
-            self.gaps.measure(name, "Hive found no limit that it can read. Until a live test has measured it, Hive keeps to its own "
-                                    f"creep speed, {CREEP[name]} {unit}.")
+            self.gaps.guessed(name, "Hive found no limit that it can read, so it keeps to its own creep speed, "
+                                    f"{CREEP[name]} {unit}. The test of the first motion never goes faster and cannot raise it: a "
+                                    "person has to name the limit of the robot in its code, in a setting that a brick reads.")
             return True
         if self._unlimited(name):
             text = (f"The joint {joint} steers the base, so it cannot turn on the spot, and Hive sets no turn rate of "
@@ -235,7 +236,7 @@ class _Robot:
         """Hive's own cap on a speed that the robot's driver does not limit. It is no value of the robot."""
         if not self._unlimited(name) or self._steers(name) or self.unread:
             return None
-        reason = f"Hive's creep speed until a live test has measured {name}, a guess. It is no value of the robot."
+        reason = f"Hive's creep speed, a guess, while it can read no {name}. It is no value of the robot."
         source = {"kind": "safety_margin", "stated_by": NOTES, "stated_at": 0, "reason": reason}
         return Value(CREEP[name], source, "unconfirmed")
 

@@ -531,6 +531,14 @@ def test_many_hints_still_make_a_plan_that_fits_the_format():
     assert all(f"It weighs {number} kg." in str(test["steps"]) for number in range(60))
 
 
+def test_the_first_motion_also_tries_the_turn_rate_that_hive_guessed():
+    """Only a person can name the limit of the robot, and whether it turns at all still has to be seen."""
+    for kind, turns in (("calibration_required", 1), ("missing_role", 0)):
+        given = package("rover-01") | {"gaps": [gap("base.turn_rate_limit", closed_by="person", kind=kind)]}
+        plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=120)
+        assert len([step for step in moves(plan) if step["motion"] == "turn"]) == turns
+
+
 @pytest.mark.parametrize(("about", "turns"), [("base.turn_rate_limit", True), ("base.speed_limit", False)])
 def test_the_first_motion_turns_once_when_the_turn_rate_is_still_to_be_measured(about, turns):
     tests = planned(gaps=[gap(about)])
