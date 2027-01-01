@@ -15,7 +15,7 @@ import pdfplumber
 from hive_models.clean_copy import NotClean as NotClean
 from hive_models.clean_copy import HIDDEN, PART, make
 
-from . import forms
+from . import forms, mend
 from .intake import Intake, freeze, is_pdf, is_text, remove_original
 
 PAGES = "_pages"  # the folder of the PDF texts beside the folders of the inputs
@@ -48,6 +48,7 @@ def clean(taken: Intake, place: Path, program: Path) -> Cleaned:
         copy = make(stage, target, program)
         secrets = forms.plain_values(_secrets(stage, target))
         again = _hide_again(target, secrets)
+        mend.mend(stage, target)
     finally:
         remove_original(stage, place)
         for folder in originals:
