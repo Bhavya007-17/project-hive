@@ -9,7 +9,7 @@ from typing import NamedTuple
 
 from . import tree
 from .code import File
-from .items import Found
+from .items import Found, LaunchNode
 
 TOKEN = re.compile(r'#?\[(=*)\[.*?(?:\]\1\]|\Z)|#[^\n]*|"(?P<quoted>(?:\\.|[^"\\])*)"|[()]|[^\s()#"]+', re.DOTALL)
 VARIABLE = re.compile(r"\$\{([^${}]+)\}")
@@ -23,6 +23,9 @@ IMPORT = re.compile(r"(?m)^[ \t]*(?:from[ \t]+([\w.]+)[ \t]+import[ \t]+([\w, \t
 RUN = re.compile(r"""\bros2\s+run\s+(?:-\S+\s+(?:"[^"]*"\s+|'[^']*'\s+)?)*([^\s"'-][^\s"']*)\s+([^\s"'\\;&|)]+)""")
 NOT_RUN = re.compile(r"(?:^|\s|<%)#|^\s*//|\b(?:echo|printf|alias)\b")  # before `ros2 run`: a comment, or only words
 LISTED = re.compile(r"""["']\s*,\s*["']""")  # Docker writes a command as a list of words, too
+SHELL = re.compile(r"\$\([^)]*\)|\$\{[^}]*\}|\$[\w@*#]+|`[^`]*`|<%.*?%>|\{\{.*?\}\}")  # what only the shell or a template knows
+CHOICE = re.compile(r"""<%=[^?%]*\?\s*(['"])(.*?)\1\s*:\s*(['"])(.*?)\3\s*%>""")  # a template that chooses between two plain texts
+STARTS = (b"subprocess", b"os.system", b"Popen", b"popen", b"execv", b"system(")  # how other code starts a program
 ENTRY = re.compile(r"^\s*([\w.-]+)\s*=\s*([\w.]+):\w+\s*$")
 
 
@@ -247,6 +250,33 @@ def by_command(files: list[tuple[File, str]], found: Found) -> list[dict]:
         gaps.append({"id": f"{input_id}.by_command", "kind": "unreadable_source", "about": input_id, "blocks": "nothing", "closed_by": "person",
                      "text": textwrap.shorten(text, 300, placeholder=" ..."), "source": programs[first[0]]})
     return gaps
+
+
+def given_by_command(files: list[tuple[File, str]], found: Found) -> list[LaunchNode]:
+    """What commands in scripts, services and code give a program behind `--ros-args`. The package is "" where it is not clear."""
+    own, given = [one.name for one in found.packages], []
+    for file, kind in files:
+        if b"--ros-args" not in file.data or kind in ("document", "binary") or kind in ("source", "launch") and not any(
+                one in file.data for one in (*STARTS, b"ExecuteProcess", b"<executable")):
+            continue
+        text = file.data.decode("utf-8", errors="replace")
+        for at in re.finditer(r"--ros-args\b", text):
+            line = text.count("\n", 0, at.start()) + 1
+            before = _one_line(text[max(at.start() - 400, 0):at.start()]).rpartition("\n")[2]
+            if NOT_RUN.search(before):
+                continue
+            after = CHOICE.sub(r"\2 \4", _one_line(text[at.start():at.start() + 2000]))
+            after = re.split(r"[\n;|]|&&", after)[0]
+            words = [word.strip("\"',[]()") for word in SHELL.sub("{env}", after).split()]
+            runs = RUN.findall(before)
+            package = SHELL.sub("", runs[-1][0]) if runs else next((one for one in own if re.search(rf"\b{re.escape(one)}\b", before)), "")
+            given.append(LaunchNode(package, "", "", "", (), (), "", file.source(line), file.name, arguments=tuple(words)))
+    return given
+
+
+def _one_line(text: str) -> str:
+    """A command over several lines, or as a list of words, on one line."""
+    return LISTED.sub(" ", re.sub(r"\\\r?\n", " ", text))
 
 
 def setup_py(file: File, package: str, found: Found) -> None:

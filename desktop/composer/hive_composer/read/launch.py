@@ -8,7 +8,7 @@ from dataclasses import replace
 import yaml
 from lxml import etree
 
-from . import environment, params, reached, safety, tree, xmlfiles
+from . import environment, params, reached, ros_args, safety, tree, xmlfiles
 from .code import File
 from .items import Found, LaunchNode
 from .python import arguments, called, literal
@@ -20,7 +20,7 @@ SETS = ("PushRosNamespace", "PushROSNamespace", "SetRemap", "push-ros-namespace"
         "set_remap")
 # How Python puts a path together: with a slash between the words, or only around the path.
 JOINS = ("join", "PathJoinSubstitution", "PathSubstitution", "Path")
-SAME_PATH = ("get_package_share_directory", "get_package_share_path", "FindPackageShare", "find", "TextSubstitution", "str",
+SAME_PATH = ("get_package_share_directory", "get_package_share_path", "FindPackageShare", "TextSubstitution", "str",
              "abspath", "normpath", "realpath")
 # Where Python writes to a variable, with the field that names it; and the calls that change a list or a dictionary.
 WRITES = {"assignment": "left", "augmented_assignment": "left", "for_statement": "left", "for_in_clause": "left",
@@ -46,6 +46,8 @@ class _Names:
 
     def __init__(self, root):
         self.other = _other_names(root)
+        self.own = {tree.text(node.child_by_field_name("name")) for node in tree.walk(root)
+                    if node.type in ("function_definition", "class_definition")}  # what the file makes may do anything
         self.written: dict[tuple, list] = {}  # (function, name): the right sides, None where it is not a plain one
         self.shared = {tree.text(name) for node in tree.walk(root) if node.type in ("global_statement", "nonlocal_statement")
                        for name in node.named_children}  # another function writes them
@@ -230,7 +232,7 @@ def _words(args: str, ros_args: str) -> tuple[str, ...]:
 
 
 def _node(file, package, found, node, names, class_name: str) -> None:
-    _, named = arguments(node)
+    others, named = arguments(node)
     start = file.source(tree.line(node), tree.last_line(node))
 
     def text_of(key, keep=False):
@@ -256,8 +258,9 @@ def _node(file, package, found, node, names, class_name: str) -> None:
         result = []
         for one in (one for one in listed if one.type != "comment"):
             ok, word = literal(one)
-            if not ok and (path := _path(one, names, {})).endswith((".yaml", ".yml")) and "{" not in path:
-                ok, word = True, path  # the settings that a spawner is given
+            if not ok and ros_args.controller_files((*result[-1:], path := _above(_path(one, names, {})))) and (
+                    path.endswith((".yaml", ".yml")) and "{" not in path):
+                ok, word = True, path
             if not ok or not isinstance(word, str):
                 found.unsettled(f"{key} {tree.text(one)[:80]}", "The launch file builds it at run time.", package,
                                 file.source(tree.line(one), tree.last_line(one)))
@@ -265,7 +268,10 @@ def _node(file, package, found, node, names, class_name: str) -> None:
             result.append(word)
         return tuple(result)
 
-    ros = words("ros_arguments")
+    for one in others:  # **settings: any of its arguments may stand there
+        found.unsettled(tree.text(one)[:80], "The launch file builds it at run time.", package,
+                        file.source(tree.line(one), tree.last_line(one)))
+    ros = (*words("ros_arguments"), *(_braced(tree.text(one)) for one in others))
     conditional = _held(node) if "condition" not in named else tree.text(named["condition"])[:80]
     remaps = _remaps(file, package, found, named.get("remappings"), names)
     parameters = _parameters(file, package, found, named.get("parameters"), names)
@@ -344,8 +350,17 @@ def _returns(node) -> bool:
     return node.type not in ("function_definition", "class_definition") and any(map(_returns, node.named_children))
 
 
+def _same_path(call, names) -> bool:
+    """Whether a call gives the path back that it is given, or the folder of that package."""
+    if called(call) == "find":  # many things have a method of this name
+        return "FindPackageShare" in tree.text(call.child_by_field_name("function"))
+    return called(call) not in names.own and (called(call) in SAME_PATH or called(call).endswith("LaunchDescriptionSource"))
+
+
 def _joins_folders(call, names) -> bool:
     """Whether a call puts a path together. `'_'.join` puts a text together."""
+    if called(call) in names.own:
+        return False
     if called(call) != "join":
         return called(call) in JOINS
     module = tree.text(call.child_by_field_name("function")).rpartition(".")[0]
@@ -384,7 +399,7 @@ def _path(node, names: _Names, held: dict) -> str:
         given = [*plain, *named.values()]
         if _joins_folders(node, names):
             return each(given[0].named_children if len(given) == 1 and given[0].type == "list" else given, "/")
-        if given and (called(node) in SAME_PATH or called(node).endswith("LaunchDescriptionSource")):
+        if given and _same_path(node, names):
             return each(given)
     return _braced(tree.text(node))
 

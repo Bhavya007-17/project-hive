@@ -150,6 +150,8 @@ class Found:
     joints: list = field(default_factory=list)
     settings: list = field(default_factory=list)  # name, value, package, source, node: every entry of a parameter file
     for_all: list = field(default_factory=list)  # names of settings that something gives to nodes that are not worked out, "" for a name that is not read
+    lost: set = field(default_factory=set)  # names that stand in a parameter file that nobody can read, each without its group
+    commands: list = field(default_factory=list)  # LaunchNode: what a command gives a program. It does not count as started
     environment: list = field(default_factory=list)  # variable, value, package, source
     programs: list = field(default_factory=list)  # package name, program, files, source
     actuators: list = field(default_factory=list)

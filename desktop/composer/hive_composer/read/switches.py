@@ -32,7 +32,8 @@ READS = ("condition_clause", "unary_expression", "binary_expression", "condition
 # Ways to write a member of a Python object without its name in the code.
 BY_NAME = re.compile(rb"\bsetattr\(\s*self\b|\bself\.__dict__|\bvars\(self\)")
 # A setting that a command in a script or other code gives. Which node gets it is not worked out.
-GIVEN = re.compile(rb"""[\s"'>](?:-p|--param)["'\s,]+(?:[\w/]+:)?([\w.]+):=|\bParameter\s*\(\s*["']([\w.]+)["']\s*,""")
+GIVEN = re.compile(rb"""[\s"'>](?:-p|--param)["'\s,]+(?:[\w/]+:)?([\w.]+):=|"""
+                   rb"""\b(?:Parameter\s*\w*|append_parameter_override)\s*[({]\s*(?:name\s*=\s*)?["']([\w.]+)["']\s*,""")
 CLASS = re.compile(rb"\b(?:class|struct)\s+([^;{}()]*?:[^;{}]*?)\{|\bclass\s+(\w+\s*\([^)]*\))\s*:")
 # What a statement may be made of and still run each time that its block does.
 PLAIN = ("expression_statement", "assignment", "assignment_expression", "declaration", "init_declarator", "call",

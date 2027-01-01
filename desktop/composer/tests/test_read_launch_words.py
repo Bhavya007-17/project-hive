@@ -181,6 +181,52 @@ def test_a_parameter_file_that_only_a_run_knows_stays_open(path):
     assert found.launch[0].arguments[1].startswith("{") and len(found.unclear) == 1
 
 
+SPAWNER = "Node(package='controller_manager', executable='spawner', arguments=['wheels', {}])"
+
+
+@pytest.mark.parametrize("words, arguments", [
+    ("'-p', os.path.join(share, '..', 'other', 'config', 'a.yaml')", ("-p", "other/config/a.yaml")),
+    ("'--param-file=' + os.path.join(share, 'config', 'a.yaml')", ("--param-file=mower/config/a.yaml",)),
+])
+def test_the_file_of_a_spawner_is_the_one_that_the_shell_gets(words, arguments):
+    found = launched(f"    return LaunchDescription([{SPAWNER.format(words)}])\n")
+    assert found.launch[0].arguments == ("wheels", *arguments) and not found.unclear
+
+
+@pytest.mark.parametrize("words", ["'--compare', os.path.join(share, 'config', 'a.yaml')", "os.path.join(share, 'config', 'a.yaml')"])
+def test_a_path_that_no_option_for_settings_stands_before_is_not_worked_out(words):
+    found = launched(f"    return LaunchDescription([{SPAWNER.format(words)}])\n")
+    assert found.launch[0].arguments[-1].startswith("{") and len(found.unclear) == 1
+
+
+@pytest.mark.parametrize("path, own", [
+    ("find('config/a.yaml')", "def find(name):\n    return os.path.join(get_package_share_directory('other'), name)\n"),
+    ("finder.find('config/a.yaml')", "finder = Finder('other')\n"),
+    ("get_package_share_path('config/a.yaml')", "def get_package_share_path(name):\n    return os.path.join('/opt/other', name)\n"),
+    ("Path('config', 'a.yaml')", "class Path(str):\n    pass\n"),
+])
+def test_a_function_or_method_of_the_file_itself_is_not_the_one_of_ros(path, own):
+    found = launched(f"    return LaunchDescription([{SPAWNER.format(f"'-p', {path}")}])\n{own}")
+    assert found.launch[0].arguments[-1].startswith("{") and len(found.unclear) == 1
+
+
+@pytest.mark.parametrize("path, gaps", [
+    ("os.path.join(share, 'config', 'a.yaml')", 0), ("'/opt/robot/share/mower/config/a.yaml'", 0), ("os.path.join(share, 'config', 'gone.yaml')", 1),
+    ("os.path.join(get_package_share_directory('other'), 'config', 'a.yaml')", 1),
+])
+def test_a_file_of_a_spawner_from_which_nothing_was_read_leaves_a_gap(path, gaps, tmp_path):
+    body = HEAD + f"    return LaunchDescription([{SPAWNER.format(f"'-p', {path}")}])\n"
+    facts = read(tmp_path, {"mower/package.xml": PACKAGE.format("mower"), "mower/launch/up.launch.py": body,
+                            "mower/config/a.yaml": "wheels:\n  ros__parameters:\n    wheel_radius: 0.1\n"})
+    assert sum("A spawner gives its controllers" in gap["text"] for gap in facts["gaps"]) == gaps
+
+
+def test_the_find_of_ros_names_the_folder_of_the_package():
+    path = "PathJoinSubstitution([FindPackageShare('mower').find('mower'), 'config', 'a.yaml'])"
+    found = launched(f"    return LaunchDescription([{SPAWNER.format(f"'-p', {path}")}])\n")
+    assert found.launch[0].arguments == ("wheels", "-p", "mower/config/a.yaml")
+
+
 def test_variables_that_double_each_other_and_a_very_deep_line_come_to_an_end():
     doubled = "".join(f"    a{one} = a{one + 1} + a{one + 1}\n" for one in range(60)) + "    a60 = 'x'\n"
     deep = " + ".join(["'x'"] * 5000)

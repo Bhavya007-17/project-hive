@@ -91,6 +91,7 @@ def read_files(listed: list[tuple[str, Path, str, str]], under: str = "", firmwa
                    else "mesh" if file.name.lower().endswith(SHAPES) else "other")
             _count(unread, file.input, why, file.name)
     found.for_all += switches.given(files)
+    found.commands += programs.given_by_command(files, found)
     found.gaps += _not_read(unread) + programs.by_command(files, found)
     if firmware:  # also where no file of parameters was given
         mavlink.release(firmware, found)

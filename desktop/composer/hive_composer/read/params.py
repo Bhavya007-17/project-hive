@@ -4,6 +4,7 @@ import math
 import re
 
 import yaml
+from hive_models.clean_copy import HIDDEN
 
 from .code import File
 from .items import Found
@@ -75,6 +76,8 @@ def read(file: File, found: Found, package: str) -> None:
         for document in documents:
             _walk(file, found, package, loader, document, [], set(), "")
     except (yaml.YAMLError, ValueError, RecursionError) as wrong:
+        text = file.data.decode("utf-8", errors="replace")
+        found.lost.update(re.findall(r"""^[\s-]*["']?[\w./]*?(\w+)["']?\s*:""", text, re.MULTILINE), [HIDDEN] * (HIDDEN in text))
         found.gaps.append({"id": f"{file.input}.yaml{len(found.gaps) + 1}", "kind": "unreadable_source",
                            "about": file.name[:200], "text": unread(file, wrong),
                            "blocks": "nothing", "closed_by": "person"})

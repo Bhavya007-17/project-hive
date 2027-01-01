@@ -19,6 +19,7 @@ DIRECTIONS = {"publisher": "publishes", "subscriber": "subscribes", "server": "s
 ENVIRONMENT = {"RMW_IMPLEMENTATION": "middleware", "ROS_SECURITY_ENABLE": "security_mode",
                "ROS_SECURITY_STRATEGY": "security_mode"}
 NO_PACKAGE = "no_package"  # for a file that stands in no folder with a package.xml
+OUTSIDE = re.compile(r"/(?!code/)|~|\{env|HOME\b")  # a path that starts at the disk or at a folder that only the computer knows
 FILE_CHARS = 200_000  # the files of one question; hive_models.code_readers takes 300,000 for one package
 
 
@@ -198,26 +199,46 @@ class _Builder:
         declared = [one for one in self.found.interfaces if one.channel == "parameter" and one.name == setting
                     and (one.package, one.source["input"]) == (user.package, user.source["input"])]
         started = [one for one in self.found.launch if one.what != "include" and one.package in (user.package, "")]
-        names = {one.node for one in declared} | {one.name for one in started if one.name}
+        given = [(one, ros_args.node(one.arguments)) for one in (
+            *started, *(one for one in self.found.commands if one.package in (user.package, "")))]
+        names = {one.node for one in declared} | {one.name for one in started if one.name} | {
+            word for _, line in given for what, word, _ in line.moves if what == "name"}
         known = "" not in names and not any("{" in one for one in names)
         values = [(one.default, one.source) for one in declared] or [(None, user.source)]
         for name, value, _, source, node in self.found.settings:
             short = node.rpartition("/")[2]
-            if name == setting and (not known or "*" in short or short in ("", *names)):
-                values.append((value, source))
+            if (name == setting or HIDDEN in name) and (not known or "*" in short or short in ("", *names)):
+                values.append((None if HIDDEN in f"{name}{value}" else value, source))
         in_files = any(source["kind"] == "param_file" for _, source in values)
-        read = {where["file"].rpartition("/")[2] for _, _, _, where, _ in self.found.settings}
-        for node in started:
-            given = ros_args.node(node.arguments)
-            line = [(name, value if name is None or ros_args.UNREAD in value else params.word(value), node.source)
-                    for name, value in given.settings]
-            for name, value, source in (*node.parameters, *line):
-                unread = name is None and not in_files and (value or "").rpartition("/")[2] not in read
+        for node, line in given:
+            said = [(name, value if name is None or ros_args.UNREAD in value else params.word(value), node.source)
+                    for name, value in line.settings]
+            for name, value, source in (*node.parameters, *said):
+                unread = name is None and self._not_here(value or "", in_files)
                 if name == setting or unread:
                     values.append((None if unread else value, source))
-        if {setting, ""} & set(self.found.for_all):
+            if line.unread:
+                values.append((None, node.source))
+        if {setting, ""} & set(self.found.for_all) or {setting.rpartition(".")[2], HIDDEN} & self.found.lost:
             values.append((None, user.source))
         return values
+
+    def _has_settings(self, path: str) -> bool:
+        """Whether settings were read from this file: config/a.yaml, <package>/config/a.yaml or /…/share/<package>/config/a.yaml."""
+        path = path.rpartition("/share/")[2]
+        first, _, rest = path.partition("/")
+        return any(f"/{where['file']}".endswith((f"/{path}", f"/{rest}") if first == package else f"/{path}")
+                   for _, _, package, where, _ in self.found.settings)
+
+    def _not_here(self, path: str, in_files: bool) -> bool:
+        """Whether a launch file or a command gives a parameter file that is none of those that were read. A path from outside
+        of the code is one of them only when it names the package."""
+        outside = OUTSIDE.match(path)
+        packages = {package for _, _, package, where, _ in self.found.settings
+                    if where["file"].rpartition("/")[2] == path.rpartition("/")[2]}
+        if outside:
+            return not any(f"/{one}/" in path for one in packages)
+        return not packages and not in_files
 
     def _blank(self, name: str, what: str, source: dict) -> bool:
         """A name of nothing but spaces is no name: it is said as a gap, and no entry is made of it."""
@@ -361,6 +382,10 @@ class _Builder:
         if ros_args.controllers(node.arguments).settings:
             self.gaps.append(_gap(f"ros_args{len(self.gaps) + 1}", where,
                                   "A spawner gives its controllers settings on its command line, and they are not read."))
+        for file in ros_args.controller_files(node.arguments) if node.package == "controller_manager" else ():
+            if ros_args.UNREAD not in file and not self._has_settings(file):
+                self.gaps.append(_gap(f"ros_args{len(self.gaps) + 1}", where,
+                                      f"A spawner gives its controllers the settings in {file}, and none were read from a file of that name."))
         parameters = [(name, value if name is None else None if ros_args.UNREAD in value else params.word(value), where)
                       for name, value in given.settings]
         # the command line stands before the renames of the launch file, and its settings before those that count more
