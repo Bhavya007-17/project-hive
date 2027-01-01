@@ -7,7 +7,7 @@ from dataclasses import replace
 import yaml
 from lxml import etree
 
-from . import params, safety, tree, xmlfiles
+from . import params, reached, safety, tree, xmlfiles
 from .code import File
 from .items import Found, LaunchNode
 from .python import arguments, called, literal
@@ -40,7 +40,11 @@ def _python(file: File, package: str, found: Found) -> None:
         return other.get(called(node), called(node))
 
     before = len(found.launch)
-    group = next((tree.text(node)[:80] for node in tree.walk(root) if node.type == "call" and action(node) in SETS), "")
+    sets = [node for node in tree.walk(root) if node.type == "call" and action(node) in SETS]
+    group = tree.text(sets[0])[:80] if sets else ""
+    for node in sets:
+        _not_applied(file, found, tree.text(node), file.source(tree.line(node), tree.last_line(node)))
+    starts = reached.Reached(root)
     for node in tree.walk(root):
         if node.type != "call":
             continue
@@ -53,15 +57,55 @@ def _python(file: File, package: str, found: Found) -> None:
                 found.launch_args.append((name, default, package, where))
         elif action(node) in NODES:
             _node(file, package, found, node, names, action(node))
+            if not starts(node):
+                found.launch[-1] = replace(found.launch[-1], unstarted=True)
         elif action(node) in PROCESSES:
             plain, named = arguments(node)
             given = named.get("cmd", plain[0] if plain else None)
             words = [tree.text(one).strip("'\"") for one in tree.walk(given) if one.type == "string"] if given else []
             _process(file, package, found, words or [tree.text(node)[:80]], file.source(tree.line(node), tree.last_line(node)))
         elif action(node) == "IncludeLaunchDescription":
+            count = len(found.launch)
             _include(file, found, node, names)
+            if len(found.launch) > count and not starts(node):
+                found.launch[-1] = replace(found.launch[-1], unstarted=True)
     if group:  # which nodes the group holds is not followed, so each of the file waits for the expanded one
         found.launch[before:] = [replace(one, group=group) for one in found.launch[before:]]
+
+
+def _typed(written: str, kind: str | None):
+    """The value of a parameter in XML. launch reads its text as YAML, unless `type` says what it is. None: not known."""
+    if kind == "str":
+        return written
+    value = params.word(written)
+    if kind is None and type(_as_yaml(written)) is not type(value):  # launch reads with PyYAML: 1e3 stays text there
+        return None
+    if kind is None:
+        return value
+    if kind == "float" and type(value) in (int, float):
+        return float(value)
+    return value if kind == "int" and type(value) is int or kind == "bool" and type(value) is bool else None
+
+
+def _as_yaml(written: str):
+    try:
+        return yaml.safe_load(written)
+    except yaml.YAMLError:
+        return written
+
+
+def _not_read(file: File, found: Found, what: str, source: dict) -> None:
+    said = f"This was not read: {what}."
+    found.gaps.append({"id": f"{file.input}.param{len(found.gaps) + 1}", "kind": "unreadable_source",
+                       "about": file.name[:200], "text": said[:300], "blocks": "nothing", "closed_by": "person",
+                       "source": source})
+
+
+def _not_applied(file: File, found: Found, what: str, source: dict) -> None:
+    said = f"A launch group sets this for what stands in it, and it is not applied: {' '.join(what.split())}"
+    found.gaps.append({"id": f"{file.input}.group{len(found.gaps) + 1}", "kind": "unreadable_source",
+                       "about": file.name[:200], "text": said[:300], "blocks": "nothing", "closed_by": "person",
+                       "source": source})
 
 
 def _process(file: File, package: str, found: Found, command: list[str], source: dict) -> None:
@@ -291,10 +335,18 @@ def _xml(file: File, package: str, found: Found) -> None:
                 "", "", "", "", (), (), _condition(element),
                 xmlfiles.source_of(file, element, "include", "code_line"), file.name, "include", _share(element.get("file")),
                 group=_group(element)))
-    for element in root.iter("node"):
-        start = xmlfiles.source_of(file, element, "node", "code_line")
+    for element in root.iter(*SETS):
+        words = " ".join([element.tag, *(f"{key}={value}" for key, value in element.attrib.items())])
+        _not_applied(file, found, words, xmlfiles.source_of(file, element, element.tag, "code_line"))
+    for element in root.iter("node", "node_container", "composable_node"):
+        component = element.tag == "composable_node"
+        start = xmlfiles.source_of(file, element, element.tag, "code_line")
         remaps, settings = [], []
         for child in element.iterchildren(etree.Element):
+            if child.tag == "param" and child.get("name") and child.find("param") is not None:
+                _not_read(file, found, "a parameter that holds further parameters",
+                          xmlfiles.source_of(file, child, "param", "code_line"))
+                continue
             where = xmlfiles.source_of(file, child, child.tag, "code_line")
             if child.tag == "remap":
                 pair = named(child.get("from", ""), where), named(child.get("to", ""), where)
@@ -304,12 +356,17 @@ def _xml(file: File, package: str, found: Found) -> None:
                 path = _share(child.get("from"))
                 settings.append((None, "" if "$(" in path else path, where))
             elif child.tag == "param" and child.get("name"):
-                settings.append((child.get("name"), settled(child.get("value", ""), where) or None, where))
+                written = settled(child.get("value", ""), where)
+                value = _typed(written, child.get("type")) if written and not child.get("value-sep") else None
+                if written and value is None:
+                    _not_read(file, found, f"the value of the parameter {child.get('name')} as it is typed here", where)
+                settings.append((child.get("name"), value, where))
         conditional = _condition(element)
+        program = element.get("plugin", "") if component else element.get("exec", element.get("type", ""))
         found.launch.append(LaunchNode(
-            settled(element.get("pkg", ""), start), settled(element.get("exec", element.get("type", "")), start),
+            settled(element.get("pkg", ""), start), settled(program, start),
             named(element.get("name", ""), start), named(element.get("namespace", element.get("ns", "")), start),
-            tuple(remaps), tuple(settings), conditional, start, file.name,
+            tuple(remaps), tuple(settings), conditional, start, file.name, "component" if component else "node",
             arguments=_words(element.get("args", ""), element.get("ros_args", "")), group=_group(element)))
 
 

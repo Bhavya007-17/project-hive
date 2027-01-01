@@ -118,6 +118,7 @@ def read(file: File, package: str, found: Found, fixed: dict | None = None) -> N
     root = tree.CPP.parse(file.data).root_node
     known = aliases(root)
     stamps(file, package, found, root, literal, "call_expression")
+    _cut_in_two(file, package, found)
     for node in tree.walk(root):
         if node.type != "call_expression" or tree.dead(node):
             continue
@@ -135,6 +136,30 @@ def read(file: File, package: str, found: Found, fixed: dict | None = None) -> N
             continue
         _call(file, package, found, node, name, channel, direction, message_type(template, known) if template else "",
               fixed=fixed)
+
+
+def _cut_in_two(file: File, package: str, found: Found) -> None:
+    """A declare_parameter with an #if in its arguments is no call in the tree. Nothing would tell of it."""
+    for number, line in enumerate(file.lines, 1):
+        if "declare_parameter" not in line or line.lstrip().startswith(("//", "*", "#")):
+            continue
+        rest = file.lines[number - 1:number + 20]
+        end = next((place for place, one in enumerate(rest) if ";" in one), len(rest))
+        if any(re.match(r"\s*#\s*(if|ifdef|ifndef|elif|else)\b", one) for one in rest[1:end + 1]):
+            found.unsettled(line.strip()[:80], "The preprocessor chooses what stands in this declaration.", package,
+                            file.source(number))
+
+
+def _empty(kind: str):
+    """What `{}` is as the default of declare_parameter<kind>. None when the type does not say it."""
+    word = "".join(kind.split()).removeprefix("std::")
+    if re.fullmatch(r"u?int(8|16|32|64)?(_t)?|long|short|unsigned|size_t", word):
+        return 0
+    if word in ("float", "double"):
+        return 0.0
+    if word == "vector" or word.startswith("vector<"):
+        return []
+    return {"bool": False, "string": ""}.get(word)
 
 
 def _call(file, package, found, node, what, channel, direction, type_, at: int | None = None,
@@ -156,6 +181,8 @@ def _call(file, package, found, node, what, channel, direction, type_, at: int |
         name, also = fixed[tree.text(name_node)][0], (fixed[tree.text(name_node)][1],)
     written = "" if name else tree.text(name_node) if name_node is not None else what
     default = literal(given[1])[1] if channel == "parameter" and len(given) > 1 else None
+    if channel == "parameter" and len(given) > 1 and "".join(tree.text(given[1]).split()) == "{}":
+        default = _empty(function_of(node)[1])
     found.interfaces.append(Interface(channel, direction, name, "" if channel == "parameter" else type_, package,
                                       where, written, default, conditional,
                                       node=node_names.cpp(node) if channel == "parameter" else "",

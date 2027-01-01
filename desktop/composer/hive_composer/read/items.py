@@ -48,6 +48,7 @@ class LaunchNode:
     file: str = ""  # of an include: the path as the code writes it
     group: str = ""  # what a launch group around it sets: a namespace or a rename that is not applied
     arguments: tuple[str, ...] = ()  # a word that nobody can read is its code in braces, as in name, namespace, remaps
+    unstarted: bool = False  # built, and not seen in anything that the file gives back
 
 
 @dataclass(frozen=True)

@@ -46,6 +46,7 @@ class _Builder:
             self._launch(node)
         self._unsettled()
         self.gaps += safety.gaps(self.facts, self.nodes)
+        self.gaps = _each_its_own_id(self.gaps)
         inputs = [one.record() | ({"repository": one.repository} if one.repository else {}) for one in self.taken.taken]
         return shapes.check("facts", {"robot": robot, "inputs": inputs, "packages": self._packages(), "facts": self.facts,
                                       "launch_nodes": self.nodes, "unclear": self.unclear, "gaps": self.gaps})
@@ -285,6 +286,10 @@ class _Builder:
         hangs, settings = [], []
         if node.condition:
             hangs.append(self._condition(node.condition, node.source, self._package_of(node.source)))
+        if node.unstarted:
+            hangs.append(self._ask(f"started_{node.name or node.executable or node.what}", "parameter", "yes_no", "other",
+                                   "Is this started once, as it is read here? The launch file does not visibly show it.",
+                                   node.source, self._package_of(node.source), name=node.name or node.executable))
         for name, value, source in node.parameters:
             if name is None:  # a parameter file
                 settings.append(({"file": value} if value else {}) | {"source": source})
@@ -355,6 +360,19 @@ class _Builder:
             if name := folders.get((source["input"], "/".join(parts[:end]))):
                 return name
         return ""
+
+
+def _each_its_own_id(gaps: list) -> list:
+    """Many ids are made of a line or of a count, and two files can give the same. A page with one id twice is refused."""
+    seen, result = set(), []
+    for gap in gaps:
+        ident, number = gap["id"], 1
+        while ident in seen:
+            number += 1
+            ident = f"{gap['id']}_{number}"
+        seen.add(ident)
+        result.append(gap | {"id": ident})
+    return result
 
 
 def _allowed(value) -> bool:

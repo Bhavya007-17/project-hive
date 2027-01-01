@@ -1,6 +1,7 @@
 """Small helpers over a tree-sitter tree."""
 
 import re
+from functools import lru_cache
 
 from tree_sitter import Language, Node, Parser
 
@@ -34,6 +35,7 @@ def last_line(node: Node) -> int:
 def condition(node: Node) -> str:
     """The condition around it that decides whether it runs or is built at all, or ""."""
     inside = True  # still in the same function or class: there an `if` around it counts
+    first, root = line(node), node
     while node := node.parent:
         if node.type in ("function_definition", "class_definition", "class_specifier"):
             inside = False
@@ -41,23 +43,45 @@ def condition(node: Node) -> str:
                                       "for_statement"):
             decides = node.child_by_field_name("condition") or node.child_by_field_name("right")
             return text(decides).strip("() ")[:80] if decides else node.type
-        elif built := _built_if(node):
-            return built[:80]
-    return ""
+        root = node
+    return _built(root).get(first, "")  # the root of a broken file is no translation_unit; Python has no such block
 
 
-def _built_if(node: Node) -> str:
-    """The build setting of an #ifdef or #if block. An include guard and `#if 0 ... #else` are none."""
-    if node.type == "preproc_ifdef":
-        name = node.child_by_field_name("name")
-        guard = text(node).startswith("#ifndef") and any(
-            one.type == "preproc_def" and text(one.child_by_field_name("name")) == text(name)
-            for one in node.named_children)
-        return "" if guard else f"{text(node).split()[0]} {text(name)}"
-    if node.type == "preproc_if":
-        decides = text(node.child_by_field_name("condition")).strip()
-        return "" if decides in ("0", "1") else f"#if {decides}"
-    return ""
+DIRECTIVE = re.compile(r"\s*#\s*(if|ifdef|ifndef|else|elif|endif)\b(.*)")
+
+
+@lru_cache(maxsize=8)
+def _built(root: Node) -> dict[int, str]:
+    """Each line that stands in an #if or #ifdef block, with that block. An include guard and `#if 0` or `#if 1` are none.
+
+    Read line by line, as the preprocessor does: the tree goes wrong where a block cuts a list or a call in two."""
+    rows = text(root).split("\n")
+    offset = line(root)
+    commented = set()
+    for one in walk(root):
+        if one.type == "comment":
+            row, column = one.start_point[0] + 1 - offset, one.start_point[1]
+            alone = 0 <= row < len(rows) and not rows[row][:column].strip()  # Python: `# if x` is a comment
+            commented.update(range(line(one) + (not alone), last_line(one) + 1))
+    open_blocks: list[str] = []
+    result = {}
+    for place, row in enumerate(rows):
+        number = offset + place
+        found = None if number in commented else DIRECTIVE.match(row)
+        if found and found[1] in ("if", "ifdef", "ifndef"):
+            open_blocks.append(_label(found[1], found[2], rows[place + 1:place + 4]))
+        elif found and found[1] == "endif" and open_blocks:
+            open_blocks.pop()
+        if inner := next((one for one in reversed(open_blocks) if one), ""):
+            result[number] = inner[:80]
+    return result
+
+
+def _label(word: str, rest: str, after: list[str]) -> str:
+    said = rest.split("//")[0].split("/*")[0].strip()
+    if word == "ifndef" and any(re.match(rf"\s*#\s*define\s+{re.escape(said)}\b", one) for one in after):
+        return ""
+    return "" if word == "if" and said in ("0", "1") else f"#{word} {said}"
 
 
 def dead(node: Node) -> bool:
