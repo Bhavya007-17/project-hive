@@ -52,6 +52,17 @@ def test_every_setting_of_a_full_export_is_a_typed_setting_or_listed_as_unresolv
     assert all(f"unit {table[name]['unit']}" in found.hints[name] for name in typed if "unit" in table[name])
 
 
+@pytest.mark.parametrize("line, about", [
+    (f"1\t1\tEKF2_EN\t{HIDDEN}\t6", "EKF2_EN"), (f"1\t1\tCA_AIRFRAME\t{HIDDEN}", "CA_AIRFRAME"),
+    (f"1\t1\tMPC_Z_VEL_MAX_UP\t{HIDDEN}", "MPC_Z_VEL_MAX_UP"), (f"1\t1\t{HIDDEN}\t0\t6", "d.params"),
+    (f"1\t1\tEKF2_{HIDDEN}\t0\t6", "d.params"), (HIDDEN, "d.params"), (f"1\t{HIDDEN}", "d.params")])
+def test_a_hidden_setting_blocks_all_motion_because_its_value_may_forbid_it(tmp_path, line, about):
+    """EKF2_EN 0 means no position at all. Hidden, it must not count as if the line were not there."""
+    found = read(tmp_path, {"d.params": PARAMS.read_bytes() + line.encode() + b"\n"})
+    (gap,) = found.gaps
+    assert (gap["about"], gap["blocks"]) == (about, "all_motion") and "secret filter hid" in gap["text"]
+
+
 def test_the_table_holds_the_port_settings_that_px4_makes_for_its_drivers(tmp_path):
     (tmp_path / "src/link").mkdir(parents=True)
     (tmp_path / "src/link/module.yaml").write_text("""module_name: Link
