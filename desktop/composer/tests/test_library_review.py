@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from hive_composer import library
+from hive_composer import library, shapes
 from hive_composer.library import HERE, review
 
 SHAPES = Path(__file__).parent / "shapes"
@@ -77,6 +77,17 @@ def test_named_drafts_are_the_only_ones_asked_about(made_up, tmp_path):
     assert list(library.load(folder=made_up).bricks) == [named] and named in said[0]
     with pytest.raises(review.NotAPerson, match="no.such.brick"):  # a slip of the pen is said before the first question
         review.approve(made_up, answers("made-up tester"), said.append, work=tmp_path, only=[named, "no.such.brick"])
+
+
+def test_a_draft_that_changed_after_somebody_checked_it_is_refused(made_up, tmp_path):
+    name, brick = next(iter(library.load(drafts=True, folder=made_up).bricks.items()))
+    sign = shapes.content_hash(brick).removeprefix("sha256:")[:8]
+    with pytest.raises(review.NotAPerson, match="changed since somebody checked it: " + name):
+        review.approve(made_up, answers(), print, work=tmp_path, only=[f"{name}@00000000"])
+    with pytest.raises(review.NotAPerson, match="changed"):  # a part of the sign is no sign
+        review.approve(made_up, answers(), print, work=tmp_path, only=[f"{name}@{sign[:3]}"])
+    ask = answers("made-up tester", "y")
+    assert review.approve(made_up, ask, lambda text: None, work=tmp_path, only=[f"{name}@{sign}"]) == 1
 
 
 def test_no_name_no_approval(made_up):

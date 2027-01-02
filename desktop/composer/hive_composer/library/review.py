@@ -3,6 +3,8 @@
     uv run python -m hive_composer.library.review            prints the list, grouped by role
     uv run python -m hive_composer.library.review approve    asks about each draft and writes your name
     ... approve flight.px4_land land                         asks about these bricks and modules only
+    ... approve land@9764134c                                the same, and refuses if the text changed since. The sign is
+                                                             the start of its hash; the website's report writes it
 
 The list shows each source line from the pinned clone next to its brick (run `clones` first). `approve` runs only in a
 real terminal, because only a person may approve a brick or a module. No program and no AI helper runs it.
@@ -114,8 +116,13 @@ def write(path: Path, before: str, header: str, things: list) -> str:
 def approve(folder: Path, ask, say, work: Path = clones.WORK, now=time.time, only: Sequence[str] = ()) -> int:
     """Asks about each draft; y writes the name the person typed, the time and the hash of exactly what was shown."""
     everything = library.load(drafts=True, folder=folder)  # a broken library is refused before anybody approves a part of it
-    if unknown := set(only) - everything.bricks.keys() - everything.modules.keys():
+    signs = {name: sign for name, at, sign in (one.partition("@") for one in only) if at}
+    only = [one.partition("@")[0] for one in only]
+    drafts = {**everything.bricks, **everything.modules}
+    if unknown := set(only) - drafts.keys():
         raise NotAPerson(f"there is no brick or module named {', '.join(sorted(unknown))}")
+    if changed := [i for i, sign in signs.items() if shapes.content_hash(drafts[i]).removeprefix("sha256:")[:8] != sign]:
+        raise NotAPerson(f"changed since somebody checked it: {', '.join(sorted(changed))}")
     name = ask("Your first name, as it is written next to each approval: ").strip()
     if not name:
         raise NotAPerson("without a name nothing is approved")
