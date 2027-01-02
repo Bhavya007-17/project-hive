@@ -695,3 +695,29 @@ def test_without_a_limit_of_the_turn_rate_the_first_motion_does_not_turn():
     tests = planned(gaps=[gap("base.turn_rate_limit")], limits=rows, skills=given["skills"])
     (test,) = holding(tests, "base.turn_rate_limit")
     assert not [step for step in test["steps"] if step.get("motion") == "turn"]
+
+
+@pytest.mark.parametrize("state, flies", [("blocked", False), ("granted_pending_test", True), ("tested", True)])
+def test_no_flight_is_written_for_a_drone_whose_landing_is_blocked(state, flies):
+    given = package("drone-01")
+    for card in given["skills"]:
+        card["state"] = state if card["skill"] == "land" else "granted_pending_test"
+    plan, _, missing = test_plan.build("c1", given, NOTHING, skill_cap_s=120)
+    assert bool(moves(plan)) == flies
+    assert flies or any("lack a landing" in one for one, _ in missing)
+
+
+@pytest.mark.parametrize("quantity, robot, limit, motion, way, speed", [
+    ("speed", "rover-01", 0.03, "drive", "distance_m", "speed_mps"),
+    ("joint_speed_share", "rover-01", 0.02, "joint", "angle_rad", "speed_radps")])
+def test_a_slow_robot_gets_a_first_step_that_it_can_finish_in_time(quantity, robot, limit, motion, way, speed):
+    given = package(robot)
+    given["facts"].append(ELBOW)
+    for card in given["skills"]:
+        card["state"] = "granted_pending_test"
+    for one in given["limits"]:
+        if one["quantity"] == quantity:
+            one["max"] = limit
+    plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=120)
+    [step] = [step for step in moves(plan) if step["motion"] == motion]
+    assert 0 < step[way] <= step[speed] * step["max_time_s"] + 1e-9 and str(step[way]) in step["says"]

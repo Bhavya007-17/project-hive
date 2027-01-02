@@ -403,8 +403,8 @@ def _motions(package: dict, facts: dict, pending: list, missing: list) -> tuple[
         and have("ground motion", "base", speed_margin=margin("base", "speed", "base"), step_time=time_s)
     ):
         cap = least("base", "step_distance")
-        distance = FIRST_DRIVE_M if cap is None else min(FIRST_DRIVE_M, cap)
         speed = least("base", "speed")
+        distance = round(min(FIRST_DRIVE_M, speed * time_s, *([] if cap is None else [cap])), 4)
         tests.append(
             _test(
                 "base_motion",
@@ -452,10 +452,11 @@ def _motions(package: dict, facts: dict, pending: list, missing: list) -> tuple[
         ]
     hover = least("base", "hover_time")
     climb = least("base", "vertical_speed")
+    lands = any(card["skill"] == "land" and card["state"] in (PENDING, "tested") for card in package["skills"])
     if (
         "base" in moved
         and package["body"] == "multirotor"
-        and have("flight", "base", hover_time=hover, vertical_speed=climb)
+        and have("flight", "base", hover_time=hover, vertical_speed=climb, landing=lands)
     ):
         cap = min(FIRST_HOVER_S, hover)
         tests.append(
@@ -501,9 +502,9 @@ def _motions(package: dict, facts: dict, pending: list, missing: list) -> tuple[
         elif have("arm motion", "arm", speed_margin=own or share is not None, step_time=time_s):
             name, velocity = joint
             cap = least("arm", "step_angle")
-            angle = round(FIRST_JOINT_RAD if cap is None else min(FIRST_JOINT_RAD, cap), 4)
             speeds = [velocity * share] if share is not None else []
             speeds += [least("arm", "joint_speed")] if rows("arm", "joint_speed") else []
+            angle = round(min(FIRST_JOINT_RAD, min(speeds) * time_s, *([] if cap is None else [cap])), 4)
             width = {
                 side: found for side in ("max", "min") if (found := least("gripper", "grip_width", side)) is not None
             }
