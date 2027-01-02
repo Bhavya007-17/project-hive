@@ -13,9 +13,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from hive_models.clean_copy import CleanCopy
-from hive_models.code_readers import (CHECKER, CODE_CHARS, READER, Asker, compare, read_code, read_spots, same_value)
+from hive_models.code_readers import (CHECKER, CODE_CHARS, READER, Asker, compare, read_code, read_spots, same_value,
+                                      value_stands)
 
 from .. import shapes
+from ..describe import startup
 from . import check_quotes
 
 RUNS = 2
@@ -59,7 +61,9 @@ async def fill(facts: dict, folders: dict[str, Path], public: Collection[str], c
         if wanted is None:
             continue
         # What a parser could not even name (why `other`) has no one value that a quote could carry.
-        unnamed = {one["id"] for one in result.facts["unclear"] if one["why"] == "other"}
+        # And no program of Hive reads battery data.
+        unnamed = {one["id"] for one in result.facts["unclear"] if one["why"] == "other"
+                   or "batter" in f"{one['id']} {one['question']} {one.get('message_type')}".lower()}
         wanted = wanted | {"spots": [one for one in wanted["spots"] if one["id"] not in unnamed]}
         # A known value may be told only when every place it stands in is public, not just this one.
         private = {one["id"] for one in result.facts["facts"]
@@ -71,7 +75,7 @@ async def fill(facts: dict, folders: dict[str, Path], public: Collection[str], c
                 asker = Asker(limited, models, place / f"{input_id}-{number}-run{run}", wait_s, say)
                 copy = CleanCopy(folders[input_id], [], [])
                 runs.append(await read_code(asker, asked_spots, copy))
-            _take(result, runs, input_id, {spot.id: spot for spot in asked_spots.spots})
+            _take(result, runs, input_id, {spot.id: spot for spot in asked_spots.spots}, folders[input_id])
             left = {one["id"] for one in result.facts["unclear"]} - {one["id"] for one in result.disagreed}
             result.not_found += [spot["id"] for spot in batch["spots"] if spot["id"] in left]
     result.facts = check_quotes.verify(result.facts, folders)
@@ -108,7 +112,7 @@ def _batches(wanted: dict, folder: Path, result: Filled):
         yield wanted | {"spots": batch}
 
 
-def _take(result: Filled, runs: list[dict], input_id: str, asked_of: dict) -> None:
+def _take(result: Filled, runs: list[dict], input_id: str, asked_of: dict, folder: Path) -> None:
     first, second = runs
     both = compare(first, second)
     unclear = {one["id"]: one for one in result.facts["unclear"]}
@@ -116,6 +120,15 @@ def _take(result: Filled, runs: list[dict], input_id: str, asked_of: dict) -> No
              and not (unclear[fact["id"]]["why"] == "condition" and fact["value"] is False)
              # whether code under a condition runs is no word that stands there; hive_models judges its quote
              and (unclear[fact["id"]]["why"] == "condition" or _written(fact)) and _fits(fact, unclear[fact["id"]])}
+    changed = {ident: setting for ident, answer in [*found.items(), *((one["id"], one["reader"]) for one in first["for_a_person"])]
+               if answer.get("sources") and (setting := _changed(result.facts, unclear[ident], answer))}
+    found = {ident: answer for ident, answer in found.items() if ident not in changed}
+    for ident, setting in changed.items():
+        result.facts["gaps"].append({
+            "id": f"{input_id}.set_elsewhere{len(result.facts['gaps']) + 1}", "kind": "unreadable_source", "about": ident,
+            "text": f"The models read what the code says for {ident[:60]} when nobody changes the setting {setting[:60]}. A launch "
+                    "file or a parameter file may change it, so their answer does not count.",
+            "blocks": "nothing", "closed_by": "person", "source": unclear[ident]["source"]})
     facts = list(result.facts["facts"])
     for ident, answer in found.items():
         asked = unclear[ident]
@@ -133,10 +146,41 @@ def _take(result: Filled, runs: list[dict], input_id: str, asked_of: dict) -> No
     for one in first["for_a_person"]:
         if one["id"] not in unsure and (gap := _two_values(one, unclear[one["id"]])):
             result.facts["gaps"].append(gap | {"id": f"{input_id}.two_values{len(result.facts['gaps']) + 1}"})
-            if choice := _choice(one, unclear[one["id"]], asked_of[one["id"]], input_id):
+            choice = _choice(one, unclear[one["id"]], asked_of[one["id"]], input_id)
+            if choice and one["id"] not in changed and _stands(one["checker"]["value"], asked_of[one["id"]].files, folder):
                 result.to_choose.append(choice)
     result.orders_in_the_code += [order for run in runs for order in run["orders_in_the_code"]
                                   if order not in result.orders_in_the_code]
+
+
+def _changed(facts: dict, asked: dict, answer: dict) -> str | None:
+    """The setting behind an answer that gets another value when the robot starts, or one that nobody can read. The models
+    were asked what the code says when nobody changes a setting, so then their answer is not what the robot runs with."""
+    lines = " ".join(source["quote"] for source in (asked["source"], *answer["sources"]))
+    words = {part.strip("_").removeprefix("m_") for word in re.findall(r"[A-Za-z_][\w.]*", lines) for part in (word, *word.split("."))}
+    nodes = [node for node in startup.started(facts) if node.get("package") == asked["package"]]
+    settings = [one for one in facts["facts"] if one["kind"] == "parameter" and one["name"] in words
+                and (one.get("package") == asked["package"] or any(startup.set_for(facts, one, node) for node in nodes))]
+    at_start = [(one["name"], one.get("value")) for node in nodes for one in node["settings"] if one.get("name") in words]
+    for name in sorted({one["name"] for one in settings} | {name for name, _ in at_start}):
+        entries = [one for one in settings if one["name"] == name]
+        own = [one for one in entries if one["sources"][0]["kind"] == "code_line"] or [
+            {"id": asked["id"], "name": name, "value": answer["value"], "package": asked["package"], "sources": [asked["source"]]}]
+        written = [one for one in entries if one["sources"][0]["kind"] != "code_line"]
+        runs_with = startup.values_of(facts, [*own, *written])
+        if runs_with is None:  # the facts do not tell which one counts
+            others = [one["value"] for one in [*own, *written]] + [value for given, value in at_start if given == name]
+        else:
+            others = [one.value for one in runs_with]
+        if any(not same_value(own[0]["value"], other) for other in others) or startup.left_open(facts, [*own, *written]):
+            return name
+    return None
+
+
+def _stands(value, files: tuple[str, ...], folder: Path) -> bool:
+    """Whether a value that came without a line is written in one of the files that were asked about."""
+    texts = [{"file": name, "quote": (folder / name).read_text("utf-8", "replace")} for name in files if (folder / name).is_file()]
+    return value_stands(value, [one["quote"] for one in texts]) and _written({"value": value, "sources": texts})
 
 
 def _short(path: str) -> str:

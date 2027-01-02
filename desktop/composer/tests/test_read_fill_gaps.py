@@ -23,6 +23,11 @@ ODOM = {"file": "tiny_base/src/tiny_base_node.cpp", "lines": [12, 12],
 
 @pytest.fixture
 def read(tmp_path, monkeypatch):
+    return read_with(tmp_path, monkeypatch)
+
+
+def read_with(tmp_path, monkeypatch, *changes):
+    """The tiny robot, read by the parsers. A change is (file, old words, new words)."""
     monkeypatch.setattr(hive_models.clean_copy, "scan", lambda program, folder: [])
 
     def fetch(repo, commit, folder):
@@ -30,13 +35,17 @@ def read(tmp_path, monkeypatch):
             if file.is_file():
                 (folder / file.relative_to(TINY)).parent.mkdir(parents=True, exist_ok=True)
                 (folder / file.relative_to(TINY)).write_bytes(file.read_bytes())
+        for name, old, new in changes:
+            text = (folder / "tiny_base" / name).read_text("utf-8")
+            assert old in text
+            (folder / "tiny_base" / name).write_text(text.replace(old, new), "utf-8")
 
     message = {"schema": "hive.intake/v1", "robot_id": "rover-01", "not_provided": [], "by": "Tester", "inputs": [
         {"kind": "code", "repo": PUBLIC, "commit": "1" * 40, "path": "."}]}
     return pipeline.read(message, tmp_path / "read", Path("betterleaks"), "Tiny Base", fetcher=fetch)
 
 
-def answers(value, checked=None, calls=None):
+def answers(value, checked=None, calls=None, source=ODOM):
     """The reader finds the odometry topic, the checker agrees or says `checked`. Every other spot stays open."""
 
     def answer(body):
@@ -46,7 +55,7 @@ def answers(value, checked=None, calls=None):
             return Reply(json.dumps({"why": "made up", "found": True, "value": value if checked is None else checked}))
         text = body["messages"][-1]["content"]
         asked = re.findall(r"^([a-z0-9_.]+): ", text.rpartition("QUESTIONS:\n")[2], re.MULTILINE)
-        said = {name: {"found": name == "odom_topic.topic", "sources": [ODOM] if name == "odom_topic.topic" else [],
+        said = {name: {"found": name == "odom_topic.topic", "sources": [source] if name == "odom_topic.topic" else [],
                        "value": value if name == "odom_topic.topic" else None} for name in asked}
         return Reply(json.dumps({"answers": said, "orders_in_the_code": []}))
     return answer
@@ -100,10 +109,10 @@ def said(question, answer, choice=""):
 
 
 async def test_two_values_become_a_question_with_both_answers(read, tmp_path):
-    filled = await run(read, tmp_path, answers("/cmd_vel", checked="odometry"))
+    filled = await run(read, tmp_path, answers("/cmd_vel", checked="/tiny/cmd_vel"))
     question, = fill_gaps.questions(filled.to_choose, ())
     assert (question["kind"], question["about"]) == ("models_disagree", "odom_topic.topic")
-    assert [one["says"] for one in question["choices"]] == ["/cmd_vel", "odometry (the second model names no line)"]
+    assert [one["says"] for one in question["choices"]] == ["/cmd_vel", "/tiny/cmd_vel (the second model names no line)"]
     assert question["choices"][0]["source"]["quote"] == ODOM["quote"]
     assert pages.check({"schema": "hive.review_bundle/v1", "run_id": "c1", "robot_id": "rover-01", "version": 1,
                         "package_hash": "sha256:" + "0" * 64, "graph_hash": "sha256:" + "0" * 64,
@@ -112,9 +121,9 @@ async def test_two_values_become_a_question_with_both_answers(read, tmp_path):
     assert fill_gaps.decided(filled.facts, filled.to_choose, ()) == filled.facts  # no answer: it stays a gap
 
 
-@pytest.mark.parametrize(("choice", "value", "quoted"), [("reader", "/cmd_vel", True), ("checker", "odometry", False)])
+@pytest.mark.parametrize(("choice", "value", "quoted"), [("reader", "/cmd_vel", True), ("checker", "/tiny/cmd_vel", False)])
 async def test_the_choice_of_a_person_is_a_source_of_its_own(read, tmp_path, choice, value, quoted):
-    filled = await run(read, tmp_path, answers("/cmd_vel", checked="odometry"))
+    filled = await run(read, tmp_path, answers("/cmd_vel", checked="/tiny/cmd_vel"))
     question, = fill_gaps.questions(filled.to_choose, ())
     given = said(question, "choose", choice)
     facts = fill_gaps.decided(filled.facts, filled.to_choose, given)
@@ -128,7 +137,7 @@ async def test_the_choice_of_a_person_is_a_source_of_its_own(read, tmp_path, cho
 
 
 async def test_a_rejected_choice_is_not_asked_again_and_stays_open(read, tmp_path):
-    filled = await run(read, tmp_path, answers("/cmd_vel", checked="odometry"))
+    filled = await run(read, tmp_path, answers("/cmd_vel", checked="/tiny/cmd_vel"))
     question, = fill_gaps.questions(filled.to_choose, ())
     given = said(question, "reject")
     assert fill_gaps.questions(filled.to_choose, given) == []
@@ -136,11 +145,73 @@ async def test_a_rejected_choice_is_not_asked_again_and_stays_open(read, tmp_pat
 
 
 async def test_an_answer_holds_only_for_the_two_values_that_it_was_given_for(read, tmp_path):
-    filled = await run(read, tmp_path, answers("/cmd_vel", checked="odometry"))
+    filled = await run(read, tmp_path, answers("/cmd_vel", checked="/tiny/cmd_vel"))
     question, = fill_gaps.questions(filled.to_choose, ())
-    given = said(question | {"asks": question["asks"].replace("odometry", "odom")}, "choose", "checker")
+    given = said(question | {"asks": question["asks"].replace("/tiny/cmd_vel", "/tiny/cmd")}, "choose", "checker")
     assert fill_gaps.decided(filled.facts, filled.to_choose, given) == filled.facts
     assert fill_gaps.questions(filled.to_choose, given) == [question]
+
+
+async def test_a_value_that_stands_nowhere_in_the_code_is_no_choice(read, tmp_path):
+    """The second model names no line. What it made up must not become a topic because a person picked it."""
+    filled = await run(read, tmp_path, answers("/cmd_vel", checked="scan_from_nowhere"))
+    assert filled.to_choose == [] and [one for one in filled.facts["gaps"] if ".two_values" in one["id"]]
+
+
+PLAIN = 'declare_parameter<std::string>("odom_topic", "odom")'
+WRAPPED = 'setting_or(this, "odom_topic", "odom")'  # a helper of the robot, which the parsers do not read
+IN_A_FILE = ("config/tiny_base.yaml", "max_speed: 0.25", "max_speed: 0.25\n    odom_topic: {}")
+CODE = ("src/tiny_base_node.cpp", 'declare_parameter<std::string>("odom_topic")')
+AT_START = ("launch/tiny_base.launch.py", 'parameters=["config/tiny_base.yaml"]',
+            'parameters=["config/tiny_base.yaml", {{"odom_topic": {}}}]')
+
+
+def declared(default):
+    return {"file": "tiny_base/src/tiny_base_node.cpp", "lines": [10, 10], "quote": default}
+
+
+@pytest.mark.parametrize("checked", [None, "/tiny/cmd_vel"])
+@pytest.mark.parametrize("default", [PLAIN, WRAPPED])
+@pytest.mark.parametrize("change, value", [(IN_A_FILE, "wheel/odom"), (AT_START, '"wheel/odom"'), (AT_START, "some_name()")])
+async def test_a_default_that_the_robot_changes_at_its_start_is_no_fact(tmp_path, monkeypatch, default, change, value, checked):
+    """The models are asked what the code says when nobody changes a setting. Here somebody does."""
+    read = read_with(tmp_path, monkeypatch, (*CODE, default), (*change[:2], change[2].format(value)))
+    filled = await run(read, tmp_path, answers("odom", checked=checked, source=declared(default)))
+    assert "odom_topic.topic" in {one["id"] for one in filled.facts["unclear"]}
+    assert "odom_topic.topic" not in {one["id"] for one in filled.facts["facts"]} and filled.to_choose == []
+    (gap,) = [one for one in filled.facts["gaps"] if ".set_elsewhere" in one["id"]]
+    assert gap["about"] == "odom_topic.topic" and "odom_topic" in gap["text"] and shapes.check("facts", filled.facts)
+
+
+@pytest.mark.parametrize("changes", [(), ((IN_A_FILE, "odom"),), ((AT_START, '"odom"'),)])
+async def test_a_default_that_nobody_changes_is_a_fact(tmp_path, monkeypatch, changes):
+    read = read_with(tmp_path, monkeypatch, (*CODE, WRAPPED), *((*change[:2], change[2].format(value)) for change, value in changes))
+    filled = await run(read, tmp_path, answers("odom", source=declared(WRAPPED)))
+    (fact,) = [one for one in filled.facts["facts"] if one["id"] == "odom_topic.topic"]
+    assert fact["value"] == "odom"
+
+
+@pytest.mark.parametrize("given, changed", [("true", None), ("false", "publish_odom")])
+def test_a_condition_that_a_parameter_file_turns_off_does_not_hold(tmp_path, monkeypatch, given, changed):
+    facts = read_with(tmp_path, monkeypatch, (*IN_A_FILE[:2], f"max_speed: 0.25\n    publish_odom: {given}")).facts
+    place = {"kind": "code_line", "input": "code1", "file": "tiny_base/src/tiny_base_node.cpp", "lines": [13, 13]}
+    asked = {"id": "if_publish_odom.parameter", "package": "tiny_base", "source": place | {"quote": "if (publish_odom_) {"}}
+    answer = {"value": True, "sources": [place | {"quote": 'setting_or(this, "publish_odom", true)'}]}
+    assert fill_gaps._changed(facts, asked, answer) == changed
+
+
+@pytest.mark.parametrize("change", [{"id": "battery_topic.topic"}, {"message_type": "sensor_msgs/msg/BatteryState"}])
+async def test_no_model_is_asked_about_the_battery(read, tmp_path, change):
+    """AGENTS.md: no program reads battery data."""
+    read.facts["unclear"].append(read.facts["unclear"][0] | {"id": "made_up.topic"} | change)
+    asked = []
+
+    def answer(body):
+        asked.append(body["messages"][-1]["content"])
+        return answers("/cmd_vel")(body)
+
+    await run(read, tmp_path, answer)
+    assert asked and not [one for one in asked if change.get("id", "made_up.topic") in one]
 
 
 async def test_private_code_reaches_no_model(read, tmp_path):
