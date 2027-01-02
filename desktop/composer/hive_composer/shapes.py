@@ -166,10 +166,11 @@ def _module_form() -> dict:
                     {"fills": _many(_form({"param": _word(WORD), "as": _one_of("minimum", "maximum")},
                                           {"negative": BOOL}), 1)})
     stream = {"kind": _list("package:stream_kind"), "needs": _many(_list("package:fact_kind")), "proof": BOOL}
+    seat = {"carried_by": _one_of("arm")}  # where the camera has to sit
     return _form({"id": _word(WORD), "skill": _list("package:skill"), "bodies": _many(_body(), 1),
                   "roles": _many(_form({"role": _word(ID), "min_level": _one_of("L4", "L3", "L2")},
                                        {"or": _many(_word(ID), 1)})),  # any one of them does
-                  "streams": _many(_form(stream, {"or": _many(_form(stream), 1)} | {"message": _word(r"^[A-Z][A-Z0-9_]*$")})),
+                  "streams": _many(_form(stream, seat | {"or": _many(_form(stream, seat), 1)} | {"message": _word(r"^[A-Z][A-Z0-9_]*$")})),
                   "settings": _many(setting), "card": {"type": "object"}, "hazard": _one_of("none", "moving", "contact"),
                   "safe_test": _form({"kind": _list("onboarding:test_kind"), "tier": _one_of(1, 2, 3), "what": SENTENCE,
                                       "checks": _many(_word(ID))}),
@@ -550,6 +551,11 @@ def _match_rules(found):
 def _twice(where, ids):
     for one in sorted({str(one) for one in ids if ids.count(one) > 1}):
         yield f"{where}: {one} stands there twice"
+
+
+def is_battery(words: str) -> bool:
+    """Whether a name or a question is about a battery. No program of Hive reads such data (AGENTS.md)."""
+    return bool(re.search(r"(?i:batter)|(?<![A-Za-z])(?i:bms)(?![gG])|Bms", words))
 
 
 def _no_battery(message):

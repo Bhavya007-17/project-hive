@@ -316,7 +316,7 @@ def _unclear(facts: dict) -> list[dict]:
     return [{"id": f"unclear.{one['id']}", "kind": "unreadable_source", "about": one["id"], "blocks": "nothing",
              "closed_by": "person", "text": f"The code does not settle it ({one['why']}). {one['question']}"[:300],
              "source": one["source"]} for one in facts["unclear"]
-            if "batter" not in one["id"].lower()
+            if not shapes.is_battery(one["id"])
             and not (one["why"] == "no_value" and (one["package"], one.get("name")) in set_elsewhere)]
 
 

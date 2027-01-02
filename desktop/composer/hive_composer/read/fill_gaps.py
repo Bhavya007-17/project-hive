@@ -23,6 +23,7 @@ from . import check_quotes
 RUNS = 2
 AT_ONCE = 2  # calls running at the same time on each model, the Composer's share of the campus
 SPOTS_PER_QUESTION = 10  # so that the answer fits into the 8,000 tokens of one call
+CALL_LINES = 40  # how far above a quoted line its call may begin
 CARRIED = ("message_type", "direction", "name", "node", "of", "joint_type", "parent", "child", "hangs_on")
 
 
@@ -63,7 +64,7 @@ async def fill(facts: dict, folders: dict[str, Path], public: Collection[str], c
         # What a parser could not even name (why `other`) has no one value that a quote could carry.
         # And no program of Hive reads battery data.
         unnamed = {one["id"] for one in result.facts["unclear"] if one["why"] == "other"
-                   or "batter" in f"{one['id']} {one['question']} {one.get('message_type')}".lower()}
+                   or shapes.is_battery(f"{one['id']} {one['question']} {one.get('message_type')}")}
         wanted = wanted | {"spots": [one for one in wanted["spots"] if one["id"] not in unnamed]}
         # A known value may be told only when every place it stands in is public, not just this one.
         private = {one["id"] for one in result.facts["facts"]
@@ -121,7 +122,7 @@ def _take(result: Filled, runs: list[dict], input_id: str, asked_of: dict, folde
              # whether code under a condition runs is no word that stands there; hive_models judges its quote
              and (unclear[fact["id"]]["why"] == "condition" or _written(fact)) and _fits(fact, unclear[fact["id"]])}
     changed = {ident: setting for ident, answer in [*found.items(), *((one["id"], one["reader"]) for one in first["for_a_person"])]
-               if answer.get("sources") and (setting := _changed(result.facts, unclear[ident], answer))}
+               if answer.get("sources") and (setting := _changed(result.facts, unclear[ident], answer, folder))}
     found = {ident: answer for ident, answer in found.items() if ident not in changed}
     for ident, setting in changed.items():
         result.facts["gaps"].append({
@@ -153,10 +154,28 @@ def _take(result: Filled, runs: list[dict], input_id: str, asked_of: dict, folde
                                   if order not in result.orders_in_the_code]
 
 
-def _changed(facts: dict, asked: dict, answer: dict) -> str | None:
+def _call(source: dict, folder: Path) -> str:
+    """The quote, with the lines above it that belong to the same call: the name of a setting can stand above its value."""
+    path, first = folder / source["file"], source["lines"][0] - 1
+    lines = path.read_text("utf-8", "replace").split("\n")[:first] if path.is_file() else []
+    top, closed = len(lines), 0
+    for number in range(len(lines) - 1, max(len(lines) - CALL_LINES, 0) - 1, -1):
+        for sign in reversed(re.sub(r"""(["']).*?\1""", "", lines[number])):
+            if sign in ")]}":
+                closed += 1
+            elif sign in "([{" and closed:
+                closed -= 1
+            elif sign == "(":
+                top = number
+            elif sign in "[{":  # a block or a list: what stands above belongs to something else
+                return "\n".join([*lines[top:], source["quote"]])
+    return "\n".join([*lines[top:], source["quote"]])
+
+
+def _changed(facts: dict, asked: dict, answer: dict, folder: Path) -> str | None:
     """The setting behind an answer that gets another value when the robot starts, or one that nobody can read. The models
     were asked what the code says when nobody changes a setting, so then their answer is not what the robot runs with."""
-    lines = " ".join(source["quote"] for source in (asked["source"], *answer["sources"]))
+    lines = " ".join(_call(source, folder) for source in (asked["source"], *answer["sources"]))
     words = {part.strip("_").removeprefix("m_") for word in re.findall(r"[A-Za-z_][\w.]*", lines) for part in (word, *word.split("."))}
     nodes = [node for node in startup.started(facts) if node.get("package") == asked["package"]]
     settings = [one for one in facts["facts"] if one["kind"] == "parameter" and one["name"] in words

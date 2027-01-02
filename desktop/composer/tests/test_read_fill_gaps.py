@@ -45,8 +45,8 @@ def read_with(tmp_path, monkeypatch, *changes):
     return pipeline.read(message, tmp_path / "read", Path("betterleaks"), "Tiny Base", fetcher=fetch)
 
 
-def answers(value, checked=None, calls=None, source=ODOM):
-    """The reader finds the odometry topic, the checker agrees or says `checked`. Every other spot stays open."""
+def answers(value, checked=None, calls=None, source=ODOM, ident="odom_topic.topic"):
+    """The reader finds the odometry topic (`ident`), the checker agrees or says `checked`. Every other spot stays open."""
 
     def answer(body):
         if calls is not None:
@@ -55,8 +55,8 @@ def answers(value, checked=None, calls=None, source=ODOM):
             return Reply(json.dumps({"why": "made up", "found": True, "value": value if checked is None else checked}))
         text = body["messages"][-1]["content"]
         asked = re.findall(r"^([a-z0-9_.]+): ", text.rpartition("QUESTIONS:\n")[2], re.MULTILINE)
-        said = {name: {"found": name == "odom_topic.topic", "sources": [source] if name == "odom_topic.topic" else [],
-                       "value": value if name == "odom_topic.topic" else None} for name in asked}
+        said = {name: {"found": name == ident, "sources": [source] if name == ident else [],
+                       "value": value if name == ident else None} for name in asked}
         return Reply(json.dumps({"answers": said, "orders_in_the_code": []}))
     return answer
 
@@ -183,6 +183,17 @@ async def test_a_default_that_the_robot_changes_at_its_start_is_no_fact(tmp_path
     assert gap["about"] == "odom_topic.topic" and "odom_topic" in gap["text"] and shapes.check("facts", filled.facts)
 
 
+@pytest.mark.parametrize("value, fact", [("wheel/odom", None), ("odom", "odom")])
+async def test_a_quote_of_the_last_line_of_a_call_still_shows_the_setting(tmp_path, monkeypatch, value, fact):
+    """The name of the setting stands one line above the value that the models quote, and nowhere else."""
+    long = WRAPPED.replace('"odom_topic", ', '\n        "odom_topic",\n        ')
+    assert long.count("\n") == WRAPPED.count("\n") + 2
+    read = read_with(tmp_path, monkeypatch, (*CODE, long), (CODE[0], "odom_topic_", "out_"), (*IN_A_FILE[:2], IN_A_FILE[2].format(value)))
+    line = 10 + long.count("\n")
+    filled = await run(read, tmp_path, answers("odom", source={**declared(long.rpartition("\n")[2]), "lines": [line, line]}, ident="out.topic"))
+    assert next((one["value"] for one in filled.facts["facts"] if one["id"] == "out.topic"), None) == fact
+
+
 @pytest.mark.parametrize("changes", [(), ((IN_A_FILE, "odom"),), ((AT_START, '"odom"'),)])
 async def test_a_default_that_nobody_changes_is_a_fact(tmp_path, monkeypatch, changes):
     read = read_with(tmp_path, monkeypatch, (*CODE, WRAPPED), *((*change[:2], change[2].format(value)) for change, value in changes))
@@ -193,14 +204,14 @@ async def test_a_default_that_nobody_changes_is_a_fact(tmp_path, monkeypatch, ch
 
 @pytest.mark.parametrize("given, changed", [("true", None), ("false", "publish_odom")])
 def test_a_condition_that_a_parameter_file_turns_off_does_not_hold(tmp_path, monkeypatch, given, changed):
-    facts = read_with(tmp_path, monkeypatch, (*IN_A_FILE[:2], f"max_speed: 0.25\n    publish_odom: {given}")).facts
+    read = read_with(tmp_path, monkeypatch, (*IN_A_FILE[:2], f"max_speed: 0.25\n    publish_odom: {given}"))
     place = {"kind": "code_line", "input": "code1", "file": "tiny_base/src/tiny_base_node.cpp", "lines": [13, 13]}
     asked = {"id": "if_publish_odom.parameter", "package": "tiny_base", "source": place | {"quote": "if (publish_odom_) {"}}
     answer = {"value": True, "sources": [place | {"quote": 'setting_or(this, "publish_odom", true)'}]}
-    assert fill_gaps._changed(facts, asked, answer) == changed
+    assert fill_gaps._changed(read.facts, asked, answer, read.cleaned.folders["code1"]) == changed
 
 
-@pytest.mark.parametrize("change", [{"id": "battery_topic.topic"}, {"message_type": "sensor_msgs/msg/BatteryState"}])
+@pytest.mark.parametrize("change", [{"id": "battery_topic.topic"}, {"id": "bms_low_v.parameter"}, {"message_type": "tiny_msgs/msg/BmsState"}, {"message_type": "sensor_msgs/msg/BatteryState"}])
 async def test_no_model_is_asked_about_the_battery(read, tmp_path, change):
     """AGENTS.md: no program reads battery data."""
     read.facts["unclear"].append(read.facts["unclear"][0] | {"id": "made_up.topic"} | change)

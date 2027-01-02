@@ -57,11 +57,11 @@ def test_nobody_is_asked_about_a_battery():
     """Hive reads, shows and decides on no battery data, so the report does not ask for a setting of one."""
     def change(facts):
         plain = {key: given for key, given in facts["unclear"][0].items() if key not in ("direction", "message_type")}
-        for name in ("initial_battery_capacity", "batteries.low", "publish_rate"):
+        for name in ("initial_battery_capacity", "batteries.low", "bms_port", "submsg_queue", "publish_rate"):
             facts["unclear"].append(plain | {"id": f"{name}.parameter", "name": name})
     description = described(change)
     asked = {one["about"] for one in description["gaps"] if one["id"].startswith("unclear.")}
-    assert "publish_rate.parameter" in asked and not [one for one in asked if "batter" in one]
+    assert {"publish_rate.parameter", "submsg_queue.parameter"} <= asked and not [one for one in asked if "batter" in one or "bms_" in one]
 
 
 def test_a_topic_has_the_name_that_the_launch_file_gives_it():
