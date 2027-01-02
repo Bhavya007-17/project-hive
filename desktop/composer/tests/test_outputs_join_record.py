@@ -15,7 +15,8 @@ NETWORK = {"host_name": "rover-07.hive.lan", "ip": "10.42.0.17", "ros_domain_id"
 DIRECTIONS = {"base.velocity_command": "robot_takes", "base.odometry": "robot_gives", "base.stop_state": "robot_gives",
               "base.stop_command": "robot_takes", "base.stop_reset": "robot_takes",
               "base.position_setpoint": "robot_takes", "arm.trajectory_action": "robot_takes",
-              "arm.trajectory_topic": "robot_takes", "arm.joint_state": "robot_gives", "gripper.command": "robot_takes"}
+              "arm.trajectory_topic": "robot_takes", "arm.joint_state": "robot_gives", "gripper.command": "robot_takes",
+              "base.dock_command": "robot_takes", "sensor.lidar_motor": "robot_takes"}
 LIBRARY = SimpleNamespace(roles={name: {"id": name, "part": name.partition(".")[0], "direction": way}
                                  for name, way in DIRECTIONS.items()})
 ODOMETRY = {"id": "odometry", "kind": "odometry", "topic": "/rover_07/odom", "part": "rover-07/base"}
@@ -522,6 +523,38 @@ def test_a_gripper_needs_no_stop_of_its_own_because_it_keeps_its_grip():
     with_role(facts, described, matches, "gripper.command", "action", "/gripper/command")
     record, _ = build(facts, described, matches, cards=[ODOMETRY])
     assert record["may_command"] is True
+
+
+def test_the_motor_of_a_lidar_needs_no_stop_because_it_moves_nothing_of_the_robot():
+    facts, described, matches = made()
+    with_role(facts, described, matches, "base.odometry")
+    with_role(facts, described, matches, "sensor.lidar_motor", "service", "/start_motor")
+    record, _ = build(facts, described, matches, cards=[ODOMETRY])
+    assert record["may_command"] is True and "start_motor" not in record["stop"]["trigger"]
+
+
+def test_what_hives_own_stop_does_not_end_is_named():
+    """A base can take goals beside its speed, for example to drive into its dock. Zero speed ends none of them."""
+    facts, described, matches = made()
+    with_role(facts, described, matches, "base.odometry")
+    with_role(facts, described, matches, "base.dock_command", "action", "/dock")
+    _, gaps = build(facts, described, matches, cards=[ODOMETRY])
+    (told,) = [gap for gap in gaps if gap["id"] == "join.hives_own_stop"]
+    assert "/rover_07/dock" in told["text"]
+
+
+@pytest.mark.parametrize("arm", [False, True])
+def test_the_robots_own_stop_is_a_gap_until_it_has_ended_a_motion(arm):
+    """Its topic says that it holds the base. Nothing in the files shows that it reaches the wheels."""
+    facts, described, matches = made()
+    with_stop(facts, described, matches)
+    if arm:
+        with_role(facts, described, matches, "arm.trajectory_action", "action", "/arm/follow")
+        with_role(facts, described, matches, "arm.joint_state")
+    record, gaps = build(facts, described, matches, cards=[E_STOP, JOINTS])
+    (told,) = [gap for gap in gaps if gap["id"] == "join.robots_stop"]
+    assert (told["about"], told["blocks"], told["closed_by"]) == ("stop", "nothing", "live_test") and "wheels" in told["text"]
+    assert ("cancel the goal of /rover_07/arm/follow" in told["text"]) is arm and record["may_command"] is True
 
 
 @pytest.mark.parametrize("name", ["{ns}/cmd_vel", "~/cmd_vel"])

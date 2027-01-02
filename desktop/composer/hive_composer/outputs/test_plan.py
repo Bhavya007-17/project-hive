@@ -125,8 +125,8 @@ def build(
         name = "motion" if test["kind"] != "arm_motion" else "arm_motion"
         test["about"] = sorted(set(about.get(name, [])) | set(about_motion.get(test["kind"], [])))
         test["steps"] += _cards(gaps, name)
-    if hives_own(package["join"].get("stop")):
-        motion = _own_stop_first(motion, pending, about.get("hive_stop", []))
+    if not flies and package["join"].get("stop"):
+        motion = _stop_first(motion, pending, about.get("hive_stop", []), package["join"]["stop"])
     if not flies and any(card["needs_motion_grant"] and card["motion_class"] != "arm" for card in pending):
         _outline_first(tests, motion, pending)
     tests += motion
@@ -290,22 +290,32 @@ def _outline_first(tests: list, motion: list, pending: list) -> None:
             test["needs"] = [*test["needs"], "footprint"]
 
 
-def _own_stop_first(motion: list, pending: list, about: list) -> list:
-    """The robot has no stop of its own, so Hive's has to end a motion on its way before that part does anything else. The
-    motion is the first one of the part, with the cap at half its way: one that reaches its goal shows no stop."""
-    tests = []
+def _stop_first(motion: list, pending: list, about: list, stop: dict) -> list:
+    """The stop has to end a motion on its way before that part does anything else: for the base the robot's own, or Hive's
+    when it has none, and for an arm always Hive's. The motion is the first one of the part, with the cap at half its way:
+    one that reaches its goal shows no stop. What a robot says of itself may only repeat the command, so a person looks."""
+    tests, own = [], hives_own(stop)
     for first in motion:
         move = next(step for step in first["steps"] if step["kind"] == "move")
         way, cap = ("distance_m", "max_distance_m") if "distance_m" in move else ("angle_rad", "max_angle_rad")
-        part = "arm" if first["kind"] == "arm_motion" else "base"
+        part, parts = ("arm", "arm") if first["kind"] == "arm_motion" else ("base", "wheels")
+        robots = part == "base" and not own
+        lacks = ("Nothing has shown yet that the robot's own stop reaches its wheels" if robots
+                 else "This robot shows no stop of its own" if own else "The robot's own stop is for its base")
+        ends = f"The robot's own stop ends it at half the way: {stop['trigger']}" if robots else "Hive's own stop ends it at half the way"
         steps = [
-            {"kind": "person", "says": f"{first['steps'][0]['says'].partition('.')[0]}. This robot shows no stop of its own: be ready to cut its power."},
-            move | {cap: round(move[way] / 2, 4), "says": f"{move['says'].rstrip('.')}. Hive's own stop ends it at half the way."},
-            {"kind": "observe", "says": f"See in the robot's own readings that the {part} stood still before the goal and stays still."},
+            {"kind": "person", "says": f"{first['steps'][0]['says'].partition('.')[0]}. {lacks}: be ready to cut its power."},
+            move | {cap: round(move[way] / 2, 4), "says": f"{move['says'].rstrip('.')}. {ends}."},
+            {"kind": "person", "says": f"Look at the {parts}: the {part} has to stand still, whatever the readings say."},
+            {"kind": "observe", "says": f"See in the robot's own readings that the {part} stood still before the goal and stays still"
+                                        f"{' while Hive goes on sending the speed' if robots else ''}."},
         ]
+        if robots and "reset" in stop:
+            steps.append({"kind": "person", "says": f"Clear the stop with {stop['reset']}."})
         moved = [card["skill"] for card in pending if card["needs_motion_grant"] or card["motion_class"] == "safety"]
-        tests.append(_test(f"hive_stop_{part}", first["kind"], 2, first["needs"], about, moved, steps))
-        tests.append(first | {"needs": [*first["needs"], f"hive_stop_{part}"]})
+        name = f"{'robot' if robots else 'hive'}_stop_{part}"
+        tests.append(_test(name, first["kind"], 2, first["needs"], about, moved, steps))
+        tests.append(first | {"needs": [*first["needs"], name]})
     return tests
 
 
@@ -462,13 +472,17 @@ def _motions(package: dict, facts: dict, pending: list, missing: list) -> tuple[
         ]
     hover = least("base", "hover_time")
     climb = least("base", "vertical_speed")
-    lands = any(card["skill"] == "land" and card["state"] in (PENDING, "tested") for card in package["skills"])
+    granted = {card["skill"] for card in package["skills"] if card["state"] in (PENDING, "tested")}
+    if "base" in moved and flies and "take_off" not in granted:
+        missing.append(("No flight test is written: the drone may not take off.", skills("base")))
     if (
         "base" in moved
-        and package["body"] == "multirotor"
-        and have("flight", "base", hover_time=hover, vertical_speed=climb, landing=lands)
+        and flies
+        and "take_off" in granted
+        and have("flight", "base", hover_time=hover, vertical_speed=climb, landing="land" in granted)
     ):
         cap = min(FIRST_HOVER_S, hover)
+        height = min([FIRST_HOVER_M, *(one["max"] for one in rows("base", "altitude") if "max" in one)])
         tests.append(
             _test(
                 "flight_motion",
@@ -481,9 +495,9 @@ def _motions(package: dict, facts: dict, pending: list, missing: list) -> tuple[
                     {"kind": "person", "says": "Clear the cage. The safety pilot holds the radio."},
                     {
                         "kind": "move",
-                        "says": f"Take off to {FIRST_HOVER_M} m.",
+                        "says": f"Take off to {height} m.",
                         "motion": "take_off",
-                        "height_m": FIRST_HOVER_M,
+                        "height_m": height,
                         "speed_mps": min(FIRST_CLIMB_MPS, climb),
                         "max_time_s": cap,
                     },

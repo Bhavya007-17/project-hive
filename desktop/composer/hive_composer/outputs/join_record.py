@@ -72,7 +72,7 @@ DRONE_STOP = "Hold the present place with position targets, then land"
 OWN_STOP = "Hive's own stop: "
 STOPS = {"base.velocity_command": ("zero speed on {}", "odometry"),
          "arm.trajectory_action": ("cancel the goal of {}", "joint_states")}
-NO_STOP_NEEDED = ("gripper",)
+NO_STOP_NEEDED = ("gripper", "sensor")  # a gripper keeps its grip, and the motor of a LiDAR moves nothing of the robot
 # The robot's own stop, by the type of its call. The topic that shows it is true while the robot is stopped.
 STOP_ROLES = {"trigger": "base.stop_command", "reset": "base.stop_reset"}
 STOP_CALLS = {"std_srvs/srv/Trigger": "{}", "std_msgs/msg/Bool": "true on {}"}
@@ -207,7 +207,15 @@ def build(intake: dict, body: str, network: dict, facts: dict, description: dict
         )
     elif hives_own(stop):
         text = "The robot shows no stop of its own. Hive's own stop counts once its test has passed. Until then only cutting its power stops the robot."
-        gaps.append(_gap("join.hives_own_stop", "calibration_required", "stop", text, "nothing", "live_test"))
+        if beside := [one["target"] for one in inputs if one["id"] not in STOPS and one["id"].partition(".")[0] not in NO_STOP_NEEDED]:
+            text += f" It does not end what is sent to {', '.join(beside)}."
+        gaps.append(_gap("join.hives_own_stop", "calibration_required", "stop", text[:300], "nothing", "live_test"))
+    elif not flies:
+        text = "The robot says itself whether its stop holds the base. Nothing in the files shows that the stop reaches the wheels: it counts once it has ended a motion."
+        others = [one for one in inputs if one["part"] != f"{robot_id}/base"]
+        if arm := _own_stop(others, cards)[0]:
+            text += f" It is for the base only. For the rest: {arm['trigger'].removeprefix(OWN_STOP)}."
+        gaps.append(_gap("join.robots_stop", "calibration_required", "stop", text[:300], "nothing", "live_test"))
     unsafe = _failsafes(facts) if flies else []
     gaps += _as_one(unsafe, facts)
     gaps += _links_off(facts) if flies else []
@@ -636,8 +644,9 @@ def _stop(robot_id: str, matches: dict, described: dict, calls: dict, inputs: li
 
 
 def _own_stop(inputs: list[dict], cards: list) -> tuple[dict | None, list[str]]:
-    """(Hive's own stop, the parts that it does not reach). It has to end every motion that Hive can command, and a stream
-    of the same part has to show that; a part that goes on is no stopped robot."""
+    """(Hive's own stop, the parts that it does not reach). It has to reach every part that Hive can command, and a stream
+    of the same part has to show that; a part that goes on is no stopped robot. What else the same part takes, for example
+    a goal to dock, it does not end: the gap about this stop names that."""
     parts: dict[str, tuple[str, str] | None] = {}
     for one in inputs:
         kind = one["id"].partition(".")[0]
