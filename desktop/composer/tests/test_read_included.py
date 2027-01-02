@@ -165,6 +165,13 @@ def test_what_a_name_belongs_to_is_no_variable():
     assert "name" in feeds.settings_behind([], [], "std::string topic = tiny::prefix(name_);")
 
 
+def test_a_keyword_and_a_standard_type_are_no_variables():
+    """nlohmann/json.hpp gives both a value, or so it looks when the parser cannot split it. It fits into no question."""
+    behind = feeds.settings_behind([], [], 'if (number_ > 1) std::string topic = tiny::PREFIX + string_ + "/odom"; else return iffy;')
+    assert {"number", "topic", "PREFIX", "string", "iffy"} <= behind and behind.isdisjoint({"if", "else", "return"})
+    assert "string" not in feeds.settings_behind([], [], 'std::string topic = prefix_ + "/odom";')
+
+
 @pytest.mark.parametrize("line, facts", [('std::string prefix_ = "/left";', []), ("std::string prefix_;", ["/odom"]), ("int count_ = 3;", ["/odom"])])
 async def test_a_header_that_does_not_fit_may_give_the_value(tmp_path, monkeypatch, line, facts):
     """The models did not see it, so they cannot know that the prefix is not empty."""
