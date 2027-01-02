@@ -29,7 +29,7 @@ class Drone(Rover):
         super().__init__()
         self.facts = {one["id"]: one for one in (
             fact("base.speed_limit", 3.0, "m/s"), fact("base.vertical.speed_limit", 1.0, "m/s"),
-            fact("base.altitude_limit", 2.0, "m"))}
+            fact("base.altitude_limit", 2.0, "m"), fact("base.tilt_limit", 0.349, "rad"))}
         self.matches = {one["role"]: one for one in map(match, (
             "base.flight_arm", "base.flight_mode", "base.flight_odometry", "base.position_setpoint", "base.land_command",
             "sensor.color_image", "sensor.camera_info"))}
@@ -70,6 +70,14 @@ def test_every_flight_keeps_its_distance_and_lasts_120_seconds_at_most(skill):
     found = limits(Drone().made(), skill)
     assert found["wall_distance"] == [(0.5, None)] and found["ceiling_distance"] == [(0.75, None)]
     assert found["hover_time"] == [(None, 120)]
+
+
+@pytest.mark.parametrize("skill", ["take_off", "fly_to", "search_area", "move_aside", "fly_step"])
+def test_a_flight_carries_the_largest_lean_that_the_drone_itself_allows(skill):
+    robot = Drone()
+    assert limits(robot.made(), skill)["tilt"] == [(None, 0.349)]
+    del robot.facts["base.tilt_limit"]
+    assert skill not in granted(robot.made())
 
 
 @pytest.mark.parametrize("skill", AIRBORNE)

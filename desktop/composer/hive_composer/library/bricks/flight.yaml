@@ -691,6 +691,15 @@
       export: true
     unit: m/s
     name: vertical
+  - fact: tilt_limit
+    from:
+      in: facts
+      kind: parameter
+      name: MPC$_TILTMAX_AIR
+      export: true
+    unit: deg
+    times: 0.017453292519943295
+    why: PX4 gives it in degrees.
   modules:
   - fly_step
   - fly_to

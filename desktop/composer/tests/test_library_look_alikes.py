@@ -250,6 +250,17 @@ def test_a_geofence_of_zero_is_no_limit_so_it_gives_no_value(meters, status):
     assert fact["status"] == status
 
 
+def test_the_largest_tilt_in_air_is_the_tilt_limit_in_radians():
+    """PX4 1.18.0 holds it in every mode. MPC_ACC_HOR does not count for position targets in Offboard, so it is no limit there."""
+    other = {"MPC_TILTMAX_LND": 12.0, "MPC_MAN_TILT_MAX": 35.0, "MPC_ACC_HOR": 2.0}
+    assert drone_reads(MPC_TILTMAX_AIR=20.0, **other) == {"speed_limit": ["x1.parameter"], "tilt_limit": ["x2.parameter"]}
+    [brick] = [one for one in BRICKS if one["id"] == "flight.px4_position_setpoint"]
+    [read] = [one for one in brick["reads"] if one["fact"] == "tilt_limit"]
+    found = export(**DRONE, MPC_TILTMAX_AIR=20.0)
+    fact, _ = manifest.settle(found, [(found["facts"][2], read)], "base.tilt_limit")
+    assert fact["status"] == "confirmed" and fact["unit"] == "rad" and fact["value"] == pytest.approx(0.34907, abs=1e-5)
+
+
 def test_no_other_height_or_distance_of_px4_is():
     others = {"GF_MAX_HOR_DIST": 5.0, "MIS_TAKEOFF_ALT": 2.5, "RTL_RETURN_ALT": 30.0, "LNDMC_ALT_MAX": -1.0}
     assert drone_reads(**others) == {"speed_limit": ["x1.parameter"]}
