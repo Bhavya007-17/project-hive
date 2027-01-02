@@ -90,6 +90,7 @@ OTHER = '#include "tiny_base/names.hpp"\n\nvoid {}::setup()\n{{\n  {}\n}}\n'
 @pytest.mark.parametrize("header, other", [
     (CLASS.format("", "rclcpp::Node"), OTHER.format("TinyBase", 'prefix_ = "/left";')),
     (CLASS.format("TINY_PUBLIC", "rclcpp::Node"), OTHER.format("TinyBase", 'prefix_ = "/left";')),
+    (CLASS.format("", "rclcpp::Node").replace("TinyBase :", "TinyBase final :"), OTHER.format("TinyBase", 'prefix_ = "/left";')),
     ("class Named : public rclcpp::Node {\n void setup();\n std::string prefix_;\n};\n" + CLASS.format("", "tiny::Named"),
      OTHER.format("Named", 'prefix_ = "/left";'))])
 async def test_both_models_see_the_other_files_of_the_class_and_of_what_it_comes_from(tmp_path, monkeypatch, header, other):
@@ -109,6 +110,30 @@ async def test_a_setting_that_another_file_of_the_class_reads_counts(tmp_path, m
     filled = await run(read, tmp_path, answers("odom", source=source, ident="out.topic"))
     found = [one["value"] for one in filled.facts["facts"] if one["id"] == "out.topic"]
     assert found == ([] if big else facts)  # a file that the models did not see may say anything
+
+
+@pytest.mark.parametrize("big", ["", "// nothing\n" * 20_000])
+@pytest.mark.parametrize("value, facts", [("wheel/odom", []), ("odom", ["odom"])])
+async def test_a_setting_that_a_function_of_no_class_reads_counts(tmp_path, monkeypatch, big, value, facts):
+    """The header declares the variables, and a file that the code never names fills them."""
+    header = 'struct Config {\n  std::string out_name = "odom";\n};\nvoid load(rclcpp::Node & node, Config & config);\n'
+    fills = '#include "tiny_base/names.hpp"\n\nvoid load(rclcpp::Node & node, Config & config)\n{\n  node.get_parameter("odom_topic", config.out_name);\n}\n'
+    read = tiny(tmp_path, monkeypatch, {NAMES: header, "src/config.cpp": fills + big}, CHANGES[0], (CODE[0], CHANGES[1][1], "load(*this, config_);"),
+                (CODE[0], "(odom_topic_, 10)", "(config_.out_name, 10)"), (*IN_A_FILE[:2], IN_A_FILE[2].format(value)))
+    source = {"file": f"tiny_base/{NAMES}", "lines": [2, 2], "quote": 'std::string out_name = "odom";'}
+    [ident] = [one["id"] for one in read.facts["unclear"] if "config_.out_name" in one["question"]]
+    filled = await run(read, tmp_path, answers("odom", source=source, ident=ident))
+    assert [one["value"] for one in filled.facts["facts"] if one["id"] == ident] == ([] if big else facts)
+
+
+@pytest.mark.parametrize("given, facts", [('LaunchConfiguration("params_file")', []), ('"config/tiny_base.yaml"', ["odom"])])
+async def test_a_parameter_file_that_nobody_can_read_may_change_a_setting_without_a_plain_default(tmp_path, monkeypatch, given, facts):
+    line = 'out_ = declare_parameter<std::string>("odom_topic", out_);'
+    read = tiny(tmp_path, monkeypatch, {NAMES: CLASS.format("", "rclcpp::Node")}, CHANGES[0], *SPLIT, (CODE[0], CHANGES[1][1], line),
+                (CODE[0], "(odom_topic_, 10)", "(out_, 10)"), ("launch/tiny_base.launch.py", 'parameters=["config/tiny_base.yaml"]', f"parameters=[{given}]"))
+    source = {"file": f"tiny_base/{NAMES}", "lines": [5, 5], "quote": 'std::string prefix_, out_ = "odom";'}
+    filled = await run(read, tmp_path, answers("odom", source=source, ident="out.topic"))
+    assert [one["value"] for one in filled.facts["facts"] if one["id"] == "out.topic"] == facts
 
 
 @pytest.mark.parametrize("line", ['std::string prefix() const { return "/left"; }', 'void setup() { get_parameter("side", prefix_); }'])

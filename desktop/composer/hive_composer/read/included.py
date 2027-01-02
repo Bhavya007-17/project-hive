@@ -1,4 +1,4 @@
-"""What belongs to a file of code: the files that it includes or imports, and the other files with functions of its classes."""
+"""What belongs to a file of code: the files that it includes or imports, and the other files that may fill their variables."""
 
 import posixpath
 import re
@@ -9,7 +9,7 @@ from typing import NamedTuple
 from .programs import includes
 
 SOURCES = (".cpp", ".cc", ".cxx", ".c++")
-CLASS = re.compile(r"\b(?:class|struct)\s+(?:[A-Z_]\w*(?:\([^)\n]*\))?\s+)?(?:\w+::)*(\w+)\s*(?:final\s*)?(?::(?!:)([^{;]*))?\{")
+CLASS = re.compile(r"\b(?:class|struct)\s+(?:(?!\w+\s+final\b)[A-Z_]\w*(?:\([^)\n]*\))?\s+)?(?:\w+::)*(\w+)\s*(?:final\s*)?(?::(?!:)([^{;]*))?\{")
 FUNCTION = re.compile(r"\b(\w+)(?:<[^<>;{}()\n]*>)?::~?\w+\s*\(")
 
 
@@ -31,7 +31,8 @@ class Included:
 
     def of(self, name: str) -> list[str]:
         """First the files that declare the classes of this one and what these come from, then the other files with their
-        functions, which may give their variables a value, too. Then the rest, the nearest first."""
+        functions, which may give their variables a value, too. Then the rest that it includes, the nearest first, and the
+        other files of code with one of these headers: a function of no class can fill a variable as well."""
         near, comes_from = self._all(name), {}
         for one in near:
             for class_, above in self._read(one).classes.items():
@@ -42,7 +43,8 @@ class Included:
         heads = [one for one in near if not self._read(one).classes.keys().isdisjoint(own)]
         others = [one for one in self.sources if one not in near and not self._read(one).functions.isdisjoint(own)
                   and not set(heads).isdisjoint(self._all(one))]
-        return [one for one in dict.fromkeys([*heads, *others, *near]) if one != name]
+        users = [one for one in self.sources if not set(near[1:]).isdisjoint(self._all(one))]
+        return [one for one in dict.fromkeys([*heads, *others, *near, *users]) if one != name]
 
     def _all(self, name: str) -> list[str]:
         """The file and all that it includes or imports, however far, the nearest first."""

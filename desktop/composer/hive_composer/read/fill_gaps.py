@@ -227,6 +227,10 @@ def _changed(facts: dict, asked: dict, answer: dict, behind: set[str]) -> str | 
             others = [one.value for one in runs_with]
         if any(not same_value(own[0]["value"], other) for other in others) or startup.left_open(facts, [*own, *written]):
             return name
+    if any("name" not in one and not startup._is_known(facts, one) for node in nodes for one in node["settings"]):
+        # a parameter file that nobody can read may also set what has no plain default in the code
+        return next((one["name"] for one in facts["unclear"] if one["why"] == "no_value" and one["package"] == asked["package"]
+                     and one["id"] != asked["id"] and feeds.counts(one["name"], behind)), None)
     return None
 
 
