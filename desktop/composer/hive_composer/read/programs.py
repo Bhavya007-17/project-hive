@@ -5,7 +5,6 @@ import re
 import textwrap
 from collections import Counter
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import NamedTuple
 
 from . import tree
@@ -19,7 +18,7 @@ MAKES = re.compile(r"(?:ament_auto_)?add_(?:executable|library)|target_sources")
 # These only read the variables that they name. `_sets` says which ones another command may set.
 READS = re.compile(rf"{MAKES.pattern}|target_\w+|set_target_properties|add_dependencies|ament_(?:target|export)_\w+|install|"
                    r"rclcpp_components_\w+|message|if|elseif|else|while|end\w+")
-INCLUDE = re.compile(r'(?m)^[ \t]*#include[ \t]*[<"]([^>"]+)[>"]')
+INCLUDE = re.compile(r'(?m)^[ \t]*#[ \t]*include[ \t]*[<"]([^>"]+)[>"]')
 IMPORT = re.compile(r"(?m)^[ \t]*(?:from[ \t]+([\w.]+)[ \t]+import[ \t]+([\w, \t]+)|import[ \t]+([\w.]+))")
 RUN = re.compile(r"""\bros2\s+run\s+(?:-\S+\s+(?:"[^"]*"\s+|'[^']*'\s+)?)*([^\s"'-][^\s"']*)\s+([^\s"'\\;&|)]+)""")
 COMMENT = re.compile(r"(?:^|\s|<%)#|^\s*//")
@@ -206,7 +205,7 @@ def reach(found: Found, files: dict[str, File]) -> None:
             if path not in files:
                 continue
             text = files[path].data.decode("utf-8", errors="replace")
-            for wanted in _wanted(path, text):
+            for wanted in includes(path, text):
                 for other in inside:
                     if (other == wanted or other.endswith("/" + wanted)) and other not in done:
                         done.append(other)
@@ -214,7 +213,7 @@ def reach(found: Found, files: dict[str, File]) -> None:
         found.programs[number] = (package, name, tuple(done), source)
 
 
-def _wanted(path: str, text: str) -> list[str]:
+def includes(path: str, text: str) -> list[str]:
     """The endings of the file names that this file includes or imports."""
     if not path.endswith(".py"):
         return INCLUDE.findall(text)
@@ -230,35 +229,6 @@ def _wanted(path: str, text: str) -> list[str]:
         wanted.append(f"{base}.py")
         wanted += [f"{base}/{one.strip()}.py" for one in names.split(",") if one.strip()]
     return wanted
-
-
-class Included:
-    """What a file of a folder includes or imports from the same folder, however far, the nearest first."""
-
-    def __init__(self, folder: Path):
-        self.folder, self.direct = folder, {}
-        self.named: dict[str, list[str]] = {}  # the files with this last name
-        for path in sorted(folder.rglob("*")):
-            if path.is_file():
-                self.named.setdefault(path.name, []).append(path.relative_to(folder).as_posix())
-
-    def of(self, name: str) -> list[str]:
-        found = [name]
-        for one in found:
-            found += [other for other in self._directly(one) if other not in found]
-        return found[1:]
-
-    def _directly(self, name: str) -> list[str]:
-        if name not in self.direct:
-            found, folder = {}, posixpath.dirname(name)
-            for wanted in _wanted(name, (self.folder / name).read_text("utf-8", "replace")):
-                beside = posixpath.normpath(posixpath.join(folder, wanted))
-                same = self.named.get(posixpath.basename(wanted), [])
-                ends = [beside] if beside in same else [one for one in same if f"/{one}".endswith(f"/{wanted}")]
-                shared = {one: len(posixpath.commonpath([f"/{one}", f"/{folder}"])) for one in ends}
-                found |= {one: None for one in ends if shared[one] == max(shared.values())}
-            self.direct[name] = list(found)
-        return self.direct[name]
 
 
 def by_command(files: list[tuple[File, str]], found: Found) -> list[dict]:

@@ -19,8 +19,9 @@ from hive_models.code_readers import (CHECKER, CODE_CHARS, READER, Asker, compar
 
 from .. import shapes
 from ..describe import startup
-from . import check_quotes, feeds, programs
+from . import check_quotes, feeds
 from .facts import FILE_CHARS
+from .included import Included
 from .parse import CPP_ENDS
 
 RUNS = 2
@@ -74,7 +75,7 @@ async def fill(facts: dict, folders: dict[str, Path], public: Collection[str], c
         private = {one["id"] for one in result.facts["facts"]
                    if any(repositories.get(source["input"]) not in public for source in one["sources"] if "input" in source)}
         wanted = wanted | {"known": [one for one in wanted["known"] if one["id"] not in private]}
-        included = programs.Included(folders[input_id])
+        included = Included(folders[input_id])
         for number, batch in enumerate(_batches(wanted, folders[input_id], result, included), 1):
             runs, asked_spots = [], _spots(batch)
             for run in range(1, RUNS + 1):
@@ -96,18 +97,16 @@ def _spots(wanted: dict):
         return read_spots(path)
 
 
-def _batches(wanted: dict, folder: Path, result: Filled, included: programs.Included):
-    """Parts of the list that each fit into one question per package. A file too big on its own is a gap. What the file
-    of the question includes comes along while it fits: a header gives the variables of a class their first values."""
+def _batches(wanted: dict, folder: Path, result: Filled, included: Included):
+    """Parts of the list that each fit into one question per package. A file too big on its own is a gap. What belongs to
+    the file of the question comes along while it fits: a header gives the variables of a class their first values."""
     size = lru_cache(None)(lambda name: _size(folder / name))
     batch: list = []
     for spot in wanted["spots"]:
-        code, files = spot["files"][0], []
-        for name in spot["files"]:
-            if size(name) + sum(map(size, files)) <= CODE_CHARS:
-                files.append(name)
-        for name in included.of(code) if code in files else ():
-            if name not in files and size(name) + sum(map(size, files)) <= FILE_CHARS:
+        code, *others = spot["files"]
+        files = [code] if size(code) <= CODE_CHARS else []
+        for name in dict.fromkeys([*included.of(code), *others]) if files else ():
+            if size(name) + sum(map(size, files)) <= FILE_CHARS:
                 files.append(name)
         spot = spot | {"files": files}
         if not spot["files"]:
@@ -132,7 +131,7 @@ def _size(path: Path) -> int:
     return len(data) + 7 * len(data.splitlines()) + len(str(path))
 
 
-def _take(result: Filled, runs: list[dict], input_id: str, asked_of: dict, folder: Path, included: programs.Included) -> None:
+def _take(result: Filled, runs: list[dict], input_id: str, asked_of: dict, folder: Path, included: Included) -> None:
     first, second = runs
     both = compare(first, second)
     unclear = {one["id"]: one for one in result.facts["unclear"]}
@@ -154,7 +153,7 @@ def _take(result: Filled, runs: list[dict], input_id: str, asked_of: dict, folde
         if setting := _changed(result.facts, asked, answer, behind):
             doubted[ident] = answer["value"], (f"It may hang on the setting {setting[:50]}, which a launch file or a parameter "
                                                "file may change")
-        elif file := _not_shown([*asked["files"], *included.of(asked["source"]["file"])], shown, behind, pieces):
+        elif file := _not_shown(included.of(asked["source"]["file"]), shown, behind, pieces):
             doubted[ident] = answer["value"], f"{_short(file)} may give another value and did not fit into the question"
     found = {ident: answer for ident, answer in found.items() if ident not in doubted}
     for ident, (value, why) in doubted.items():
@@ -204,9 +203,9 @@ def _behind(asked: dict, answer: dict, shown: Collection[str], pieces: Callable[
 
 
 def _not_shown(files: list[str], shown: Collection[str], behind: set[str], pieces: Callable[[str], list[feeds.Piece]]) -> str | None:
-    """A file that did not fit into the question and that gives a value to a variable behind the answer."""
+    """A file that did not fit into the question and that may give a value to a variable behind the answer."""
     return next((name for name in files if name not in shown
-                 and any(not behind.isdisjoint(feeds.plain(piece.sets)) for piece in pieces(name))), None)
+                 and any(not behind.isdisjoint(feeds.plain({*piece.sets, *piece.reads, piece.returns} - {""})) for piece in pieces(name))), None)
 
 
 def _changed(facts: dict, asked: dict, answer: dict, behind: set[str]) -> str | None:

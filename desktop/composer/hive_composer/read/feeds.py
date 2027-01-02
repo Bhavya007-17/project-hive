@@ -31,7 +31,7 @@ TAKES = {"init_declarator": "declarator", "assignment_expression": "left", "for_
          "assignment": "left", "augmented_assignment": "left", "named_expression": "name", "for_statement": "left",
          "update_expression": "argument", "optional_parameter_declaration": "declarator"}
 NAV2 = "declare_parameter_if_not_declared"  # (node, name, value): the node is no variable on the way
-PATH = re.compile(r"[A-Za-z_]\w*(?:\s*(?:\.|->)\s*[A-Za-z_]\w*)*")
+PATH = re.compile(r"\b[A-Za-z_]\w*(?:\s*(?:\.|->)\s*[A-Za-z_]\w*)*\b(?!\s*::)")
 
 
 class Piece:
