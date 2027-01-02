@@ -122,7 +122,7 @@ def test_the_made_up_robots_end_in_a_package_or_say_why_not(name, tmp_path):
         name, built.package["body"], built.package["join"]["may_command"], [s["id"] for s in built.package["streams"]]
     )
     assert pages.errors(built.package, "hive.package/v1") == []
-    assert built.package["join"]["may_command"] is False
+    assert not built.package["join"]["may_command"] or built.package["join"]["stop"]["trigger"].startswith("Hive's own stop")
 
 
 def started_folder(tmp_path, monkeypatch):

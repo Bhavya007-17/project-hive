@@ -13,8 +13,12 @@ from hive_composer.outputs import join_record
 SHAPES = Path(__file__).parent / "shapes"
 NETWORK = {"host_name": "rover-07.hive.lan", "ip": "10.42.0.17", "ros_domain_id": 17}
 DIRECTIONS = {"base.velocity_command": "robot_takes", "base.odometry": "robot_gives", "base.stop_state": "robot_gives",
-              "base.position_setpoint": "robot_takes"}
-LIBRARY = SimpleNamespace(roles={name: {"id": name, "direction": way} for name, way in DIRECTIONS.items()})
+              "base.position_setpoint": "robot_takes", "arm.trajectory_action": "robot_takes",
+              "arm.trajectory_topic": "robot_takes", "arm.joint_state": "robot_gives", "gripper.command": "robot_takes"}
+LIBRARY = SimpleNamespace(roles={name: {"id": name, "part": name.partition(".")[0], "direction": way}
+                                 for name, way in DIRECTIONS.items()})
+ODOMETRY = {"id": "odometry", "kind": "odometry", "topic": "/rover_07/odom", "part": "rover-07/base"}
+JOINTS = {"id": "joints", "kind": "joint_states", "topic": "/rover_07/joint_states", "part": "rover-07/arm"}
 
 
 def made():
@@ -410,6 +414,75 @@ def test_without_a_stop_hive_only_reads():
     record, gaps = build(*made())
     assert record["may_command"] is False and "stop" not in record
     assert "join.no_stop" in {gap["id"] for gap in gaps}
+
+
+def with_role(facts, described, matches, role, kind="topic", value=""):
+    """A match of this role on the name `value`, as the match step writes it."""
+    part, ident = role.partition(".")[0], f"{value.strip('/').replace('/', '_')}_x.{kind}"
+    if value:
+        facts["facts"].append(facts["facts"][0] | {"id": ident, "kind": kind, "value": value, "message_type": "x/y/Z"})
+        described["facts"].append({"id": f"{role}.{kind}", "kind": kind, "value": value, "status": "confirmed", "sources": []})
+    matches["matches"] = [one for one in matches["matches"] if one["role"] != role]
+    matches["matches"].append(matches["matches"][0] | {"role": role, "part": part, "brick": "x.y",
+                                                       "tried": [{"how": "structure", "brick": "x.y", "fits": True, "why": "It fits."}]}
+                              | ({"interface": [ident]} if value else {}))
+    matches["facts_hash"] = shapes.content_hash(facts)
+
+
+def test_hives_own_stop_counts_where_a_base_has_none_and_shows_its_speed():
+    facts, described, matches = made()
+    with_role(facts, described, matches, "base.odometry")
+    record, gaps = build(facts, described, matches, cards=[JOINTS, ODOMETRY])
+    assert record["stop"]["state_stream"] == "odometry" and record["may_command"] is True
+    assert join_record.hives_own(record["stop"]) and "zero speed on /rover_07/cmd_vel" in record["stop"]["trigger"]
+    assert "join.no_stop" not in {gap["id"] for gap in gaps}
+    (told,) = [gap for gap in gaps if gap["id"] == "join.hives_own_stop"]
+    assert (told["about"], told["blocks"], told["closed_by"]) == ("stop", "nothing", "live_test")
+
+
+@pytest.mark.parametrize("cards", [[], [JOINTS], [{key: ODOMETRY[key] for key in ("id", "kind", "topic")}],
+                                   [ODOMETRY | {"part": "rover-07/arm"}]])  # fmt: skip
+def test_hives_own_stop_needs_the_state_of_the_part_that_it_stops(cards):
+    """A card names its part only when a brick knows its sender."""
+    facts, described, matches = made()
+    with_role(facts, described, matches, "base.odometry")
+    record, gaps = build(facts, described, matches, cards=cards)
+    assert "stop" not in record and record["may_command"] is False
+    (told,) = [gap for gap in gaps if gap["id"] == "join.no_stop"]
+    assert "base" in told["text"]
+
+
+def test_the_stop_of_the_robot_comes_before_that_of_hive():
+    facts, described, matches = made()
+    with_stop(described, matches)
+    with_role(facts, described, matches, "base.odometry")
+    record, gaps = build(facts, described, matches, cards=[ODOMETRY])
+    assert record["stop"] == {"trigger": "/rover_07/estop", "state_stream": "e_stop"}
+    assert not join_record.hives_own(record["stop"]) and "join.hives_own_stop" not in {gap["id"] for gap in gaps}
+
+
+@pytest.mark.parametrize(("arm", "cards", "stops"), [
+    ("arm.trajectory_action", [ODOMETRY, JOINTS], True), ("arm.trajectory_action", [ODOMETRY], False),
+    ("arm.trajectory_topic", [ODOMETRY, JOINTS], False)])  # fmt: skip
+def test_hives_own_stop_has_to_reach_every_part_that_hive_can_move(arm, cards, stops):
+    """A base that stops is not enough when the arm goes on."""
+    facts, described, matches = made()
+    with_role(facts, described, matches, "base.odometry")
+    with_role(facts, described, matches, arm, "action" if arm.endswith("action") else "topic", "/arm/follow")
+    with_role(facts, described, matches, "arm.joint_state")
+    record, _ = build(facts, described, matches, cards=cards)
+    assert record["may_command"] is stops and ("stop" in record) is stops
+    if stops:
+        assert "zero speed on /rover_07/cmd_vel" in record["stop"]["trigger"]
+        assert "cancel the goal of /rover_07/arm/follow" in record["stop"]["trigger"] and "joints" in record["stop"]["trigger"]
+
+
+def test_a_gripper_needs_no_stop_of_its_own_because_it_keeps_its_grip():
+    facts, described, matches = made()
+    with_role(facts, described, matches, "base.odometry")
+    with_role(facts, described, matches, "gripper.command", "action", "/gripper/command")
+    record, _ = build(facts, described, matches, cards=[ODOMETRY])
+    assert record["may_command"] is True
 
 
 @pytest.mark.parametrize("name", ["{ns}/cmd_vel", "~/cmd_vel"])

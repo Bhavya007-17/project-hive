@@ -78,10 +78,11 @@ A run asks the campus models only when the service has its slots, its key and th
 A network file, with addresses that stand for your own:
 
 ```json
-{"rover-01": {"host_name": "rover-01", "ip": "192.0.2.10", "ros_domain_id": 1, "ros_distro": "jazzy"}}
+{"rover-01": {"host_name": "rover-01", "ip": "192.0.2.10", "ros_domain_id": 1, "ros_distro": "jazzy",
+              "skill_test_time_s": 120}}
 ```
 
-`skill_test_time_s` is the longest time that a skill test may run, in seconds. Only a person sets it, and there is no default. Without it no skill test is written, and a gap says so.
+`skill_test_time_s` is the longest time that a skill test may run, in seconds. Hive uses 120 (the project lead's decision of 2027-01-02). It stands in this file for each robot, and the code has no default. Without it no skill test is written, and a gap says so.
 
 ## What a person hands in
 

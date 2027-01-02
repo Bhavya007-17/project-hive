@@ -17,12 +17,14 @@ from hive_common import pages
 
 from .. import shapes
 from ..describe import startup
-from .join_record import exported, on_hive
+from .join_record import exported, hives_own, on_hive
 
 FIRST_DRIVE_M = 0.2  # site/notes/software/composer.md, "Test plan and expected graph"
 TURN_CAP_RAD = math.radians(45)  # contracts/start-values.json, test-step-cap: no first turn is larger
 FIRST_JOINT_RAD = math.radians(5)  # the same table
 FIRST_HOVER_M = 0.5  # the same table
+FIRST_CLIMB_MPS = 0.2  # contracts/start-values.json, creep-drone: no first climb is faster
+FIRST_HOVER_S = 10  # the project lead's guess of 2027-01-02; the safety pilot can ask for less before a flight
 PENDING = "granted_pending_test"
 CAMERAS = ("color_camera", "mono_camera", "depth_camera")
 NAME = re.compile(r"[a-z][a-z0-9_.]*")  # what a test may be about. A gap with other words there goes by its own id
@@ -58,6 +60,7 @@ BY_KIND = {
     "middleware": "live_parameters",
     "mavlink_system_id": "live_parameters",
     "stop_interface": "live_parameters",
+    "stop": "hive_stop",
     "encoding": "colour_or_mono",
     "resolution": "lens_values",
     "field_of_view": "lens_values",
@@ -119,6 +122,8 @@ def build(
         name = "motion" if test["kind"] != "arm_motion" else "arm_motion"
         test["about"] = sorted(set(about.get(name, [])) | set(about_motion.get(test["kind"], [])))
         test["steps"] += _cards(gaps, name)
+    if hives_own(package["join"].get("stop")):
+        motion = _own_stop_first(motion, pending, about.get("hive_stop", []))
     if not flies and any(card["needs_motion_grant"] and card["motion_class"] != "arm" for card in pending):
         _outline_first(tests, motion, pending)
     tests += motion
@@ -216,6 +221,8 @@ def _settles(package: dict, motions: set, ident: str, kind: str, words: str = ""
         test = "camera_mount" if owner in cameras or "camera" in owner else "lidar_mount"
     if test == "motion" and not motions & {"ground_motion", "flight_motion"}:
         test = "live_parameters"
+    if test == "hive_stop" and not motions & {"ground_motion", "arm_motion"}:
+        test = "live_parameters"
     if test == "arm_motion" and "arm_motion" not in motions:
         test = "live_parameters"
     return test
@@ -278,6 +285,25 @@ def _outline_first(tests: list, motion: list, pending: list) -> None:
     for test in motion:
         if test["kind"] == "ground_motion":
             test["needs"] = [*test["needs"], "footprint"]
+
+
+def _own_stop_first(motion: list, pending: list, about: list) -> list:
+    """The robot has no stop of its own, so Hive's has to end a motion on its way before that part does anything else. The
+    motion is the first one of the part, with the cap at half its way: one that reaches its goal shows no stop."""
+    tests = []
+    for first in motion:
+        move = next(step for step in first["steps"] if step["kind"] == "move")
+        way, cap = ("distance_m", "max_distance_m") if "distance_m" in move else ("angle_rad", "max_angle_rad")
+        part = "arm" if first["kind"] == "arm_motion" else "base"
+        steps = [
+            {"kind": "person", "says": f"{first['steps'][0]['says'].partition('.')[0]}. This robot has no stop of its own: be ready to cut its power."},
+            move | {cap: round(move[way] / 2, 4), "says": f"{move['says'].rstrip('.')}. Hive's own stop ends it at half the way."},
+            {"kind": "observe", "says": f"See in the robot's own readings that the {part} stood still before the goal and stays still."},
+        ]
+        moved = [card["skill"] for card in pending if card["needs_motion_grant"] or card["motion_class"] == "safety"]
+        tests.append(_test(f"hive_stop_{part}", first["kind"], 2, first["needs"], about, moved, steps))
+        tests.append(first | {"needs": [*first["needs"], f"hive_stop_{part}"]})
+    return tests
 
 
 def _still(package: dict, about: dict, gaps: list[tuple], pending: list) -> list[dict]:
@@ -415,8 +441,13 @@ def _motions(package: dict, facts: dict, pending: list, missing: list) -> tuple[
             one["id"] for quantity in ("speed", "deceleration") for one in rows("base", quantity) if "skills" not in one
         ]
     hover = least("base", "hover_time")
-    if "base" in moved and package["body"] == "multirotor" and have("flight", "base", hover_time=hover):
-        cap = hover
+    climb = least("base", "vertical_speed")
+    if (
+        "base" in moved
+        and package["body"] == "multirotor"
+        and have("flight", "base", hover_time=hover, vertical_speed=climb)
+    ):
+        cap = min(FIRST_HOVER_S, hover)
         tests.append(
             _test(
                 "flight_motion",
@@ -432,9 +463,16 @@ def _motions(package: dict, facts: dict, pending: list, missing: list) -> tuple[
                         "says": f"Take off to {FIRST_HOVER_M} m.",
                         "motion": "take_off",
                         "height_m": FIRST_HOVER_M,
+                        "speed_mps": min(FIRST_CLIMB_MPS, climb),
                         "max_time_s": cap,
                     },
-                    {"kind": "move", "says": "Stay there.", "motion": "hover", "max_time_s": cap},
+                    {
+                        "kind": "move",
+                        "says": f"Stay there for {cap} s.",
+                        "motion": "hover",
+                        "hold_s": cap,
+                        "max_time_s": cap,
+                    },
                     {"kind": "move", "says": "Land.", "motion": "land", "max_time_s": cap},
                 ],
             )

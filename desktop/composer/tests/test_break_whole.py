@@ -86,7 +86,8 @@ def package(request, tmp_path, monkeypatch):
               "command_entry": "/diff_cont/cmd_vel", "not_provided": ["deploy_config"],
               "inputs": [{"kind": "code", "path": "."} | PLACE, {"kind": "urdf", "path": "swallow_base/urdf/swallow.urdf"} | PLACE,
                          {"kind": "param_file", "path": PARAMETERS} | PLACE]}
-    network = {"rover-01": {"host_name": "rover-01.hive.lan", "ip": "10.42.0.11", "ros_domain_id": 11, "ros_distro": "jazzy"}}
+    network = {"rover-01": {"host_name": "rover-01.hive.lan", "ip": "10.42.0.11", "ros_domain_id": 11, "ros_distro": "jazzy",
+                            "skill_test_time_s": 120}}
     settings = compose.Settings(Path("betterleaks"), network, drafts=True, fetcher=fetch,
                                 setups=walked if request.param == "after the sandbox" else lambda *given: [])
     return compose.compose(work.Order("c1", "rover-01", 1, intake), tmp_path / "work", settings)[0].package
@@ -105,6 +106,7 @@ def test_the_input_of_a_released_controller_is_a_command_input(package):
 
 
 def test_only_what_the_code_does_not_say_keeps_the_small_steps_away(package):
-    """No code of this base has a stop with a state to read. Everything else that drive_step and hold need stands in it."""
+    """This base has no stop of its own, and Hive's own stop counts only with odometry to see it in. Everything else that
+    drive_step and hold need stands in the code."""
     stopping = {gap["id"] for gap in package["gaps"] if gap["blocks"] == "all_motion" or "drive_step" in gap.get("skills", [])}
     assert stopping <= {"join.no_stop", "configure.may_command"}

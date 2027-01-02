@@ -8,10 +8,30 @@ import pytest
 from hive_common import pages
 from hive_composer import shapes
 from hive_composer.outputs import test_plan
+from hive_composer.outputs.join_record import OWN_STOP
 
 EXAMPLES = Path(__file__).parents[3] / "contracts/package/examples"
 ROBOTS = ("rover-01", "mule-01", "drone-01")
 NOTHING = {"facts": [], "launch_nodes": [], "inputs": []}
+
+
+ELBOW = {
+    "id": "arm.elbow.velocity_limit",
+    "kind": "velocity_limit",
+    "value": 2.0,
+    "unit": "rad/s",
+    "status": "confirmed",
+    "sources": [
+        {
+            "kind": "urdf_element",
+            "input": "code1",
+            "file": "arm.urdf",
+            "lines": [3, 3],
+            "ref": "//joint[@name='elbow']",
+            "quote": '<limit velocity="2.0"/>',
+        }
+    ],
+}
 
 
 def package(robot):
@@ -67,6 +87,43 @@ def test_the_outline_is_taken_before_every_test_that_moves_the_base():
                 assert "footprint" in needs[test["test_id"]] and ids.index("footprint") < ids.index(test["test_id"])
             if test["test_id"] in base:
                 assert "base_motion" in needs[test["test_id"]]
+
+
+def test_the_first_hover_is_short_and_low_though_later_ones_may_last_longer():
+    plan, _, _ = test_plan.build("c1", package("drone-01"), NOTHING, skill_cap_s=120)
+    climb, hover, land = moves(plan)
+    assert (climb["motion"], climb["height_m"], climb["speed_mps"]) == ("take_off", 0.5, 0.2)
+    assert (hover["motion"], hover["hold_s"]) == ("hover", 10) and land["motion"] == "land"
+    assert all(step["max_time_s"] == 10 for step in (climb, hover, land))
+
+
+def test_a_hover_limit_below_the_first_hover_counts():
+    given = package("drone-01")
+    next(one for one in given["limits"] if one["quantity"] == "hover_time")["max"] = 6
+    plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=120)
+    assert {step["max_time_s"] for step in moves(plan)} == {6} == {step["hold_s"] for step in moves(plan) if "hold_s" in step}
+
+
+@pytest.mark.parametrize("quantity", ["hover_time", "vertical_speed"])
+def test_no_flight_is_written_without_a_limit_of_the_hover_and_of_the_climb(quantity):
+    given = package("drone-01")
+    given["limits"] = [one for one in given["limits"] if one["quantity"] != quantity]
+    plan, _, missing = test_plan.build("c1", given, NOTHING, skill_cap_s=120)
+    assert not moves(plan) and any(quantity.replace("_", " ") in said for said, _ in missing)
+
+
+@pytest.mark.parametrize("robot", ROBOTS)
+def test_the_gateway_can_run_every_move_of_a_plan(robot):
+    """The onboarding copies the numbers of a move into hive.calibration_step/v1."""
+    words = {"motion": "kind", "part": "joint", "speed_radps": "turn_radps"}
+    given = without_a_stop(robot) if robot != "drone-01" else package(robot)
+    plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=120)
+    assert moves(plan)
+    for step in moves(plan):
+        sent = {words.get(key, key): value for key, value in step.items() if key not in ("kind", "says")}
+        sent |= {"schema": "hive.calibration_step/v1", "action_id": "a1", "run_id": "c1", "grant_id": "motion-1",
+                 "hold_button": True, "watcher": "Tester"}
+        assert pages.errors(sent, "hive.calibration_step/v1") == [], step
 
 
 def test_every_flying_test_has_a_safety_pilot():
@@ -295,25 +352,7 @@ def test_an_arm_that_may_be_tested_turns_one_joint_slowly_and_closes_the_empty_g
     for card in given["skills"]:
         if card["skill"] == "move_arm":
             card["state"] = "granted_pending_test"
-    given["facts"].append(
-        {
-            "id": "arm.elbow.velocity_limit",
-            "kind": "velocity_limit",
-            "value": 2.0,
-            "unit": "rad/s",
-            "status": "confirmed",
-            "sources": [
-                {
-                    "kind": "urdf_element",
-                    "input": "code1",
-                    "file": "arm.urdf",
-                    "lines": [3, 3],
-                    "ref": "//joint[@name='elbow']",
-                    "quote": '<limit velocity="2.0"/>',
-                }
-            ],
-        }
-    )
+    given["facts"].append(ELBOW)
     plan, _, missing = test_plan.build("c1", given, NOTHING, skill_cap_s=120)
     (joint,) = [step for step in moves(plan) if step["motion"] == "joint"]
     assert (joint["part"], joint["speed_radps"], joint["angle_rad"]) == ("elbow", 0.2, round(math.radians(5), 4)), (
@@ -443,6 +482,56 @@ def test_a_stop_that_has_passed_its_test_holds_nothing_back():
             card["state"] = "tested"
     plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=60)
     assert {"navigate_to", "drive_step"} <= {test["test_id"] for test in plan["tests"]}
+
+
+def without_a_stop(robot):
+    """A robot that has no stop of its own, with every skill waiting for its test."""
+    given = moved(robot)
+    for card in given["skills"]:
+        card["state"] = "granted_pending_test"
+    given["facts"].append(ELBOW)
+    given["join"]["stop"] = {"trigger": OWN_STOP + "zero speed on /rover_01/cmd_vel, seen in odometry", "state_stream": "odometry"}
+    return given
+
+
+def test_hives_own_stop_is_tried_before_anything_else_moves_that_part():
+    given = without_a_stop("rover-01")
+    given["gaps"] = [gap("stop", id="join.hives_own_stop")]
+    plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=60)
+    needs, by_id = waits_for(plan), {test["test_id"]: test for test in plan["tests"]}
+    stops = {"base": by_id["hive_stop_base"], "arm": by_id["hive_stop_arm"]}
+    for part, test in stops.items():
+        assert test["tier"] == 2 and "stop" in test["about"] and "power" in test["steps"][0]["says"]
+        assert {card["skill"] for card in given["skills"] if card["needs_motion_grant"]} | {"hold"} <= set(test["skills"])
+        moving = {card["skill"] for card in given["skills"]
+                  if card["needs_motion_grant"] and (card["motion_class"] == "arm") == (part == "arm")} & set(by_id)  # fmt: skip
+        assert moving and all(test["test_id"] in needs[one] for one in moving | {f"{part}_motion"})
+    assert "footprint" in needs["hive_stop_base"] or "footprint" not in by_id
+
+
+def test_hives_own_stop_ends_a_motion_at_half_its_way():
+    """A motion that reaches its goal shows no stop."""
+    plan, _, _ = test_plan.build("c1", without_a_stop("rover-01"), NOTHING, skill_cap_s=60)
+    by_id = {test["test_id"]: test for test in plan["tests"]}
+    for part, way, cap in (("base", "distance_m", "max_distance_m"), ("arm", "angle_rad", "max_angle_rad")):
+        (move,) = [step for step in by_id[f"hive_stop_{part}"]["steps"] if step["kind"] == "move"]
+        first = next(step for step in by_id[f"{part}_motion"]["steps"] if step["kind"] == "move")
+        assert move[way] == first[way] and move[cap] == pytest.approx(first[way] / 2, abs=1e-4)
+        assert by_id[f"hive_stop_{part}"]["steps"][-1]["kind"] == "observe"
+
+
+@pytest.mark.parametrize("robot", ROBOTS)
+def test_a_robot_with_a_stop_gets_no_test_of_hives_own(robot):
+    plan, _, _ = test_plan.build("c1", moved(robot), NOTHING, skill_cap_s=60)
+    assert not [test for test in plan["tests"] if test["test_id"].startswith("hive_stop")]
+
+
+def test_a_robot_that_may_not_move_leaves_hives_own_stop_to_a_person():
+    given = without_a_stop("rover-01") | {"gaps": [gap("stop", id="join.hives_own_stop")]}
+    for card in given["skills"]:
+        card["state"] = "blocked"
+    plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=60)
+    assert [test["test_id"] for test in plan["tests"] if "stop" in test["about"]] == ["live_parameters"]
 
 
 def gap(about, **more):

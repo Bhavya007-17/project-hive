@@ -685,4 +685,5 @@ def test_the_package_of_each_made_up_robot_keeps_what_the_robot_must_say(name, t
                                 fetcher=made_up.fetcher, setups=lambda *given: [], now=lambda: 1.0)
     built, _ = compose.compose(work.Order("c1", message["robot_id"], 1, message), tmp_path / "work", settings)
     assert made_up.broken(name, built.package) == []
-    assert built.package["skills"] and not granted(built.package)
+    # This arm has no stop of its own. It takes goals and shows its joints, so Hive's own stop ends a goal and is seen.
+    assert built.package["skills"] and granted(built.package) == {"renamed_camera_frame": ["arm_step", "move_arm"]}.get(name, [])
