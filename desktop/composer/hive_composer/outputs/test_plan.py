@@ -301,7 +301,7 @@ def _stop_first(motion: list, pending: list, about: list, stop: dict) -> list:
         part, parts = ("arm", "arm") if first["kind"] == "arm_motion" else ("base", "wheels")
         robots = part == "base" and not own
         lacks = ("Nothing has shown yet that the robot's own stop reaches its wheels" if robots
-                 else "This robot shows no stop of its own" if own else "The robot's own stop is for its base")
+                 else "The files show no stop of the robot's own that Hive can surely use" if own else "The robot's own stop is for its base")
         ends = f"The robot's own stop ends it at half the way: {stop['trigger']}" if robots else "Hive's own stop ends it at half the way"
         steps = [
             {"kind": "person", "says": f"{first['steps'][0]['says'].partition('.')[0]}. {lacks}: be ready to cut its power."},

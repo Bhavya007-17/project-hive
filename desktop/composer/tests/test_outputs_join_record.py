@@ -485,8 +485,10 @@ def test_a_stop_that_nobody_can_see_or_call_leaves_it_to_hives_own(cards, messag
     facts, described, matches = made()
     with_stop(facts, described, matches, message_type=message_type)
     with_role(facts, described, matches, "base.odometry")
-    record, _ = build(facts, described, matches, cards=cards)
+    record, gaps = build(facts, described, matches, cards=cards)
     assert join_record.hives_own(record["stop"]) and record["stop"]["state_stream"] == "odometry"
+    (told,) = [gap for gap in gaps if gap["id"] == "join.hives_own_stop"]
+    assert "no stop of the robot's own that Hive can surely use" in told["text"], "the robot shows one, and it is not said that it has none"
 
 
 @pytest.mark.parametrize("cards, stops", [([E_STOP, JOINTS], True), ([E_STOP], False)])

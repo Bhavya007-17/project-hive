@@ -206,7 +206,8 @@ def build(intake: dict, body: str, network: dict, facts: dict, description: dict
             )
         )
     elif hives_own(stop):
-        text = "The robot shows no stop of its own. Hive's own stop counts once its test has passed. Until then only cutting its power stops the robot."
+        text = ("The files show no stop of the robot's own that Hive can surely use. Hive's own stop counts once its test has passed. "
+                "Until then only cutting the power surely stops it.")
         if beside := [one["target"] for one in inputs if one["id"] not in STOPS and one["id"].partition(".")[0] not in NO_STOP_NEEDED]:
             text += f" It does not end what is sent to {', '.join(beside)}."
         gaps.append(_gap("join.hives_own_stop", "calibration_required", "stop", text[:300], "nothing", "live_test"))
