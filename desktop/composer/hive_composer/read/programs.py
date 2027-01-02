@@ -18,7 +18,7 @@ MAKES = re.compile(r"(?:ament_auto_)?add_(?:executable|library)|target_sources")
 # These only read the variables that they name. `_sets` says which ones another command may set.
 READS = re.compile(rf"{MAKES.pattern}|target_\w+|set_target_properties|add_dependencies|ament_(?:target|export)_\w+|install|"
                    r"rclcpp_components_\w+|message|if|elseif|else|while|end\w+")
-INCLUDE = re.compile(r'(?m)^[ \t]*#include[ \t]*[<"]([^>"]+)[>"]')
+INCLUDE = re.compile(r'(?m)^[ \t]*#[ \t]*include[ \t]*[<"]([^>"]+)[>"]')
 IMPORT = re.compile(r"(?m)^[ \t]*(?:from[ \t]+([\w.]+)[ \t]+import[ \t]+([\w, \t]+)|import[ \t]+([\w.]+))")
 RUN = re.compile(r"""\bros2\s+run\s+(?:-\S+\s+(?:"[^"]*"\s+|'[^']*'\s+)?)*([^\s"'-][^\s"']*)\s+([^\s"'\\;&|)]+)""")
 COMMENT = re.compile(r"(?:^|\s|<%)#|^\s*//")
@@ -205,7 +205,7 @@ def reach(found: Found, files: dict[str, File]) -> None:
             if path not in files:
                 continue
             text = files[path].data.decode("utf-8", errors="replace")
-            for wanted in _wanted(path, text):
+            for wanted in includes(path, text):
                 for other in inside:
                     if (other == wanted or other.endswith("/" + wanted)) and other not in done:
                         done.append(other)
@@ -213,7 +213,7 @@ def reach(found: Found, files: dict[str, File]) -> None:
         found.programs[number] = (package, name, tuple(done), source)
 
 
-def _wanted(path: str, text: str) -> list[str]:
+def includes(path: str, text: str) -> list[str]:
     """The endings of the file names that this file includes or imports."""
     if not path.endswith(".py"):
         return INCLUDE.findall(text)

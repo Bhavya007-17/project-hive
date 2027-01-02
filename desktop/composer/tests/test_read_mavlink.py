@@ -9,8 +9,10 @@ from hive_composer.read import facts, mavlink, parse, pipeline, px4_metadata
 from hive_composer.read.intake import Intake, Taken
 from hive_composer.read.code import File
 from hive_composer.read.items import Found
+from hive_models.clean_copy import HIDDEN
 
 PARAMS = Path(__file__).parent / "drone/made_up_px4_1.18.0.params"
+SIMULATED = Path(__file__).parent / "drone/simulated_px4_1.18.0.params"
 
 
 def read(tmp_path, files, firmware="1.18.0"):
@@ -30,6 +32,35 @@ def test_every_line_is_a_typed_setting_with_what_the_release_says(tmp_path):
     assert not found.unclear and not found.gaps
     line = values["GF_ACTION"][1]
     assert PARAMS.read_text().splitlines()[line - 1].split("\t")[2] == "GF_ACTION"
+
+
+def test_every_setting_of_a_full_export_is_a_typed_setting_or_listed_as_unresolved(tmp_path):
+    text, hidden = SIMULATED.read_text("utf-8"), []
+    for line in text.splitlines():
+        if "\tCOM_ARM_AUTH_" in line:  # the secret filter takes these for passwords
+            hidden.append(line.split("\t")[2])
+            text = text.replace(line, f"1\t1\t{hidden[-1]}\t{HIDDEN}")
+    names = {line.split("\t")[2] for line in text.splitlines() if not line.startswith("#")}
+    found = read(tmp_path, {"d.params": text.encode()})
+    typed, asked = {setting[0] for setting in found.settings}, {one.what for one in found.unclear}
+    assert (len(names), len(typed), len(asked), len(hidden)) == (955, 934, 17, 4)
+    assert names == typed | asked | set(hidden)
+    assert [(gap["about"], gap["blocks"], gap["source"]["quote"]) for gap in found.gaps] == [
+        (name, "nothing", f"1\t1\t{name}\t{HIDDEN}") for name in hidden]
+    assert found.gaps[0]["text"] == "The secret filter hid the value of `COM_ARM_AUTH_ID`, so Hive does not know it."
+    table = mavlink.metadata("1.18.0")
+    assert all(f"unit {table[name]['unit']}" in found.hints[name] for name in typed if "unit" in table[name])
+
+
+@pytest.mark.parametrize("line, about", [
+    (f"1\t1\tEKF2_EN\t{HIDDEN}\t6", "EKF2_EN"), (f"1\t1\tCA_AIRFRAME\t{HIDDEN}", "CA_AIRFRAME"),
+    (f"1\t1\tMPC_Z_VEL_MAX_UP\t{HIDDEN}", "MPC_Z_VEL_MAX_UP"), (f"1\t1\t{HIDDEN}\t0\t6", "d.params"),
+    (f"1\t1\tEKF2_{HIDDEN}\t0\t6", "d.params"), (HIDDEN, "d.params"), (f"1\t{HIDDEN}", "d.params")])
+def test_a_hidden_setting_blocks_all_motion_because_its_value_may_forbid_it(tmp_path, line, about):
+    """EKF2_EN 0 means no position at all. Hidden, it must not count as if the line were not there."""
+    found = read(tmp_path, {"d.params": PARAMS.read_bytes() + line.encode() + b"\n"})
+    (gap,) = found.gaps
+    assert (gap["about"], gap["blocks"]) == (about, "all_motion") and "secret filter hid" in gap["text"]
 
 
 def test_the_table_holds_the_port_settings_that_px4_makes_for_its_drivers(tmp_path):

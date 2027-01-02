@@ -12,6 +12,8 @@
     min_level: L3
   - role: base.position_setpoint
     min_level: L3
+  - role: base.land_command
+    min_level: L3
   streams:
   - kind: robot_state
     message: HEARTBEAT
@@ -44,6 +46,9 @@
       - margin: 0.2
         unit: m/s
         stated_in: contracts/start-values.json creep-drone, label guessed
+  - name: tilt
+    unit: rad
+    value: base.tilt_limit
   - name: height
     unit: m
     value:
@@ -51,10 +56,28 @@
       - base.altitude_limit
       - margin: 0.5
         unit: m
-        stated_in: site/notes/software/composer.md, First drone hover
+        stated_in: site/notes/software/composer.md, First drone hover, label guess
     fills:
     - param: height_m
       as: maximum
+  - name: wall_distance
+    unit: m
+    value:
+      margin: 0.5
+      unit: m
+      stated_in: site/notes/software/drone.md, Distance to seen walls and ceiling, label guess
+  - name: ceiling_distance
+    unit: m
+    value:
+      margin: 0.75
+      unit: m
+      stated_in: site/notes/software/drone.md, Distance to seen walls and ceiling, label guess
+  - name: hover_time
+    unit: s
+    value:
+      margin: 120
+      unit: s
+      stated_in: site/notes/software/drone.md, Longest hover on hold, decided 2027-01-02
   card:
     description: Climb from the pad to a low hover with rising position targets.
     params:
@@ -70,7 +93,7 @@
         height_m:
           type: number
           description: Height of the hover above the floor.
-          minimum: 0
+          minimum: 0.5
     before:
     - pred: pose_known
       args:
@@ -125,8 +148,16 @@
     setting: speed
   - quantity: vertical_speed
     setting: vertical_speed
+  - quantity: tilt
+    setting: tilt
   - quantity: altitude
     setting: height
+  - quantity: wall_distance
+    setting: wall_distance
+  - quantity: ceiling_distance
+    setting: ceiling_distance
+  - quantity: hover_time
+    setting: hover_time
   uses:
   - name: MAVSDK
     version: 4.7.0
@@ -145,6 +176,8 @@
   - role: base.flight_odometry
     min_level: L3
   - role: base.position_setpoint
+    min_level: L3
+  - role: base.land_command
     min_level: L3
   streams:
   - kind: robot_state
@@ -173,9 +206,36 @@
       - margin: 0.2
         unit: m/s
         stated_in: contracts/start-values.json creep-drone, label guessed
+  - name: tilt
+    unit: rad
+    value: base.tilt_limit
   - name: height
     unit: m
     value: base.altitude_limit
+  - name: wall_distance
+    unit: m
+    value:
+      margin: 0.5
+      unit: m
+      stated_in: site/notes/software/drone.md, Distance to seen walls and ceiling, label guess
+  - name: ceiling_distance
+    unit: m
+    value:
+      margin: 0.75
+      unit: m
+      stated_in: site/notes/software/drone.md, Distance to seen walls and ceiling, label guess
+  - name: min_height
+    unit: m
+    value:
+      margin: 0.5
+      unit: m
+      stated_in: site/notes/software/drone.md, Distance to seen walls and ceiling, label guess
+  - name: hover_time
+    unit: s
+    value:
+      margin: 120
+      unit: s
+      stated_in: site/notes/software/drone.md, Longest hover on hold, decided 2027-01-02
   card:
     description: Fly to a hover pose in checked position steps.
     params:
@@ -274,8 +334,19 @@
     setting: speed
   - quantity: vertical_speed
     setting: vertical_speed
+  - quantity: tilt
+    setting: tilt
   - quantity: altitude
     setting: height
+  - quantity: wall_distance
+    setting: wall_distance
+  - quantity: ceiling_distance
+    setting: ceiling_distance
+  - quantity: altitude
+    setting: min_height
+    as: minimum
+  - quantity: hover_time
+    setting: hover_time
   uses:
   - name: MAVSDK
     version: 4.7.0
@@ -298,6 +369,8 @@
   - role: sensor.color_image
     min_level: L3
   - role: sensor.camera_info
+    min_level: L3
+  - role: base.land_command
     min_level: L3
   streams:
   - kind: robot_state
@@ -333,13 +406,40 @@
       - margin: 0.2
         unit: m/s
         stated_in: contracts/start-values.json creep-drone, label guessed
+  - name: tilt
+    unit: rad
+    value: base.tilt_limit
   - name: height
     unit: m
     value: base.altitude_limit
+  - name: wall_distance
+    unit: m
+    value:
+      margin: 0.5
+      unit: m
+      stated_in: site/notes/software/drone.md, Distance to seen walls and ceiling, label guess
+  - name: ceiling_distance
+    unit: m
+    value:
+      margin: 0.75
+      unit: m
+      stated_in: site/notes/software/drone.md, Distance to seen walls and ceiling, label guess
+  - name: min_height
+    unit: m
+    value:
+      margin: 0.5
+      unit: m
+      stated_in: site/notes/software/drone.md, Distance to seen walls and ceiling, label guess
+  - name: hover_time
+    unit: s
+    value:
+      margin: 120
+      unit: s
+      stated_in: site/notes/software/drone.md, Longest hover on hold, decided 2027-01-02
   card:
-    description: 'Look for things in this room: turn and look around with both cameras, fly over what may fit and check it
-      from above. The drone gets no corners, no size and no place: it sees the walls and the floor itself. Report every thing
-      that fits the description.'
+    description: 'Look for things in this room: turn and look around with its camera, fly over what may fit and check it from
+      above. The drone gets no corners, no size and no place: it sees the walls and the floor itself. Report every thing that
+      fits the description.'
     params:
       type: object
       additionalProperties: false
@@ -438,8 +538,19 @@
     setting: speed
   - quantity: vertical_speed
     setting: vertical_speed
+  - quantity: tilt
+    setting: tilt
   - quantity: altitude
     setting: height
+  - quantity: wall_distance
+    setting: wall_distance
+  - quantity: ceiling_distance
+    setting: ceiling_distance
+  - quantity: altitude
+    setting: min_height
+    as: minimum
+  - quantity: hover_time
+    setting: hover_time
   uses:
   - name: MAVSDK
     version: 4.7.0
@@ -458,6 +569,8 @@
   - role: base.flight_odometry
     min_level: L3
   - role: base.position_setpoint
+    min_level: L3
+  - role: base.land_command
     min_level: L3
   streams:
   - kind: robot_state
@@ -486,12 +599,15 @@
       - margin: 0.2
         unit: m/s
         stated_in: contracts/start-values.json creep-drone, label guessed
+  - name: tilt
+    unit: rad
+    value: base.tilt_limit
   - name: step_distance
     unit: m
     value:
       margin: 0.5
       unit: m
-      stated_in: site/notes/software/agent.md, A direct drone step
+      stated_in: site/notes/software/agent.md, A direct drone step, label guess
     fills:
     - param: x_m
       as: maximum
@@ -513,7 +629,7 @@
     value:
       margin: 0.524
       unit: rad
-      stated_in: site/notes/software/agent.md, A direct drone step
+      stated_in: site/notes/software/agent.md, A direct drone step, label guess
     fills:
     - param: yaw_rad
       as: maximum
@@ -523,6 +639,30 @@
   - name: height
     unit: m
     value: base.altitude_limit
+  - name: wall_distance
+    unit: m
+    value:
+      margin: 0.5
+      unit: m
+      stated_in: site/notes/software/drone.md, Distance to seen walls and ceiling, label guess
+  - name: ceiling_distance
+    unit: m
+    value:
+      margin: 0.75
+      unit: m
+      stated_in: site/notes/software/drone.md, Distance to seen walls and ceiling, label guess
+  - name: min_height
+    unit: m
+    value:
+      margin: 0.5
+      unit: m
+      stated_in: site/notes/software/drone.md, Distance to seen walls and ceiling, label guess
+  - name: hover_time
+    unit: s
+    value:
+      margin: 120
+      unit: s
+      stated_in: site/notes/software/drone.md, Longest hover on hold, decided 2027-01-02
   card:
     description: One short correction from the present place, then hover and look.
     params:
@@ -597,12 +737,23 @@
     setting: speed
   - quantity: vertical_speed
     setting: vertical_speed
+  - quantity: tilt
+    setting: tilt
   - quantity: step_distance
     setting: step_distance
   - quantity: step_angle
     setting: step_angle
   - quantity: altitude
     setting: height
+  - quantity: wall_distance
+    setting: wall_distance
+  - quantity: ceiling_distance
+    setting: ceiling_distance
+  - quantity: altitude
+    setting: min_height
+    as: minimum
+  - quantity: hover_time
+    setting: hover_time
   uses:
   - name: MAVSDK
     version: 4.7.0
@@ -622,6 +773,8 @@
     min_level: L3
   - role: base.land_command
     min_level: L3
+  - role: base.position_setpoint
+    min_level: L3
   streams:
   - kind: robot_state
     message: HEARTBEAT
@@ -638,6 +791,14 @@
     - stream_rate
     proof: true
   settings:
+  - name: speed
+    unit: m/s
+    value:
+      lowest_of:
+      - base.speed_limit
+      - margin: 0.25
+        unit: m/s
+        stated_in: contracts/start-values.json creep-drone, label guessed
   - name: vertical_speed
     unit: m/s
     value:
@@ -646,6 +807,12 @@
       - margin: 0.2
         unit: m/s
         stated_in: contracts/start-values.json creep-drone, label guessed
+  - name: hover_time
+    unit: s
+    value:
+      margin: 120
+      unit: s
+      stated_in: site/notes/software/drone.md, Longest hover on hold, decided 2027-01-02
   card:
     description: Fly over the own pad, land there and switch the motors off.
     params:
@@ -706,10 +873,15 @@
     tier: 2
     what: Land from a low hover.
     checks:
+    - base.speed_limit
     - base.vertical.speed_limit
   limits:
+  - quantity: speed
+    setting: speed
   - quantity: vertical_speed
     setting: vertical_speed
+  - quantity: hover_time
+    setting: hover_time
   uses:
   - name: MAVSDK
     version: 4.7.0
@@ -728,6 +900,8 @@
   - role: base.flight_odometry
     min_level: L3
   - role: base.position_setpoint
+    min_level: L3
+  - role: base.land_command
     min_level: L3
   streams:
   - kind: robot_state
@@ -756,9 +930,36 @@
       - margin: 0.2
         unit: m/s
         stated_in: contracts/start-values.json creep-drone, label guessed
+  - name: tilt
+    unit: rad
+    value: base.tilt_limit
   - name: height
     unit: m
     value: base.altitude_limit
+  - name: wall_distance
+    unit: m
+    value:
+      margin: 0.5
+      unit: m
+      stated_in: site/notes/software/drone.md, Distance to seen walls and ceiling, label guess
+  - name: ceiling_distance
+    unit: m
+    value:
+      margin: 0.75
+      unit: m
+      stated_in: site/notes/software/drone.md, Distance to seen walls and ceiling, label guess
+  - name: min_height
+    unit: m
+    value:
+      margin: 0.5
+      unit: m
+      stated_in: site/notes/software/drone.md, Distance to seen walls and ceiling, label guess
+  - name: hover_time
+    unit: s
+    value:
+      margin: 120
+      unit: s
+      stated_in: site/notes/software/drone.md, Longest hover on hold, decided 2027-01-02
   card:
     description: Leave the path of another robot. Code picks the place. A landed drone never moves aside. Not used in the
       first demo.
@@ -843,8 +1044,19 @@
     setting: speed
   - quantity: vertical_speed
     setting: vertical_speed
+  - quantity: tilt
+    setting: tilt
   - quantity: altitude
     setting: height
+  - quantity: wall_distance
+    setting: wall_distance
+  - quantity: ceiling_distance
+    setting: ceiling_distance
+  - quantity: altitude
+    setting: min_height
+    as: minimum
+  - quantity: hover_time
+    setting: hover_time
   uses:
   - name: MAVSDK
     version: 4.7.0
@@ -865,6 +1077,10 @@
   - role: sensor.color_image
     min_level: L3
   - role: sensor.camera_info
+    min_level: L3
+  - role: base.position_setpoint
+    min_level: L3
+  - role: base.land_command
     min_level: L3
   streams:
   - kind: robot_state
@@ -903,6 +1119,30 @@
   - name: height
     unit: m
     value: base.altitude_limit
+  - name: wall_distance
+    unit: m
+    value:
+      margin: 0.5
+      unit: m
+      stated_in: site/notes/software/drone.md, Distance to seen walls and ceiling, label guess
+  - name: ceiling_distance
+    unit: m
+    value:
+      margin: 0.75
+      unit: m
+      stated_in: site/notes/software/drone.md, Distance to seen walls and ceiling, label guess
+  - name: min_height
+    unit: m
+    value:
+      margin: 0.5
+      unit: m
+      stated_in: site/notes/software/drone.md, Distance to seen walls and ceiling, label guess
+  - name: hover_time
+    unit: s
+    value:
+      margin: 120
+      unit: s
+      stated_in: site/notes/software/drone.md, Longest hover on hold, decided 2027-01-02
   card:
     description: Hover where it is and take fresh pictures of a target. The asked check is judged on them.
     params:
@@ -952,6 +1192,15 @@
     setting: vertical_speed
   - quantity: altitude
     setting: height
+  - quantity: wall_distance
+    setting: wall_distance
+  - quantity: ceiling_distance
+    setting: ceiling_distance
+  - quantity: altitude
+    setting: min_height
+    as: minimum
+  - quantity: hover_time
+    setting: hover_time
   uses:
   - name: MAVSDK
     version: 4.7.0
@@ -983,7 +1232,13 @@
     needs:
     - stream_rate
     proof: true
-  settings: []
+  settings:
+  - name: hover_time
+    unit: s
+    value:
+      margin: 120
+      unit: s
+      stated_in: site/notes/software/drone.md, Longest hover on hold, decided 2027-01-02
   card:
     description: Stay at the present place in the air. After the longest hover the drone lands.
     params:
@@ -1013,7 +1268,9 @@
     tier: 1
     what: Ask the drone to hold while it stands on the floor, disarmed.
     checks: []
-  limits: []
+  limits:
+  - quantity: hover_time
+    setting: hover_time
   uses:
   - name: MAVSDK
     version: 4.7.0

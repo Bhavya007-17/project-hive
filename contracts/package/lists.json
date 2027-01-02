@@ -587,6 +587,12 @@
     "means": "Worked out from a test recording during onboarding.",
     "label": "decided",
     "src": "04-composer/report.md:532-542"
+   },
+   {
+    "value": "person_choice",
+    "means": "A named person chose between two values that the models read.",
+    "label": "proposed",
+    "why": "A choice of a person is a source of its own, and no other kind says that."
    }
   ]
  },

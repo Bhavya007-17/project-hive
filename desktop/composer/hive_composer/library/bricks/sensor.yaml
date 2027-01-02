@@ -76,7 +76,7 @@
       package: $package
       program: $program
       value:
-        like: (?!.*(home|goal|target|waypoint|origin|datum|setpoint|sim|truth)).*(fix|gps|gnss|nav_?sat|rtk).*
+        like: (?!.*(home|goal|target|waypoint|origin|datum|setpoint|sim|truth|fused|filter|base_?station|reference|(rtk|gnss|gps)_base(?![a-z]))).*(fix|gps|gnss|nav_?sat|rtk).*
     context:
     - in: facts
       kind: parameter
@@ -111,8 +111,8 @@
     license: MPL-2.0
     file: psdk_wrapper/src/modules/telemetry.cpp
     lines:
-    - 55
-    - 55
+    - 57
+    - 57
   versions: {}
   approved: null
 
@@ -211,10 +211,22 @@
       message_type:
         one_of:
         - sensor_msgs/msg/LaserScan
+        - sensor_msgs/msg/MultiEchoLaserScan
         - sensor_msgs/msg/PointCloud2
         - sensor_msgs/msg/Image
       package: $package
       program: $program
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type: rosgraph_msgs/msg/Clock
+      package: $package
+      program: $program
+    - in: packages
+      name: $package
+      depends:
+        name:
+          like: (gz|ignition)[-_](transport|msgs).*
   reads: []
   modules:
   - dock_to
@@ -319,10 +331,10 @@
   - repository: https://github.com/ROBOTIS-GIT/turtlebot3_manipulation
     commit: d9892409da89a44ab1de0945a2ca3ea3fa87385f
     license: Apache-2.0
-    file: turtlebot3_manipulation_bringup/config/gazebo_controller_manager.yaml
+    file: turtlebot3_manipulation_bringup/config/hardware_controller_manager.yaml
     lines:
-    - 10
-    - 10
+    - 12
+    - 12
   - repository: https://github.com/husarion/husarion_ugv_ros
     commit: 559e784b84c05c813b6ecfce02751d8b3966528a
     license: Apache-2.0
@@ -391,10 +403,17 @@
       program: $program
       value:
         like: .*stop_motor
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type: sensor_msgs/msg/LaserScan
+      package: $package
+      program: $program
     never: []
   reads: []
   modules: []
-  safe_test: Call it once while the robot stands still, a drone with its propellers off, and look whether the lidar turns or stops.
+  safe_test: Call it once while the robot stands still, a drone with its propellers off, and look whether the lidar turns
+    or stops.
   seen_in:
   - repository: https://github.com/Slamtec/sllidar_ros2
     commit: 34300099fadfc772965962dec837bf436706188f
@@ -573,7 +592,21 @@
     - in: launch_nodes
       package: ouster_ros
       program: os_driver
-    never: []
+    never:
+    - in: launch_nodes
+      package: ouster_ros
+      settings:
+        name: proc_mask
+        value:
+          like: (?!.*\bIMU\b).*
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?proc_mask
+      value:
+        like: (?!.*\bIMU\b).*
+      package:
+        like: (?!ouster_ros$).*
   reads: []
   modules: []
   safe_test: Read the topic and compare its rate, frame and values with the card.
@@ -628,7 +661,21 @@
     - in: launch_nodes
       package: ouster_ros
       program: os_driver
-    never: []
+    never:
+    - in: launch_nodes
+      package: ouster_ros
+      settings:
+        name: proc_mask
+        value:
+          like: (?!.*\bPCL\b).*
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?proc_mask
+      value:
+        like: (?!.*\bPCL\b).*
+      package:
+        like: (?!ouster_ros$).*
   reads: []
   modules: []
   safe_test: Read the topic and compare its rate, frame and values with the card.
@@ -694,7 +741,7 @@
       settings:
         name: enable_depth
         value:
-          like: '(?i)false|off|no|n'
+          like: (?i)false|off|no|n
     - in: launch_nodes
       package: realsense2_camera
       settings:
@@ -705,7 +752,7 @@
       settings:
         name: colorizer.enable
         value:
-          like: '(?i)true|on|yes|y'
+          like: (?i)true|on|yes|y
     - in: facts
       kind: parameter
       name:
@@ -716,6 +763,32 @@
       name:
         like: (.*\.)?colorizer\.enable
       value: true
+    - in: launch_nodes
+      package: realsense2_camera
+      settings:
+        name: rosbag_filename
+        value:
+          like: (?!''$).+
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?rosbag_filename
+      value:
+        like: (?!''$).+
+      package:
+        like: (?!realsense2_camera$).*
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?enable_depth
+      value:
+        like: (?i)false|off|no|n
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?colorizer\.enable
+      value:
+        like: (?i)true|on|yes|y
   reads: []
   modules:
   - pick
@@ -823,6 +896,20 @@
         like: (.*\.)?depth_module\.color_format
       value:
         like: (?i)(y(8|10|12|16)|raw).*
+    - in: launch_nodes
+      package: realsense2_camera
+      settings:
+        name: rosbag_filename
+        value:
+          like: (?!''$).+
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?rosbag_filename
+      value:
+        like: (?!''$).+
+      package:
+        like: (?!realsense2_camera$).*
   reads: []
   modules:
   - give_view
@@ -865,8 +952,8 @@
   - wheeled_base_with_arm
   - multirotor
   - fixed_arm
-  what: The released RealSense driver publishes the lens values of the color picture where the robot's own files switch
-    that picture on.
+  what: The released RealSense driver publishes the lens values of the color picture where the robot's own files switch that
+    picture on.
   recognizer:
     interface:
       in: launch_nodes
@@ -901,6 +988,20 @@
         like: (.*\.)?enable_color
       value:
         like: (?i)false|off|no|n
+    - in: launch_nodes
+      package: realsense2_camera
+      settings:
+        name: rosbag_filename
+        value:
+          like: (?!''$).+
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?rosbag_filename
+      value:
+        like: (?!''$).+
+      package:
+        like: (?!realsense2_camera$).*
   reads: []
   modules:
   - give_view
@@ -1146,7 +1247,7 @@
   - wheeled_base_with_arm
   - multirotor
   - fixed_arm
-  what: The released SLLIDAR driver publishes a scan.
+  what: The SLLIDAR driver publishes a scan. Jazzy has no release of it.
   recognizer:
     interface:
       in: launch_nodes
@@ -1208,6 +1309,9 @@
     - in: launch_nodes
       package: ublox_nav_sat_fix_hp_node
       program: ublox_nav_sat_fix_hp::UbloxNavSatHpFixNode
+    - in: launch_nodes
+      package: ublox_dgnss_node
+      program: ublox_dgnss::UbloxDGNSSNode
     never: []
   reads: []
   modules: []
@@ -1262,13 +1366,13 @@
       settings:
         name: pixel_format
         value:
-          like: '(?i)(.*mono.*|gr[ea]y.*|l_?(int)?(8|16).*|8uc1)'
+          like: (?i)(mjpeg|.*mono.*|gr[ea]y.*|l_?(int)?(8|16).*|8uc1)
     - in: facts
       kind: parameter
       name:
         like: (.*\.)?pixel_format
       value:
-        like: '(?i)(.*mono.*|gr[ea]y.*|l_?(int)?(8|16).*|8uc1)'
+        like: (?i)(mjpeg|.*mono.*|gr[ea]y.*|l_?(int)?(8|16).*|8uc1)
   reads: []
   modules:
   - give_view
@@ -1318,7 +1422,7 @@
   - wheeled_base_with_arm
   - multirotor
   - fixed_arm
-  what: The released usb_cam driver publishes the lens values.
+  what: The released usb_cam driver publishes the lens values. They are zero until camera_info_url names a calibration file.
   recognizer:
     interface:
       in: launch_nodes
@@ -1336,7 +1440,7 @@
   - pick
   - place
   - search_area
-  safe_test: Read the topic and compare its rate, frame and values with the card.
+  safe_test: Read the topic and compare its rate, frame and values with the card. The matrix K must not be zero.
   seen_in:
   - repository: https://github.com/ROBOTIS-GIT/open_manipulator
     commit: 17efe42bd1df178fa44d49c43250fc4304343dbb
@@ -1445,6 +1549,40 @@
         like: (.*\.)?depth\.openni_depth_mode
       value:
         like: (?i)true|on|yes|y
+    - in: launch_nodes
+      package: zed_components
+      settings:
+        name: simulation.sim_enabled
+        value: true
+    - in: launch_nodes
+      package: zed_components
+      settings:
+        name: simulation.sim_enabled
+        value:
+          like: (?i)true|on|yes|y
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?simulation\.sim_enabled
+      value: true
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?simulation\.sim_enabled
+      value:
+        like: (?i)true|on|yes|y
+    - in: launch_nodes
+      package: zed_components
+      settings:
+        name: svo.svo_path
+        value:
+          like: (?!live$).+
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?svo\.svo_path
+      value:
+        like: (?!live$).+
   reads: []
   modules:
   - pick
@@ -1517,6 +1655,40 @@
         like: (.*\.)?video\.publish_rgb
       value:
         like: (?i)false|off|no|n
+    - in: launch_nodes
+      package: zed_components
+      settings:
+        name: simulation.sim_enabled
+        value: true
+    - in: launch_nodes
+      package: zed_components
+      settings:
+        name: simulation.sim_enabled
+        value:
+          like: (?i)true|on|yes|y
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?simulation\.sim_enabled
+      value: true
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?simulation\.sim_enabled
+      value:
+        like: (?i)true|on|yes|y
+    - in: launch_nodes
+      package: zed_components
+      settings:
+        name: svo.svo_path
+        value:
+          like: (?!live$).+
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?svo\.svo_path
+      value:
+        like: (?!live$).+
   reads: []
   modules:
   - give_view
@@ -1592,6 +1764,40 @@
         like: (.*\.)?video\.publish_rgb
       value:
         like: (?i)false|off|no|n
+    - in: launch_nodes
+      package: zed_components
+      settings:
+        name: simulation.sim_enabled
+        value: true
+    - in: launch_nodes
+      package: zed_components
+      settings:
+        name: simulation.sim_enabled
+        value:
+          like: (?i)true|on|yes|y
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?simulation\.sim_enabled
+      value: true
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?simulation\.sim_enabled
+      value:
+        like: (?i)true|on|yes|y
+    - in: launch_nodes
+      package: zed_components
+      settings:
+        name: svo.svo_path
+        value:
+          like: (?!live$).+
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*\.)?svo\.svo_path
+      value:
+        like: (?!live$).+
   reads: []
   modules:
   - give_view

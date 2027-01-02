@@ -4,6 +4,8 @@ import json
 import math
 import re
 
+from hive_models.clean_copy import HIDDEN
+
 from . import tree
 from .code import File
 from .items import Found, MavMessage
@@ -23,6 +25,7 @@ NAMED = re.compile(r"\s*(\w+)\s*=(?!=)\s*|\s*\*\*")  # an argument with its name
 LIBRARY = re.compile(r"^static (?:inline \w+ mavlink_msg_|void mavlink_test_)\w+\(|^#define MAVLINK_MSG_ID_\w+ \d"
                      r"|^\s+def heartbeat_(?:send|encode)\(self, type\b[^,]*, autopilot\b", re.MULTILINE)
 NAME_AND_NUMBER = re.compile(r"\s*[A-Z][A-Z0-9_]*(?:\s*,\s*|\s+)-?[\d.]+(?:[eE][-+]?\d+)?\s*(?:#.*)?")  # as ArduPilot keeps them
+HARMLESS = "COM_ARM_AUTH_"  # whether PX4 asks another computer before it arms: no value of these lets the drone do more
 GROUND_STATION = {"GCS", "6"}  # MAV_TYPE_GCS is 6
 
 
@@ -49,6 +52,13 @@ def parameters(file: File, found: Found, version: str) -> None:
     for number, line in lines:
         where = file.source(number, kind="param_file")
         fields = line.split("\t")
+        if HIDDEN in line:  # the secret filter took the value, and with it the type, or even the name
+            name = fields[2] if len(fields) > 3 and HIDDEN not in fields[2] else ""
+            text = (f"The secret filter hid the value of `{name}`, so Hive does not know it." if name else
+                    f"The secret filter hid which setting stands in line {number} of {file.name}, so Hive does not know it.")
+            found.gaps.append(_gap(f"param_hidden{number}", "unreadable_source", name or file.name, text,
+                                   "nothing" if name.startswith(HARMLESS) else "all_motion", where))
+            continue
         value = _value(fields[3], fields[4]) if len(fields) == 5 else None
         if value is None:
             bad.append(where)

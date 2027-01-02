@@ -15,12 +15,12 @@
       package: $package
       program: $program
       value:
-        like: (.*/)?joint_states?
+        like: (?!.*(goal|target|cmd|command|control(?!ler)|desired|reference|leader|teach|demonstrat|master|setpoint))(.*/)?joint_states?
     context:
     - in: facts
       kind: parameter
       name:
-        like: (.*[_.])?(serial(_.*)?|baud(_?rate)?|port(_name)?|ip(_.*)?|host(name|_ip)?|device(_(ip|port|name|path|type))?)
+        like: (.*[_.])?(serial(_.*)?|baud(_?rate)?|port(_name)?|ip(_.*)?|host(name|_ip)?|device_(ip|port|name|path))
       package: $package
       program: $program
     - in: facts
@@ -33,7 +33,7 @@
       package: $package
       program: $program
       value:
-        like: (?!.*(goal|target|cmd|command|desired|reference|leader|setpoint))(.*[/_])?(tool|tcp|eef?|end_effector|flange|arm)_(pose|position)
+        like: (?!.*(goal|target|cmd|command|desired|reference|leader|teach|demonstrat|setpoint))(.*[/_])?(tool|tcp|eef?|end_effector|flange|arm)_(pose|position)
     never:
     - in: facts
       kind: topic
@@ -97,12 +97,12 @@
       package: $package
       program: $program
       value:
-        like: (?!.*(goal|target|cmd|command|desired|reference|leader|setpoint))(.*[/_])?(tool|tcp|eef?|end_effector|flange|arm)_(pose|position)
+        like: (?!.*(goal|target|cmd|command|desired|reference|leader|teach|demonstrat|setpoint))(.*[/_])?(tool|tcp|eef?|end_effector|flange|arm)_(pose|position)
     context:
     - in: facts
       kind: parameter
       name:
-        like: (.*[_.])?(serial(_.*)?|baud(_?rate)?|port(_name)?|ip(_.*)?|host(name|_ip)?|device(_(ip|port|name|path|type))?)
+        like: (.*[_.])?(serial(_.*)?|baud(_?rate)?|port(_name)?|ip(_.*)?|host(name|_ip)?|device_(ip|port|name|path))
       package: $package
       program: $program
     - in: facts
@@ -112,7 +112,7 @@
       package: $package
       program: $program
       value:
-        like: (.*/)?joint_states?
+        like: (?!.*(goal|target|cmd|command|control(?!ler)|desired|reference|leader|teach|demonstrat|master|setpoint))(.*/)?joint_states?
     never:
     - in: facts
       kind: topic
@@ -135,7 +135,8 @@
           like: (gz|ignition)[-_](transport|msgs).*
   reads: []
   modules: []
-  safe_test: Read the topic and compare its rate, frame and values with the card.
+  safe_test: Read the topic and compare its rate and values with the card. If it names no frame, a person writes down which
+    frame it is.
   seen_in:
   - repository: https://github.com/agilexrobotics/agx_arm_ros
     commit: 747d0722074d4cebc095d8d44f3ef68d2023ba6f
@@ -151,48 +152,6 @@
     lines:
     - 4219
     - 4219
-  versions: {}
-  approved: null
-
-- id: arm.dynamixel_torque
-  role: arm.torque_enable
-  bodies:
-  - wheeled_base_with_arm
-  - fixed_arm
-  what: The Dynamixel hardware interface switches the motor torque.
-  recognizer:
-    interface:
-      in: facts
-      kind: service
-      direction: calls
-      message_type: std_srvs/srv/SetBool
-      value:
-        like: .*set_dxl_torque
-      package: $package
-    context:
-    - in: packages
-      name: $package
-      depends:
-        name:
-          like: (rclcpp|rclpy)
-    - in: facts
-      kind: service
-      direction: calls
-      value:
-        like: .*set_dxl_torque
-      package: $package
-    never: []
-  reads: []
-  modules: []
-  safe_test: Call it with a person at the robot and nothing within its reach.
-  seen_in:
-  - repository: https://github.com/ROBOTIS-GIT/open_manipulator
-    commit: 17efe42bd1df178fa44d49c43250fc4304343dbb
-    license: Apache-2.0
-    file: open_manipulator_gui/src/omx_f/qnode.cpp
-    lines:
-    - 75
-    - 76
   versions: {}
   approved: null
 
@@ -224,7 +183,7 @@
   seen_in:
   - repository: https://github.com/FANUC-CORPORATION/fanuc_driver
     commit: 4666ea3e4c0f80eea9411798522e1f1710078ba3
-    license: Apache-2.0 (named in the package files; no license file)
+    license: Apache-2.0 (named in the package files; text in LICENSES/)
     file: fanuc_hardware_interface/config/ros2_controllers.yaml
     lines:
     - 7
@@ -276,7 +235,8 @@
     never: []
   reads: []
   modules: []
-  safe_test: 'Send the present joint positions: nothing may move.'
+  safe_test: 'With a person at the stop, send the present joint positions: nothing may move. Then move one joint by at most
+    5 degrees in small steps and read it back.'
   seen_in:
   - repository: https://github.com/DoosanRobotics/doosan-robot2
     commit: 8a17c43590f30ed21b229fa9beb0047e66def641
@@ -287,7 +247,7 @@
     - 19
   - repository: https://github.com/FANUC-CORPORATION/fanuc_driver
     commit: 4666ea3e4c0f80eea9411798522e1f1710078ba3
-    license: Apache-2.0 (named in the package files; no license file)
+    license: Apache-2.0 (named in the package files; text in LICENSES/)
     file: fanuc_hardware_interface/config/ros2_controllers.yaml
     lines:
     - 11
@@ -334,7 +294,8 @@
     never: []
   reads: []
   modules: []
-  safe_test: A person checks that zero effort is safe for this arm before anything is sent.
+  safe_test: Only when the maker says that the arm holds itself at zero effort. A person supports the arm and another one
+    stands at the stop. Send zero effort and check that the arm stays and the controller reports it.
   seen_in:
   - repository: https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver
     commit: b3c599ece67487ebb81ee490ffbda2409b2e1255
@@ -385,15 +346,9 @@
     never: []
   reads: []
   modules: []
-  safe_test: 'Send the present joint positions: nothing may move.'
+  safe_test: 'With a person at the stop, send the present joint positions: nothing may move. Then move one joint by at most
+    5 degrees in small steps and read it back.'
   seen_in:
-  - repository: https://github.com/ROBOTIS-GIT/open_manipulator
-    commit: 17efe42bd1df178fa44d49c43250fc4304343dbb
-    license: Apache-2.0
-    file: open_manipulator_bringup/config/omx_l_leader_ai/hardware_controller_manager.yaml
-    lines:
-    - 13
-    - 13
   - repository: https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver
     commit: b3c599ece67487ebb81ee490ffbda2409b2e1255
     license: BSD-3-Clause
@@ -464,7 +419,8 @@
     never: []
   reads: []
   modules: []
-  safe_test: 'Send zero speed: nothing may move.'
+  safe_test: 'With a person at the stop, send zero speed: nothing may move. Then turn one joint at 10 percent speed by at
+    most 5 degrees, send zero, and read it back.'
   seen_in:
   - repository: https://github.com/Kinovarobotics/ros2_kortex
     commit: 462dab9aa4732d733be55e1846530dd920c7c7d3
@@ -513,7 +469,19 @@
       name: joints
       arm: true
       file: $file
-    never: []
+    never:
+    - in: facts
+      kind: parameter
+      name: use_local_topics
+      value: true
+      node: $controller
+      file: $file
+    - in: facts
+      kind: parameter
+      name: joints
+      arm: false
+      node: $controller
+      file: $file
   reads: []
   modules:
   - arm_step
@@ -550,20 +518,13 @@
     lines:
     - 6
     - 6
-  - repository: https://github.com/MitsubishiElectric/melfa_ros2_driver
-    commit: 72a0430e2190f4e7ef243e4bc91ca0afbd01ced6
-    license: Apache-2.0
-    file: melfa_description/config/rh6crh6020_controllers.yaml
-    lines:
-    - 23
-    - 23
   - repository: https://github.com/ROBOTIS-GIT/ai_worker
     commit: 53d4a1010d570a3a677d7afdd7628289b206c5bb
     license: Apache-2.0
-    file: ffw_bringup/config/ffw_a1_leader/ffw_a1_leader_ai_hardware_controller.yaml
+    file: ffw_bringup/config/ffw_bg2_rev2_follower/ffw_bg2_follower_ai_hardware_controller.yaml
     lines:
-    - 8
-    - 8
+    - 20
+    - 20
   - repository: https://github.com/ROBOTIS-GIT/open_manipulator
     commit: 17efe42bd1df178fa44d49c43250fc4304343dbb
     license: Apache-2.0
@@ -588,7 +549,7 @@
   - repository: https://github.com/ros-controls/ros2_control_demos
     commit: a4089b736c756065703333389818d1dba20c555e
     license: Apache-2.0
-    file: example_10/bringup/config/rrbot_controllers.yaml
+    file: example_7/bringup/config/r6bot_controller.yaml
     lines:
     - 6
     - 6
@@ -628,13 +589,14 @@
     context:
     - in: facts
       kind: parameter
-      name:
-        like: pose_name|frame_id
+      name: pose_name
+      value:
+        like: (.*[^a-z])?(tool|tcp|eef?|end_effector|flange|wrist)([^a-z].*)?
       node: $controller
     never: []
   reads: []
   modules: []
-  safe_test: Call it with a person at the robot and nothing within its reach.
+  safe_test: Read the topic and compare its rate, frame and values with the card.
   seen_in:
   - repository: https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver
     commit: b3c599ece67487ebb81ee490ffbda2409b2e1255
@@ -880,7 +842,8 @@
   bodies:
   - wheeled_base_with_arm
   - fixed_arm
-  what: The freedrive controller of Universal Robots lets a person move the arm.
+  what: While true is sent again and again, a person can push the arm of a Universal Robots by hand. It holds again when the
+    messages stop.
   recognizer:
     interface:
       in: facts
@@ -896,7 +859,8 @@
     never: []
   reads: []
   modules: []
-  safe_test: Call it with a person at the robot and nothing within its reach.
+  safe_test: One person holds the arm, another one stands at the stop. Send true for a few seconds, push the arm a little,
+    stop sending, and check that it holds again.
   seen_in:
   - repository: https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver
     commit: b3c599ece67487ebb81ee490ffbda2409b2e1255
@@ -1000,7 +964,8 @@
   bodies:
   - wheeled_base_with_arm
   - fixed_arm
-  what: The GPIO controller of Universal Robots sets outputs.
+  what: The GPIO controller of Universal Robots sets outputs at the tool and at the control box. Only the pins named PIN_TOOL
+    are this role.
   recognizer:
     interface:
       in: facts
@@ -1015,7 +980,7 @@
     never: []
   reads: []
   modules: []
-  safe_test: Call it with a person at the robot and nothing within its reach.
+  safe_test: With nothing wired to the tool, switch one tool output on and off and read it back on io_states.
   seen_in:
   - repository: https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver
     commit: b3c599ece67487ebb81ee490ffbda2409b2e1255
@@ -1068,7 +1033,9 @@
     - in: facts
       kind: parameter
       name:
-        like: sensor_name|frame_id|state_interface_names.*|interface_names.*
+        like: sensor_name|frame_id
+      value:
+        like: (.*[^a-z])?(tool|tcp|eef?|end_effector|flange|wrist)([^a-z].*)?
       node: $controller
     never: []
   reads: []

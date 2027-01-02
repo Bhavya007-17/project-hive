@@ -165,6 +165,17 @@
    "x-label": "decided",
    "x-src": "04-composer/report.md:171-172"
   },
+  "body": {
+   "enum": [
+    "wheeled_base_with_arm",
+    "wheeled_base",
+    "multirotor",
+    "fixed_arm"
+   ],
+   "description": "Kind of body, when a person wants to state it. Needed for a robot whose files show no wheel and no joint, such as a base on tracks. Left out: the Composer takes what the files show.",
+   "x-label": "proposed",
+   "x-why": "Without it nobody can close the gap body.not_seen, which blocks all motion."
+  },
   "command_entry": {
    "type": "string",
    "minLength": 1,

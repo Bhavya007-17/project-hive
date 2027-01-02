@@ -127,7 +127,7 @@ def _clause_form() -> dict:
               for name, keys in inner.items()}
     fields = {"facts": dict.fromkeys(("id", "value", "package", "message_type", "direction", "name", "node", "joint_type",
                                       "parent", "child", "commands", "states", "of", "program", "file"), word)
-              | {"value": {"anyOf": [value, NUMBER]}, "kind": _list("package:fact_kind"), "arm": {"const": True}, "export": {"const": True},
+              | {"value": {"anyOf": [value, NUMBER]}, "kind": _list("package:fact_kind"), "arm": {"type": "boolean"}, "export": {"const": True},
                  "unnamed": {"const": True}},
               "packages": {"name": word, "version": word, "depends": nested["depends"], "programs": nested["programs"]},
               "launch_nodes": dict.fromkeys(("what", "package", "program", "name", "namespace", "arguments", "file"), word)
@@ -165,10 +165,12 @@ def _module_form() -> dict:
     setting = _form({"name": _word(WORD), "unit": TEXT, "value": term},
                     {"fills": _many(_form({"param": _word(WORD), "as": _one_of("minimum", "maximum")},
                                           {"negative": BOOL}), 1)})
+    stream = {"kind": _list("package:stream_kind"), "needs": _many(_list("package:fact_kind")), "proof": BOOL}
+    seat = {"carried_by": _one_of("arm")}  # where the camera has to sit
     return _form({"id": _word(WORD), "skill": _list("package:skill"), "bodies": _many(_body(), 1),
-                  "roles": _many(_form({"role": _word(ID), "min_level": _one_of("L4", "L3", "L2")})),
-                  "streams": _many(_form({"kind": _list("package:stream_kind"), "needs": _many(_list("package:fact_kind")),
-                                          "proof": BOOL}, {"message": _word(r"^[A-Z][A-Z0-9_]*$")})),
+                  "roles": _many(_form({"role": _word(ID), "min_level": _one_of("L4", "L3", "L2")},
+                                       {"or": _many(_word(ID), 1)})),  # any one of them does
+                  "streams": _many(_form(stream, seat | {"or": _many(_form(stream, seat), 1)} | {"message": _word(r"^[A-Z][A-Z0-9_]*$")})),
                   "settings": _many(setting), "card": {"type": "object"}, "hazard": _one_of("none", "moving", "contact"),
                   "safe_test": _form({"kind": _list("onboarding:test_kind"), "tier": _one_of(1, 2, 3), "what": SENTENCE,
                                       "checks": _many(_word(ID))}),
@@ -323,6 +325,8 @@ def _sources(where, sources, inputs=None):
     for source in sources:
         if wrong := pages.errors(source, "hive.source/v1"):
             yield f"{where}: source {wrong[0]}"
+        elif source["kind"] == "person_choice":
+            continue  # a person who chose between two readings: it names no file, and hive.source/v1 asks who and when
         elif source["kind"] not in FROM_CODE:
             yield f"{where}: the Composer never writes a source of the kind {source['kind']}"
         elif inputs is not None and source["input"] not in inputs:
@@ -445,7 +449,7 @@ def _module_rules(module):
         yield from (f"{module['id']}: the limit {limit['quantity']} {problem}"
                     for problem in _limit_problems(limit, settings.get(limit["setting"])))
     yield from _unbounded(module)
-    for stream in module["streams"]:
+    for stream in (one for wanted in module["streams"] for one in (wanted, *wanted.get("or", ()))):
         if SHOWN_BY.get(stream["kind"], "") not in ["", *stream["needs"]]:
             yield f"{module['id']}: only the {SHOWN_BY[stream['kind']]} shows that a picture is of a {stream['kind']}"
     later = {"skill", "state", "needs_streams", "proof_streams", "limits"}
@@ -476,6 +480,11 @@ def _limit_problems(limit: dict, setting: dict | None):
     own = OWN_LIMIT.get(quantity)
     if own and not lowest and own not in {one.rpartition(".")[2] for one in terms_of(setting["value"])}:
         yield f"needs the {own} of the robot; without it nothing says what the robot can take"
+
+
+def roles_of(need: dict) -> list[str]:
+    """The roles of which a module needs one, the one that it likes best first."""
+    return [need["role"], *need.get("or", ())]
 
 
 def _joins(term) -> set[str]:
@@ -542,6 +551,12 @@ def _match_rules(found):
 def _twice(where, ids):
     for one in sorted({str(one) for one in ids if ids.count(one) > 1}):
         yield f"{where}: {one} stands there twice"
+
+
+def about_battery(unclear: dict) -> bool:
+    """Whether an open question is about a battery. No program of Hive reads such data (AGENTS.md)."""
+    words = f"{unclear['id']} {unclear['question']} {unclear.get('message_type')}"  # an id is in small letters, the name in the question not
+    return bool(re.search(r"(?i:batter)|(?<![A-Za-z])(?i:bms)(?![gG])|Bms|BMS(?!G)", words))
 
 
 def _no_battery(message):

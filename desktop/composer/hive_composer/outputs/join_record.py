@@ -67,8 +67,18 @@ RETURN = {
 }
 FLIGHT_TIME = "COM_FLT_TIME_MAX"  # seconds; above 0 the drone returns when the time is over
 DRONE_STOP = "Hold the present place with position targets, then land"
+# Hive's own stop, for a robot that has none: what ends a command of this role (site/notes/software/safety.md, "Gateway
+# latches and holds the stop", steps 4 and 6), and the kind of stream that shows it. A gripper keeps its grip in a stop.
+OWN_STOP = "Hive's own stop: "
+STOPS = {"base.velocity_command": ("zero speed on {}", "odometry"),
+         "arm.trajectory_action": ("cancel the goal of {}", "joint_states")}
+NO_STOP_NEEDED = ("gripper", "sensor")  # a gripper keeps its grip, and the motor of a LiDAR moves nothing of the robot
+# The robot's own stop, by the type of its call. The topic that shows it is true while the robot is stopped.
+STOP_ROLES = {"trigger": "base.stop_command", "reset": "base.stop_reset"}
+STOP_CALLS = {"std_srvs/srv/Trigger": "{}", "std_msgs/msg/Bool": "true on {}"}
 LINKS = ("MAV_0_CONFIG", "MAV_1_CONFIG", "MAV_2_CONFIG")  # the port of each MAVLink link; 0 is off (src/modules/mavlink/module.yaml)
 USABLE = ("confirmed", "set_by_rule")
+TWISTS = {"geometry_msgs/msg/Twist", "geometry_msgs/msg/TwistStamped"}
 MUX = "twist_mux"
 # One input of twist_mux, and of the twist_mux_controller of Husarion, which holds them under cmd_vel_inputs. A launch file
 # may also give one input, or all of them, as a whole that nobody can read.
@@ -105,7 +115,7 @@ def build(intake: dict, body: str, network: dict, facts: dict, description: dict
     inputs, unknown = [], False
     for match in filter(shapes.binds, matches["matches"]):
         role = library.roles[match["role"]]
-        if role["direction"] != "robot_takes":
+        if role["direction"] != "robot_takes" or match["role"] in STOP_ROLES.values():
             continue
         made = _input(robot_id, network, match, role, described, by_id)
         if made is None:
@@ -151,6 +161,11 @@ def build(intake: dict, body: str, network: dict, facts: dict, description: dict
     commands = _commands(robot_id, inputs, matches, by_id)
     muxes = _muxes(facts, commands | {intake.get("command_entry", "").removeprefix(namespace(robot_id)).lstrip("/")})
     sources, complete = _sources(intake, facts, commands, _types(inputs), muxes, gaps)
+    past = bool(_types(inputs) & TWISTS) and any(all(one["hive"] is False for one in found) for found in muxes)
+    if past:
+        text = ("The robot has a multiplexer of commands, and none of its inputs is Hive's. Hive would send past it and past the rank of a person. "
+                "The owner adds an input for Hive below that of the person.")
+        gaps.append(_gap("join.no_mux_input", "missing_role", "command_inputs", text, "all_motion", "robot_owner"))
     secured = _secured(facts)
     security = "unknown" if secured or "security" not in intake else "none"
     if "security" not in intake:
@@ -160,7 +175,12 @@ def build(intake: dict, body: str, network: dict, facts: dict, description: dict
         gaps.append(_unanswered("security", text, "conflict"))
     entry = _entry(intake, inputs, robot_id, gaps)
     hovers = flies and _has(matches, "base.position_setpoint")
-    stop = _drone_stop(cards) if hovers else _stop(matches, described, robot_id)
+    calls = {match["role"]: _input(robot_id, network, match, library.roles[match["role"]], described, by_id)
+             for match in matches["matches"] if match["role"] in STOP_ROLES.values() and shapes.binds(match)}
+    stop = _drone_stop(cards) if hovers else None if flies else _stop(robot_id, matches, described, calls, inputs, cards)
+    unstopped: list[str] = []
+    if stop is None and not flies:
+        stop, unstopped = _own_stop(inputs, cards)
     if not inputs:
         gaps.append(
             _gap(
@@ -178,11 +198,25 @@ def build(intake: dict, body: str, network: dict, facts: dict, description: dict
                 "join.no_stop",
                 "missing_role",
                 "stop",
-                "The code shows no stop with a state to read, so Hive only reads.",
+                "The code shows no stop with a state to read"
+                + (f", and Hive's own stop does not reach the {' and the '.join(unstopped)}" if unstopped else "")
+                + ", so Hive only reads.",
                 "all_motion",
                 "robot_owner",
             )
         )
+    elif hives_own(stop):
+        text = ("The files show no stop of the robot's own that Hive can surely use. Hive's own stop counts once its test has passed. "
+                "Until then only cutting the power surely stops it.")
+        if beside := [one["target"] for one in inputs if one["id"] not in STOPS and one["id"].partition(".")[0] not in NO_STOP_NEEDED]:
+            text += f" It does not end what is sent to {', '.join(beside)}."
+        gaps.append(_gap("join.hives_own_stop", "calibration_required", "stop", text[:300], "nothing", "live_test"))
+    elif not flies:
+        text = "The robot says itself whether its stop holds the base. Nothing in the files shows that the stop reaches the wheels: it counts once it has ended a motion."
+        others = [one for one in inputs if one["part"] != f"{robot_id}/base"]
+        if arm := _own_stop(others, cards)[0]:
+            text += f" It is for the base only. For the rest: {arm['trigger'].removeprefix(OWN_STOP)}."
+        gaps.append(_gap("join.robots_stop", "calibration_required", "stop", text[:300], "nothing", "live_test"))
     unsafe = _failsafes(facts) if flies else []
     gaps += _as_one(unsafe, facts)
     gaps += _links_off(facts) if flies else []
@@ -193,7 +227,7 @@ def build(intake: dict, body: str, network: dict, facts: dict, description: dict
         **{key: network[key] for key in (*NETWORK, "mac", "ros_distro", "middleware") if key in network},
         **({"mac": intake["mac"]} if "mac" in intake else {}),
         "security_mode": security,
-        "may_command": bool(inputs) and not unknown and complete and entry and security == "none" and stop is not None,
+        "may_command": bool(inputs) and not unknown and complete and not past and entry and security == "none" and stop is not None,
         "command_inputs": inputs,
         "other_command_sources": sources,
         "settings_to_change": sorted(
@@ -388,8 +422,7 @@ def _own_senders(facts: dict, commands: set[str]) -> list[tuple[str, set[str]]]:
 def _types(inputs: list[dict]) -> set[str]:
     """The message types of the commands. A Twist and a TwistStamped drive the same wheels."""
     types = {one["message_type"] for one in inputs}
-    twists = {"geometry_msgs/msg/Twist", "geometry_msgs/msg/TwistStamped"}
-    return types | twists if types & twists else types
+    return types | TWISTS if types & TWISTS else types
 
 
 def _unread_senders(facts: dict, types: set[str]) -> list[tuple[str, set[str]]]:
@@ -598,13 +631,42 @@ def _drone_stop(cards: list) -> dict | None:
     return {"trigger": DRONE_STOP, "state_stream": shows[0]} if shows else None
 
 
-def _stop(matches: dict, described: dict, robot_id: str) -> dict | None:
-    """A stop needs a call that stops and a state that shows it; without both there is none."""
-    trigger = described.get("base.stop_command.service") or described.get("base.stop_command.topic")
-    if not (_has(matches, "base.stop_state") and trigger and trigger["status"] in USABLE):
+def _stop(robot_id: str, matches: dict, described: dict, calls: dict, inputs: list[dict], cards: list) -> dict | None:
+    """The robot's own stop: a call that stops its base, and a stream that says so. The gateway cancels the goals of an arm
+    itself (the same notes, step 6), so without a stream that shows the arm there is no stop."""
+    words = {key: STOP_CALLS[call["message_type"]].format(call["target"]) for key, role in STOP_ROLES.items()
+             if (call := calls.get(role)) and call["message_type"] in STOP_CALLS}
+    seen = described.get("base.stop_state.topic")
+    if "trigger" not in words or not _has(matches, "base.stop_state") or seen is None or seen["status"] not in USABLE:
         return None
-    target = _target(robot_id, trigger["value"])
-    return None if target is None else {"trigger": target, "state_stream": "e_stop"}
+    shows = [card["id"] for card in cards if card["kind"] == "robot_state" and card.get("topic") == _target(robot_id, seen["value"])]
+    others = [one for one in inputs if one["part"] != f"{robot_id}/base"]
+    return words | {"state_stream": shows[0]} if shows and not _own_stop(others, cards)[1] else None
+
+
+def _own_stop(inputs: list[dict], cards: list) -> tuple[dict | None, list[str]]:
+    """(Hive's own stop, the parts that it does not reach). It has to reach every part that Hive can command, and a stream
+    of the same part has to show that; a part that goes on is no stopped robot. What else the same part takes, for example
+    a goal to dock, it does not end: the gap about this stop names that."""
+    parts: dict[str, tuple[str, str] | None] = {}
+    for one in inputs:
+        kind = one["id"].partition(".")[0]
+        if kind in NO_STOP_NEEDED:
+            continue
+        words, stream = STOPS.get(one["id"], ("", ""))
+        shows = [card["id"] for card in cards if card["kind"] == stream and card.get("part") == one["part"]]
+        found = (words.format(one["target"]), shows[0]) if shows else None
+        parts[one["part"]] = parts.get(one["part"]) or found
+    unstopped = sorted(part.partition("/")[2] for part, found in parts.items() if found is None)
+    if unstopped or not parts:
+        return None, unstopped
+    done = [f"{words}, seen in {shows}" for words, shows in parts.values()]
+    return {"trigger": OWN_STOP + "; ".join(done), "state_stream": next(iter(parts.values()))[1]}, []
+
+
+def hives_own(stop: dict | None) -> bool:
+    """Whether this stop of a join record is Hive's own, because the robot has none."""
+    return stop is not None and stop["trigger"].startswith(OWN_STOP)
 
 
 def _gap(ident: str, kind: str, about: str, text: str, blocks: str, closed_by: str) -> dict:

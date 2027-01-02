@@ -99,6 +99,41 @@
   needs: []
   written_in:
   - site/notes/software/composer.md
+- id: base.stop_state
+  part: base
+  what: Whether the robot's own software stop holds the base. True while it is stopped.
+  direction: robot_gives
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - site/notes/software/safety.md
+- id: base.stop_command
+  part: base
+  what: The robot's own software stop. It stops the base and keeps it stopped until the reset.
+  direction: robot_takes
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: robot_holds
+  needs:
+  - base.stop_state
+  written_in:
+  - site/notes/software/safety.md
+- id: base.stop_reset
+  part: base
+  what: Clears the robot's own software stop. Only the operator may cause it.
+  direction: robot_takes
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs:
+  - base.stop_state
+  written_in:
+  - site/notes/software/safety.md
 - id: base.joystick_input
   part: base
   what: Commands from a hand controller, another source of motion.
@@ -143,8 +178,10 @@
     height: m
   frame: null
   rate_hz: null
-  on_silence: robot_holds
-  needs: []
+  on_silence: keeps_going
+  needs:
+  - base.flight_odometry
+  - base.flight_arm
   written_in:
   - https://mavlink.io/en/messages/common.html
 - id: base.land_command
@@ -155,7 +192,8 @@
   frame: null
   rate_hz: null
   on_silence: keeps_going
-  needs: []
+  needs:
+  - base.flight_odometry
   written_in:
   - https://mavlink.io/en/messages/common.html
 - id: base.goto_command
@@ -167,8 +205,9 @@
     yaw: rad
   frame: null
   rate_hz: null
-  on_silence: robot_holds
-  needs: []
+  on_silence: keeps_going
+  needs:
+  - base.flight_odometry
   written_in:
   - https://mavlink.io/en/messages/common.html
 - id: base.position_setpoint
@@ -179,9 +218,14 @@
     position: m
     yaw: rad
   frame: null
-  rate_hz: null
+  rate_hz:
+  - 2
+  - 20
   on_silence: keeps_going
-  needs: []
+  needs:
+  - base.flight_odometry
+  - base.flight_mode
+  - base.flight_arm
   written_in:
   - https://mavlink.io/en/messages/common.html
   - https://docs.px4.io/main/en/
@@ -192,6 +236,7 @@
   units:
     position: m
     linear: m/s
+    yaw: rad
   frame: null
   rate_hz: null
   on_silence: not_a_command
@@ -209,7 +254,8 @@
   frame: null
   rate_hz: null
   on_silence: keeps_going
-  needs: []
+  needs:
+  - arm.joint_state
   written_in:
   - https://www.ros.org/reps/rep-0103.html
   - site/notes/software/composer.md
@@ -318,6 +364,7 @@
   direction: robot_gives
   units:
     position: m
+    orientation: quaternion
   frame: null
   rate_hz: null
   on_silence: not_a_command
@@ -331,9 +378,10 @@
   units:
     position: m
     effort: N
+    angle: rad
   frame: null
   rate_hz: null
-  on_silence: robot_holds
+  on_silence: keeps_going
   needs: []
   written_in:
   - site/notes/software/composer.md
@@ -388,7 +436,7 @@
   - https://www.ros.org/reps/rep-0118.html
 - id: sensor.point_cloud
   part: sensor
-  what: 3D points from a LiDAR or depth camera.
+  what: '3D points of a LiDAR. The points of a depth camera are not meant: it looks one way only.'
   direction: robot_gives
   units:
     position: m
@@ -418,6 +466,7 @@
   units:
     acceleration: m/s^2
     angular: rad/s
+    attitude: quaternion
   frame: null
   rate_hz: null
   on_silence: not_a_command
@@ -450,3 +499,16 @@
   needs: []
   written_in:
   - site/notes/software/composer.md
+- id: sensor.mono_image
+  part: sensor
+  what: Gray pictures of a camera.
+  direction: robot_gives
+  units: {}
+  frame: optical
+  rate_hz: null
+  on_silence: not_a_command
+  needs:
+  - sensor.camera_info
+  written_in:
+  - https://www.ros.org/reps/rep-0103.html
+  - https://www.ros.org/reps/rep-0118.html

@@ -101,7 +101,8 @@ def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]
         order = replace(order, intake=hide(order.intake), answers=hide(order.answers), margins=hide(order.margins))
         step = "fill gaps"
         found = read.facts | ({"picked": True} if order.setup_id else {})  # only a person picks
-        facts, unsure, orders = _fill_gaps(found, read.cleaned.folders, place, settings, campus)
+        facts, unsure, orders, to_choose = _fill_gaps(found, read.cleaned.folders, place, settings, campus)
+        facts = fill_gaps.decided(facts, to_choose, order.answers)
         step = "match"
         library = load(drafts=settings.drafts)
         body = body_of(facts, order.intake, library)
@@ -117,7 +118,8 @@ def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]
             unsure["compose.library"] = _nothing_approved()
         matches = shapes.check_against(confirmed(matches, order.answers), facts)
         step = "describe"
-        description = manifest.describe(facts, matches, library, order.robot_id, body)
+        description = manifest.describe(facts, matches, library, order.robot_id, body, told="body" in order.intake)
+        unsure |= body_rule.on_a_word(facts, order.intake, body)
         step = "stream cards"
         cards, unsaid = stream_cards.build(order.robot_id, facts, matches)
         step = "join record"
@@ -180,7 +182,8 @@ def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]
             report = gap_report.build(order.robot_id, order.version, made["skills"], *gaps, _untested(untested))
             package = packaged(gaps=report["gaps"])
         step = "review bundle"
-        bundle = _bundle(order, package, graph, plan, matches, read.cleaned.hidden, unsure, orders)
+        choices = fill_gaps.questions(to_choose, order.answers)
+        bundle = _bundle(order, package, graph, plan, matches, read.cleaned.hidden, unsure, orders, choices)
     except (NotRead, setups.Several):
         raise
     except STOPS as error:
@@ -200,10 +203,11 @@ def _no_model(facts: dict, settings) -> str:
     return ""
 
 
-def _fill_gaps(facts, folders, place, settings, campus) -> tuple[dict, dict, list]:
-    """Two campus models read the spots that the parsers could not settle. (facts, why not, orders found in the code)"""
+def _fill_gaps(facts, folders, place, settings, campus) -> tuple[dict, dict, list, list]:
+    """Two campus models read the spots that the parsers could not settle.
+    (facts, why not, orders found in the code, what a person has to choose)"""
     if not facts["unclear"]:
-        return facts, {}, []
+        return facts, {}, [], []
     why = _no_model(facts, settings)
     if not why:
         try:
@@ -212,11 +216,12 @@ def _fill_gaps(facts, folders, place, settings, campus) -> tuple[dict, dict, lis
                     facts, folders, settings.public, settings.client, settings.models, place.parent / "fill"
                 )  # fmt: skip
             )
-            return found.facts, {}, [one for one in found.orders_in_the_code if one.get("stands_there")]
+            orders = [one for one in found.orders_in_the_code if one.get("stands_there")]
+            return found.facts, {}, orders, found.to_choose
         except Stopped as error:
             why = str(error)
     said = f"No model read the {len(facts['unclear'])} unclear spots of the code, because {why}. They stay open."
-    return facts, {"compose.fill_gaps": said}, []
+    return facts, {"compose.fill_gaps": said}, [], []
 
 
 def _by_meaning(matches, facts, library, body, folders, place, settings, campus) -> tuple[dict, dict]:
@@ -386,7 +391,8 @@ def questions(matches: dict, answers: tuple) -> list[dict]:
 
 
 def _bundle(
-    order: Order, package: dict, graph: dict, plan: dict, matches: dict, hidden: tuple, unsure: dict, orders: list
+    order: Order, package: dict, graph: dict, plan: dict, matches: dict, hidden: tuple, unsure: dict, orders: list,
+    choices: list,
 ) -> dict:
     """What a person has to settle: today the L2 matches. A conflict stays a gap until its choices can be offered."""
     warnings = [
@@ -416,6 +422,7 @@ def _bundle(
                     "asks": prompt_asks,
                 }
             )
+    asked += [{"item_id": f"q{number}"} | one for number, one in enumerate(choices, len(asked) + 1)]
     bundle = {
         "schema": "hive.review_bundle/v1",
         "run_id": order.run_id,

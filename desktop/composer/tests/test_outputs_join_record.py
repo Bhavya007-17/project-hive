@@ -13,8 +13,16 @@ from hive_composer.outputs import join_record
 SHAPES = Path(__file__).parent / "shapes"
 NETWORK = {"host_name": "rover-07.hive.lan", "ip": "10.42.0.17", "ros_domain_id": 17}
 DIRECTIONS = {"base.velocity_command": "robot_takes", "base.odometry": "robot_gives", "base.stop_state": "robot_gives",
-              "base.position_setpoint": "robot_takes"}
-LIBRARY = SimpleNamespace(roles={name: {"id": name, "direction": way} for name, way in DIRECTIONS.items()})
+              "base.stop_command": "robot_takes", "base.stop_reset": "robot_takes",
+              "base.position_setpoint": "robot_takes", "arm.trajectory_action": "robot_takes",
+              "arm.trajectory_topic": "robot_takes", "arm.joint_state": "robot_gives", "gripper.command": "robot_takes",
+              "base.dock_command": "robot_takes", "sensor.lidar_motor": "robot_takes"}
+LIBRARY = SimpleNamespace(roles={name: {"id": name, "part": name.partition(".")[0], "direction": way}
+                                 for name, way in DIRECTIONS.items()})
+ODOMETRY = {"id": "odometry", "kind": "odometry", "topic": "/rover_07/odom", "part": "rover-07/base"}
+E_STOP = {"id": "e_stop", "kind": "robot_state", "topic": "/rover_07/hardware/e_stop", "part": "rover-07/base"}
+TRIGGER, TRUTH = "std_srvs/srv/Trigger", "std_msgs/msg/Bool"
+JOINTS = {"id": "joints", "kind": "joint_states", "topic": "/rover_07/joint_states", "part": "rover-07/arm"}
 
 
 def made():
@@ -58,27 +66,33 @@ def intake(**changed):
     return {key: value for key, value in message.items() if value is not None}
 
 
-def build(facts, described, matches, network=NETWORK, body="wheeled_base", message=None, cards=()):
+def build(facts, described, matches, network=NETWORK, body="wheeled_base", message=None, cards=(E_STOP,)):
     return join_record.build(message or intake(), body, network, facts, described, matches, cards, LIBRARY)
 
 
-def with_stop(described, matches):
-    matches["matches"].append(
-        matches["matches"][0]
-        | {
-            "role": "base.stop_state",
-            "brick": "base.stop",
-            "tried": [{"how": "structure", "brick": "base.stop", "fits": True, "why": "It fits."}],
-        }
-    )
-    described["facts"].append(
-        {"id": "base.stop_command.service", "kind": "service", "value": "estop", "status": "confirmed", "sources": []}
-    )
+def with_role(facts, described, matches, role, kind="topic", value="", message_type="x/y/Z"):
+    """A match of this role on the name `value`, as the match step writes it."""
+    part, ident = role.partition(".")[0], f"{value.strip('/').replace('/', '_')}_x.{kind}"
+    if value:
+        facts["facts"].append(facts["facts"][0] | {"id": ident, "kind": kind, "value": value, "message_type": message_type})
+        described["facts"].append({"id": f"{role}.{kind}", "kind": kind, "value": value, "status": "confirmed", "sources": []})
+    matches["matches"] = [one for one in matches["matches"] if one["role"] != role]
+    matches["matches"].append(matches["matches"][0] | {"role": role, "part": part, "brick": "x.y",
+                                                       "tried": [{"how": "structure", "brick": "x.y", "fits": True, "why": "It fits."}]}
+                              | ({"interface": [ident]} if value else {}))
+    matches["facts_hash"] = shapes.content_hash(facts)
+
+
+def with_stop(facts, described, matches, kind="service", message_type=TRIGGER, reset=True):
+    with_role(facts, described, matches, "base.stop_state", value="hardware/e_stop", message_type=TRUTH)
+    with_role(facts, described, matches, "base.stop_command", kind, "hardware/e_stop_trigger", message_type)
+    if reset:
+        with_role(facts, described, matches, "base.stop_reset", kind, "hardware/e_stop_reset", message_type)
 
 
 def complete(message=None, facts_change=None):
     facts, described, matches = made()
-    with_stop(described, matches)
+    with_stop(facts, described, matches)
     if facts_change:
         facts_change(facts)
         matches["facts_hash"] = shapes.content_hash(facts)
@@ -247,6 +261,17 @@ def test_an_input_of_a_twist_mux_that_the_person_names_is_declared():
         assert record["may_command"] is True and len(record["other_command_sources"]) == 1
 
 
+def test_hive_never_sends_past_a_twist_mux_that_has_no_input_for_it():
+    """The person names every sender and the topic behind the mux: Hive would send there without the rank of the joystick."""
+    said = intake(other_command_sources=["joystick", "remote"])
+    record, gaps = complete(said, mux(JOY | {"remote": ("remote_vel", 50)}))
+    told = [one for one in gaps if one["id"] == "join.no_mux_input"]
+    assert record["may_command"] is False and [one["blocks"] for one in told] == ["all_motion"]
+    assert "none of its inputs is Hive's" in told[0]["text"]
+    record, gaps = complete(said, mux(NAV | JOY | {"remote": ("remote_vel", 50)}))
+    assert record["may_command"] is True and "join.no_mux_input" not in {one["id"] for one in gaps}
+
+
 def test_settings_that_are_no_inputs_of_a_twist_mux_name_no_command_source():
     for change in (mux(JOY, group="locks"), mux({"scan": ("scan_raw",)}), mux(NAV)):
         record, _ = complete(facts_change=change)
@@ -378,7 +403,7 @@ def test_a_setting_of_another_program_that_sounds_like_an_input_of_a_twist_mux_i
 
 def test_two_parts_with_one_role_get_no_command_input():
     facts, described, matches = made()
-    with_stop(described, matches)
+    with_stop(facts, described, matches)
     matches["matches"].append(matches["matches"][0] | {"part": "base2"})
     record, gaps = build(facts, described, matches)
     assert record["command_inputs"] == [] and record["may_command"] is False
@@ -396,7 +421,7 @@ def test_the_command_goes_under_the_robots_namespace_with_the_codes_timeout():
 
 def test_a_command_that_already_stands_in_the_robots_namespace_gets_no_second_one():
     facts, described, matches = made()
-    with_stop(described, matches)
+    with_stop(facts, described, matches)
     for row in (*facts["facts"], described["facts"][0]):
         if row["value"] in ("cmd_vel", "/cmd_vel"):
             row["value"] = "/rover_07/cmd_vel"
@@ -410,6 +435,128 @@ def test_without_a_stop_hive_only_reads():
     record, gaps = build(*made())
     assert record["may_command"] is False and "stop" not in record
     assert "join.no_stop" in {gap["id"] for gap in gaps}
+
+
+def test_hives_own_stop_counts_where_a_base_has_none_and_shows_its_speed():
+    facts, described, matches = made()
+    with_role(facts, described, matches, "base.odometry")
+    record, gaps = build(facts, described, matches, cards=[JOINTS, ODOMETRY])
+    assert record["stop"]["state_stream"] == "odometry" and record["may_command"] is True
+    assert join_record.hives_own(record["stop"]) and "zero speed on /rover_07/cmd_vel" in record["stop"]["trigger"]
+    assert "join.no_stop" not in {gap["id"] for gap in gaps}
+    (told,) = [gap for gap in gaps if gap["id"] == "join.hives_own_stop"]
+    assert (told["about"], told["blocks"], told["closed_by"]) == ("stop", "nothing", "live_test")
+
+
+@pytest.mark.parametrize("cards", [[], [JOINTS], [{key: ODOMETRY[key] for key in ("id", "kind", "topic")}],
+                                   [ODOMETRY | {"part": "rover-07/arm"}]])  # fmt: skip
+def test_hives_own_stop_needs_the_state_of_the_part_that_it_stops(cards):
+    """A card names its part only when a brick knows its sender."""
+    facts, described, matches = made()
+    with_role(facts, described, matches, "base.odometry")
+    record, gaps = build(facts, described, matches, cards=cards)
+    assert "stop" not in record and record["may_command"] is False
+    (told,) = [gap for gap in gaps if gap["id"] == "join.no_stop"]
+    assert "base" in told["text"]
+
+
+@pytest.mark.parametrize("kind, message_type, words", [("service", TRIGGER, "{}"), ("topic", TRUTH, "true on {}")])
+def test_the_stop_of_the_robot_comes_before_that_of_hive(kind, message_type, words):
+    facts, described, matches = made()
+    with_stop(facts, described, matches, kind, message_type)
+    with_role(facts, described, matches, "base.odometry")
+    record, gaps = build(facts, described, matches, cards=[ODOMETRY, E_STOP])
+    assert record["stop"] == {"trigger": words.format("/rover_07/hardware/e_stop_trigger"),
+                              "reset": words.format("/rover_07/hardware/e_stop_reset"), "state_stream": "e_stop"}
+    assert not join_record.hives_own(record["stop"]) and "join.hives_own_stop" not in {gap["id"] for gap in gaps}
+    assert [one["id"] for one in record["command_inputs"]] == ["base.velocity_command"]  # a stop is no command that moves
+    assert record["may_command"] is True
+
+
+def test_a_stop_without_a_reset_is_one():
+    facts, described, matches = made()
+    with_stop(facts, described, matches, reset=False)
+    record, _ = build(facts, described, matches)
+    assert record["stop"] == {"trigger": "/rover_07/hardware/e_stop_trigger", "state_stream": "e_stop"}
+
+
+@pytest.mark.parametrize("cards, message_type", [([ODOMETRY], TRIGGER), ([ODOMETRY, E_STOP], "std_msgs/msg/Empty")])
+def test_a_stop_that_nobody_can_see_or_call_leaves_it_to_hives_own(cards, message_type):
+    facts, described, matches = made()
+    with_stop(facts, described, matches, message_type=message_type)
+    with_role(facts, described, matches, "base.odometry")
+    record, gaps = build(facts, described, matches, cards=cards)
+    assert join_record.hives_own(record["stop"]) and record["stop"]["state_stream"] == "odometry"
+    (told,) = [gap for gap in gaps if gap["id"] == "join.hives_own_stop"]
+    assert "no stop of the robot's own that Hive can surely use" in told["text"], "the robot shows one, and it is not said that it has none"
+
+
+@pytest.mark.parametrize("cards, stops", [([E_STOP, JOINTS], True), ([E_STOP], False)])
+def test_the_stop_of_the_base_counts_only_if_hive_can_end_what_the_arm_does(cards, stops):
+    """The gateway calls the stop of the base and cancels the goals of the arm (site/notes/software/safety.md)."""
+    facts, described, matches = made()
+    with_stop(facts, described, matches)
+    with_role(facts, described, matches, "arm.trajectory_action", "action", "/arm/follow")
+    with_role(facts, described, matches, "arm.joint_state")
+    record, gaps = build(facts, described, matches, cards=cards)
+    assert record["may_command"] is stops and ("stop" in record) is stops
+    assert stops or "arm" in next(gap["text"] for gap in gaps if gap["id"] == "join.no_stop")
+
+
+@pytest.mark.parametrize(("arm", "cards", "stops"), [
+    ("arm.trajectory_action", [ODOMETRY, JOINTS], True), ("arm.trajectory_action", [ODOMETRY], False),
+    ("arm.trajectory_topic", [ODOMETRY, JOINTS], False)])  # fmt: skip
+def test_hives_own_stop_has_to_reach_every_part_that_hive_can_move(arm, cards, stops):
+    """A base that stops is not enough when the arm goes on."""
+    facts, described, matches = made()
+    with_role(facts, described, matches, "base.odometry")
+    with_role(facts, described, matches, arm, "action" if arm.endswith("action") else "topic", "/arm/follow")
+    with_role(facts, described, matches, "arm.joint_state")
+    record, _ = build(facts, described, matches, cards=cards)
+    assert record["may_command"] is stops and ("stop" in record) is stops
+    if stops:
+        assert "zero speed on /rover_07/cmd_vel" in record["stop"]["trigger"]
+        assert "cancel the goal of /rover_07/arm/follow" in record["stop"]["trigger"] and "joints" in record["stop"]["trigger"]
+
+
+def test_a_gripper_needs_no_stop_of_its_own_because_it_keeps_its_grip():
+    facts, described, matches = made()
+    with_role(facts, described, matches, "base.odometry")
+    with_role(facts, described, matches, "gripper.command", "action", "/gripper/command")
+    record, _ = build(facts, described, matches, cards=[ODOMETRY])
+    assert record["may_command"] is True
+
+
+def test_the_motor_of_a_lidar_needs_no_stop_because_it_moves_nothing_of_the_robot():
+    facts, described, matches = made()
+    with_role(facts, described, matches, "base.odometry")
+    with_role(facts, described, matches, "sensor.lidar_motor", "service", "/start_motor")
+    record, _ = build(facts, described, matches, cards=[ODOMETRY])
+    assert record["may_command"] is True and "start_motor" not in record["stop"]["trigger"]
+
+
+def test_what_hives_own_stop_does_not_end_is_named():
+    """A base can take goals beside its speed, for example to drive into its dock. Zero speed ends none of them."""
+    facts, described, matches = made()
+    with_role(facts, described, matches, "base.odometry")
+    with_role(facts, described, matches, "base.dock_command", "action", "/dock")
+    _, gaps = build(facts, described, matches, cards=[ODOMETRY])
+    (told,) = [gap for gap in gaps if gap["id"] == "join.hives_own_stop"]
+    assert "/rover_07/dock" in told["text"]
+
+
+@pytest.mark.parametrize("arm", [False, True])
+def test_the_robots_own_stop_is_a_gap_until_it_has_ended_a_motion(arm):
+    """Its topic says that it holds the base. Nothing in the files shows that it reaches the wheels."""
+    facts, described, matches = made()
+    with_stop(facts, described, matches)
+    if arm:
+        with_role(facts, described, matches, "arm.trajectory_action", "action", "/arm/follow")
+        with_role(facts, described, matches, "arm.joint_state")
+    record, gaps = build(facts, described, matches, cards=[E_STOP, JOINTS])
+    (told,) = [gap for gap in gaps if gap["id"] == "join.robots_stop"]
+    assert (told["about"], told["blocks"], told["closed_by"]) == ("stop", "nothing", "live_test") and "wheels" in told["text"]
+    assert ("cancel the goal of /rover_07/arm/follow" in told["text"]) is arm and record["may_command"] is True
 
 
 @pytest.mark.parametrize("name", ["{ns}/cmd_vel", "~/cmd_vel"])

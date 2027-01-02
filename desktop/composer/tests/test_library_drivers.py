@@ -164,14 +164,17 @@ STARTED = {
     "flight.mavros_odometry": ("mavros", "mavros_node"),
 }
 
+RECEIVER = ("ublox_dgnss_node", "ublox_dgnss::UbloxDGNSSNode", {})  # the program that talks to the u-blox receiver
+
 
 @pytest.mark.parametrize("brick", STARTED)
 def test_a_released_driver_gives_its_topic_when_a_launch_file_starts_it(brick):
     package, program = STARTED[brick]
-    assert names(brick, made([(package, program, {})])) == {BRICKS[brick]["endpoint"]["name"]}
-    assert names(brick, made([(package, "another_program", {})])) == set()
-    assert names(brick, made([("another_package", program, {})])) == set()
-    waits = made([(package, program, {})])
+    beside = [RECEIVER] if brick == "sensor.ublox_dgnss_fix" else []
+    assert names(brick, made([(package, program, {}), *beside])) == {BRICKS[brick]["endpoint"]["name"]}
+    assert names(brick, made([(package, "another_program", {}), *beside])) == set()
+    assert names(brick, made([("another_package", program, {}), *beside])) == set()
+    waits = made([(package, program, {}), *beside])
     waits["launch_nodes"][0]["hangs_on"] = ["a.parameter"]
     assert names(brick, waits) == set(), "nothing says that it starts"
 

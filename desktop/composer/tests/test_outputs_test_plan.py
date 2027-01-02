@@ -8,23 +8,50 @@ import pytest
 from hive_common import pages
 from hive_composer import shapes
 from hive_composer.outputs import test_plan
+from hive_composer.outputs.join_record import OWN_STOP
 
 EXAMPLES = Path(__file__).parents[3] / "contracts/package/examples"
 ROBOTS = ("rover-01", "mule-01", "drone-01")
-NOTHING = {"facts": [], "launch_nodes": [], "inputs": []}
+NOTHING = {"facts": [], "packages": [], "launch_nodes": [], "inputs": []}
+
+
+ELBOW = {
+    "id": "arm.elbow.velocity_limit",
+    "kind": "velocity_limit",
+    "value": 2.0,
+    "unit": "rad/s",
+    "status": "confirmed",
+    "sources": [
+        {
+            "kind": "urdf_element",
+            "input": "code1",
+            "file": "arm.urdf",
+            "lines": [3, 3],
+            "ref": "//joint[@name='elbow']",
+            "quote": '<limit velocity="2.0"/>',
+        }
+    ],
+}
 
 
 def package(robot):
     return json.loads((EXAMPLES / f"package--{robot}.json").read_text("utf-8"))
 
 
-def moves(plan):
-    return [step for test in plan["tests"] for step in test["steps"] if step["kind"] == "move"]
+def moves(plan, test_id=None):
+    return [step for test in plan["tests"] if test_id in (None, test["test_id"]) for step in test["steps"] if step["kind"] == "move"]
+
+
+def drone():
+    """The example drone has no height limit, so it may not take off. This one may."""
+    given = package("drone-01")
+    next(card for card in given["skills"] if card["skill"] == "take_off")["state"] = "granted_pending_test"
+    return given
 
 
 @pytest.mark.parametrize("robot", ROBOTS)
 def test_every_pending_skill_and_every_unconfirmed_fact_has_a_test(robot):
-    given = package(robot)
+    given = drone() if robot == "drone-01" else package(robot)
     plan, graph, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=120)
     tested = {test["test_id"] for test in plan["tests"] if test["kind"] == "skill"}
     assert tested == {card["skill"] for card in given["skills"] if card["state"] == "granted_pending_test"}
@@ -38,7 +65,7 @@ def test_every_pending_skill_and_every_unconfirmed_fact_has_a_test(robot):
 
 def test_the_numbers_of_a_motion_come_from_the_limits_and_the_notes():
     plan, _, _ = test_plan.build("c1", package("rover-01"), NOTHING, skill_cap_s=120)
-    (drive,) = [step for step in moves(plan) if step["motion"] == "drive"]
+    (drive,) = [step for step in moves(plan, "base_motion") if step["motion"] == "drive"]
     assert (drive["distance_m"], drive["speed_mps"], drive["max_distance_m"], drive["max_time_s"]) == (0.2, 0.1, 0.3, 2)
     assert all(step.get("angle_rad", 0) <= math.radians(5) + 1e-4 for step in moves(plan))
 
@@ -69,8 +96,45 @@ def test_the_outline_is_taken_before_every_test_that_moves_the_base():
                 assert "base_motion" in needs[test["test_id"]]
 
 
+def test_the_first_hover_is_short_and_low_though_later_ones_may_last_longer():
+    plan, _, _ = test_plan.build("c1", drone(), NOTHING, skill_cap_s=120)
+    climb, hover, land = moves(plan)
+    assert (climb["motion"], climb["height_m"], climb["speed_mps"]) == ("take_off", 0.5, 0.2)
+    assert (hover["motion"], hover["hold_s"]) == ("hover", 10) and land["motion"] == "land"
+    assert all(step["max_time_s"] == 10 for step in (climb, hover, land))
+
+
+def test_a_hover_limit_below_the_first_hover_counts():
+    given = drone()
+    next(one for one in given["limits"] if one["quantity"] == "hover_time")["max"] = 6
+    plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=120)
+    assert {step["max_time_s"] for step in moves(plan)} == {6} == {step["hold_s"] for step in moves(plan) if "hold_s" in step}
+
+
+@pytest.mark.parametrize("quantity", ["hover_time", "vertical_speed"])
+def test_no_flight_is_written_without_a_limit_of_the_hover_and_of_the_climb(quantity):
+    given = drone()
+    given["limits"] = [one for one in given["limits"] if one["quantity"] != quantity]
+    plan, _, missing = test_plan.build("c1", given, NOTHING, skill_cap_s=120)
+    assert not moves(plan) and any(quantity.replace("_", " ") in said for said, _ in missing)
+
+
+@pytest.mark.parametrize("robot", ROBOTS)
+def test_the_gateway_can_run_every_move_of_a_plan(robot):
+    """The onboarding copies the numbers of a move into hive.calibration_step/v1."""
+    words = {"motion": "kind", "part": "joint", "speed_radps": "turn_radps"}
+    given = without_a_stop(robot) if robot != "drone-01" else drone()
+    plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=120)
+    assert moves(plan)
+    for step in moves(plan):
+        sent = {words.get(key, key): value for key, value in step.items() if key not in ("kind", "says")}
+        sent |= {"schema": "hive.calibration_step/v1", "action_id": "a1", "run_id": "c1", "grant_id": "motion-1",
+                 "hold_button": True, "watcher": "Tester"}
+        assert pages.errors(sent, "hive.calibration_step/v1") == [], step
+
+
 def test_every_flying_test_has_a_safety_pilot():
-    plan, _, _ = test_plan.build("c1", package("drone-01"), NOTHING, skill_cap_s=120)
+    plan, _, _ = test_plan.build("c1", drone(), NOTHING, skill_cap_s=120)
     assert all(test.get("pilot") for test in plan["tests"] if test["tier"] > 1)
 
 
@@ -295,27 +359,9 @@ def test_an_arm_that_may_be_tested_turns_one_joint_slowly_and_closes_the_empty_g
     for card in given["skills"]:
         if card["skill"] == "move_arm":
             card["state"] = "granted_pending_test"
-    given["facts"].append(
-        {
-            "id": "arm.elbow.velocity_limit",
-            "kind": "velocity_limit",
-            "value": 2.0,
-            "unit": "rad/s",
-            "status": "confirmed",
-            "sources": [
-                {
-                    "kind": "urdf_element",
-                    "input": "code1",
-                    "file": "arm.urdf",
-                    "lines": [3, 3],
-                    "ref": "//joint[@name='elbow']",
-                    "quote": '<limit velocity="2.0"/>',
-                }
-            ],
-        }
-    )
+    given["facts"].append(ELBOW)
     plan, _, missing = test_plan.build("c1", given, NOTHING, skill_cap_s=120)
-    (joint,) = [step for step in moves(plan) if step["motion"] == "joint"]
+    (joint,) = [step for step in moves(plan, "arm_motion") if step["motion"] == "joint"]
     assert (joint["part"], joint["speed_radps"], joint["angle_rad"]) == ("elbow", 0.2, round(math.radians(5), 4)), (
         missing
     )
@@ -360,7 +406,7 @@ def test_a_robot_with_nothing_granted_and_no_stream_still_has_the_graph_to_compa
 
 def moved(robot):
     """Every skill that the example grants waits for its test, and what keeps the robot safe is not yet seen."""
-    given = package(robot)
+    given = drone() if robot == "drone-01" else package(robot)
     for card in given["skills"]:
         if card["state"] != "blocked":
             card["state"] = "granted_pending_test"
@@ -445,6 +491,118 @@ def test_a_stop_that_has_passed_its_test_holds_nothing_back():
     assert {"navigate_to", "drive_step"} <= {test["test_id"] for test in plan["tests"]}
 
 
+def without_a_stop(robot):
+    """A robot that has no stop of its own, with every skill waiting for its test."""
+    given = moved(robot)
+    for card in given["skills"]:
+        card["state"] = "granted_pending_test"
+    given["facts"].append(ELBOW)
+    given["join"]["stop"] = {"trigger": OWN_STOP + "zero speed on /rover_01/cmd_vel, seen in odometry", "state_stream": "odometry"}
+    return given
+
+
+def test_hives_own_stop_is_tried_before_anything_else_moves_that_part():
+    given = without_a_stop("rover-01")
+    given["gaps"] = [gap("stop", id="join.hives_own_stop")]
+    plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=60)
+    needs, by_id = waits_for(plan), {test["test_id"]: test for test in plan["tests"]}
+    stops = {"base": by_id["hive_stop_base"], "arm": by_id["hive_stop_arm"]}
+    for part, test in stops.items():
+        assert test["tier"] == 2 and "stop" in test["about"] and "power" in test["steps"][0]["says"]
+        assert {card["skill"] for card in given["skills"] if card["needs_motion_grant"]} | {"hold"} <= set(test["skills"])
+        moving = {card["skill"] for card in given["skills"]
+                  if card["needs_motion_grant"] and (card["motion_class"] == "arm") == (part == "arm")} & set(by_id)  # fmt: skip
+        assert moving and all(test["test_id"] in needs[one] for one in moving | {f"{part}_motion"})
+    assert "footprint" in needs["hive_stop_base"] or "footprint" not in by_id
+
+
+def test_hives_own_stop_ends_a_motion_at_half_its_way():
+    """A motion that reaches its goal shows no stop."""
+    plan, _, _ = test_plan.build("c1", without_a_stop("rover-01"), NOTHING, skill_cap_s=60)
+    by_id = {test["test_id"]: test for test in plan["tests"]}
+    for part, way, cap in (("base", "distance_m", "max_distance_m"), ("arm", "angle_rad", "max_angle_rad")):
+        (move,) = [step for step in by_id[f"hive_stop_{part}"]["steps"] if step["kind"] == "move"]
+        first = next(step for step in by_id[f"{part}_motion"]["steps"] if step["kind"] == "move")
+        assert move[way] == first[way] and move[cap] == pytest.approx(first[way] / 2, abs=1e-4)
+        assert by_id[f"hive_stop_{part}"]["steps"][-1]["kind"] == "observe"
+
+
+def test_a_person_looks_at_the_part_because_readings_may_only_repeat_the_command():
+    """A driver without encoders adds up its commands and sends the sum as odometry: that is zero while the wheels still turn."""
+    plan, _, _ = test_plan.build("c1", without_a_stop("rover-01"), NOTHING, skill_cap_s=60)
+    for test in (one for one in plan["tests"] if one["test_id"].startswith("hive_stop")):
+        move = next(number for number, step in enumerate(test["steps"]) if step["kind"] == "move")
+        (looks,) = [step["says"] for step in test["steps"][move + 1:] if step["kind"] == "person"]
+        assert "look" in looks.lower() and ("wheels" in looks or "arm" in looks)
+
+
+@pytest.mark.parametrize("robot", ROBOTS)
+def test_a_robot_with_a_stop_gets_no_test_of_hives_own_for_its_base(robot):
+    plan, _, _ = test_plan.build("c1", moved(robot), NOTHING, skill_cap_s=60)
+    assert "hive_stop_base" not in {test["test_id"] for test in plan["tests"]}
+
+
+def with_a_moving_arm(robot="rover-01"):
+    given = moved(robot)
+    for card in given["skills"]:
+        card["state"] = "granted_pending_test"
+    given["facts"].append(ELBOW)
+    return given
+
+
+def test_the_robots_own_stop_ends_a_motion_of_the_base_before_the_base_does_anything_else():
+    """A topic can say that the base is held while nothing holds it. Only a motion that the stop ends shows that it does."""
+    given = with_a_moving_arm() | {"gaps": [gap("stop", id="join.robots_stop")]}
+    plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=60)
+    needs, by_id = waits_for(plan), {test["test_id"]: test for test in plan["tests"]}
+    test, stop = by_id["robot_stop_base"], given["join"]["stop"]
+    (move,) = [step for step in test["steps"] if step["kind"] == "move"]
+    first = next(step for step in by_id["base_motion"]["steps"] if step["kind"] == "move")
+    # Hive's own cap may not end it: then a stop that does nothing would pass too
+    assert move["distance_m"] == first["distance_m"] <= move["max_distance_m"] == first["max_distance_m"]
+    says = " ".join(step["says"] for step in test["steps"])
+    assert stop["trigger"] in says and stop["reset"] in says and "power" in test["steps"][0]["says"] and "goes on sending" in says
+    # its limit on the time ends the motion just before the goal, so the plan says where a stop that works leaves the base
+    assert f"near {first['distance_m'] / 2:g} m" in test["steps"][3]["says"] and "the limits of Hive" in test["steps"][3]["says"]
+    assert "stop" in test["about"] and "live_parameters" in test["needs"]
+    assert all("robot_stop_base" in needs[one] for one in ("base_motion", "drive_step", "navigate_to") if one in by_id)
+
+
+def test_the_stop_of_a_base_says_nothing_about_its_arm_so_hives_own_is_tried_there():
+    plan, _, _ = test_plan.build("c1", with_a_moving_arm(), NOTHING, skill_cap_s=60)
+    needs, by_id = waits_for(plan), {test["test_id"]: test for test in plan["tests"]}
+    test = by_id["hive_stop_arm"]
+    assert "for its base" in test["steps"][0]["says"] and "power" in test["steps"][0]["says"]
+    assert "hive_stop_arm" in needs["arm_motion"] and "hive_stop_base" not in by_id
+
+
+@pytest.mark.parametrize("state, flies", [("blocked", False), ("granted_pending_test", True), ("tested", True)])
+def test_no_flight_is_written_for_a_drone_that_may_not_take_off(state, flies):
+    given = package("drone-01")
+    for card in given["skills"]:
+        card["state"] = state if card["skill"] == "take_off" else "granted_pending_test"
+    plan, _, missing = test_plan.build("c1", given, NOTHING, skill_cap_s=120)
+    assert bool(moves(plan)) == flies
+    assert flies or any("may not take off" in one for one, _ in missing)
+
+
+def test_the_first_flight_stays_below_the_height_that_the_drone_may_reach():
+    given = drone()
+    for one in given["limits"]:
+        if one["quantity"] == "altitude":
+            one["max"] = 0.4
+    plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=120)
+    assert moves(plan)[0]["height_m"] == 0.4 and "0.4 m" in moves(plan)[0]["says"]
+
+
+def test_a_robot_that_may_not_move_leaves_hives_own_stop_to_a_person():
+    given = without_a_stop("rover-01") | {"gaps": [gap("stop", id="join.hives_own_stop")]}
+    for card in given["skills"]:
+        card["state"] = "blocked"
+    plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=60)
+    assert [test["test_id"] for test in plan["tests"] if "stop" in test["about"]] == ["live_parameters"]
+
+
 def gap(about, **more):
     return {"id": "x.gap", "kind": "calibration_required", "about": about, "text": "Look at it.", "blocks": "nothing",
             "closed_by": "live_test"} | more
@@ -499,6 +657,25 @@ def test_a_gap_about_motion_of_a_robot_that_may_not_move_is_checked_by_a_person(
     assert test["test_id"] == "live_parameters" and not moves({"tests": [test]})
 
 
+def test_nothing_is_picked_before_a_person_has_seen_that_the_arm_carries_the_camera():
+    given = with_a_moving_arm() | {"gaps": [gap("wrist_camera.mount_pose", id="seat.wrist_camera")]}
+    plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=60)
+    needs, uses = waits_for(plan), {card["skill"]: card["needs_streams"] for card in given["skills"]}
+    assert "wrist_camera" in uses["pick"] and "wrist_camera" not in uses["drive_step"]
+    assert "camera_mount" in needs["pick"] and "camera_mount" not in needs["drive_step"]
+    (test,) = holding(plan["tests"], "wrist_camera.mount_pose")
+    assert test["test_id"] == "camera_mount" and [step for step in test["steps"] if step["kind"] == "person"]
+
+
+def test_a_test_of_the_arm_says_nothing_about_the_stop_of_the_base():
+    given = with_a_moving_arm()
+    given["skills"] = [card for card in given["skills"] if card["motion_class"] == "arm"]
+    given["gaps"] = [gap("stop", id="join.robots_stop")]
+    plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=60)
+    assert "hive_stop_arm" in {test["test_id"] for test in plan["tests"]}
+    assert [test["test_id"] for test in holding(plan["tests"], "stop")] == ["live_parameters"]
+
+
 def test_a_gap_that_a_person_closes_makes_no_test():
     assert not holding(planned(gaps=[gap("base.footprint", closed_by="person")], facts=[]), "base.footprint")
 
@@ -551,7 +728,7 @@ def test_the_first_motion_turns_once_when_the_turn_rate_is_still_to_be_measured(
 
 
 @pytest.mark.parametrize(("joint", "joint_type", "turns"), [
-    ("front_left_steering_joint", "revolute", False), ("steering_column_joint", "fixed", True), ("front_left_wheel_joint", "continuous", True)])
+    ("front_left_steering_joint", "revolute", False), ("back_right_corner_joint", "revolute", False), ("steering_column_joint", "fixed", True), ("front_left_wheel_joint", "continuous", True)])
 def test_a_base_that_steers_its_wheels_is_never_asked_to_turn_on_the_spot(joint, joint_type, turns):
     given = package("rover-01") | {"gaps": [gap("base.turn_rate_limit")]}
     read = {"id": "a.joint", "kind": "joint", "value": joint, "joint_type": joint_type, "sources": [SCAN]}
@@ -572,6 +749,32 @@ def test_a_controller_that_steers_says_so_too(name, value, turns):
     assert bool([step for step in moves(plan) if step["motion"] == "turn"]) == turns
 
 
+def sends(message_type, direction="publishes"):
+    return {"facts": [{"id": "a.topic", "kind": "topic", "value": "to_wheels", "direction": direction, "message_type": message_type, "sources": [SCAN]}]}
+
+
+def setting(name, value):
+    return {"facts": [{"id": "a.parameter", "kind": "parameter", "name": name, "value": value, "sources": [SCAN]}]}
+
+
+def needs(package_name):
+    return {"packages": [{"name": "car_base", "depends": [{"name": package_name, "tag": "depend"}], "programs": []}]}
+
+
+@pytest.mark.parametrize(("shown", "turns"), [
+    (sends("ackermann_msgs/msg/AckermannDriveStamped"), False), (sends("osr_interfaces/msg/CommandCorner"), False), (needs("hunter_msgs"), False),
+    (needs("ackermann_msgs"), False), (setting("max_steer_vel", 8.0), False), (setting("car.steering_servo_pin", 4), False),
+    (sends("ackermann_msgs/msg/AckermannDriveStamped", "subscribes"), True), (setting("use_steering", False), True), (setting("steer_pin", 0), False),
+    (setting("wheelbase", 0.5), True), (setting("wheel_base", 0.387), True),  # robots that turn on the spot have one too
+    (setting("FollowPath.AckermannConstraints.min_turning_r", 0.2), True),  # Nav2 names it for every robot
+    (needs("geometry_msgs"), True)])
+def test_a_car_shows_by_its_messages_and_settings_that_it_steers(shown, turns):
+    """As Hunter, the JPL rover and ros2_rover, whose drivers take a plain speed."""
+    given = package("rover-01") | {"gaps": [gap("base.turn_rate_limit")]}
+    plan, _, _ = test_plan.build("c1", given, NOTHING | shown, skill_cap_s=120)
+    assert bool([step for step in moves(plan) if step["motion"] == "turn"]) == turns
+
+
 def test_without_a_limit_of_the_turn_rate_the_first_motion_does_not_turn():
     rows = [row for row in package("rover-01")["limits"] if row["quantity"] != "turn_rate"]
     given = package("rover-01")
@@ -580,3 +783,46 @@ def test_without_a_limit_of_the_turn_rate_the_first_motion_does_not_turn():
     tests = planned(gaps=[gap("base.turn_rate_limit")], limits=rows, skills=given["skills"])
     (test,) = holding(tests, "base.turn_rate_limit")
     assert not [step for step in test["steps"] if step.get("motion") == "turn"]
+
+
+@pytest.mark.parametrize("state, flies", [("blocked", False), ("granted_pending_test", True), ("tested", True)])
+def test_no_flight_is_written_for_a_drone_whose_landing_is_blocked(state, flies):
+    given = drone()
+    for card in given["skills"]:
+        card["state"] = state if card["skill"] == "land" else "granted_pending_test"
+    plan, _, missing = test_plan.build("c1", given, NOTHING, skill_cap_s=120)
+    assert bool(moves(plan)) == flies
+    assert flies or any("lack a landing" in one for one, _ in missing)
+
+
+@pytest.mark.parametrize("quantity, robot, limit, motion, way, speed", [
+    ("speed", "rover-01", 0.03, "drive", "distance_m", "speed_mps"),
+    ("joint_speed_share", "rover-01", 0.02, "joint", "angle_rad", "speed_radps")])
+def test_a_slow_robot_gets_a_first_step_that_it_can_finish_in_time(quantity, robot, limit, motion, way, speed):
+    given = package(robot)
+    given["facts"].append(ELBOW)
+    for card in given["skills"]:
+        card["state"] = "granted_pending_test"
+    for one in given["limits"]:
+        if one["quantity"] == quantity:
+            one["max"] = limit
+    plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=120)
+    [step] = [step for step in moves(plan, "base_motion" if motion == "drive" else "arm_motion") if step["motion"] == motion]
+    assert 0 < step[way] <= step[speed] * step["max_time_s"] + 1e-9 and str(step[way]) in step["says"]
+
+
+def test_the_stop_of_the_robot_itself_is_tried_while_nothing_moves():
+    plan, _, _ = test_plan.build("c1", package("rover-01"), NOTHING, skill_cap_s=120)
+    tests = {test["test_id"]: test for test in plan["tests"]}
+    says = " ".join(step["says"] for step in tests["live_parameters"]["steps"])
+    stop = package("rover-01")["join"]["stop"]
+    assert stop["trigger"] in says and stop["reset"] in says and stop["state_stream"] in says
+    assert all("live_parameters" in test["needs"] for test in tests.values() if test["kind"] in ("ground_motion", "arm_motion"))
+
+
+@pytest.mark.parametrize("robot, trigger", [("drone-01", None), ("rover-01", OWN_STOP + "zero speed on /x, seen in odometry")])
+def test_a_stop_that_is_hives_has_no_such_step(robot, trigger):
+    given = package(robot)
+    given["join"]["stop"] |= {"trigger": trigger} if trigger else {}
+    plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=120)
+    assert not [step for test in plan["tests"] for step in test["steps"] if "own stop while nothing moves" in step["says"]]

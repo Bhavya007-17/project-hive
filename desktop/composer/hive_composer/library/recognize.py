@@ -179,7 +179,7 @@ def matches(clause: dict, facts: dict, bindings: dict, doubtful: bool = False, a
     of_controller = str(fields.get("name", "")).endswith(".type")
     for entry in entries(facts, clause["in"], doubtful):
         for bound in fit(fields, type_by_manager(entry) if of_controller else entry, bindings):
-            if "arm" in clause and not arms.is_arm(entry["value"], rows):
+            if "arm" in clause and arms.is_arm(entry["value"], rows) is not clause["arm"]:
                 break
             if "export" in clause and not from_export(facts, entry):
                 break

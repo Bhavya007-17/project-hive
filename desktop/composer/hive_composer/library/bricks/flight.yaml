@@ -1,187 +1,4 @@
 # Drafts. Only a person approves a brick.
-- id: flight.crazyflie_arm
-  role: base.flight_arm
-  bodies:
-  - multirotor
-  what: The Crazyflie server offers a service to arm.
-  recognizer:
-    interface:
-      in: facts
-      kind: service
-      direction: serves
-      message_type: crazyflie_interfaces/srv/Arm
-      value:
-        like: .*arm
-      package: $package
-    context:
-    - in: packages
-      name: $package
-      depends:
-        name: crazyflie_interfaces
-    never: []
-  reads: []
-  modules:
-  - fly_step
-  - fly_to
-  - give_view_flight
-  - hold_flight
-  - land
-  - move_aside_flight
-  - search_area
-  - take_off
-  safe_test: With the propellers off, send it once and read the answer.
-  seen_in:
-  - repository: https://github.com/IMRCLab/crazyswarm2
-    commit: 71c633c0ca00e89574e53ea3455f7209bbb55aa7
-    license: MIT
-    file: crazyflie_server_cflib/crazyflie_server_cflib/crazyflie_server.py
-    lines:
-    - 426
-    - 426
-  versions: {}
-  approved: null
-
-- id: flight.crazyflie_full_state
-  role: base.position_setpoint
-  bodies:
-  - multirotor
-  what: The Crazyflie server takes a stream of full states.
-  recognizer:
-    interface:
-      in: facts
-      kind: topic
-      direction: subscribes
-      message_type: crazyflie_interfaces/msg/FullState
-      package: $package
-    context:
-    - in: packages
-      name: $package
-      depends:
-        name: crazyflie_interfaces
-    never: []
-  reads: []
-  modules:
-  - fly_step
-  - fly_to
-  - hold_flight
-  - move_aside_flight
-  - search_area
-  - take_off
-  safe_test: With the propellers off, send it once and read the answer.
-  seen_in:
-  - repository: https://github.com/IMRCLab/crazyswarm2
-    commit: 71c633c0ca00e89574e53ea3455f7209bbb55aa7
-    license: MIT
-    file: crazyflie_server_cpp/src/crazyflie_server.cpp
-    lines:
-    - 1347
-    - 1347
-  versions: {}
-  approved: null
-
-- id: flight.crazyflie_goto
-  role: base.goto_command
-  bodies:
-  - multirotor
-  what: The Crazyflie server offers a service to go to a place.
-  recognizer:
-    interface:
-      in: facts
-      kind: service
-      direction: serves
-      message_type: crazyflie_interfaces/srv/GoTo
-      value:
-        like: .*go_to
-      package: $package
-    context:
-    - in: packages
-      name: $package
-      depends:
-        name: crazyflie_interfaces
-    never: []
-  reads: []
-  modules: []
-  safe_test: With the propellers off, send it once and read the answer.
-  seen_in:
-  - repository: https://github.com/IMRCLab/crazyswarm2
-    commit: 71c633c0ca00e89574e53ea3455f7209bbb55aa7
-    license: MIT
-    file: crazyflie_server_cflib/crazyflie_server_cflib/crazyflie_server.py
-    lines:
-    - 429
-    - 429
-  versions: {}
-  approved: null
-
-- id: flight.crazyflie_land
-  role: base.land_command
-  bodies:
-  - multirotor
-  what: The Crazyflie server offers a service to land.
-  recognizer:
-    interface:
-      in: facts
-      kind: service
-      direction: serves
-      message_type: crazyflie_interfaces/srv/Land
-      value:
-        like: .*land
-      package: $package
-    context:
-    - in: packages
-      name: $package
-      depends:
-        name: crazyflie_interfaces
-    never: []
-  reads: []
-  modules:
-  - land
-  safe_test: With the propellers off, send it once and read the answer.
-  seen_in:
-  - repository: https://github.com/IMRCLab/crazyswarm2
-    commit: 71c633c0ca00e89574e53ea3455f7209bbb55aa7
-    license: MIT
-    file: crazyflie_server_cflib/crazyflie_server_cflib/crazyflie_server.py
-    lines:
-    - 428
-    - 428
-  versions: {}
-  approved: null
-
-- id: flight.crazyflie_takeoff
-  role: base.takeoff_command
-  bodies:
-  - multirotor
-  what: The Crazyflie server offers a service to take off.
-  recognizer:
-    interface:
-      in: facts
-      kind: service
-      direction: serves
-      message_type: crazyflie_interfaces/srv/Takeoff
-      value:
-        like: .*takeoff
-      package: $package
-    context:
-    - in: packages
-      name: $package
-      depends:
-        name: crazyflie_interfaces
-    never: []
-  reads: []
-  modules: []
-  safe_test: With the propellers off, send it once and read the answer.
-  seen_in:
-  - repository: https://github.com/IMRCLab/crazyswarm2
-    commit: 71c633c0ca00e89574e53ea3455f7209bbb55aa7
-    license: MIT
-    file: crazyflie_server_cflib/crazyflie_server_cflib/crazyflie_server.py
-    lines:
-    - 427
-    - 427
-  versions: {}
-  approved: null
-
 - id: flight.mavros_arming
   role: base.flight_arm
   bodies:
@@ -512,6 +329,8 @@
   bodies:
   - multirotor
   what: The released MAVROS node asks for a take-off.
+  conversion: The service takes an altitude. PX4 reads it as meters above sea level, so add the altitude of the ground to
+    the height.
   recognizer:
     interface:
       in: launch_nodes
@@ -591,7 +410,7 @@
     interface:
       in: facts
       kind: parameter
-      name: $mpc_RC_IN_MODE
+      name: COM_RC_IN_MODE
       export: true
     context:
     - in: facts
@@ -609,15 +428,15 @@
   - move_aside_flight
   - search_area
   - take_off
-  safe_test: With the propellers off, send it once and read the answer.
+  safe_test: With the propellers off, arm once, read the answer, look whether the motors turn, and disarm again.
   seen_in:
   - repository: https://github.com/PX4/PX4-Autopilot
     commit: 935addf1d6bec6e955b155494a52e7eb4b750eb3
     license: BSD-3-Clause
-    file: ROMFS/px4fmu_common/init.d-posix/airframes/4001_gz_x500
+    file: src/modules/commander/Commander.cpp
     lines:
-    - 14
-    - 14
+    - 1094
+    - 1131
   versions:
     firmware:
     - '1.18'
@@ -648,7 +467,7 @@
     interface:
       in: facts
       kind: parameter
-      name: $mpc_LAND_SPEED
+      name: MPC_LAND_SPEED
       export: true
     context:
     - in: facts
@@ -664,10 +483,10 @@
   - repository: https://github.com/PX4/PX4-Autopilot
     commit: 935addf1d6bec6e955b155494a52e7eb4b750eb3
     license: BSD-3-Clause
-    file: ROMFS/px4fmu_common/init.d-posix/airframes/4001_gz_x500
+    file: src/modules/commander/Commander.cpp
     lines:
-    - 14
-    - 14
+    - 1239
+    - 1258
   versions:
     firmware:
     - '1.18'
@@ -698,7 +517,7 @@
     interface:
       in: facts
       kind: parameter
-      name: $mpc_OBL_RC_ACT
+      name: COM_OBL_RC_ACT
       export: true
     context:
     - in: facts
@@ -721,10 +540,10 @@
   - repository: https://github.com/PX4/PX4-Autopilot
     commit: 935addf1d6bec6e955b155494a52e7eb4b750eb3
     license: BSD-3-Clause
-    file: ROMFS/px4fmu_common/init.d-posix/airframes/4001_gz_x500
+    file: src/modules/commander/Commander.cpp
     lines:
-    - 14
-    - 14
+    - 930
+    - 930
   versions:
     firmware:
     - '1.18'
@@ -750,8 +569,10 @@
   role: base.flight_odometry
   bodies:
   - multirotor
-  what: PX4 sends the position and speed that EKF2 estimates. An export lists only the parameters in use, so one of EKF2
-    shows that EKF2 runs. PX4 sends the message by itself only on a link in the mode onboard, external vision or config.
+  what: PX4 sends the position and speed that EKF2 estimates. An export lists only the parameters in use, so one of EKF2 shows
+    that EKF2 runs. PX4 sends the message by itself only on a link in the mode onboard, external vision or config.
+  conversion: PX4 uses north-east-down and, for the body, forward-right-down. ROS uses east-north-up and forward-left-up,
+    so turn position, speed and heading.
   recognizer:
     interface:
       in: facts
@@ -821,6 +642,7 @@
   bodies:
   - multirotor
   what: PX4 follows position targets in Offboard mode.
+  conversion: PX4 wants north-east-down in the frame LOCAL_NED. ROS uses east-north-up, so turn position and yaw.
   recognizer:
     interface:
       in: facts
@@ -832,7 +654,12 @@
       kind: parameter
       name: SYS_AUTOSTART
       export: true
-    never: []
+    never:
+    - in: facts
+      kind: parameter
+      name: MAV_FWDEXTSP
+      value: 0
+      export: true
   reads:
   - fact: speed_limit
     from:
@@ -856,6 +683,23 @@
       name: GF$_MAX_VER_DIST
       export: true
     unit: m
+  - fact: speed_limit
+    from:
+      in: facts
+      kind: parameter
+      name: MPC$_Z_VEL_MAX_DN
+      export: true
+    unit: m/s
+    name: vertical
+  - fact: tilt_limit
+    from:
+      in: facts
+      kind: parameter
+      name: MPC$_TILTMAX_AIR
+      export: true
+    unit: deg
+    times: 0.017453292519943295
+    why: PX4 gives it in degrees.
   modules:
   - fly_step
   - fly_to
@@ -863,15 +707,16 @@
   - move_aside_flight
   - search_area
   - take_off
-  safe_test: With the propellers off, send it once and read the answer.
+  safe_test: With the propellers off, stream one target close to the drone, switch to Offboard and read POSITION_TARGET_LOCAL_NED.
+    It has to show the same target.
   seen_in:
   - repository: https://github.com/PX4/PX4-Autopilot
     commit: 935addf1d6bec6e955b155494a52e7eb4b750eb3
     license: BSD-3-Clause
-    file: ROMFS/px4fmu_common/init.d-posix/airframes/4001_gz_x500
+    file: src/modules/mavlink/mavlink_receiver.cpp
     lines:
-    - 14
-    - 14
+    - 1182
+    - 1208
   versions:
     firmware:
     - '1.18'
@@ -907,7 +752,7 @@
       package: $package
       program: $program
       value:
-        like: (.*[/_])?land
+        like: (?!.*(?<![a-z])(box|dock|station|hangar)(?![a-z]))(.*/)?land
     context:
     - in: facts
       kind: service
@@ -916,7 +761,7 @@
       package: $package
       program: $program
       value:
-        like: (.*[/_])?take_?off
+        like: (?!.*(?<![a-z])(box|dock|station|hangar)(?![a-z]))(.*/)?take_?off
     never:
     - in: facts
       kind: topic
@@ -965,7 +810,7 @@
       package: $package
       program: $program
       value:
-        like: (.*[/_])?take_?off
+        like: (?!.*(?<![a-z])(box|dock|station|hangar)(?![a-z]))(.*/)?take_?off
     context:
     - in: facts
       kind: service
@@ -974,7 +819,7 @@
       package: $package
       program: $program
       value:
-        like: (.*[/_])?land
+        like: (?!.*(?<![a-z])(box|dock|station|hangar)(?![a-z]))(.*/)?land
     never:
     - in: facts
       kind: topic

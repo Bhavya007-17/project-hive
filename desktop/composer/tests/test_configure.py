@@ -120,12 +120,12 @@ def test_the_own_limit_holds_for_every_command_and_the_margin_only_for_its_skill
     done = Rover().made()
     own, creep = of(done, "limits", "base.speed"), of(done, "limits", "creep.speed")
     assert own["max"] == 0.4 and "skills" not in own and own["source"]["kind"] == "param_file"
-    assert creep["max"] == 0.1 and creep["skills"] == ["dock_to", "drive_step", "map_area", "move_aside", "navigate_to"]
+    assert creep["max"] == 0.1 and creep["skills"] == ["drive_step", "map_area", "move_aside", "navigate_to"]  # docking is slower
     assert creep["source"]["kind"] == "safety_margin" and creep["status"] == "unconfirmed"
     assert "draft" in creep["source"]["stated_by"] and "creep-base" in creep["source"]["reason"]
     assert of(done, "skills", "drive_step")["limits"] == [
         "base.speed", "creep.speed", "base.turn_rate", "creep.turn_rate", "drive_step.step_time",
-        "drive_step.step_distance"]
+        "drive_step.step_distance", "drive_step.step_angle", "shared.clearance"]
     assert shapes.bound(done["limits"], "base", "speed") == 0.4
     assert shapes.bound(done["limits"], "base", "speed", "navigate_to") == 0.1
     assert shapes.bound(done["limits"], "base", "step_time", "navigate_to") is None
@@ -145,7 +145,7 @@ def test_the_card_carries_the_robot_and_what_the_agent_may_choose():
     drive = of(Rover().made(), "skills", "drive_step")
     assert drive["after"][0]["args"] == ["rover-01"]
     assert drive["params"]["properties"]["time_s"]["maximum"] == 2
-    assert (drive["needs_streams"], drive["proof_streams"]) == (["odometry"], ["odometry"])
+    assert (drive["needs_streams"], drive["proof_streams"]) == (["odometry", "lidar_2d"], ["odometry"])
     draft = KNOWN.modules["drive_step"]["card"]["params"]["properties"]["time_s"]
     assert draft["maximum"] == 0  # the module itself stays as it is
 
@@ -164,7 +164,7 @@ def test_an_approved_module_names_the_person_who_stated_its_margins():
 
 @pytest.mark.parametrize("role, stopped", [
     ("base.velocity_command", GROUND), ("base.odometry", GROUND),
-    ("sensor.laser_scan", ["dock_to", "map_area", "move_aside", "navigate_to"])])
+    ("sensor.laser_scan", [one for one in GROUND if one != "hold"])])
 @pytest.mark.parametrize("level", [None, "L2", "L1", "L0"])
 def test_a_role_that_is_not_bound_stops_every_skill_that_needs_it(role, stopped, level):
     robot = Rover()
@@ -195,7 +195,7 @@ def test_the_gap_that_the_match_step_made_names_the_skills_and_gets_no_twin():
     done = robot.made()
     about = [one for one in done["gaps"] if one["about"] == "sensor.laser_scan"]
     assert len(about) == 1 and about[0]["text"] == "Nothing publishes a scan."
-    assert about[0]["skills"] == ["dock_to", "map_area", "move_aside", "navigate_to"]
+    assert about[0]["skills"] == [one for one in GROUND if one != "hold"]
     assert robot.gaps[0]["blocks"] == "nothing"  # what was handed in stays as it is
 
 
@@ -588,6 +588,89 @@ def test_a_gripper_brings_its_width_and_its_name_into_the_card():
     assert of(done, "parts", "rover-01/gripper")["frame"] == "rover_01/fore"
 
 
+def with_camera_link(robot, ident, *joints):
+    """The camera stands in the frame `ident`, and each joint is (its name, its type, the link above it)."""
+    below = ident
+    for name, joint_type, above in joints:
+        robot.raw["facts"].append({"id": f"{name}.joint", "kind": "joint", "value": name, "joint_type": joint_type, "parent": above,
+                                   "child": below, "status": "confirmed", "sources": [source(30, f"joint: {name}")]})
+        below = above
+    return robot
+
+
+ON_THE_ARM = [("camera_mount", "fixed", "fore")]
+ON_THE_STAND = [("camera_mount", "fixed", "stand"), ("stand_mount", "fixed", "world")]
+
+
+def test_a_camera_on_the_arm_is_enough_to_pick():
+    done = with_camera_link(with_gripper(), "color_camera", *ON_THE_ARM).made()
+    assert {"pick", "place"} <= set(granted(done)) and not [gap for gap in done["gaps"] if gap["id"].startswith("seat.")]
+
+
+@pytest.mark.parametrize("joints", [ON_THE_STAND, [("pan", "revolute", "stand"), ("stand_mount", "fixed", "world")]])
+def test_a_camera_that_the_arm_does_not_carry_picks_nothing(joints):
+    """The card says: measure the box with the wrist camera. A camera at the front of the base does not see the jaws."""
+    done = with_camera_link(with_gripper(), "color_camera", *joints).made()
+    assert not {"pick", "place"} & set(granted(done))
+    assert "missing.stream.color_camera_on_arm" in stopping(done, "pick") & stopping(done, "place")
+
+
+def with_a_head(robot, *more, **lists):
+    """A camera on a head that turns on the base. `lists` names the role whose controller also lists the joints of the head."""
+    with_camera_link(robot, "color_camera", ("head_camera", "fixed", "head"), *more, ("head_pan", "revolute", "world"))
+    for role in lists.values():
+        robot.raw["facts"] += [
+            {"id": f"{role}.type", "kind": "parameter", "name": f"{role}.type", "value": "x", "status": "confirmed",
+             "sources": [source(40, f"{role}.type: x")]},
+            {"id": f"{role}.joints", "kind": "parameter", "name": "joints", "value": ["shoulder", "elbow", "head_pan", *(one[0] for one in more)], "node": role,
+             "status": "confirmed", "sources": [source(41, "joints: [shoulder, elbow, head_pan]")]}]
+        robot.matches[role] = match(role, interface=[f"{role}.type"])
+    return robot
+
+
+def test_a_program_that_only_reports_a_joint_does_not_make_it_one_of_the_arm():
+    done = with_a_head(with_gripper(), lists="arm.joint_state").made()
+    assert not {"pick", "place"} & set(granted(done)) and "missing.stream.color_camera_on_arm" in stopping(done, "pick")
+
+
+@pytest.mark.parametrize("more", [(), (("head_tilt", "revolute", "neck"),)])
+def test_a_head_that_the_controller_of_the_arm_moves_too_is_looked_at(more):
+    """Stretch and others list the head with the arm. It can have as many joints as the arm, but a camera at the wrist passes all."""
+    robot = with_a_head(with_gripper(), *more, lists="arm.trajectory_action")
+    robot.facts |= {"arm.head_pan.velocity_limit": fact("arm.head_pan.velocity_limit", 1.0, "rad/s"),
+                    "arm.head_pan.position_limit": fact("arm.head_pan.position_limit", [-1.0, 1.0], "rad")}
+    assert of(robot.made(), "gaps", "seat.color_camera")
+
+
+def test_a_model_without_the_joints_of_the_arm_does_not_show_that_it_carries_the_camera():
+    """Only the head can be read. Its joint is then all that the model shows of what the controller of the arm moves."""
+    robot = with_a_head(with_gripper(), lists="arm.trajectory_action")
+    robot.facts |= {"arm.head_pan.velocity_limit": fact("arm.head_pan.velocity_limit", 1.0, "rad/s"),
+                    "arm.head_pan.position_limit": fact("arm.head_pan.position_limit", [-1.0, 1.0], "rad")}
+    robot.raw["facts"] = [one for one in robot.raw["facts"] if one["id"] not in ("shoulder.joint", "elbow.joint")]
+    assert of(robot.made(), "gaps", "seat.color_camera")
+
+
+@pytest.mark.parametrize("joints", [ON_THE_STAND, []])
+def test_the_gray_camera_at_the_wrist_counts_and_not_the_color_camera_of_the_base(joints):
+    robot = with_camera_link(with_gripper(), "color_camera", *joints)
+    robot.cards.append(card("color_camera") | {"id": "wrist", "kind": "mono_camera", "part": "rover-01/wrist", "frame": "rover_01/wrist"})
+    robot.raw["facts"].append({"id": "w.joint", "kind": "joint", "value": "w", "joint_type": "fixed", "parent": "fore", "child": "wrist",
+                               "status": "confirmed", "sources": [source(31, "joint: w")]})
+    pick = of(robot.made(), "skills", "pick")
+    assert pick["state"] == "granted_pending_test" and "wrist" in pick["proof_streams"] and "color_camera" not in pick["needs_streams"]
+
+
+@pytest.mark.parametrize("change", [{}, {"frame": None}, {"field_status": [{"fields": FIELDS["color_camera"], "status": "unconfirmed"}]}])
+def test_a_camera_whose_seat_the_files_do_not_show_is_looked_at_before_it_is_used(change):
+    robot = with_gripper() if not change else with_camera_link(with_gripper(), "color_camera", *ON_THE_STAND)
+    robot.cards = [one | change if one["id"] == "color_camera" else one for one in robot.cards]
+    done = robot.made()
+    gap = of(done, "gaps", "seat.color_camera")  # mount_pose: the test plan works out where the camera sits
+    assert (gap["blocks"], gap["closed_by"], gap["about"]) == ("nothing", "live_test", "color_camera.mount_pose")
+    assert "arm" in gap["text"] and "pick" in granted(done)
+
+
 def test_nothing_is_picked_without_a_gripper():
     done = Arm().made()
     assert not {"pick", "place"} & set(granted(done))
@@ -685,4 +768,5 @@ def test_the_package_of_each_made_up_robot_keeps_what_the_robot_must_say(name, t
                                 fetcher=made_up.fetcher, setups=lambda *given: [], now=lambda: 1.0)
     built, _ = compose.compose(work.Order("c1", message["robot_id"], 1, message), tmp_path / "work", settings)
     assert made_up.broken(name, built.package) == []
-    assert built.package["skills"] and not granted(built.package)
+    # This arm has no stop of its own. It takes goals and shows its joints, so Hive's own stop ends a goal and is seen.
+    assert built.package["skills"] and granted(built.package) == {"renamed_camera_frame": ["arm_step", "move_arm"]}.get(name, [])

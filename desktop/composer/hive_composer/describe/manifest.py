@@ -26,10 +26,10 @@ class NotSaved(ValueError):
     """The description breaks a rule. The text says which."""
 
 
-def describe(facts: dict, matches: dict, library, robot_id: str, body: str) -> dict:
+def describe(facts: dict, matches: dict, library, robot_id: str, body: str, *, told: bool = False) -> dict:
     """The parts of hive.package/v1 that the code settles: inputs, facts and gaps.
 
-    The matches have to be made from exactly these facts and this library, so nothing of a look-alike gets in."""
+    `told`: a person named the kind of body. The matches have to be made from exactly these facts and this library, so nothing of a look-alike gets in."""
     shapes.check("facts", facts)
     shapes.check_against(matches, facts)
     if matches["library_hash"] != library.hash:
@@ -64,7 +64,7 @@ def describe(facts: dict, matches: dict, library, robot_id: str, body: str) -> d
               for one in facts["inputs"]]
     return check({"schema": "hive.package/v1", "robot_id": robot_id, "body": body, "inputs": inputs,
                   "facts": [fact for fact, _ in results if fact],
-                  "gaps": [*facts["gaps"], *_unclear(facts), *disagree.gaps(facts), *_not_bound(matches), *not_seen(facts, body),
+                  "gaps": [*facts["gaps"], *_unclear(facts), *disagree.gaps(facts), *_not_bound(matches), *([] if told else not_seen(facts, body)),
                            *gaps.values()]})
 
 
@@ -316,7 +316,7 @@ def _unclear(facts: dict) -> list[dict]:
     return [{"id": f"unclear.{one['id']}", "kind": "unreadable_source", "about": one["id"], "blocks": "nothing",
              "closed_by": "person", "text": f"The code does not settle it ({one['why']}). {one['question']}"[:300],
              "source": one["source"]} for one in facts["unclear"]
-            if "batter" not in one["id"].lower()
+            if not shapes.about_battery(one)
             and not (one["why"] == "no_value" and (one["package"], one.get("name")) in set_elsewhere)]
 
 

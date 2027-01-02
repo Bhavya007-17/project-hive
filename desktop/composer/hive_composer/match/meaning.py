@@ -58,7 +58,7 @@ async def add(matches: dict, facts: dict, library, body: str, folders: dict[str,
     open_inputs = {one["id"] for one in facts["inputs"] if one.get("repository") in set(public)}
     unmatched = {one["fact"] for one in matches["unmatched"]}
     places = [one for one in facts["facts"] if one["id"] in unmatched and one["status"] == "confirmed"
-              and "hangs_on" not in one and all(source["input"] in open_inputs for source in one["sources"])
+              and "hangs_on" not in one and all(source["input"] in open_inputs for source in one["sources"] if "input" in source)
               and one["sources"][0]["kind"] == "code_line"]
     large = {one["id"] for one in places if _size(one, folders) > CODE_CHARS // CANDIDATES}  # they share one question
     places = [one for one in places if one["id"] not in large]

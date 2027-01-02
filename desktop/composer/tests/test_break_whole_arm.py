@@ -103,7 +103,8 @@ def built(request, tmp_path, monkeypatch):
               "command_entry": "/arm_cont/follow_joint_trajectory", "not_provided": ["deploy_config"],
               "inputs": [{"kind": "code", "path": "."} | PLACE, {"kind": "urdf", "path": BODY} | PLACE,
                          {"kind": "param_file", "path": PARAMETERS} | PLACE]}
-    network = {"arm-01": {"host_name": "arm-01.hive.lan", "ip": "10.42.0.12", "ros_domain_id": 12, "ros_distro": "jazzy"}}
+    network = {"arm-01": {"host_name": "arm-01.hive.lan", "ip": "10.42.0.12", "ros_domain_id": 12, "ros_distro": "jazzy",
+                          "skill_test_time_s": 120}}
 
     def run(configure=None):
         settings = compose.Settings(Path("betterleaks"), network, drafts=True, fetcher=fetch, setups=WAYS[request.param],
@@ -133,9 +134,14 @@ def test_the_action_is_a_command_input(package):
         one["target"].removeprefix("/arm_01") for one in package["join"]["command_inputs"]]
 
 
-def test_only_what_the_code_does_not_say_keeps_the_arm_still(package):
-    stopping = {gap["id"] for gap in package["gaps"] if gap["blocks"] == "all_motion" or "move_arm" in gap.get("skills", [])}
-    assert stopping <= {"join.no_stop", "configure.may_command"}
+def test_hives_own_stop_lets_an_arm_without_one_wait_for_its_tests(package):
+    """A cancelled goal ends the motion, and the joints of the same arm show it."""
+    assert not [gap["id"] for gap in package["gaps"] if gap["blocks"] != "nothing" and "move_arm" in gap.get("skills", ["move_arm"])]
+    assert package["join"]["may_command"] is True and "cancel the goal of" in package["join"]["stop"]["trigger"]
+    (shows,) = [one for one in package["streams"] if one["id"] == package["join"]["stop"]["state_stream"]]
+    assert shows["kind"] == "joint_states"
+    assert {one["skill"] for one in package["skills"] if one["state"] == "granted_pending_test"} == {"move_arm", "arm_step"}
+    assert not [gap["text"] for gap in package["gaps"] if "is written" in gap["text"]]  # no test of it had to be left out
 
 
 def test_with_a_stop_and_the_right_to_command_it_gets_the_two_arm_skills_and_no_other(built):

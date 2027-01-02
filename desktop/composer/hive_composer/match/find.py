@@ -45,7 +45,8 @@ def match(facts: dict, library, body: str, intake: dict | None = None, ros_distr
     bricks = [one for one in library.bricks.values() if body in one["bodies"]]
     started = facts | {"launch_nodes": startup.started(facts)}  # for the recognizers: a node that may not start is no match
     seen = recognize.prepared(bricks, started)
-    needed = {role["role"] for module in library.modules.values() if body in module["bodies"] for role in module["roles"]}
+    needed = {role for module in library.modules.values() if body in module["bodies"] for need in module["roles"]
+              for role in shapes.roles_of(need)}
     stated = intake.get("firmware", {})
     firmware = {OWN_FIRMWARE[stated["autopilot"]]: stated["version"]} if stated.get("autopilot") in OWN_FIRMWARE else {}
     places: dict[str, list[Place]] = {}

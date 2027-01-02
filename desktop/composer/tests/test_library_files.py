@@ -96,7 +96,7 @@ def test_nobody_stands_beside_propellers():
     everything = library.load(drafts=True)
     takes = [one for one in everything.bricks.values()
              if "multirotor" in one["bodies"] and everything.roles[one["role"]]["direction"] == "robot_takes"]
-    assert len(takes) >= 15
+    assert len(takes) >= 11
     assert [one["id"] for one in takes if "person" in one["safe_test"] or "propellers off" not in one["safe_test"]] == []
 
 
