@@ -18,6 +18,11 @@ def read(folder, program: str, **limits):
     return asyncio.run(reading.Reading(folder, [sys.executable, "-c", program], **limits)(ORDER))
 
 
+def test_the_arm_with_the_most_open_spots_fits_into_the_time():
+    """The Doosan arm: 405 open spots at 29 s each, as measured with the real campus models on the Dobot arm, and 4 minutes of reading."""
+    assert reading.LONGEST_S > 405 * 29 + 240
+
+
 def test_a_reading_that_never_ends_is_ended_and_says_so(tmp_path):
     with pytest.raises(NotRead, match="took longer than"):
         read(tmp_path, QUIET + "time.sleep(60)", longest_s=5)  # long enough to start Python on a busy computer
