@@ -15,7 +15,7 @@
       package: $package
       program: $program
       value:
-        like: (?!.*(goal|target|cmd|command|control(?!ler)|desired|reference|leader|master|setpoint))(.*/)?joint_states?
+        like: (?!.*(goal|target|cmd|command|control(?!ler)|desired|reference|leader|teach|demonstrat|master|setpoint))(.*/)?joint_states?
     context:
     - in: facts
       kind: parameter
@@ -33,7 +33,7 @@
       package: $package
       program: $program
       value:
-        like: (?!.*(goal|target|cmd|command|desired|reference|leader|setpoint))(.*[/_])?(tool|tcp|eef?|end_effector|flange|arm)_(pose|position)
+        like: (?!.*(goal|target|cmd|command|desired|reference|leader|teach|demonstrat|setpoint))(.*[/_])?(tool|tcp|eef?|end_effector|flange|arm)_(pose|position)
     never:
     - in: facts
       kind: topic
@@ -97,7 +97,7 @@
       package: $package
       program: $program
       value:
-        like: (?!.*(goal|target|cmd|command|desired|reference|leader|setpoint))(.*[/_])?(tool|tcp|eef?|end_effector|flange|arm)_(pose|position)
+        like: (?!.*(goal|target|cmd|command|desired|reference|leader|teach|demonstrat|setpoint))(.*[/_])?(tool|tcp|eef?|end_effector|flange|arm)_(pose|position)
     context:
     - in: facts
       kind: parameter
@@ -112,7 +112,7 @@
       package: $package
       program: $program
       value:
-        like: (?!.*(goal|target|cmd|command|control(?!ler)|desired|reference|leader|master|setpoint))(.*/)?joint_states?
+        like: (?!.*(goal|target|cmd|command|control(?!ler)|desired|reference|leader|teach|demonstrat|master|setpoint))(.*/)?joint_states?
     never:
     - in: facts
       kind: topic

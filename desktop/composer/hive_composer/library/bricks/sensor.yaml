@@ -76,7 +76,7 @@
       package: $package
       program: $program
       value:
-        like: (?!.*(home|goal|target|waypoint|origin|datum|setpoint|sim|truth|fused|filter)).*(fix|gps|gnss|nav_?sat|rtk).*
+        like: (?!.*(home|goal|target|waypoint|origin|datum|setpoint|sim|truth|fused|filter|base_?station|reference|(rtk|gnss|gps)_base(?![a-z]))).*(fix|gps|gnss|nav_?sat|rtk).*
     context:
     - in: facts
       kind: parameter
@@ -211,6 +211,7 @@
       message_type:
         one_of:
         - sensor_msgs/msg/LaserScan
+        - sensor_msgs/msg/MultiEchoLaserScan
         - sensor_msgs/msg/PointCloud2
         - sensor_msgs/msg/Image
       package: $package

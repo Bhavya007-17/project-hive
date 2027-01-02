@@ -752,7 +752,7 @@
       package: $package
       program: $program
       value:
-        like: (.*/)?land
+        like: (?!.*(?<![a-z])(box|dock|station|hangar)(?![a-z]))(.*/)?land
     context:
     - in: facts
       kind: service
@@ -761,7 +761,7 @@
       package: $package
       program: $program
       value:
-        like: (.*/)?take_?off
+        like: (?!.*(?<![a-z])(box|dock|station|hangar)(?![a-z]))(.*/)?take_?off
     never:
     - in: facts
       kind: topic
@@ -810,7 +810,7 @@
       package: $package
       program: $program
       value:
-        like: (.*/)?take_?off
+        like: (?!.*(?<![a-z])(box|dock|station|hangar)(?![a-z]))(.*/)?take_?off
     context:
     - in: facts
       kind: service
@@ -819,7 +819,7 @@
       package: $package
       program: $program
       value:
-        like: (.*/)?land
+        like: (?!.*(?<![a-z])(box|dock|station|hangar)(?![a-z]))(.*/)?land
     never:
     - in: facts
       kind: topic

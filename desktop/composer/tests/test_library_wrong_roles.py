@@ -67,6 +67,32 @@ def test_a_place_that_is_mixed_from_several_sensors_is_none_of_the_receiver(name
     assert names("sensor.driver_gnss", made(driver=[gives(FIX, name), WIRE])) == set()
 
 
+@pytest.mark.parametrize("name", ["base_station/fix", "rtk_base/fix", "gnss_base/gps", "reference_station/fix"])
+def test_the_receiver_that_stands_beside_the_field_is_none_of_the_robot(name):
+    assert names("sensor.driver_gnss", made(driver=[gives(FIX, name), WIRE])) == set()
+    assert names("sensor.driver_gnss", made(driver=[gives(FIX, "base/gps/fix"), WIRE])) == {"base/gps/fix"}, "the receiver of the base"
+
+
+def test_a_program_that_makes_one_echo_of_several_is_no_lidar():
+    driver = [gives(SCAN, "scan"), WIRE]
+    assert names("sensor.driver_laser_scan", made(driver=[*driver, takes("sensor_msgs/msg/MultiEchoLaserScan", "echoes")])) == set()
+
+
+@pytest.mark.parametrize("box", ["box", "landing_box", "dock", "station", "hangar"])
+def test_the_box_that_a_drone_lands_in_does_not_fly(box):
+    for brick, name, other in (("flight.trigger_land", "land", "takeoff"), ("flight.trigger_takeoff", "takeoff", "land")):
+        assert names(brick, made(driver=[serves(f"{box}/{name}"), serves(f"{box}/{other}")])) == set()
+        assert names(brick, made(driver=[serves(f"boxer/{name}"), serves(f"boxer/{other}")])) == {f"boxer/{name}"}
+
+
+@pytest.mark.parametrize("group", ["teach", "teaching_arm", "demonstrator"])
+def test_the_small_arm_that_a_person_moves_is_not_the_arm(group):
+    small = [gives(JOINTS, f"{group}/joint_states"), gives(STAMPED_POSE, f"{group}/tool_pose"), WIRE]
+    real = [gives(JOINTS, "left/joint_states"), gives(STAMPED_POSE, "left/tool_pose"), WIRE]
+    for brick in ("arm.driver_joint_state", "arm.driver_tool_pose"):
+        assert names(brick, made(driver=small)) == set() and len(names(brick, made(driver=real))) == 1
+
+
 def started(brick, settings, listed=()):
     package, program = {**STARTED, "sensor.ouster_imu": ("ouster_ros", "os_driver"), "sensor.ouster_points": ("ouster_ros", "os_driver"),
                         "sensor.realsense_depth": REALSENSE, "sensor.realsense_image": REALSENSE, "sensor.realsense_info": REALSENSE,
