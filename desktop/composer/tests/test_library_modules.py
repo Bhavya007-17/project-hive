@@ -217,12 +217,12 @@ EXAMPLES = Path(__file__).parents[3] / "contracts"
 @pytest.mark.parametrize("robot", ["drone-01", "mule-01", "rover-01"])
 def test_a_skill_takes_the_parameters_that_the_packages_of_the_contract_show(robot):
     package = json.loads((EXAMPLES / f"package/examples/package--{robot}.json").read_text("utf-8"))
-    for card in package["skills"]:
-        ours = [one["card"]["params"] for one in KNOWN.modules.values() if one["skill"] == card["skill"]]
+    for shown in package["skills"]:
+        ours = [one["card"]["params"] for one in KNOWN.modules.values() if one["skill"] == shown["skill"]]
         for params in ours:
-            kinds = [{name: form["type"] for name, form in one.get("properties", {}).items()} for one in (params, card["params"])]
-            assert kinds[0] == kinds[1] and set(params.get("required", [])) == set(card["params"].get("required", [])), card["skill"]
-        assert ours, card["skill"]
+            kinds = [{name: form["type"] for name, form in one.get("properties", {}).items()} for one in (params, shown["params"])]
+            assert kinds[0] == kinds[1] and set(params.get("required", [])) == set(shown["params"].get("required", [])), shown["skill"]
+        assert ours, shown["skill"]
 
 
 def test_the_pick_that_the_contract_shows_fits_our_card():
