@@ -73,6 +73,9 @@ OWN_STOP = "Hive's own stop: "
 STOPS = {"base.velocity_command": ("zero speed on {}", "odometry"),
          "arm.trajectory_action": ("cancel the goal of {}", "joint_states")}
 NO_STOP_NEEDED = ("gripper",)
+# The robot's own stop, by the type of its call. The topic that shows it is true while the robot is stopped.
+STOP_ROLES = {"trigger": "base.stop_command", "reset": "base.stop_reset"}
+STOP_CALLS = {"std_srvs/srv/Trigger": "{}", "std_msgs/msg/Bool": "true on {}"}
 LINKS = ("MAV_0_CONFIG", "MAV_1_CONFIG", "MAV_2_CONFIG")  # the port of each MAVLink link; 0 is off (src/modules/mavlink/module.yaml)
 USABLE = ("confirmed", "set_by_rule")
 TWISTS = {"geometry_msgs/msg/Twist", "geometry_msgs/msg/TwistStamped"}
@@ -112,7 +115,7 @@ def build(intake: dict, body: str, network: dict, facts: dict, description: dict
     inputs, unknown = [], False
     for match in filter(shapes.binds, matches["matches"]):
         role = library.roles[match["role"]]
-        if role["direction"] != "robot_takes":
+        if role["direction"] != "robot_takes" or match["role"] in STOP_ROLES.values():
             continue
         made = _input(robot_id, network, match, role, described, by_id)
         if made is None:
@@ -172,7 +175,9 @@ def build(intake: dict, body: str, network: dict, facts: dict, description: dict
         gaps.append(_unanswered("security", text, "conflict"))
     entry = _entry(intake, inputs, robot_id, gaps)
     hovers = flies and _has(matches, "base.position_setpoint")
-    stop = _drone_stop(cards) if hovers else _stop(matches, described, robot_id)
+    calls = {match["role"]: _input(robot_id, network, match, library.roles[match["role"]], described, by_id)
+             for match in matches["matches"] if match["role"] in STOP_ROLES.values() and shapes.binds(match)}
+    stop = _drone_stop(cards) if hovers else None if flies else _stop(robot_id, matches, described, calls, inputs, cards)
     unstopped: list[str] = []
     if stop is None and not flies:
         stop, unstopped = _own_stop(inputs, cards)
@@ -201,7 +206,7 @@ def build(intake: dict, body: str, network: dict, facts: dict, description: dict
             )
         )
     elif hives_own(stop):
-        text = "The robot has no stop of its own. Hive's own stop counts once its test has passed. Until then only cutting its power stops the robot."
+        text = "The robot shows no stop of its own. Hive's own stop counts once its test has passed. Until then only cutting its power stops the robot."
         gaps.append(_gap("join.hives_own_stop", "calibration_required", "stop", text, "nothing", "live_test"))
     unsafe = _failsafes(facts) if flies else []
     gaps += _as_one(unsafe, facts)
@@ -617,13 +622,17 @@ def _drone_stop(cards: list) -> dict | None:
     return {"trigger": DRONE_STOP, "state_stream": shows[0]} if shows else None
 
 
-def _stop(matches: dict, described: dict, robot_id: str) -> dict | None:
-    """A stop needs a call that stops and a state that shows it; without both there is none."""
-    trigger = described.get("base.stop_command.service") or described.get("base.stop_command.topic")
-    if not (_has(matches, "base.stop_state") and trigger and trigger["status"] in USABLE):
+def _stop(robot_id: str, matches: dict, described: dict, calls: dict, inputs: list[dict], cards: list) -> dict | None:
+    """The robot's own stop: a call that stops its base, and a stream that says so. The gateway cancels the goals of an arm
+    itself (the same notes, step 6), so without a stream that shows the arm there is no stop."""
+    words = {key: STOP_CALLS[call["message_type"]].format(call["target"]) for key, role in STOP_ROLES.items()
+             if (call := calls.get(role)) and call["message_type"] in STOP_CALLS}
+    seen = described.get("base.stop_state.topic")
+    if "trigger" not in words or not _has(matches, "base.stop_state") or seen is None or seen["status"] not in USABLE:
         return None
-    target = _target(robot_id, trigger["value"])
-    return None if target is None else {"trigger": target, "state_stream": "e_stop"}
+    shows = [card["id"] for card in cards if card["kind"] == "robot_state" and card.get("topic") == _target(robot_id, seen["value"])]
+    others = [one for one in inputs if one["part"] != f"{robot_id}/base"]
+    return words | {"state_stream": shows[0]} if shows and not _own_stop(others, cards)[1] else None
 
 
 def _own_stop(inputs: list[dict], cards: list) -> tuple[dict | None, list[str]]:

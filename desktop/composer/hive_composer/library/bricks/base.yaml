@@ -1901,3 +1901,259 @@
   release:
     package: joint_state_broadcaster
     versions: '4'
+
+- id: base.e_stop_state
+  role: base.stop_state
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  what: The driver tells on a topic whether its software stop holds the base. True while it is stopped.
+  recognizer:
+    interface:
+      in: facts
+      kind: topic
+      direction: publishes
+      message_type: std_msgs/msg/Bool
+      package: $package
+      program: $program
+      value:
+        like: (.*/)?hardware/e_stop
+    context:
+    - in: facts
+      kind: service
+      direction: serves
+      message_type: std_srvs/srv/Trigger
+      package: $package
+      program: $program
+      value:
+        like: (.*/)?hardware/e_stop_trigger
+    never: []
+  reads: []
+  modules: []
+  safe_test: Nothing moves. Call the stop and then the reset, and see the topic turn true and false again.
+  seen_in:
+  - repository: https://github.com/husarion/husarion_ugv_ros
+    commit: 559e784b84c05c813b6ecfce02751d8b3966528a
+    license: Apache-2.0
+    file: husarion_ugv_gazebo/src/estop_system.cpp
+    lines:
+    - 225
+    - 226
+  versions: {}
+  approved: null
+
+- id: base.e_stop_command
+  role: base.stop_command
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  what: The driver offers a service that stops the base and keeps it stopped. The same program tells whether it is stopped.
+  recognizer:
+    interface:
+      in: facts
+      kind: service
+      direction: serves
+      message_type: std_srvs/srv/Trigger
+      package: $package
+      program: $program
+      value:
+        like: (.*/)?hardware/e_stop_trigger
+    context:
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type: std_msgs/msg/Bool
+      package: $package
+      program: $program
+      value:
+        like: (.*/)?hardware/e_stop
+    never: []
+  reads: []
+  modules: []
+  safe_test: Nothing moves. Call the stop, see that the robot says it is stopped, and that a wheel does not turn on a command.
+  seen_in:
+  - repository: https://github.com/husarion/husarion_ugv_ros
+    commit: 559e784b84c05c813b6ecfce02751d8b3966528a
+    license: Apache-2.0
+    file: husarion_ugv_gazebo/src/estop_system.cpp
+    lines:
+    - 233
+    - 236
+  versions: {}
+  approved: null
+
+- id: base.e_stop_reset
+  role: base.stop_reset
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  what: The driver offers a service that clears its software stop.
+  recognizer:
+    interface:
+      in: facts
+      kind: service
+      direction: serves
+      message_type: std_srvs/srv/Trigger
+      package: $package
+      program: $program
+      value:
+        like: (.*/)?hardware/e_stop_reset
+    context:
+    - in: facts
+      kind: service
+      direction: serves
+      message_type: std_srvs/srv/Trigger
+      package: $package
+      program: $program
+      value:
+        like: (.*/)?hardware/e_stop_trigger
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type: std_msgs/msg/Bool
+      package: $package
+      program: $program
+      value:
+        like: (.*/)?hardware/e_stop
+    never: []
+  reads: []
+  modules: []
+  safe_test: Nothing moves and no command is sent. Clear the stop and see that the robot says it is not stopped.
+  seen_in:
+  - repository: https://github.com/husarion/husarion_ugv_ros
+    commit: 559e784b84c05c813b6ecfce02751d8b3966528a
+    license: Apache-2.0
+    file: husarion_ugv_gazebo/src/estop_system.cpp
+    lines:
+    - 228
+    - 231
+  versions: {}
+  approved: null
+
+- id: base.soft_estop_state
+  role: base.stop_state
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  what: The driver tells on a topic whether its software stop holds the base. True while it is stopped.
+  recognizer:
+    interface:
+      in: facts
+      kind: topic
+      direction: publishes
+      message_type: std_msgs/msg/Bool
+      package: $package
+      program: $program
+      value:
+        like: (.*/)?soft_estop/status
+    context:
+    - in: facts
+      kind: topic
+      direction: subscribes
+      message_type: std_msgs/msg/Bool
+      package: $package
+      program: $program
+      value:
+        like: (.*/)?soft_estop/trigger
+    never: []
+  reads: []
+  modules: []
+  safe_test: Nothing moves. Call the stop and then the reset, and see the topic turn true and false again.
+  seen_in:
+  - repository: https://github.com/RoverRobotics/roverrobotics_ros2
+    commit: 51aeb0a966040d99fc34bf57b62b91e664c40afe
+    license: Apache-2.0
+    file: roverrobotics_driver/src/roverrobotics_ros2_driver.cpp
+    lines:
+    - 339
+    - 340
+  versions: {}
+  approved: null
+
+- id: base.soft_estop_command
+  role: base.stop_command
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  what: The driver offers a topic that stops the base and keeps it stopped. The same program tells whether it is stopped.
+  recognizer:
+    interface:
+      in: facts
+      kind: topic
+      direction: subscribes
+      message_type: std_msgs/msg/Bool
+      package: $package
+      program: $program
+      value:
+        like: (.*/)?soft_estop/trigger
+    context:
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type: std_msgs/msg/Bool
+      package: $package
+      program: $program
+      value:
+        like: (.*/)?soft_estop/status
+    never: []
+  reads: []
+  modules: []
+  safe_test: Nothing moves. Call the stop, see that the robot says it is stopped, and that a wheel does not turn on a command.
+  seen_in:
+  - repository: https://github.com/RoverRobotics/roverrobotics_ros2
+    commit: 51aeb0a966040d99fc34bf57b62b91e664c40afe
+    license: Apache-2.0
+    file: roverrobotics_driver/src/roverrobotics_ros2_driver.cpp
+    lines:
+    - 290
+    - 294
+  versions: {}
+  approved: null
+
+- id: base.soft_estop_reset
+  role: base.stop_reset
+  bodies:
+  - wheeled_base
+  - wheeled_base_with_arm
+  what: The driver offers a topic that clears its software stop.
+  recognizer:
+    interface:
+      in: facts
+      kind: topic
+      direction: subscribes
+      message_type: std_msgs/msg/Bool
+      package: $package
+      program: $program
+      value:
+        like: (.*/)?soft_estop/reset
+    context:
+    - in: facts
+      kind: topic
+      direction: subscribes
+      message_type: std_msgs/msg/Bool
+      package: $package
+      program: $program
+      value:
+        like: (.*/)?soft_estop/trigger
+    - in: facts
+      kind: topic
+      direction: publishes
+      message_type: std_msgs/msg/Bool
+      package: $package
+      program: $program
+      value:
+        like: (.*/)?soft_estop/status
+    never: []
+  reads: []
+  modules: []
+  safe_test: Nothing moves and no command is sent. Clear the stop and see that the robot says it is not stopped.
+  seen_in:
+  - repository: https://github.com/RoverRobotics/roverrobotics_ros2
+    commit: 51aeb0a966040d99fc34bf57b62b91e664c40afe
+    license: Apache-2.0
+    file: roverrobotics_driver/src/roverrobotics_ros2_driver.cpp
+    lines:
+    - 295
+    - 299
+  versions: {}
+  approved: null

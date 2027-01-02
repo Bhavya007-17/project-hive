@@ -299,7 +299,7 @@ def _own_stop_first(motion: list, pending: list, about: list) -> list:
         way, cap = ("distance_m", "max_distance_m") if "distance_m" in move else ("angle_rad", "max_angle_rad")
         part = "arm" if first["kind"] == "arm_motion" else "base"
         steps = [
-            {"kind": "person", "says": f"{first['steps'][0]['says'].partition('.')[0]}. This robot has no stop of its own: be ready to cut its power."},
+            {"kind": "person", "says": f"{first['steps'][0]['says'].partition('.')[0]}. This robot shows no stop of its own: be ready to cut its power."},
             move | {cap: round(move[way] / 2, 4), "says": f"{move['says'].rstrip('.')}. Hive's own stop ends it at half the way."},
             {"kind": "observe", "says": f"See in the robot's own readings that the {part} stood still before the goal and stays still."},
         ]
@@ -309,21 +309,31 @@ def _own_stop_first(motion: list, pending: list, about: list) -> list:
     return tests
 
 
+def _robots_stop(package: dict) -> list[dict]:
+    """How the robot's own stop is tried before anything moves."""
+    stop = package["join"].get("stop")
+    if stop is None or hives_own(stop) or package["body"] == "multirotor":
+        return []
+    clear = f" Then clear it with {stop['reset']}." if "reset" in stop else ""
+    return [{"kind": "person", "says": f"Try the robot's own stop while nothing moves: {stop['trigger']}.{clear}"},
+            {"kind": "observe", "says": f"See in {stop['state_stream']} that the robot says it is stopped{', and then that it is not' if clear else ''}."}]
+
+
 def _still(package: dict, about: dict, gaps: list[tuple], pending: list) -> list[dict]:
     """The tests in which nothing moves."""
-    tests = []
+    tests, stop = [], _robots_stop(package) if pending else []
     for kind, says in STILL.items():
         ids = about.get(kind, [])
         if kind == "streams_live" and not (package["streams"] or ids):
             continue
         # graph_match is owed by every robot: a node or a second sender that the code does not show has to come out
-        if kind not in ("streams_live", "graph_match") and not ids:
+        if kind not in ("streams_live", "graph_match") and not ids and not (kind == "live_parameters" and stop):
             continue
         skills = [card["skill"] for card in pending]
         if kind == "streams_live":
             steps = [{"kind": "observe", "says": says}]
         elif kind == "live_parameters":
-            steps = [{"kind": "observe", "says": says}]
+            steps = [{"kind": "observe", "says": says}, *stop]
             if plain := sorted(set(ids) - {ident for _, ident, _, _ in gaps}):
                 steps.append({"kind": "person", "says": f"Check on the robot what no program reads: {', '.join(plain)}."})
         else:

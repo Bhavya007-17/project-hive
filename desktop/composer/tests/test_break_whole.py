@@ -66,19 +66,23 @@ def node(program, **more):
             "settings": [], "renames": []} | more
 
 
-def walked(*_):
+def walked(*more):
     result = {"file": f"code1/{LAUNCH}", "arguments": {}, "version": "3.4.5", "declared": [], "nodes": [
-        node("ros2_control_node", settings=[{"file": f"code1/{PARAMETERS}"}]), node("spawner", arguments=["diff_cont"])],
+        node("ros2_control_node", settings=[{"file": f"code1/{PARAMETERS}"}]), node("spawner", arguments=["diff_cont"]), *more],
         "processes": [], "not_followed": []}
     return [Job(("code1",), "launch", "3.4.5", LAUNCH, {}, {"result.json": (json.dumps(result, indent=1) + "\n").encode()})]
 
 
 @pytest.fixture(params=["plain code", "after the sandbox"])
 def package(request, tmp_path, monkeypatch):
+    return composed(tmp_path, monkeypatch, FILES, walked() if request.param == "after the sandbox" else [])
+
+
+def composed(tmp_path, monkeypatch, files, jobs):
     monkeypatch.setattr(hive_models.clean_copy, "scan", lambda program, folder: [])
 
     def fetch(repo, commit, folder):
-        for name, text in FILES.items():
+        for name, text in files.items():
             (Path(folder) / name).parent.mkdir(parents=True, exist_ok=True)
             (Path(folder) / name).write_text(text, encoding="utf-8", newline="\n")
 
@@ -89,7 +93,7 @@ def package(request, tmp_path, monkeypatch):
     network = {"rover-01": {"host_name": "rover-01.hive.lan", "ip": "10.42.0.11", "ros_domain_id": 11, "ros_distro": "jazzy",
                             "skill_test_time_s": 120}}
     settings = compose.Settings(Path("betterleaks"), network, drafts=True, fetcher=fetch,
-                                setups=walked if request.param == "after the sandbox" else lambda *given: [])
+                                setups=lambda *given: jobs)
     return compose.compose(work.Order("c1", "rover-01", 1, intake), tmp_path / "work", settings)[0].package
 
 
@@ -110,3 +114,58 @@ def test_only_what_the_code_does_not_say_keeps_the_small_steps_away(package):
     so it never drives blindly. Everything else that drive_step and hold need stands in the code."""
     stopping = {gap["id"] for gap in package["gaps"] if gap["blocks"] == "all_motion" or "drive_step" in gap.get("skills", [])}
     assert stopping <= {"join.no_stop", "configure.may_command", "match.sensor.laser_scan", "missing.stream.lidar_2d"}
+
+
+BOARD = """import rclpy
+from rclpy.node import Node
+from std_msgs.msg import Bool
+from std_srvs.srv import Trigger
+
+
+class Board(Node):
+    def __init__(self):
+        super().__init__("board")
+        self.stopped = False
+        self.shows = self.create_publisher(Bool, "hardware/e_stop", 1)
+        self.create_service(Trigger, "hardware/e_stop_trigger", self.on_stop)
+        self.create_service(Trigger, "hardware/e_stop_reset", self.on_reset)
+
+    def on_stop(self, request, response):
+        self.stopped = True
+        self.shows.publish(Bool(data=True))
+        response.success = True
+        return response
+
+    def on_reset(self, request, response):
+        self.stopped = False
+        self.shows.publish(Bool(data=False))
+        response.success = True
+        return response
+
+
+def main():
+    rclpy.init()
+    rclpy.spin(Board())
+"""
+WITH_BOARD = FILES | {
+    "swallow_base/package.xml": FILES["swallow_base/package.xml"].replace(
+        "</package>", "  <exec_depend>rclpy</exec_depend>\n  <exec_depend>std_msgs</exec_depend>\n"
+                      "  <exec_depend>std_srvs</exec_depend>\n"
+                      "  <export><build_type>ament_python</build_type></export>\n</package>"),
+    "swallow_base/setup.py": "from setuptools import setup\n\nsetup(name='swallow_base', packages=['swallow_base'],\n"
+                             "      entry_points={'console_scripts': ['board = swallow_base.board:main']})\n",
+    "swallow_base/swallow_base/board.py": BOARD,
+    LAUNCH: FILES[LAUNCH].replace("    ])", '        Node(package="swallow_base", executable="board"),\n    ])'),
+}
+
+
+@pytest.mark.parametrize("sandbox", [False, True])
+def test_the_stop_that_the_code_offers_is_the_stop_of_the_robot(sandbox, tmp_path, monkeypatch):
+    jobs = walked(node("board", package="swallow_base")) if sandbox else []
+    package = composed(tmp_path, monkeypatch, WITH_BOARD, jobs)
+    stop = package["join"]["stop"]
+    assert (stop["trigger"], stop["reset"]) == ("/rover_01/hardware/e_stop_trigger", "/rover_01/hardware/e_stop_reset")
+    (shows,) = [one for one in package["streams"] if one["id"] == stop["state_stream"]]
+    assert (shows["kind"], shows["topic"]) == ("robot_state", "/rover_01/hardware/e_stop")
+    assert package["join"]["may_command"] is True and not {"join.no_stop", "join.hives_own_stop"} & {one["id"] for one in package["gaps"]}
+    assert [one["id"] for one in package["join"]["command_inputs"]] == ["base.velocity_command"]

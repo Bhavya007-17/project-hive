@@ -721,3 +721,20 @@ def test_a_slow_robot_gets_a_first_step_that_it_can_finish_in_time(quantity, rob
     plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=120)
     [step] = [step for step in moves(plan) if step["motion"] == motion]
     assert 0 < step[way] <= step[speed] * step["max_time_s"] + 1e-9 and str(step[way]) in step["says"]
+
+
+def test_the_stop_of_the_robot_itself_is_tried_while_nothing_moves():
+    plan, _, _ = test_plan.build("c1", package("rover-01"), NOTHING, skill_cap_s=120)
+    tests = {test["test_id"]: test for test in plan["tests"]}
+    says = " ".join(step["says"] for step in tests["live_parameters"]["steps"])
+    stop = package("rover-01")["join"]["stop"]
+    assert stop["trigger"] in says and stop["reset"] in says and stop["state_stream"] in says
+    assert all("live_parameters" in test["needs"] for test in tests.values() if test["kind"] in ("ground_motion", "arm_motion"))
+
+
+@pytest.mark.parametrize("robot, trigger", [("drone-01", None), ("rover-01", OWN_STOP + "zero speed on /x, seen in odometry")])
+def test_a_stop_that_is_hives_has_no_such_step(robot, trigger):
+    given = package(robot)
+    given["join"]["stop"] |= {"trigger": trigger} if trigger else {}
+    plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=120)
+    assert not [step for test in plan["tests"] for step in test["steps"] if "own stop while nothing moves" in step["says"]]

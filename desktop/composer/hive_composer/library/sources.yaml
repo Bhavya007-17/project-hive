@@ -62,7 +62,7 @@ sources:
   robot: "Husarion Lynx and Panther"
   body: "Wheeled or tracked base"
   license: "Apache-2.0"
-  roles: [base.odometry, base.velocity_command, base.wheel_state, sensor.imu]
+  roles: [base.odometry, base.stop_command, base.stop_reset, base.stop_state, base.velocity_command, base.wheel_state, sensor.imu]
 - repo: https://github.com/clearpathrobotics/clearpath_common
   commit: 3ef850050f5b55a4b6672e94fee2fa372be74405
   robot: "Clearpath robots"
@@ -140,7 +140,7 @@ sources:
   robot: "Rover Robotics bases"
   body: "Wheeled or tracked base"
   license: "Apache-2.0"
-  roles: []
+  roles: [base.stop_command, base.stop_reset, base.stop_state]
 - repo: https://github.com/nasa-jpl/osr-rover-code
   commit: faa36b94af281d5cadaa15355fb0b9bc9d4709d9
   robot: "NASA JPL Open Source Rover"

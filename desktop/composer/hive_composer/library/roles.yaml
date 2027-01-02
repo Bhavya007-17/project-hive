@@ -99,6 +99,41 @@
   needs: []
   written_in:
   - site/notes/software/composer.md
+- id: base.stop_state
+  part: base
+  what: Whether the robot's own software stop holds the base. True while it is stopped.
+  direction: robot_gives
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: not_a_command
+  needs: []
+  written_in:
+  - site/notes/software/safety.md
+- id: base.stop_command
+  part: base
+  what: The robot's own software stop. It stops the base and keeps it stopped until the reset.
+  direction: robot_takes
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: robot_holds
+  needs:
+  - base.stop_state
+  written_in:
+  - site/notes/software/safety.md
+- id: base.stop_reset
+  part: base
+  what: Clears the robot's own software stop. Only the operator may cause it.
+  direction: robot_takes
+  units: {}
+  frame: null
+  rate_hz: null
+  on_silence: keeps_going
+  needs:
+  - base.stop_state
+  written_in:
+  - site/notes/software/safety.md
 - id: base.joystick_input
   part: base
   what: Commands from a hand controller, another source of motion.
