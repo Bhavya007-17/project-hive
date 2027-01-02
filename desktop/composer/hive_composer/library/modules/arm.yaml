@@ -281,6 +281,7 @@
     - intrinsics
     - frame
     proof: true
+    carried_by: arm
     or:
     - kind: mono_camera
       needs:
@@ -289,6 +290,7 @@
       - intrinsics
       - frame
       proof: true
+      carried_by: arm
   - kind: depth_camera
     needs:
     - encoding
@@ -481,6 +483,7 @@
     - intrinsics
     - frame
     proof: true
+    carried_by: arm
     or:
     - kind: mono_camera
       needs:
@@ -489,6 +492,7 @@
       - intrinsics
       - frame
       proof: true
+      carried_by: arm
   - kind: depth_camera
     needs:
     - encoding

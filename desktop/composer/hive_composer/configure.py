@@ -299,24 +299,68 @@ class _Robot:
 
     def chosen(self, wanted: dict) -> dict:
         """The stream of this or that which the robot has. Only one that a role is bound to counts as the other one: a cloud of
-        points that no brick knows may come from a depth camera."""
-        return next((one for one in (wanted, *wanted.get("or", ())) if any("part" in card for card in self.streams(one))), wanted)
+        points that no brick knows may come from a depth camera. A camera that the arm surely carries goes first."""
+        ways = [one for one in (wanted, *wanted.get("or", ())) if any("part" in card for card in self.streams(one))] or [wanted]
+        return next((one for one in ways if "carried_by" in one and any(map(self.on_the_arm, self.streams(one)))), ways[0])
 
     def streams(self, wanted: dict) -> list[dict]:
         """The streams that a module asks for, by kind and by MAVLink message if it names one: those that a role is bound to,
-        otherwise all of them."""
+        otherwise all of them. Where the arm has to carry the camera, one that it does not carry is none."""
         found = [one for one in self.cards if one["kind"] == wanted["kind"]
                  and wanted.get("message", one.get("mavlink_message")) == one.get("mavlink_message")]
-        return [one for one in found if "part" in one] or found
+        found = [one for one in found if "part" in one] or found
+        if wanted.get("carried_by") != "arm":
+            return found
+        return [one for one in found if self.on_the_arm(one)] or [one for one in found if self.on_the_arm(one) is None]
+
+    def on_the_arm(self, card: dict) -> bool | None:
+        """Whether the arm carries this stream: every joint of the arm stands between its frame and the foot of the robot model.
+        With some of them it may sit on a body, a head or a second arm that moves with the arm, so None: the files do not show it."""
+        sure = any("frame" in one["fields"] and one["status"] in ("confirmed", "set_by_rule") for one in card["field_status"])
+        link = (card.get("frame") or "").removeprefix(f"{namespace(self.id)[1:]}/") if sure else ""
+        joints = [one for one in self.code["facts"] if one["kind"] == "joint"]
+        moving = self._joints_above(joints, link)
+        if moving is None or link not in {one.get(end) for one in joints for end in ("parent", "child")}:
+            return None
+        # A program that only reports joints also names those of a head. Those of the facts are the ones that a command moves.
+        arm = {one["value"] for ident, one in self.facts.items() if ident.startswith("arm.") and one["kind"] == "joint"} | {
+            joint for role, match in self.bound.items() if role.startswith("arm.") and role != "arm.joint_state"
+            for joint in startup.joints_of(self.code, match)}
+        if not moving & arm:
+            return False if arm or not moving else None
+        return True if {one["value"] for one in joints} & arm <= moving else None
+
+    @staticmethod
+    def _joints_above(joints: list[dict], link: str | None) -> set[str] | None:
+        """The joints that move between this link and the foot of the robot model. None: the files do not settle them."""
+        above, moving = {}, set()
+        for one in joints:
+            above.setdefault(one.get("child"), {})[one.get("parent"), one["value"]] = one["joint_type"]
+        while link in above:
+            hung = above.pop(link)
+            if len(hung) > 1:
+                return None  # two robot models, or two setups of one
+            ((link, joint), joint_type), = hung.items()
+            if startup.UNREAD in joint or "$" in joint:
+                return None
+            moving |= {joint} if joint_type != "fixed" else set()
+        return None if not link or startup.UNREAD in link or "$" in link else moving
 
     def _stream(self, skill: str, wanted: dict) -> None:
         kind, found = wanted["kind"], self.streams(wanted)
         if not found and "message" in wanted:
             self.gaps.stop(skill, f"stream.{wanted['message'].lower()}",
                            f"The files show no {kind} stream with {wanted['message']}, and the skill needs one.")
+        elif not found and "carried_by" in wanted:
+            self.gaps.stop(skill, f"stream.{kind}", f"The files show no {kind} that the arm carries, and the skill needs one.",
+                           ident=f"missing.stream.{kind}_on_arm")
         elif not found:
             self.gaps.stop(skill, f"stream.{kind}", f"The files show no {kind} stream, and the skill needs one.")
         for card in found:
+            if "carried_by" in wanted and not self.on_the_arm(card):
+                self.gaps.note(f"seat.{card['id']}", "calibration_required", f"{card['id']}.mount_pose",
+                               "The files do not show that the arm carries this camera. If it does not, nothing may be picked or "
+                               "placed with it.", "live_test")
             status = {field: one["status"] for one in card["field_status"] for field in one["fields"]}
             fields = [field for need in wanted["needs"] for field in FIELDS[need]]
             if unsettled := [field for field in fields if status.get(field) == "conflict"]:
