@@ -90,6 +90,16 @@
 .about { position: sticky; top: 20px; padding: 18px 20px; border-radius: 8px; background: var(--wash) } .about > p:last-child { margin: 0 } .about h2 { font-size: 18px; margin-bottom: 8px } .about h3 { margin-top: 18px } .about li { margin: 6px 0 } .about details { margin-top: 12px } .about > p.after { margin: 18px 0 0 }
 .next-area { margin: 36px 0 0 }
 
+/* The bricks: every one with its code, its exact text and an answer. Color shows the answer. */
+.groups li { padding: 18px 0; border-top: 1px solid var(--line) } .groups p { margin: 4px 0 0 } .count { color: var(--ash) } progress { width: 120px; height: 8px; margin-right: 12px; vertical-align: middle; accent-color: var(--done) }
+.how { list-style: decimal; padding-left: 20px } .split aside input { display: block; width: 100%; max-width: 240px; margin-top: 4px } input[type=text], textarea { padding: 7px 10px; border: 1px solid var(--ash); border-radius: 4px; background: var(--page); font: inherit }
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px } .buttons button { padding: 7px 14px; border-radius: 4px; background: var(--ink); color: var(--page) } .buttons button + button { background: var(--wash); color: var(--ink) }
+.brick { padding: 26px 0 30px; border-top: 1px solid var(--line) } .brick h2 { font-size: 18px; max-width: 62ch; text-wrap: wrap } .id { margin: 4px 0 14px; color: var(--ash) }
+.brick .facts { grid-template-columns: 92px minmax(0, 1fr) } .brick .code { margin: 8px 0 12px; max-width: none } .brick .code dd { display: flex; flex-wrap: wrap; gap: 4px 18px } .brick details { margin-top: 12px } .brick summary { font-weight: 400 } .brick pre { max-height: 360px; overflow: auto; font-size: 13px }
+.answer { margin-top: 16px; padding: 12px 16px; background: var(--wash); border-left: 6px solid var(--line); max-width: 74ch } .answer label { display: inline-flex; align-items: center; gap: 7px; cursor: pointer } .answer textarea { width: 100%; margin-top: 10px } .answer p { margin-bottom: 8px }
+.unsaved { margin-top: 14px; padding-left: 12px; border-left: 6px solid var(--left); font-weight: 700 }
+.answer[data-verdict=right] { border-color: var(--done) } .answer[data-verdict=wrong] { border-color: var(--left) } .answer[data-verdict=unsure] { border-color: var(--assigned) }
+
 @media (max-width: 1240px) {
   .beside { grid-template-columns: 1fr } .about { position: static }
 }

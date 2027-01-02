@@ -233,7 +233,7 @@ function checkPrivate() {
 
 /** The addresses of all pages of the site. */
 function pagesOf(project) {
-  const all = ['#home', '#supplies', '#software', '#setup', '#tasks']
+  const all = ['#home', '#supplies', '#software', '#setup', '#tasks', '#bricks', ...read('bricks.json').groups.map((g) => `#bricks/${g.id}`)]
   for (const t of read('tasks.json')) all.push(`#tasks/${t.id}`)
   for (const x of read('setup.json')) all.push(`#setup/${x.id}`)
   for (const area of Object.keys(read('software/areas.json').areas)) all.push(`#software/${area}`, ...read(`software/${area}.json`).blocks.map((b) => `#software/${b.id}`))

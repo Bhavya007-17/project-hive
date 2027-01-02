@@ -21,6 +21,7 @@ The pages at https://bhavya007-17.github.io/project-hive/. Plain HTML, CSS and J
 | `parts/` | The parts we have, with every screw hole |
 | `setup.json` | The Setup page |
 | `software/` | The flowchart. `done.json` lists the finished blocks and the command that proves each |
+| `bricks.json` | The Bricks page. Never by hand: `uv run python site/tools/bricks.py` writes it from the Composer's library |
 | `project.json` | Dates, teams, tabs |
 
 Every push to `main` publishes the site, and also draws the flowchart for the front page on GitHub.

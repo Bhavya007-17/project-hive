@@ -7,9 +7,11 @@ import supplies from './views/supplies.js'
 import software from './views/software.js'
 import tasks from './views/tasks.js'
 import setup from './views/setup.js'
+import bricks from './views/bricks.js'
 
 const TABS = [['home', 'Home'], ['drone', 'Drone'], ['mule', 'Mule'], ['rover', 'Rover'], ['arm', 'Arm'], ['supplies', 'Supplies'], ['software', 'Software'], ['tasks', 'Tasks']]
-const VIEWS = { home, drone: robot, mule: robot, rover: robot, arm: robot, supplies, software, tasks, setup }
+const VIEWS = { home, drone: robot, mule: robot, rover: robot, arm: robot, supplies, software, tasks, setup, bricks }
+const UNLISTED = { setup: 'Setup', bricks: 'Bricks' }                 // pages without a tab
 const main = document.querySelector('#main')
 let hive, open = null
 
@@ -25,7 +27,7 @@ async function show() {
   for (const link of document.querySelectorAll('[data-tabs] a')) {
     if (link.hash === `#${tab}`) { link.setAttribute('aria-current', 'page'); link.scrollIntoView({ block: 'nearest', inline: 'nearest' }) } else link.removeAttribute('aria-current')
   }
-  document.title = tab === 'home' ? 'Project Hive' : `${TABS.find(([id]) => id === tab)?.[1] ?? 'Setup'}, Project Hive`
+  document.title = tab === 'home' ? 'Project Hive' : `${TABS.find(([id]) => id === tab)?.[1] ?? UNLISTED[tab]}, Project Hive`
   if (open?.tab === tab && open.page.go) return open.page.go(entry)
   open?.page.close?.()
   try {
