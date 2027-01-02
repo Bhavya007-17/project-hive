@@ -117,7 +117,8 @@ def compose(order: Order, place: Path, settings: Settings) -> tuple[Built, dict]
             unsure["compose.library"] = _nothing_approved()
         matches = shapes.check_against(confirmed(matches, order.answers), facts)
         step = "describe"
-        description = manifest.describe(facts, matches, library, order.robot_id, body)
+        description = manifest.describe(facts, matches, library, order.robot_id, body, told="body" in order.intake)
+        unsure |= body_rule.on_a_word(facts, order.intake, body)
         step = "stream cards"
         cards, unsaid = stream_cards.build(order.robot_id, facts, matches)
         step = "join record"

@@ -431,7 +431,11 @@ def test_a_kind_that_the_files_show_needs_no_word(facts, named):
 
 
 def package(files: dict[str, str], tmp_path, monkeypatch) -> dict:
-    """The package of a made-up robot, from its files on."""
+    return built(files, tmp_path, monkeypatch)[0]
+
+
+def built(files: dict[str, str], tmp_path, monkeypatch, **said) -> tuple[dict, dict]:
+    """The package and the review bundle of a made-up robot, from its files on."""
     monkeypatch.setattr(hive_models.clean_copy, "scan", lambda program, folder: [])
 
     def fetch(repo, commit, folder):
@@ -440,8 +444,9 @@ def package(files: dict[str, str], tmp_path, monkeypatch) -> dict:
             (Path(folder) / name).write_text(text, encoding="utf-8", newline="\n")
 
     intake = {"schema": "hive.intake/v1", "robot_id": "rover-01", "by": "Tester", "not_provided": ["urdf"], "inputs": [
-        {"kind": "code", "repo": "https://example.org/made-up/own", "commit": "7" * 40, "path": "."}]}
-    return compose.compose(order(intake=intake), tmp_path / "work", settings(fetcher=fetch))[0].package
+        {"kind": "code", "repo": "https://example.org/made-up/own", "commit": "7" * 40, "path": "."}]} | said
+    made = compose.compose(order(intake=intake), tmp_path / "work", settings(fetcher=fetch))[0]
+    return made.package, made.bundle
 
 
 NO_TELLING_NAME = BODY.replace("hip", "upper").replace("knee", "lower").replace("thigh", "a").replace("shin", "b")
@@ -482,10 +487,58 @@ def test_what_the_gap_asks_for_settles_it(tmp_path, monkeypatch):
     assert made["body"] == "wheeled_base" and "body.not_seen" not in {one["id"] for one in made["gaps"]}
 
 
-def test_a_robot_on_tracks_is_told_that_no_file_settles_it(tmp_path, monkeypatch):
+def test_a_robot_on_tracks_is_told_that_a_person_can_name_its_kind(tmp_path, monkeypatch):
     made = package(STARTED | body_file("left_track", "fixed"), tmp_path, monkeypatch)
     gap, = [one for one in made["gaps"] if one["id"] == "body.not_seen"]
-    assert "on tracks" in gap["text"] and "nobody can settle it yet" in gap["text"]
+    assert "on tracks" in gap["text"] and "the intake (body)" in gap["text"]
+
+
+@pytest.mark.parametrize("track", ["fixed", "continuous"])
+def test_the_word_of_a_person_settles_the_kind_of_a_base_on_tracks(track, tmp_path, monkeypatch):
+    made, bundle = built(STARTED | body_file("left_track", track), tmp_path, monkeypatch, body="wheeled_base")
+    assert made["body"] == "wheeled_base" and "body.not_seen" not in {one["id"] for one in made["gaps"]}
+    assert [one["says"] for one in bundle["warnings"] if "kind of body" in one["says"]] == [
+        "The kind of body, wheeled_base, is the word of a person (Tester) in the intake. Nothing in the files shows wheels."]
+
+
+def test_a_kind_that_the_files_show_as_well_needs_no_warning(tmp_path, monkeypatch):
+    made, bundle = built(STARTED | body_file("left_wheel", "continuous"), tmp_path, monkeypatch, body="wheeled_base")
+    assert made["body"] == "wheeled_base" and not [one for one in bundle["warnings"] if "kind of body" in one["says"]]
+
+
+@pytest.mark.parametrize("facts, roles, said", [
+    ([], ("base.velocity_command",), "wheeled_base"),
+    (joints("track_left", "track_right"), ("base.velocity_command",), "wheeled_base"),
+    (joints(ARM), ("arm.trajectory_action",), "wheeled_base_with_arm"),  # an arm on tracks
+    (joints(*WHEELS, ARM), ("base.velocity_command",), "wheeled_base_with_arm"),  # an arm that Hive cannot command
+    (joints(*WHEELS), (), "wheeled_base"),  # wheels that Hive cannot command
+    ([fact("link", "hull_link"), fact("joint", "track", joint_type="fixed", parent="hull_link", child="track_link")],
+     ("base.velocity_command",), "wheeled_base"),
+], ids=["no file", "tracks that turn", "arm on tracks", "unknown arm", "unknown drive", "a hull on tracks"])
+def test_the_word_of_a_person_settles_what_the_files_leave_open(facts, roles, said):
+    assert kind(facts, *roles)[0] != said or body.not_seen({"facts": facts}, said)
+    assert kind(facts, *roles, intake={"body": said}) == (said, None)
+
+
+@pytest.mark.parametrize("facts, roles, said, why", [
+    (joints(*WHEELS), ("base.velocity_command",), "fixed_arm", "something takes a speed for the whole robot"),
+    (joints(ARM), ("arm.trajectory_action",), "wheeled_base", "a program moves the joints of an arm"),
+    (joints(*WHEELS, ARM), ("base.velocity_command", "arm.trajectory_action"), "fixed_arm", "takes a speed"),
+    (joints(*WHEELS, ARM), ("base.velocity_command",), "wheeled_base", "joints one after another as an arm has"),
+    (joints(*WHEELS, ARM), ("arm.trajectory_action",), "fixed_arm", "speaks of wheels"),
+    (joints("left_hip", "right_hip"), ("base.velocity_command",), "wheeled_base", "as of a robot that walks"),
+    (joints("a b"), ("arm.trajectory_action",), "fixed_arm", "no 3 joints one after another"),
+    ([], ("base.velocity_command",), "multirotor", "no firmware was named"),
+])
+def test_the_word_of_a_person_never_overrules_what_the_files_show(facts, roles, said, why):
+    found, text = kind(facts, *roles, intake={"body": said})
+    assert found is None and why in text and f"a person said {said}" in text
+
+
+def test_a_firmware_and_another_kind_of_body_do_not_agree():
+    found, text = kind([], intake={"firmware": {"airframe": "4001", "build_target": "px4_fmu-v6x_default", "version": "1.18.0"},
+                                   "body": "wheeled_base"})
+    assert found is None and "a person said wheeled_base" in text
 
 
 @pytest.mark.parametrize("name", ["hull_link", "table_leg_front_left", "drone_landing_pad_link", "ankle_guard"])

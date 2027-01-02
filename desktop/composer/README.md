@@ -87,6 +87,7 @@ A network file, with addresses that stand for your own:
 ## What a person hands in
 
 - **The repository that is started on the robot, and every other one that it needs.** The model of an arm and the driver of a base often stand in repositories of their own, which a `.repos` file or the README names. Hive fetches no repository and no submodule by itself. When it cannot tell the kind of body, the reason names the packages and submodules that are missing.
+- **The kind of body** (`body` in the intake), when no file shows it, for example for a base on tracks. It settles what the files leave open. When the files show another kind, the run stops and says so. The review tells the person who approves that the kind is somebody's word.
 - **The start script of this robot** (input `deploy_config`), with the line that starts it, for example `ros2 launch xarm_api xarm7_driver.launch.py robot_ip:=192.0.2.10`. It is the only way to give a launch file a value that no repository holds, such as an address or a serial number. A variable that the code asks for goes into the same script, as a line `export LDS_MODEL=LDS-02` before the one that starts the robot. What a start script starts stands first in the list from which a person picks the setup.
 
 ## What a person sets up on the Hive desktop
@@ -168,7 +169,7 @@ Measured in WSL with draft bricks and without a model. The mined robots ran on c
 - **Which programs a launch file starts is read from its text.** A node counts as surely started although a later `if` replaces its variable, a `try` or `match` chooses it, or a filter over a list leaves it out.
 - **A way out before a call is not seen as a condition.** When a function returns early and a call that makes a topic stands behind that, the topic counts as always there. Many of these returns follow an error, so each of them as a question would bury the real ones.
 - **A parameter file named by a relative path,** such as `config/own.yaml`, is read as if launch starts in the package folder. Started from elsewhere, launch only warns and the node starts without these settings.
-- **A robot whose files show no joint and have no telling word gets the kind of body that its commands suggest.** It may not move then (`body.not_seen`).
+- **A robot whose files show no joint and have no telling word gets the kind of body that its commands suggest.** It may not move then (`body.not_seen`), until its body file shows the kind or a person names it in the intake.
 - **A repository with files for several robots can show signs of more than one body.** The launch file that is picked decides between them, but only by the settings files it loads. A base that is in the code and that this launch file does not start still counts as a sign, and the kind of body can stay unknown because of it.
 - **ArduPilot settings are not looked at for the kind of body:** FRAME_CLASS has other meanings for a copter than for a rover.
 - **A robot on tracks shows no wheel,** so its gap about the body stays even with a body file.

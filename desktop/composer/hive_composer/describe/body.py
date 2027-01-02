@@ -57,25 +57,37 @@ OTHER_VEHICLE = re.compile(
 
 
 def kind(facts: dict, intake: dict, matches: list[dict]) -> tuple[str | None, str | None]:
-    """The kind of body, or None and the sentence that says why the files do not show it."""
+    """The kind of body, or None and the sentence that says why the files do not show it. A person can name the kind in the
+    intake. That settles what the files leave open, and it never overrules what they show."""
     sure = [one for one in facts["facts"] if one["status"] == "confirmed"]
+    said = intake.get("body")
     if "firmware" in intake:
+        if said not in (None, "multirotor"):
+            return None, _unknown(f"a person said {said}, but a firmware for a drone was named")
         against = _no_multirotor(sure) or _typed_other(facts, intake["firmware"])
         return (None, _unknown(f"a firmware for a drone was named, but {against}")) if against else ("multirotor", None)
+    if said == "multirotor":
+        return None, _unknown("a person said multirotor, but no firmware was named")
     known = [one for one in matches if one["level"] != "L0" and one["role"] not in SAYS_NOTHING]
     base = [one for one in known if one["role"].startswith("base.")]
     arm = [one for one in known if one["role"].startswith("arm.")]
     if "picked" in facts and (base or arm):
         sure, base, arm = _of_the_picked(facts, sure, base, arm)
-    if not base and not arm:
+    if not base and not arm and not said:
         return None, "The files show no base and no arm that Hive knows how to command, and no firmware was named: the kind of body is unknown."
-    why = (_other_kind(sure, base) or (_against_a_base(sure, base, arm) if base else _against_a_fixed_arm(sure))
-           or (_against_an_arm(sure) if arm else None))
+    named = said or ("wheeled_base_with_arm" if base and arm else "wheeled_base" if base else "fixed_arm")
+    drives, reaches = named.startswith("wheeled"), named.endswith("arm")
+    why = None
+    if base and not drives:
+        why = "something takes a speed for the whole robot"
+    elif arm and not reaches:
+        why = "a program moves the joints of an arm"
+    why = (why or _other_kind(sure, drives, bool(said))
+           or (_against_a_base(sure, base, reaches, bool(said)) if drives else _against_a_fixed_arm(sure, bool(said)))
+           or (_against_an_arm(sure, bool(said)) if reaches else None))
     if why:
-        return None, _unknown(why)
-    if base:
-        return "wheeled_base_with_arm" if arm else "wheeled_base", None
-    return "fixed_arm", None
+        return None, _unknown(f"a person said {said}, but {why}" if said else why)
+    return named, None
 
 
 def _of_the_picked(facts: dict, sure: list[dict], base: list[dict], arm: list[dict]) -> tuple[list[dict], list[dict], list[dict]]:
@@ -141,21 +153,33 @@ def _names(word: str, file: str) -> bool:
     return last == name or "/" in word.lstrip("/") and last in folders  # /base is the name of a topic or a frame
 
 
-def not_seen(facts: dict, body: str) -> list[dict]:
-    """The gap of a kind that comes only from what the programs take, while no file shows the body. Another kind of robot
-    can take the same commands, so nothing may move until that is settled."""
+def _not_shown(facts: dict, body: str) -> str:
+    """What this kind of body has and no file shows."""
     sure = [one for one in facts["facts"] if one["status"] == "confirmed"]
     missing = []
     if body.startswith("wheeled") and not _wheels(sure):
         missing.append("wheels")
     if body.endswith("arm") and not _moving(sure):
         missing.append("the joints of an arm")
+    return " or ".join(missing)
+
+
+def on_a_word(facts: dict, intake: dict, body: str) -> dict[str, str]:
+    """What the review says when only the word of a person names the kind of body."""
+    missing = _not_shown(facts, body) if "body" in intake else ""
+    return {"compose.body": f"The kind of body, {body}, is the word of a person ({intake['by']}) in the intake. "
+                            f"Nothing in the files shows {missing}."} if missing else {}
+
+
+def not_seen(facts: dict, body: str) -> list[dict]:
+    """The gap of a kind that comes only from what the programs take, while no file shows the body. Another kind of robot
+    can take the same commands, so nothing may move until that is settled."""
+    missing = _not_shown(facts, body)
     if not missing:
         return []
-    text = (f"The kind of body is {body}, only because of what the programs take: nothing in the files shows "
-            f"{' or '.join(missing)}. The body file (URDF) of this robot settles it when it shows them.")
-    if "wheels" in missing:  # hive.intake/v1 has no field in which a person can name the kind
-        text += " For a robot without wheels, such as one on tracks, nobody can settle it yet."
+    text = (f"The kind of body is {body}, only because of what the programs take: nothing in the files shows {missing}. The body "
+            "file (URDF) of this robot settles it when it shows them. So does a person who names the kind in the intake (body), "
+            "for example for a robot on tracks.")
     return [{"id": "body.not_seen", "kind": "low_confidence_match", "about": "body", "blocks": "all_motion", "closed_by": "person",
              "text": text}]
 
@@ -223,32 +247,35 @@ def _unknown(why: str) -> str:
     return f"The kind of body is unknown: {why}."
 
 
-def _against_a_base(sure: list[dict], base: list[dict], arm: list[dict]) -> str | None:
+def _against_a_base(sure: list[dict], base: list[dict], reaches: bool, told: bool) -> str | None:
+    """A person who names a base says with it that it drives without the wheels, such as on tracks."""
     wheels, moving = _wheels(sure), _moving(sure)
-    if not wheels and moving:
+    if not told and not wheels and moving:
         return f"something takes a speed for the whole robot, but none of its joints is a wheel, such as {moving[0]['value']}"
-    if not wheels and not any(one["level"] in ("L3", "L4") and one["role"] not in TELLS for one in base):
+    if not told and not wheels and not any(one["level"] in ("L3", "L4") and one["role"] not in TELLS for one in base):
         return "nothing takes a speed for the whole robot for sure, and nothing in the files shows wheels"
-    if not arm and (row := _row(sure)):
+    if not reaches and (row := _row(sure)):
         names = ", ".join(one["value"] for one in row[:ARM_JOINTS])
         return f"it drives, and it has joints one after another as an arm has ({names}), but nothing known moves them"
     return None
 
 
-def _against_a_fixed_arm(sure: list[dict]) -> str | None:
+def _against_a_fixed_arm(sure: list[dict], told: bool) -> str | None:
     wheels = _wheels(sure)
     if wheels:
-        return f"a program moves the joints of an arm, and {_name(wheels[0])} speaks of wheels, but nothing known drives them"
+        moves = "" if told else "a program moves the joints of an arm, and "
+        return f"{moves}{_name(wheels[0])} speaks of wheels, but nothing known drives them"
     return None
 
 
-def _against_an_arm(sure: list[dict]) -> str | None:
+def _against_an_arm(sure: list[dict], told: bool) -> str | None:
     """Joints that are in the files have to hang together as those of an arm do. Files without any joint say nothing."""
     if not _moving(sure):
         return None
     arms = [row for row in rows(sure) if len(row) >= ARM_JOINTS]
     if not arms:
-        return f"a program moves the joints of an arm, but the files show no {ARM_JOINTS} joints one after another, as an arm has"
+        moves = "" if told else "a program moves the joints of an arm, but "
+        return f"{moves}the files show no {ARM_JOINTS} joints one after another, as an arm has"
     first = {row[0]["id"]: row[0]["sources"][0]["file"] for row in arms}
     file, count = Counter(first.values()).most_common(1)[0]
     if count > MOST_ARMS:
@@ -265,14 +292,14 @@ def _no_multirotor(sure: list[dict]) -> str | None:
     return f"the joint {wheel['value']} is a wheel" if wheel else None
 
 
-def _other_kind(sure: list[dict], base: list[dict]) -> str | None:
-    """A word for a part or a deed that no robot with wheels and no arm has. Once the joints show the wheels or the arm, only
-    the robot's own parts count: a topic can be about a drone that it follows, and a setting about the legs of a table.
+def _other_kind(sure: list[dict], base: bool, told: bool) -> str | None:
+    """A word for a part or a deed that no robot with wheels and no arm has. Once the joints show the wheels or the arm, or a
+    person names the kind, only the robot's own parts count: a topic can be about a drone that it follows, and a setting about the legs of a table.
 
     Legs that stand still are those of a table. With wheels no other part that stands still counts either: many robots on
     tracks have a hull."""
     moving = _moving(sure)
-    shown = any(map(_is_wheel, moving)) if base else bool(moving)
+    shown = told or (any(map(_is_wheel, moving)) if base else bool(moving))
     for one in sure:
         if one["kind"] in (("joint", "link") if shown else NAMED):
             # The name of a parameter is often a formula (v_knee); what it is set to can be the name of a joint.
