@@ -93,7 +93,8 @@ A network file, with addresses that stand for your own:
 ## What a person settles in the review
 
 - **Two models that read different values.** The review shows both, and the person who approves chooses one or refuses both. The chosen value becomes a fact with that person as a source of its own. Without an answer it stays a gap. An answer holds only as long as the models read the same two values.
-- **Hive's own stop.** A robot without a stop of its own may be commanded when Hive sees from its odometry or its joints that it stands still, and the stop test of the first plan has to pass before any other motion.
+- **The robot's own stop.** It counts when the code offers it under a name that a brick knows, and a topic shows whether it holds the base. Two ways are known: the services `hardware/e_stop_trigger` and `hardware/e_stop_reset` with the topic `hardware/e_stop`, and the topics `soft_estop/trigger`, `soft_estop/reset` and `soft_estop/status`. It stops the base. The goals of an arm are cancelled by Hive, so a robot with an arm also has to show its joints. The first plan tries the stop while nothing moves.
+- **Hive's own stop.** A robot that shows no stop of its own may be commanded when Hive sees from its odometry or its joints that it stands still, and the stop test of the first plan has to pass before any other motion.
 
 ## What a person sets up on the Hive desktop
 
@@ -210,12 +211,16 @@ Found by reading public robots, and left on purpose. In these the value is missi
 - **Steps up from the launch file are not counted.** A launch file that names a file above its package, such as `Path(__file__).parents[2] / "config" / "own.yaml"`, gets the package's own `config/own.yaml` instead, when the named file is not in the repository. The same happens when a function of the launch file is called `path`, `parent` or `resolve`. Neither was seen on a real robot.
 - **A C++ constant whose value stands in no included file,** such as an `extern const` with its value in another `.cpp`, or one that the build sets.
 - **A start script that loads another file** (`source other.env`): what that file sets is unknown.
-- **Cars and tricycles that steer, swerve drives, drones flown through MAVROS position commands, and the xArm driver** have no brick for that way of moving.
+- **A stop that the code adds through functions of its own,** as the driver of a Husarion robot does, or under another name. Hive's own stop is used instead.
+- **A camera that gives a gray picture** (`sensor.mono_image`): skills can ask for one, but no brick finds it yet.
+- **Cars and tricycles that steer through a program of their own, swerve drives, drones flown through MAVROS position commands, and the xArm driver** have no brick for that way of moving.
 
 In these, a value or a role can be wrong although every check passed. The person at the review has to look for them:
 
 - **A unit that the name does not say.** A turning limit in degrees is read as rad/s, and a time-out of `500` in milliseconds as 500 s. A time-out above 2.0 s blocks all motion.
-- **A car whose driver takes a plain speed command** gets the role of a base that turns on the spot.
+- **A car whose driver takes a plain speed command** gets the role of a base that turns on the spot, unless a joint, a setting, a message or a package says that it steers. A `wheelbase` alone says nothing, because robots that turn on the spot have one too. The turn in the first tests then fails.
+- **A simulated flight controller behind MAVROS** (an address such as `127.0.0.1`) looks like a real one. A person checks the link.
+- **Odometry that only adds up the commands,** when no setting says so, looks like a measured one.
 - **A program that is no drive but looks like one:** a gimbal with encoders that publishes its speed as a `Twist`, or a converter for a steered car with a `wheelbase` setting, counts as a base. A program that only passes on `odom` can get the role of the odometry.
 - **A program that uses a class of another package** without naming that package in its `package.xml`: what its launch file gives the class is not seen, and the value of the code is stated.
 - **A constant with the name of one in a header of another package:** the reader takes the one of its own package, when the file includes it and that package gives the name one value only. A header of a library with the same file name as one of the package is taken for that one.
