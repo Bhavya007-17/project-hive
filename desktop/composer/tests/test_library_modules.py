@@ -2,6 +2,11 @@
 
 The numbers come from contracts/start-values.json and the notes in site/notes/software/."""
 
+import json
+import math
+from pathlib import Path
+
+import jsonschema
 import pytest
 from hive_composer import library
 
@@ -194,6 +199,30 @@ def test_a_rover_with_a_3d_lidar_and_a_gray_wrist_camera_is_asked_for_nothing_el
 def test_an_arm_path_is_short_so_that_silence_stops_the_arm(skill):
     robot = Arm()
     assert limits(robot.made(), skill)["path_time"] == [(None, 0.5)]
+
+
+# The contract
+
+EXAMPLES = Path(__file__).parents[3] / "contracts"
+
+
+@pytest.mark.parametrize("robot", ["drone-01", "mule-01", "rover-01"])
+def test_a_skill_takes_the_parameters_that_the_packages_of_the_contract_show(robot):
+    package = json.loads((EXAMPLES / f"package/examples/package--{robot}.json").read_text("utf-8"))
+    for card in package["skills"]:
+        ours = [one["card"]["params"] for one in KNOWN.modules.values() if one["skill"] == card["skill"]]
+        for params in ours:
+            kinds = [{name: form["type"] for name, form in one.get("properties", {}).items()} for one in (params, card["params"])]
+            assert kinds[0] == kinds[1] and set(params.get("required", [])) == set(card["params"].get("required", [])), card["skill"]
+        assert ours, card["skill"]
+
+
+def test_the_pick_that_the_contract_shows_fits_our_card():
+    call = json.loads((EXAMPLES / "executive/examples/model_call--rover-picks.json").read_text("utf-8"))["answer"]
+    module = module_of("pick", "wheeled_base_with_arm")
+    jsonschema.validate(json.loads(call)["args"], module["card"]["params"])
+    (turn,) = [one for one in module["settings"] if any(fill["param"] == "yaw_rad" for fill in one.get("fills", []))]
+    assert turn["value"]["margin"] == pytest.approx(math.pi / 4, abs=1e-4) and turn["value"]["stated_in"].endswith("retry-yaw-bin, label guessed")
 
 
 # What a person reads

@@ -312,6 +312,18 @@
   - name: grip_width
     unit: m
     value: gripper.gripper_opening
+  - name: jaw_turn
+    unit: rad
+    value:
+      margin: 0.785398
+      unit: rad
+      stated_in: contracts/start-values.json retry-yaw-bin, label guessed
+    fills:
+    - param: yaw_rad
+      as: maximum
+    - param: yaw_rad
+      as: minimum
+      negative: true
   - name: joint_range
     unit: rad
     value: arm.position_limit
@@ -329,6 +341,7 @@
       required:
       - object
       - face
+      - yaw_rad
       properties:
         object:
           type: string
@@ -339,6 +352,12 @@
           enum:
           - front_back
           - left_right
+        yaw_rad:
+          type: number
+          description: Turn of the jaws against the box face. 0 is square to the face. The turn of the box itself is already
+            counted.
+          minimum: 0
+          maximum: 0
     before:
     - pred: refound
       args:
