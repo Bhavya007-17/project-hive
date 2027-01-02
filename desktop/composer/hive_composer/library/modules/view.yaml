@@ -8,6 +8,8 @@
   roles:
   - role: sensor.color_image
     min_level: L3
+    or:
+    - sensor.mono_image
   - role: sensor.camera_info
     min_level: L3
   streams:
@@ -18,6 +20,14 @@
     - intrinsics
     - frame
     proof: true
+    or:
+    - kind: mono_camera
+      needs:
+      - encoding
+      - resolution
+      - intrinsics
+      - frame
+      proof: true
   settings: []
   card:
     description: Take fresh pictures of a target without moving. The asked check is judged on them.

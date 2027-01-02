@@ -57,8 +57,9 @@ def _links(roles: dict, bricks: dict, modules: dict):
                 yield f"brick {brick['id']}: there is no module {module}"
     for module in modules.values():
         for need in module["roles"]:
-            if need["role"] not in roles:
-                yield f"module {module['id']}: there is no role {need['role']}"
+            for role in shapes.roles_of(need):
+                if role not in roles:
+                    yield f"module {module['id']}: there is no role {role}"
     for role in roles.values():
         for other in role["needs"]:
             if other not in roles:

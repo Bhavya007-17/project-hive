@@ -55,7 +55,7 @@ def about_brick(brick: dict, work: Path) -> str:
 
 
 def about_module(module: dict) -> str:
-    roles = ", ".join(f"{need['role']} ({need['min_level']})" for need in module["roles"])
+    roles = ", ".join(f"{' or '.join(shapes.roles_of(need))} ({need['min_level']})" for need in module["roles"])
     lines = [
         f"  {module['id']}{'  [approved]' if shapes.is_approved(module) else ''}: skill {module['skill']}, "
         f"hazard {module['hazard']}",

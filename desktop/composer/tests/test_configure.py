@@ -120,12 +120,12 @@ def test_the_own_limit_holds_for_every_command_and_the_margin_only_for_its_skill
     done = Rover().made()
     own, creep = of(done, "limits", "base.speed"), of(done, "limits", "creep.speed")
     assert own["max"] == 0.4 and "skills" not in own and own["source"]["kind"] == "param_file"
-    assert creep["max"] == 0.1 and creep["skills"] == ["dock_to", "drive_step", "map_area", "move_aside", "navigate_to"]
+    assert creep["max"] == 0.1 and creep["skills"] == ["drive_step", "map_area", "move_aside", "navigate_to"]  # docking is slower
     assert creep["source"]["kind"] == "safety_margin" and creep["status"] == "unconfirmed"
     assert "draft" in creep["source"]["stated_by"] and "creep-base" in creep["source"]["reason"]
     assert of(done, "skills", "drive_step")["limits"] == [
         "base.speed", "creep.speed", "base.turn_rate", "creep.turn_rate", "drive_step.step_time",
-        "drive_step.step_distance"]
+        "drive_step.step_distance", "drive_step.step_angle", "shared.clearance"]
     assert shapes.bound(done["limits"], "base", "speed") == 0.4
     assert shapes.bound(done["limits"], "base", "speed", "navigate_to") == 0.1
     assert shapes.bound(done["limits"], "base", "step_time", "navigate_to") is None
@@ -145,7 +145,7 @@ def test_the_card_carries_the_robot_and_what_the_agent_may_choose():
     drive = of(Rover().made(), "skills", "drive_step")
     assert drive["after"][0]["args"] == ["rover-01"]
     assert drive["params"]["properties"]["time_s"]["maximum"] == 2
-    assert (drive["needs_streams"], drive["proof_streams"]) == (["odometry"], ["odometry"])
+    assert (drive["needs_streams"], drive["proof_streams"]) == (["odometry", "lidar_2d"], ["odometry"])
     draft = KNOWN.modules["drive_step"]["card"]["params"]["properties"]["time_s"]
     assert draft["maximum"] == 0  # the module itself stays as it is
 
@@ -164,7 +164,7 @@ def test_an_approved_module_names_the_person_who_stated_its_margins():
 
 @pytest.mark.parametrize("role, stopped", [
     ("base.velocity_command", GROUND), ("base.odometry", GROUND),
-    ("sensor.laser_scan", ["dock_to", "map_area", "move_aside", "navigate_to"])])
+    ("sensor.laser_scan", [one for one in GROUND if one != "hold"])])
 @pytest.mark.parametrize("level", [None, "L2", "L1", "L0"])
 def test_a_role_that_is_not_bound_stops_every_skill_that_needs_it(role, stopped, level):
     robot = Rover()
@@ -195,7 +195,7 @@ def test_the_gap_that_the_match_step_made_names_the_skills_and_gets_no_twin():
     done = robot.made()
     about = [one for one in done["gaps"] if one["about"] == "sensor.laser_scan"]
     assert len(about) == 1 and about[0]["text"] == "Nothing publishes a scan."
-    assert about[0]["skills"] == ["dock_to", "map_area", "move_aside", "navigate_to"]
+    assert about[0]["skills"] == [one for one in GROUND if one != "hold"]
     assert robot.gaps[0]["blocks"] == "nothing"  # what was handed in stays as it is
 
 

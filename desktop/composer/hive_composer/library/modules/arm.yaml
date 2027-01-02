@@ -23,6 +23,12 @@
   - name: joint_range
     unit: rad
     value: arm.position_limit
+  - name: path_time
+    unit: s
+    value:
+      margin: 0.5
+      unit: s
+      stated_in: site/notes/software/composer.md, Arm trajectory segment, label worked out
   card:
     description: Move the arm to a named pose while the base stands still.
     params:
@@ -82,6 +88,8 @@
     setting: joint_speed
   - quantity: joint_position
     setting: joint_range
+  - quantity: path_time
+    setting: path_time
   uses:
   - name: moveit2
     version: 2.12.4
@@ -114,7 +122,7 @@
     value:
       margin: 0.02
       unit: m
-      stated_in: site/notes/software/agent.md, A direct arm step
+      stated_in: site/notes/software/agent.md, A direct arm step, label guess
     fills:
     - param: x_m
       as: maximum
@@ -146,6 +154,12 @@
   - name: joint_range
     unit: rad
     value: arm.position_limit
+  - name: path_time
+    unit: s
+    value:
+      margin: 0.5
+      unit: s
+      stated_in: site/notes/software/composer.md, Arm trajectory segment, label worked out
   card:
     description: One short arm correction, with the base standing still.
     params:
@@ -225,6 +239,8 @@
     setting: step_angle
   - quantity: joint_position
     setting: joint_range
+  - quantity: path_time
+    setting: path_time
   uses:
   - name: moveit2
     version: 2.12.4
@@ -245,10 +261,14 @@
     min_level: L3
   - role: sensor.color_image
     min_level: L3
+    or:
+    - sensor.mono_image
   - role: sensor.camera_info
     min_level: L3
   - role: sensor.depth_image
     min_level: L3
+    or:
+    - sensor.point_cloud
   streams:
   - kind: joint_states
     needs:
@@ -261,6 +281,14 @@
     - intrinsics
     - frame
     proof: true
+    or:
+    - kind: mono_camera
+      needs:
+      - encoding
+      - resolution
+      - intrinsics
+      - frame
+      proof: true
   - kind: depth_camera
     needs:
     - encoding
@@ -268,6 +296,13 @@
     - intrinsics
     - frame
     proof: false
+    or:
+    - kind: lidar_3d
+      needs:
+      - stream_rate
+      - frame
+      - range_limits
+      proof: false
   settings:
   - name: joint_speed
     unit: rad/s
@@ -280,8 +315,14 @@
   - name: joint_range
     unit: rad
     value: arm.position_limit
+  - name: path_time
+    unit: s
+    value:
+      margin: 0.5
+      unit: s
+      stated_in: site/notes/software/composer.md, Arm trajectory segment, label worked out
   card:
-    description: Measure the box with LiDAR and wrist camera, grasp it from the front and lift it.
+    description: Measure the box with the wrist camera, grasp it from the front and lift it.
     params:
       type: object
       additionalProperties: false
@@ -379,6 +420,8 @@
     setting: grip_width
   - quantity: joint_position
     setting: joint_range
+  - quantity: path_time
+    setting: path_time
   uses:
   - name: moveit2
     version: 2.12.4
@@ -399,10 +442,14 @@
     min_level: L3
   - role: sensor.color_image
     min_level: L3
+    or:
+    - sensor.mono_image
   - role: sensor.camera_info
     min_level: L3
   - role: sensor.depth_image
     min_level: L3
+    or:
+    - sensor.point_cloud
   streams:
   - kind: joint_states
     needs:
@@ -415,6 +462,14 @@
     - intrinsics
     - frame
     proof: true
+    or:
+    - kind: mono_camera
+      needs:
+      - encoding
+      - resolution
+      - intrinsics
+      - frame
+      proof: true
   - kind: depth_camera
     needs:
     - encoding
@@ -422,6 +477,13 @@
     - intrinsics
     - frame
     proof: false
+    or:
+    - kind: lidar_3d
+      needs:
+      - stream_rate
+      - frame
+      - range_limits
+      proof: false
   settings:
   - name: joint_speed
     unit: rad/s
@@ -434,6 +496,12 @@
   - name: joint_range
     unit: rad
     value: arm.position_limit
+  - name: path_time
+    unit: s
+    value:
+      margin: 0.5
+      unit: s
+      stated_in: site/notes/software/composer.md, Arm trajectory segment, label worked out
   card:
     description: Set the held box on a surface, open the jaws, move the arm back and leave it still for a look.
     params:
@@ -527,6 +595,8 @@
     setting: grip_width
   - quantity: joint_position
     setting: joint_range
+  - quantity: path_time
+    setting: path_time
   uses:
   - name: moveit2
     version: 2.12.4

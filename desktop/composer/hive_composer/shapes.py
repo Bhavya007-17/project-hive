@@ -165,10 +165,11 @@ def _module_form() -> dict:
     setting = _form({"name": _word(WORD), "unit": TEXT, "value": term},
                     {"fills": _many(_form({"param": _word(WORD), "as": _one_of("minimum", "maximum")},
                                           {"negative": BOOL}), 1)})
+    stream = {"kind": _list("package:stream_kind"), "needs": _many(_list("package:fact_kind")), "proof": BOOL}
     return _form({"id": _word(WORD), "skill": _list("package:skill"), "bodies": _many(_body(), 1),
-                  "roles": _many(_form({"role": _word(ID), "min_level": _one_of("L4", "L3", "L2")})),
-                  "streams": _many(_form({"kind": _list("package:stream_kind"), "needs": _many(_list("package:fact_kind")),
-                                          "proof": BOOL}, {"message": _word(r"^[A-Z][A-Z0-9_]*$")})),
+                  "roles": _many(_form({"role": _word(ID), "min_level": _one_of("L4", "L3", "L2")},
+                                       {"or": _many(_word(ID), 1)})),  # any one of them does
+                  "streams": _many(_form(stream, {"or": _many(_form(stream), 1)} | {"message": _word(r"^[A-Z][A-Z0-9_]*$")})),
                   "settings": _many(setting), "card": {"type": "object"}, "hazard": _one_of("none", "moving", "contact"),
                   "safe_test": _form({"kind": _list("onboarding:test_kind"), "tier": _one_of(1, 2, 3), "what": SENTENCE,
                                       "checks": _many(_word(ID))}),
@@ -447,7 +448,7 @@ def _module_rules(module):
         yield from (f"{module['id']}: the limit {limit['quantity']} {problem}"
                     for problem in _limit_problems(limit, settings.get(limit["setting"])))
     yield from _unbounded(module)
-    for stream in module["streams"]:
+    for stream in (one for wanted in module["streams"] for one in (wanted, *wanted.get("or", ()))):
         if SHOWN_BY.get(stream["kind"], "") not in ["", *stream["needs"]]:
             yield f"{module['id']}: only the {SHOWN_BY[stream['kind']]} shows that a picture is of a {stream['kind']}"
     later = {"skill", "state", "needs_streams", "proof_streams", "limits"}
@@ -478,6 +479,11 @@ def _limit_problems(limit: dict, setting: dict | None):
     own = OWN_LIMIT.get(quantity)
     if own and not lowest and own not in {one.rpartition(".")[2] for one in terms_of(setting["value"])}:
         yield f"needs the {own} of the robot; without it nothing says what the robot can take"
+
+
+def roles_of(need: dict) -> list[str]:
+    """The roles of which a module needs one, the one that it likes best first."""
+    return [need["role"], *need.get("or", ())]
 
 
 def _joins(term) -> set[str]:

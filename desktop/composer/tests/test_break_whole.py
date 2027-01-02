@@ -106,7 +106,7 @@ def test_the_input_of_a_released_controller_is_a_command_input(package):
 
 
 def test_only_what_the_code_does_not_say_keeps_the_small_steps_away(package):
-    """This base has no stop of its own, and Hive's own stop counts only with odometry to see it in. Everything else that
-    drive_step and hold need stands in the code."""
+    """This base has no stop of its own, and Hive's own stop counts only with odometry to see it in. It has no LiDAR either,
+    so it never drives blindly. Everything else that drive_step and hold need stands in the code."""
     stopping = {gap["id"] for gap in package["gaps"] if gap["blocks"] == "all_motion" or "drive_step" in gap.get("skills", [])}
-    assert stopping <= {"join.no_stop", "configure.may_command"}
+    assert stopping <= {"join.no_stop", "configure.may_command", "match.sensor.laser_scan", "missing.stream.lidar_2d"}

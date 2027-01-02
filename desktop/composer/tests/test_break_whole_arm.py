@@ -141,6 +141,7 @@ def test_hives_own_stop_lets_an_arm_without_one_wait_for_its_tests(package):
     (shows,) = [one for one in package["streams"] if one["id"] == package["join"]["stop"]["state_stream"]]
     assert shows["kind"] == "joint_states"
     assert {one["skill"] for one in package["skills"] if one["state"] == "granted_pending_test"} == {"move_arm", "arm_step"}
+    assert not [gap["text"] for gap in package["gaps"] if "is written" in gap["text"]]  # no test of it had to be left out
 
 
 def test_with_a_stop_and_the_right_to_command_it_gets_the_two_arm_skills_and_no_other(built):
