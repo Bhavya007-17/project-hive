@@ -3521,247 +3521,138 @@
   "who": "Aarya G.",
   "group": "software",
   "team": "software",
-  "title": "Read a robot's code",
-  "goal": "Write a program that reads a robot's ROS 2 code and lists plain facts, each with its file and line.",
+  "title": "Check the bricks and skills",
+  "goal": "Compare 83 bricks of the Composer with the robot code behind them, check the limits of 19 skills, and report what's wrong.",
   "facts": [
    [
     "For",
-    "the [Composer](#software/composer.parse-ros), the part of Hive that gets to know a new robot"
+    "the [Composer](#software/composer.bricks), the part of Hive that gets to know a new robot"
    ],
    [
     "Why",
-    "a robot joins by its code. Nobody types in what it can do"
+    "a wrong brick makes Hive misread a robot. Hive uses none before it's checked and approved"
    ],
    [
-    "Example",
-    "from `create_subscription<Twist>(\"/cmd_vel\")` to \"listens to Twist on /cmd_vel, file X, line 52\""
+    "Brick",
+    "what a line of robot code means, like \"this program moves the arm\""
    ],
    [
-    "Code",
-    "[desktop/composer](desktop/composer), branch `task/s3-read-code` ([how](#setup/git))"
+    "Skill",
+    "what Hive may then do, how fast, and how it's tested first"
+   ],
+   [
+    "Where",
+    "the page [Bricks](#bricks). It has everything, the links to the code too"
    ],
    [
     "Tools",
-    "[Python](#setup/python) with tree-sitter. No ROS, no AI"
+    "your browser. Nothing to install, no robot, no AI"
+   ],
+   [
+    "Time",
+    "about 10 minutes each, so about 17 hours. That's a guess, tell me if it's off"
    ]
   ],
   "steps": [
    [
-    "Set up",
-    "Check that the empty package works.",
+    "SO-101 arm",
+    "Start with these [4](#bricks/so101). They decide if Hive can use our arm.",
     [
-     "`uv run pytest desktop/composer` passes before you start",
-     "Open the [intake example](contracts/onboarding/examples/intake--rover.json). That's what your program gets as input"
+     "Read what it says, then open the links under The code. Do those lines really show it?",
+     "Ask if another kind of robot could have the same lines. Then the brick is wrong",
+     "Ask if the first test would notice a mistake",
+     "Pick an answer. For Something is wrong and Not sure, write one line why",
+     "Send me the report after these 4, so we see early if it works"
     ]
    ],
    [
-    "Freeze a copy",
-    "Take a robot's code at one exact commit and give every file a hash.",
+    "PX4 drone",
+    "Check the [11](#bricks/drone) for the drone.",
     [
-     "Clone with `core.autocrlf=false`. Otherwise Windows changes line endings and every hash is different",
-     "Save id, kind, path, commit and SHA-256 for every file, then make the copy read-only",
-     "List every missing or unreadable file as a gap",
-     "Skip links that point outside the copy, and never run anything from it"
+     "Look at the limits of each skill: height, speed and distance",
+     "They count for PX4 1.18 only. Compare with the PX4 docs of that version"
     ]
    ],
    [
-    "Settings and body",
-    "Read package files, settings and body files with plain parsers.",
+    "Bases",
+    "Check [4](#bricks/ground) for Bunker and JPL rover, then [27 more](#bricks/base).",
     [
-     "`package.xml`: name, version, dependencies. YAML: every setting with name, value and line",
-     "URDF: links, joints and limits, with `ref`, the path of the element",
-     "`lxml` names the last line of a tag that runs over several lines, so search back",
-     "Keep `${prefix}` in a name exactly as written and put it on the unclear list"
+     "Look out for cars that steer. They can't turn on the spot"
     ]
    ],
    [
-    "C++ and Python",
-    "Find topics, services, actions and parameters in the source code.",
+    "Arms and grippers",
+    "Check [13](#bricks/arm) for arms and [3](#bricks/gripper) for grippers.",
+    []
+   ],
+   [
+    "Drones and sensors",
+    "Check [7](#bricks/flight) for other drones and [24](#bricks/sensor) for sensors.",
+    []
+   ],
+   [
+    "More skills",
+    "Check the last [9 skills](#bricks/skills).",
     [
-     "Let `tree-sitter` parse each file, then look for calls like `create_publisher` and `declare_parameter`",
-     "Save name, message type, direction, file and lines",
-     "Read `declare_parameters` too. It declares a whole list in one call",
-     "If the name is a variable, put it on the unclear list. Never guess it"
+     "A skill has no code. Its limits are under Exact text, its first test is above it"
     ]
    ],
    [
-    "Launch files",
-    "Read which programs a launch file starts, without running it.",
+    "Report",
+    "Download your [report](#bricks) and send it to me.",
     [
-     "Take package, program, node name, settings and renamed topics of every `Node`",
-     "Anything behind an `if` or a launch argument goes on the unclear list"
-    ]
-   ],
-   [
-    "One facts file",
-    "Write everything into one `facts.json` and check every quote.",
-    [
-     "Five lists: packages, facts, launch nodes, unclear, gaps",
-     "An id is lower case and ends in its kind, like `cmd_vel.topic`",
-     "Open the file again and check that the quote really stands on those lines",
-     "Sort the lists, so the same code always gives the same file"
-    ]
-   ],
-   [
-    "Three real robots",
-    "Run it on three open robots and compare with our counts.",
-    [
-     "A small script fetches the three commits. Don't put their code in our repository",
-     "Counts and names are under Numbers",
-     "Write tiny test files too, so the basic tests run without internet"
+     "I fix what's wrong. A brick that changed asks you to look again",
+     "Then I approve the ones that are right"
     ]
    ]
   ],
   "result": [
-   "The code with its tests, as a pull request",
-   "One command that turns a robot's code into `facts.json`",
-   "A README with a short example of the output"
+   "A report with an answer for all 102",
+   "One line for each that is wrong or unclear"
   ],
   "check": [
-   "`uv run pytest desktop/composer` passes, and the basic tests pass without internet",
-   "All counts and names of the three robots match the numbers below",
-   "Every quote stands on the lines it names. Change one letter and the check fails",
-   "Two runs on the same code give exactly the same `facts.json`",
-   "The Bunker's commented-out `/light_control` isn't in the facts"
+   "The page says 102 of 102 checked",
+   "Every Something is wrong and Not sure has a note",
+   "After my fixes, no brick says that it changed after you checked it"
   ],
   "wait": [],
   "skip": [
-   "Running launch files or xacro. A locked sandbox does that later",
-   "AI that reads the unclear parts. That comes later",
-   "Deciding what the robot can do. Later parts of the Composer work that out from your facts"
+   "Approving. Only I do that, in a terminal",
+   "Running any robot's code",
+   "Fixing a brick yourself. Write down what's wrong"
   ],
   "links": [
    [
-    "Intake format",
-    "contracts/onboarding/intake.schema.json"
+    "The bricks as files",
+    "desktop/composer/hive_composer/library/bricks"
    ],
    [
-    "Intake example",
-    "contracts/onboarding/examples/intake--rover.json"
+    "The skills as files",
+    "desktop/composer/hive_composer/library/modules"
    ],
    [
-    "Source format",
-    "contracts/package/source.schema.json"
+    "PX4 1.18 docs",
+    "https://docs.px4.io/v1.18/en/"
    ],
    [
-    "Package format with the facts",
-    "contracts/package/package.schema.json"
-   ],
-   [
-    "List of fact kinds",
-    "contracts/package/lists.json"
-   ],
-   [
-    "tree-sitter for Python",
-    "https://github.com/tree-sitter/py-tree-sitter"
-   ],
-   [
-    "AgileX Bunker code",
-    "https://github.com/agilexrobotics/bunker_ros2/tree/f24f722b245eb1d2572c47d091fc847d9fd68cf4"
-   ],
-   [
-    "NASA JPL rover code",
-    "https://github.com/nasa-jpl/osr-rover-code/tree/faa36b94af281d5cadaa15355fb0b9bc9d4709d9"
-   ],
-   [
-    "SO-101 arm code",
-    "https://github.com/ros-physical-ai/ros2_so_arm/tree/e166df9d51f43b24da9b99047c6c51c306bda74f"
+    "ros2_controllers docs",
+    "https://control.ros.org/jazzy/doc/ros2_controllers/doc/controllers_index.html"
    ]
   ],
   "numbers": [
    [
-    "Parser (MIT)",
-    "`tree-sitter` 0.27.0, `tree-sitter-cpp` 0.23.4, `tree-sitter-python` 0.25.0"
+    "Bricks",
+    "83"
    ],
    [
-    "XML and YAML readers",
-    "`lxml` 6.2.1 (BSD-3-Clause), `PyYAML` 6.0.5 (MIT)"
-   ],
-   [
-    "Safe XML reading",
-    "`resolve_entities=False` and `no_network=True`"
-   ],
-   [
-    "Hash format",
-    "`sha256:` and 64 hex digits"
-   ],
-   [
-    "Kinds of sources you need",
-    "`code_line`, `param_file` and `urdf_element`"
-   ],
-   [
-    "Longest quote",
-    "400 characters, lines counted from 1"
-   ],
-   [
-    "Check against our formats",
-    "`hive_common.pages.errors(source, \"hive.source/v1\")` returns an empty list"
-   ],
-   [
-    "Kinds of facts",
-    "51, in the list `fact_kind`. A new word gets refused"
-   ],
-   [
-    "Units",
-    "SI only: m, rad, s, rad/s, N*m"
-   ],
-   [
-    "Robot 1: AgileX Bunker, C++",
-    "`f24f722b245eb1d2572c47d091fc847d9fd68cf4`, Apache-2.0"
-   ],
-   [
-    "Bunker, all packages",
-    "2 packages, 2 publishers (one with an unclear name), 1 subscriber, 7 parameters"
-   ],
-   [
-    "Bunker, speed topic",
-    "`/cmd_vel`, type `geometry_msgs/msg/Twist`, `bunker_messenger.hpp` lines 52 to 55"
-   ],
-   [
-    "Bunker, unclear",
-    "`odom_topic_name_`, a variable, `bunker_messenger.hpp` line 47"
-   ],
-   [
-    "Robot 2: NASA JPL rover, Python",
-    "`faa36b94af281d5cadaa15355fb0b9bc9d4709d9`, Apache-2.0"
-   ],
-   [
-    "JPL rover, `ROS/osr_control`",
-    "9 publishers, 8 subscribers, 1 service client, 45 parameters"
-   ],
-   [
-    "JPL rover, speed topic",
-    "`/cmd_vel`, type `geometry_msgs/msg/Twist`, `rover.py` lines 76 to 77"
-   ],
-   [
-    "JPL rover, `osr_launch.py`",
-    "7 nodes. Line 105 renames `/cmd_vel` to `/cmd_vel_intuitive`"
-   ],
-   [
-    "JPL rover, launch file, unclear",
-    "`enable_odometry` and `publish_transform`, launch arguments in lines 77 and 78"
-   ],
-   [
-    "JPL rover, `roboclaw_params.yaml`",
-    "6 drive motors, `velocity_timeout` 2.0 s in line 5"
-   ],
-   [
-    "Robot 3: SO-101 arm, body file",
-    "`e166df9d51f43b24da9b99047c6c51c306bda74f`, BSD-3-Clause"
-   ],
-   [
-    "SO-101, `so_arm101_macro.xacro`",
-    "6 moving joints, 2 fixed. Skip the 6 joint tags without a type"
-   ],
-   [
-    "SO-101, first joint",
-    "`${prefix}shoulder_pan_joint`, -1.91986 to 1.91986 rad, limits in line 540"
+    "Skills",
+    "19"
    ]
   ],
   "jobs": [],
   "blocks": [
-   "composer.intake",
-   "composer.parse-ros"
+   "composer.bricks",
+   "composer.modules"
   ]
  },
  {
@@ -4756,7 +4647,7 @@
     "One model reads what's unclear in a robot's code, a second one checks it.",
     [
      "Betterleaks hides every password and key before a model sees the code",
-     "DeepSeek-V4.1-Flash reads only the spots that Aarya's program marks as unclear",
+     "DeepSeek-V4.1-Flash reads only the spots that the Composer marks as unclear",
      "Every fact needs a quote that's really there. GLM-5.3 checks the rest"
     ]
    ],
@@ -4783,7 +4674,7 @@
   ],
   "wait": [
    "The planner test is part of this task now. `DeepSeek-V4.1-Flash` passed it: 20 of 20 plans",
-   "[Vivian's](#tasks/s6) brain and [Aarya's](#tasks/s3) list of unclear spots. Until then the rover example and a short list by hand"
+   "[Vivian's](#tasks/s6) brain and the Composer's list of unclear spots. Until then the rover example and a short list by hand"
   ],
   "skip": [
    "Finding things in pictures without AI. [Aryan](#tasks/s8) does that",

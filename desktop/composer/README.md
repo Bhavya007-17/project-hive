@@ -2,7 +2,7 @@
 
 Reads the code of a new robot, then tests the robot before it joins.
 
-- Who: Aarya G., [Read a robot's code](https://bhavya007-17.github.io/project-hive/#tasks/s3)
+- Who: Bhavya built it, Aarya G. checks its library: [Check the bricks and skills](https://bhavya007-17.github.io/project-hive/#tasks/s3)
 - Flowchart: [Composer](https://bhavya007-17.github.io/project-hive/#software/composer), [Onboarding](https://bhavya007-17.github.io/project-hive/#software/onboard)
 - Test: `uv run pytest desktop/composer`
 - Address: `127.0.0.1:8789`

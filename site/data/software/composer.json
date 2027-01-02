@@ -190,14 +190,14 @@
    "id": "composer.bricks",
    "kind": "store",
    "title": "Brick library: what known code means",
-   "line": "A database of code patterns from about 50 open-source robots, tied to plain roles.",
+   "line": "83 code patterns, seen in 52 open-source repositories. They fill 38 of our 40 roles.",
    "todo": [
-    "Generate a list of ROS and MAVLink messages",
-    "Write 80 to 120 robot roles by hand",
-    "Collect code patterns from 41 open robots",
-    "Leave the 10 test robots closed until the test"
+    "[Check all 83 bricks](#bricks)",
+    "Approve the ones that are right",
+    "Test them on robots nobody has looked at",
+    "Write more roles, 80 were planned"
    ],
-   "pending": ["Team OK on the patterns"],
+   "pending": ["[Aarya's](#tasks/s3) report"],
    "tools": [
     {"name": "PyYAML", "repo": "https://github.com/yaml/pyyaml"},
     {"name": "jsonschema", "repo": "https://github.com/python-jsonschema/jsonschema"},
@@ -259,12 +259,10 @@
    "title": "Library of tested modules",
    "line": "Ready-made open-source software for driving, arms, grippers, flight and mapping.",
    "todo": [
-    "List what each module needs from the robot",
-    "Keep a module off if anything is missing",
-    "Write a safe test for each module",
-    "Add skills for search, view sharing, moving aside"
+    "[Check all 19 skills](#bricks)",
+    "Approve the ones that are right"
    ],
-   "pending": ["Library of code patterns", "Team OK on each module"],
+   "pending": ["[Aarya's](#tasks/s3) report"],
    "tools": [
     {"name": "Nav2", "repo": "https://github.com/ros-navigation/navigation2"},
     {"name": "ros2_controllers", "repo": "https://github.com/ros-controls/ros2_controllers"},
@@ -330,12 +328,10 @@
    "title": "Join record",
    "line": "One file that says who the robot is, how to reach it, and how it takes commands and stops.",
    "todo": [
-    "Write robot id, fixed IP and ROS domain id",
-    "List every command source, timeout and stop",
-    "Block commands while a command source is unknown",
-    "Refuse offboard control if PX4 failsafes are wrong"
+    "Check the links while a robot runs",
+    "Try Hive's own stop on a robot"
    ],
-   "pending": ["Robots on the Wi-Fi", "PX4 failsafe test in the simulator"],
+   "pending": ["A session with a running robot"],
    "tools": [
     {"name": "jsonschema", "repo": "https://github.com/python-jsonschema/jsonschema"},
     {"name": "rclpy", "repo": "https://github.com/ros2/rclpy"},
@@ -376,12 +372,10 @@
    "title": "Agent package",
    "line": "Everything the robot's agent needs to know about its body, in eight hashed parts.",
    "todo": [
-    "Put body, tools, limits and refusals in one file",
-    "Check every number in the prompt with a program",
-    "Load only a package with an approved hash",
-    "Refuse flight if PX4 can trigger Return"
+    "Approve the text of the prompt",
+    "Make a package from approved bricks and skills"
    ],
-   "pending": ["Granted skills of each robot", "Someone's OK on the prompt"],
+   "pending": ["Approved bricks and skills"],
    "tools": [
     {"name": "jsonschema", "repo": "https://github.com/python-jsonschema/jsonschema"},
     {"name": "MCP Python SDK", "repo": "https://github.com/modelcontextprotocol/python-sdk"},
@@ -413,12 +407,10 @@
    "title": "Test plan and expected graph",
    "line": "The list of live tests to run at onboarding, and what the live robot should look like.",
    "todo": [
-    "List every test, speed and stopping first",
-    "List the nodes and topics that should exist",
-    "Put a person at the stop, a safety pilot for drones",
-    "Run no test before a person approves the plan"
+    "Run the plan on a real robot",
+    "Compare the live nodes with the expected list"
    ],
-   "pending": ["List of gaps, sensor cards and button list", "Partner robots for some tests"],
+   "pending": ["Approved bricks and skills", "A session with a running robot"],
    "tools": [
     {"name": "jsonschema", "repo": "https://github.com/python-jsonschema/jsonschema"},
     {"name": "rclpy", "repo": "https://github.com/ros2/rclpy"},

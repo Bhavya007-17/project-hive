@@ -19,7 +19,7 @@ One small square is one piece of the software: green is done, orange is assigned
 | --- | --- | --- | --- |
 | Adam E. | [Bridge to the ground robots](https://bhavya007-17.github.io/project-hive/#tasks/s1) | [desktop/gateway/ground](desktop/gateway/ground) | [Network and gateways](https://bhavya007-17.github.io/project-hive/#software/network) |
 | Nico P. | [Fleet status service](https://bhavya007-17.github.io/project-hive/#tasks/s2) | [desktop/fleet](desktop/fleet) | [Hive app](https://bhavya007-17.github.io/project-hive/#software/app) |
-| Aarya G. | [Read a robot's code](https://bhavya007-17.github.io/project-hive/#tasks/s3) | [desktop/composer](desktop/composer) | [Composer](https://bhavya007-17.github.io/project-hive/#software/composer) |
+| Aarya G. | [Check the bricks and skills](https://bhavya007-17.github.io/project-hive/#tasks/s3) | [desktop/composer](desktop/composer) | [Composer](https://bhavya007-17.github.io/project-hive/#software/composer) |
 | Allison Z. | [Memory of what the robots saw](https://bhavya007-17.github.io/project-hive/#tasks/s4) | [desktop/perception/world](desktop/perception/world) | [Shared perception](https://bhavya007-17.github.io/project-hive/#software/perception) |
 | Vivian W. | [The robot's brain](https://bhavya007-17.github.io/project-hive/#tasks/s6) | [desktop/agent](desktop/agent) | [Robot agents](https://bhavya007-17.github.io/project-hive/#software/agent) |
 | Thomas B. | [Bridge to the drone](https://bhavya007-17.github.io/project-hive/#tasks/s7) | [desktop/gateway/drone](desktop/gateway/drone) | [Network and gateways](https://bhavya007-17.github.io/project-hive/#software/network) |

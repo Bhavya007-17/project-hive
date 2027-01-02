@@ -70,7 +70,7 @@
     {"id":"composer.check-quotes","kind":"decision","title":"Quote real, and second model agrees?","line":"A program checks the quote; then a model from another vendor must agree."},
     {"id":"composer.doc-hints","kind":"step","title":"Turn documents into things to check","line":"A datasheet is never a source. It only adds checks to the calibration work list."},
     {"id":"composer.manifest","kind":"store","title":"The robot description (manifest)","line":"One YAML file per robot. Every fact has a value, a unit, a status and its sources."},
-    {"id":"composer.bricks","kind":"store","title":"Brick library: what known code means","line":"A database of code patterns from about 50 open-source robots, tied to plain roles."},
+    {"id":"composer.bricks","kind":"store","title":"Brick library: what known code means","line":"83 code patterns, seen in 52 open-source repositories. They fill 38 of our 40 roles."},
     {"id":"composer.match","kind":"step","title":"Match robot code to known bricks","line":"Finds which known job each part of the robot's code does, and collects the proof."},
     {"id":"composer.level","kind":"decision","title":"How sure is the match?","line":"Gives each match a level from L4 to L0. L4 and L3 bind, L2 needs a person, the rest is a gap."},
     {"id":"composer.modules","kind":"store","title":"Library of tested modules","line":"Ready-made open-source software for driving, arms, grippers, flight and mapping."},
