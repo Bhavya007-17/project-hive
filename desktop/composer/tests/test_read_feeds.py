@@ -21,6 +21,7 @@ IN_A_FUNCTION = "void Node::start() {\n%s\n}\n"
     ('if (sim_) {\n  log();\n  out_ = "odom";\n}\nsim_ = get("a_topic");', '"odom"'),
     ('const char * kName = "a_topic";\nget_parameter(kName, out_);\nout_ = "odom";', '"odom"'),
     ('config_.out = "odom";\nload(config_, get("a_topic"));', '"odom"'),
+    ('params_->get(kTopic, out_);\nout_ = "odom";\nkTopic = "a_topic";', '= "odom"'),
     ('try { out_ = get("a_topic"); } catch (...) {\n  out_ = "odom";\n}', '"odom"'),
     ('switch (get("a_topic")) {\n  case 1: log(); break;\n  default: out_ = "odom";\n}', '"odom"')])
 def test_a_setting_is_found_through_every_variable_on_the_way(tmp_path, code, quoted):
@@ -58,6 +59,12 @@ def test_a_function_that_gives_the_value_is_followed(tmp_path, function, call):
     code = f"{function}\n{IN_A_FUNCTION % lines}" if "auto" not in function else IN_A_FUNCTION % f"{function}\n{lines}"
     found = behind(tmp_path, code, "out_ =")
     assert feeds.counts("a_topic", found) and not feeds.counts("another", found)
+
+
+def test_a_function_that_stands_in_the_question_is_followed(tmp_path):
+    code = 'std::string topicName() {\n  return mode_ ? "filtered" : "odom";\n}\n' + IN_A_FUNCTION % 'mode_ = get("a_topic");'
+    (tmp_path / "node.cpp").write_text(code, "utf-8")
+    assert feeds.counts("a_topic", feeds.settings_behind(feeds.pieces(tmp_path / "node.cpp"), [], "topicName()"))
 
 
 def test_a_function_is_followed_in_python_too(tmp_path):

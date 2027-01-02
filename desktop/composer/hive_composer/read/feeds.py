@@ -52,8 +52,8 @@ class Piece:
             elif one.type in TAKES and (left := one.child_by_field_name(TAKES[one.type])):
                 self.sets |= _names(left)
             elif one.type in CALLS:
-                self.calls.add(called := _called(one.child_by_field_name("function")))
-                if "param" in called.lower():
+                self.calls.add(_called(one.child_by_field_name("function")))
+                if "param" in tree.text(one.child_by_field_name("function")).lower():
                     self.reads |= _names(one)  # get_parameter(NAME, variable) fills its variable
             elif one.type == "return_statement" and one.named_children and function:
                 self.returns = _called(_head(function))
@@ -112,7 +112,7 @@ def settings_behind(code: list[Piece], places: Iterable[Piece], said: str) -> se
     the pieces that the models quote. `said` is the expression that was asked about, with the quotes."""
     words = {re.sub(r"\s", "", path).replace("->", ".").removeprefix("this.") for path in PATH.findall(said)}
     wanted, texts = words | {name for one in places for name in one.names}, {word for one in places for word in one.texts}
-    calls = {name for one in places for name in one.calls}
+    calls = {name for one in places for name in one.calls} | set(re.findall(r"(\w+)\s*\(", said))
     left = list(code)
     while True:
         near = {part for name in wanted for part in around(name)}
