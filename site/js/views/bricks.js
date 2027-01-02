@@ -12,7 +12,7 @@ function kept() {
 }
 function keep(change) {
   const all = { ...kept(), ...change }
-  try { localStorage.setItem(KEY, JSON.stringify(all)) } catch (error) { console.error(error); unsaved = all }
+  try { localStorage.setItem(KEY, JSON.stringify(all)); unsaved = null } catch (error) { console.error(error); unsaved = all }
   for (const p of document.querySelectorAll('.unsaved')) p.hidden = !unsaved
 }
 const warning = () => h('p', { class: 'unsaved', role: 'alert', hidden: !unsaved }, "Your browser doesn't save your answers. Download your report before you close or reload this page.")

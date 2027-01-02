@@ -21,13 +21,14 @@ test('an answer counts only for the card that was read', () => {
 test('a brick that changed keeps its old answer in sight', () => {
   const text = of([{ ...a, shown: 'sha256:new' }, b], say(a, 'wrong', 'line 7 says otherwise'))
   assert.match(text, /0 of 2 checked/)
-  assert.match(text, /## Changed after the check, look again: 1\n\n- `a@a0123456`, before: Something is wrong, line 7 says otherwise\n/)
-  assert.match(text, /## Not checked: 1\n\n- `b@b0123456`\n/)
+  assert.match(text, /## Changed after the check, look again: 1\n\n- `a`, before: Something is wrong, line 7 says otherwise\n/)
+  assert.match(text, /## Not checked: 1\n\n- `b`\n/)     // no sign: nobody read that text
 })
 
 test('an answer that the page does not know is no answer', () => {
   assert.equal(checked([a], say(a, 'maybe')), 0)
   assert.match(of([a], say(a, 'maybe')), /## Not checked: 1/)
+  assert.match(of([{ ...a, shown: 'sha256:new' }], say(a, 'maybe')), /before: no answer, no note/)
 })
 
 test('the report names every brick once, in its own part', () => {
@@ -37,7 +38,7 @@ test('the report names every brick once, in its own part', () => {
   assert.match(text, /## Something is wrong: 1\n\n- `b@b0123456`: line 7 says otherwise\n/)
   assert.match(text, /## Not sure: 1\n\n- `c@c0123456`: no note\n/)
   assert.match(text, /## Looks right: 1\n\n- `a@a0123456`\n/)
-  assert.match(text, /## Not checked: 1\n\n- `d@d0123456`/)
+  assert.match(text, /## Not checked: 1\n\n- `d`\n/)
 })
 
 test('the command approves only what looks right and is not approved yet, and only in the text that was read', () => {

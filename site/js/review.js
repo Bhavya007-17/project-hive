@@ -14,13 +14,14 @@ export function report({ name, on, items, marks }) {
   const open = items.filter((item) => !markOf(item, marks)), right = having('right')
   const sign = (item) => `${item.id}@${item.hash.replace('sha256:', '').slice(0, 8)}`
   const said = (item) => marks[item.id].note?.trim().replace(/\s+/g, ' ') || 'no note'
-  const part = (title, list, more = () => '') => (list.length ? [`## ${title}: ${list.length}`, '', ...list.map((item) => `- \`${sign(item)}\`${more(item)}`), ''] : [])
+  const plain = (item) => item.id                          // nobody read the text of today, so it gets no sign
+  const part = (title, list, more = () => '', id = sign) => (list.length ? [`## ${title}: ${list.length}`, '', ...list.map((item) => `- \`${id(item)}\`${more(item)}`), ''] : [])
   const ready = right.filter((item) => !item.approved_by)
   return [
     `# Bricks checked by ${name.trim() || 'somebody without a name'}, ${on}`, '', `${items.length - open.length} of ${items.length} checked. The sign after @ is the start of the hash of the text they read.`, '',
     ...part('Something is wrong', having('wrong'), (item) => `: ${said(item)}`), ...part('Not sure', having('unsure'), (item) => `: ${said(item)}`), ...part('Looks right', right),
-    ...part('Changed after the check, look again', open.filter((item) => changed(item, marks)), (item) => `, before: ${WORDS.get(marks[item.id].verdict)}, ${said(item)}`),
-    ...part('Not checked', open.filter((item) => !changed(item, marks))),
+    ...part('Changed after the check, look again', open.filter((item) => changed(item, marks)), (item) => `, before: ${WORDS.get(marks[item.id].verdict) ?? 'no answer'}, ${said(item)}`, plain),
+    ...part('Not checked', open.filter((item) => !changed(item, marks)), undefined, plain),
     ...(ready.length ? ['## Approve what looks right', '', 'Only Bhavya does this, in a terminal. The command refuses if one of them changed since:', '', '```', `uv run python -m hive_composer.library.review approve ${ready.map(sign).join(' ')}`, '```', ''] : [])
   ].join('\n')
 }

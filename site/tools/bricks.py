@@ -35,7 +35,7 @@ WORDS = {
     "base.own_driver_twist_to_wheel_commands": ("A self-made driver that commands the wheels", "A program that turns speed commands into wheel commands is the driver of the base. This is how the JPL rover looks.", "Same question. It was seen in one repository only."),
     "drive_step": ("One small drive correction", "Drive at this speed and turn rate for this time, then stop and look.", "Would you stand next to it?"),
     "hold": ("Stand still", "Stop and stay there.", "Nothing moves in this one."),
-    "base.own_driver_twist": ("A self-made driver, known by its topic and a wheel setting", "The robot's own program takes speed commands on `cmd_vel`, `commands/velocity` or `control_vel`, and has a setting for its wheels.", "Could somebody hand in a car that steers? This brick takes it for a base that turns on the spot. The first test here wouldn't notice, only the one of the drive skill turns."),
+    "base.own_driver_twist": ("A self-made driver, known by its topic and a wheel setting", "The robot's own program takes speed commands on `cmd_vel`, `commands/velocity` or `control_vel`, and has a setting for its wheels.", "Could somebody hand in a car that steers? This brick takes it for a base that turns on the spot. The first test here wouldn't notice, only the tests of the driving skills turn."),
 }
 
 # The numbers a skill may reach, in plain words.
