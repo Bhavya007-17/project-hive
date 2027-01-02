@@ -328,7 +328,7 @@ class _Robot:
             for joint in startup.joints_of(self.code, match)}
         if not moving & arm:
             return False if arm or not moving else None
-        return True if {one["value"] for one in joints} & arm <= moving else None
+        return True if arm <= moving else None
 
     @staticmethod
     def _joints_above(joints: list[dict], link: str | None) -> set[str] | None:
