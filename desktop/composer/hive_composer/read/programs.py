@@ -5,6 +5,7 @@ import re
 import textwrap
 from collections import Counter
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import NamedTuple
 
 from . import tree
@@ -229,6 +230,35 @@ def _wanted(path: str, text: str) -> list[str]:
         wanted.append(f"{base}.py")
         wanted += [f"{base}/{one.strip()}.py" for one in names.split(",") if one.strip()]
     return wanted
+
+
+class Included:
+    """What a file of a folder includes or imports from the same folder, however far, the nearest first."""
+
+    def __init__(self, folder: Path):
+        self.folder, self.direct = folder, {}
+        self.named: dict[str, list[str]] = {}  # the files with this last name
+        for path in sorted(folder.rglob("*")):
+            if path.is_file():
+                self.named.setdefault(path.name, []).append(path.relative_to(folder).as_posix())
+
+    def of(self, name: str) -> list[str]:
+        found = [name]
+        for one in found:
+            found += [other for other in self._directly(one) if other not in found]
+        return found[1:]
+
+    def _directly(self, name: str) -> list[str]:
+        if name not in self.direct:
+            found, folder = {}, posixpath.dirname(name)
+            for wanted in _wanted(name, (self.folder / name).read_text("utf-8", "replace")):
+                beside = posixpath.normpath(posixpath.join(folder, wanted))
+                same = self.named.get(posixpath.basename(wanted), [])
+                ends = [beside] if beside in same else [one for one in same if f"/{one}".endswith(f"/{wanted}")]
+                shared = {one: len(posixpath.commonpath([f"/{one}", f"/{folder}"])) for one in ends}
+                found |= {one: None for one in ends if shared[one] == max(shared.values())}
+            self.direct[name] = list(found)
+        return self.direct[name]
 
 
 def by_command(files: list[tuple[File, str]], found: Found) -> list[dict]:

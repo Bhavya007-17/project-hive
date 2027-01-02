@@ -2,7 +2,7 @@
 
 Takes too much rather than too little: what stands under one `if`, or in one statement, belongs together, and a file that
 cannot be parsed is one piece. Not followed: a variable that a function of the robot fills through its arguments, a name from a
-`#define`, and a file that was not handed in.
+`#define`, and a file that was not handed in. `fill_gaps` asks for those that the code includes.
 """
 
 import re
@@ -127,7 +127,12 @@ def settings_behind(code: list[Piece], places: Iterable[Piece], said: str) -> se
         if one.texts and _linked(one.names, wanted, near):
             texts |= one.texts  # get(this, "odom_topic", out_) may fill its variable
     linked = wanted | {name for one in code for name in one.names if _linked({name}, wanted, near)}
-    return texts | {part.strip("_").removeprefix("m_") for name in linked for part in (name, *around(name))}
+    return texts | plain(linked)
+
+
+def plain(names: Iterable[str]) -> set[str]:
+    """The names as a setting would have them: `config_.topic_` is `topic`, too."""
+    return {part.strip("_").removeprefix("m_") for name in names for part in (name, *around(name))}
 
 
 def counts(setting: str, behind: set[str]) -> bool:

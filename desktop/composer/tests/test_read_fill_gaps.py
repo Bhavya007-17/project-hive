@@ -11,7 +11,7 @@ import hive_models.clean_copy
 from hive_common import pages
 from hive_common.models import ModelClient
 from hive_composer import shapes
-from hive_composer.read import fill_gaps, pipeline
+from hive_composer.read import feeds, fill_gaps, pipeline
 from hive_models.pretend_campus import DEEPSEEK, GLM, PretendCampus, Reply
 from hive_models.slots import CALLER, FixedSlots, slot
 
@@ -318,7 +318,8 @@ def test_a_condition_that_a_parameter_file_turns_off_does_not_hold(tmp_path, mon
     place = {"kind": "code_line", "input": "code1", "file": "tiny_base/src/tiny_base_node.cpp", "lines": [13, 13]}
     asked = {"id": "if_publish_odom.parameter", "package": "tiny_base", "source": place | {"quote": "if (publish_odom_) {"}}
     answer = {"value": True, "sources": [place | {"quote": 'setting_or(this, "publish_odom", true)'}]}
-    assert fill_gaps._changed(read.facts, asked, answer, read.cleaned.folders["code1"]) == changed
+    behind = fill_gaps._behind(asked, answer, (), lambda name: feeds.pieces(read.cleaned.folders["code1"] / name))
+    assert fill_gaps._changed(read.facts, asked, answer, behind) == changed
 
 
 @pytest.mark.parametrize("change", [{"id": "battery_topic.topic"}, {"id": "bms_low_v.parameter"}, {"question": "Which value does the setting packBMSVolt have?"}, {"message_type": "tiny_msgs/msg/BmsState"}, {"message_type": "sensor_msgs/msg/BatteryState"}])

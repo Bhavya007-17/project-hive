@@ -8,8 +8,9 @@ import asyncio
 import json
 import re
 import tempfile
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
 from hive_models.clean_copy import CleanCopy
@@ -18,7 +19,8 @@ from hive_models.code_readers import (CHECKER, CODE_CHARS, READER, Asker, compar
 
 from .. import shapes
 from ..describe import startup
-from . import check_quotes, feeds
+from . import check_quotes, feeds, programs
+from .facts import FILE_CHARS
 from .parse import CPP_ENDS
 
 RUNS = 2
@@ -72,13 +74,14 @@ async def fill(facts: dict, folders: dict[str, Path], public: Collection[str], c
         private = {one["id"] for one in result.facts["facts"]
                    if any(repositories.get(source["input"]) not in public for source in one["sources"] if "input" in source)}
         wanted = wanted | {"known": [one for one in wanted["known"] if one["id"] not in private]}
-        for number, batch in enumerate(_batches(wanted, folders[input_id], result), 1):
+        included = programs.Included(folders[input_id])
+        for number, batch in enumerate(_batches(wanted, folders[input_id], result, included), 1):
             runs, asked_spots = [], _spots(batch)
             for run in range(1, RUNS + 1):
                 asker = Asker(limited, models, place / f"{input_id}-{number}-run{run}", wait_s, say)
                 copy = CleanCopy(folders[input_id], [], [])
                 runs.append(await read_code(asker, asked_spots, copy))
-            _take(result, runs, input_id, {spot.id: spot for spot in asked_spots.spots}, folders[input_id])
+            _take(result, runs, input_id, {spot.id: spot for spot in asked_spots.spots}, folders[input_id], included)
             left = {one["id"] for one in result.facts["unclear"]} - {one["id"] for one in result.disagreed}
             result.not_found += [spot["id"] for spot in batch["spots"] if spot["id"] in left]
     result.facts = check_quotes.verify(result.facts, folders)
@@ -93,12 +96,20 @@ def _spots(wanted: dict):
         return read_spots(path)
 
 
-def _batches(wanted: dict, folder: Path, result: Filled):
-    """Parts of the list that each fit into one question per package. A file too big on its own is a gap."""
-    sizes = {name: (folder / name).stat().st_size for spot in wanted["spots"] for name in spot["files"]}
+def _batches(wanted: dict, folder: Path, result: Filled, included: programs.Included):
+    """Parts of the list that each fit into one question per package. A file too big on its own is a gap. What the file
+    of the question includes comes along while it fits: a header gives the variables of a class their first values."""
+    size = lru_cache(None)(lambda name: _size(folder / name))
     batch: list = []
     for spot in wanted["spots"]:
-        spot = spot | {"files": [name for name in spot["files"] if sizes[name] <= CODE_CHARS]}
+        code, files = spot["files"][0], []
+        for name in spot["files"]:
+            if size(name) + sum(map(size, files)) <= CODE_CHARS:
+                files.append(name)
+        for name in included.of(code) if code in files else ():
+            if name not in files and size(name) + sum(map(size, files)) <= FILE_CHARS:
+                files.append(name)
+        spot = spot | {"files": files}
         if not spot["files"]:
             result.facts["gaps"].append({"id": f"too_big{len(result.facts['gaps']) + 1}", "kind": "unreadable_source",
                                          "about": spot["id"], "text": f"The file of {spot['id']} is too big to ask about.",
@@ -106,7 +117,7 @@ def _batches(wanted: dict, folder: Path, result: Filled):
             continue
         together = batch + [spot]
         same = [one for one in together if one["package"] == spot["package"]]
-        chars = sum(sizes[name] for name in {name for one in same for name in one["files"]})
+        chars = sum(map(size, {name for one in same for name in one["files"]}))
         if batch and (len(same) > SPOTS_PER_QUESTION or chars > CODE_CHARS):
             yield wanted | {"spots": batch}
             together = [spot]
@@ -115,7 +126,13 @@ def _batches(wanted: dict, folder: Path, result: Filled):
         yield wanted | {"spots": batch}
 
 
-def _take(result: Filled, runs: list[dict], input_id: str, asked_of: dict, folder: Path) -> None:
+def _size(path: Path) -> int:
+    """No question needs more characters for this file: each line gets a number in front."""
+    data = path.read_bytes()
+    return len(data) + 7 * len(data.splitlines()) + len(str(path))
+
+
+def _take(result: Filled, runs: list[dict], input_id: str, asked_of: dict, folder: Path, included: programs.Included) -> None:
     first, second = runs
     both = compare(first, second)
     unclear = {one["id"]: one for one in result.facts["unclear"]}
@@ -128,14 +145,22 @@ def _take(result: Filled, runs: list[dict], input_id: str, asked_of: dict, folde
              and not (unclear[fact["id"]]["why"] == "condition" and fact["value"] is False)
              # whether code under a condition runs is no word that stands there; hive_models judges its quote
              and (unclear[fact["id"]]["why"] == "condition" or _written(fact)) and _fits(fact, unclear[fact["id"]])}
-    changed = {ident: (setting, answer["value"]) for ident, answer in [*found.items(), *((one["id"], one["reader"]) for one in first["for_a_person"])]
-               if answer.get("sources") and (setting := _changed(result.facts, unclear[ident], answer, folder))}
-    found = {ident: answer for ident, answer in found.items() if ident not in changed}
-    for ident, (setting, value) in changed.items():
+    pieces, doubted = lru_cache(None)(lambda name: feeds.pieces(folder / name)), {}
+    for ident, answer in [*found.items(), *((one["id"], one["reader"]) for one in first["for_a_person"])]:
+        if not answer.get("sources"):
+            continue
+        asked, shown = unclear[ident], asked_of[ident].files
+        behind = _behind(asked, answer, shown, pieces)
+        if setting := _changed(result.facts, asked, answer, behind):
+            doubted[ident] = answer["value"], (f"It may hang on the setting {setting[:50]}, which a launch file or a parameter "
+                                               "file may change")
+        elif file := _not_shown([*asked["files"], *included.of(asked["source"]["file"])], shown, behind, pieces):
+            doubted[ident] = answer["value"], f"{_short(file)} may give another value and did not fit into the question"
+    found = {ident: answer for ident, answer in found.items() if ident not in doubted}
+    for ident, (value, why) in doubted.items():
         result.facts["gaps"].append({
             "id": f"{input_id}.set_elsewhere{len(result.facts['gaps']) + 1}", "kind": "unreadable_source", "about": ident,
-            "text": f"For {ident[:50]} the models read this: {str(value)[:40]}. It may hang on the setting {setting[:50]}, which a "
-                    "launch file or a parameter file may change, so their answer does not count.",
+            "text": f"For {ident[:50]} the models read this: {str(value)[:40]}. {why}, so their answer does not count.",
             "blocks": "nothing", "closed_by": "person", "source": unclear[ident]["source"]})
     facts = list(result.facts["facts"])
     for ident, answer in found.items():
@@ -155,7 +180,7 @@ def _take(result: Filled, runs: list[dict], input_id: str, asked_of: dict, folde
         if one["id"] not in unsure and (gap := _two_values(one, unclear[one["id"]])):
             result.facts["gaps"].append(gap | {"id": f"{input_id}.two_values{len(result.facts['gaps']) + 1}"})
             choice = _choice(one, unclear[one["id"]], asked_of[one["id"]], input_id)
-            if choice and one["id"] not in changed and _stands(one["checker"]["value"], asked_of[one["id"]].files, folder):
+            if choice and one["id"] not in doubted and _stands(one["checker"]["value"], asked_of[one["id"]].files, folder):
                 result.to_choose.append(choice)
     result.orders_in_the_code += [order for run in runs for order in run["orders_in_the_code"]
                                   if order not in result.orders_in_the_code]
@@ -168,16 +193,25 @@ def _code(path: Path, without_texts: bool = False) -> str:
                   path.read_text("utf-8", "replace") if path.is_file() else "")
 
 
-def _changed(facts: dict, asked: dict, answer: dict, folder: Path) -> str | None:
-    """The setting behind an answer that gets another value when the robot starts, or one that nobody can read. The models
-    were asked what the code says when nobody changes a setting, so then their answer is not what the robot runs with."""
-    sources = (asked["source"], *answer["sources"])
-    code = {name: feeds.pieces(folder / name) for name in sorted({one["file"] for one in sources} | set(asked.get("files", ())))}
-    places = [piece for one in answer["sources"] for piece in code[one["file"]]
+def _behind(asked: dict, answer: dict, shown: Collection[str], pieces: Callable[[str], list[feeds.Piece]]) -> set[str]:
+    """The names of all that may reach an answer in the files that the models saw."""
+    places = [piece for one in answer["sources"] for piece in pieces(one["file"])
               if piece.lines[0] <= one["lines"][-1] and one["lines"][0] <= piece.lines[-1]]
     expression = re.search(r"(?s)`(.*)`", asked.get("question", ""))
     said = " ".join([expression[1] if expression else asked["source"]["quote"], *(one["quote"] for one in answer["sources"])])
-    behind = feeds.settings_behind([piece for file in code.values() for piece in file], places, said)
+    files = sorted({asked["source"]["file"], *(one["file"] for one in answer["sources"]), *shown})
+    return feeds.settings_behind([piece for name in files for piece in pieces(name)], places, said)
+
+
+def _not_shown(files: list[str], shown: Collection[str], behind: set[str], pieces: Callable[[str], list[feeds.Piece]]) -> str | None:
+    """A file that did not fit into the question and that gives a value to a variable behind the answer."""
+    return next((name for name in files if name not in shown
+                 and any(not behind.isdisjoint(feeds.plain(piece.sets)) for piece in pieces(name))), None)
+
+
+def _changed(facts: dict, asked: dict, answer: dict, behind: set[str]) -> str | None:
+    """The setting behind an answer that gets another value when the robot starts, or one that nobody can read. The models
+    were asked what the code says when nobody changes a setting, so then their answer is not what the robot runs with."""
     nodes = [node for node in startup.started(facts) if node.get("package") == asked["package"]]
     settings = [one for one in facts["facts"] if one["kind"] == "parameter" and feeds.counts(one["name"], behind)
                 and (one.get("package") == asked["package"] or any(startup.set_for(facts, one, node) for node in nodes))]
