@@ -68,7 +68,8 @@
   - map_area
   - move_aside
   - navigate_to
-  safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself.'
+  safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself within
+    2 s, or press the stop.'
   seen_in:
   - repository: https://github.com/ROBOTIS-GIT/turtlebot3_manipulation
     commit: d9892409da89a44ab1de0945a2ca3ea3fa87385f
@@ -172,7 +173,12 @@
       name:
         like: (left|right)_wheel_names|.*wheels?_joint_names?|.*wheel_joint_name
       node: $controller
-    never: []
+    never:
+    - in: facts
+      kind: parameter
+      name: open_loop
+      value: true
+      node: $controller
   reads: []
   modules:
   - dock_to
@@ -181,15 +187,8 @@
   - map_area
   - move_aside
   - navigate_to
-  safe_test: Push or drive the base a measured distance and compare with the reading.
+  safe_test: Push the base a measured distance, or drive it, and compare with a tape measure.
   seen_in:
-  - repository: https://github.com/ROBOTIS-GIT/turtlebot3_manipulation
-    commit: d9892409da89a44ab1de0945a2ca3ea3fa87385f
-    license: Apache-2.0
-    file: turtlebot3_manipulation_bringup/config/hardware_controller_manager.yaml
-    lines:
-    - 9
-    - 9
   - repository: https://github.com/clearpathrobotics/clearpath_common
     commit: 3ef850050f5b55a4b6672e94fee2fa372be74405
     license: BSD-3-Clause
@@ -232,20 +231,6 @@
     lines:
     - 9
     - 9
-  - repository: https://github.com/ros-controls/ros2_control_demos
-    commit: a4089b736c756065703333389818d1dba20c555e
-    license: Apache-2.0
-    file: example_16/bringup/config/diffbot_chained_controllers.yaml
-    lines:
-    - 15
-    - 15
-  - repository: https://github.com/xArm-Developer/xarm_ros2
-    commit: fb9e3547713d39bb0d68ea70a3cb5363b07d62f6
-    license: BSD-3-Clause
-    file: demo/mbot_demo/config/ros2_controllers.yaml
-    lines:
-    - 14
-    - 14
   versions:
     ros_distro:
     - jazzy
@@ -615,7 +600,10 @@
     - in: facts
       kind: topic
       direction: publishes
-      message_type: geometry_msgs/msg/Twist
+      message_type:
+        one_of:
+        - geometry_msgs/msg/Twist
+        - geometry_msgs/msg/TwistStamped
       package: $package
       value:
         like: .*cmd_vel.*
@@ -624,13 +612,6 @@
   modules: []
   safe_test: Read the topic and compare its rate, frame and values with the card.
   seen_in:
-  - repository: https://github.com/IMRCLab/crazyswarm2
-    commit: 71c633c0ca00e89574e53ea3455f7209bbb55aa7
-    license: MIT
-    file: crazyflie/src/teleop.cpp
-    lines:
-    - 37
-    - 38
   - repository: https://github.com/hello-robot/stretch_ros2
     commit: a0866b77ff2e732d01af14634213ff114b98bc38
     license: Apache-2.0 for the driver
@@ -661,6 +642,27 @@
       node: $controller
     never: []
   reads:
+  - fact: speed_limit
+    from:
+      in: facts
+      kind: parameter
+      name: linear.x.max_velocity
+      node: $controller
+    unit: m/s
+  - fact: turn_rate_limit
+    from:
+      in: facts
+      kind: parameter
+      name: angular.z.max_velocity
+      node: $controller
+    unit: rad/s
+  - fact: acceleration_limit
+    from:
+      in: facts
+      kind: parameter
+      name: linear.x.max_acceleration
+      node: $controller
+    unit: m/s^2
   - fact: command_timeout
     from:
       in: facts
@@ -675,7 +677,8 @@
   - map_area
   - move_aside
   - navigate_to
-  safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself.'
+  safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself within
+    2 s, or press the stop.'
   seen_in:
   - repository: https://github.com/clearpathrobotics/clearpath_common
     commit: 3ef850050f5b55a4b6672e94fee2fa372be74405
@@ -731,7 +734,7 @@
   - map_area
   - move_aside
   - navigate_to
-  safe_test: Push or drive the base a measured distance and compare with the reading.
+  safe_test: Push the base a measured distance, or drive it, and compare with a tape measure.
   seen_in:
   - repository: https://github.com/clearpathrobotics/clearpath_common
     commit: 3ef850050f5b55a4b6672e94fee2fa372be74405
@@ -793,7 +796,8 @@
   - map_area
   - move_aside
   - navigate_to
-  safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself.'
+  safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself within
+    2 s, or press the stop.'
   seen_in:
   - repository: https://github.com/ros-controls/ros2_control_demos
     commit: a4089b736c756065703333389818d1dba20c555e
@@ -839,7 +843,12 @@
       kind: parameter
       name: steering_joints_names
       node: $controller
-    never: []
+    never:
+    - in: facts
+      kind: parameter
+      name: open_loop
+      value: true
+      node: $controller
   reads: []
   modules:
   - dock_to
@@ -848,7 +857,7 @@
   - map_area
   - move_aside
   - navigate_to
-  safe_test: Push or drive the base a measured distance and compare with the reading.
+  safe_test: Push the base a measured distance, or drive it, and compare with a tape measure.
   seen_in:
   - repository: https://github.com/ros-controls/ros2_control_demos
     commit: a4089b736c756065703333389818d1dba20c555e
@@ -883,8 +892,8 @@
   bodies:
   - wheeled_base
   - wheeled_base_with_arm
-  what: The program that takes the velocity command also publishes the odometry, under a name that says no more than that. Where
-    the robot will be is no odometry.
+  what: The program that takes the velocity command also publishes the odometry, under a name that says no more than that.
+    Where the robot will be is no odometry.
   recognizer:
     interface:
       in: facts
@@ -906,7 +915,7 @@
       package: $package
       program: $program
       value:
-        like: '(?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*cmd_vel.*|(.*/)?commands/velocity)'
+        like: (?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*cmd_vel.*|(.*/)?commands/velocity)
     never:
     - in: facts
       kind: topic
@@ -925,6 +934,20 @@
       depends:
         name:
           like: (gz|ignition)[-_](transport|msgs).*
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*[._])?open_loop
+      value: true
+      package: $package
+      program: $program
+    - in: facts
+      kind: parameter
+      name:
+        like: (.*[._])?use_(wheel_)?(pulse_counters?|encoders?)
+      value: false
+      package: $package
+      program: $program
   reads: []
   modules:
   - dock_to
@@ -933,7 +956,7 @@
   - map_area
   - move_aside
   - navigate_to
-  safe_test: Push or drive the base a measured distance and compare with the reading.
+  safe_test: Push the base a measured distance, or drive it, and compare with a tape measure.
   seen_in:
   - repository: https://github.com/hello-robot/stretch_ros2
     commit: a0866b77ff2e732d01af14634213ff114b98bc38
@@ -964,12 +987,12 @@
       package: $package
       program: $program
       value:
-        like: '(?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*cmd_vel.*|(.*/)?(commands/velocity|control_vel))'
+        like: (?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*cmd_vel.*|(.*/)?(commands/velocity|control_vel))
     context:
     - in: facts
       kind: parameter
       name:
-        like: '(?!.*(topic|frame|button|odom|(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint_encoder|winch|pump|conveyor|brush|blade|lidar|laser|sonar)(?![a-zA-Z]))).*(wheel|track_width|(ticks|pulses|counts)_per_(m|mm|cm|meter|metre)(?![a-z])).*'
+        like: (?!.*(topic|frame|button|odom|(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint_encoder|winch|pump|conveyor|brush|blade|lidar|laser|sonar)(?![a-zA-Z]))).*(wheel|track_width|(ticks|pulses|counts)_per_(m|mm|cm|meter|metre)(?![a-z])).*
       package: $package
       program: $program
     never:
@@ -1029,7 +1052,7 @@
       in: facts
       kind: parameter
       name:
-        like: '(?!(.*[._])?(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|lidar|laser|sonar|imu|gps|servo|tool|joint|brush|blade|mower|pump|winch|conveyor|dock)s?\d*[._])((.*[._])?(base|driver?|wheels?|chassis|platform|vehicle|robot|rover)\.)?(cmd_vel_timeout(_sec)?|command_timeout|cmd_timeout|velocity_timeout|latch_cmd_duration|max_seconds_uncommanded_travel)'
+        like: (?!(.*[._])?(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|lidar|laser|sonar|imu|gps|servo|tool|joint|brush|blade|mower|pump|winch|conveyor|dock)s?\d*[._])((.*[._])?(base|driver?|wheels?|chassis|platform|vehicle|robot|rover)\.)?(cmd_vel_timeout(_sec)?|command_timeout|cmd_timeout|velocity_timeout|latch_cmd_duration|max_seconds_uncommanded_travel)
       program: $program
     unit: s
   modules:
@@ -1039,7 +1062,8 @@
   - map_area
   - move_aside
   - navigate_to
-  safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself.'
+  safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself within
+    2 s, or press the stop.'
   seen_in:
   - repository: https://github.com/wimblerobotics/ros2_roboclaw_driver
     commit: 2cc62016d7b2f8bfd47e3fdfd4330f9894107863
@@ -1063,8 +1087,8 @@
   bodies:
   - wheeled_base
   - wheeled_base_with_arm
-  what: The robot's own program takes a Twist or a TwistStamped, publishes the odometry itself and tells something of
-    its wheels, its bumper or its mobile base. The odometry alone can also come from a drone, a boat or a prediction.
+  what: The robot's own program takes a Twist or a TwistStamped, publishes the odometry itself and tells something of its
+    wheels, its bumper or its mobile base. The odometry alone can also come from a drone, a boat or a prediction.
   recognizer:
     interface:
       in: facts
@@ -1077,7 +1101,7 @@
       package: $package
       program: $program
       value:
-        like: '(?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*cmd_vel.*|(.*/)?commands/velocity)'
+        like: (?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*cmd_vel.*|(.*/)?commands/velocity)
     context:
     - in: facts
       kind: topic
@@ -1147,7 +1171,7 @@
       in: facts
       kind: parameter
       name:
-        like: '(?!(.*[._])?(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|lidar|laser|sonar|imu|gps|servo|tool|joint|brush|blade|mower|pump|winch|conveyor|dock)s?\d*[._])((.*[._])?(base|driver?|wheels?|chassis|platform|vehicle|robot|rover)\.)?(cmd_vel_timeout(_sec)?|command_timeout|cmd_timeout|velocity_timeout|latch_cmd_duration|max_seconds_uncommanded_travel)'
+        like: (?!(.*[._])?(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|lidar|laser|sonar|imu|gps|servo|tool|joint|brush|blade|mower|pump|winch|conveyor|dock)s?\d*[._])((.*[._])?(base|driver?|wheels?|chassis|platform|vehicle|robot|rover)\.)?(cmd_vel_timeout(_sec)?|command_timeout|cmd_timeout|velocity_timeout|latch_cmd_duration|max_seconds_uncommanded_travel)
       program: $program
     unit: s
   modules:
@@ -1157,7 +1181,8 @@
   - map_area
   - move_aside
   - navigate_to
-  safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself.'
+  safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself within
+    2 s, or press the stop.'
   seen_in:
   - repository: https://github.com/AutonomyLab/create_robot
     commit: 5e2215bda34b15e2d5d5ea4ede8bb9d2cf9003f0
@@ -1181,8 +1206,8 @@
   bodies:
   - wheeled_base
   - wheeled_base_with_arm
-  what: The robot's own program takes a Twist or a TwistStamped, knows the size of its wheels and publishes the
-    odometry itself. The name of the odometry may be open, and it may also publish a speed that is surely a measured one.
+  what: The robot's own program takes a Twist or a TwistStamped, knows the size of its wheels and publishes the odometry itself.
+    The name of the odometry may be open, and it may also publish a speed that is surely a measured one.
   recognizer:
     interface:
       in: facts
@@ -1195,7 +1220,7 @@
       package: $package
       program: $program
       value:
-        like: '(?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*cmd_vel.*|(.*/)?(commands/velocity|(cmd_|command_)?twist(_cmd|_command)?))'
+        like: (?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*cmd_vel.*|(.*/)?(commands/velocity|(cmd_|command_)?twist(_cmd|_command)?))
     context:
     - in: facts
       kind: topic
@@ -1267,7 +1292,7 @@
       in: facts
       kind: parameter
       name:
-        like: '(?!(.*[._])?(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|lidar|laser|sonar|imu|gps|servo|tool|joint|brush|blade|mower|pump|winch|conveyor|dock)s?\d*[._])((.*[._])?(base|driver?|wheels?|chassis|platform|vehicle|robot|rover)\.)?(cmd_vel_timeout(_sec)?|command_timeout|cmd_timeout|velocity_timeout|latch_cmd_duration|max_seconds_uncommanded_travel)'
+        like: (?!(.*[._])?(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|lidar|laser|sonar|imu|gps|servo|tool|joint|brush|blade|mower|pump|winch|conveyor|dock)s?\d*[._])((.*[._])?(base|driver?|wheels?|chassis|platform|vehicle|robot|rover)\.)?(cmd_vel_timeout(_sec)?|command_timeout|cmd_timeout|velocity_timeout|latch_cmd_duration|max_seconds_uncommanded_travel)
       program: $program
     unit: s
   modules:
@@ -1277,7 +1302,8 @@
   - map_area
   - move_aside
   - navigate_to
-  safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself.'
+  safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself within
+    2 s, or press the stop.'
   seen_in:
   - repository: https://github.com/rt-net/raspimouse2
     commit: 83a59f371d8e3054594cd0dc46971ed825395492
@@ -1308,7 +1334,7 @@
       package: $package
       program: $program
       value:
-        like: '(?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*cmd_vel.*|(.*/)?commands/velocity)'
+        like: (?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*cmd_vel.*|(.*/)?commands/velocity)
     context:
     - in: facts
       kind: topic
@@ -1318,7 +1344,7 @@
       package: $package
       program: $program
       value:
-        like: '(?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*/)?((cmd|command)_?(drive|wheels?)|(drive|wheels?)_?(cmd|commands?))'
+        like: (?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*/)?((cmd|command)_?(drive|wheels?)|(drive|wheels?)_?(cmd|commands?))
     never:
     - in: facts
       kind: topic
@@ -1366,7 +1392,7 @@
       in: facts
       kind: parameter
       name:
-        like: '(?!(.*[._])?(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|lidar|laser|sonar|imu|gps|servo|tool|joint|brush|blade|mower|pump|winch|conveyor|dock)s?\d*[._])((.*[._])?(base|driver?|wheels?|chassis|platform|vehicle|robot|rover)\.)?(cmd_vel_timeout(_sec)?|command_timeout|cmd_timeout|velocity_timeout|latch_cmd_duration|max_seconds_uncommanded_travel)'
+        like: (?!(.*[._])?(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|lidar|laser|sonar|imu|gps|servo|tool|joint|brush|blade|mower|pump|winch|conveyor|dock)s?\d*[._])((.*[._])?(base|driver?|wheels?|chassis|platform|vehicle|robot|rover)\.)?(cmd_vel_timeout(_sec)?|command_timeout|cmd_timeout|velocity_timeout|latch_cmd_duration|max_seconds_uncommanded_travel)
       program: $program
     unit: s
   modules:
@@ -1376,7 +1402,8 @@
   - map_area
   - move_aside
   - navigate_to
-  safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself.'
+  safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself within
+    2 s, or press the stop.'
   seen_in:
   - repository: https://github.com/nasa-jpl/osr-rover-code
     commit: faa36b94af281d5cadaa15355fb0b9bc9d4709d9
@@ -1393,8 +1420,8 @@
   bodies:
   - wheeled_base
   - wheeled_base_with_arm
-  what: The robot's own program turns a Twist or a TwistStamped into a command for the motors, in a message of a
-    rover that says so. It reads no state of joints or motors. A program that walks looks the same otherwise.
+  what: The robot's own program turns a Twist or a TwistStamped into a command for the motors, in a message of a rover that
+    says so. It reads no state of joints or motors. A program that walks looks the same otherwise.
   recognizer:
     interface:
       in: facts
@@ -1407,7 +1434,7 @@
       package: $package
       program: $program
       value:
-        like: '(?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*cmd_vel.*|(.*/)?commands/velocity)'
+        like: (?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*cmd_vel.*|(.*/)?commands/velocity)
     context:
     - in: facts
       kind: topic
@@ -1417,7 +1444,7 @@
       package: $package
       program: $program
       value:
-        like: '(?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*/)?((cmd|command)_?motors?|motors?_?(cmd|commands?))'
+        like: (?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*/)?((cmd|command)_?motors?|motors?_?(cmd|commands?))
     never:
     - in: facts
       kind: topic
@@ -1472,7 +1499,7 @@
       in: facts
       kind: parameter
       name:
-        like: '(?!(.*[._])?(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|lidar|laser|sonar|imu|gps|servo|tool|joint|brush|blade|mower|pump|winch|conveyor|dock)s?\d*[._])((.*[._])?(base|driver?|wheels?|chassis|platform|vehicle|robot|rover)\.)?(cmd_vel_timeout(_sec)?|command_timeout|cmd_timeout|velocity_timeout|latch_cmd_duration|max_seconds_uncommanded_travel)'
+        like: (?!(.*[._])?(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|lidar|laser|sonar|imu|gps|servo|tool|joint|brush|blade|mower|pump|winch|conveyor|dock)s?\d*[._])((.*[._])?(base|driver?|wheels?|chassis|platform|vehicle|robot|rover)\.)?(cmd_vel_timeout(_sec)?|command_timeout|cmd_timeout|velocity_timeout|latch_cmd_duration|max_seconds_uncommanded_travel)
       program: $program
     unit: s
   modules:
@@ -1482,7 +1509,8 @@
   - map_area
   - move_aside
   - navigate_to
-  safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself.'
+  safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself within
+    2 s, or press the stop.'
   seen_in:
   - repository: https://github.com/mgonzs13/ros2_rover
     commit: 537e3ad5ebef292d6c3cdad5f254c8add72d6435
@@ -1499,8 +1527,8 @@
   bodies:
   - wheeled_base
   - wheeled_base_with_arm
-  what: The robot's own program takes a Twist or a TwistStamped, has settings for its wheels or encoders and a port,
-    and publishes a speed or an odometry and a reading of its own. One that only passes the speed on has no such reading.
+  what: The robot's own program takes a Twist or a TwistStamped, has settings for its wheels or encoders and a port, and publishes
+    a speed or an odometry and a reading of its own. One that only passes the speed on has no such reading.
   recognizer:
     interface:
       in: facts
@@ -1513,18 +1541,18 @@
       package: $package
       program: $program
       value:
-        like: '(?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*cmd_vel.*|(.*/)?(commands/velocity|control_vel))'
+        like: (?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*cmd_vel.*|(.*/)?(commands/velocity|control_vel))
     context:
     - in: facts
       kind: parameter
       name:
-        like: '(?!.*(topic|frame|button|odom|(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint_encoder|winch|pump|conveyor|brush|blade|lidar|laser|sonar)(?![a-zA-Z]))).*(wheel|track_width|ticks_per|encoder_(cpr|ppr|ticks|resolution)).*'
+        like: (?!.*(topic|frame|button|odom|(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint_encoder|winch|pump|conveyor|brush|blade|lidar|laser|sonar)(?![a-zA-Z]))).*(wheel|track_width|ticks_per|encoder_(cpr|ppr|ticks|resolution)).*
       package: $package
       program: $program
     - in: facts
       kind: parameter
       name:
-        like: '(?!.*(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade|imu|gps|gnss|lidar|laser|sonar)(?![a-zA-Z])).*(?<![a-zA-Z])(serial(_(port|device))?|(serial_)?baud(_?rate)?|port(_name)?|can_(interface|device|port|bus|channel))'
+        like: (?!.*(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade|imu|gps|gnss|lidar|laser|sonar)(?![a-zA-Z])).*(?<![a-zA-Z])(serial(_(port|device))?|(serial_)?baud(_?rate)?|port(_name)?|can_(interface|device|port|bus|channel))
       package: $package
       program: $program
     - in: facts
@@ -1598,7 +1626,7 @@
       in: facts
       kind: parameter
       name:
-        like: '(?!(.*[._])?(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|lidar|laser|sonar|imu|gps|servo|tool|joint|brush|blade|mower|pump|winch|conveyor|dock)s?\d*[._])((.*[._])?(base|driver?|wheels?|chassis|platform|vehicle|robot|rover)\.)?(cmd_vel_timeout(_sec)?|command_timeout|cmd_timeout|velocity_timeout|latch_cmd_duration|max_seconds_uncommanded_travel)'
+        like: (?!(.*[._])?(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|lidar|laser|sonar|imu|gps|servo|tool|joint|brush|blade|mower|pump|winch|conveyor|dock)s?\d*[._])((.*[._])?(base|driver?|wheels?|chassis|platform|vehicle|robot|rover)\.)?(cmd_vel_timeout(_sec)?|command_timeout|cmd_timeout|velocity_timeout|latch_cmd_duration|max_seconds_uncommanded_travel)
       program: $program
     unit: s
   modules:
@@ -1608,15 +1636,16 @@
   - map_area
   - move_aside
   - navigate_to
-  safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself.'
+  safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself within
+    2 s, or press the stop.'
   seen_in:
-  - repository: https://github.com/wimblerobotics/ros2_roboclaw_driver
-    commit: 2cc62016d7b2f8bfd47e3fdfd4330f9894107863
-    license: MIT
-    file: src/motor_driver.cpp
+  - repository: https://github.com/kobuki-base/kobuki_ros
+    commit: e1fbf7bdec199411008bd7c94c6e4b7d82903347
+    license: BSD (named in the package files)
+    file: kobuki_node/src/kobuki_ros.cpp
     lines:
-    - 176
-    - 177
+    - 168
+    - 168
   versions: {}
   approved: null
 
@@ -1625,8 +1654,8 @@
   bodies:
   - wheeled_base
   - wheeled_base_with_arm
-  what: The robot's own program takes a Twist or a TwistStamped, publishes the odometry itself, has a port and
-    uses a library or messages for a vehicle on the ground. The name of the odometry may be open.
+  what: The robot's own program takes a Twist or a TwistStamped, publishes the odometry itself, has a port and uses a library
+    or messages for a vehicle on the ground. The name of the odometry may be open.
   recognizer:
     interface:
       in: facts
@@ -1639,7 +1668,7 @@
       package: $package
       program: $program
       value:
-        like: '(?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*cmd_vel.*|(.*/)?commands/velocity)'
+        like: (?!.*((?<![a-zA-Z])|(?<=[a-z])(?=[A-Z]))(?i:arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade)(?![a-z]))(.*cmd_vel.*|(.*/)?commands/velocity)
     context:
     - in: facts
       kind: topic
@@ -1653,7 +1682,7 @@
     - in: facts
       kind: parameter
       name:
-        like: '(?!.*(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade|imu|gps|gnss|lidar|laser|sonar)(?![a-zA-Z])).*(?<![a-zA-Z])(serial(_(port|device))?|(serial_)?baud(_?rate)?|port(_name)?|can_(interface|device|port|bus|channel))'
+        like: (?!.*(?<![a-zA-Z])(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|servo|tool|joint|winch|pump|conveyor|brush|blade|imu|gps|gnss|lidar|laser|sonar)(?![a-zA-Z])).*(?<![a-zA-Z])(serial(_(port|device))?|(serial_)?baud(_?rate)?|port(_name)?|can_(interface|device|port|bus|channel))
       package: $package
       program: $program
     - in: packages
@@ -1722,7 +1751,7 @@
       in: facts
       kind: parameter
       name:
-        like: '(?!(.*[._])?(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|lidar|laser|sonar|imu|gps|servo|tool|joint|brush|blade|mower|pump|winch|conveyor|dock)s?\d*[._])((.*[._])?(base|driver?|wheels?|chassis|platform|vehicle|robot|rover)\.)?(cmd_vel_timeout(_sec)?|command_timeout|cmd_timeout|velocity_timeout|latch_cmd_duration|max_seconds_uncommanded_travel)'
+        like: (?!(.*[._])?(arms?|gripper|hand|finger|lift|elevator|mast|torso|waist|head|neck|pan|tilt|ptz|gimbal|turret|camera|lidar|laser|sonar|imu|gps|servo|tool|joint|brush|blade|mower|pump|winch|conveyor|dock)s?\d*[._])((.*[._])?(base|driver?|wheels?|chassis|platform|vehicle|robot|rover)\.)?(cmd_vel_timeout(_sec)?|command_timeout|cmd_timeout|velocity_timeout|latch_cmd_duration|max_seconds_uncommanded_travel)
       program: $program
     unit: s
   modules:
@@ -1732,7 +1761,8 @@
   - map_area
   - move_aside
   - navigate_to
-  safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself.'
+  safe_test: 'Send zero speed, then drive one step at creep speed and send nothing: the base has to stop by itself within
+    2 s, or press the stop.'
   seen_in:
   - repository: https://github.com/agilexrobotics/bunker_ros2
     commit: f24f722b245eb1d2572c47d091fc847d9fd68cf4
@@ -1777,7 +1807,13 @@
       name:
         like: (left|right)_wheel_names|.*_wheel_command_joint_name
       file: $file
-    never: []
+    never:
+    - in: facts
+      kind: parameter
+      name: use_local_topics
+      value: true
+      node: $controller
+      file: $file
   reads: []
   modules: []
   safe_test: Read the topic and compare its rate, frame and values with the card.
@@ -1785,10 +1821,10 @@
   - repository: https://github.com/ROBOTIS-GIT/turtlebot3_manipulation
     commit: d9892409da89a44ab1de0945a2ca3ea3fa87385f
     license: Apache-2.0
-    file: turtlebot3_manipulation_bringup/config/gazebo_controller_manager.yaml
+    file: turtlebot3_manipulation_bringup/config/hardware_controller_manager.yaml
     lines:
-    - 7
-    - 7
+    - 6
+    - 6
   - repository: https://github.com/clearpathrobotics/clearpath_common
     commit: 3ef850050f5b55a4b6672e94fee2fa372be74405
     license: BSD-3-Clause
@@ -1834,10 +1870,10 @@
   - repository: https://github.com/ros-controls/ros2_control_demos
     commit: a4089b736c756065703333389818d1dba20c555e
     license: Apache-2.0
-    file: example_10/bringup/config/rrbot_controllers.yaml
+    file: example_2/bringup/config/diffbot_controllers.yaml
     lines:
-    - 6
-    - 6
+    - 3
+    - 3
   - repository: https://github.com/xArm-Developer/xarm_ros2
     commit: fb9e3547713d39bb0d68ea70a3cb5363b07d62f6
     license: BSD-3-Clause

@@ -50,7 +50,7 @@ sources:
   robot: "Crazyswarm2"
   body: "Drone"
   license: "MIT"
-  roles: [base.flight_arm, base.goto_command, base.joystick_input, base.land_command, base.position_setpoint, base.takeoff_command]
+  roles: [base.joystick_input]
 - repo: https://github.com/husarion/rosbot_ros
   commit: 9291521c8b6075eed313ce63612889a3ec1b7b61
   robot: "Husarion ROSbot"
@@ -92,7 +92,7 @@ sources:
   robot: "iRobot Create 3 (simulated)"
   body: "Wheeled or tracked base"
   license: "BSD-3-Clause"
-  roles: [base.bumper_state, base.odometry, base.velocity_command, base.wheel_state]
+  roles: [base.bumper_state, base.dock_state, base.odometry, base.velocity_command, base.wheel_state]
 - repo: https://github.com/ROBOTIS-GIT/turtlebot3
   commit: 0def6a8d61f169a5727846a6aa7d79ebf4406b0a
   robot: "TurtleBot3"
@@ -158,7 +158,7 @@ sources:
   robot: "TurtleBot3 with arm"
   body: "Base with an arm"
   license: "Apache-2.0"
-  roles: [arm.joint_state, arm.trajectory_action, arm.trajectory_topic, base.odometry, base.velocity_command, base.wheel_state, gripper.command, sensor.imu]
+  roles: [arm.joint_state, arm.trajectory_action, arm.trajectory_topic, base.velocity_command, base.wheel_state, gripper.command, sensor.imu]
 - repo: https://github.com/pal-robotics/tiago_robot
   commit: 734095ca1844d989c50033833b90c44f6a9264b1
   robot: "PAL TIAGo"
@@ -200,7 +200,7 @@ sources:
   robot: "UFACTORY xArm"
   body: "Arm or gripper"
   license: "BSD-3-Clause"
-  roles: [arm.joint_state, arm.trajectory_action, arm.trajectory_topic, base.odometry, base.velocity_command, base.wheel_state]
+  roles: [arm.joint_state, arm.trajectory_action, arm.trajectory_topic, base.velocity_command, base.wheel_state]
 - repo: https://github.com/lbr-stack/lbr_fri_ros2_stack
   commit: d37b75142d5390132a6092305e6753f569e21f6a
   robot: "KUKA LBR arms"
@@ -224,7 +224,7 @@ sources:
   robot: "ROBOTIS OpenMANIPULATOR"
   body: "Arm or gripper"
   license: "Apache-2.0"
-  roles: [arm.joint_state, arm.torque_enable, arm.trajectory_action, arm.trajectory_topic, gripper.command, sensor.camera_info, sensor.color_image]
+  roles: [arm.joint_state, arm.trajectory_action, arm.trajectory_topic, gripper.command, sensor.camera_info, sensor.color_image]
 - repo: https://github.com/ros-physical-ai/ros2_so_arm
   commit: e166df9d51f43b24da9b99047c6c51c306bda74f
   robot: "SO-100 and SO-101 arms"
@@ -254,7 +254,7 @@ sources:
   robot: "Unitree L2 LiDAR"
   body: "Sensor driver"
   license: "BSD-3-Clause"
-  roles: []
+  roles: [sensor.imu]
 - repo: https://github.com/realsenseai/realsense-ros
   commit: 960306819f45006ca3f903aa046bed32c509679a
   robot: "Intel RealSense cameras"
@@ -302,7 +302,7 @@ sources:
   robot: "DJI through PSDK"
   body: "Drone"
   license: "MPL-2.0"
-  roles: [sensor.gnss_fix, sensor.imu]
+  roles: [base.land_command, base.takeoff_command, sensor.gnss_fix, sensor.imu]
 - repo: https://github.com/andriyukr/anafi_ros
   commit: 885f12d177ad22530baf3a2b91bdbc7e450f21b9
   robot: "Parrot Anafi"
@@ -356,7 +356,7 @@ sources:
   robot: "Raspberry Pi Mouse"
   body: "Wheeled or tracked base"
   license: "Apache-2.0"
-  roles: [base.odometry, base.velocity_command]
+  roles: [base.velocity_command]
 - repo: https://github.com/RobotnikAutomation/robotnik_description
   commit: 48b4d3cbe9c9db56cca7b6b1976890547c431d95
   robot: "Robotnik bases"
@@ -392,18 +392,18 @@ sources:
   robot: "ROBOTIS AI Worker"
   body: "Base with an arm"
   license: "Apache-2.0"
-  roles: [arm.joint_state, arm.torque_enable, arm.trajectory_action, arm.trajectory_topic]
+  roles: [arm.joint_state, arm.trajectory_action, arm.trajectory_topic]
 - repo: https://github.com/DoosanRobotics/doosan-robot2
   commit: 8a17c43590f30ed21b229fa9beb0047e66def641
   robot: "Doosan arms"
   body: "Arm or gripper"
   license: "Apache-2.0"
-  roles: [arm.joint_state, arm.position_command, arm.trajectory_action, arm.trajectory_topic, base.odometry, base.velocity_command, base.wheel_state, gripper.command]
+  roles: [arm.joint_state, arm.position_command, arm.trajectory_action, arm.trajectory_topic, base.velocity_command, base.wheel_state, gripper.command]
 - repo: https://github.com/FANUC-CORPORATION/fanuc_driver
   commit: 4666ea3e4c0f80eea9411798522e1f1710078ba3
   robot: "FANUC arms"
   body: "Arm or gripper"
-  license: "Apache-2.0 (named in the package files; no license file)"
+  license: "Apache-2.0 (named in the package files; text in LICENSES/)"
   roles: [arm.trajectory_action, arm.wrench_state]
 - repo: https://github.com/kroshu/kuka_drivers
   commit: d8267cb005e1532cfcd62658466193fdeecdfdd7
@@ -542,7 +542,7 @@ sources:
   robot: "RoboClaw controllers"
   body: "Motor control"
   license: "MIT"
-  roles: [base.odometry, base.velocity_command]
+  roles: [base.velocity_command]
 # Interface definitions the raw layer is built from. They are not robot repositories.
 # Versions from site/notes/software/composer.md, "Brick library".
 raw:
@@ -555,5 +555,6 @@ raw:
 # Drivers that no mined robot repository holds. Bricks name a line of them, and the survey reads their launch files.
 released:
 - {repo: "https://github.com/ros2-gbp/rplidar_ros-release", tag: release/jazzy/rplidar_ros/2.1.0-4, commit: 62ee07ff9d0bf9532bbdcdb1b8f0c22f8e7b25b8, license: BSD-2-Clause}
+- {repo: "https://github.com/ros2-gbp/robotiq-ros-release", tag: release/jazzy/robotiq_controllers/1.4.1-1, commit: e08e1b26b2ab7d7a3ebd99b8ead598b90edbe7e9, license: BSD-3-Clause}
 - {repo: "https://github.com/Slamtec/rplidar_ros", tag: "none; 2.1.4 in its package.xml", commit: 24cc9b6dea97e045bda1408eaa867ce730fd3fc3, license: BSD-2-Clause}
 - {repo: "https://github.com/ros-perception/laser_filters", tag: "2.0.10", commit: 959c848b34af41aef87595ec0d84631aa85f3842, license: BSD-3-Clause}

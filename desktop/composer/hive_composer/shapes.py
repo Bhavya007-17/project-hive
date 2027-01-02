@@ -127,7 +127,7 @@ def _clause_form() -> dict:
               for name, keys in inner.items()}
     fields = {"facts": dict.fromkeys(("id", "value", "package", "message_type", "direction", "name", "node", "joint_type",
                                       "parent", "child", "commands", "states", "of", "program", "file"), word)
-              | {"value": {"anyOf": [value, NUMBER]}, "kind": _list("package:fact_kind"), "arm": {"const": True}, "export": {"const": True},
+              | {"value": {"anyOf": [value, NUMBER]}, "kind": _list("package:fact_kind"), "arm": {"type": "boolean"}, "export": {"const": True},
                  "unnamed": {"const": True}},
               "packages": {"name": word, "version": word, "depends": nested["depends"], "programs": nested["programs"]},
               "launch_nodes": dict.fromkeys(("what", "package", "program", "name", "namespace", "arguments", "file"), word)

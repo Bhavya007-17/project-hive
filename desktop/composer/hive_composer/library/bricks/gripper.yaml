@@ -158,17 +158,20 @@
       kind: parameter
       name: $controller.type
       value: robotiq_controllers/RobotiqActivationController
+      file: $file
     context:
     - in: facts
       kind: parameter
       name:
         like: .*\.type
       value:
-        like: .*RobotiqActivationController
+        like: (position_controllers|parallel_gripper_action_controller)/GripperActionController
+      file: $file
     never: []
   reads: []
   modules: []
-  safe_test: Activate with empty jaws.
+  safe_test: With empty jaws and hands away, call it once. The fingers may move by themselves. Stop waiting if no answer comes,
+    and check that the gripper opens and closes afterwards.
   seen_in:
   - repository: https://github.com/PickNikRobotics/ros2_robotiq_gripper
     commit: 5cede13bf15d66c016931e9b1da559599c982f9e
@@ -194,13 +197,13 @@
     message_type: std_srvs/srv/Trigger
     direction: serves
     source:
-      repository: https://github.com/PickNikRobotics/ros2_robotiq_gripper
-      commit: 5cede13bf15d66c016931e9b1da559599c982f9e
+      repository: https://github.com/ros2-gbp/robotiq-ros-release
+      commit: e08e1b26b2ab7d7a3ebd99b8ead598b90edbe7e9
       license: BSD-3-Clause
-      file: robotiq_controllers/src/robotiq_activation_controller.cpp
+      file: src/robotiq_activation_controller.cpp
       lines:
-      - 72
-      - 72
+      - 77
+      - 78
   release:
     package: robotiq_controllers
     versions: '1'
