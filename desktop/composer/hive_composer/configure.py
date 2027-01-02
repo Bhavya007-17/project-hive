@@ -205,8 +205,8 @@ class _Robot:
                                     "person has to name the limit of the robot in its code, in a setting that a brick reads.")
             return True
         if self._unlimited(name):
-            text = (f"The joint {joint} steers the base, so it cannot turn on the spot, and Hive sets no turn rate of "
-                    "its own. The code names no limit that Hive can read." if (joint := self._steers(name)) else
+            text = (f"{sign} says that wheels of the base steer, so Hive does not ask it to turn on the spot and sets no turn rate of "
+                    "its own. The code names no limit that Hive can read." if (sign := self._steers(name)) else
                     "Hive found no limit that it can read, and sets no number while one of these may be a limit. A person has "
                     f"to look: {', '.join(self.unread)}")
             self.gaps.stop(skill, name, textwrap.shorten(text, 300, placeholder=" ..."), ident=f"unread.{name}")

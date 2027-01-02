@@ -98,6 +98,9 @@ STILL = {  # tier 1: nothing moves. In this order.
     "footprint": "Take the outline and the height of the robot.",
     "deck_pose": "Measure where the deck is and how high.",
 }
+STEERS = re.compile(r"(?i)steer|corner")  # in the name of a joint
+CAR_MESSAGE = re.compile(r"ackermann_msgs/.*|.*/msg/.*(Steer|Corner).*")
+CAR_PACKAGES = ("ackermann_msgs", "hunter_msgs")
 
 
 def build(
@@ -335,13 +338,20 @@ def _still(package: dict, about: dict, gaps: list[tuple], pending: list) -> list
 
 
 def steering(facts: dict) -> str | None:
-    """A joint that steers a wheel, by its name or because a controller lists it as one. A base that has one drives a curve
-    and cannot turn on the spot."""
+    """What says that wheels of the base steer: a joint, by its name or because a controller lists it as one, a setting, a message that the robot
+    sends to its wheels, or the messages of a car that a package needs. Such a base drives a curve, and nobody asks it to turn on the spot.
+
+    A wheelbase says nothing: robots that turn on the spot have one too."""
     joints = (one for one in facts["facts"] if one["kind"] == "joint" and one.get("joint_type") != "fixed")
-    named = [one["value"] for one in joints if "steer" in one["value"].lower()]
+    named = [one["value"] for one in joints if STEERS.search(one["value"])]
     for one in facts["facts"]:
         if one["kind"] == "parameter" and one.get("name") in ("steering_joints_names", "steering_joint_name", "front_wheels_names"):
             named += one["value"] if isinstance(one["value"], list) else [one["value"]]
+        elif one["kind"] == "parameter" and "steer" in one.get("name", "").lower() and one["value"] is not False:
+            named.append(one["name"])
+        elif one["kind"] == "topic" and one.get("direction") == "publishes" and CAR_MESSAGE.fullmatch(one.get("message_type") or ""):
+            named.append(one["message_type"])
+    named += [need["name"] for package in facts["packages"] for need in package.get("depends", []) if need["name"] in CAR_PACKAGES]
     return next(iter(named), None)
 
 

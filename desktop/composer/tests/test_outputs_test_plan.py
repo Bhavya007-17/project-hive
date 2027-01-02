@@ -12,7 +12,7 @@ from hive_composer.outputs.join_record import OWN_STOP
 
 EXAMPLES = Path(__file__).parents[3] / "contracts/package/examples"
 ROBOTS = ("rover-01", "mule-01", "drone-01")
-NOTHING = {"facts": [], "launch_nodes": [], "inputs": []}
+NOTHING = {"facts": [], "packages": [], "launch_nodes": [], "inputs": []}
 
 
 ELBOW = {
@@ -640,7 +640,7 @@ def test_the_first_motion_turns_once_when_the_turn_rate_is_still_to_be_measured(
 
 
 @pytest.mark.parametrize(("joint", "joint_type", "turns"), [
-    ("front_left_steering_joint", "revolute", False), ("steering_column_joint", "fixed", True), ("front_left_wheel_joint", "continuous", True)])
+    ("front_left_steering_joint", "revolute", False), ("back_right_corner_joint", "revolute", False), ("steering_column_joint", "fixed", True), ("front_left_wheel_joint", "continuous", True)])
 def test_a_base_that_steers_its_wheels_is_never_asked_to_turn_on_the_spot(joint, joint_type, turns):
     given = package("rover-01") | {"gaps": [gap("base.turn_rate_limit")]}
     read = {"id": "a.joint", "kind": "joint", "value": joint, "joint_type": joint_type, "sources": [SCAN]}
@@ -658,6 +658,32 @@ def test_a_controller_that_steers_says_so_too(name, value, turns):
     given = package("rover-01") | {"gaps": [gap("base.turn_rate_limit")]}
     read = {"id": "a.parameter", "kind": "parameter", "name": name, "value": value, "node": "car", "sources": [SCAN]}
     plan, _, _ = test_plan.build("c1", given, NOTHING | {"facts": [read]}, skill_cap_s=120)
+    assert bool([step for step in moves(plan) if step["motion"] == "turn"]) == turns
+
+
+def sends(message_type, direction="publishes"):
+    return {"facts": [{"id": "a.topic", "kind": "topic", "value": "to_wheels", "direction": direction, "message_type": message_type, "sources": [SCAN]}]}
+
+
+def setting(name, value):
+    return {"facts": [{"id": "a.parameter", "kind": "parameter", "name": name, "value": value, "sources": [SCAN]}]}
+
+
+def needs(package_name):
+    return {"packages": [{"name": "car_base", "depends": [{"name": package_name, "tag": "depend"}], "programs": []}]}
+
+
+@pytest.mark.parametrize(("shown", "turns"), [
+    (sends("ackermann_msgs/msg/AckermannDriveStamped"), False), (sends("osr_interfaces/msg/CommandCorner"), False), (needs("hunter_msgs"), False),
+    (needs("ackermann_msgs"), False), (setting("max_steer_vel", 8.0), False), (setting("car.steering_servo_pin", 4), False),
+    (sends("ackermann_msgs/msg/AckermannDriveStamped", "subscribes"), True), (setting("use_steering", False), True), (setting("steer_pin", 0), False),
+    (setting("wheelbase", 0.5), True), (setting("wheel_base", 0.387), True),  # robots that turn on the spot have one too
+    (setting("FollowPath.AckermannConstraints.min_turning_r", 0.2), True),  # Nav2 names it for every robot
+    (needs("geometry_msgs"), True)])
+def test_a_car_shows_by_its_messages_and_settings_that_it_steers(shown, turns):
+    """As Hunter, the JPL rover and ros2_rover, whose drivers take a plain speed."""
+    given = package("rover-01") | {"gaps": [gap("base.turn_rate_limit")]}
+    plan, _, _ = test_plan.build("c1", given, NOTHING | shown, skill_cap_s=120)
     assert bool([step for step in moves(plan) if step["motion"] == "turn"]) == turns
 
 

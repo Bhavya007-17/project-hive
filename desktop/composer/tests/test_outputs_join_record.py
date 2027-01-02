@@ -251,6 +251,17 @@ def test_an_input_of_a_twist_mux_that_the_person_names_is_declared():
         assert record["may_command"] is True and len(record["other_command_sources"]) == 1
 
 
+def test_hive_never_sends_past_a_twist_mux_that_has_no_input_for_it():
+    """The person names every sender and the topic behind the mux: Hive would send there without the rank of the joystick."""
+    said = intake(other_command_sources=["joystick", "remote"])
+    record, gaps = complete(said, mux(JOY | {"remote": ("remote_vel", 50)}))
+    told = [one for one in gaps if one["id"] == "join.no_mux_input"]
+    assert record["may_command"] is False and [one["blocks"] for one in told] == ["all_motion"]
+    assert "none of its inputs is Hive's" in told[0]["text"]
+    record, gaps = complete(said, mux(NAV | JOY | {"remote": ("remote_vel", 50)}))
+    assert record["may_command"] is True and "join.no_mux_input" not in {one["id"] for one in gaps}
+
+
 def test_settings_that_are_no_inputs_of_a_twist_mux_name_no_command_source():
     for change in (mux(JOY, group="locks"), mux({"scan": ("scan_raw",)}), mux(NAV)):
         record, _ = complete(facts_change=change)

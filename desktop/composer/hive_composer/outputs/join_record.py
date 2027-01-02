@@ -75,6 +75,7 @@ STOPS = {"base.velocity_command": ("zero speed on {}", "odometry"),
 NO_STOP_NEEDED = ("gripper",)
 LINKS = ("MAV_0_CONFIG", "MAV_1_CONFIG", "MAV_2_CONFIG")  # the port of each MAVLink link; 0 is off (src/modules/mavlink/module.yaml)
 USABLE = ("confirmed", "set_by_rule")
+TWISTS = {"geometry_msgs/msg/Twist", "geometry_msgs/msg/TwistStamped"}
 MUX = "twist_mux"
 # One input of twist_mux, and of the twist_mux_controller of Husarion, which holds them under cmd_vel_inputs. A launch file
 # may also give one input, or all of them, as a whole that nobody can read.
@@ -157,6 +158,11 @@ def build(intake: dict, body: str, network: dict, facts: dict, description: dict
     commands = _commands(robot_id, inputs, matches, by_id)
     muxes = _muxes(facts, commands | {intake.get("command_entry", "").removeprefix(namespace(robot_id)).lstrip("/")})
     sources, complete = _sources(intake, facts, commands, _types(inputs), muxes, gaps)
+    past = bool(_types(inputs) & TWISTS) and any(all(one["hive"] is False for one in found) for found in muxes)
+    if past:
+        text = ("The robot has a multiplexer of commands, and none of its inputs is Hive's. Hive would send past it and past the rank of a person. "
+                "The owner adds an input for Hive below that of the person.")
+        gaps.append(_gap("join.no_mux_input", "missing_role", "command_inputs", text, "all_motion", "robot_owner"))
     secured = _secured(facts)
     security = "unknown" if secured or "security" not in intake else "none"
     if "security" not in intake:
@@ -207,7 +213,7 @@ def build(intake: dict, body: str, network: dict, facts: dict, description: dict
         **{key: network[key] for key in (*NETWORK, "mac", "ros_distro", "middleware") if key in network},
         **({"mac": intake["mac"]} if "mac" in intake else {}),
         "security_mode": security,
-        "may_command": bool(inputs) and not unknown and complete and entry and security == "none" and stop is not None,
+        "may_command": bool(inputs) and not unknown and complete and not past and entry and security == "none" and stop is not None,
         "command_inputs": inputs,
         "other_command_sources": sources,
         "settings_to_change": sorted(
@@ -402,8 +408,7 @@ def _own_senders(facts: dict, commands: set[str]) -> list[tuple[str, set[str]]]:
 def _types(inputs: list[dict]) -> set[str]:
     """The message types of the commands. A Twist and a TwistStamped drive the same wheels."""
     types = {one["message_type"] for one in inputs}
-    twists = {"geometry_msgs/msg/Twist", "geometry_msgs/msg/TwistStamped"}
-    return types | twists if types & twists else types
+    return types | TWISTS if types & TWISTS else types
 
 
 def _unread_senders(facts: dict, types: set[str]) -> list[tuple[str, set[str]]]:
