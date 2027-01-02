@@ -18,13 +18,13 @@ from hive_models.code_readers import (CHECKER, CODE_CHARS, READER, Asker, compar
 
 from .. import shapes
 from ..describe import startup
-from . import check_quotes
+from . import check_quotes, feeds
 from .parse import CPP_ENDS
 
 RUNS = 2
 AT_ONCE = 2  # calls running at the same time on each model, the Composer's share of the campus
 SPOTS_PER_QUESTION = 10  # so that the answer fits into the 8,000 tokens of one call
-TEXT = r'"""(?:.|\n)*?"""|"(?:\\.|[^"\\\n])*"|' + r"'(?:\\.|[^'\\\n])*'"
+TEXT = r'R"\w*\((?:.|\n)*?\)\w*"|"""(?:.|\n)*?"""|' + r"'''(?:.|\n)*?'''|" + r'"(?:\\.|[^"\\\n])*"|' + r"'(?:\\.|[^'\\\n])*'"
 BARE = r"(?:[Tt]rue|[Ff]alse|[-+]?(?:(?:0|[1-9]\d*)(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?[fFlLuU]*)"  # 010 is 8 in C++, so no zero in front
 CARRIED = ("message_type", "direction", "name", "node", "of", "joint_type", "parent", "child", "hangs_on")
 
@@ -121,21 +121,21 @@ def _take(result: Filled, runs: list[dict], input_id: str, asked_of: dict, folde
     unclear = {one["id"]: one for one in result.facts["unclear"]}
     settings = {ident for ident, one in unclear.items() if one["why"] == "no_value"}
     first = first | {"facts": [_typed(one, unclear[one["id"]], folder) if one["id"] in settings else one for one in first["facts"]], "for_a_person": [
-        one | {"reader": _typed(one["reader"], unclear[one["id"]], folder),
-               "checker": _typed(one["checker"], unclear[one["id"]], folder, asked_of[one["id"]].files)}
+        one | {"reader": _typed(one["reader"], unclear[one["id"]], folder, to_choose=True),
+               "checker": _typed(one["checker"], unclear[one["id"]], folder, asked_of[one["id"]].files, to_choose=True)}
         if one["id"] in settings else one for one in first["for_a_person"]]}
     found = {fact["id"]: fact for fact in first["facts"] if fact["id"] in both["same_facts"]
              and not (unclear[fact["id"]]["why"] == "condition" and fact["value"] is False)
              # whether code under a condition runs is no word that stands there; hive_models judges its quote
              and (unclear[fact["id"]]["why"] == "condition" or _written(fact)) and _fits(fact, unclear[fact["id"]])}
-    changed = {ident: setting for ident, answer in [*found.items(), *((one["id"], one["reader"]) for one in first["for_a_person"])]
+    changed = {ident: (setting, answer["value"]) for ident, answer in [*found.items(), *((one["id"], one["reader"]) for one in first["for_a_person"])]
                if answer.get("sources") and (setting := _changed(result.facts, unclear[ident], answer, folder))}
     found = {ident: answer for ident, answer in found.items() if ident not in changed}
-    for ident, setting in changed.items():
+    for ident, (setting, value) in changed.items():
         result.facts["gaps"].append({
             "id": f"{input_id}.set_elsewhere{len(result.facts['gaps']) + 1}", "kind": "unreadable_source", "about": ident,
-            "text": f"The models read what the code says for {ident[:60]} when nobody changes the setting {setting[:60]}. A launch "
-                    "file or a parameter file may change it, so their answer does not count.",
+            "text": f"For {ident[:50]} the models read this: {str(value)[:40]}. It may hang on the setting {setting[:50]}, which a "
+                    "launch file or a parameter file may change, so their answer does not count.",
             "blocks": "nothing", "closed_by": "person", "source": unclear[ident]["source"]})
     facts = list(result.facts["facts"])
     for ident, answer in found.items():
@@ -163,52 +163,25 @@ def _take(result: Filled, runs: list[dict], input_id: str, asked_of: dict, folde
 
 def _code(path: Path, without_texts: bool = False) -> str:
     """The file without its comments, and without its texts when they are in the way. Each sign keeps its place."""
-    notes = r"//[^\n]*|/\*.*?\*/" if path.suffix in CPP_ENDS else r"#[^\n]*"
+    notes = r"//[^\n]*|/\*.*?(?:\*/|\Z)" if path.suffix in CPP_ENDS else r"#[^\n]*"
     return re.sub(rf"(?s)({TEXT})|{notes}", lambda one: one[1] if one[1] and not without_texts else re.sub(r"[^\n]", " ", one[0]),
                   path.read_text("utf-8", "replace") if path.is_file() else "")
-
-
-def _call(source: dict, folder: Path) -> str:
-    """The quoted lines, with what stands before the quote in the same call or list: the name of a setting can stand there."""
-    path, (first, last) = folder / source["file"], source["lines"]
-    code, bare = _code(path), _code(path, without_texts=True)
-    begins = [0, *(one.end() for one in re.finditer("\n", code)), len(code) + 1]
-    if last >= len(begins):
-        return source["quote"]
-    top = begins[first - 1]
-    quote = top + max(code[top:begins[first]].find(source["quote"].partition("\n")[0].strip()), 0)
-    closed, named, entries = 0, False, False
-    for at in range(quote - 1, -1, -1):
-        if bare[at] in ")]}":
-            entries = entries or not closed and bare[at] != ")"
-            closed += 1
-        elif bare[at] in "([{" and closed:
-            closed -= 1
-        elif closed:
-            continue
-        elif bare[at] == ";":
-            break  # what stands above is another statement
-        elif bare[at] in "([{":
-            if bare[at] != "(" and entries and not named:
-                break  # the other entries of a list, each with a name of its own
-            top = min(top, code.rfind("\n", 0, at) + 1)
-            if bare[at] != "(" and named:
-                break
-            named = entries = False
-        else:
-            named = named or code[at] != bare[at]
-    return f"{code[top:begins[last]]}\n{source['quote']}"
 
 
 def _changed(facts: dict, asked: dict, answer: dict, folder: Path) -> str | None:
     """The setting behind an answer that gets another value when the robot starts, or one that nobody can read. The models
     were asked what the code says when nobody changes a setting, so then their answer is not what the robot runs with."""
-    lines = " ".join(_call(source, folder) for source in (asked["source"], *answer["sources"]))
-    words = {part.strip("_").removeprefix("m_") for word in re.findall(r"[A-Za-z_][\w.]*", lines) for part in (word, *word.split("."))}
+    sources = (asked["source"], *answer["sources"])
+    code = {name: feeds.pieces(folder / name) for name in sorted({one["file"] for one in sources} | set(asked.get("files", ())))}
+    places = [piece for one in answer["sources"] for piece in code[one["file"]]
+              if piece.lines[0] <= one["lines"][-1] and one["lines"][0] <= piece.lines[-1]]
+    expression = re.search(r"(?s)`(.*)`", asked.get("question", ""))
+    said = " ".join([expression[1] if expression else asked["source"]["quote"], *(one["quote"] for one in answer["sources"])])
+    behind = feeds.settings_behind([piece for file in code.values() for piece in file], places, said)
     nodes = [node for node in startup.started(facts) if node.get("package") == asked["package"]]
-    settings = [one for one in facts["facts"] if one["kind"] == "parameter" and one["name"] in words
+    settings = [one for one in facts["facts"] if one["kind"] == "parameter" and feeds.counts(one["name"], behind)
                 and (one.get("package") == asked["package"] or any(startup.set_for(facts, one, node) for node in nodes))]
-    at_start = [(one["name"], one.get("value")) for node in nodes for one in node["settings"] if one.get("name") in words]
+    at_start = [(one["name"], one.get("value")) for node in nodes for one in node["settings"] if one.get("name") and feeds.counts(one["name"], behind)]
     for name in sorted({one["name"] for one in settings} | {name for name, _ in at_start}):
         entries = [one for one in settings if one["name"] == name]
         own = [one for one in entries if one["sources"][0]["kind"] == "code_line"] or [
@@ -228,28 +201,39 @@ def _texts(files: tuple[str, ...], folder: Path) -> list[dict]:
     return [{"file": name, "quote": (folder / name).read_text("utf-8", "replace")} for name in files if (folder / name).is_file()]
 
 
-def _typed(answer: dict, asked: dict, folder: Path, files: tuple[str, ...] = ()) -> dict:
+def _typed(answer: dict, asked: dict, folder: Path, files: tuple[str, ...] = (), to_choose: bool = False) -> dict:
     """The default of a setting as the code writes it: a bare `6` is a number, a bare `true` a yes, and `"6"` a text. The parser
-    did not know which, so the question asked for a text. The value counts when it is all that the code gives to a variable of
-    the line that declares the setting. An answer without lines may stand anywhere in `files`."""
+    did not know which, so the question asked for a text. The value counts when it is all that the code gives to the variable
+    that the setting takes as it is, and when nothing else sets that variable. A person who has `to_choose` sees both values,
+    so there it may be set twice. An answer without lines may stand anywhere in `files`."""
     value, sources = answer.get("value"), answer.get("sources") or _texts(files, folder)
     if not isinstance(value, str) or not re.fullmatch(BARE, value) or _written({"value": value, "sources": sources}):
         return answer
-    first, last = asked["source"]["lines"]
-    own = r"\b(?:this->|self\.)"
-    declared = re.sub(own, "", "\n".join(_code(folder / asked["source"]["file"], without_texts=True).split("\n")[first - 1:last]))
+    declaring, (first, last) = folder / asked["source"]["file"], asked["source"]["lines"]
+    declared = "\n".join(_code(declaring, without_texts=True).split("\n")[first - 1:last]).replace("this->", "")
+    setting = re.search(TEXT, "\n".join(_code(declaring).split("\n")[first - 1:last]))
     for source in sources:
         path = folder / source["file"]
         code, ends = _code(path, without_texts=True), r"\s*;" if path.suffix in CPP_ENDS else r"[ \t]*$"
-        for one in re.finditer(rf"(?m)(?P<name>(?:\w+(?:\.|->))*\w+)[ \t]*(?:(?::[ \t]*\w+[ \t]*)?=\s*(?P<a>{BARE}){ends}|"
-                               rf"(?:=\s*)?\{{\s*(?P<b>{BARE})\s*\}}\s*[;,{{]|\(\s*(?P<c>{BARE})\s*\)\s*[;,{{])", code):
-            written, name = one["a"] or one["b"] or one["c"], re.escape(re.sub(own, "", one["name"]))
-            line = code.count("\n", 0, one.start()) + 1
+        for one in re.finditer(rf"(?m)(?P<yes>\bbool\s+)?(?<![\w.>])(?P<name>(?:[A-Za-z_]\w*(?:\.|->))*[A-Za-z_]\w*)[ \t]*"
+                               rf"(?:(?::[ \t]*\w+[ \t]*)?=\s*(?P<a>{BARE}){ends}|(?:=\s*)?\{{\s*(?P<b>{BARE})\s*\}}\s*[;,{{]|"
+                               rf"\(\s*(?P<c>{BARE})\s*\)\s*[;,{{])", code):
+            written, name = _bare(one["a"] or one["b"] or one["c"]), one["name"].removeprefix("this->")
+            line = code.count("\n", 0, one.start("name")) + 1
             if (source.get("lines", [line])[0] <= line <= source.get("lines", [line])[-1]
-                    and re.search(rf"\b{name}\b", declared)
-                    and same_value(_bare(written), _bare(value))):
-                return answer | {"value": _bare(written)}
+                    and re.search(rf"[({{]\s*,\s*{re.escape(name)}\s*[,)}}]", declared)  # the name of the setting is a text, so it is blank
+                    and same_value(written, _bare(value)) and not (one["yes"] and not isinstance(written, bool))
+                    and (to_choose or setting and sum(_set(name, file, setting[0]) for file in {path, declaring}) == 1)):
+                return answer | {"value": written}
     return answer
+
+
+def _set(name: str, path: Path, setting: str) -> int:
+    """In how many lines the code gives the variable a value, without those that read the setting itself."""
+    code, lines = _code(path, without_texts=True), _code(path).split("\n")
+    gives = rf"(?<![\w.>])(?:this->)?{re.escape(name)}\s*(?:(?::\s*\w+\s*)?(?:[-+*/%|&^]{{0,2}}|<<|>>)=(?!=)|\+\+|--|[{{(])"
+    return sum(setting not in lines[code.count("\n", 0, one.start())]
+               for one in re.finditer(rf"{gives}|(?:\+\+|--)\s*(?:this->)?{re.escape(name)}\b", code))
 
 
 def _bare(written: str) -> bool | int | float:

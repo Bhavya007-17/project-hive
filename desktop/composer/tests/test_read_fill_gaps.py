@@ -2,6 +2,7 @@
 
 import json
 import re
+import time
 from pathlib import Path
 
 import pytest
@@ -205,6 +206,23 @@ async def test_a_quote_of_the_end_of_a_line_still_shows_the_setting(tmp_path, mo
     assert next((one["value"] for one in filled.facts["facts"] if one["id"] == "out.topic"), None) == fact
 
 
+@pytest.mark.parametrize("value, fact", [("wheel/odom", None), ("odom", "odom")])
+@pytest.mark.parametrize("before, quote, after", [
+    ('out_ = has_parameter("odom_topic") ? get_parameter("odom_topic").as_string()', ': "odom";', ""),
+    ('out_ = find_setting<std::string>("odom_topic")', '.value_or("odom");', ""),
+    ('if (!get_parameter("odom_topic", out_))', 'out_ = "odom";', ""),
+    ('if (!get_parameter("odom_topic", out_))\n{\n    warn("no name");', 'out_ = "odom";', "\n}"),
+    ("", 'out_ = "odom";', '\n    get_parameter("odom_topic", out_);'),
+    ("#ifdef SIM", 'out_ = setting_or(this, "sim_topic", "odom");', '\n#else\n    out_ = setting_or(this, "odom_topic", "odom");\n#endif')])
+async def test_a_setting_that_stands_apart_from_its_default_still_counts(tmp_path, monkeypatch, before, quote, after, value, fact):
+    read = read_with(tmp_path, monkeypatch, ("src/tiny_base_node.cpp", "odom_topic_ = declare_parameter<std::string>(\"odom_topic\");",
+                                             f"{before}\n    {quote}{after}"),
+                     (CODE[0], "odom_topic_", "out_"), (*IN_A_FILE[:2], IN_A_FILE[2].format(value)))
+    line = 11 + before.count("\n")
+    filled = await run(read, tmp_path, answers("odom", source={**declared(quote), "lines": [line, line]}, ident="out.topic"))
+    assert next((one["value"] for one in filled.facts["facts"] if one["id"] == "out.topic"), None) == fact
+
+
 async def test_another_setting_of_the_same_list_says_nothing_about_this_one(tmp_path, monkeypatch):
     both = 'settings_or(this, {\n        {"scan_topic", "scan"},\n        {"odom_topic", "odom"}})'
     read = read_with(tmp_path, monkeypatch, (*CODE, both), (CODE[0], "odom_topic_", "out_"),
@@ -233,7 +251,10 @@ async def test_a_default_that_nobody_changes_is_a_fact(tmp_path, monkeypatch, ch
     ("int dof_ = count_joints(6);", "6", None), ("int dof_ = std::max(kJoints, 6);", "6", None), ("int dof_ = -(6);", "6", None),
     ("double dof_ = 1.0 / 50.0;", "1.0", None), ("double dof_ = 2.0\n    * M_PI;", "2.0", None), ("int dof_ : 6;", "6", None),
     ("std::vector<double> dof_ = {0.3, 0.5};", "0.3", None), ("int dof_ = kDof, wheels_ = 4;", "4", None),
-    ("int dof_ = kDof;  int wheels_ = 4;", "4", None), ("int dof_ = 010;", "010", None), ("int dof_ = 1'000;", "1", None)])
+    ("int dof_ = kDof;  int wheels_ = 4;", "4", None), ("bool dof_ = 1;", "1", None),
+    ("int dof_ = 6;\nvoid count() { dof_ = count_joints(); }", "6", None), ("int dof_ = 6;\n#else\nint dof_ = kDof;", "6", None),
+    ("int dof_ = 6;\nvoid twice() { dof_ *= 2; }", "6", None), ("int dof_ = 6;\nvoid read() { dof_ = get_parameter(\"dof\").as_int(); }", "6", 6),
+    ("int dof_ = 010;", "010", None), ("int dof_ = 1'000;", "1", None)])
 async def test_a_setting_gets_the_sort_of_value_that_the_code_writes(tmp_path, monkeypatch, written, said, fact):
     """The parser does not know whether `dof_` is a number, so the question asks for a text."""
     read = read_with(tmp_path, monkeypatch, (CODE[0], "class TinyBase", f"{written}\nclass TinyBase"), (
@@ -250,13 +271,35 @@ async def test_a_setting_gets_the_sort_of_value_that_the_code_writes(tmp_path, m
 
 @pytest.mark.parametrize("line, said, typed", [
     ("self.dof = 6  # joints", "6", 6), ("self.dof: bool = True", "True", True), ("self.dof = 7 // 2", "7", "7"),
-    ("self.dof = 6 if real else 7", "6", "6"), ("other.dof = 6", "6", "6"), ("self.dof = kDof  # = 6", "6", "6")])
+    ("self.dof = 6 if real else 7", "6", "6"), ("other.dof = 6", "6", "6"), ("self.dof = kDof  # = 6", "6", "6"),
+    ("'''\nself.dof = 6\n'''", "6", "6")])
 def test_a_value_in_python_counts_only_when_it_is_the_whole_right_side(tmp_path, line, said, typed):
     (tmp_path / "node.py").write_text(f'{line}\nself.declare_parameter("dof", self.dof)\n', "utf-8")
-    asked = {"source": {"file": "node.py", "lines": [2, 2], "quote": 'self.declare_parameter("dof", self.dof)'}}
-    answer = {"value": said, "sources": [{"file": "node.py", "lines": [1, 1], "quote": line}]}
+    end = line.count("\n") + 1
+    asked = {"source": {"file": "node.py", "lines": [end + 1] * 2, "quote": 'self.declare_parameter("dof", self.dof)'}}
+    answer = {"value": said, "sources": [{"file": "node.py", "lines": [1, end], "quote": line}]}
     got = fill_gaps._typed(answer, asked, tmp_path)["value"]
     assert got == typed and type(got) is type(typed)
+
+
+@pytest.mark.parametrize("given, code, typed", [
+    ("dof_", "int dof_ = 6;", 6), ("dof_, about", "int dof_ = 6;", 6), ("-dof_", "int dof_ = 6;", "6"), ("2 * dof_", "int dof_ = 6;", "6"),
+    ("in_radians(dof_)", "int dof_ = 6;", "6"), ("std::max(4, dof_)", "int dof_ = 6;", "6"), ("config_.dof", "int dof = 6;", "6"),
+    ("dof_", "int dof_ = std::max(int(6), kJoints);", "6"), ("dof_", 'auto help = R"(say "\nint dof_ = 6;\n)";', "6")])
+def test_a_number_counts_only_when_the_setting_takes_the_variable_as_it_is(tmp_path, given, code, typed):
+    (tmp_path / "node.cpp").write_text(f'{code}\ndeclare_parameter<int>("dof", {given});\n', "utf-8")
+    line = code.count("\n") + 2
+    asked = {"source": {"file": "node.cpp", "lines": [line, line], "quote": "made up"}}
+    got = fill_gaps._typed({"value": "6", "sources": [{"file": "node.cpp", "lines": [1, line - 1], "quote": code}]}, asked, tmp_path)["value"]
+    assert got == typed and type(got) is type(typed)
+
+
+@pytest.mark.parametrize("text", ["/* " * 60000, "x" * 20000, "a." * 10000, "1" * 20000])
+def test_an_odd_file_does_not_hold_up_the_reading(tmp_path, text):
+    (tmp_path / "node.cpp").write_text(f'{text}\nint dof_ = 6;\n', "utf-8")
+    source, begun = {"file": "node.cpp", "lines": [2, 2], "quote": "int dof_ = 6;"}, time.monotonic()
+    fill_gaps._typed({"value": "6", "sources": [source]}, {"source": source}, tmp_path)
+    assert time.monotonic() - begun < 2
 
 
 async def test_two_models_that_read_different_numbers_leave_a_number_to_choose(tmp_path, monkeypatch):
