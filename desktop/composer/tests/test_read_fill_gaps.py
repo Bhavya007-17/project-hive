@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 import hive_models.clean_copy
+from hive_common import pages
 from hive_common.models import ModelClient
 from hive_composer import shapes
 from hive_composer.read import fill_gaps, pipeline
@@ -91,7 +92,55 @@ def test_long_paths_do_not_cut_the_place_out_of_the_gap():
         {"file": path, "lines": [118, 118], "quote": f'"{"x" * 80}"'}]}, "checker": {"found": True, "value": "y" * 80}}
     gap = fill_gaps._two_values(said, {"source": {"kind": "code_line", "file": path, "lines": [120, 120]}})
     assert "line 120 of ..." in gap["text"] and "line 118 of the same file" in gap["text"]
-    assert gap["text"].endswith("until a source settles it.")
+    assert gap["text"].endswith("until a person or a source settles it.")
+
+
+def said(question, answer, choice=""):
+    return ({"question": question, "answer": answer, "by": "Tester", "at": 5.0} | ({"choice": choice} if choice else {}),)
+
+
+async def test_two_values_become_a_question_with_both_answers(read, tmp_path):
+    filled = await run(read, tmp_path, answers("/cmd_vel", checked="odometry"))
+    question, = fill_gaps.questions(filled.to_choose, ())
+    assert (question["kind"], question["about"]) == ("models_disagree", "odom_topic.topic")
+    assert [one["says"] for one in question["choices"]] == ["/cmd_vel", "odometry (the second model names no line)"]
+    assert question["choices"][0]["source"]["quote"] == ODOM["quote"]
+    assert pages.check({"schema": "hive.review_bundle/v1", "run_id": "c1", "robot_id": "rover-01", "version": 1,
+                        "package_hash": "sha256:" + "0" * 64, "graph_hash": "sha256:" + "0" * 64,
+                        "plan_hash": "sha256:" + "0" * 64, "warnings": [], "bundle_hash": "sha256:" + "0" * 64,
+                        "questions": [{"item_id": "q1"} | question]})
+    assert fill_gaps.decided(filled.facts, filled.to_choose, ()) == filled.facts  # no answer: it stays a gap
+
+
+@pytest.mark.parametrize(("choice", "value", "quoted"), [("reader", "/cmd_vel", True), ("checker", "odometry", False)])
+async def test_the_choice_of_a_person_is_a_source_of_its_own(read, tmp_path, choice, value, quoted):
+    filled = await run(read, tmp_path, answers("/cmd_vel", checked="odometry"))
+    question, = fill_gaps.questions(filled.to_choose, ())
+    given = said(question, "choose", choice)
+    facts = fill_gaps.decided(filled.facts, filled.to_choose, given)
+    fact, = [one for one in facts["facts"] if one["id"] == "odom_topic.topic"]
+    assert fact["value"] == value and fact["sources"][0]["file"] and fact["sources"][-1] == {
+        "kind": "person_choice", "stated_by": "Tester", "stated_at": 5.0}
+    assert (ODOM["quote"] in [one.get("quote") for one in fact["sources"][1:]]) is quoted
+    assert "odom_topic.topic" not in {one["id"] for one in facts["unclear"]}
+    assert not [one for one in facts["gaps"] if ".two_values" in one["id"]]
+    assert fill_gaps.questions(filled.to_choose, given) == []
+
+
+async def test_a_rejected_choice_is_not_asked_again_and_stays_open(read, tmp_path):
+    filled = await run(read, tmp_path, answers("/cmd_vel", checked="odometry"))
+    question, = fill_gaps.questions(filled.to_choose, ())
+    given = said(question, "reject")
+    assert fill_gaps.questions(filled.to_choose, given) == []
+    assert fill_gaps.decided(filled.facts, filled.to_choose, given) == filled.facts
+
+
+async def test_an_answer_holds_only_for_the_two_values_that_it_was_given_for(read, tmp_path):
+    filled = await run(read, tmp_path, answers("/cmd_vel", checked="odometry"))
+    question, = fill_gaps.questions(filled.to_choose, ())
+    given = said(question | {"asks": question["asks"].replace("odometry", "odom")}, "choose", "checker")
+    assert fill_gaps.decided(filled.facts, filled.to_choose, given) == filled.facts
+    assert fill_gaps.questions(filled.to_choose, given) == [question]
 
 
 async def test_private_code_reaches_no_model(read, tmp_path):

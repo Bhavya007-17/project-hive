@@ -90,6 +90,11 @@ A network file, with addresses that stand for your own:
 - **The kind of body** (`body` in the intake), when no file shows it, for example for a base on tracks. It settles what the files leave open. When the files show another kind, the run stops and says so. The review tells the person who approves that the kind is somebody's word.
 - **The start script of this robot** (input `deploy_config`), with the line that starts it, for example `ros2 launch xarm_api xarm7_driver.launch.py robot_ip:=192.0.2.10`. It is the only way to give a launch file a value that no repository holds, such as an address or a serial number. A variable that the code asks for goes into the same script, as a line `export LDS_MODEL=LDS-02` before the one that starts the robot. What a start script starts stands first in the list from which a person picks the setup.
 
+## What a person settles in the review
+
+- **Two models that read different values.** The review shows both, and the person who approves chooses one or refuses both. The chosen value becomes a fact with that person as a source of its own. Without an answer it stays a gap. An answer holds only as long as the models read the same two values.
+- **Hive's own stop.** A robot without a stop of its own may be commanded when Hive sees from its odometry or its joints that it stands still, and the stop test of the first plan has to pass before any other motion.
+
 ## What a person sets up on the Hive desktop
 
 The steps below that download, build or change the system were not run while this file was written: Betterleaks, Podman, gVisor and the cgroup setting were already there.

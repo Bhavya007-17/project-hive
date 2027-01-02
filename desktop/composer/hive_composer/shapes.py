@@ -323,6 +323,8 @@ def _sources(where, sources, inputs=None):
     for source in sources:
         if wrong := pages.errors(source, "hive.source/v1"):
             yield f"{where}: source {wrong[0]}"
+        elif source["kind"] == "person_choice":
+            continue  # a person who chose between two readings: it names no file, and hive.source/v1 asks who and when
         elif source["kind"] not in FROM_CODE:
             yield f"{where}: the Composer never writes a source of the kind {source['kind']}"
         elif inputs is not None and source["input"] not in inputs:

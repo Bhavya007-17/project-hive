@@ -432,6 +432,30 @@ def test_what_the_models_settle_is_in_the_facts_and_their_warnings_in_the_bundle
     assert any("a.py line 3" in warning["says"] for warning in built.bundle["warnings"])
 
 
+def test_a_choice_between_two_readings_is_asked_and_the_answer_is_in_the_facts(tmp_path, monkeypatch, open_spot):
+    async def fill(facts, folders, public, client, models, place, **named):
+        (spot,) = facts["unclear"]
+        spot = spot | {"message_type": "sensor_msgs/msg/LaserScan", "direction": "subscribes"}
+        choice = {"id": spot["id"], "spot": spot, "kind": "topic", "unit": "", "values": ["scan", "points"],
+                  "quoted": [spot["source"]], "asks": "Which is right: scan or points?"}
+        return filled(facts, to_choose=[choice])
+
+    async def add(matches, *given, **named):
+        return matches
+
+    monkeypatch.setattr(compose.fill_gaps, "fill", fill)
+    monkeypatch.setattr(compose.meaning, "add", add)
+    chosen = settings(public=PUBLIC, client=object(), models={})
+    built, extra = compose.compose(order(), tmp_path / "first" / "work", chosen)
+    (question,) = [one for one in built.bundle["questions"] if one["kind"] == "models_disagree"]
+    assert extra["facts.json"]["unclear"]
+    answer = {"question": question, "answer": "choose", "choice": "checker", "by": "Tester", "at": 5.0}
+    built, extra = compose.compose(replace(order(), answers=(answer,)), tmp_path / "second" / "work", chosen)
+    (fact,) = [one for one in extra["facts.json"]["facts"] if one["id"] == "scan_topic.topic"]
+    assert fact["value"] == "points" and fact["sources"][-1]["kind"] == "person_choice"
+    assert not [one for one in built.bundle["questions"] if one["kind"] == "models_disagree"]
+
+
 def test_an_unknown_body_is_not_blamed_on_the_files_while_no_brick_is_approved():
     with pytest.raises(compose.NotRead, match=r"No brick .* approved yet \([1-9][0-9]* wait\).*review approve"):
         compose.body_of({}, {}, SimpleNamespace(bricks={}))

@@ -30,6 +30,7 @@ class Filled:
     disagreed: list = field(default_factory=list)  # for review: id, question, what each side said
     orders_in_the_code: list = field(default_factory=list)  # text in the code that reads like an order to an AI
     not_found: list = field(default_factory=list)  # ids that were asked and that the models did not settle
+    to_choose: list = field(default_factory=list)  # reader and checker read two values: id, the two answers, the spot
 
 
 class Limited:
@@ -62,15 +63,15 @@ async def fill(facts: dict, folders: dict[str, Path], public: Collection[str], c
         wanted = wanted | {"spots": [one for one in wanted["spots"] if one["id"] not in unnamed]}
         # A known value may be told only when every place it stands in is public, not just this one.
         private = {one["id"] for one in result.facts["facts"]
-                   if any(repositories.get(source["input"]) not in public for source in one["sources"])}
+                   if any(repositories.get(source["input"]) not in public for source in one["sources"] if "input" in source)}
         wanted = wanted | {"known": [one for one in wanted["known"] if one["id"] not in private]}
         for number, batch in enumerate(_batches(wanted, folders[input_id], result), 1):
-            runs = []
+            runs, asked_spots = [], _spots(batch)
             for run in range(1, RUNS + 1):
                 asker = Asker(limited, models, place / f"{input_id}-{number}-run{run}", wait_s, say)
                 copy = CleanCopy(folders[input_id], [], [])
-                runs.append(await read_code(asker, _spots(batch), copy))
-            _take(result, runs, input_id)
+                runs.append(await read_code(asker, asked_spots, copy))
+            _take(result, runs, input_id, {spot.id: spot for spot in asked_spots.spots})
             left = {one["id"] for one in result.facts["unclear"]} - {one["id"] for one in result.disagreed}
             result.not_found += [spot["id"] for spot in batch["spots"] if spot["id"] in left]
     result.facts = check_quotes.verify(result.facts, folders)
@@ -107,7 +108,7 @@ def _batches(wanted: dict, folder: Path, result: Filled):
         yield wanted | {"spots": batch}
 
 
-def _take(result: Filled, runs: list[dict], input_id: str) -> None:
+def _take(result: Filled, runs: list[dict], input_id: str, asked_of: dict) -> None:
     first, second = runs
     both = compare(first, second)
     unclear = {one["id"]: one for one in result.facts["unclear"]}
@@ -132,6 +133,8 @@ def _take(result: Filled, runs: list[dict], input_id: str) -> None:
     for one in first["for_a_person"]:
         if one["id"] not in unsure and (gap := _two_values(one, unclear[one["id"]])):
             result.facts["gaps"].append(gap | {"id": f"{input_id}.two_values{len(result.facts['gaps']) + 1}"})
+            if choice := _choice(one, unclear[one["id"]], asked_of[one["id"]], input_id):
+                result.to_choose.append(choice)
     result.orders_in_the_code += [order for run in runs for order in run["orders_in_the_code"]
                                   if order not in result.orders_in_the_code]
 
@@ -152,9 +155,67 @@ def _two_values(said: dict, asked: dict) -> dict | None:
     asked_in = _short(where["file"])
     read_in = "the same file" if quoted["file"] == where["file"] else _short(quoted["file"])
     text = (f"Two models differ on {said['id'][:50]}, asked at line {where['lines'][0]} of {asked_in}: {one} (line "
-            f"{quoted['lines'][0]} of {read_in}) or {other} (no line). It stays open until a source settles it.")
+            f"{quoted['lines'][0]} of {read_in}) or {other} (no line). It stays open until a person or a source settles it.")
     return {"kind": "unreadable_source", "about": said["id"], "text": text[:300], "blocks": "nothing",
             "closed_by": "person", "source": where}
+
+
+def _choice(said: dict, asked: dict, spot, input_id: str) -> dict | None:
+    """What a person can choose between, or None when one of the two values would not pass as a fact."""
+    reader, checker, unit = said["reader"], said["checker"], spot.unit or ""
+    quoted = [source | {"input": input_id} for source in reader["sources"]]
+    answers = [{"id": said["id"], "kind": spot.kind, "value": value, "sources": quoted} | ({"unit": unit} if unit else {})
+               for value in (reader["value"], checker["value"])]
+    if not all(_fits(one, asked) for one in answers):
+        return None
+    where, values = asked["source"], [one["value"] for one in answers]
+    asks = (f"The two models read different values for {said['id'][:80]}, {_short(where['file'])} line {where['lines'][0]}. "
+            f"Which is right: {_says(values[0], unit)} or {_says(values[1], unit)}?")
+    return {"id": said["id"], "spot": asked, "kind": spot.kind, "unit": unit, "values": values, "quoted": quoted, "asks": asks}
+
+
+def _says(value, unit: str) -> str:
+    words = value if isinstance(value, str) else json.dumps(value)
+    return f"{words[:150]} {unit}".strip() or '""'
+
+
+def questions(to_choose: list, answers: tuple) -> list[dict]:
+    """The choices that nobody has answered, as items of the review bundle without their numbers."""
+    said = _said(answers)
+    return [{"kind": "models_disagree", "about": one["id"], "skills": [], "asks": one["asks"], "choices": [
+        {"choice": "reader", "says": _says(one["values"][0], one["unit"]), "source": one["quoted"][0]},
+        # the second model gives no line, so its choice shows the place that was asked about
+        {"choice": "checker", "says": f"{_says(one['values'][1], one['unit'])} (the second model names no line)",
+         "source": one["spot"]["source"]}]}
+        for one in to_choose if one["asks"] not in said]
+
+
+def decided(facts: dict, to_choose: list, answers: tuple) -> dict:
+    """The facts with what a person chose. The choice is a source of its own, beside the place in the code."""
+    said, chosen = _said(answers), {}
+    for one in to_choose:
+        given = said.get(one["asks"])
+        if not given or given["answer"] != "choose":
+            continue
+        spot, side = one["spot"], ("reader", "checker").index(given["choice"])
+        person = {"kind": "person_choice", "stated_by": given["by"], "stated_at": given["at"]}
+        fact = {"id": one["id"], "kind": one["kind"], "value": one["values"][side], "status": "confirmed",
+                "sources": [spot["source"], *(one["quoted"] if side == 0 else []), person], "package": spot["package"]}
+        fact |= {"unit": one["unit"]} if one["unit"] else {}
+        chosen[one["id"]] = fact | {key: spot[key] for key in CARRIED if key in spot}
+    if not chosen:
+        return facts
+    return shapes.check("facts", facts | {
+        "facts": [_free(one, chosen) for one in [*facts["facts"], *chosen.values()]],
+        "launch_nodes": [_free(one, chosen) for one in facts["launch_nodes"]],
+        "gaps": [one for one in facts["gaps"] if not (".two_values" in one["id"] and one["about"] in chosen)],
+        "unclear": [_free(one, chosen) for one in facts["unclear"] if one["id"] not in chosen]})
+
+
+def _said(answers: tuple) -> dict:
+    """What a person said last about each choice. The question names both values, so an answer holds only as long as the
+    models still read these two."""
+    return {one["question"]["asks"]: one for one in answers if one["question"]["kind"] == "models_disagree"}
 
 
 def _written(answer: dict) -> bool:
