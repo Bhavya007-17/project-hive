@@ -298,7 +298,8 @@ def _stop_first(motion: list, pending: list, about: list, stop: dict) -> list:
     """The stop has to end a motion on its way before that part does anything else: for the base the robot's own, or Hive's
     when it has none, and for an arm always Hive's. The motion is the first one of the part, and it is ended at half its way: one
     that reaches its goal shows no stop. Hive's own stop is the cap of the motion. The robot's own gets no such cap, because that
-    would end the motion for it. What a robot says of itself may only repeat the command, so a person looks."""
+    would end the motion for it. The limit on the time still ends it just before the goal, so the plan says where the robot's own
+    stop leaves the base. What a robot says of itself may only repeat the command, so a person looks."""
     tests, own = [], hives_own(stop)
     for first in motion:
         move = next(step for step in first["steps"] if step["kind"] == "move")
@@ -312,8 +313,10 @@ def _stop_first(motion: list, pending: list, about: list, stop: dict) -> list:
             {"kind": "person", "says": f"{first['steps'][0]['says'].partition('.')[0]}. {lacks}: be ready to cut its power."},
             move | ({} if robots else {cap: round(move[way] / 2, 4)}) | {"says": f"{move['says'].rstrip('.')}. {ends}."},
             {"kind": "person", "says": f"Look at the {parts}: the {part} has to stand still, whatever the readings say."},
-            {"kind": "observe", "says": f"See in the robot's own readings that the {part} stood still before the goal and stays still"
-                                        f"{' while Hive goes on sending the speed' if robots else ''}."},
+            {"kind": "observe", "says": (
+                f"See in the robot's own readings that the base stood still near {move[way] / 2:g} {way.rpartition('_')[2]} and stays still "
+                f"while Hive goes on sending the speed. Near {move[way]:g} the limits of Hive ended it, and the stop did nothing."
+                if robots else f"See in the robot's own readings that the {part} stood still before the goal and stays still.")},
         ]
         if robots and "reset" in stop:
             steps.append({"kind": "person", "says": f"Clear the stop with {stop['reset']}."})

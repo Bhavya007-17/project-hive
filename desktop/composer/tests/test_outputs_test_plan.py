@@ -562,6 +562,8 @@ def test_the_robots_own_stop_ends_a_motion_of_the_base_before_the_base_does_anyt
     assert move["distance_m"] == first["distance_m"] <= move["max_distance_m"] == first["max_distance_m"]
     says = " ".join(step["says"] for step in test["steps"])
     assert stop["trigger"] in says and stop["reset"] in says and "power" in test["steps"][0]["says"] and "goes on sending" in says
+    # its limit on the time ends the motion just before the goal, so the plan says where a stop that works leaves the base
+    assert f"near {first['distance_m'] / 2:g} m" in test["steps"][3]["says"] and "the limits of Hive" in test["steps"][3]["says"]
     assert "stop" in test["about"] and "live_parameters" in test["needs"]
     assert all("robot_stop_base" in needs[one] for one in ("base_motion", "drive_step", "navigate_to") if one in by_id)
 
