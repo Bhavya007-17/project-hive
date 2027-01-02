@@ -23,6 +23,9 @@ from . import check_quotes
 RUNS = 2
 AT_ONCE = 2  # calls running at the same time on each model, the Composer's share of the campus
 SPOTS_PER_QUESTION = 10  # so that the answer fits into the 8,000 tokens of one call
+CPP = (".cpp", ".cc", ".cxx", ".c", ".hpp", ".hh", ".hxx", ".h")
+STRING = r"\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'"
+NUMBER = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
 CALL_LINES = 40  # how far above a quoted line its call may begin
 CARRIED = ("message_type", "direction", "name", "node", "of", "joint_type", "parent", "child", "hangs_on")
 
@@ -64,7 +67,7 @@ async def fill(facts: dict, folders: dict[str, Path], public: Collection[str], c
         # What a parser could not even name (why `other`) has no one value that a quote could carry.
         # And no program of Hive reads battery data.
         unnamed = {one["id"] for one in result.facts["unclear"] if one["why"] == "other"
-                   or shapes.is_battery(f"{one['id']} {one['question']} {one.get('message_type')}")}
+                   or shapes.about_battery(one)}
         wanted = wanted | {"spots": [one for one in wanted["spots"] if one["id"] not in unnamed]}
         # A known value may be told only when every place it stands in is public, not just this one.
         private = {one["id"] for one in result.facts["facts"]
@@ -117,6 +120,10 @@ def _take(result: Filled, runs: list[dict], input_id: str, asked_of: dict, folde
     first, second = runs
     both = compare(first, second)
     unclear = {one["id"]: one for one in result.facts["unclear"]}
+    settings = {ident for ident, one in unclear.items() if one["why"] == "no_value"}
+    first = first | {"facts": [_typed(one) if one["id"] in settings else one for one in first["facts"]], "for_a_person": [
+        one | {"reader": _typed(one["reader"]), "checker": _typed(one["checker"], _texts(asked_of[one["id"]].files, folder))}
+        if one["id"] in settings else one for one in first["for_a_person"]]}
     found = {fact["id"]: fact for fact in first["facts"] if fact["id"] in both["same_facts"]
              and not (unclear[fact["id"]]["why"] == "condition" and fact["value"] is False)
              # whether code under a condition runs is no word that stands there; hive_models judges its quote
@@ -155,21 +162,25 @@ def _take(result: Filled, runs: list[dict], input_id: str, asked_of: dict, folde
 
 
 def _call(source: dict, folder: Path) -> str:
-    """The quote, with the lines above it that belong to the same call: the name of a setting can stand above its value."""
+    """The quote, with what stands above it in the same call or list: the name of a setting can stand above its value."""
     path, first = folder / source["file"], source["lines"][0] - 1
     lines = path.read_text("utf-8", "replace").split("\n")[:first] if path.is_file() else []
-    top, closed = len(lines), 0
-    for number in range(len(lines) - 1, max(len(lines) - CALL_LINES, 0) - 1, -1):
-        for sign in reversed(re.sub(r"""(["']).*?\1""", "", lines[number])):
-            if sign in ")]}":
-                closed += 1
-            elif sign in "([{" and closed:
-                closed -= 1
-            elif sign == "(":
-                top = number
-            elif sign in "[{":  # a block or a list: what stands above belongs to something else
-                return "\n".join([*lines[top:], source["quote"]])
-    return "\n".join([*lines[top:], source["quote"]])
+    text = "\n".join(lines[-CALL_LINES:])
+    notes = r"//[^\n]*|/\*.*?\*/" if path.suffix in CPP else r"#[^\n]*"
+    for what in (notes, None):  # the same text without its comments, then also without its strings, each sign at its place
+        code, text = text, re.sub(rf"(?s)({STRING})|{what or STRING}", lambda one: one[1] if what and one[1] else " " * len(one[0]), text)
+    start, closed = len(text), 0
+    for at in range(len(text) - 1, -1, -1):
+        if text[at] in ")]}":
+            closed += 1
+        elif text[at] in "([{" and closed:
+            closed -= 1
+        elif text[at] == "(":
+            start = text.rfind("\n", 0, at) + 1
+        elif text[at] in "[{":  # of a list, or of a block, where what stands above belongs to something else
+            start = start if ";" in text[at:start] else at
+            break
+    return f"{code[start:]}\n{source['quote']}"
 
 
 def _changed(facts: dict, asked: dict, answer: dict, folder: Path) -> str | None:
@@ -196,9 +207,28 @@ def _changed(facts: dict, asked: dict, answer: dict, folder: Path) -> str | None
     return None
 
 
+def _texts(files: tuple[str, ...], folder: Path) -> list[dict]:
+    return [{"file": name, "quote": (folder / name).read_text("utf-8", "replace")} for name in files if (folder / name).is_file()]
+
+
+def _typed(answer: dict, sources: list | None = None) -> dict:
+    """The default of a setting as the code writes it: a bare `6` is a number, a bare `true` a yes, and `"6"` a text. The parser
+    did not know which, so the question asked for a text."""
+    value, sources = answer.get("value"), sources or answer.get("sources", [])
+    if not isinstance(value, str) or _written({"value": value, "sources": sources}):
+        return answer
+    if value.lower() in ("true", "false"):
+        typed = value.lower() == "true"
+        return answer | {"value": typed} if _written({"value": typed, "sources": sources}) else answer
+    if not re.fullmatch(NUMBER, value):
+        return answer
+    bare = [float(one) for source in sources for one in re.findall(rf"[=({{,:]\s*({NUMBER})[fFlLuU]*\s*(?=[;)}},/#\n]|$)", source["quote"])]
+    return answer | {"value": int(value) if re.fullmatch(r"[-+]?\d+", value) else float(value)} if float(value) in bare else answer
+
+
 def _stands(value, files: tuple[str, ...], folder: Path) -> bool:
     """Whether a value that came without a line is written in one of the files that were asked about."""
-    texts = [{"file": name, "quote": (folder / name).read_text("utf-8", "replace")} for name in files if (folder / name).is_file()]
+    texts = _texts(files, folder)
     return value_stands(value, [one["quote"] for one in texts]) and _written({"value": value, "sources": texts})
 
 

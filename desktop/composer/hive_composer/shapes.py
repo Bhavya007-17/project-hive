@@ -553,9 +553,10 @@ def _twice(where, ids):
         yield f"{where}: {one} stands there twice"
 
 
-def is_battery(words: str) -> bool:
-    """Whether a name or a question is about a battery. No program of Hive reads such data (AGENTS.md)."""
-    return bool(re.search(r"(?i:batter)|(?<![A-Za-z])(?i:bms)(?![gG])|Bms", words))
+def about_battery(unclear: dict) -> bool:
+    """Whether an open question is about a battery. No program of Hive reads such data (AGENTS.md)."""
+    words = f"{unclear['id']} {unclear['question']} {unclear.get('message_type')}"  # an id is in small letters, the name in the question not
+    return bool(re.search(r"(?i:batter)|(?<![A-Za-z])(?i:bms)(?![gG])|Bms|BMS(?!G)", words))
 
 
 def _no_battery(message):

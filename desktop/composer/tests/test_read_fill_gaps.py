@@ -184,10 +184,12 @@ async def test_a_default_that_the_robot_changes_at_its_start_is_no_fact(tmp_path
 
 
 @pytest.mark.parametrize("value, fact", [("wheel/odom", None), ("odom", "odom")])
-async def test_a_quote_of_the_last_line_of_a_call_still_shows_the_setting(tmp_path, monkeypatch, value, fact):
-    """The name of the setting stands one line above the value that the models quote, and nowhere else."""
-    long = WRAPPED.replace('"odom_topic", ', '\n        "odom_topic",\n        ')
-    assert long.count("\n") == WRAPPED.count("\n") + 2
+@pytest.mark.parametrize("long", [
+    'setting_or(this,\n        "odom_topic",\n        "odom")',
+    'setting_or(this,\n        // 1) the name\n        "odom_topic",  // a) relative\n        // 2) the default :(\n        "odom")',
+    'settings_or(this, {\n        {"odom_topic",\n         "odom"}})'])
+async def test_a_quote_of_the_last_line_of_a_call_still_shows_the_setting(tmp_path, monkeypatch, long, value, fact):
+    """The name of the setting stands above the value that the models quote, and nowhere else."""
     read = read_with(tmp_path, monkeypatch, (*CODE, long), (CODE[0], "odom_topic_", "out_"), (*IN_A_FILE[:2], IN_A_FILE[2].format(value)))
     line = 10 + long.count("\n")
     filled = await run(read, tmp_path, answers("odom", source={**declared(long.rpartition("\n")[2]), "lines": [line, line]}, ident="out.topic"))
@@ -202,6 +204,32 @@ async def test_a_default_that_nobody_changes_is_a_fact(tmp_path, monkeypatch, ch
     assert fact["value"] == "odom"
 
 
+@pytest.mark.parametrize("written, said, fact", [
+    ("int dof_ = 6;", "6", 6), ("double dof_{0.25f};", "0.25", 0.25), ("bool dof_ = true;", "true", True),
+    ('std::string dof_ = "6";', "6", "6"), ("int dof_ = axis6;  // 6 or 7", "6", None), ("int dof_ = six;", "6", None)])
+async def test_a_setting_gets_the_sort_of_value_that_the_code_writes(tmp_path, monkeypatch, written, said, fact):
+    """The parser does not know whether `dof_` is a number, so the question asks for a text."""
+    read = read_with(tmp_path, monkeypatch, (CODE[0], "class TinyBase", f"{written}\nclass TinyBase"), (
+        CODE[0], "    odom_topic_ =", '    declare_parameter("dof", dof_);\n    odom_topic_ ='))
+    lines = (read.cleaned.folders["code1"] / f"tiny_base/{CODE[0]}").read_text("utf-8").split("\n")
+    line = lines.index(written) + 1
+    filled = await run(read, tmp_path, answers(said, ident="dof.parameter", source={
+        "file": f"tiny_base/{CODE[0]}", "lines": [line, line], "quote": written}))
+    found = [one["value"] for one in filled.facts["facts"] if one["id"] == "dof.parameter"]
+    assert found == ([] if fact is None else [fact]) and [type(one) for one in found] == ([] if fact is None else [type(fact)])
+    assert shapes.check("facts", filled.facts)
+
+
+async def test_two_models_that_read_different_numbers_leave_a_number_to_choose(tmp_path, monkeypatch):
+    read = read_with(tmp_path, monkeypatch, (CODE[0], "class TinyBase", "int dof_ = 6;\nint other_ = 7;\nclass TinyBase"), (
+        CODE[0], "    odom_topic_ =", '    declare_parameter("dof", dof_);\n    odom_topic_ ='))
+    line = (read.cleaned.folders["code1"] / f"tiny_base/{CODE[0]}").read_text("utf-8").split("\n").index("int dof_ = 6;") + 1
+    filled = await run(read, tmp_path, answers("6", checked="7", ident="dof.parameter", source={
+        "file": f"tiny_base/{CODE[0]}", "lines": [line, line], "quote": "int dof_ = 6;"}))
+    choice, = filled.to_choose
+    assert choice["values"] == [6, 7]
+
+
 @pytest.mark.parametrize("given, changed", [("true", None), ("false", "publish_odom")])
 def test_a_condition_that_a_parameter_file_turns_off_does_not_hold(tmp_path, monkeypatch, given, changed):
     read = read_with(tmp_path, monkeypatch, (*IN_A_FILE[:2], f"max_speed: 0.25\n    publish_odom: {given}"))
@@ -211,7 +239,7 @@ def test_a_condition_that_a_parameter_file_turns_off_does_not_hold(tmp_path, mon
     assert fill_gaps._changed(read.facts, asked, answer, read.cleaned.folders["code1"]) == changed
 
 
-@pytest.mark.parametrize("change", [{"id": "battery_topic.topic"}, {"id": "bms_low_v.parameter"}, {"message_type": "tiny_msgs/msg/BmsState"}, {"message_type": "sensor_msgs/msg/BatteryState"}])
+@pytest.mark.parametrize("change", [{"id": "battery_topic.topic"}, {"id": "bms_low_v.parameter"}, {"question": "Which value does the setting packBMSVolt have?"}, {"message_type": "tiny_msgs/msg/BmsState"}, {"message_type": "sensor_msgs/msg/BatteryState"}])
 async def test_no_model_is_asked_about_the_battery(read, tmp_path, change):
     """AGENTS.md: no program reads battery data."""
     read.facts["unclear"].append(read.facts["unclear"][0] | {"id": "made_up.topic"} | change)
