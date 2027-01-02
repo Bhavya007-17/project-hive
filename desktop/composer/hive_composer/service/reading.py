@@ -24,7 +24,7 @@ FILES = {"package": "package.json", "graph": "expected-graph.json", "plan": "tes
 SETUPS = "setups.json"
 SAID = "stopped.txt"
 STOPPED = 3
-LONGEST_S = 3600  # chosen: the 119 launch files of the largest mined robot take about 18 minutes, and models come on top
+LONGEST_S = 14400  # chosen: the public arm with the most open spots has 405, and the campus models took 29 s for each on another arm: 3.3 hours
 QUIET_END_S = 90  # chosen: the sandbox removes its container first, and Podman may take START_S of box.py for it
 
 
