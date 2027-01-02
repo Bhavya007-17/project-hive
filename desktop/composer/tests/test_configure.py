@@ -642,6 +642,15 @@ def test_a_head_that_the_controller_of_the_arm_moves_too_is_looked_at(more):
     assert of(robot.made(), "gaps", "seat.color_camera")
 
 
+def test_a_model_without_the_joints_of_the_arm_does_not_show_that_it_carries_the_camera():
+    """Only the head can be read. Its joint is then all that the model shows of what the controller of the arm moves."""
+    robot = with_a_head(with_gripper(), lists="arm.trajectory_action")
+    robot.facts |= {"arm.head_pan.velocity_limit": fact("arm.head_pan.velocity_limit", 1.0, "rad/s"),
+                    "arm.head_pan.position_limit": fact("arm.head_pan.position_limit", [-1.0, 1.0], "rad")}
+    robot.raw["facts"] = [one for one in robot.raw["facts"] if one["id"] not in ("shoulder.joint", "elbow.joint")]
+    assert of(robot.made(), "gaps", "seat.color_camera")
+
+
 @pytest.mark.parametrize("joints", [ON_THE_STAND, []])
 def test_the_gray_camera_at_the_wrist_counts_and_not_the_color_camera_of_the_base(joints):
     robot = with_camera_link(with_gripper(), "color_camera", *joints)
