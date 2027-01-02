@@ -164,6 +164,10 @@
      }
     },
     {
+     "if": {"properties": {"kind": {"enum": ["person_choice"]}}, "required": ["kind"]},
+     "then": {"required": ["stated_by", "stated_at"]}
+    },
+    {
      "if": {
       "properties": {
        "kind": {
