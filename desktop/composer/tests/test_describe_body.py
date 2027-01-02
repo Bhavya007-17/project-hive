@@ -501,6 +501,20 @@ def test_the_word_of_a_person_settles_the_kind_of_a_base_on_tracks(track, tmp_pa
         "The kind of body, wheeled_base, is the word of a person (Tester) in the intake. Nothing in the files shows wheels."]
 
 
+@pytest.mark.parametrize("facts, named, against", [
+    ([fact("service", "gait/stand_up")], "wheeled_base",
+     " But the service gait/stand_up has the word gait, as of a robot that walks."),
+    ([fact("service", "gait/stand_up"), *joints(*WHEELS)], "wheeled_base", None),  # the wheels are shown, so nobody had to say it
+    ([fact("topic", "target/drone_pose")], "fixed_arm",
+     " But the topic target/drone_pose has the word drone, as of a robot that flies."),
+    ([fact("topic", "scan")], "wheeled_base", ""),
+])
+def test_the_review_names_the_word_that_speaks_against_a_person(facts, named, against):
+    """A name alone stops nothing once a person has spoken: it can be about a drone that the robot follows. But they see it."""
+    said = body.on_a_word({"facts": facts}, {"body": named, "by": "Tester"}, named)
+    assert said == {} if against is None else said["compose.body"].endswith(f"{'the joints of an arm' if named == 'fixed_arm' else 'wheels'}.{against}")
+
+
 def test_a_kind_that_the_files_show_as_well_needs_no_warning(tmp_path, monkeypatch):
     made, bundle = built(STARTED | body_file("left_wheel", "continuous"), tmp_path, monkeypatch, body="wheeled_base")
     assert made["body"] == "wheeled_base" and not [one for one in bundle["warnings"] if "kind of body" in one["says"]]
