@@ -73,7 +73,7 @@ A later `uv sync` without `--extra meaning` removes those packages again. While 
 | `HIVE_COMPOSER_PUBLIC` | JSON file: a list of the addresses of the repositories that are public, each letter by letter as typed at the intake | No code counts as public, so no model reads any |
 | `HIVE_SLOTS`, `CREDENTIALS_DIRECTORY` | Which models are picked, and their keys, as for the Executive (`desktop/models/README.md`) | No model is asked, and the run says so as a gap |
 
-A run asks the campus models only when the service has its slots, its key and the address of the repository on the list of public code, which a person keeps. No such list exists yet.
+A run asks the campus models only when the service has its slots, its key and the address of the repository on the list of public code, which a person keeps. Nobody has written that list for the Hive desktop yet.
 
 A network file, with addresses that stand for your own:
 
@@ -230,6 +230,7 @@ In these, a value or a role can be wrong although every check passed. The person
 - **A program that is no drive but looks like one:** a gimbal with encoders that publishes its speed as a `Twist`, or a converter for a steered car with a `wheelbase` setting, counts as a base. A program that only passes on `odom` can get the role of the odometry.
 - **A program that uses a class of another package** without naming that package in its `package.xml`: what its launch file gives the class is not seen, and the value of the code is stated.
 - **A constant with the name of one in a header of another package:** the reader takes the one of its own package, when the file includes it and that package gives the name one value only. A header of a library with the same file name as one of the package is taken for that one.
+- **A setting behind a value that the models read.** When a launch or parameter file changes a setting that may feed the value, the answer does not count and a gap names the setting. The reader follows the setting through the variables and functions of the files that were quoted or asked about. It does not see a variable that a function of the robot fills through its arguments, a setting whose name comes from a `#define`, nor a file that was not handed in. It takes too much rather than too little, so some right answers become gaps.
 - **A C++ type behind another name:** `using Real = double; const Real TOP = 2` gives a whole number. An alias inside one `if` block counts in the other block too, and `std::conditional_t` gives the first type in it, so a topic can get the wrong message type.
 - **A controller that a later command switches off** (`switch_controllers`, `set_controller_state ... inactive`) keeps its role. A gap names the command.
 - **Two classes in one file that both use a pointer of the same name** (`node_->`) count as one node, so a setting of the one answers for the other.
