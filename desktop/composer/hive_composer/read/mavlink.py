@@ -4,6 +4,8 @@ import json
 import math
 import re
 
+from hive_models.clean_copy import HIDDEN
+
 from . import tree
 from .code import File
 from .items import Found, MavMessage
@@ -49,6 +51,10 @@ def parameters(file: File, found: Found, version: str) -> None:
     for number, line in lines:
         where = file.source(number, kind="param_file")
         fields = line.split("\t")
+        if HIDDEN in line and len(fields) > 3:  # the secret filter took the value, and with it the type
+            found.gaps.append(_gap(f"param_hidden{number}", "unreadable_source", fields[2],
+                                   f"The secret filter hid the value of `{fields[2]}`, so Hive does not know it.", "nothing", where))
+            continue
         value = _value(fields[3], fields[4]) if len(fields) == 5 else None
         if value is None:
             bad.append(where)
