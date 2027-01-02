@@ -64,6 +64,13 @@ async def shown(read, tmp_path, words):
     return len(seen) == 2 and all(all(one) for one in seen.values())
 
 
+def test_the_files_that_include_a_header_belong_to_it_too(tmp_path):
+    """The node may stand in the header itself, and a function of no class in another file fills its variables."""
+    for name, text in {"node.hpp": "struct Config { std::string out_name; };\n", "config.cpp": '#include "node.hpp"\n', "other.cpp": ""}.items():
+        (tmp_path / name).write_text(text, "utf-8")
+    assert Included(tmp_path).of("node.hpp") == ["config.cpp"]
+
+
 @pytest.mark.parametrize("more", [{}, MANY])
 async def test_both_models_see_the_header_that_gives_a_variable_its_first_value(tmp_path, monkeypatch, more):
     read = tiny(tmp_path, monkeypatch, {NAMES: MEMBER, **more}, *CHANGES)

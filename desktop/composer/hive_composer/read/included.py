@@ -32,7 +32,7 @@ class Included:
     def of(self, name: str) -> list[str]:
         """First the files that declare the classes of this one and what these come from, then the other files with their
         functions, which may give their variables a value, too. Then the rest that it includes, the nearest first, and the
-        other files of code with one of these headers: a function of no class can fill a variable as well."""
+        other files of code with it or one of these headers: a function of no class can fill a variable as well."""
         near, comes_from = self._all(name), {}
         for one in near:
             for class_, above in self._read(one).classes.items():
@@ -43,7 +43,7 @@ class Included:
         heads = [one for one in near if not self._read(one).classes.keys().isdisjoint(own)]
         others = [one for one in self.sources if one not in near and not self._read(one).functions.isdisjoint(own)
                   and not set(heads).isdisjoint(self._all(one))]
-        users = [one for one in self.sources if not set(near[1:]).isdisjoint(self._all(one))]
+        users = [one for one in self.sources if not set(near).isdisjoint(self._all(one))]
         return [one for one in dict.fromkeys([*heads, *others, *near, *users]) if one != name]
 
     def _all(self, name: str) -> list[str]:
