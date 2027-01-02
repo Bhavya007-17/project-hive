@@ -19,14 +19,13 @@ from hive_models.code_readers import (CHECKER, CODE_CHARS, READER, Asker, compar
 from .. import shapes
 from ..describe import startup
 from . import check_quotes
+from .parse import CPP_ENDS
 
 RUNS = 2
 AT_ONCE = 2  # calls running at the same time on each model, the Composer's share of the campus
 SPOTS_PER_QUESTION = 10  # so that the answer fits into the 8,000 tokens of one call
-CPP = (".cpp", ".cc", ".cxx", ".c", ".hpp", ".hh", ".hxx", ".h")
-STRING = r"\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'"
-NUMBER = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
-CALL_LINES = 40  # how far above a quoted line its call may begin
+TEXT = r'"""(?:.|\n)*?"""|"(?:\\.|[^"\\\n])*"|' + r"'(?:\\.|[^'\\\n])*'"
+BARE = r"(?:[Tt]rue|[Ff]alse|[-+]?(?:(?:0|[1-9]\d*)(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?[fFlLuU]*)"  # 010 is 8 in C++, so no zero in front
 CARRIED = ("message_type", "direction", "name", "node", "of", "joint_type", "parent", "child", "hangs_on")
 
 
@@ -121,8 +120,9 @@ def _take(result: Filled, runs: list[dict], input_id: str, asked_of: dict, folde
     both = compare(first, second)
     unclear = {one["id"]: one for one in result.facts["unclear"]}
     settings = {ident for ident, one in unclear.items() if one["why"] == "no_value"}
-    first = first | {"facts": [_typed(one) if one["id"] in settings else one for one in first["facts"]], "for_a_person": [
-        one | {"reader": _typed(one["reader"]), "checker": _typed(one["checker"], _texts(asked_of[one["id"]].files, folder))}
+    first = first | {"facts": [_typed(one, unclear[one["id"]], folder) if one["id"] in settings else one for one in first["facts"]], "for_a_person": [
+        one | {"reader": _typed(one["reader"], unclear[one["id"]], folder),
+               "checker": _typed(one["checker"], unclear[one["id"]], folder, asked_of[one["id"]].files)}
         if one["id"] in settings else one for one in first["for_a_person"]]}
     found = {fact["id"]: fact for fact in first["facts"] if fact["id"] in both["same_facts"]
              and not (unclear[fact["id"]]["why"] == "condition" and fact["value"] is False)
@@ -161,26 +161,43 @@ def _take(result: Filled, runs: list[dict], input_id: str, asked_of: dict, folde
                                   if order not in result.orders_in_the_code]
 
 
+def _code(path: Path, without_texts: bool = False) -> str:
+    """The file without its comments, and without its texts when they are in the way. Each sign keeps its place."""
+    notes = r"//[^\n]*|/\*.*?\*/" if path.suffix in CPP_ENDS else r"#[^\n]*"
+    return re.sub(rf"(?s)({TEXT})|{notes}", lambda one: one[1] if one[1] and not without_texts else re.sub(r"[^\n]", " ", one[0]),
+                  path.read_text("utf-8", "replace") if path.is_file() else "")
+
+
 def _call(source: dict, folder: Path) -> str:
-    """The quote, with what stands above it in the same call or list: the name of a setting can stand above its value."""
-    path, first = folder / source["file"], source["lines"][0] - 1
-    lines = path.read_text("utf-8", "replace").split("\n")[:first] if path.is_file() else []
-    text = "\n".join(lines[-CALL_LINES:])
-    notes = r"//[^\n]*|/\*.*?\*/" if path.suffix in CPP else r"#[^\n]*"
-    for what in (notes, None):  # the same text without its comments, then also without its strings, each sign at its place
-        code, text = text, re.sub(rf"(?s)({STRING})|{what or STRING}", lambda one: one[1] if what and one[1] else " " * len(one[0]), text)
-    start, closed = len(text), 0
-    for at in range(len(text) - 1, -1, -1):
-        if text[at] in ")]}":
+    """The quoted lines, with what stands before the quote in the same call or list: the name of a setting can stand there."""
+    path, (first, last) = folder / source["file"], source["lines"]
+    code, bare = _code(path), _code(path, without_texts=True)
+    begins = [0, *(one.end() for one in re.finditer("\n", code)), len(code) + 1]
+    if last >= len(begins):
+        return source["quote"]
+    top = begins[first - 1]
+    quote = top + max(code[top:begins[first]].find(source["quote"].partition("\n")[0].strip()), 0)
+    closed, named, entries = 0, False, False
+    for at in range(quote - 1, -1, -1):
+        if bare[at] in ")]}":
+            entries = entries or not closed and bare[at] != ")"
             closed += 1
-        elif text[at] in "([{" and closed:
+        elif bare[at] in "([{" and closed:
             closed -= 1
-        elif text[at] == "(":
-            start = text.rfind("\n", 0, at) + 1
-        elif text[at] in "[{":  # of a list, or of a block, where what stands above belongs to something else
-            start = start if ";" in text[at:start] else at
-            break
-    return f"{code[start:]}\n{source['quote']}"
+        elif closed:
+            continue
+        elif bare[at] == ";":
+            break  # what stands above is another statement
+        elif bare[at] in "([{":
+            if bare[at] != "(" and entries and not named:
+                break  # the other entries of a list, each with a name of its own
+            top = min(top, code.rfind("\n", 0, at) + 1)
+            if bare[at] != "(" and named:
+                break
+            named = entries = False
+        else:
+            named = named or code[at] != bare[at]
+    return f"{code[top:begins[last]]}\n{source['quote']}"
 
 
 def _changed(facts: dict, asked: dict, answer: dict, folder: Path) -> str | None:
@@ -211,19 +228,35 @@ def _texts(files: tuple[str, ...], folder: Path) -> list[dict]:
     return [{"file": name, "quote": (folder / name).read_text("utf-8", "replace")} for name in files if (folder / name).is_file()]
 
 
-def _typed(answer: dict, sources: list | None = None) -> dict:
+def _typed(answer: dict, asked: dict, folder: Path, files: tuple[str, ...] = ()) -> dict:
     """The default of a setting as the code writes it: a bare `6` is a number, a bare `true` a yes, and `"6"` a text. The parser
-    did not know which, so the question asked for a text."""
-    value, sources = answer.get("value"), sources or answer.get("sources", [])
-    if not isinstance(value, str) or _written({"value": value, "sources": sources}):
+    did not know which, so the question asked for a text. The value counts when it is all that the code gives to a variable of
+    the line that declares the setting. An answer without lines may stand anywhere in `files`."""
+    value, sources = answer.get("value"), answer.get("sources") or _texts(files, folder)
+    if not isinstance(value, str) or not re.fullmatch(BARE, value) or _written({"value": value, "sources": sources}):
         return answer
-    if value.lower() in ("true", "false"):
-        typed = value.lower() == "true"
-        return answer | {"value": typed} if _written({"value": typed, "sources": sources}) else answer
-    if not re.fullmatch(NUMBER, value):
-        return answer
-    bare = [float(one) for source in sources for one in re.findall(rf"[=({{,:]\s*({NUMBER})[fFlLuU]*\s*(?=[;)}},/#\n]|$)", source["quote"])]
-    return answer | {"value": int(value) if re.fullmatch(r"[-+]?\d+", value) else float(value)} if float(value) in bare else answer
+    first, last = asked["source"]["lines"]
+    own = r"\b(?:this->|self\.)"
+    declared = re.sub(own, "", "\n".join(_code(folder / asked["source"]["file"], without_texts=True).split("\n")[first - 1:last]))
+    for source in sources:
+        path = folder / source["file"]
+        code, ends = _code(path, without_texts=True), r"\s*;" if path.suffix in CPP_ENDS else r"[ \t]*$"
+        for one in re.finditer(rf"(?m)(?P<name>(?:\w+(?:\.|->))*\w+)[ \t]*(?:(?::[ \t]*\w+[ \t]*)?=\s*(?P<a>{BARE}){ends}|"
+                               rf"(?:=\s*)?\{{\s*(?P<b>{BARE})\s*\}}\s*[;,{{]|\(\s*(?P<c>{BARE})\s*\)\s*[;,{{])", code):
+            written, name = one["a"] or one["b"] or one["c"], re.escape(re.sub(own, "", one["name"]))
+            line = code.count("\n", 0, one.start()) + 1
+            if (source.get("lines", [line])[0] <= line <= source.get("lines", [line])[-1]
+                    and re.search(rf"\b{name}\b", declared)
+                    and same_value(_bare(written), _bare(value))):
+                return answer | {"value": _bare(written)}
+    return answer
+
+
+def _bare(written: str) -> bool | int | float:
+    if written.lower() in ("true", "false"):
+        return written.lower() == "true"
+    number = written.rstrip("fFlLuU")
+    return int(number) if re.fullmatch(r"[-+]?\d+", number) else float(number)
 
 
 def _stands(value, files: tuple[str, ...], folder: Path) -> bool:

@@ -187,13 +187,31 @@ async def test_a_default_that_the_robot_changes_at_its_start_is_no_fact(tmp_path
 @pytest.mark.parametrize("long", [
     'setting_or(this,\n        "odom_topic",\n        "odom")',
     'setting_or(this,\n        // 1) the name\n        "odom_topic",  // a) relative\n        // 2) the default :(\n        "odom")',
-    'settings_or(this, {\n        {"odom_topic",\n         "odom"}})'])
+    'settings_or(this, {\n        {"odom_topic",\n         "odom"}})',
+    'setting_or(this, "odom_topic", std::string{\n        "odom"})',
+    'pick({"odom_topic", [](auto v) { return v; },\n        "odom"})'])
 async def test_a_quote_of_the_last_line_of_a_call_still_shows_the_setting(tmp_path, monkeypatch, long, value, fact):
     """The name of the setting stands above the value that the models quote, and nowhere else."""
     read = read_with(tmp_path, monkeypatch, (*CODE, long), (CODE[0], "odom_topic_", "out_"), (*IN_A_FILE[:2], IN_A_FILE[2].format(value)))
     line = 10 + long.count("\n")
     filled = await run(read, tmp_path, answers("odom", source={**declared(long.rpartition("\n")[2]), "lines": [line, line]}, ident="out.topic"))
     assert next((one["value"] for one in filled.facts["facts"] if one["id"] == "out.topic"), None) == fact
+
+
+@pytest.mark.parametrize("value, fact", [("wheel/odom", None), ("odom", "odom")])
+async def test_a_quote_of_the_end_of_a_line_still_shows_the_setting(tmp_path, monkeypatch, value, fact):
+    read = read_with(tmp_path, monkeypatch, (*CODE, WRAPPED), (CODE[0], "odom_topic_", "out_"), (*IN_A_FILE[:2], IN_A_FILE[2].format(value)))
+    filled = await run(read, tmp_path, answers("odom", source=declared('"odom");'), ident="out.topic"))
+    assert next((one["value"] for one in filled.facts["facts"] if one["id"] == "out.topic"), None) == fact
+
+
+async def test_another_setting_of_the_same_list_says_nothing_about_this_one(tmp_path, monkeypatch):
+    both = 'settings_or(this, {\n        {"scan_topic", "scan"},\n        {"odom_topic", "odom"}})'
+    read = read_with(tmp_path, monkeypatch, (*CODE, both), (CODE[0], "odom_topic_", "out_"),
+                     (*IN_A_FILE[:2], IN_A_FILE[2].format("odom") + "\n    scan_topic: front/scan"))
+    source = {**declared('{"odom_topic", "odom"}'), "lines": [12, 12]}
+    filled = await run(read, tmp_path, answers("odom", source=source, ident="out.topic"))
+    assert [one["value"] for one in filled.facts["facts"] if one["id"] == "out.topic"] == ["odom"]
 
 
 @pytest.mark.parametrize("changes", [(), ((IN_A_FILE, "odom"),), ((AT_START, '"odom"'),)])
@@ -206,12 +224,22 @@ async def test_a_default_that_nobody_changes_is_a_fact(tmp_path, monkeypatch, ch
 
 @pytest.mark.parametrize("written, said, fact", [
     ("int dof_ = 6;", "6", 6), ("double dof_{0.25f};", "0.25", 0.25), ("bool dof_ = true;", "true", True),
-    ('std::string dof_ = "6";', "6", "6"), ("int dof_ = axis6;  // 6 or 7", "6", None), ("int dof_ = six;", "6", None)])
+    ("int dof_(-6);", "-6", -6), ("double dof_ = 1e-3;", "1e-3", 0.001), ("const int wheels_ = 4, dof_ = 6;", "6", 6),
+    ('std::string dof_ = "6";', "6", "6"), ("int dof_ = axis6;  // 6 or 7", "6", None), ("int dof_ = six;", "6", None),
+    # the value stands there, but it is not the value of this setting
+    ("int dof_ = kDof;  // default: 6", "6", None), ("int dof_ = kDof;  /* was: 6, now in the header */", "6", None),
+    ("bool dof_ = kSim;  // = true; on the robot", "true", None), ("bool dof_ = !true;", "true", None),
+    ('std::string dof_ = kHelp + "joints (default: 6), at most 7";', "6", None), ("int dof_ = kSim ? 7 : 6;", "6", None),
+    ("int dof_ = count_joints(6);", "6", None), ("int dof_ = std::max(kJoints, 6);", "6", None), ("int dof_ = -(6);", "6", None),
+    ("double dof_ = 1.0 / 50.0;", "1.0", None), ("double dof_ = 2.0\n    * M_PI;", "2.0", None), ("int dof_ : 6;", "6", None),
+    ("std::vector<double> dof_ = {0.3, 0.5};", "0.3", None), ("int dof_ = kDof, wheels_ = 4;", "4", None),
+    ("int dof_ = kDof;  int wheels_ = 4;", "4", None), ("int dof_ = 010;", "010", None), ("int dof_ = 1'000;", "1", None)])
 async def test_a_setting_gets_the_sort_of_value_that_the_code_writes(tmp_path, monkeypatch, written, said, fact):
     """The parser does not know whether `dof_` is a number, so the question asks for a text."""
     read = read_with(tmp_path, monkeypatch, (CODE[0], "class TinyBase", f"{written}\nclass TinyBase"), (
         CODE[0], "    odom_topic_ =", '    declare_parameter("dof", dof_);\n    odom_topic_ ='))
     lines = (read.cleaned.folders["code1"] / f"tiny_base/{CODE[0]}").read_text("utf-8").split("\n")
+    written = written.partition("\n")[0]  # a model may leave the rest of the statement out
     line = lines.index(written) + 1
     filled = await run(read, tmp_path, answers(said, ident="dof.parameter", source={
         "file": f"tiny_base/{CODE[0]}", "lines": [line, line], "quote": written}))
@@ -220,8 +248,19 @@ async def test_a_setting_gets_the_sort_of_value_that_the_code_writes(tmp_path, m
     assert shapes.check("facts", filled.facts)
 
 
+@pytest.mark.parametrize("line, said, typed", [
+    ("self.dof = 6  # joints", "6", 6), ("self.dof: bool = True", "True", True), ("self.dof = 7 // 2", "7", "7"),
+    ("self.dof = 6 if real else 7", "6", "6"), ("other.dof = 6", "6", "6"), ("self.dof = kDof  # = 6", "6", "6")])
+def test_a_value_in_python_counts_only_when_it_is_the_whole_right_side(tmp_path, line, said, typed):
+    (tmp_path / "node.py").write_text(f'{line}\nself.declare_parameter("dof", self.dof)\n', "utf-8")
+    asked = {"source": {"file": "node.py", "lines": [2, 2], "quote": 'self.declare_parameter("dof", self.dof)'}}
+    answer = {"value": said, "sources": [{"file": "node.py", "lines": [1, 1], "quote": line}]}
+    got = fill_gaps._typed(answer, asked, tmp_path)["value"]
+    assert got == typed and type(got) is type(typed)
+
+
 async def test_two_models_that_read_different_numbers_leave_a_number_to_choose(tmp_path, monkeypatch):
-    read = read_with(tmp_path, monkeypatch, (CODE[0], "class TinyBase", "int dof_ = 6;\nint other_ = 7;\nclass TinyBase"), (
+    read = read_with(tmp_path, monkeypatch, (CODE[0], "class TinyBase", "int dof_ = 6;\nvoid grow() { dof_ = 7; }\nclass TinyBase"), (
         CODE[0], "    odom_topic_ =", '    declare_parameter("dof", dof_);\n    odom_topic_ ='))
     line = (read.cleaned.folders["code1"] / f"tiny_base/{CODE[0]}").read_text("utf-8").split("\n").index("int dof_ = 6;") + 1
     filled = await run(read, tmp_path, answers("6", checked="7", ident="dof.parameter", source={
