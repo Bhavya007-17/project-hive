@@ -1,0 +1,22 @@
+{
+ "schema": "hive.intake/v1",
+ "robot_id": "mule-01",
+ "inputs": [
+  {
+   "kind": "code",
+   "repo": "https://git.example/tracked-base",
+   "commit": "4f1c4f1c4f1c4f1c4f1c4f1c4f1c4f1c4f1c4f1c",
+   "path": "."
+  }
+ ],
+ "not_provided": [
+  "param_file",
+  "urdf",
+  "deploy_config"
+ ],
+ "body": "wheeled_base",
+ "command_entry": "/cmd_vel",
+ "security": "none",
+ "other_command_sources": [],
+ "by": "Maya"
+}
