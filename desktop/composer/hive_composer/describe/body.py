@@ -165,11 +165,14 @@ def _not_shown(facts: dict, body: str) -> str:
 
 
 def on_a_word(facts: dict, intake: dict, body: str) -> dict[str, str]:
-    """What the review says when only the word of a person names the kind of body, and which name in the files speaks against it."""
-    missing = _not_shown(facts, body) if "body" in intake else ""
+    """What the review says when the word of a person names a kind of body that no file shows, or one that a name in the files
+    speaks against."""
+    if "body" not in intake or body == "multirotor":
+        return {}
+    missing = _not_shown(facts, body)
     against = _other_kind([one for one in facts["facts"] if one["status"] == "confirmed"], body.startswith("wheeled"), False)
-    return {"compose.body": f"The kind of body, {body}, is the word of a person ({intake['by']}) in the intake. "
-                            f"Nothing in the files shows {missing}.{f' But {against}.' if against else ''}"} if missing else {}
+    said = [f"Nothing in the files shows {missing}."] * bool(missing) + [f"But {against}."] * bool(against)
+    return {"compose.body": " ".join([f"The kind of body, {body}, is the word of a person ({intake['by']}) in the intake.", *said])} if said else {}
 
 
 def not_seen(facts: dict, body: str) -> list[dict]:

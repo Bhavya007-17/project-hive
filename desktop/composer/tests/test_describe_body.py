@@ -515,6 +515,15 @@ def test_the_review_names_the_word_that_speaks_against_a_person(facts, named, ag
     assert said == {} if against is None else said["compose.body"].endswith(f"{'the joints of an arm' if named == 'fixed_arm' else 'wheels'}.{against}")
 
 
+def test_wheels_that_only_a_setting_shows_do_not_silence_the_word_that_speaks_against_them():
+    """Without the word of the person this run stops at the gait."""
+    facts = {"facts": [fact("service", "gait/stand_up"), fact("parameter", 0.05, name="wheel_radius"),
+                       fact("parameter", 0.3, name="wheel_separation")]}
+    said = body.on_a_word(facts, {"body": "wheeled_base", "by": "Tester"}, "wheeled_base")
+    assert said["compose.body"] == ("The kind of body, wheeled_base, is the word of a person (Tester) in the intake. "
+                                    "But the service gait/stand_up has the word gait, as of a robot that walks.")
+
+
 def test_a_kind_that_the_files_show_as_well_needs_no_warning(tmp_path, monkeypatch):
     made, bundle = built(STARTED | body_file("left_wheel", "continuous"), tmp_path, monkeypatch, body="wheeled_base")
     assert made["body"] == "wheeled_base" and not [one for one in bundle["warnings"] if "kind of body" in one["says"]]
