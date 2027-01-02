@@ -116,6 +116,7 @@ def build(
     motion, about_motion = _motions(package, facts, pending, missing)
     motions = {test["kind"] for test in motion}
     about, gaps = _sorted_facts(package, motions), _sorted_gaps(package, motions)
+    unseen = {one["about"].partition(".")[0] for one in package["gaps"] if one["id"].startswith("seat.")}
     for name, ident, _, _ in gaps:
         about.setdefault(name, []).append(ident)
     tests = _still(package, about, gaps, pending)
@@ -148,6 +149,8 @@ def build(
             missing.append((said, [name]))
             continue
         needs = needs or before
+        if unseen & set(card["needs_streams"]):
+            needs = [*needs, "camera_mount"]  # nobody has seen yet that the arm carries this camera
         if name in stops:  # it waits only for an earlier stop that is under test itself
             first = [one for one in stops[: stops.index(name)] if state.get(one) == PENDING]
         elif card["needs_motion_grant"] and card["motion_class"] != "arm":
@@ -224,7 +227,8 @@ def _settles(package: dict, motions: set, ident: str, kind: str, words: str = ""
         test = "camera_mount" if owner in cameras or "camera" in owner else "lidar_mount"
     if test == "motion" and not motions & {"ground_motion", "flight_motion"}:
         test = "live_parameters"
-    if test == "hive_stop" and not motions & {"ground_motion", "arm_motion"}:
+    stops = {"ground_motion", "arm_motion"} if hives_own(package["join"].get("stop")) else {"ground_motion"}  # the robot's own is for its base
+    if test == "hive_stop" and not motions & stops:
         test = "live_parameters"
     if test == "arm_motion" and "arm_motion" not in motions:
         test = "live_parameters"
@@ -249,7 +253,7 @@ def _sorted_gaps(package: dict, motions: set) -> list[tuple[str, str, str, str]]
         test = _settles(package, motions, ident, ident.rpartition(".")[2], words)
         if ident.startswith("stream."):
             test = "streams_live"
-        who = "person" if "hint" in gap or test == "live_parameters" else "observe"
+        who = "person" if "hint" in gap or test == "live_parameters" or gap["id"].startswith("seat.") else "observe"
         tests = [test, "lens_values"] if ident in no_lens else [test]
         found += [(one, ident, who, f"{gap['about']}: {words}") for one in tests]
     return found
@@ -292,8 +296,9 @@ def _outline_first(tests: list, motion: list, pending: list) -> None:
 
 def _stop_first(motion: list, pending: list, about: list, stop: dict) -> list:
     """The stop has to end a motion on its way before that part does anything else: for the base the robot's own, or Hive's
-    when it has none, and for an arm always Hive's. The motion is the first one of the part, with the cap at half its way:
-    one that reaches its goal shows no stop. What a robot says of itself may only repeat the command, so a person looks."""
+    when it has none, and for an arm always Hive's. The motion is the first one of the part, and it is ended at half its way: one
+    that reaches its goal shows no stop. Hive's own stop is the cap of the motion. The robot's own gets no such cap, because that
+    would end the motion for it. What a robot says of itself may only repeat the command, so a person looks."""
     tests, own = [], hives_own(stop)
     for first in motion:
         move = next(step for step in first["steps"] if step["kind"] == "move")
@@ -305,7 +310,7 @@ def _stop_first(motion: list, pending: list, about: list, stop: dict) -> list:
         ends = f"The robot's own stop ends it at half the way: {stop['trigger']}" if robots else "Hive's own stop ends it at half the way"
         steps = [
             {"kind": "person", "says": f"{first['steps'][0]['says'].partition('.')[0]}. {lacks}: be ready to cut its power."},
-            move | {cap: round(move[way] / 2, 4), "says": f"{move['says'].rstrip('.')}. {ends}."},
+            move | ({} if robots else {cap: round(move[way] / 2, 4)}) | {"says": f"{move['says'].rstrip('.')}. {ends}."},
             {"kind": "person", "says": f"Look at the {parts}: the {part} has to stand still, whatever the readings say."},
             {"kind": "observe", "says": f"See in the robot's own readings that the {part} stood still before the goal and stays still"
                                         f"{' while Hive goes on sending the speed' if robots else ''}."},
@@ -314,7 +319,7 @@ def _stop_first(motion: list, pending: list, about: list, stop: dict) -> list:
             steps.append({"kind": "person", "says": f"Clear the stop with {stop['reset']}."})
         moved = [card["skill"] for card in pending if card["needs_motion_grant"] or card["motion_class"] == "safety"]
         name = f"{'robot' if robots else 'hive'}_stop_{part}"
-        tests.append(_test(name, first["kind"], 2, first["needs"], about, moved, steps))
+        tests.append(_test(name, first["kind"], 2, first["needs"], about if own or robots else [], moved, steps))
         tests.append(first | {"needs": [*first["needs"], name]})
     return tests
 

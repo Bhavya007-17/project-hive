@@ -558,7 +558,8 @@ def test_the_robots_own_stop_ends_a_motion_of_the_base_before_the_base_does_anyt
     test, stop = by_id["robot_stop_base"], given["join"]["stop"]
     (move,) = [step for step in test["steps"] if step["kind"] == "move"]
     first = next(step for step in by_id["base_motion"]["steps"] if step["kind"] == "move")
-    assert move["distance_m"] == first["distance_m"] and move["max_distance_m"] == pytest.approx(first["distance_m"] / 2, abs=1e-4)
+    # Hive's own cap may not end it: then a stop that does nothing would pass too
+    assert move["distance_m"] == first["distance_m"] <= move["max_distance_m"] == first["max_distance_m"]
     says = " ".join(step["says"] for step in test["steps"])
     assert stop["trigger"] in says and stop["reset"] in says and "power" in test["steps"][0]["says"] and "goes on sending" in says
     assert "stop" in test["about"] and "live_parameters" in test["needs"]
@@ -652,6 +653,25 @@ def test_a_gap_about_motion_of_a_robot_that_may_not_move_is_checked_by_a_person(
     given = [card | {"state": "blocked"} for card in package("rover-01")["skills"]]
     (test,) = holding(planned(gaps=[gap("base.speed_limit")], skills=given), "base.speed_limit")
     assert test["test_id"] == "live_parameters" and not moves({"tests": [test]})
+
+
+def test_nothing_is_picked_before_a_person_has_seen_that_the_arm_carries_the_camera():
+    given = with_a_moving_arm() | {"gaps": [gap("wrist_camera.mount_pose", id="seat.wrist_camera")]}
+    plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=60)
+    needs, uses = waits_for(plan), {card["skill"]: card["needs_streams"] for card in given["skills"]}
+    assert "wrist_camera" in uses["pick"] and "wrist_camera" not in uses["drive_step"]
+    assert "camera_mount" in needs["pick"] and "camera_mount" not in needs["drive_step"]
+    (test,) = holding(plan["tests"], "wrist_camera.mount_pose")
+    assert test["test_id"] == "camera_mount" and [step for step in test["steps"] if step["kind"] == "person"]
+
+
+def test_a_test_of_the_arm_says_nothing_about_the_stop_of_the_base():
+    given = with_a_moving_arm()
+    given["skills"] = [card for card in given["skills"] if card["motion_class"] == "arm"]
+    given["gaps"] = [gap("stop", id="join.robots_stop")]
+    plan, _, _ = test_plan.build("c1", given, NOTHING, skill_cap_s=60)
+    assert "hive_stop_arm" in {test["test_id"] for test in plan["tests"]}
+    assert [test["test_id"] for test in holding(plan["tests"], "stop")] == ["live_parameters"]
 
 
 def test_a_gap_that_a_person_closes_makes_no_test():
