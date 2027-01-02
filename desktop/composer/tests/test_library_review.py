@@ -87,7 +87,24 @@ def test_a_draft_that_changed_after_somebody_checked_it_is_refused(made_up, tmp_
     with pytest.raises(review.NotAPerson, match="changed"):  # a part of the sign is no sign
         review.approve(made_up, answers(), print, work=tmp_path, only=[f"{name}@{sign[:3]}"])
     ask = answers("made-up tester", "y")
+    for twice in ([f"{name}@00000000", f"{name}@{sign}"], [f"{name}@{sign}", f"{name}@00000000"]):
+        with pytest.raises(review.NotAPerson, match="changed"):
+            review.approve(made_up, answers("made-up tester", "y"), lambda text: None, work=tmp_path, only=twice)
     assert review.approve(made_up, ask, lambda text: None, work=tmp_path, only=[f"{name}@{sign}"]) == 1
+
+
+def test_a_draft_that_changes_while_the_command_waits_is_not_shown(made_up, tmp_path):
+    name, brick = next(iter(library.load(drafts=True, folder=made_up).bricks.items()))
+    sign, file, said = shapes.content_hash(brick).removeprefix("sha256:")[:8], made_up / "bricks" / "a.yaml", []
+    later = [thing | {"what": "Something else."} for thing in yaml.safe_load(file.read_text(encoding="utf-8"))]
+
+    def ask(question):
+        file.write_text(yaml.safe_dump(later), encoding="utf-8")
+        return "made-up tester"
+
+    with pytest.raises(review.NotAPerson, match="changed"):
+        review.approve(made_up, ask, said.append, work=tmp_path, only=[f"{name}@{sign}"])
+    assert not said and yaml.safe_load(file.read_text(encoding="utf-8")) == later
 
 
 def test_no_name_no_approval(made_up):

@@ -113,16 +113,22 @@ def write(path: Path, before: str, header: str, things: list) -> str:
     return body
 
 
+def refuse_changed(drafts: dict, signs: list[tuple[str, str]]) -> None:
+    """A sign is the first eight characters of the hash of the text that somebody checked."""
+    hashes = {name: shapes.content_hash(draft).removeprefix("sha256:")[:8] for name, draft in drafts.items()}
+    if changed := {name for name, sign in signs if name in hashes and hashes[name] != sign}:
+        raise NotAPerson(f"changed since somebody checked it: {', '.join(sorted(changed))}")
+
+
 def approve(folder: Path, ask, say, work: Path = clones.WORK, now=time.time, only: Sequence[str] = ()) -> int:
     """Asks about each draft; y writes the name the person typed, the time and the hash of exactly what was shown."""
     everything = library.load(drafts=True, folder=folder)  # a broken library is refused before anybody approves a part of it
-    signs = {name: sign for name, at, sign in (one.partition("@") for one in only) if at}
+    signs = [(name, sign) for name, at, sign in (one.partition("@") for one in only) if at]
     only = [one.partition("@")[0] for one in only]
     drafts = {**everything.bricks, **everything.modules}
     if unknown := set(only) - drafts.keys():
         raise NotAPerson(f"there is no brick or module named {', '.join(sorted(unknown))}")
-    if changed := [i for i, sign in signs.items() if shapes.content_hash(drafts[i]).removeprefix("sha256:")[:8] != sign]:
-        raise NotAPerson(f"changed since somebody checked it: {', '.join(sorted(changed))}")
+    refuse_changed(drafts, signs)
     name = ask("Your first name, as it is written next to each approval: ").strip()
     if not name:
         raise NotAPerson("without a name nothing is approved")
@@ -133,6 +139,7 @@ def approve(folder: Path, ask, say, work: Path = clones.WORK, now=time.time, onl
         for thing in things:
             if shapes.is_approved(thing) or only and thing["id"] not in only:
                 continue
+            refuse_changed({thing["id"]: thing}, signs)  # the file was read again, and the person took their time
             say(about_brick(thing, work) if "recognizer" in thing else about_module(thing))
             say(everything_hashed(thing, work))
             answer = ask("Approve? y = yes, n = no, q = stop: ").strip().lower()
